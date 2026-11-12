@@ -1,0 +1,164 @@
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Button, Checkbox, DatePicker, Drawer, Form, Modal, Select, Space, Table, Tag } from 'antd';
+import type { Dayjs } from 'dayjs';
+import { useState } from 'react';
+import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
+import { errorMessage } from '@/api/problem';
+import { useAuth } from '@/auth/AuthContext';
+import { P } from '@/auth/permissions';
+import { vi } from '@/i18n/vi';
+import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
+import { filterOption, useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
+import { onValid } from '@/shared/forms';
+import { useApiMutation } from '@/shared/useApiMutation';
+
+type Employee = Schemas['EmployeeDto'];
+type Assignment = Schemas['EmployeeAssignmentDto'];
+
+interface AddValues {
+  departmentId: string;
+  positionId: string;
+  isPrimary: boolean;
+  effectiveFrom: Dayjs;
+  effectiveTo: Dayjs | null;
+}
+
+/** FR-HR-002: phân công công tác (phòng ban + chức danh, có hiệu lực theo ngày). */
+export function AssignmentsDrawer({ employee, onClose }: { employee: Employee | null; onClose: () => void }) {
+  const { can } = useAuth();
+  const canManage = can(P.assignment.manage);
+  const departments = useDepartmentOptions();
+  const positions = usePositionOptions();
+  const [adding, setAdding] = useState(false);
+  const [ending, setEnding] = useState<Assignment | null>(null);
+  const [addForm] = Form.useForm<AddValues>();
+  const [endForm] = Form.useForm<{ effectiveTo: Dayjs }>();
+  const selectedDepartment = Form.useWatch('departmentId', addForm);
+  const positionsOfDepartment = usePositionOptions(selectedDepartment);
+
+  const q = useQuery({
+    queryKey: ['employee', 'assignments', employee?.id],
+    queryFn: () => unwrap(api.GET('/api/v1/Employee/{id}/Assignments', { params: { path: { id: employee!.id } } })),
+    enabled: employee !== null,
+  });
+
+  const add = useApiMutation(
+    (v: AddValues) =>
+      unwrap(
+        api.POST('/api/v1/Employee/{id}/Assignments', {
+          params: { path: { id: employee!.id } },
+          body: {
+            departmentId: v.departmentId,
+            positionId: v.positionId,
+            isPrimary: v.isPrimary,
+            effectiveFrom: toDateOnly(v.effectiveFrom) ?? '',
+            effectiveTo: toDateOnly(v.effectiveTo),
+          },
+        }),
+      ),
+    { invalidate: [['employee', 'assignments']], onSuccess: () => setAdding(false) },
+  );
+
+  const end = useApiMutation(
+    (v: { a: Assignment; effectiveTo: string }) =>
+      unwrap(
+        api.POST('/api/v1/Employee/{id}/Assignments/{assignmentId}/End', {
+          params: { path: { id: v.a.employeeId, assignmentId: v.a.id } },
+          body: { effectiveTo: v.effectiveTo },
+          headers: ifMatch(v.a.rowVersion),
+        }),
+      ),
+    { invalidate: [['employee', 'assignments']], onSuccess: () => setEnding(null) },
+  );
+
+  return (
+    <Drawer
+      open={employee !== null}
+      onClose={onClose}
+      width={820}
+      title={employee ? `${vi.employee.assignments} · ${employee.code} ${employee.name}` : ''}
+      extra={
+        canManage && (
+          <Button type="primary" onClick={() => setAdding(true)}>
+            {vi.employee.addAssignment}
+          </Button>
+        )
+      }
+    >
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 16 }} />}
+      <Table<Assignment>
+        rowKey="id"
+        size="small"
+        loading={q.isFetching}
+        dataSource={q.data ?? []}
+        pagination={false}
+        columns={[
+          { title: vi.employee.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
+          { title: vi.employee.position, dataIndex: 'positionId', render: (id: string) => positions.name(id) },
+          { title: vi.employee.isPrimary, dataIndex: 'isPrimary', width: 80, render: (v: boolean) => (v ? <Tag color="blue">{vi.employee.isPrimary}</Tag> : null) },
+          { title: vi.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
+          { title: vi.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
+          {
+            title: vi.common.actions,
+            width: 120,
+            render: (_, a) =>
+              canManage &&
+              !a.effectiveTo && (
+                <Button size="small" onClick={() => setEnding(a)}>
+                  {vi.common.end}
+                </Button>
+              ),
+          },
+        ]}
+      />
+
+      <Modal
+        open={adding}
+        title={vi.employee.addAssignment}
+        onCancel={() => setAdding(false)}
+        okButtonProps={{ loading: add.isPending }}
+        destroyOnHidden
+        afterOpenChange={(open) => open && addForm.setFieldsValue({ isPrimary: (q.data ?? []).length === 0, effectiveFrom: dayjs() })}
+        onOk={onValid(addForm, (v) => add.mutate(v))}
+      >
+        <Form form={addForm} layout="vertical" preserve={false}>
+          <Form.Item name="departmentId" label={vi.employee.department} rules={[{ required: true, message: vi.common.required }]}>
+            <Select showSearch filterOption={filterOption} options={departments.options} onChange={() => addForm.setFieldValue('positionId', undefined)} />
+          </Form.Item>
+          <Form.Item name="positionId" label={vi.employee.position} rules={[{ required: true, message: vi.common.required }]}>
+            <Select showSearch filterOption={filterOption} options={positionsOfDepartment.options} disabled={!selectedDepartment} />
+          </Form.Item>
+          <Form.Item name="isPrimary" valuePropName="checked">
+            <Checkbox>{vi.employee.isPrimary}</Checkbox>
+          </Form.Item>
+          <Space>
+            <Form.Item name="effectiveFrom" label={vi.common.effectiveFrom} rules={[{ required: true, message: vi.common.required }]}>
+              <DatePicker format="DD/MM/YYYY" />
+            </Form.Item>
+            <Form.Item name="effectiveTo" label={vi.common.effectiveTo}>
+              <DatePicker format="DD/MM/YYYY" />
+            </Form.Item>
+          </Space>
+        </Form>
+      </Modal>
+
+      <Modal
+        open={ending !== null}
+        title={vi.employee.endAssignment}
+        onCancel={() => setEnding(null)}
+        okButtonProps={{ loading: end.isPending }}
+        destroyOnHidden
+        afterOpenChange={(open) => open && endForm.setFieldsValue({ effectiveTo: dayjs() })}
+        onOk={onValid(endForm, (v) => {
+          if (ending) end.mutate({ a: ending, effectiveTo: toDateOnly(v.effectiveTo) ?? '' });
+        })}
+      >
+        <Form form={endForm} layout="vertical" preserve={false}>
+          <Form.Item name="effectiveTo" label={vi.employee.endDate} rules={[{ required: true, message: vi.common.required }]}>
+            <DatePicker format="DD/MM/YYYY" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </Drawer>
+  );
+}

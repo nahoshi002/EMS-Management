@@ -1,0 +1,89 @@
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { api, unwrap } from '@/api/client';
+import { useAuth } from '@/auth/AuthContext';
+import { P } from '@/auth/permissions';
+
+export interface Option {
+  value: string;
+  label: string;
+}
+
+const MAX = 200; // PageRequest.MaxPageSize
+
+const label = (x: { code: string; name: string }) => `${x.code} · ${x.name}`;
+
+/** Danh mục dùng cho ô chọn; chỉ gọi khi có quyền đọc (tránh 403 vô ích). */
+export function useBranchOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['branch', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Branch', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
+    enabled: can(P.branch.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+export function useDepartmentOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['department', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Department', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
+    enabled: can(P.department.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+export function usePositionOptions(departmentId?: string | null) {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['position', 'options', departmentId ?? null],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/Position', {
+          params: { query: { Page_Size: MAX, Sort_By: 'code', ...(departmentId ? { Department_ID: departmentId } : {}) } },
+        }),
+      ),
+    enabled: can(P.position.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+export function useEmployeeOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['employee', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Employee', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
+    enabled: can(P.employee.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+export function useRoleOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['role', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Role', { params: { query: { Page_Size: MAX, Sort_By: 'code', Status: 'Active' } } })),
+    enabled: can(P.role.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+function useOptions(items: { id: string; code: string; name: string }[] | undefined) {
+  return useMemo(() => {
+    const options: Option[] = (items ?? []).map((x) => ({ value: x.id, label: label(x) }));
+    const byId = new Map(options.map((o) => [o.value, o.label]));
+    return { options, name: (id: string | null | undefined) => (id ? (byId.get(id) ?? id.slice(0, 8)) : '') };
+  }, [items]);
+}
+
+/** Lọc Select theo nhãn (không phân biệt hoa thường, bỏ dấu). */
+export function filterOption(input: string, option?: { label?: unknown }): boolean {
+  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  return norm(String(option?.label ?? '')).includes(norm(input));
+}
