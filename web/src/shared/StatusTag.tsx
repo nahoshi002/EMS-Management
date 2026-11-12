@@ -65,6 +65,17 @@ const COLORS: Record<string, string> = {
   Withdrawn: 'default',
   Planned: 'blue',
   Closed: 'default',
+  Present: 'green',
+  Late_Or_Early: 'orange',
+  Incomplete: 'gold',
+  Absent: 'red',
+  Leave: 'blue',
+  Requested: 'gold',
+  Payment_Requested: 'gold',
+  Partially_Paid: 'orange',
+  Paid: 'green',
+  Applied: 'cyan',
+  Tested: 'cyan',
 };
 
 export function StatusTag({ status }: { status: string | null | undefined }) {

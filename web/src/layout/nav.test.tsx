@@ -6,6 +6,12 @@ const canAnyOf = (granted: string[]) => (perms: readonly string[]) => perms.leng
 const paths = (items: ReturnType<typeof visibleNav>) => items.flatMap((i) => (isGroup(i) ? i.children.map((c) => c.path) : [i.path]));
 
 describe('menu theo quyền', () => {
+  it('nhân viên chỉ có quyền xem phiếu lương của mình → nhóm Tiền lương chỉ có Phiếu lương', () => {
+    const groups = visibleNav(canAnyOf(['PAY.Payslip.Read'])).filter(isGroup);
+    expect(groups.map((g) => g.key)).toEqual(['pay']);
+    expect(groups[0].children.map((c) => c.path)).toEqual(['/pay/payslips']);
+  });
+
   it('không có quyền nghiệp vụ → chỉ còn trang chủ và thông báo của tôi', () => {
     expect(paths(visibleNav(canAnyOf([])))).toEqual(['/', '/notifications']);
   });
@@ -14,7 +20,7 @@ describe('menu theo quyền', () => {
     const admin = ['IAM.User.Read', 'IAM.Role.Read', 'ORG.Branch.Read', 'ORG.Department.Read', 'ORG.Position.Read'];
     const visible = paths(visibleNav(canAnyOf(admin)));
     expect(visible).toEqual(['/', '/org/branches', '/org/departments', '/org/positions', '/iam/users', '/iam/roles', '/notifications']);
-    for (const hidden of ['/hr/employees', '/doc/documents', '/approvals', '/ast/equipment', '/eqc/certificates', '/cer/credentials', '/trn/courses', '/eml/campaigns']) {
+    for (const hidden of ['/hr/employees', '/doc/documents', '/approvals', '/ast/equipment', '/eqc/certificates', '/cer/credentials', '/trn/courses', '/eml/campaigns', '/time/attendance', '/pay/periods', '/pay/payslips']) {
       expect(visible).not.toContain(hidden);
     }
   });

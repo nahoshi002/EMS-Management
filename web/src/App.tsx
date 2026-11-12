@@ -18,6 +18,11 @@ import { RequirementsPage } from '@/features/eqc/RequirementsPage';
 import { EvaluationsPage } from '@/features/hr/EvaluationsPage';
 import { CoursesPage } from '@/features/trn/CoursesPage';
 import { NeedsPage, TrainingReportPage } from '@/features/trn/NeedsAndReport';
+import { AttendancePage, AttendancePeriodsPage, RawPunchesPage } from '@/features/time/AttendancePages';
+import { LeavesPage } from '@/features/time/LeavesPage';
+import { SchedulePage, WorkShiftsPage } from '@/features/time/ShiftPages';
+import { PayrollPeriodsPage, PayslipsPage } from '@/features/pay/PayrollPages';
+import { SalaryPoliciesPage } from '@/features/pay/PolicyPages';
 import { EmployeesPage } from '@/features/hr/EmployeesPage';
 import { RolesPage } from '@/features/iam/RolesPage';
 import { UsersPage } from '@/features/iam/UsersPage';
@@ -79,6 +84,15 @@ export const routes: RouteObject[] = [
       { path: 'eml/campaigns', element: guard([P.campaign.read], <CampaignsPage />) },
       { path: 'eml/templates', element: guard([P.emailTemplate.read], <TemplatesPage />) },
       { path: 'notifications', element: <NotificationsPage /> },
+      { path: 'time/attendance', element: guard([P.attendance.read], <AttendancePage />) },
+      { path: 'time/leaves', element: guard([P.leave.read, P.leave.create], <LeavesPage />) },
+      { path: 'time/schedule', element: guard([P.shiftAssignment.read], <SchedulePage />) },
+      { path: 'time/periods', element: guard([P.attendancePeriod.read], <AttendancePeriodsPage />) },
+      { path: 'time/shifts', element: guard([P.workShift.read], <WorkShiftsPage />) },
+      { path: 'time/raw', element: guard([P.attendanceRaw.read], <RawPunchesPage />) },
+      { path: 'pay/periods', element: guard([P.payrollPeriod.read], <PayrollPeriodsPage />) },
+      { path: 'pay/policies', element: guard([P.salaryPolicy.read], <SalaryPoliciesPage />) },
+      { path: 'pay/payslips', element: guard([P.payslip.read], <PayslipsPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

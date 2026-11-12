@@ -129,6 +129,29 @@ export function useCourseOptions() {
   return useOptions(q.data);
 }
 
+export function useWorkShiftOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['workShift', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Work_Shift', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
+    enabled: can(P.workShift.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+/** Kỳ công (mọi phiên bản) – nhãn "mã vN". */
+export function useAttendancePeriodOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['attendancePeriod', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Attendance_Period')),
+    enabled: can(P.attendancePeriod.read),
+    staleTime: 30_000,
+  });
+  return useOptions(q.data?.map((p) => ({ id: p.id, code: p.code, name: `v${p.versionNumber}` })));
+}
+
 function useOptions(items: { id: string; code: string; name: string }[] | undefined) {
   return useMemo(() => {
     const options: Option[] = (items ?? []).map((x) => ({ value: x.id, label: label(x) }));

@@ -19,6 +19,11 @@ const RESOURCE_PAGES: Record<string, { path: string; param?: string }> = {
   Equipment_Certificate: { path: '/eqc/certificates' },
   Email_Campaign: { path: '/eml/campaigns' },
   Training_Course: { path: '/trn/courses' },
+  Attendance: { path: '/time/attendance' },
+  Leave_Request: { path: '/time/leaves' },
+  Leave_Request_Cancellation: { path: '/time/leaves' },
+  Payroll_Period: { path: '/pay/periods' },
+  Salary_Policy: { path: '/pay/policies' },
 };
 
 export function resourceHref(type: string, id: string): string | null {

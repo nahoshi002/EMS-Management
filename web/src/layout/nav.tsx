@@ -1,5 +1,7 @@
 import {
   ApartmentOutlined,
+  ClockCircleOutlined,
+  DollarOutlined,
   BellOutlined,
   BookOutlined,
   CalendarOutlined,
@@ -60,6 +62,29 @@ export const NAV: NavItem[] = [
     children: [
       { path: '/hr/employees', label: vi.nav.employees, icon: <TeamOutlined />, anyOf: [P.employee.read] },
       { path: '/hr/evaluations', label: vi.nav2.evaluations, icon: <AuditOutlined />, anyOf: [P.evaluation.read, P.evaluation.manage] },
+    ],
+  },
+  {
+    key: 'time',
+    label: vi.time.group,
+    icon: <ClockCircleOutlined />,
+    children: [
+      { path: '/time/attendance', label: vi.time.attendance, icon: <ClockCircleOutlined />, anyOf: [P.attendance.read] },
+      { path: '/time/leaves', label: vi.time.leaves, icon: <CalendarOutlined />, anyOf: [P.leave.read, P.leave.create] },
+      { path: '/time/schedule', label: vi.time.schedule, icon: <CalendarOutlined />, anyOf: [P.shiftAssignment.read] },
+      { path: '/time/periods', label: vi.time.periods, icon: <AuditOutlined />, anyOf: [P.attendancePeriod.read] },
+      { path: '/time/shifts', label: vi.time.shifts, icon: <ClockCircleOutlined />, anyOf: [P.workShift.read] },
+      { path: '/time/raw', label: vi.time.raw, icon: <FileTextOutlined />, anyOf: [P.attendanceRaw.read] },
+    ],
+  },
+  {
+    key: 'pay',
+    label: vi.pay.group,
+    icon: <DollarOutlined />,
+    children: [
+      { path: '/pay/periods', label: vi.pay.periods, icon: <DollarOutlined />, anyOf: [P.payrollPeriod.read] },
+      { path: '/pay/policies', label: vi.pay.policies, icon: <AuditOutlined />, anyOf: [P.salaryPolicy.read] },
+      { path: '/pay/payslips', label: vi.pay.payslips, icon: <IdcardOutlined />, anyOf: [P.payslip.read] },
     ],
   },
   {

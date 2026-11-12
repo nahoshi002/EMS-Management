@@ -1,0 +1,202 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Alert, App, AutoComplete, Button, Card, DatePicker, Form, Input, InputNumber, Select, Space, Table, Tabs } from 'antd';
+import type { Dayjs } from 'dayjs';
+import { useEffect, useState } from 'react';
+import { api, ifMatch, rawFetch, unwrap, type Schemas } from '@/api/client';
+import { errorMessage } from '@/api/problem';
+import { useAuth } from '@/auth/AuthContext';
+import { P } from '@/auth/permissions';
+import { vi } from '@/i18n/vi';
+import { dayjs, formatDateTime, toIsoOffset } from '@/shared/dates';
+import { formatAmount } from '@/shared/format';
+import { FormModal } from '@/shared/FormModal';
+import { useEmployeeOptions } from '@/shared/lookups';
+import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
+import { EmployeeSelect } from '@/shared/pickers';
+import { StatusTag, statusOptions } from '@/shared/StatusTag';
+import { useListState } from '@/shared/useListState';
+
+type Leave = Schemas['LeaveRequestDto'];
+type LeaveStatus = 'Draft' | 'Approved' | 'Rejected' | 'Cancelled';
+
+interface LeaveValues {
+  employeeId: string;
+  type: string;
+  range: [Dayjs, Dayjs];
+  reason: string | null;
+}
+
+const required = [{ required: true, message: vi.common.required }];
+/** Gợi ý loại nghỉ – giá trị thật do cấu hình máy chủ quyết định (Attendance:LeaveTypes). */
+const TYPE_SUGGESTIONS = ['Annual', 'Sick', 'Unpaid'].map((value) => ({ value }));
+
+/** API-TIME-08, FR-TIME-004: đơn nghỉ (nháp, trình, hủy có duyệt) và quỹ phép năm. */
+export function LeavesPage() {
+  const { can } = useAuth();
+  const { message } = App.useApp();
+  const queryClient = useQueryClient();
+  const list = useListState();
+  const employees = useEmployeeOptions();
+  const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const [status, setStatus] = useState<LeaveStatus>();
+  const [editing, setEditing] = useState<Leave | null | undefined>(undefined);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [openId, clearOpen] = useOpenParam();
+
+  useEffect(() => {
+    if (!openId) return;
+    setHighlight(openId);
+    clearOpen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId]);
+
+  const q = useQuery({
+    queryKey: ['leave', 'list', list.query, employeeId, status],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/Leave_Request', {
+        params: { query: { ...list.query, ...(employeeId ? { Employee_ID: employeeId } : {}), ...(status ? { Status: status } : {}) } },
+      })),
+  });
+
+  const run = async (fn: () => Promise<unknown>, success: string) => {
+    try {
+      await fn();
+      await queryClient.invalidateQueries({ queryKey: ['leave'] });
+      await queryClient.invalidateQueries({ queryKey: ['workflowTask'] });
+      message.success(success);
+    } catch (e) {
+      message.error(errorMessage(e), 6);
+    }
+  };
+
+  const submit = (l: Leave) => run(() => unwrap(api.POST('/api/v1/Leave_Request/{id}/Submit', { params: { path: { id: l.id } } })), vi.common.submitted);
+  // Hủy: nháp → 200 hủy ngay; đã duyệt → 202 trình hủy qua SYS (FR-TIME-004).
+  const cancel = (l: Leave) =>
+    run(async () => {
+      const res = await rawFetch(`/api/v1/Leave_Request/${l.id}/Cancel`, { method: 'POST', headers: ifMatch(l.rowVersion) });
+      if (res.status === 202) message.info(vi.time.cancelSubmitted);
+    }, vi.common.done);
+
+  const rows = (q.data?.items ?? []).filter((l) => !highlight || l.id === highlight);
+
+  const toBody = (v: LeaveValues) => ({
+    employeeId: v.employeeId,
+    type: v.type.trim(),
+    startAt: toIsoOffset(v.range[0]) ?? '',
+    endAt: toIsoOffset(v.range[1]) ?? '',
+    reason: v.reason || null,
+  });
+
+  return (
+    <Card title={vi.time.leaves}>
+      <Tabs
+        items={[
+          {
+            key: 'requests',
+            label: vi.time.leaves,
+            children: (
+              <>
+                <Space wrap style={{ marginBottom: 12 }}>
+                  <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
+                  <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+                    options={statusOptions(['Draft', 'Approved', 'Rejected', 'Cancelled'])} />
+                  {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
+                  <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+                  {can(P.leave.create) && <Button type="primary" onClick={() => setEditing(null)}>{vi.common.create}</Button>}
+                </Space>
+                <Table<Leave>
+                  rowKey="id"
+                  loading={q.isFetching}
+                  dataSource={rows}
+                  pagination={list.pagination(q.data)}
+                  columns={[
+                    { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => employees.name(id) },
+                    { title: vi.time.leaveType, dataIndex: 'type', width: 110 },
+                    { title: vi.ast.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
+                    { title: vi.ast.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },
+                    { title: vi.shared.reason, dataIndex: 'reason', ellipsis: true },
+                    { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
+                    {
+                      title: vi.common.actions,
+                      width: 230,
+                      render: (_, l) => (
+                        <Space wrap>
+                          {l.status === 'Draft' && can(P.leave.create) && <Button size="small" onClick={() => setEditing(l)}>{vi.common.edit}</Button>}
+                          {l.status === 'Draft' && can(P.leave.submit) && (
+                            <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => void submit(l)}>{vi.common.submit}</ConfirmButton>
+                          )}
+                          {['Draft', 'Approved'].includes(l.status) && can(P.leave.cancel) && (
+                            <ConfirmButton title={vi.time.cancelLeaveConfirm} danger onConfirm={() => void cancel(l)}>{vi.shared.cancel}</ConfirmButton>
+                          )}
+                        </Space>
+                      ),
+                    },
+                  ]}
+                />
+              </>
+            ),
+          },
+          { key: 'balance', label: vi.time.balance, children: <BalancePanel /> },
+        ]}
+      />
+      <FormModal<LeaveValues>
+        open={editing !== undefined}
+        title={editing ? vi.common.edit : `${vi.common.create} ${vi.time.leaves.toLowerCase()}`}
+        initialValues={
+          editing
+            ? { employeeId: editing.employeeId, type: editing.type, range: [dayjs(editing.startAt), dayjs(editing.endAt)], reason: editing.reason }
+            : { employeeId: employeeId ?? undefined, type: 'Annual', range: [dayjs().add(1, 'day').hour(8).minute(0), dayjs().add(1, 'day').hour(17).minute(0)] }
+        }
+        onSubmit={(v) =>
+          editing
+            ? unwrap(api.PATCH('/api/v1/Leave_Request/{id}', { params: { path: { id: editing.id } }, body: toBody(v), headers: ifMatch(editing.rowVersion) }))
+            : unwrap(api.POST('/api/v1/Leave_Request', { body: toBody(v) }))
+        }
+        invalidate={[['leave']]}
+        onClose={() => setEditing(undefined)}
+      >
+        <Form.Item name="employeeId" label={vi.cer.employee} rules={required}><EmployeeSelect /></Form.Item>
+        <Form.Item name="type" label={vi.time.leaveType} rules={required} extra={vi.time.leaveTypeHint}>
+          <AutoComplete options={TYPE_SUGGESTIONS} />
+        </Form.Item>
+        <Form.Item name="range" label={`${vi.ast.startAt} – ${vi.ast.endAt}`} rules={required}>
+          <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" style={{ width: '100%' }} />
+        </Form.Item>
+        <Form.Item name="reason" label={vi.shared.reason}><Input.TextArea rows={2} /></Form.Item>
+      </FormModal>
+    </Card>
+  );
+}
+
+function BalancePanel() {
+  const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const [year, setYear] = useState(dayjs().year());
+  const q = useQuery({
+    queryKey: ['leave', 'balance', employeeId, year],
+    queryFn: () => unwrap(api.GET('/api/v1/Leave_Request/Balance', { params: { query: { Employee_ID: employeeId!, Year: year } } })),
+    enabled: !!employeeId,
+  });
+  return (
+    <>
+      <Space wrap style={{ marginBottom: 12 }}>
+        <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
+        {vi.time.year}
+        <InputNumber min={2000} max={2100} value={year} onChange={(v) => setYear(v ?? dayjs().year())} />
+      </Space>
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
+      <Table
+        rowKey="type"
+        loading={q.isFetching}
+        dataSource={q.data ?? []}
+        pagination={false}
+        columns={[
+          { title: vi.time.leaveType, dataIndex: 'type' },
+          { title: vi.time.entitlement, dataIndex: 'entitlement', render: (n: number) => formatAmount(n) },
+          { title: vi.time.used, dataIndex: 'used', render: (n: number) => formatAmount(n) },
+          { title: vi.time.pending, dataIndex: 'pending', render: (n: number) => formatAmount(n) },
+          { title: vi.time.remaining, dataIndex: 'remaining', render: (n: number) => <strong>{formatAmount(n)}</strong> },
+        ]}
+      />
+    </>
+  );
+}
