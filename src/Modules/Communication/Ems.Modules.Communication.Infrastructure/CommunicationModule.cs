@@ -1,4 +1,4 @@
-using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Outbox;
 using Ems.BuildingBlocks.Web.Http;
@@ -67,10 +67,10 @@ public sealed class CommunicationModule : IModule
                 .ToCreated(http, t => $"{Prefix}/Email_Template/{t.Id}"))
             .WithSummary("API-EML-11 · Tạo mã mẫu email (mã duy nhất – 409 khi trùng)");
 
-        templates.MapPost("/{id:guid}/Status", (Guid id, ChangeStatusBody body, ISender sender, HttpContext http, CancellationToken ct) =>
+        templates.MapPost("/{id:guid}/Status", async (Guid id, ChangeStatusBody body, ISender sender, HttpContext http, CancellationToken ct) =>
                 EmlHttp.TryEnum<EmailTemplateStatus>(body.Status, "status", out var status, out var error)
-                    ? sender.SendVersionedAsync(http, v => new ChangeEmailTemplateStatusCommand(id, v, status), ct)
-                    : Task.FromResult(ProblemFactory.ToResult(http, error)))
+                    ? await sender.SendVersionedAsync(http, v => new ChangeEmailTemplateStatusCommand(id, v, status), ct)
+                    : ProblemFactory.ToProblem(http, error))
             .WithSummary("Ngừng/dùng lại mẫu (If-Match)");
 
         var versions = api.MapResource("Email_Template_Version", "EML");
@@ -193,10 +193,10 @@ public sealed class CommunicationModule : IModule
                 (await sender.Send(new ListEmailAttemptsQuery(id), ct)).ToOk(http))
             .WithSummary("FR-EML-011 · Các lần gửi và kết quả");
 
-        messages.MapPost("/{id:guid}/Reconcile", (Guid id, ReconcileMessageRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+        messages.MapPost("/{id:guid}/Reconcile", async (Guid id, ReconcileMessageRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 EmlHttp.TryEnum<EmailMessageStatus>(body.Outcome, "outcome", out var outcome, out var error)
-                    ? sender.SendVersionedAsync(http, v => new ReconcileEmailMessageCommand(id, v, outcome, body.Reason), ct)
-                    : Task.FromResult(ProblemFactory.ToResult(http, error)))
+                    ? await sender.SendVersionedAsync(http, v => new ReconcileEmailMessageCommand(id, v, outcome, body.Reason), ct)
+                    : ProblemFactory.ToProblem(http, error))
             .WithSummary("SQ08 · Đối soát thư Unknown (Queued = gửi lại, Accepted_By_Provider, Delivered, Bounced, Failed) có lý do (If-Match)");
     }
 

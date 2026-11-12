@@ -1,4 +1,4 @@
-using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
@@ -167,10 +167,8 @@ public sealed class TimeAttendanceModule : IModule
             .WithSummary("FR-TIME-004 · Quỹ phép trong năm (định mức, đã dùng, đang chờ, còn lại)");
     }
 
-    private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-        result.IsSuccess
-            ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-            : ProblemFactory.ToResult(http, result.Error);
+    private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 }
 
 internal sealed class AttendanceListParameters : PageQueryParameters

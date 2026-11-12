@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Outbox;
@@ -258,7 +258,7 @@ public sealed class PlatformModule : IModule
         tasks.MapPost("/{id:guid}/Decide", async (Guid id, DecideWorkflowTaskRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
             {
                 if (!Enum.TryParse<WorkflowTaskDecision>(body.Decision, ignoreCase: false, out var decision))
-                    return ProblemFactory.ToResult(http, Ems.SharedKernel.Results.Error.Validation("decision",
+                    return ProblemFactory.ToProblem(http, Ems.SharedKernel.Results.Error.Validation("decision",
                         "decision phải là Approved, Rejected hoặc Returned."));
                 return (await sender.Send(new DecideWorkflowTaskCommand(id, decision, body.Reason), ct)).ToOk(http);
             })
@@ -267,10 +267,8 @@ public sealed class PlatformModule : IModule
 
     private static string Raw(JsonElement definition) => definition.GetRawText();
 
-    private static IResult Accepted(Ems.SharedKernel.Results.Result<WorkflowInstanceDto> result, HttpContext http) =>
-        result.IsSuccess
-            ? (IResult)TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-            : ProblemFactory.ToResult(http, result.Error);
+    private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(Ems.SharedKernel.Results.Result<WorkflowInstanceDto> result, HttpContext http) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 }
 
 internal sealed class ImportBatchListParameters : PageQueryParameters

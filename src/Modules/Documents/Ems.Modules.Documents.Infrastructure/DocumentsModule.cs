@@ -1,4 +1,4 @@
-using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
@@ -54,10 +54,7 @@ public sealed class DocumentsModule : IModule
 
         documents.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var result = await sender.Send(new SubmitDocumentCommand(id), ct);
-                return result.IsSuccess
-                    ? (IResult)TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-                    : ProblemFactory.ToResult(http, result.Error);
+                return (await sender.Send(new SubmitDocumentCommand(id), ct)).ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
             })
             .WithSummary("API-DOC-05 · Trình duyệt qua SYS Workflow (202); duyệt xong văn bản chuyển Reviewed");
 

@@ -1,4 +1,4 @@
-using Ems.BuildingBlocks.Application.Errors;
+﻿using Ems.BuildingBlocks.Application.Errors;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Security;
 using Ems.Modules.Organization.Contracts;
@@ -31,7 +31,7 @@ public static class DevTokenEndpoint
             {
                 var companyId = await organization.FindActiveCompanyIdAsync(request.CompanyCode, ct);
                 var userId = companyId is { } cid ? await security.FindActiveUserIdAsync(cid, request.LoginName, ct) : null;
-                if (companyId is null || userId is null) return ProblemFactory.ToResult(http, CommonErrors.Unauthenticated);
+                if (companyId is null || userId is null) return (Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<DevTokenResponse>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult>)ProblemFactory.ToProblem(http, CommonErrors.Unauthenticated);
 
                 var jwt = options.Value;
                 var now = clock.GetUtcNow();
@@ -52,7 +52,7 @@ public static class DevTokenEndpoint
                     SigningCredentials = new SigningCredentials(jwt.CreateSigningKey(), SecurityAlgorithms.HmacSha256),
                 });
 
-                return Results.Ok(new DevTokenResponse(token, "Bearer", expires));
+                return TypedResults.Ok(new DevTokenResponse(token, "Bearer", expires));
             })
             .AllowAnonymous()
             .WithTags("Dev")

@@ -68,10 +68,7 @@ public sealed class HumanResourceModule : IModule
 
         group.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var result = await sender.Send(new SubmitEmployeeCommand(id), ct);
-                return result.IsSuccess
-                    ? (IResult)TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-                    : ProblemFactory.ToResult(http, result.Error);
+                return (await sender.Send(new SubmitEmployeeCommand(id), ct)).ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
             })
             .WithSummary("API-HR-05 · Trình phát hành hồ sơ (202); duyệt xong hồ sơ chuyển Active");
 

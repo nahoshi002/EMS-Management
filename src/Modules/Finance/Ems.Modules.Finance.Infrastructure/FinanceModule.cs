@@ -1,4 +1,4 @@
-using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -141,8 +141,8 @@ namespace Ems.Modules.Finance.Infrastructure
                 .WithSummary("FR-FIN-008 · Dòng tiền thực tế theo tháng và dự kiến theo tiền tệ");
         }
 
-        private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-            result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+        private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
     }
 
     internal sealed class BudgetListParameters : PageQueryParameters

@@ -1,4 +1,4 @@
-using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
@@ -68,10 +68,10 @@ public sealed class AssetModule : IModule
                 sender.SendVersionedAsync(http, v => new UpdateEquipmentTypeCommand(id, v, body.Code, body.Name), ct))
             .WithSummary("Sửa nhóm thiết bị (If-Match)");
 
-        types.MapPost("/{id:guid}/Status", (Guid id, ChangeStatusRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+        types.MapPost("/{id:guid}/Status", async (Guid id, ChangeStatusRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 AssetHttp.TryEnum<EquipmentTypePolicyStatus>(body.Status, "status", out var status, out var error)
-                    ? sender.SendVersionedAsync(http, v => new ChangeEquipmentTypeStatusCommand(id, v, status), ct)
-                    : Task.FromResult(ProblemFactory.ToResult(http, error)))
+                    ? await sender.SendVersionedAsync(http, v => new ChangeEquipmentTypeStatusCommand(id, v, status), ct)
+                    : ProblemFactory.ToProblem(http, error))
             .WithSummary("Ngừng/dùng lại nhóm thiết bị (Active, Inactive) – không xóa (If-Match)");
     }
 
@@ -106,10 +106,10 @@ public sealed class AssetModule : IModule
                 AssetHttp.Accepted(http, await sender.Send(new SubmitEquipmentDisposalCommand(id), ct)))
             .WithSummary("FR-AST-006 · Trình thanh lý (202); duyệt xong thiết bị Disposed, hồ sơ cũ vẫn tra cứu");
 
-        equipment.MapPost("/{id:guid}/Technical_Status", (Guid id, ChangeStatusRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+        equipment.MapPost("/{id:guid}/Technical_Status", async (Guid id, ChangeStatusRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 AssetHttp.TryEnum<EquipmentTechnicalStatus>(body.Status, "status", out var status, out var error)
-                    ? sender.SendVersionedAsync(http, v => new ChangeTechnicalStatusCommand(id, v, status), ct)
-                    : Task.FromResult(ProblemFactory.ToResult(http, error)))
+                    ? await sender.SendVersionedAsync(http, v => new ChangeTechnicalStatusCommand(id, v, status), ct)
+                    : ProblemFactory.ToProblem(http, error))
             .WithSummary("CL07 · Đổi tình trạng kỹ thuật (Operational, Faulty, Under_Maintenance) – khôi phục bị chặn khi còn báo hỏng (If-Match)");
 
         equipment.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly? from, [FromQuery(Name = "To")] DateOnly? to,
@@ -300,11 +300,11 @@ public sealed class AssetModule : IModule
             })
             .WithSummary("API-EQC-06 · Báo cáo giấy: sắp hết hạn (đã có kỳ sau?), theo trạng thái, thiết bị chưa cấu hình (Format=csv, Section=Expiring|Statuses|Unconfigured)");
 
-        certificates.MapPost("/{id:guid}/Verify", (Guid id, VerifyEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+        certificates.MapPost("/{id:guid}/Verify", async (Guid id, VerifyEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 AssetHttp.TryEnum<EquipmentCertificateVerificationStatus>(body.VerificationStatus, "verificationStatus", out var status, out var error)
                 && AssetHttp.TryEnum<EquipmentCertificateAcceptanceResult>(body.AcceptanceResult, "acceptanceResult", out var acceptance, out error)
-                    ? sender.SendVersionedAsync(http, v => new VerifyEquipmentCertificateCommand(id, v, status, acceptance, body.Note), ct)
-                    : Task.FromResult(ProblemFactory.ToResult(http, error)))
+                    ? await sender.SendVersionedAsync(http, v => new VerifyEquipmentCertificateCommand(id, v, status, acceptance, body.Note), ct)
+                    : ProblemFactory.ToProblem(http, error))
             .WithSummary("API-EQC-08 · Xác minh và kết luận kỹ thuật (Verified/Needs_Info/Rejected + Accepted/Not_Accepted) (If-Match)");
 
         certificates.MapPost("/{id:guid}/Revoke", (Guid id, RevokeEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -356,10 +356,8 @@ internal static class AssetHttp
 
     public static bool IsCsv(string? format) => string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
 
-    public static IResult Accepted(HttpContext http, Result<Ems.Modules.Platform.Contracts.WorkflowInstanceDto> result) =>
-        result.IsSuccess
-            ? TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-            : ProblemFactory.ToResult(http, result.Error);
+    public static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<Ems.Modules.Platform.Contracts.WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<Ems.Modules.Platform.Contracts.WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 
     /// <summary>409 kèm kết quả đánh giá (lý do, giấy thiếu, khoảng không đáp ứng – FR-EQC-010) trong phần mở rộng <c>eligibility</c>.</summary>
     public static IResult NotEligible(HttpContext http, EligibilityResultDto eligibility)
