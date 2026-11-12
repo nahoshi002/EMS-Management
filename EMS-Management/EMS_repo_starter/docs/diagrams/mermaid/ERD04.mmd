@@ -1,0 +1,51 @@
+%% ERD04 Ca công và nghỉ phép
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Work_Shift {
+  uuid Work_Shift_ID PK
+  string Work_Shift_Code
+  string Work_Shift_Name
+}
+Shift_Assignment {
+  uuid Shift_Assignment_ID PK
+  uuid Work_Shift_ID FK
+  uuid Employee_ID FK
+  date Shift_Assignment_Work_Date
+  string Shift_Assignment_Status
+}
+Attendance_Raw {
+  uuid Attendance_Raw_ID PK
+  uuid Employee_ID FK
+  string Attendance_Raw_Source
+  string Attendance_Raw_Source_Event_ID
+}
+Attendance {
+  uuid Attendance_ID PK
+  uuid Shift_Assignment_ID FK
+  uuid Attendance_Period_ID FK
+  uuid Employee_ID FK
+  date Attendance_Work_Date
+  int Attendance_Worked_Minutes
+}
+Attendance_Adjustment {
+  uuid Attendance_Adjustment_ID PK
+  uuid Attendance_ID FK
+  string Attendance_Adjustment_Reason
+  string Attendance_Adjustment_Proposed_Value
+}
+Leave_Request {
+  uuid Leave_Request_ID PK
+  uuid Employee_ID FK
+  string Leave_Request_Type
+  datetime Leave_Request_Start_At
+}
+Attendance_Period {
+  uuid Attendance_Period_ID PK
+  string Attendance_Period_Code
+  date Attendance_Period_Start_Date
+}
+Work_Shift ||..o{ Shift_Assignment : "R01 Work_Shift_ID"
+Shift_Assignment |o..o{ Attendance : "R02 Shift_Assignment_ID"
+Attendance_Period ||..o{ Attendance : "R03 Attendance_Period_ID"
+Attendance ||..o{ Attendance_Adjustment : "R04 Attendance_ID"

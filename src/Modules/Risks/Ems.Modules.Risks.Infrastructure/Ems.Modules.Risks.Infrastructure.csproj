@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ems.Modules.Risks.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Infrastructure\Ems.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Web\Ems.BuildingBlocks.Web.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Risks.Application\Ems.Modules.Risks.Application.csproj" />
+  </ItemGroup>
+</Project>

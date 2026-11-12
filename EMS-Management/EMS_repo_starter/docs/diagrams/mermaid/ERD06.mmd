@@ -1,0 +1,61 @@
+%% ERD06 Ngân sách thu chi và công nợ
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Budget {
+  uuid Budget_ID PK
+  uuid Department_ID FK
+  string Budget_Code
+  int Budget_Version_Number
+}
+Budget_Line {
+  uuid Budget_Line_ID PK
+  uuid Budget_ID FK
+  string Budget_Line_Category_Code
+  decimal Budget_Line_Approved_Amount
+}
+Budget_Reservation {
+  uuid Budget_Reservation_ID PK
+  uuid Budget_Line_ID FK
+  string Budget_Reservation_Source_Type
+  uuid Budget_Reservation_Source_ID
+}
+Finance_Request {
+  uuid Finance_Request_ID PK
+  uuid Partner_ID FK
+  uuid Employee_ID FK
+  string Finance_Request_Type
+  decimal Finance_Request_Amount
+}
+Payment {
+  uuid Payment_ID PK
+  uuid Finance_Request_ID FK
+  uuid Partner_ID FK
+  string Payment_Reference
+  decimal Payment_Amount
+}
+Debt {
+  uuid Debt_ID PK
+  uuid Partner_ID FK
+  string Debt_Source_Type
+  uuid Debt_Source_ID
+}
+Debt_Settlement {
+  uuid Debt_Settlement_ID PK
+  uuid Debt_ID FK
+  uuid Payment_ID FK
+  decimal Debt_Settlement_Amount
+}
+Partner {
+  uuid Partner_ID PK
+  string Partner_Code
+  string Partner_Name
+}
+Budget ||..o{ Budget_Line : "R01 Budget_ID"
+Budget_Line ||..o{ Budget_Reservation : "R02 Budget_Line_ID"
+Partner |o..o{ Finance_Request : "R03 Partner_ID"
+Finance_Request |o..o{ Payment : "R04 Finance_Request_ID"
+Partner |o..o{ Payment : "R05 Partner_ID"
+Partner ||..o{ Debt : "R06 Partner_ID"
+Debt ||..o{ Debt_Settlement : "R07 Debt_ID"
+Payment ||..o{ Debt_Settlement : "R08 Payment_ID"

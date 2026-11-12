@@ -1,0 +1,62 @@
+using Ems.BuildingBlocks.Application.Files;
+using Ems.BuildingBlocks.Application.Security;
+using Ems.BuildingBlocks.Infrastructure.Files;
+using Ems.BuildingBlocks.Infrastructure.Outbox;
+using Ems.BuildingBlocks.Infrastructure.Persistence;
+using Ems.BuildingBlocks.Infrastructure.Security;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Ems.BuildingBlocks.Infrastructure;
+
+/// <summary>Danh sách DbContext đã đăng ký, dùng để chạy migration lúc khởi động (chỉ CSDL Dev cục bộ).</summary>
+public sealed record DbContextRegistration(Type ContextType);
+
+public static class DependencyInjection
+{
+    public const string ConnectionStringName = "Ems";
+
+    /// <summary>
+    /// Đăng ký dịch vụ hạ tầng dùng chung. Host đăng ký ICurrentUser/ICorrelationContext riêng TRƯỚC lời gọi này
+    /// (API dùng claim), nếu không sẽ dùng bản mặc định ẩn danh.
+    /// </summary>
+    public static IServiceCollection AddEmsInfrastructureCore(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddScoped<ICurrentUser, AnonymousCurrentUser>();
+        services.TryAddScoped<ICorrelationContext, DefaultCorrelationContext>();
+        services.TryAddScoped<EmsDbContextServices>();
+
+        services.AddEmsDbContext<SharedDbContext>(configuration, SharedDbContext.SchemaName);
+        services.TryAddScoped<IAccessDeniedRecorder, AccessDeniedRecorder>();
+        services.TryAddScoped<OutboxStore>();
+        services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.SectionName));
+
+        // ADR-0005: kho tệp sau IFileStore; Dev dùng thư mục cục bộ, production chọn khi chốt KT-04.
+        services.AddOptions<LocalFileStoreOptions>().Bind(configuration.GetSection(LocalFileStoreOptions.SectionName));
+        services.TryAddSingleton<IFileStore, LocalFileStore>();
+        return services;
+    }
+
+    /// <summary>Đăng ký DbContext của phân hệ với SQL Server; bảng lịch sử migration nằm trong schema của phân hệ.</summary>
+    public static IServiceCollection AddEmsDbContext<TContext>(this IServiceCollection services, IConfiguration configuration, string schema,
+        string historyTable = "__EFMigrationsHistory")
+        where TContext : DbContext
+    {
+        services.AddDbContext<TContext>(options => options.UseSqlServer(
+            configuration.GetConnectionString(ConnectionStringName)
+                ?? throw new InvalidOperationException(
+                    $"Thiếu ConnectionStrings:{ConnectionStringName}. Dev: dotnet user-secrets set \"ConnectionStrings:{ConnectionStringName}\" \"...\"; " +
+                    $"triển khai: biến môi trường ConnectionStrings__{ConnectionStringName}."),
+            sql =>
+            {
+                // Hai context cùng schema (vd Shared và SYS ở Platform) cần bảng lịch sử riêng.
+                sql.MigrationsHistoryTable(historyTable, schema);
+                sql.EnableRetryOnFailure(3);
+            }));
+        services.AddSingleton(new DbContextRegistration(typeof(TContext)));
+        return services;
+    }
+}

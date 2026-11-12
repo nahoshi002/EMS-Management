@@ -1,0 +1,38 @@
+%% AC03 Nhu cầu mua nhận hàng và thanh toán
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+req("Lập nhu cầu và nguồn ngân sách")
+budget{"Duyệt nhu cầu và ngân sách hợp lệ"}
+return("Trả bổ sung hoặc từ chối")
+po("Giữ ngân sách chọn và duyệt đơn mua")
+receive("Nhận hàng hoặc nghiệm thu từng phần")
+type{"Loại đối tượng nhận"}
+stock("Ghi nhận kho và lô")
+asset("Tạo thiết bị cá thể nếu cần")
+service("Ghi kết quả nghiệm thu dịch vụ")
+match{"Đối chiếu đơn nhận và hóa đơn"}
+hold("Giữ chi và xử lý sai lệch")
+pay("Duyệt chi và giải phóng cam kết tương ứng")
+e(["Kết thúc lần xử lý"])
+merge_req{" "}
+merge_match{" "}
+s --> merge_req
+req --> budget
+budget -->|"Không"| return
+return --> merge_req
+budget -->|"Có"| po
+po --> receive
+receive --> type
+type -->|"Vật tư"| stock
+type -->|"Thiết bị"| asset
+type -->|"Dịch vụ"| service
+stock --> merge_match
+asset --> merge_match
+service --> merge_match
+match -->|"Sai lệch"| hold
+hold --> merge_match
+match -->|"Đạt"| pay
+pay --> e
+merge_req --> req
+merge_match --> match

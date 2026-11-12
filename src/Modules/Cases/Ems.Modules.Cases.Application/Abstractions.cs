@@ -1,0 +1,301 @@
+using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Persistence;
+using Ems.BuildingBlocks.Application.Security;
+using Ems.BuildingBlocks.Application.Workflow;
+using Ems.Modules.Cases.Application.Policies;
+using Ems.Modules.Cases.Application.Processing;
+using Ems.Modules.Cases.Contracts;
+using Ems.Modules.Cases.Domain;
+using Ems.Modules.HumanResource.Contracts;
+using Ems.Modules.Security.Contracts;
+using Ems.SharedKernel.Time;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace Ems.Modules.Cases.Application;
+
+public interface ICasesDbContext : IUnitOfWork
+{
+    DbSet<Case> Cases { get; }
+    DbSet<CaseActivity> CaseActivities { get; }
+    DbSet<CaseParticipant> CaseParticipants { get; }
+    DbSet<CaseLink> CaseLinks { get; }
+    DbSet<CaseFeedback> CaseFeedbacks { get; }
+    DbSet<SLAPolicy> SLAPolicies { get; }
+    DbSet<SLAPolicyState> SLAPolicyStates { get; }
+    DbSet<SLAEvent> SLAEvents { get; }
+}
+
+/// <summary>
+/// Mã quyền CASE (ma trận sổ 06: CASE "Xem tạo sửa trình" phạm vi được giao; EMP xem, gửi yêu cầu – bản thân; MAN xem, tạo đề nghị – đơn vị; APP xem
+/// phục vụ duyệt; LEAD báo cáo; AUD chỉ xem; ADMIN không). EXT (cổng đối tác) chưa làm – chốt 2026-11-12.
+/// </summary>
+public static class CasePermissions
+{
+    public const string CaseRead = "CASE.Case.Read";
+
+    /// <summary>Nhân viên tự gửi hồ sơ nội bộ, gửi bổ sung, đánh giá hài lòng hồ sơ của mình.</summary>
+    public const string CaseCreate = "CASE.Case.Create";
+
+    /// <summary>Ghi nhận hồ sơ bên ngoài thay khách hàng (FR-CASE-001).</summary>
+    public const string CaseReceive = "CASE.Case.Receive";
+
+    /// <summary>Phân loại, giao chủ trì, phối hợp, trao đổi, yêu cầu bổ sung, liên kết nguồn.</summary>
+    public const string CaseProcess = "CASE.Case.Process";
+
+    /// <summary>API-CASE-05: trình kết quả xử lý qua SYS.</summary>
+    public const string CaseSubmit = "CASE.Case.Submit";
+
+    /// <summary>API-CASE-07/08: đóng theo kết quả đã duyệt, mở lại có lý do.</summary>
+    public const string CaseClose = "CASE.Case.Close";
+
+    /// <summary>FR-CASE-002: xem hồ sơ hạn chế không tham gia – quyền riêng.</summary>
+    public const string CaseReadRestricted = "CASE.Case.ReadRestricted";
+
+    /// <summary>FR-CASE-005: xem ghi chú nội bộ – quyền riêng.</summary>
+    public const string ActivityReadInternal = "CASE.CaseActivity.ReadInternal";
+
+    public const string SlaPolicyManage = "CASE.SlaPolicy.Manage";
+    public const string SlaPolicySubmit = "CASE.SlaPolicy.Submit";
+
+    /// <summary>API-CASE-06, FR-CASE-008.</summary>
+    public const string ReportRead = "CASE.Report.Read";
+}
+
+internal sealed class CasePermissionProvider : IPermissionDefinitionProvider
+{
+    public IEnumerable<PermissionDefinition> GetDefinitions() =>
+        typeof(CasePermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
+}
+
+/// <summary>Danh mục cấu hình (chốt 2026-11-12): trống ở cấu hình chính thức – chủ nghiệp vụ khai báo.</summary>
+public sealed class CaseOptions
+{
+    public const string SectionName = "Case";
+
+    public List<string> Types { get; set; } = [];
+
+    /// <summary>Mức ưu tiên và mã chính sách SLA tương ứng (phiên bản Active mới nhất của mã được gán khi tiếp nhận/đổi ưu tiên).</summary>
+    public List<CasePriorityOption> Priorities { get; set; } = [];
+
+    public List<string> CauseCategories { get; set; } = [];
+
+    /// <summary>Tiền tố số hồ sơ tự sinh: {Prefix}-{yyyyMMdd}-{số thứ tự trong ngày}.</summary>
+    public string NumberPrefix { get; set; } = "HS";
+}
+
+public sealed class CasePriorityOption
+{
+    public string Code { get; set; } = "";
+    public string? SlaPolicyCode { get; set; }
+}
+
+/// <summary>Người gọi đối với một hồ sơ: người gửi, chủ trì, phối hợp, người lập.</summary>
+internal sealed record CaseInvolvement(bool IsRequester, bool IsOwner, bool IsCoordinator, bool IsCreator)
+{
+    public bool Any => IsRequester || IsOwner || IsCoordinator || IsCreator;
+}
+
+/// <summary>
+/// Phạm vi hồ sơ (chốt 2026-11-12). Normal: Company; Department = đơn vị chủ trì (phân công chính của chủ trì hôm nay); Assigned_Record = Case_ID;
+/// Self = mình là người gửi, người lập, chủ trì hoặc phối hợp. Restricted: chỉ người tham gia, hoặc quyền riêng CASE.Case.ReadRestricted trong phạm vi.
+/// </summary>
+internal sealed class CaseAccess(IPermissionService permissions, ICurrentUser currentUser, ISecurityModuleApi security,
+    IHumanResourceModuleApi humanResource, TimeProvider clock)
+{
+    private Guid? _employee;
+    private bool _employeeLoaded;
+
+    public Guid Me => currentUser.UserId;
+
+    public async Task<Guid?> MyEmployeeAsync(CancellationToken cancellationToken)
+    {
+        if (_employeeLoaded) return _employee;
+        _employee = await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken);
+        _employeeLoaded = true;
+        return _employee;
+    }
+
+    public async Task<CaseInvolvement> InvolvementAsync(ICasesDbContext db, Case item, CancellationToken cancellationToken)
+    {
+        var employee = await MyEmployeeAsync(cancellationToken);
+        var me = currentUser.UserId;
+        var requester = (item.EmployeeId is { } e && e == employee) || (item.CustomerId is null && item.CreatedByUserId == me);
+        var coordinator = await db.CaseParticipants.AnyAsync(p => p.CaseId == item.Id && p.UserId == me && p.Status == CaseParticipantStatus.Active,
+            cancellationToken);
+        return new CaseInvolvement(requester, item.OwnerUserId == me, coordinator, item.CreatedByUserId == me);
+    }
+
+    /// <summary>Hồ sơ người gọi được thấy theo quyền <paramref name="permissionCode"/> (null = mọi hồ sơ Normal; Restricted xét riêng).</summary>
+    public async Task<IQueryable<Case>> VisibleAsync(ICasesDbContext db, string permissionCode, CancellationToken cancellationToken)
+    {
+        var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
+        var me = currentUser.UserId;
+        var employee = await MyEmployeeAsync(cancellationToken);
+        var coordinated = db.CaseParticipants.Where(p => p.UserId == me && p.Status == CaseParticipantStatus.Active).Select(p => p.CaseId);
+        var involved = db.Cases.Where(c => (employee != null && c.EmployeeId == employee) || c.CreatedByUserId == me || c.OwnerUserId == me
+                                           || coordinated.Contains(c.Id)).Select(c => c.Id);
+
+        IQueryable<Case> inScope;
+        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) inScope = db.Cases;
+        else
+        {
+            var assigned = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToList();
+            var owners = (await DepartmentOwnersAsync(scopes, cancellationToken)).ToList();
+            var self = scopes.Any(s => s.ScopeType == ScopeTypes.Self);
+            inScope = db.Cases.Where(c => assigned.Contains(c.Id) || (c.OwnerUserId != null && owners.Contains(c.OwnerUserId.Value))
+                                          || (self && involved.Contains(c.Id)));
+        }
+        if (scopes.Count == 0) inScope = db.Cases.Where(_ => false);
+        var restrictedAllowed = await permissions.HasPermissionAsync(CasePermissions.CaseReadRestricted, cancellationToken);
+        // FR-CASE-002: hồ sơ hạn chế không hiển thị theo phạm vi đơn vị – chỉ người tham gia hoặc quyền riêng.
+        return inScope.Where(c => c.Classification == CaseClassification.Normal || involved.Contains(c.Id) || restrictedAllowed);
+    }
+
+    public async Task<Case?> FindAsync(ICasesDbContext db, string permissionCode, Guid id, bool track, CancellationToken cancellationToken)
+    {
+        var visible = await VisibleAsync(db, permissionCode, cancellationToken);
+        return await (track ? visible : visible.AsNoTracking()).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+    }
+
+    public Task<bool> CanReadInternalAsync(CancellationToken cancellationToken) =>
+        permissions.HasPermissionAsync(CasePermissions.ActivityReadInternal, cancellationToken);
+
+    public Task<bool> HasAsync(string permissionCode, CancellationToken cancellationToken) => permissions.HasPermissionAsync(permissionCode, cancellationToken);
+
+    public async Task<bool> IsActiveUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        (await security.GetActiveUserIdsAsync([userId], cancellationToken)).Contains(userId);
+
+    /// <summary>Đơn vị chủ trì = đơn vị công tác chính hôm nay của chủ trì.</summary>
+    public async Task<Guid?> LeadDepartmentAsync(Guid? ownerUserId, CancellationToken cancellationToken)
+    {
+        if (ownerUserId is not { } owner || await security.GetLinkedEmployeeIdAsync(owner, cancellationToken) is not { } employee) return null;
+        return (await humanResource.GetPrimaryPlacementAsync(employee, clock.GetLocalToday(), cancellationToken))?.DepartmentId;
+    }
+
+    public async Task<Guid?> UserOfEmployeeAsync(Guid employeeId, CancellationToken cancellationToken) =>
+        await security.FindActiveUserIdByEmployeeAsync(employeeId, cancellationToken);
+
+    private async Task<HashSet<Guid>> DepartmentOwnersAsync(IReadOnlyList<PermissionScope> scopes, CancellationToken cancellationToken)
+    {
+        var users = new HashSet<Guid>();
+        var today = clock.GetLocalToday();
+        foreach (var department in scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct())
+            foreach (var employee in await humanResource.GetPrimaryEmployeeIdsAsync(department, today, cancellationToken))
+                if (await security.FindActiveUserIdByEmployeeAsync(employee, cancellationToken) is { } user)
+                    users.Add(user);
+        return users;
+    }
+}
+
+/// <summary>Ghi sự kiện SLA và tính thời hạn (NV-09, BR-CASE-01 – chốt 2026-11-12).</summary>
+internal sealed class SlaService(ICasesDbContext db, IOptions<CaseOptions> options, TimeProvider clock)
+{
+    /// <summary>Phiên bản Active mới nhất của mã chính sách gắn với mức ưu tiên; null nếu chưa cấu hình/chưa có bản duyệt.</summary>
+    public async Task<SLAPolicy?> PolicyForPriorityAsync(string priority, CancellationToken cancellationToken)
+    {
+        var code = options.Value.Priorities.FirstOrDefault(p => string.Equals(p.Code, priority, StringComparison.Ordinal))?.SlaPolicyCode;
+        if (string.IsNullOrWhiteSpace(code)) return null;
+        var active = db.SLAPolicyStates.Where(s => s.Status == SLAPolicyStateStatus.Active).Select(s => s.SLAPolicyId);
+        return await db.SLAPolicies.AsNoTracking().Where(p => p.Code == code && active.Contains(p.Id)).OrderByDescending(p => p.VersionNumber)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public void Record(Case item, SLAEventType type, string? reason, Guid? policyId = null)
+    {
+        if ((policyId ?? item.SLAPolicyId) is not { } policy) return; // hồ sơ không có chính sách: không tính SLA
+        db.SLAEvents.Add(SLAEvent.Create(item.CompanyId, item.Id, policy, type, clock.GetUtcNow(), reason));
+    }
+
+    /// <summary>Lần trả lời công khai đầu tiên của bên xử lý = đã phản hồi.</summary>
+    public async Task RecordFirstResponseAsync(Case item, CancellationToken cancellationToken)
+    {
+        if (item.SLAPolicyId is null) return;
+        if (await db.SLAEvents.AnyAsync(e => e.CaseId == item.Id && e.Type == SLAEventType.Responded, cancellationToken)) return;
+        if (db.SLAEvents.Local.Any(e => e.CaseId == item.Id && e.Type == SLAEventType.Responded)) return;
+        Record(item, SLAEventType.Responded, null);
+    }
+
+    public async Task<bool> IsPausedAsync(Guid caseId, CancellationToken cancellationToken)
+    {
+        var last = await db.SLAEvents.AsNoTracking().Where(e => e.CaseId == caseId
+                                                                && (e.Type == SLAEventType.Paused || e.Type == SLAEventType.Resumed
+                                                                    || e.Type == SLAEventType.Resolved || e.Type == SLAEventType.Reopened
+                                                                    || e.Type == SLAEventType.Started))
+            .OrderByDescending(e => e.OccurredAt).FirstOrDefaultAsync(cancellationToken);
+        return last?.Type == SLAEventType.Paused;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, (SlaFigures Figures, IReadOnlyList<SLAEvent> Events)>> ComputeAsync(IReadOnlyCollection<Guid> caseIds,
+        CancellationToken cancellationToken)
+    {
+        var ids = caseIds.Distinct().ToList();
+        var events = await db.SLAEvents.AsNoTracking().Where(e => ids.Contains(e.CaseId)).ToListAsync(cancellationToken);
+        var policyIds = events.Select(e => e.SLAPolicyId).Distinct().ToList();
+        var policies = await db.SLAPolicies.AsNoTracking().Where(p => policyIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, cancellationToken);
+        var now = clock.GetUtcNow();
+        var result = new Dictionary<Guid, (SlaFigures, IReadOnlyList<SLAEvent>)>();
+        foreach (var group in events.GroupBy(e => e.CaseId))
+        {
+            var ordered = group.OrderBy(e => e.OccurredAt).ThenBy(e => e.CreatedAt).ToList();
+            if (SlaClock.Compute(ordered, policies, now) is { } figures) result[group.Key] = (figures, ordered);
+        }
+        return result;
+    }
+}
+
+/// <summary>Hồ sơ làm nguồn liên kết đa loại (SYS Workflow_Instance, DOC Document_Link bằng chứng – FR-CASE-001).</summary>
+internal sealed class CaseResourceAccess(ICasesDbContext db, IPermissionService permissions, CaseAccess access) : IResourceAccessProvider
+{
+    public string ResourceType => CaseWorkflow.Type;
+
+    public Task<bool> ExistsAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
+        db.Cases.AnyAsync(c => c.Id == resourceId, cancellationToken);
+
+    public async Task<bool> CanReadAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
+        await permissions.HasPermissionAsync(CasePermissions.CaseRead, cancellationToken)
+        && await access.FindAsync(db, CasePermissions.CaseRead, resourceId, false, cancellationToken) is not null;
+}
+
+internal sealed class SlaPolicyResourceAccess(ICasesDbContext db, IPermissionService permissions) : IResourceAccessProvider
+{
+    public string ResourceType => SlaPolicyWorkflow.Type;
+
+    public Task<bool> ExistsAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
+        db.SLAPolicies.AnyAsync(p => p.Id == resourceId, cancellationToken);
+
+    public async Task<bool> CanReadAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
+        await permissions.HasPermissionAsync(CasePermissions.SlaPolicyManage, cancellationToken) && await ExistsAsync(resourceId, cancellationToken);
+}
+
+/// <summary>Cổng CASE cho RSK (SQ10: lập sự cố từ hồ sơ đang xử lý).</summary>
+internal sealed class CaseModuleApi(ICasesDbContext db) : ICaseModuleApi
+{
+    public async Task<CaseInfo?> GetCaseAsync(Guid caseId, CancellationToken cancellationToken = default)
+    {
+        var item = await db.Cases.AsNoTracking().FirstOrDefaultAsync(c => c.Id == caseId, cancellationToken);
+        return item is null ? null : new CaseInfo(item.Id, item.Number, item.Status.ToString(), item.IsWorking, item.IsRestricted);
+    }
+}
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddCasesApplication(this IServiceCollection services)
+    {
+        services.AddModuleApplication(typeof(DependencyInjection).Assembly);
+        services.AddScoped<ICaseModuleApi, CaseModuleApi>();
+        services.AddOptions<CaseOptions>();
+        services.AddScoped<CaseAccess>();
+        services.AddScoped<SlaService>();
+        services.AddScoped<CaseWorkflow>();
+        services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<CaseWorkflow>());
+        services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<CaseWorkflow>());
+        services.AddScoped<SlaPolicyWorkflow>();
+        services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<SlaPolicyWorkflow>());
+        services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<SlaPolicyWorkflow>());
+        services.AddScoped<IResourceAccessProvider, CaseResourceAccess>();
+        services.AddScoped<IResourceAccessProvider, SlaPolicyResourceAccess>();
+        return services;
+    }
+}

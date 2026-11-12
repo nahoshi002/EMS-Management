@@ -1,0 +1,73 @@
+﻿using Ems.BuildingBlocks.Infrastructure.Persistence;
+using Ems.Modules.HumanResource.Application;
+using Ems.Modules.HumanResource.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Ems.Modules.HumanResource.Infrastructure.Persistence;
+
+public sealed class HumanResourceDbContext(DbContextOptions<HumanResourceDbContext> options, EmsDbContextServices services)
+    : EmsDbContext(options, services), IHumanResourceDbContext
+{
+    public const string SchemaName = "Human_Resource";
+
+    public override string Schema => SchemaName;
+
+    public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<EmployeeAssignment> EmployeeAssignments => Set<EmployeeAssignment>();
+    public DbSet<EmployeeContract> EmployeeContracts => Set<EmployeeContract>();
+    public DbSet<EmployeeDecision> EmployeeDecisions => Set<EmployeeDecision>();
+    public DbSet<EmployeeEvaluation> EmployeeEvaluations => Set<EmployeeEvaluation>();
+    public DbSet<OffboardingTask> OffboardingTasks => Set<OffboardingTask>();
+    public DbSet<CredentialType> CredentialTypes => Set<CredentialType>();
+    public DbSet<EmployeeCredential> EmployeeCredentials => Set<EmployeeCredential>();
+    public DbSet<EmployeeCredentialVerification> EmployeeCredentialVerifications => Set<EmployeeCredentialVerification>();
+    public DbSet<EmployeeCredentialRenewal> EmployeeCredentialRenewals => Set<EmployeeCredentialRenewal>();
+    public DbSet<PositionRequirement> PositionRequirements => Set<PositionRequirement>();
+
+    protected override void ConfigureModel(ModelBuilder modelBuilder) =>
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(HumanResourceDbContext).Assembly);
+}
+
+public sealed class HumanResourceDbContextDesignTimeFactory : DesignTimeDbContextFactoryBase<HumanResourceDbContext>
+{
+    protected override string Schema => HumanResourceDbContext.SchemaName;
+
+    protected override HumanResourceDbContext Create(DbContextOptions<HumanResourceDbContext> options, EmsDbContextServices services) =>
+        new(options, services);
+}
+
+// Phần viết tay bổ sung cho cấu hình sinh trong Generated/.
+
+internal sealed partial class EmployeeAssignmentConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeAssignment> builder)
+    {
+        builder.Ignore(x => x.Period);
+        // Tra cứu phân công theo nhân viên và ngày (FR-HR-004, BR-HR-01).
+        builder.HasIndex(x => new { x.EmployeeId, x.EffectiveFrom });
+    }
+}
+
+internal sealed partial class EmployeeCredentialRenewalConfiguration
+{
+    // FR-CER-005: mỗi hồ sơ chỉ được gia hạn một lần (một hồ sơ kế tiếp); hai lệnh gia hạn song song → một bên 409.
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeCredentialRenewal> builder) =>
+        builder.HasCompanyUniqueIndex(nameof(EmployeeCredentialRenewal.PreviousCredentialId));
+}
+
+internal sealed partial class EmployeeEvaluationConfiguration
+{
+    // FR-HR-005: tra đánh giá theo nhân viên và kỳ (chặn trùng kỳ ở use case – kỳ đã hủy được mở lại).
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeEvaluation> builder) => builder.HasIndex(x => new { x.EmployeeId, x.Period });
+}
+
+internal sealed partial class EmployeeCredentialConfiguration
+{
+    // Ma trận đáp ứng (FR-CER-006) tra theo nhân viên + loại; nhắc hạn tra theo ngày hết hạn.
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeCredential> builder)
+    {
+        builder.HasIndex(x => new { x.EmployeeId, x.CredentialTypeId });
+        builder.HasIndex(x => x.ValidTo);
+    }
+}

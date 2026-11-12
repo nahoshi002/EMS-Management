@@ -1,0 +1,9 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hợp đồng công khai của PAY. -->
+  <PropertyGroup>
+    <RootNamespace>Ems.Modules.Payroll.Contracts</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.SharedKernel\Ems.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>

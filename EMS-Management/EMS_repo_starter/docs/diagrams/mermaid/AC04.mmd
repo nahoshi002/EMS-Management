@@ -1,0 +1,30 @@
+%% AC04 Thực hiện lại kiểm định hoặc hiệu chuẩn
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+due("Phát hiện sắp hết hạn hoặc cần thực hiện")
+plan("Lập kế hoạch và duyệt mua dịch vụ")
+perform("Thực hiện kiểm định hoặc hiệu chuẩn")
+new("Nhận giấy kỳ mới và tệp bằng chứng")
+match{"Đúng thiết bị phạm vi và thời hạn"}
+ask("Yêu cầu bổ sung hoặc sửa hồ sơ")
+accept{"Xác minh và chấp nhận kỹ thuật"}
+reject("Giữ chưa đủ điều kiện và lập xử lý")
+save("Lưu bản mới liên kết kỳ trước")
+eval("Đánh giá tại khoảng sử dụng cần thiết")
+e(["Kết thúc hồ sơ kỳ mới"])
+merge_new{" "}
+s --> due
+due --> plan
+plan --> perform
+perform --> merge_new
+new --> match
+match -->|"Không"| ask
+ask --> merge_new
+match -->|"Có"| accept
+accept -->|"Không"| reject
+accept -->|"Có"| save
+save --> eval
+eval --> e
+reject --> e
+merge_new --> new

@@ -1,0 +1,283 @@
+﻿IF OBJECT_ID(N'[Platform].[__EFMigrationsHistory_Workflow]') IS NULL
+BEGIN
+    IF SCHEMA_ID(N'Platform') IS NULL EXEC(N'CREATE SCHEMA [Platform];');
+    CREATE TABLE [Platform].[__EFMigrationsHistory_Workflow] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory_Workflow] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    IF SCHEMA_ID(N'Platform') IS NULL EXEC(N'CREATE SCHEMA [Platform];');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Platform].[Workflow_Definition] (
+        [Workflow_Definition_ID] uniqueidentifier NOT NULL,
+        [Workflow_Definition_Code] nvarchar(50) NOT NULL,
+        [Workflow_Definition_Name] nvarchar(200) NOT NULL,
+        [Workflow_Definition_Resource_Type] nvarchar(100) NOT NULL,
+        [Workflow_Definition_Status] nvarchar(30) NOT NULL,
+        [Workflow_Definition_Created_At] datetimeoffset NOT NULL,
+        [Workflow_Definition_Created_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Definition_Updated_At] datetimeoffset NULL,
+        [Workflow_Definition_Updated_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Definition_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Workflow_Definition] PRIMARY KEY ([Workflow_Definition_ID]),
+        CONSTRAINT [AK_Workflow_Definition_Company_ID_Workflow_Definition_ID] UNIQUE ([Company_ID], [Workflow_Definition_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Platform].[Workflow_Version] (
+        [Workflow_Version_ID] uniqueidentifier NOT NULL,
+        [Workflow_Definition_ID] uniqueidentifier NOT NULL,
+        [Workflow_Version_Version_Number] int NOT NULL,
+        [Workflow_Version_Definition] nvarchar(max) NOT NULL,
+        [Workflow_Version_Effective_From] datetimeoffset NOT NULL,
+        [Workflow_Version_Status] nvarchar(30) NOT NULL,
+        [Workflow_Version_Created_At] datetimeoffset NOT NULL,
+        [Workflow_Version_Created_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Version_Updated_At] datetimeoffset NULL,
+        [Workflow_Version_Updated_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Version_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Workflow_Version] PRIMARY KEY ([Workflow_Version_ID]),
+        CONSTRAINT [AK_Workflow_Version_Company_ID_Workflow_Version_ID] UNIQUE ([Company_ID], [Workflow_Version_ID]),
+        CONSTRAINT [FK_Workflow_Version_Workflow_Definition_Company_ID_Workflow_Definition_ID] FOREIGN KEY ([Company_ID], [Workflow_Definition_ID]) REFERENCES [Platform].[Workflow_Definition] ([Company_ID], [Workflow_Definition_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Platform].[Workflow_Instance] (
+        [Workflow_Instance_ID] uniqueidentifier NOT NULL,
+        [Workflow_Version_ID] uniqueidentifier NOT NULL,
+        [Workflow_Instance_Resource_Type] nvarchar(100) NOT NULL,
+        [Workflow_Instance_Resource_ID] uniqueidentifier NOT NULL,
+        [Workflow_Instance_Resource_Version] nvarchar(100) NOT NULL,
+        [Workflow_Instance_Status] nvarchar(30) NOT NULL,
+        [Workflow_Instance_Created_At] datetimeoffset NOT NULL,
+        [Workflow_Instance_Created_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Instance_Updated_At] datetimeoffset NULL,
+        [Workflow_Instance_Updated_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Instance_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Workflow_Instance] PRIMARY KEY ([Workflow_Instance_ID]),
+        CONSTRAINT [AK_Workflow_Instance_Company_ID_Workflow_Instance_ID] UNIQUE ([Company_ID], [Workflow_Instance_ID]),
+        CONSTRAINT [FK_Workflow_Instance_Workflow_Version_Company_ID_Workflow_Version_ID] FOREIGN KEY ([Company_ID], [Workflow_Version_ID]) REFERENCES [Platform].[Workflow_Version] ([Company_ID], [Workflow_Version_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Platform].[Workflow_Task] (
+        [Workflow_Task_ID] uniqueidentifier NOT NULL,
+        [Workflow_Instance_ID] uniqueidentifier NOT NULL,
+        [Assigned_User_ID] uniqueidentifier NOT NULL,
+        [Delegation_ID] uniqueidentifier NULL,
+        [Workflow_Task_Step_Code] nvarchar(50) NOT NULL,
+        [Workflow_Task_Decision] nvarchar(30) NULL,
+        [Workflow_Task_Reason] nvarchar(1000) NULL,
+        [Workflow_Task_Decided_At] datetimeoffset NULL,
+        [Workflow_Task_Status] nvarchar(30) NOT NULL,
+        [Workflow_Task_Created_At] datetimeoffset NOT NULL,
+        [Workflow_Task_Created_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Task_Updated_At] datetimeoffset NULL,
+        [Workflow_Task_Updated_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Task_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Workflow_Task] PRIMARY KEY ([Workflow_Task_ID]),
+        CONSTRAINT [FK_Workflow_Task_Workflow_Instance_Company_ID_Workflow_Instance_ID] FOREIGN KEY ([Company_ID], [Workflow_Instance_ID]) REFERENCES [Platform].[Workflow_Instance] ([Company_ID], [Workflow_Instance_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Workflow_Definition_Company_ID_Workflow_Definition_Code] ON [Platform].[Workflow_Definition] ([Company_ID], [Workflow_Definition_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Workflow_Instance_Company_ID_Workflow_Version_ID] ON [Platform].[Workflow_Instance] ([Company_ID], [Workflow_Version_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Workflow_Instance_Workflow_Instance_Resource_Type_Workflow_Instance_Resource_ID] ON [Platform].[Workflow_Instance] ([Workflow_Instance_Resource_Type], [Workflow_Instance_Resource_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [UX_Workflow_Instance_Running_Resource] ON [Platform].[Workflow_Instance] ([Company_ID], [Workflow_Instance_Resource_Type], [Workflow_Instance_Resource_ID]) WHERE [Workflow_Instance_Status] IN (N''Draft'', N''Submitted'', N''In_Review'')');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Workflow_Task_Assigned_User_ID] ON [Platform].[Workflow_Task] ([Assigned_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Workflow_Task_Assigned_User_ID_Workflow_Task_Status] ON [Platform].[Workflow_Task] ([Assigned_User_ID], [Workflow_Task_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Workflow_Task_Company_ID_Workflow_Instance_ID] ON [Platform].[Workflow_Task] ([Company_ID], [Workflow_Instance_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Workflow_Task_Delegation_ID] ON [Platform].[Workflow_Task] ([Delegation_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Workflow_Version_Company_ID_Workflow_Definition_ID_Workflow_Version_Version_Number] ON [Platform].[Workflow_Version] ([Company_ID], [Workflow_Definition_ID], [Workflow_Version_Version_Number]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111012047_InitialCreate'
+)
+BEGIN
+    INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
+    VALUES (N'20261111012047_InitialCreate', N'10.0.14');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111023232_AddImportAndIntegration'
+)
+BEGIN
+    CREATE TABLE [Platform].[Import_Batch] (
+        [Import_Batch_ID] uniqueidentifier NOT NULL,
+        [Import_Batch_Type] nvarchar(100) NOT NULL,
+        [Import_Batch_Source_Hash] char(64) NOT NULL,
+        [Import_Batch_Rows_Total] int NOT NULL,
+        [Import_Batch_Rows_Accepted] int NOT NULL,
+        [Import_Batch_Error_File_Key] nvarchar(500) NULL,
+        [Import_Batch_Status] nvarchar(30) NOT NULL,
+        [Import_Batch_Created_At] datetimeoffset NOT NULL,
+        [Import_Batch_Created_By_User_ID] uniqueidentifier NULL,
+        [Import_Batch_Updated_At] datetimeoffset NULL,
+        [Import_Batch_Updated_By_User_ID] uniqueidentifier NULL,
+        [Import_Batch_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Import_Batch] PRIMARY KEY ([Import_Batch_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111023232_AddImportAndIntegration'
+)
+BEGIN
+    CREATE TABLE [Platform].[Integration_Message] (
+        [Integration_Message_ID] uniqueidentifier NOT NULL,
+        [Integration_Message_System_Code] nvarchar(100) NOT NULL,
+        [Integration_Message_External_Event_ID] nvarchar(200) NOT NULL,
+        [Integration_Message_Direction] nvarchar(20) NOT NULL,
+        [Integration_Message_Payload_Hash] char(64) NOT NULL,
+        [Integration_Message_Status] nvarchar(30) NOT NULL,
+        [Integration_Message_Retry_Count] int NOT NULL,
+        [Integration_Message_Created_At] datetimeoffset NOT NULL,
+        [Integration_Message_Created_By_User_ID] uniqueidentifier NULL,
+        [Integration_Message_Updated_At] datetimeoffset NULL,
+        [Integration_Message_Updated_By_User_ID] uniqueidentifier NULL,
+        [Integration_Message_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Integration_Message] PRIMARY KEY ([Integration_Message_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111023232_AddImportAndIntegration'
+)
+BEGIN
+    CREATE INDEX [IX_Import_Batch_Company_ID_Import_Batch_Type_Import_Batch_Source_Hash] ON [Platform].[Import_Batch] ([Company_ID], [Import_Batch_Type], [Import_Batch_Source_Hash]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111023232_AddImportAndIntegration'
+)
+BEGIN
+    CREATE INDEX [IX_Integration_Message_Integration_Message_Status_Integration_Message_System_Code] ON [Platform].[Integration_Message] ([Integration_Message_Status], [Integration_Message_System_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111023232_AddImportAndIntegration'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UX_Integration_Message_System_Event] ON [Platform].[Integration_Message] ([Company_ID], [Integration_Message_System_Code], [Integration_Message_External_Event_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261111023232_AddImportAndIntegration'
+)
+BEGIN
+    INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
+    VALUES (N'20261111023232_AddImportAndIntegration', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

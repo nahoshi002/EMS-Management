@@ -1,0 +1,246 @@
+using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Persistence;
+using Ems.BuildingBlocks.Application.Security;
+using Ems.BuildingBlocks.Application.Workflow;
+using Ems.Modules.Inventory.Application.Counts;
+using Ems.Modules.Inventory.Application.Movements;
+using Ems.Modules.Inventory.Contracts;
+using Ems.Modules.Inventory.Domain;
+using Ems.SharedKernel.Results;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Ems.Modules.Inventory.Application;
+
+public interface IInventoryDbContext : IUnitOfWork
+{
+    DbSet<Item> Items { get; }
+    DbSet<ItemUnitConversion> ItemUnitConversions { get; }
+    DbSet<ItemWarehouseSetting> ItemWarehouseSettings { get; }
+    DbSet<Warehouse> Warehouses { get; }
+    DbSet<StockLot> StockLots { get; }
+    DbSet<StockMovement> StockMovements { get; }
+    DbSet<StockMovementLine> StockMovementLines { get; }
+    DbSet<StockReservation> StockReservations { get; }
+    DbSet<StockBalance> StockBalances { get; }
+    DbSet<StockCount> StockCounts { get; }
+    DbSet<StockCountLine> StockCountLines { get; }
+}
+
+/// <summary>
+/// Mã quyền INV (ma trận sổ 06: WH "Xem tạo sửa trình" kho được giao, xuất dữ liệu theo quyền riêng; MAN "Xem; tạo đề nghị" đơn vị được giao;
+/// AUD chỉ xem; LEAD báo cáo). Phạm vi kho: Company, Department (đơn vị quản lý kho), Assigned_Record (= Warehouse_ID) – FR-INV-002.
+/// </summary>
+public static class InventoryPermissions
+{
+    public const string ItemRead = "INV.Item.Read";
+
+    /// <summary>Danh mục vật tư, quy đổi, ngưỡng cảnh báo (FR-INV-001, 007).</summary>
+    public const string ItemManage = "INV.Item.Manage";
+
+    public const string WarehouseRead = "INV.Warehouse.Read";
+    public const string WarehouseManage = "INV.Warehouse.Manage";
+
+    public const string MovementRead = "INV.StockMovement.Read";
+
+    /// <summary>Lập/sửa/hủy phiếu nháp.</summary>
+    public const string MovementCreate = "INV.StockMovement.Create";
+
+    /// <summary>API-INV-05: ghi sổ phiếu (cập nhật tồn).</summary>
+    public const string MovementSubmit = "INV.StockMovement.Submit";
+
+    /// <summary>Đảo chứng từ đã ghi sổ bằng chứng từ đối ứng (quyền riêng).</summary>
+    public const string MovementReverse = "INV.StockMovement.Reverse";
+
+    /// <summary>Đổi trạng thái chất lượng/cách ly lô (FR-INV-004, quyền riêng).</summary>
+    public const string LotQuality = "INV.StockLot.Quality";
+
+    public const string ReservationRead = "INV.StockReservation.Read";
+
+    /// <summary>Giữ chỗ/trả giữ chỗ cho đơn vị (MAN "tạo đề nghị" theo phạm vi đơn vị).</summary>
+    public const string ReservationManage = "INV.StockReservation.Manage";
+
+    public const string CountManage = "INV.StockCount.Manage";
+    public const string CountSubmit = "INV.StockCount.Submit";
+
+    /// <summary>API-INV-06, FR-INV-007/008: nhập xuất tồn, tiêu hao, cảnh báo.</summary>
+    public const string ReportRead = "INV.Report.Read";
+}
+
+internal sealed class InventoryPermissionProvider : IPermissionDefinitionProvider
+{
+    public IEnumerable<PermissionDefinition> GetDefinitions() =>
+        typeof(InventoryPermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
+}
+
+/// <summary>Phạm vi kho của một quyền: null = mọi kho (Company).</summary>
+internal sealed record WarehouseScope(IReadOnlySet<Guid> Departments, IReadOnlySet<Guid> Warehouses)
+{
+    public bool Allows(Warehouse warehouse) => Departments.Contains(warehouse.DepartmentId) || Warehouses.Contains(warehouse.Id);
+}
+
+/// <summary>FR-INV-002: người chỉ có quyền kho A không thao tác kho B (UAT-058).</summary>
+internal sealed class InvAccess(IPermissionService permissions)
+{
+    public async Task<WarehouseScope?> ScopeAsync(string permissionCode, CancellationToken cancellationToken)
+    {
+        var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
+        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
+        return new WarehouseScope(
+            scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet(),
+            scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet());
+    }
+
+    public async Task<bool> CanUseAsync(string permissionCode, Warehouse warehouse, CancellationToken cancellationToken) =>
+        await ScopeAsync(permissionCode, cancellationToken) is not { } scope || scope.Allows(warehouse);
+
+    /// <summary>Kho trong phạm vi (null = mọi kho).</summary>
+    public async Task<IReadOnlySet<Guid>?> WarehouseIdsAsync(IInventoryDbContext db, string permissionCode, CancellationToken cancellationToken)
+    {
+        if (await ScopeAsync(permissionCode, cancellationToken) is not { } scope) return null;
+        var departments = scope.Departments.ToList();
+        var assigned = scope.Warehouses.ToList();
+        return (await db.Warehouses.AsNoTracking().Where(w => departments.Contains(w.DepartmentId) || assigned.Contains(w.Id)).Select(w => w.Id)
+            .ToListAsync(cancellationToken)).ToHashSet();
+    }
+
+    /// <summary>Phạm vi đơn vị của quyền (null = toàn công ty) – giữ chỗ cho đơn vị.</summary>
+    public async Task<IReadOnlySet<Guid>?> DepartmentsAsync(string permissionCode, CancellationToken cancellationToken) =>
+        await ScopeAsync(permissionCode, cancellationToken) is { } scope ? scope.Departments : null;
+}
+
+/// <summary>Một tác động lên số dư: chênh lệch tồn vật lý và giữ chỗ tại kho × vật tư × lô.</summary>
+internal sealed record StockEffect(Guid WarehouseId, Guid ItemId, Guid? LotId, decimal Physical, decimal Reserved, bool RequireUsableLot = false);
+
+/// <summary>Vế của chứng từ: kho chịu tác động và dấu (+ nhập, − xuất). Đảo = vế của chứng từ gốc đổi dấu.</summary>
+internal static class MovementLegs
+{
+    public static IReadOnlyList<(Guid WarehouseId, int Sign)> Of(StockMovementType type, Guid warehouseId, Guid? destinationId) => type switch
+    {
+        StockMovementType.Receipt or StockMovementType.Return or StockMovementType.Adjustment => [(warehouseId, 1)],
+        StockMovementType.Issue => [(warehouseId, -1)],
+        StockMovementType.Transfer => [(warehouseId, -1), (destinationId!.Value, 1)],
+        _ => throw new InvalidOperationException($"Loại {type} không có vế trực tiếp."),
+    };
+
+    public static IReadOnlyList<(Guid WarehouseId, int Sign)> Reversed(StockMovementType originalType, Guid warehouseId, Guid? destinationId) =>
+        Of(originalType, warehouseId, destinationId).Select(l => (l.WarehouseId, -l.Sign)).ToList();
+}
+
+/// <summary>
+/// Sổ kho (BR-INV-01, FR-INV-005, CL Stock_Movement_Post). Mọi thay đổi số dư khóa MỌI dòng số dư của vật tư tại kho (Row_Version), nên hai lệnh
+/// đồng thời trên cùng vật tư – kho không cùng thành công: lệnh sau nhận 409 (UAT-X-017). Tồn khả dụng = tồn vật lý của lô dùng được − giữ chỗ.
+/// Mặc định chặn tồn âm; lệnh làm khả dụng âm hơn bị chặn.
+/// </summary>
+internal sealed class StockLedger(IInventoryDbContext db, ICurrentUser currentUser)
+{
+    /// <summary>
+    /// WF09: kho có đợt kiểm kê mở (đã cắt số liệu) không ghi sổ chứng từ khác. Lập đợt kiểm kê khóa mọi dòng số dư + dòng Warehouse; ghi sổ chạm dòng
+    /// số dư có sẵn (xung đột với đợt kiểm kê) hoặc tạo dòng mới thì khóa Warehouse (xem <see cref="ApplyAsync"/>) → không lọt chứng từ vào kho đã cắt số liệu.
+    /// </summary>
+    public async Task<Result> CheckNotCountingAsync(IEnumerable<Guid> warehouseIds, CancellationToken cancellationToken)
+    {
+        var ids = warehouseIds.Distinct().ToList();
+        return await db.StockCounts.AnyAsync(c => ids.Contains(c.WarehouseId)
+                                                  && (c.Status == StockCountStatus.Counting || c.Status == StockCountStatus.Submitted), cancellationToken)
+            ? InventoryErrors.WarehouseCounting
+            : Result.Success();
+    }
+
+    /// <param name="enforceAvailability">false chỉ cho điều chỉnh kiểm kê (số đếm thực tế): vẫn chặn tồn vật lý âm.</param>
+    public async Task<Result> ApplyAsync(IReadOnlyList<StockEffect> effects, DateOnly date, bool enforceAvailability, CancellationToken cancellationToken)
+    {
+        foreach (var group in effects.GroupBy(e => (e.WarehouseId, e.ItemId)))
+        {
+            var (warehouseId, itemId) = group.Key;
+            var rows = await db.StockBalances.Where(b => b.WarehouseId == warehouseId && b.ItemId == itemId).ToListAsync(cancellationToken);
+            rows.AddRange(db.StockBalances.Local.Where(b => b.WarehouseId == warehouseId && b.ItemId == itemId && !rows.Contains(b)));
+            var lotIds = rows.Select(r => r.StockLotId).Concat(group.Select(e => e.LotId)).OfType<Guid>().Distinct().ToList();
+            var lots = await db.StockLots.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, cancellationToken);
+            foreach (var added in db.StockLots.Local.Where(l => lotIds.Contains(l.Id))) lots[added.Id] = added; // lô mới tạo cùng chứng từ
+
+            bool Usable(Guid? lotId) => lotId is not { } id || lots[id].IsUsableOn(date);
+            decimal Available() => rows.Sum(r => Usable(r.StockLotId) ? r.PhysicalQuantity : 0) - rows.Sum(r => r.ReservedQuantity);
+
+            var availableBefore = Available();
+            var rowBefore = rows.ToDictionary(r => r, r => r.PhysicalQuantity - r.ReservedQuantity);
+            foreach (var row in rows) db.LockForUpdate(row);
+
+            foreach (var effect in group)
+            {
+                if (effect.RequireUsableLot && !Usable(effect.LotId)) return InventoryErrors.LotNotUsable;
+                var row = rows.FirstOrDefault(r => r.StockLotId == effect.LotId);
+                if (row is null)
+                {
+                    row = StockBalance.Create(currentUser.CompanyId, warehouseId, itemId, effect.LotId);
+                    db.StockBalances.Add(row);
+                    // Dòng số dư mới chưa có trong ảnh chụp kiểm kê: khóa kho để xung đột với lệnh lập đợt kiểm kê song song.
+                    if (await db.Warehouses.FirstOrDefaultAsync(w => w.Id == warehouseId, cancellationToken) is { } warehouse) db.LockForUpdate(warehouse);
+                    rows.Add(row);
+                    rowBefore[row] = 0;
+                }
+                row.Apply(effect.Physical, effect.Reserved);
+            }
+
+            if (rows.Any(r => r.PhysicalQuantity < 0 || r.ReservedQuantity < 0)) return InventoryErrors.StockInsufficient;
+            if (!enforceAvailability) continue;
+            // Theo từng lô: không xuất phần đã giữ cho chính lô đó. Dòng lô trống của vật tư theo lô chỉ mang giữ chỗ chưa chỉ định lô (tồn vật lý 0)
+            // → kiểm bằng khả dụng tổng bên dưới (vật tư theo lượng chỉ có dòng này nên hai kiểm tra trùng nhau).
+            if (rows.Any(r => r.StockLotId is not null && r.PhysicalQuantity - r.ReservedQuantity < 0
+                              && r.PhysicalQuantity - r.ReservedQuantity < rowBefore[r]))
+                return InventoryErrors.StockInsufficient;
+            var availableAfter = Available();
+            if (availableAfter < 0 && availableAfter < availableBefore) return InventoryErrors.StockInsufficient;
+        }
+        return Result.Success();
+    }
+
+    /// <summary>Lệnh song song đã đổi cùng số dư (hoặc cùng tạo dòng số dư mới) → 409 nghiệp vụ, không ghi lệch một phía (FR-INV-003).</summary>
+    public async Task<Result> SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return Result.Success();
+        }
+        catch (DbUpdateConcurrencyException ex) when (ex.Entries.Any(e => e.Entity is StockBalance or Warehouse or StockLot))
+        {
+            return InventoryErrors.StockChangedConcurrently;
+        }
+        catch (UniqueConstraintViolationException ex) when (ex.ConstraintName?.Contains("Stock_Balance", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return InventoryErrors.StockChangedConcurrently;
+        }
+    }
+}
+
+/// <summary>Hồ sơ INV làm nguồn liên kết đa loại (SYS Workflow_Instance).</summary>
+internal sealed class InventoryResourceAccess(string type, string permission, Func<IInventoryDbContext, Guid, Task<bool>> exists, IInventoryDbContext db,
+    IPermissionService permissions) : IResourceAccessProvider
+{
+    public string ResourceType => type;
+
+    public Task<bool> ExistsAsync(Guid resourceId, CancellationToken cancellationToken = default) => exists(db, resourceId);
+
+    public async Task<bool> CanReadAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
+        await permissions.HasPermissionAsync(permission, cancellationToken) && await exists(db, resourceId);
+}
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInventoryApplication(this IServiceCollection services)
+    {
+        services.AddModuleApplication(typeof(DependencyInjection).Assembly);
+        services.AddScoped<InvAccess>();
+        services.AddScoped<StockLedger>();
+        services.AddScoped<MovementPoster>();
+        services.AddScoped<IInventoryModuleApi, InventoryModuleApi>();
+
+        services.AddScoped<CountWorkflow>();
+        services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<CountWorkflow>());
+        services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<CountWorkflow>());
+        services.AddScoped<IResourceAccessProvider>(sp => new InventoryResourceAccess(CountWorkflow.Type, InventoryPermissions.CountManage,
+            (db, id) => db.StockCounts.AnyAsync(c => c.Id == id), sp.GetRequiredService<IInventoryDbContext>(), sp.GetRequiredService<IPermissionService>()));
+        return services;
+    }
+}

@@ -1,0 +1,112 @@
+﻿using Ems.BuildingBlocks.Application.Security;
+using Ems.Modules.Documents.Contracts;
+using Ems.Modules.HumanResource.Domain;
+using Ems.Modules.Security.Contracts;
+using Ems.SharedKernel.Time;
+using Microsoft.EntityFrameworkCore;
+
+namespace Ems.Modules.HumanResource.Application.Personnel;
+
+/// <summary>
+/// Danh mục HR GĐ 3 (chốt 2026-11-12) – cấu hình "HumanResource"; trống ở cấu hình chính thức, chủ nghiệp vụ khai báo.
+/// </summary>
+public sealed class PersonnelOptions
+{
+    public const string SectionName = "HumanResource";
+
+    /// <summary>FR-HR-003: loại hợp đồng.</summary>
+    public List<string> ContractTypes { get; set; } = [];
+
+    /// <summary>FR-HR-002/006, SQ02: loại quyết định; Restricted = khen thưởng/kỷ luật; Termination = nghỉ việc.</summary>
+    public List<DecisionTypeOption> DecisionTypes { get; set; } = [];
+
+    /// <summary>FR-HR-007: mẫu checklist bàn giao khi quyết định nghỉ việc được duyệt.</summary>
+    public List<OffboardingTaskOption> OffboardingTasks { get; set; } = [];
+
+    /// <summary>Chu kỳ tác vụ Worker áp quyết định nghỉ việc/hết hạn hợp đồng theo ngày hiệu lực.</summary>
+    public int LifecycleIntervalMinutes { get; set; } = 30;
+
+    public DecisionTypeOption? Decision(string? code) => DecisionTypes.FirstOrDefault(d => string.Equals(d.Code, code, StringComparison.Ordinal));
+}
+
+public sealed class DecisionTypeOption
+{
+    public string Code { get; set; } = "";
+    public bool Restricted { get; set; }
+    public bool Termination { get; set; }
+}
+
+/// <summary>Việc bàn giao: loại, vai trò phụ trách mặc định (người đầu tiên đang hoạt động trong vai trò), hạn = ngày hiệu lực nghỉ + số ngày.</summary>
+public sealed class OffboardingTaskOption
+{
+    public string Type { get; set; } = "";
+    public string? OwnerRoleCode { get; set; }
+    public int DueDaysAfterEffective { get; set; }
+}
+
+/// <summary>Hồ sơ HR GĐ 3/CER làm nguồn liên kết đa loại (quy tắc 11): tồn tại + quyền xem nhân viên của hồ sơ theo mã quyền của loại.</summary>
+internal sealed class PersonnelResourceAccess(string type, string permission, Func<IHumanResourceDbContext, Guid, CancellationToken, Task<Guid?>> employeeOf,
+    IHumanResourceDbContext db, PersonnelAccess access) : IResourceAccessProvider
+{
+    public string ResourceType => type;
+
+    public async Task<bool> ExistsAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
+        await employeeOf(db, resourceId, cancellationToken) is not null;
+
+    public async Task<bool> CanReadAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
+        await employeeOf(db, resourceId, cancellationToken) is { } employeeId && await access.CanSeeEmployeeAsync(permission, employeeId, cancellationToken);
+}
+
+/// <summary>Quyết định làm nguồn liên kết: theo đúng phạm vi đọc quyết định, kể cả quy tắc hồ sơ hạn chế (FR-HR-006).</summary>
+internal sealed class DecisionResourceAccess(IHumanResourceDbContext db, DecisionReader reader, IPermissionService permissions) : IResourceAccessProvider
+{
+    public string ResourceType => DecisionWorkflow.Type;
+
+    public Task<bool> ExistsAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
+        db.EmployeeDecisions.AnyAsync(d => d.Id == resourceId, cancellationToken);
+
+    public async Task<bool> CanReadAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
+        await permissions.HasPermissionAsync(HumanResourcePermissions.Decision.Read, cancellationToken)
+        && await (await reader.VisibleAsync(HumanResourcePermissions.Decision.Read, cancellationToken)).AnyAsync(d => d.Id == resourceId, cancellationToken);
+}
+
+/// <summary>Phạm vi hồ sơ GĐ 3: theo nhân viên người gọi được xem với chính mã quyền của thao tác (EmployeeAccess – FR-IAM-004).</summary>
+internal sealed class PersonnelAccess(EmployeeAccess employees, IPermissionService permissions, ICurrentUser currentUser, ISecurityModuleApi security,
+    IDocumentsModuleApi documents, TimeProvider clock)
+{
+    private Guid? _myEmployee;
+    private bool _loaded;
+
+    public Guid Me => currentUser.UserId;
+
+    public Guid CompanyId => currentUser.CompanyId;
+
+    public DateOnly Today => clock.GetLocalToday();
+
+    public DateTimeOffset Now => clock.GetUtcNow();
+
+    public async Task<Guid?> MyEmployeeAsync(CancellationToken cancellationToken)
+    {
+        if (_loaded) return _myEmployee;
+        _myEmployee = await security.GetLinkedEmployeeIdAsync(Me, cancellationToken);
+        _loaded = true;
+        return _myEmployee;
+    }
+
+    public async Task<IQueryable<Guid>> EmployeeIdsAsync(string permissionCode, CancellationToken cancellationToken) =>
+        (await employees.VisibleAsync(permissionCode, cancellationToken)).Select(e => e.Id);
+
+    public async Task<bool> CanSeeEmployeeAsync(string permissionCode, Guid employeeId, CancellationToken cancellationToken) =>
+        await permissions.HasPermissionAsync(permissionCode, cancellationToken)
+        && await (await employees.VisibleAsync(permissionCode, cancellationToken)).AnyAsync(e => e.Id == employeeId, cancellationToken);
+
+    public Task<bool> HasAsync(string permissionCode, CancellationToken cancellationToken) => permissions.HasPermissionAsync(permissionCode, cancellationToken);
+
+    public async Task<bool> IsActiveUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        (await security.GetActiveUserIdsAsync([userId], cancellationToken)).Contains(userId);
+
+    public Task<Guid?> UserOfEmployeeAsync(Guid employeeId, CancellationToken cancellationToken) =>
+        security.FindActiveUserIdByEmployeeAsync(employeeId, cancellationToken);
+
+    public Task<bool> DocumentExistsAsync(Guid documentId, CancellationToken cancellationToken) => documents.DocumentExistsAsync(documentId, cancellationToken);
+}

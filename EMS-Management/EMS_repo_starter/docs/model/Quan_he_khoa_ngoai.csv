@@ -1,0 +1,466 @@
+﻿Thực thể con,Trường khóa ngoại,Thực thể cha,Trường khóa chính cha,Bắt buộc,Số cha mỗi con,Số con mỗi cha,Phạm vi
+Company,Company_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Company,Company_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Branch,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Branch,Branch_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Branch,Branch_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Department,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Department,Branch_ID,Branch,Branch_ID,Không,0..1,0..*,Nghiệp vụ
+Department,Parent_Department_ID,Department,Department_ID,Không,0..1,0..*,Nghiệp vụ
+Department,Manager_Employee_ID,Employee,Employee_ID,Không,0..1,0..*,Nghiệp vụ
+Department,Department_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Department,Department_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Position,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Position,Department_ID,Department,Department_ID,Có,1,0..*,Nghiệp vụ
+Position,Position_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Position,Position_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+User,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+User,Employee_ID,Employee,Employee_ID,Không,0..1,0..*,Nghiệp vụ
+User,User_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+User,User_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Role,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Role,Role_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Role,Role_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Permission,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Permission,Permission_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Permission,Permission_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+User_Role,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+User_Role,User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+User_Role,Role_ID,Role,Role_ID,Có,1,0..*,Nghiệp vụ
+User_Role,User_Role_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+User_Role,User_Role_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Role_Permission,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Role_Permission,Role_ID,Role,Role_ID,Có,1,0..*,Nghiệp vụ
+Role_Permission,Permission_ID,Permission,Permission_ID,Có,1,0..*,Nghiệp vụ
+Role_Permission,Role_Permission_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Role_Permission,Role_Permission_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Delegation,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Delegation,From_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Delegation,To_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Delegation,Delegation_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Delegation,Delegation_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Session_Revocation,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Session_Revocation,User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Session_Revocation,Session_Revocation_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Employee,Employee_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee,Employee_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Assignment,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Employee_Assignment,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Employee_Assignment,Position_ID,Position,Position_ID,Có,1,0..*,Nghiệp vụ
+Employee_Assignment,Department_ID,Department,Department_ID,Có,1,0..*,Nghiệp vụ
+Employee_Assignment,Employee_Assignment_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Assignment,Employee_Assignment_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Contract,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Employee_Contract,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Employee_Contract,Parent_Contract_ID,Employee_Contract,Employee_Contract_ID,Không,0..1,0..*,Nghiệp vụ
+Employee_Contract,Document_ID,Document,Document_ID,Không,0..1,0..*,Nghiệp vụ
+Employee_Contract,Employee_Contract_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Contract,Employee_Contract_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Decision,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Employee_Decision,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Employee_Decision,Document_ID,Document,Document_ID,Không,0..1,0..*,Nghiệp vụ
+Employee_Decision,Employee_Decision_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Decision,Employee_Decision_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Evaluation,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Employee_Evaluation,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Employee_Evaluation,Evaluator_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Employee_Evaluation,Employee_Evaluation_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Evaluation,Employee_Evaluation_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Offboarding_Task,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Offboarding_Task,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Offboarding_Task,Owner_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Offboarding_Task,Evidence_Document_ID,Document,Document_ID,Không,0..1,0..*,Nghiệp vụ
+Offboarding_Task,Offboarding_Task_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Offboarding_Task,Offboarding_Task_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Work_Shift,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Work_Shift,Work_Shift_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Work_Shift,Work_Shift_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Shift_Assignment,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Shift_Assignment,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Shift_Assignment,Work_Shift_ID,Work_Shift,Work_Shift_ID,Có,1,0..*,Nghiệp vụ
+Shift_Assignment,Shift_Assignment_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Shift_Assignment,Shift_Assignment_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Attendance_Raw,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Attendance_Raw,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Attendance_Raw,Attendance_Raw_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Attendance,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Attendance,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Attendance,Shift_Assignment_ID,Shift_Assignment,Shift_Assignment_ID,Không,0..1,0..*,Nghiệp vụ
+Attendance,Attendance_Period_ID,Attendance_Period,Attendance_Period_ID,Có,1,0..*,Nghiệp vụ
+Attendance,Attendance_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Attendance,Attendance_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Attendance_Adjustment,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Attendance_Adjustment,Attendance_ID,Attendance,Attendance_ID,Có,1,0..*,Nghiệp vụ
+Attendance_Adjustment,Attendance_Adjustment_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Attendance_Adjustment,Attendance_Adjustment_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Leave_Request,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Leave_Request,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Leave_Request,Leave_Request_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Leave_Request,Leave_Request_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Attendance_Period,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Attendance_Period,Attendance_Period_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Attendance_Period,Attendance_Period_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Salary_Policy,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Salary_Policy,Salary_Policy_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Salary_Policy,Salary_Policy_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payroll_Period,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Payroll_Period,Attendance_Period_ID,Attendance_Period,Attendance_Period_ID,Có,1,0..*,Nghiệp vụ
+Payroll_Period,Salary_Policy_ID,Salary_Policy,Salary_Policy_ID,Có,1,0..*,Nghiệp vụ
+Payroll_Period,Payroll_Period_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payroll_Period,Payroll_Period_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payroll_Line,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Payroll_Line,Payroll_Period_ID,Payroll_Period,Payroll_Period_ID,Có,1,0..*,Nghiệp vụ
+Payroll_Line,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Payroll_Line,Payroll_Line_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payroll_Line,Payroll_Line_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payroll_Adjustment,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Payroll_Adjustment,Payroll_Line_ID,Payroll_Line,Payroll_Line_ID,Có,1,0..*,Nghiệp vụ
+Payroll_Adjustment,Payroll_Adjustment_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payroll_Adjustment,Payroll_Adjustment_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payment_Batch,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Payment_Batch,Payroll_Period_ID,Payroll_Period,Payroll_Period_ID,Có,1,0..*,Nghiệp vụ
+Payment_Batch,Payment_Batch_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payment_Batch,Payment_Batch_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Budget,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Budget,Department_ID,Department,Department_ID,Không,0..1,0..*,Nghiệp vụ
+Budget,Project_ID,Project,Project_ID,Không,0..1,0..*,Nghiệp vụ
+Budget,Budget_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Budget,Budget_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Budget_Line,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Budget_Line,Budget_ID,Budget,Budget_ID,Có,1,0..*,Nghiệp vụ
+Budget_Line,Budget_Line_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Budget_Line,Budget_Line_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Budget_Reservation,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Budget_Reservation,Budget_Line_ID,Budget_Line,Budget_Line_ID,Có,1,0..*,Nghiệp vụ
+Budget_Reservation,Budget_Reservation_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Budget_Reservation,Budget_Reservation_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Finance_Request,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Finance_Request,Employee_ID,Employee,Employee_ID,Không,0..1,0..*,Nghiệp vụ
+Finance_Request,Partner_ID,Partner,Partner_ID,Không,0..1,0..*,Nghiệp vụ
+Finance_Request,Finance_Request_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Finance_Request,Finance_Request_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payment,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Payment,Finance_Request_ID,Finance_Request,Finance_Request_ID,Không,0..1,0..*,Nghiệp vụ
+Payment,Partner_ID,Partner,Partner_ID,Không,0..1,0..*,Nghiệp vụ
+Payment,Payment_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Payment,Payment_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Debt,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Debt,Partner_ID,Partner,Partner_ID,Có,1,0..*,Nghiệp vụ
+Debt,Debt_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Debt,Debt_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Debt_Settlement,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Debt_Settlement,Debt_ID,Debt,Debt_ID,Có,1,0..*,Nghiệp vụ
+Debt_Settlement,Payment_ID,Payment,Payment_ID,Có,1,0..*,Nghiệp vụ
+Debt_Settlement,Debt_Settlement_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Type,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Equipment_Type,Equipment_Type_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Type,Equipment_Type_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Equipment,Equipment_Type_ID,Equipment_Type,Equipment_Type_ID,Có,1,0..*,Nghiệp vụ
+Equipment,Item_ID,Item,Item_ID,Không,0..1,0..*,Nghiệp vụ
+Equipment,Equipment_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment,Equipment_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Assignment,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Equipment_Assignment,Equipment_ID,Equipment,Equipment_ID,Có,1,0..*,Nghiệp vụ
+Equipment_Assignment,Employee_ID,Employee,Employee_ID,Không,0..1,0..*,Nghiệp vụ
+Equipment_Assignment,Department_ID,Department,Department_ID,Có,1,0..*,Nghiệp vụ
+Equipment_Assignment,Equipment_Assignment_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Assignment,Equipment_Assignment_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Maintenance_Request,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Maintenance_Request,Equipment_ID,Equipment,Equipment_ID,Có,1,0..*,Nghiệp vụ
+Maintenance_Request,Maintenance_Request_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Maintenance_Request,Maintenance_Request_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Booking,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Equipment_Booking,Equipment_ID,Equipment,Equipment_ID,Có,1,0..*,Nghiệp vụ
+Equipment_Booking,Requested_By_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Equipment_Booking,Equipment_Booking_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Booking,Equipment_Booking_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Requirement,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Equipment_Requirement,Equipment_Type_ID,Equipment_Type,Equipment_Type_ID,Không,0..1,0..*,Nghiệp vụ
+Equipment_Requirement,Equipment_ID,Equipment,Equipment_ID,Không,0..1,0..*,Nghiệp vụ
+Equipment_Requirement,Equipment_Requirement_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Requirement,Equipment_Requirement_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Certificate,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Equipment_Certificate,Equipment_ID,Equipment,Equipment_ID,Có,1,0..*,Nghiệp vụ
+Equipment_Certificate,Previous_Certificate_ID,Equipment_Certificate,Equipment_Certificate_ID,Không,0..1,0..*,Nghiệp vụ
+Equipment_Certificate,Reviewer_User_ID,User,User_ID,Không,0..1,0..*,Nghiệp vụ
+Equipment_Certificate,Equipment_Certificate_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Certificate,Equipment_Certificate_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Certificate_Scope,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Equipment_Certificate_Scope,Equipment_Certificate_ID,Equipment_Certificate,Equipment_Certificate_ID,Có,1,0..*,Nghiệp vụ
+Equipment_Certificate_Scope,Equipment_Certificate_Scope_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Certificate_Scope,Equipment_Certificate_Scope_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Certificate_Document,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Equipment_Certificate_Document,Equipment_Certificate_ID,Equipment_Certificate,Equipment_Certificate_ID,Có,1,0..*,Nghiệp vụ
+Equipment_Certificate_Document,Document_Version_ID,Document_Version,Document_Version_ID,Có,1,0..*,Nghiệp vụ
+Equipment_Certificate_Document,Equipment_Certificate_Document_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Equipment_Eligibility_Log,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Equipment_Eligibility_Log,Equipment_ID,Equipment,Equipment_ID,Có,1,0..*,Nghiệp vụ
+Equipment_Eligibility_Log,Equipment_Booking_ID,Equipment_Booking,Equipment_Booking_ID,Không,0..1,0..*,Nghiệp vụ
+Equipment_Eligibility_Log,Equipment_Eligibility_Log_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Item,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Item,Item_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Item,Item_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Warehouse,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Warehouse,Department_ID,Department,Department_ID,Có,1,0..*,Nghiệp vụ
+Warehouse,Warehouse_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Warehouse,Warehouse_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Lot,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Stock_Lot,Item_ID,Item,Item_ID,Có,1,0..*,Nghiệp vụ
+Stock_Lot,Stock_Lot_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Lot,Stock_Lot_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Movement,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Stock_Movement,Warehouse_ID,Warehouse,Warehouse_ID,Có,1,0..*,Nghiệp vụ
+Stock_Movement,Destination_Warehouse_ID,Warehouse,Warehouse_ID,Không,0..1,0..*,Nghiệp vụ
+Stock_Movement,Stock_Movement_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Movement,Stock_Movement_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Movement_Line,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Stock_Movement_Line,Stock_Movement_ID,Stock_Movement,Stock_Movement_ID,Có,1,0..*,Nghiệp vụ
+Stock_Movement_Line,Item_ID,Item,Item_ID,Có,1,0..*,Nghiệp vụ
+Stock_Movement_Line,Stock_Lot_ID,Stock_Lot,Stock_Lot_ID,Không,0..1,0..*,Nghiệp vụ
+Stock_Movement_Line,Stock_Movement_Line_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Movement_Line,Stock_Movement_Line_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Reservation,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Stock_Reservation,Warehouse_ID,Warehouse,Warehouse_ID,Có,1,0..*,Nghiệp vụ
+Stock_Reservation,Item_ID,Item,Item_ID,Có,1,0..*,Nghiệp vụ
+Stock_Reservation,Stock_Lot_ID,Stock_Lot,Stock_Lot_ID,Không,0..1,0..*,Nghiệp vụ
+Stock_Reservation,Stock_Reservation_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Reservation,Stock_Reservation_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Balance,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Stock_Balance,Warehouse_ID,Warehouse,Warehouse_ID,Có,1,0..*,Nghiệp vụ
+Stock_Balance,Item_ID,Item,Item_ID,Có,1,0..*,Nghiệp vụ
+Stock_Balance,Stock_Lot_ID,Stock_Lot,Stock_Lot_ID,Không,0..1,0..*,Nghiệp vụ
+Stock_Balance,Stock_Balance_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Balance,Stock_Balance_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Count,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Stock_Count,Warehouse_ID,Warehouse,Warehouse_ID,Có,1,0..*,Nghiệp vụ
+Stock_Count,Result_Document_ID,Document,Document_ID,Không,0..1,0..*,Nghiệp vụ
+Stock_Count,Stock_Count_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Stock_Count,Stock_Count_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Partner,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Partner,Partner_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Partner,Partner_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Supplier,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Supplier,Partner_ID,Partner,Partner_ID,Có,1,0..*,Nghiệp vụ
+Supplier,Supplier_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Supplier,Supplier_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Purchase_Request,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Purchase_Request,Department_ID,Department,Department_ID,Có,1,0..*,Nghiệp vụ
+Purchase_Request,Project_ID,Project,Project_ID,Không,0..1,0..*,Nghiệp vụ
+Purchase_Request,Purchase_Request_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Purchase_Request,Purchase_Request_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Purchase_Request_Line,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Purchase_Request_Line,Purchase_Request_ID,Purchase_Request,Purchase_Request_ID,Có,1,0..*,Nghiệp vụ
+Purchase_Request_Line,Item_ID,Item,Item_ID,Không,0..1,0..*,Nghiệp vụ
+Purchase_Request_Line,Budget_Line_ID,Budget_Line,Budget_Line_ID,Không,0..1,0..*,Nghiệp vụ
+Purchase_Request_Line,Purchase_Request_Line_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Purchase_Request_Line,Purchase_Request_Line_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Supplier_Quotation,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Supplier_Quotation,Supplier_ID,Supplier,Supplier_ID,Có,1,0..*,Nghiệp vụ
+Supplier_Quotation,Purchase_Request_ID,Purchase_Request,Purchase_Request_ID,Có,1,0..*,Nghiệp vụ
+Supplier_Quotation,Document_ID,Document,Document_ID,Không,0..1,0..*,Nghiệp vụ
+Supplier_Quotation,Supplier_Quotation_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Supplier_Quotation,Supplier_Quotation_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Purchase_Order,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Purchase_Order,Supplier_ID,Supplier,Supplier_ID,Có,1,0..*,Nghiệp vụ
+Purchase_Order,Purchase_Request_ID,Purchase_Request,Purchase_Request_ID,Không,0..1,0..*,Nghiệp vụ
+Purchase_Order,Contract_Document_ID,Document,Document_ID,Không,0..1,0..*,Nghiệp vụ
+Purchase_Order,Purchase_Order_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Purchase_Order,Purchase_Order_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Purchase_Order_Line,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Purchase_Order_Line,Purchase_Order_ID,Purchase_Order,Purchase_Order_ID,Có,1,0..*,Nghiệp vụ
+Purchase_Order_Line,Item_ID,Item,Item_ID,Không,0..1,0..*,Nghiệp vụ
+Purchase_Order_Line,Budget_Line_ID,Budget_Line,Budget_Line_ID,Không,0..1,0..*,Nghiệp vụ
+Purchase_Order_Line,Purchase_Order_Line_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Purchase_Order_Line,Purchase_Order_Line_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Goods_Receipt,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Goods_Receipt,Purchase_Order_ID,Purchase_Order,Purchase_Order_ID,Có,1,0..*,Nghiệp vụ
+Goods_Receipt,Stock_Movement_ID,Stock_Movement,Stock_Movement_ID,Không,0..1,0..*,Nghiệp vụ
+Goods_Receipt,Goods_Receipt_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Goods_Receipt,Goods_Receipt_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Goods_Receipt_Line,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Goods_Receipt_Line,Goods_Receipt_ID,Goods_Receipt,Goods_Receipt_ID,Có,1,0..*,Nghiệp vụ
+Goods_Receipt_Line,Purchase_Order_Line_ID,Purchase_Order_Line,Purchase_Order_Line_ID,Có,1,0..*,Nghiệp vụ
+Goods_Receipt_Line,Goods_Receipt_Line_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Goods_Receipt_Line,Goods_Receipt_Line_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Service_Acceptance,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Service_Acceptance,Purchase_Order_Line_ID,Purchase_Order_Line,Purchase_Order_Line_ID,Có,1,0..*,Nghiệp vụ
+Service_Acceptance,Document_ID,Document,Document_ID,Có,1,0..*,Nghiệp vụ
+Service_Acceptance,Service_Acceptance_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Service_Acceptance,Service_Acceptance_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Supplier_Invoice,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Supplier_Invoice,Supplier_ID,Supplier,Supplier_ID,Có,1,0..*,Nghiệp vụ
+Supplier_Invoice,Purchase_Order_ID,Purchase_Order,Purchase_Order_ID,Không,0..1,0..*,Nghiệp vụ
+Supplier_Invoice,Supplier_Invoice_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Supplier_Invoice,Supplier_Invoice_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Document,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Document,Document_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Document,Document_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Document_Version,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Document_Version,Document_ID,Document,Document_ID,Có,1,0..*,Nghiệp vụ
+Document_Version,Document_Version_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Document_Link,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Document_Link,Document_ID,Document,Document_ID,Có,1,0..*,Nghiệp vụ
+Document_Link,Document_Link_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Document_Link,Document_Link_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Document_Read,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Document_Read,Document_Version_ID,Document_Version,Document_Version_ID,Có,1,0..*,Nghiệp vụ
+Document_Read,User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Document_Read,Document_Read_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Credential_Type,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Credential_Type,Credential_Type_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Credential_Type,Credential_Type_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Credential,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Employee_Credential,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Employee_Credential,Credential_Type_ID,Credential_Type,Credential_Type_ID,Có,1,0..*,Nghiệp vụ
+Employee_Credential,Document_ID,Document,Document_ID,Không,0..1,0..*,Nghiệp vụ
+Employee_Credential,Employee_Credential_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Employee_Credential,Employee_Credential_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Position_Requirement,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Position_Requirement,Position_ID,Position,Position_ID,Có,1,0..*,Nghiệp vụ
+Position_Requirement,Credential_Type_ID,Credential_Type,Credential_Type_ID,Có,1,0..*,Nghiệp vụ
+Position_Requirement,Position_Requirement_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Position_Requirement,Position_Requirement_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Training_Course,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Training_Course,Training_Course_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Training_Course,Training_Course_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Training_Enrollment,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Training_Enrollment,Training_Course_ID,Training_Course,Training_Course_ID,Có,1,0..*,Nghiệp vụ
+Training_Enrollment,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Training_Enrollment,Employee_Credential_ID,Employee_Credential,Employee_Credential_ID,Không,0..1,0..*,Nghiệp vụ
+Training_Enrollment,Training_Enrollment_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Training_Enrollment,Training_Enrollment_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Project,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Project,Owner_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Project,Project_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Project,Project_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Project_Task,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Project_Task,Project_ID,Project,Project_ID,Không,0..1,0..*,Nghiệp vụ
+Project_Task,Parent_Task_ID,Project_Task,Project_Task_ID,Không,0..1,0..*,Nghiệp vụ
+Project_Task,Owner_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Project_Task,Project_Task_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Project_Task,Project_Task_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Project_Milestone,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Project_Milestone,Project_ID,Project,Project_ID,Có,1,0..*,Nghiệp vụ
+Project_Milestone,Document_ID,Document,Document_ID,Không,0..1,0..*,Nghiệp vụ
+Project_Milestone,Project_Milestone_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Project_Milestone,Project_Milestone_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Timesheet,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Timesheet,Project_Task_ID,Project_Task,Project_Task_ID,Có,1,0..*,Nghiệp vụ
+Timesheet,Employee_ID,Employee,Employee_ID,Có,1,0..*,Nghiệp vụ
+Timesheet,Timesheet_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Timesheet,Timesheet_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Risk,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Risk,Owner_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Risk,Risk_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Risk,Risk_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Risk_Assessment,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Risk_Assessment,Risk_ID,Risk,Risk_ID,Có,1,0..*,Nghiệp vụ
+Risk_Assessment,Risk_Assessment_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Incident,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Incident,Equipment_ID,Equipment,Equipment_ID,Không,0..1,0..*,Nghiệp vụ
+Incident,Case_ID,Case,Case_ID,Không,0..1,0..*,Nghiệp vụ
+Incident,Incident_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Incident,Incident_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Corrective_Action,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Corrective_Action,Risk_ID,Risk,Risk_ID,Không,0..1,0..*,Nghiệp vụ
+Corrective_Action,Incident_ID,Incident,Incident_ID,Không,0..1,0..*,Nghiệp vụ
+Corrective_Action,Project_Task_ID,Project_Task,Project_Task_ID,Không,0..1,0..*,Nghiệp vụ
+Corrective_Action,Owner_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Corrective_Action,Corrective_Action_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Corrective_Action,Corrective_Action_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Customer,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Customer,Partner_ID,Partner,Partner_ID,Có,1,0..*,Nghiệp vụ
+Customer,Owner_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Customer,Customer_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Customer,Customer_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Contact,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Contact,Partner_ID,Partner,Partner_ID,Có,1,0..*,Nghiệp vụ
+Contact,Contact_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Contact,Contact_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Opportunity,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Opportunity,Customer_ID,Customer,Customer_ID,Có,1,0..*,Nghiệp vụ
+Opportunity,Opportunity_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Opportunity,Opportunity_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Interaction,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Interaction,Customer_ID,Customer,Customer_ID,Có,1,0..*,Nghiệp vụ
+Interaction,Contact_ID,Contact,Contact_ID,Không,0..1,0..*,Nghiệp vụ
+Interaction,Email_Message_ID,Email_Message,Email_Message_ID,Không,0..1,0..*,Nghiệp vụ
+Interaction,Interaction_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Interaction,Interaction_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Case,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Case,Customer_ID,Customer,Customer_ID,Không,0..1,0..*,Nghiệp vụ
+Case,Employee_ID,Employee,Employee_ID,Không,0..1,0..*,Nghiệp vụ
+Case,Owner_User_ID,User,User_ID,Không,0..1,0..*,Nghiệp vụ
+Case,SLA_Policy_ID,SLA_Policy,SLA_Policy_ID,Không,0..1,0..*,Nghiệp vụ
+Case,Case_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Case,Case_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Case_Activity,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Case_Activity,Case_ID,Case,Case_ID,Có,1,0..*,Nghiệp vụ
+Case_Activity,Case_Activity_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+SLA_Policy,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+SLA_Policy,SLA_Policy_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+SLA_Policy,SLA_Policy_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+SLA_Event,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+SLA_Event,Case_ID,Case,Case_ID,Có,1,0..*,Nghiệp vụ
+SLA_Event,SLA_Policy_ID,SLA_Policy,SLA_Policy_ID,Có,1,0..*,Nghiệp vụ
+SLA_Event,SLA_Event_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Template,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Email_Template,Email_Template_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Template,Email_Template_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Template_Version,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Email_Template_Version,Email_Template_ID,Email_Template,Email_Template_ID,Có,1,0..*,Nghiệp vụ
+Email_Template_Version,Email_Template_Version_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Template_Version,Email_Template_Version_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Campaign,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Email_Campaign,Email_Template_Version_ID,Email_Template_Version,Email_Template_Version_ID,Không,0..1,0..*,Nghiệp vụ
+Email_Campaign,Email_Campaign_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Campaign,Email_Campaign_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Recipient,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Email_Recipient,Email_Campaign_ID,Email_Campaign,Email_Campaign_ID,Có,1,0..*,Nghiệp vụ
+Email_Recipient,Employee_ID,Employee,Employee_ID,Không,0..1,0..*,Nghiệp vụ
+Email_Recipient,Contact_ID,Contact,Contact_ID,Không,0..1,0..*,Nghiệp vụ
+Email_Recipient,Email_Recipient_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Recipient,Email_Recipient_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Message,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Email_Message,Email_Campaign_ID,Email_Campaign,Email_Campaign_ID,Có,1,0..*,Nghiệp vụ
+Email_Message,Email_Recipient_ID,Email_Recipient,Email_Recipient_ID,Có,1,0..*,Nghiệp vụ
+Email_Message,Email_Message_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Message,Email_Message_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Email_Attempt,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Email_Attempt,Email_Message_ID,Email_Message,Email_Message_ID,Có,1,0..*,Nghiệp vụ
+Email_Attempt,Email_Attempt_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Outbox_Event,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Outbox_Event,Outbox_Event_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Outbox_Event,Outbox_Event_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Notification,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Notification,User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Notification,Notification_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Notification,Notification_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Workflow_Definition,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Workflow_Definition,Workflow_Definition_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Workflow_Definition,Workflow_Definition_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Workflow_Version,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Workflow_Version,Workflow_Definition_ID,Workflow_Definition,Workflow_Definition_ID,Có,1,0..*,Nghiệp vụ
+Workflow_Version,Workflow_Version_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Workflow_Version,Workflow_Version_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Workflow_Instance,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Workflow_Instance,Workflow_Version_ID,Workflow_Version,Workflow_Version_ID,Có,1,0..*,Nghiệp vụ
+Workflow_Instance,Workflow_Instance_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Workflow_Instance,Workflow_Instance_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Workflow_Task,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Workflow_Task,Workflow_Instance_ID,Workflow_Instance,Workflow_Instance_ID,Có,1,0..*,Nghiệp vụ
+Workflow_Task,Assigned_User_ID,User,User_ID,Có,1,0..*,Nghiệp vụ
+Workflow_Task,Delegation_ID,Delegation,Delegation_ID,Không,0..1,0..*,Nghiệp vụ
+Workflow_Task,Workflow_Task_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Workflow_Task,Workflow_Task_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Audit_Log,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Audit_Log,Actor_User_ID,User,User_ID,Không,0..1,0..*,Nghiệp vụ
+Audit_Log,Audit_Log_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Import_Batch,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Import_Batch,Import_Batch_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Import_Batch,Import_Batch_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Integration_Message,Company_ID,Company,Company_ID,Có,1,0..*,Công ty
+Integration_Message,Integration_Message_Created_By_User_ID,User,User_ID,Không,0..1,0..*,Audit
+Integration_Message,Integration_Message_Updated_By_User_ID,User,User_ID,Không,0..1,0..*,Audit

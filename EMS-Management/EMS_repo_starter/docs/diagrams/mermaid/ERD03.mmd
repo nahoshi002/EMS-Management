@@ -1,0 +1,71 @@
+%% ERD03 Hồ sơ nhân sự
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Employee {
+  uuid Employee_ID PK
+  string Employee_Code
+  string Employee_Name
+}
+Employee_Assignment {
+  uuid Employee_Assignment_ID PK
+  uuid Employee_ID FK
+  uuid Position_ID FK
+  uuid Department_ID FK
+  bool Employee_Assignment_Is_Primary
+  date Employee_Assignment_Effective_From
+}
+Employee_Contract {
+  uuid Employee_Contract_ID PK
+  uuid Employee_ID FK
+  uuid Parent_Contract_ID FK
+  uuid Document_ID FK
+  string Employee_Contract_Number
+  string Employee_Contract_Type
+}
+Employee_Decision {
+  uuid Employee_Decision_ID PK
+  uuid Employee_ID FK
+  uuid Document_ID FK
+  string Employee_Decision_Type
+  string Employee_Decision_Number
+}
+Employee_Evaluation {
+  uuid Employee_Evaluation_ID PK
+  uuid Employee_ID FK
+  uuid Evaluator_User_ID FK
+  string Employee_Evaluation_Period
+  string Employee_Evaluation_Result
+}
+Offboarding_Task {
+  uuid Offboarding_Task_ID PK
+  uuid Employee_ID FK
+  uuid Owner_User_ID FK
+  string Offboarding_Task_Type
+  date Offboarding_Task_Due_Date
+}
+Department {
+  uuid Department_ID PK
+  uuid Parent_Department_ID FK
+  uuid Manager_Employee_ID FK
+  uuid Branch_ID FK
+  string Department_Code
+  string Department_Name
+}
+Position {
+  uuid Position_ID PK
+  uuid Department_ID FK
+  string Position_Code
+  string Position_Name
+}
+Department |o..o{ Department : "R01 Parent_Department_ID"
+Employee |o..o{ Department : "R02 Manager_Employee_ID"
+Department ||..o{ Position : "R03 Department_ID"
+Employee ||..o{ Employee_Assignment : "R04 Employee_ID"
+Position ||..o{ Employee_Assignment : "R05 Position_ID"
+Department ||..o{ Employee_Assignment : "R06 Department_ID"
+Employee ||..o{ Employee_Contract : "R07 Employee_ID"
+Employee_Contract |o..o{ Employee_Contract : "R08 Parent_Contract_ID"
+Employee ||..o{ Employee_Decision : "R09 Employee_ID"
+Employee ||..o{ Employee_Evaluation : "R10 Employee_ID"
+Employee ||..o{ Offboarding_Task : "R11 Employee_ID"

@@ -1,0 +1,60 @@
+%% CL05 Mua sắm và nhận hàng
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Purchase_Request {
+  +Guid Purchase_Request_ID
+  +string Purchase_Request_Status
+  +string Purchase_Request_Number
+  +string Purchase_Request_Reason
+  +Purchase_Request_Submit()
+}
+class Purchase_Request_Line {
+  +Guid Purchase_Request_Line_ID
+  +string Purchase_Request_Line_Description
+  +decimal Purchase_Request_Line_Quantity
+  +decimal Purchase_Request_Line_Estimated_Amount
+}
+class Purchase_Order {
+  +Guid Purchase_Order_ID
+  +string Purchase_Order_Currency_Code
+  +string Purchase_Order_Status
+  +string Purchase_Order_Number
+  +Purchase_Order_Approve()
+}
+class Purchase_Order_Line {
+  +Guid Purchase_Order_Line_ID
+  +string Purchase_Order_Line_Description
+  +decimal Purchase_Order_Line_Quantity
+  +decimal Purchase_Order_Line_Unit_Price
+}
+class Goods_Receipt {
+  +Guid Goods_Receipt_ID
+  +string Goods_Receipt_Status
+  +DateTimeOffset Goods_Receipt_Received_At
+  +Goods_Receipt_Post()
+}
+class Supplier_Invoice {
+  +Guid Supplier_Invoice_ID
+  +string Supplier_Invoice_Currency_Code
+  +string Supplier_Invoice_Status
+  +string Supplier_Invoice_Number
+  +Supplier_Invoice_Match()
+}
+class Supplier {
+  +Guid Supplier_ID
+  +string Supplier_Status
+  +string Supplier_Rating
+}
+Purchase_Request "1" -- "0..*" Purchase_Request_Line : R01 Purchase_Request_ID
+Supplier "1" -- "0..*" Purchase_Order : R02 Supplier_ID
+Purchase_Request "0..1" -- "0..*" Purchase_Order : R03 Purchase_Request_ID
+Purchase_Order "1" -- "0..*" Purchase_Order_Line : R04 Purchase_Order_ID
+Purchase_Order "1" -- "0..*" Goods_Receipt : R05 Purchase_Order_ID
+Supplier "1" -- "0..*" Supplier_Invoice : R06 Supplier_ID
+Purchase_Order "0..1" -- "0..*" Supplier_Invoice : R07 Purchase_Order_ID
+class Purchase_Service {
+  <<service>>
+  +Purchase_Match_Three_Way()
+  +Purchase_Receive_Partial()
+}

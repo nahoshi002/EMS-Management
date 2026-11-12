@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lõi tầng Application: CQRS, pipeline, phân trang, quyền, kiểm tra dữ liệu. Không phụ thuộc ASP.NET Core. -->
+  <PropertyGroup>
+    <RootNamespace>Ems.BuildingBlocks.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ems.SharedKernel\Ems.SharedKernel.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Chỉ dùng abstraction của EF Core (DbSet, IQueryable async); provider SQL Server nằm ở Infrastructure. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+</Project>

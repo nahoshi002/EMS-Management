@@ -1,0 +1,25 @@
+%% SQ04 Mua sắm nhận từng phần và đối chiếu chi
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Người đề nghị
+participant P1 as Purchase Service
+participant P2 as Finance Service
+participant P3 as Kho và tài sản
+participant P4 as SQL Server
+P0->>P1: Trình nhu cầu có ngân sách
+P1->>P2: Kiểm tra và giữ ngân sách
+P2->>P4: Giữ cam kết trong giao dịch
+P2-->>P1: Kết quả ngân sách
+P1->>P4: Lưu báo giá và đơn mua đã duyệt
+loop Mỗi lần giao hàng hoặc nghiệm thu
+P1->>P3: Thông tin dòng đơn mua
+P3->>P4: Ghi nhận hàng hoặc thiết bị
+P3-->>P1: Khối lượng đã chấp nhận
+end
+P1->>P2: Đối chiếu đơn nhận và hóa đơn
+alt Khớp hoặc ngoại lệ được duyệt
+P2->>P4: Ghi chi và giải phóng cam kết tương ứng
+else Có sai lệch cần xử lý
+P2-->>P0: Giữ thanh toán và nêu sai lệch
+end

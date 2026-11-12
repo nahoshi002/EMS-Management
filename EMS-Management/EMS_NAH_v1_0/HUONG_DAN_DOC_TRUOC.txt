@@ -1,0 +1,12 @@
+BỘ TÀI LIỆU EMS NAH MANAGEMENT
+Phiên bản 1.0 ngày 03/11/2026
+
+Đọc 01 để thống nhất phạm vi và sổ quyết định.
+Đọc 02 để duyệt yêu cầu chức năng và tiêu chí chấp nhận.
+Đọc 03 và 04 khi thiết kế dữ liệu API quyền và giao diện.
+Dùng 05 để tổ chức triển khai kiểm thử và nghiệm thu.
+Dùng 06 Excel làm sổ mã và theo dõi thực hiện.
+
+Phạm vi gồm 16 phân hệ. Kiểm định hiệu chuẩn thuộc trang thiết bị. Email và nền tảng dùng chung.
+Các chỉ tiêu tải và phục hồi cùng những mục Cần chốt trong sổ quyết định cần được xác nhận trước cam kết triển khai.
+Các kịch bản UAT được lập sẵn và chưa chạy trên sản phẩm.

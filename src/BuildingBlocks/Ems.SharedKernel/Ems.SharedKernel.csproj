@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lõi dùng chung cho Domain: không phụ thuộc EF Core, ASP.NET Core hay thư viện I/O. -->
+  <PropertyGroup>
+    <RootNamespace>Ems.SharedKernel</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,42 @@
+%% ERD14 Dự án công việc và thời gian
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Project {
+  uuid Project_ID PK
+  uuid Owner_User_ID FK
+  string Project_Code
+  string Project_Name
+}
+Project_Task {
+  uuid Project_Task_ID PK
+  uuid Project_ID FK
+  uuid Parent_Task_ID FK
+  uuid Owner_User_ID FK
+  string Project_Task_Name
+  datetime Project_Task_Due_At
+}
+Project_Milestone {
+  uuid Project_Milestone_ID PK
+  uuid Project_ID FK
+  uuid Document_ID FK
+  string Project_Milestone_Name
+  date Project_Milestone_Due_Date
+}
+Timesheet {
+  uuid Timesheet_ID PK
+  uuid Project_Task_ID FK
+  uuid Employee_ID FK
+  date Timesheet_Work_Date
+  int Timesheet_Minutes
+}
+Employee {
+  uuid Employee_ID PK
+  string Employee_Code
+  string Employee_Name
+}
+Project |o..o{ Project_Task : "R01 Project_ID"
+Project_Task |o..o{ Project_Task : "R02 Parent_Task_ID"
+Project ||..o{ Project_Milestone : "R03 Project_ID"
+Project_Task ||..o{ Timesheet : "R04 Project_Task_ID"
+Employee ||..o{ Timesheet : "R05 Employee_ID"

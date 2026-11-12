@@ -1,0 +1,28 @@
+using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Security;
+using Ems.BuildingBlocks.Application.Workflow;
+using Ems.Modules.Communication.Application.Campaigns;
+using Ems.Modules.Communication.Application.Notifications;
+using Ems.Modules.Communication.Application.Sending;
+using Ems.Modules.Communication.Contracts;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Ems.Modules.Communication.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddCommunicationApplication(this IServiceCollection services)
+    {
+        services.AddModuleApplication(typeof(DependencyInjection).Assembly);
+        services.AddScoped<CampaignAccess>();
+        services.AddScoped<CampaignRenderer>();
+        services.AddScoped<EmailDispatcher>();
+        services.AddScoped<INotificationPublisher, NotificationPublisher>();
+        services.AddScoped<IEmailDraftFactory, EmailDraftFactory>();
+        services.AddScoped<IWorkflowResourceProvider, CampaignWorkflowResource>();
+        services.AddScoped<IWorkflowOutcomeHandler, CampaignWorkflowOutcome>();
+        services.AddScoped<IResourceAccessProvider, CampaignResourceAccess>();
+        services.AddOptions<EmailOptions>();
+        return services;
+    }
+}

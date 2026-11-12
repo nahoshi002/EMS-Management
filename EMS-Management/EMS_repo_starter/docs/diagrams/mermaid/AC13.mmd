@@ -1,0 +1,37 @@
+%% AC13 Đánh giá hiệu lực giấy tờ và quyền sử dụng
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Nhận thiết bị và khoảng sử dụng"])
+config{"Xác định đủ bộ yêu cầu áp dụng"}
+unknown("Undetermined và chặn sử dụng")
+technical{"Kỹ thuật và vòng đời cho phép"}
+no("Not_Eligible kèm lý do")
+each("Lấy từng yêu cầu bắt buộc")
+papers("Lọc giấy đúng thiết bị phạm vi và chấp nhận")
+coverage{"Hợp hiệu lực phủ toàn khoảng sử dụng"}
+more{"Còn yêu cầu chưa đánh giá"}
+yes("Eligible và lưu căn cứ đánh giá")
+e(["Trả kết quả cho giao dịch"])
+required{"Có yêu cầu giấy bắt buộc"}
+merge_no{" "}
+merge_each{" "}
+merge_yes{" "}
+s --> config
+config -->|"Không"| unknown
+unknown --> e
+config -->|"Có"| technical
+technical -->|"Không"| merge_no
+each --> papers
+papers --> coverage
+coverage -->|"Không"| merge_no
+coverage -->|"Có"| more
+more -->|"Còn"| merge_each
+more -->|"Hết"| merge_yes
+yes --> e
+no --> e
+technical -->|"Có"| required
+required -->|"Có"| merge_each
+required -->|"Không"| merge_yes
+merge_no --> no
+merge_each --> each
+merge_yes --> yes

@@ -1,0 +1,27 @@
+%% AC12 Kiểm tra quyền tại API và tải dữ liệu
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Nhận yêu cầu"])
+session{"Phiên còn hợp lệ"}
+auth("Yêu cầu xác thực lại")
+resource("Đọc tài nguyên trong phạm vi công ty")
+scope{"Có quyền hành động và phạm vi hồ sơ"}
+deny("Từ chối và ghi nhật ký")
+fields("Lọc trường và kiểm tra quyền tài liệu")
+state{"Trạng thái cho phép thao tác"}
+block("Báo điều kiện nghiệp vụ chưa đáp ứng")
+process("Thực hiện và ghi dấu vết")
+e(["Trả phản hồi và kết thúc"])
+s --> session
+session -->|"Không"| auth
+session -->|"Có"| resource
+resource --> scope
+scope -->|"Không"| deny
+scope -->|"Có"| fields
+fields --> state
+state -->|"Không"| block
+state -->|"Có"| process
+process --> e
+auth --> e
+deny --> e
+block --> e

@@ -1,0 +1,33 @@
+%% AC00 Hoạt động tổng thể và các nhóm nghiệp vụ
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+auth("Đăng nhập và xác định công ty")
+perm{"Quyền hợp lệ"}
+deny("Từ chối và ghi nhận")
+choose{"Chọn nhóm nghiệp vụ"}
+people("Nhân lực HR TIME PAY CER TRN")
+resources("Nguồn lực FIN PUR INV AST EQC")
+ops("Điều hành DOC PRJ RSK CRM CASE")
+flow("Áp dụng quy trình đúng phiên bản")
+save("Ghi dữ liệu và nhật ký cùng giao dịch")
+notify("Outbox thông báo và báo cáo")
+e(["Kết thúc thao tác"])
+merge_auth{" "}
+merge_flow{" "}
+s --> merge_auth
+auth --> perm
+perm -->|"Không"| deny
+perm -->|"Có"| choose
+deny --> merge_auth
+choose -->|"Nhân lực"| people
+choose -->|"Nguồn lực"| resources
+choose -->|"Điều hành"| ops
+people --> merge_flow
+resources --> merge_flow
+ops --> merge_flow
+flow --> save
+save --> notify
+notify --> e
+merge_auth --> auth
+merge_flow --> flow

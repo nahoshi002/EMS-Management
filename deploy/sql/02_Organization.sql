@@ -1,0 +1,185 @@
+﻿IF OBJECT_ID(N'[Organization].[__EFMigrationsHistory]') IS NULL
+BEGIN
+    IF SCHEMA_ID(N'Organization') IS NULL EXEC(N'CREATE SCHEMA [Organization];');
+    CREATE TABLE [Organization].[__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    IF SCHEMA_ID(N'Organization') IS NULL EXEC(N'CREATE SCHEMA [Organization];');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Organization].[Company] (
+        [Company_ID] uniqueidentifier NOT NULL,
+        [Company_Code] nvarchar(30) NOT NULL,
+        [Company_Name] nvarchar(200) NOT NULL,
+        [Company_Time_Zone] nvarchar(80) NOT NULL,
+        [Company_Status] nvarchar(30) NOT NULL,
+        [Company_Created_At] datetimeoffset NOT NULL,
+        [Company_Created_By_User_ID] uniqueidentifier NULL,
+        [Company_Updated_At] datetimeoffset NULL,
+        [Company_Updated_By_User_ID] uniqueidentifier NULL,
+        [Company_Row_Version] rowversion NOT NULL,
+        CONSTRAINT [PK_Company] PRIMARY KEY ([Company_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Organization].[Branch] (
+        [Branch_ID] uniqueidentifier NOT NULL,
+        [Branch_Code] nvarchar(30) NOT NULL,
+        [Branch_Name] nvarchar(200) NOT NULL,
+        [Branch_Address] nvarchar(500) NULL,
+        [Branch_Status] nvarchar(30) NOT NULL,
+        [Branch_Created_At] datetimeoffset NOT NULL,
+        [Branch_Created_By_User_ID] uniqueidentifier NULL,
+        [Branch_Updated_At] datetimeoffset NULL,
+        [Branch_Updated_By_User_ID] uniqueidentifier NULL,
+        [Branch_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Branch] PRIMARY KEY ([Branch_ID]),
+        CONSTRAINT [AK_Branch_Company_ID_Branch_ID] UNIQUE ([Company_ID], [Branch_ID]),
+        CONSTRAINT [FK_Branch_Company_Company_ID] FOREIGN KEY ([Company_ID]) REFERENCES [Organization].[Company] ([Company_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Organization].[Department] (
+        [Department_ID] uniqueidentifier NOT NULL,
+        [Branch_ID] uniqueidentifier NULL,
+        [Parent_Department_ID] uniqueidentifier NULL,
+        [Department_Code] nvarchar(30) NOT NULL,
+        [Department_Name] nvarchar(200) NOT NULL,
+        [Department_Effective_From] date NOT NULL,
+        [Department_Effective_To] date NULL,
+        [Manager_Employee_ID] uniqueidentifier NULL,
+        [Department_Status] nvarchar(30) NOT NULL,
+        [Department_Created_At] datetimeoffset NOT NULL,
+        [Department_Created_By_User_ID] uniqueidentifier NULL,
+        [Department_Updated_At] datetimeoffset NULL,
+        [Department_Updated_By_User_ID] uniqueidentifier NULL,
+        [Department_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Department] PRIMARY KEY ([Department_ID]),
+        CONSTRAINT [AK_Department_Company_ID_Department_ID] UNIQUE ([Company_ID], [Department_ID]),
+        CONSTRAINT [FK_Department_Branch_Company_ID_Branch_ID] FOREIGN KEY ([Company_ID], [Branch_ID]) REFERENCES [Organization].[Branch] ([Company_ID], [Branch_ID]),
+        CONSTRAINT [FK_Department_Company_Company_ID] FOREIGN KEY ([Company_ID]) REFERENCES [Organization].[Company] ([Company_ID]),
+        CONSTRAINT [FK_Department_Department_Company_ID_Parent_Department_ID] FOREIGN KEY ([Company_ID], [Parent_Department_ID]) REFERENCES [Organization].[Department] ([Company_ID], [Department_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Organization].[Position] (
+        [Position_ID] uniqueidentifier NOT NULL,
+        [Department_ID] uniqueidentifier NOT NULL,
+        [Position_Code] nvarchar(30) NOT NULL,
+        [Position_Name] nvarchar(200) NOT NULL,
+        [Position_Headcount] int NOT NULL,
+        [Position_Description] nvarchar(max) NULL,
+        [Position_Status] nvarchar(30) NOT NULL,
+        [Position_Created_At] datetimeoffset NOT NULL,
+        [Position_Created_By_User_ID] uniqueidentifier NULL,
+        [Position_Updated_At] datetimeoffset NULL,
+        [Position_Updated_By_User_ID] uniqueidentifier NULL,
+        [Position_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Position] PRIMARY KEY ([Position_ID]),
+        CONSTRAINT [FK_Position_Company_Company_ID] FOREIGN KEY ([Company_ID]) REFERENCES [Organization].[Company] ([Company_ID]),
+        CONSTRAINT [FK_Position_Department_Company_ID_Department_ID] FOREIGN KEY ([Company_ID], [Department_ID]) REFERENCES [Organization].[Department] ([Company_ID], [Department_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Branch_Company_ID_Branch_Code] ON [Organization].[Branch] ([Company_ID], [Branch_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Company_Company_Code] ON [Organization].[Company] ([Company_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Department_Company_ID_Branch_ID] ON [Organization].[Department] ([Company_ID], [Branch_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Department_Company_ID_Department_Code] ON [Organization].[Department] ([Company_ID], [Department_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Department_Company_ID_Parent_Department_ID] ON [Organization].[Department] ([Company_ID], [Parent_Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Position_Company_ID_Department_ID] ON [Organization].[Position] ([Company_ID], [Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Position_Company_ID_Position_Code] ON [Organization].[Position] ([Company_ID], [Position_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261110161204_InitialCreate'
+)
+BEGIN
+    INSERT INTO [Organization].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261110161204_InitialCreate', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

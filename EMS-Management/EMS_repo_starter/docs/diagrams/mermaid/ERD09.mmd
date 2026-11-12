@@ -1,0 +1,58 @@
+%% ERD09 Nhu cầu báo giá và đơn mua
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Partner {
+  uuid Partner_ID PK
+  string Partner_Code
+  string Partner_Name
+}
+Supplier {
+  uuid Supplier_ID PK
+  uuid Partner_ID FK
+  string Supplier_Rating
+  string Supplier_Status
+}
+Purchase_Request {
+  uuid Purchase_Request_ID PK
+  uuid Department_ID FK
+  string Purchase_Request_Number
+  string Purchase_Request_Reason
+}
+Purchase_Request_Line {
+  uuid Purchase_Request_Line_ID PK
+  uuid Purchase_Request_ID FK
+  uuid Item_ID FK
+  string Purchase_Request_Line_Description
+  decimal Purchase_Request_Line_Quantity
+}
+Supplier_Quotation {
+  uuid Supplier_Quotation_ID PK
+  uuid Supplier_ID FK
+  uuid Purchase_Request_ID FK
+  uuid Document_ID FK
+  decimal Supplier_Quotation_Amount
+  string Supplier_Quotation_Currency_Code
+}
+Purchase_Order {
+  uuid Purchase_Order_ID PK
+  uuid Supplier_ID FK
+  uuid Purchase_Request_ID FK
+  uuid Contract_Document_ID FK
+  string Purchase_Order_Number
+  int Purchase_Order_Version_Number
+}
+Purchase_Order_Line {
+  uuid Purchase_Order_Line_ID PK
+  uuid Purchase_Order_ID FK
+  uuid Item_ID FK
+  string Purchase_Order_Line_Description
+  decimal Purchase_Order_Line_Quantity
+}
+Partner ||..o{ Supplier : "R01 Partner_ID"
+Purchase_Request ||..o{ Purchase_Request_Line : "R02 Purchase_Request_ID"
+Supplier ||..o{ Supplier_Quotation : "R03 Supplier_ID"
+Purchase_Request ||..o{ Supplier_Quotation : "R04 Purchase_Request_ID"
+Supplier ||..o{ Purchase_Order : "R05 Supplier_ID"
+Purchase_Request |o..o{ Purchase_Order : "R06 Purchase_Request_ID"
+Purchase_Order ||..o{ Purchase_Order_Line : "R07 Purchase_Order_ID"

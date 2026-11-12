@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <!-- Worker: xử lý Outbox có lease (áp kết quả quy trình duyệt; sau này: email, nhắc hạn, đối soát). Có thể chạy 2 bản song song. -->
+  <PropertyGroup>
+    <RootNamespace>Ems.Worker</RootNamespace>
+    <UserSecretsId>ems-worker-3d9a7e44-dev</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BuildingBlocks\Ems.BuildingBlocks.Infrastructure\Ems.BuildingBlocks.Infrastructure.csproj" />
+    <!-- Nạp dịch vụ (không nạp endpoint) của các phân hệ để bộ xử lý Outbox gọi được use case nội bộ. -->
+    <ProjectReference Include="..\Modules\Organization\Ems.Modules.Organization.Infrastructure\Ems.Modules.Organization.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Security\Ems.Modules.Security.Infrastructure\Ems.Modules.Security.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\HumanResource\Ems.Modules.HumanResource.Infrastructure\Ems.Modules.HumanResource.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Documents\Ems.Modules.Documents.Infrastructure\Ems.Modules.Documents.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Platform\Ems.Modules.Platform.Infrastructure\Ems.Modules.Platform.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Asset\Ems.Modules.Asset.Infrastructure\Ems.Modules.Asset.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Communication\Ems.Modules.Communication.Infrastructure\Ems.Modules.Communication.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\TimeAttendance\Ems.Modules.TimeAttendance.Infrastructure\Ems.Modules.TimeAttendance.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Payroll\Ems.Modules.Payroll.Infrastructure\Ems.Modules.Payroll.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Purchase\Ems.Modules.Purchase.Infrastructure\Ems.Modules.Purchase.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Finance\Ems.Modules.Finance.Infrastructure\Ems.Modules.Finance.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Inventory\Ems.Modules.Inventory.Infrastructure\Ems.Modules.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Projects\Ems.Modules.Projects.Infrastructure\Ems.Modules.Projects.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Customers\Ems.Modules.Customers.Infrastructure\Ems.Modules.Customers.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Cases\Ems.Modules.Cases.Infrastructure\Ems.Modules.Cases.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Risks\Ems.Modules.Risks.Infrastructure\Ems.Modules.Risks.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Training\Ems.Modules.Training.Infrastructure\Ems.Modules.Training.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

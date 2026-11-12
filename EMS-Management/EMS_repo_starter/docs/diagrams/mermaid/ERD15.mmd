@@ -1,0 +1,48 @@
+%% ERD15 Rủi ro sự cố và hành động
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Risk {
+  uuid Risk_ID PK
+  uuid Owner_User_ID FK
+  string Risk_Code
+  string Risk_Name
+}
+Risk_Assessment {
+  uuid Risk_Assessment_ID PK
+  uuid Risk_ID FK
+  string Risk_Assessment_Criteria_Version
+  int Risk_Assessment_Likelihood
+}
+Incident {
+  uuid Incident_ID PK
+  uuid Equipment_ID FK
+  uuid Case_ID FK
+  datetime Incident_Occurred_At
+  string Incident_Description
+}
+Corrective_Action {
+  uuid Corrective_Action_ID PK
+  uuid Risk_ID FK
+  uuid Incident_ID FK
+  uuid Project_Task_ID FK
+  date Corrective_Action_Due_Date
+  string Corrective_Action_Effectiveness_Result
+}
+Equipment {
+  uuid Equipment_ID PK
+  uuid Equipment_Type_ID FK
+  string Equipment_Code
+  string Equipment_Name
+}
+Case {
+  uuid Case_ID PK
+  uuid Customer_ID FK
+  string Case_Number
+  string Case_Type
+}
+Risk ||..o{ Risk_Assessment : "R01 Risk_ID"
+Equipment |o..o{ Incident : "R02 Equipment_ID"
+Case |o..o{ Incident : "R03 Case_ID"
+Risk |o..o{ Corrective_Action : "R04 Risk_ID"
+Incident |o..o{ Corrective_Action : "R05 Incident_ID"

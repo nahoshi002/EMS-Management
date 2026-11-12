@@ -1,0 +1,68 @@
+%% ERD18 Kiểm định hiệu chuẩn và hiệu lực
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Equipment_Requirement {
+  uuid Equipment_Requirement_ID PK
+  uuid Equipment_ID FK
+  uuid Equipment_Type_ID FK
+  string Equipment_Requirement_Kind
+  string Equipment_Requirement_Scope
+}
+Equipment_Certificate {
+  uuid Equipment_Certificate_ID PK
+  uuid Equipment_ID FK
+  uuid Previous_Certificate_ID FK
+  uuid Reviewer_User_ID FK
+  datetime Equipment_Certificate_Valid_From_At
+  datetime Equipment_Certificate_Valid_Until_At
+  bool Equipment_Certificate_No_Expiry
+  string Equipment_Certificate_Acceptance_Result
+  string Equipment_Certificate_Verification_Status
+}
+Equipment_Certificate_Scope {
+  uuid Equipment_Certificate_Scope_ID PK
+  uuid Equipment_Certificate_ID FK
+  string Equipment_Certificate_Scope_Parameter
+  string Equipment_Certificate_Scope_Range
+}
+Equipment_Certificate_Document {
+  uuid Equipment_Certificate_Document_ID PK
+  uuid Equipment_Certificate_ID FK
+  uuid Document_Version_ID FK
+}
+Equipment_Eligibility_Log {
+  uuid Equipment_Eligibility_Log_ID PK
+  uuid Equipment_ID FK
+  uuid Equipment_Booking_ID FK
+  datetime Equipment_Eligibility_Log_Evaluated_At
+  datetime Equipment_Eligibility_Log_Use_From
+}
+Equipment {
+  uuid Equipment_ID PK
+  uuid Equipment_Type_ID FK
+  string Equipment_Code
+  string Equipment_Name
+}
+Equipment_Booking {
+  uuid Equipment_Booking_ID PK
+  uuid Equipment_ID FK
+  uuid Requested_By_User_ID FK
+  datetime Equipment_Booking_Start_At
+  datetime Equipment_Booking_End_At
+}
+Document_Version {
+  uuid Document_Version_ID PK
+  uuid Document_ID FK
+  int Document_Version_Version_Number
+  string Document_Version_Storage_Key
+}
+Equipment ||..o{ Equipment_Booking : "R01 Equipment_ID"
+Equipment |o..o{ Equipment_Requirement : "R02 Equipment_ID"
+Equipment ||..o{ Equipment_Certificate : "R03 Equipment_ID"
+Equipment_Certificate |o..o{ Equipment_Certificate : "R04 Previous_Certificate_ID"
+Equipment_Certificate ||..o{ Equipment_Certificate_Scope : "R05 Equipment_Certificate_ID"
+Equipment_Certificate ||..o{ Equipment_Certificate_Document : "R06 Equipment_Certificate_ID"
+Document_Version ||..o{ Equipment_Certificate_Document : "R07 Document_Version_ID"
+Equipment ||..o{ Equipment_Eligibility_Log : "R08 Equipment_ID"
+Equipment_Booking |o..o{ Equipment_Eligibility_Log : "R09 Equipment_Booking_ID"

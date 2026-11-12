@@ -1,0 +1,160 @@
+using Ems.SharedKernel.Domain;
+
+namespace Ems.Modules.Communication.Domain;
+
+/// <summary>
+/// Thư thực tế riêng từng người (BR-EML-01, BR-EML-03): nội dung đã điền biến và ảnh chụp tệp đúng người nhận.
+/// <code>
+/// Queued ─BeginSending→ Sending ─→ Accepted_By_Provider ─(sự kiện nhà cung cấp/đối soát)→ Delivered | Bounced
+///                               ├→ Retry_Scheduled (lỗi tạm thời, còn lượt) ─→ Sending …
+///                               ├→ Failed (lỗi hẳn / hết lượt)
+///                               └→ Unknown (mất phản hồi) ─đối soát→ Queued (gửi lại) | Accepted_By_Provider | Delivered | Bounced | Failed
+/// Queued / Retry_Scheduled ─Cancel→ Cancelled
+/// </code>
+/// Tiếp nhận không đồng nghĩa đã phát; không có trạng thái "đã đọc" (BR-EML-05, FR-EML-010).
+/// </summary>
+public sealed partial class EmailMessage
+{
+    private static readonly StateMachine<EmailMessageStatus> Transitions = new StateMachine<EmailMessageStatus>("EML_MESSAGE")
+        .Allow(EmailMessageStatus.Queued, EmailMessageStatus.Sending, EmailMessageStatus.Cancelled)
+        .Allow(EmailMessageStatus.Retry_Scheduled, EmailMessageStatus.Sending, EmailMessageStatus.Cancelled)
+        .Allow(EmailMessageStatus.Sending, EmailMessageStatus.Accepted_By_Provider, EmailMessageStatus.Retry_Scheduled,
+            EmailMessageStatus.Failed, EmailMessageStatus.Unknown)
+        .Allow(EmailMessageStatus.Accepted_By_Provider, EmailMessageStatus.Delivered, EmailMessageStatus.Bounced)
+        .Allow(EmailMessageStatus.Unknown, EmailMessageStatus.Queued, EmailMessageStatus.Accepted_By_Provider, EmailMessageStatus.Delivered,
+            EmailMessageStatus.Bounced, EmailMessageStatus.Failed);
+
+    public static EmailMessage Create(Guid companyId, Guid campaignId, Guid recipientId, string subject, string body, string? attachmentSnapshot,
+        DateTimeOffset notBefore)
+    {
+        var message = new EmailMessage
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            EmailCampaignId = Guard.Required(campaignId, "campaignId"),
+            EmailRecipientId = Guard.Required(recipientId, "recipientId"),
+            RenderedSubject = Guard.Required(subject, "subject", 500),
+            RenderedBody = Guard.Required(body, "body", int.MaxValue),
+            AttachmentSnapshot = attachmentSnapshot,
+            Status = EmailMessageStatus.Queued,
+        };
+        message.Raise(new EmailMessageQueued(message.EnsureId(), 0, notBefore));
+        return message;
+    }
+
+    /// <summary>Còn chờ gửi hoặc đang gửi (chưa có kết quả cuối).</summary>
+    public bool IsPending => Status is EmailMessageStatus.Queued or EmailMessageStatus.Sending or EmailMessageStatus.Retry_Scheduled;
+
+    /// <summary>Đợt chỉ hoàn tất khi không còn thư chờ, đang gửi hoặc chờ đối soát.</summary>
+    public bool BlocksCompletion => IsPending || Status == EmailMessageStatus.Unknown;
+
+    /// <summary>Ghi trạng thái Sending và lưu TRƯỚC khi gọi dịch vụ ngoài: tiến trình chết giữa chừng → lần nhận lại thấy Sending → Unknown.</summary>
+    public void BeginSending() => Status = Transitions.Move(Status, EmailMessageStatus.Sending);
+
+    /// <param name="contactId">Người nhận là người liên hệ CRM (không phải gửi thử): phát sự kiện để CRM ghi tương tác Email (FR-CRM-006).</param>
+    public void Accepted(string? providerMessageId, Guid? contactId = null, DateTimeOffset? at = null)
+    {
+        Status = Transitions.Move(Status, EmailMessageStatus.Accepted_By_Provider);
+        ProviderMessageId = Guard.Optional(providerMessageId, "providerMessageId", 300);
+        RaiseContactAccepted(contactId, at);
+    }
+
+    private void RaiseContactAccepted(Guid? contactId, DateTimeOffset? at)
+    {
+        if (contactId is { } contact && at is { } when) Raise(new EmailContactMessageAccepted(Id, contact, RenderedSubject, when));
+    }
+
+    public void RetryLater() => Status = Transitions.Move(Status, EmailMessageStatus.Retry_Scheduled);
+
+    public void Fail() => Status = Transitions.Move(Status, EmailMessageStatus.Failed);
+
+    public void MarkUnknown() => Status = Transitions.Move(Status, EmailMessageStatus.Unknown);
+
+    public void Cancel() => Status = Transitions.Move(Status, EmailMessageStatus.Cancelled);
+
+    /// <summary>
+    /// FR-EML-011, SQ08: người vận hành đối soát. <paramref name="outcome"/> = Queued nghĩa là xác nhận nhà cung cấp CHƯA nhận và cho gửi lại
+    /// (sự kiện Outbox mới, khóa chống trùng theo lần thử). Accepted/Delivered/Bounced cũng ghi nhận sự kiện phát/trả lại (AC14).
+    /// </summary>
+    public void Reconcile(EmailMessageStatus outcome, int attempts, DateTimeOffset now, Guid? contactId = null)
+    {
+        var wasUnknown = Status == EmailMessageStatus.Unknown;
+        // Chỉ đối soát thư Unknown (SQ08), hoặc ghi sự kiện phát/trả lại cho thư nhà cung cấp đã nhận (AC14) – không can thiệp thư đang xếp hàng/đang gửi.
+        var allowed = Status switch
+        {
+            EmailMessageStatus.Unknown => outcome is EmailMessageStatus.Queued or EmailMessageStatus.Accepted_By_Provider or EmailMessageStatus.Delivered
+                or EmailMessageStatus.Bounced or EmailMessageStatus.Failed,
+            EmailMessageStatus.Accepted_By_Provider => outcome is EmailMessageStatus.Delivered or EmailMessageStatus.Bounced,
+            _ => false,
+        };
+        Guard.Against(!allowed || !Transitions.CanMove(Status, outcome), CommunicationErrors.MessageNotUnknown);
+        Status = outcome;
+        if (outcome == EmailMessageStatus.Queued) Raise(new EmailMessageQueued(Id, attempts, now));
+        // Đối soát xác nhận nhà cung cấp đã nhận (từ Unknown): lần đầu thư tới tay nhà cung cấp → CRM ghi tương tác.
+        if (wasUnknown && outcome is EmailMessageStatus.Accepted_By_Provider or EmailMessageStatus.Delivered) RaiseContactAccepted(contactId, now);
+    }
+
+    private Guid EnsureId()
+    {
+        if (Id == Guid.Empty) Id = Guid.NewGuid();
+        return Id;
+    }
+}
+
+/// <summary>
+/// Việc gửi một thư cho Worker (Outbox_Event, BR-EML-04). <see cref="Sequence"/> = số lần đã thử khi xếp hàng → khóa chống trùng
+/// riêng cho mỗi lần gửi lại sau đối soát. <see cref="DomainEvent.NotBefore"/> = thời điểm hẹn gửi (FR-EML-008).
+/// </summary>
+public sealed record EmailMessageQueued(Guid MessageId, int Sequence, DateTimeOffset SendAt) : DomainEvent
+{
+    public override string? DeduplicationKey => $"EmailMessageQueued:{MessageId:N}:{Sequence}";
+
+    public override DateTimeOffset? NotBefore => SendAt;
+}
+
+/// <summary>
+/// Thư tới người liên hệ CRM đã được nhà cung cấp nhận (FR-CRM-006: lưu lịch sử vào đúng hồ sơ khách hàng). Worker chuyển cho
+/// <c>IContactEmailListener</c> của phân hệ CRM; khóa chống trùng theo thư.
+/// </summary>
+public sealed record EmailContactMessageAccepted(Guid MessageId, Guid ContactId, string Subject, DateTimeOffset AcceptedAt) : DomainEvent
+{
+    public override string? DeduplicationKey => $"EmailContactMessageAccepted:{MessageId:N}";
+}
+
+/// <summary>Một lần gọi dịch vụ email và kết quả (CL12 <c>Email_Attempt_Record_Result()</c>). Bảng chỉ thêm.</summary>
+public sealed partial class EmailAttempt
+{
+    public static EmailAttempt Create(Guid companyId, Guid messageId, int attemptNumber, DateTimeOffset occurredAt, EmailAttemptResult result,
+        string? responseCode, string? errorSummary) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            EmailMessageId = Guard.Required(messageId, "messageId"),
+            AttemptNumber = attemptNumber,
+            OccurredAt = occurredAt,
+            Result = result,
+            ProviderResponseCode = Truncate(responseCode, 50),
+            ErrorSummary = Truncate(errorSummary, 1000),
+        };
+
+    private static string? Truncate(string? value, int max) => value is null ? null : value.Length <= max ? value : value[..max];
+}
+
+/// <summary>
+/// Thông báo nội bộ theo người (FR-EML-012): liên kết hồ sơ nguồn (đa loại, không FK), chống trùng theo khóa nghiệp vụ.
+/// Mở hồ sơ vẫn kiểm tra quyền hiện tại của người nhận. Đánh dấu đã đọc là thao tác trong EMS, không liên quan email.
+/// </summary>
+public sealed partial class Notification
+{
+    public static Notification Create(Guid companyId, Guid userId, string sourceType, Guid sourceId, string title, string deduplicationKey) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            UserId = Guard.Required(userId, "userId"),
+            SourceType = Guard.Required(sourceType, "sourceType", 100),
+            SourceId = Guard.Required(sourceId, "sourceId"),
+            Title = Guard.Required(title.Length > 300 ? title[..300] : title, "title", 300),
+            DeduplicationKey = Guard.Required(deduplicationKey, "deduplicationKey", 300),
+        };
+
+    public void MarkRead(DateTimeOffset at) => ReadAt ??= at;
+}

@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "diagrams": 65,
+  "class": 13,
+  "erd": 22,
+  "sequence": 14,
+  "activity": 16,
+  "erd_entities": 105,
+  "docx_pages": 75,
+  "pdf_pages": 75,
+  "embedded_csv": 3,
+  "foreign_keys": 465,
+  "all_diagram_sources_present": true,
+  "mermaid_compilation": "not run; no renderer installed"
+}

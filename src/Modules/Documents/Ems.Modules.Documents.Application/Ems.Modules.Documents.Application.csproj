@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ems.Modules.Documents.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ems.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Application\Ems.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Documents.Domain\Ems.Modules.Documents.Domain.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Documents.Contracts\Ems.Modules.Documents.Contracts.csproj" />
+    <!-- Gọi chéo phân hệ CHỈ qua Contracts: trình quy trình duyệt (API-DOC-05). -->
+    <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
+  </ItemGroup>
+</Project>

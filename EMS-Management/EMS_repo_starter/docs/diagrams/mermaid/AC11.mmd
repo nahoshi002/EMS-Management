@@ -1,0 +1,28 @@
+%% AC11 Thay đổi cơ cấu có ngày hiệu lực
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+draft("Lập phương án và ngày hiệu lực")
+valid{"Không vòng lặp và phân công hợp lệ"}
+fix("Sửa phương án")
+approve("Trình và duyệt phương án")
+due{"Đến ngày hiệu lực"}
+wait("Giữ bản đã duyệt chờ hiệu lực")
+apply("Áp dụng cơ cấu và phân công mới")
+history("Giữ dữ liệu lịch sử và quy trình đang chạy")
+e(["Kết thúc thay đổi"])
+merge_draft{" "}
+merge_due{" "}
+s --> merge_draft
+draft --> valid
+valid -->|"Không"| fix
+fix --> merge_draft
+valid -->|"Có"| approve
+approve --> merge_due
+due -->|"Chưa"| wait
+wait --> merge_due
+due -->|"Đã đến"| apply
+apply --> history
+history --> e
+merge_draft --> draft
+merge_due --> due

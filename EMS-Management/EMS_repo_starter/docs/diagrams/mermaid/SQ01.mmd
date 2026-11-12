@@ -1,0 +1,22 @@
+%% SQ01 Tiếp nhận nhân viên và giao nguồn lực
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Nhân sự
+participant P1 as HR Service
+participant P2 as Workflow
+participant P3 as Nguồn lực IAM AST
+participant P4 as SQL Server
+P0->>P1: Tạo hồ sơ và phân công
+P1->>P4: Lưu Employee và Assignment
+P1->>P2: Trình hợp đồng và checklist
+P2->>P4: Lưu bản quy trình và người duyệt
+alt Được phê duyệt
+P2-->>P1: Thông báo quyết định
+P1->>P3: Tạo việc cấp quyền và bàn giao
+P3->>P4: Lưu người nhận và việc được giao
+P1->>P4: Ghi việc đào tạo tiếp nhận
+P1-->>P0: Theo dõi từng việc hoàn thành
+else Trả bổ sung hoặc từ chối
+P2-->>P0: Lý do và nội dung cần sửa
+end

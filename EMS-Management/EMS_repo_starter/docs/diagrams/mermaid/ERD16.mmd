@@ -1,0 +1,41 @@
+%% ERD16 Khách hàng và tương tác
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Customer {
+  uuid Customer_ID PK
+  uuid Partner_ID FK
+  uuid Owner_User_ID FK
+  string Customer_Segment
+  string Customer_Status
+}
+Contact {
+  uuid Contact_ID PK
+  uuid Partner_ID FK
+  string Contact_Name
+  string Contact_Email
+}
+Opportunity {
+  uuid Opportunity_ID PK
+  uuid Customer_ID FK
+  string Opportunity_Name
+  string Opportunity_Stage
+}
+Interaction {
+  uuid Interaction_ID PK
+  uuid Customer_ID FK
+  uuid Contact_ID FK
+  uuid Email_Message_ID FK
+  string Interaction_Type
+  datetime Interaction_Occurred_At
+}
+Partner {
+  uuid Partner_ID PK
+  string Partner_Code
+  string Partner_Name
+}
+Partner ||..o{ Customer : "R01 Partner_ID"
+Partner ||..o{ Contact : "R02 Partner_ID"
+Customer ||..o{ Opportunity : "R03 Customer_ID"
+Customer ||..o{ Interaction : "R04 Customer_ID"
+Contact |o..o{ Interaction : "R05 Contact_ID"

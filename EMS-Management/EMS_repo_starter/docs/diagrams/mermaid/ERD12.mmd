@@ -1,0 +1,39 @@
+%% ERD12 Bằng cấp và yêu cầu vị trí
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Credential_Type {
+  uuid Credential_Type_ID PK
+  string Credential_Type_Code
+  string Credential_Type_Name
+}
+Employee_Credential {
+  uuid Employee_Credential_ID PK
+  uuid Employee_ID FK
+  uuid Credential_Type_ID FK
+  uuid Document_ID FK
+  string Employee_Credential_Number
+  string Employee_Credential_Issuer
+}
+Position_Requirement {
+  uuid Position_Requirement_ID PK
+  uuid Position_ID FK
+  uuid Credential_Type_ID FK
+  int Position_Requirement_Version_Number
+  date Position_Requirement_Effective_From
+}
+Employee {
+  uuid Employee_ID PK
+  string Employee_Code
+  string Employee_Name
+}
+Position {
+  uuid Position_ID PK
+  uuid Department_ID FK
+  string Position_Code
+  string Position_Name
+}
+Employee ||..o{ Employee_Credential : "R01 Employee_ID"
+Credential_Type ||..o{ Employee_Credential : "R02 Credential_Type_ID"
+Position ||..o{ Position_Requirement : "R03 Position_ID"
+Credential_Type ||..o{ Position_Requirement : "R04 Credential_Type_ID"

@@ -1,0 +1,60 @@
+%% CL07 Vòng đời tài sản và thiết bị
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Equipment_Type {
+  +Guid Equipment_Type_ID
+  +string Equipment_Type_Code
+  +string Equipment_Type_Name
+  +string Equipment_Type_Policy_Status
+}
+class Equipment {
+  +Guid Equipment_ID
+  +string Equipment_Code
+  +string Equipment_Name
+  +string Equipment_Technical_Status
+  +Equipment_Change_Technical_Status()
+}
+class Equipment_Assignment {
+  +Guid Equipment_Assignment_ID
+  +string Equipment_Assignment_Status
+  +DateTimeOffset Equipment_Assignment_Start_At
+  +DateTimeOffset Equipment_Assignment_End_At
+}
+class Maintenance_Request {
+  +Guid Maintenance_Request_ID
+  +string Maintenance_Request_Status
+  +string Maintenance_Request_Type
+  +DateOnly Maintenance_Request_Due_Date
+}
+class Equipment_Booking {
+  +Guid Equipment_Booking_ID
+  +string Equipment_Booking_Status
+  +DateTimeOffset Equipment_Booking_Start_At
+  +DateTimeOffset Equipment_Booking_End_At
+  +Equipment_Booking_Start()
+}
+class Employee {
+  +Guid Employee_ID
+  +string Employee_Code
+  +string Employee_Name
+  +string Employee_Status
+  +Employee_Change_Status()
+}
+class Document {
+  +Guid Document_ID
+  +string Document_Code
+  +string Document_Name
+  +string Document_Status
+  +Document_Publish()
+}
+Equipment_Type "1" -- "0..*" Equipment : R01 Equipment_Type_ID
+Equipment "1" -- "0..*" Equipment_Assignment : R02 Equipment_ID
+Employee "0..1" -- "0..*" Equipment_Assignment : R03 Employee_ID
+Equipment "1" -- "0..*" Maintenance_Request : R04 Equipment_ID
+Equipment "1" -- "0..*" Equipment_Booking : R05 Equipment_ID
+class Equipment_Service {
+  <<service>>
+  +Equipment_Assign()
+  +Equipment_Start_Use()
+}

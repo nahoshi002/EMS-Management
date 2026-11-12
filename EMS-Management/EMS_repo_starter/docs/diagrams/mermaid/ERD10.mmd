@@ -1,0 +1,60 @@
+%% ERD10 Nhận hàng nghiệm thu và hóa đơn
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Purchase_Order {
+  uuid Purchase_Order_ID PK
+  uuid Supplier_ID FK
+  uuid Purchase_Request_ID FK
+  string Purchase_Order_Number
+  int Purchase_Order_Version_Number
+}
+Purchase_Order_Line {
+  uuid Purchase_Order_Line_ID PK
+  uuid Purchase_Order_ID FK
+  uuid Item_ID FK
+  string Purchase_Order_Line_Description
+  decimal Purchase_Order_Line_Quantity
+}
+Goods_Receipt {
+  uuid Goods_Receipt_ID PK
+  uuid Purchase_Order_ID FK
+  uuid Stock_Movement_ID FK
+  datetime Goods_Receipt_Received_At
+  string Goods_Receipt_Status
+}
+Goods_Receipt_Line {
+  uuid Goods_Receipt_Line_ID PK
+  uuid Goods_Receipt_ID FK
+  uuid Purchase_Order_Line_ID FK
+  decimal Goods_Receipt_Line_Accepted_Quantity
+  decimal Goods_Receipt_Line_Rejected_Quantity
+}
+Service_Acceptance {
+  uuid Service_Acceptance_ID PK
+  uuid Purchase_Order_Line_ID FK
+  uuid Document_ID FK
+  decimal Service_Acceptance_Accepted_Amount
+  string Service_Acceptance_Status
+}
+Supplier_Invoice {
+  uuid Supplier_Invoice_ID PK
+  uuid Supplier_ID FK
+  uuid Purchase_Order_ID FK
+  string Supplier_Invoice_Number
+  date Supplier_Invoice_Issued_Date
+}
+Supplier {
+  uuid Supplier_ID PK
+  uuid Partner_ID FK
+  string Supplier_Rating
+  string Supplier_Status
+}
+Supplier ||..o{ Purchase_Order : "R01 Supplier_ID"
+Purchase_Order ||..o{ Purchase_Order_Line : "R02 Purchase_Order_ID"
+Purchase_Order ||..o{ Goods_Receipt : "R03 Purchase_Order_ID"
+Goods_Receipt ||..o{ Goods_Receipt_Line : "R04 Goods_Receipt_ID"
+Purchase_Order_Line ||..o{ Goods_Receipt_Line : "R05 Purchase_Order_Line_ID"
+Purchase_Order_Line ||..o{ Service_Acceptance : "R06 Purchase_Order_Line_ID"
+Supplier ||..o{ Supplier_Invoice : "R07 Supplier_ID"
+Purchase_Order |o..o{ Supplier_Invoice : "R08 Purchase_Order_ID"

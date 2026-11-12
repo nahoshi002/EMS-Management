@@ -1,0 +1,34 @@
+%% ERD01 Cơ cấu tổ chức
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Company {
+  uuid Company_ID PK
+  string Company_Code
+  string Company_Name
+}
+Branch {
+  uuid Branch_ID PK
+  string Branch_Code
+  string Branch_Name
+}
+Department {
+  uuid Department_ID PK
+  uuid Branch_ID FK
+  uuid Parent_Department_ID FK
+  uuid Manager_Employee_ID FK
+  string Department_Code
+  string Department_Name
+}
+Position {
+  uuid Position_ID PK
+  uuid Department_ID FK
+  string Position_Code
+  string Position_Name
+}
+Company ||..o{ Branch : "R01 Company_ID"
+Company ||..o{ Department : "R02 Company_ID"
+Branch |o..o{ Department : "R03 Branch_ID"
+Department |o..o{ Department : "R04 Parent_Department_ID"
+Company ||..o{ Position : "R05 Company_ID"
+Department ||..o{ Position : "R06 Department_ID"

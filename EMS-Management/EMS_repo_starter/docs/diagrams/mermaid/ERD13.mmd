@@ -1,0 +1,33 @@
+%% ERD13 Đào tạo và kết quả
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Training_Course {
+  uuid Training_Course_ID PK
+  string Training_Course_Code
+  string Training_Course_Name
+}
+Training_Enrollment {
+  uuid Training_Enrollment_ID PK
+  uuid Training_Course_ID FK
+  uuid Employee_ID FK
+  uuid Employee_Credential_ID FK
+  string Training_Enrollment_Attendance_Result
+  string Training_Enrollment_Completion_Result
+}
+Employee {
+  uuid Employee_ID PK
+  string Employee_Code
+  string Employee_Name
+}
+Employee_Credential {
+  uuid Employee_Credential_ID PK
+  uuid Employee_ID FK
+  uuid Credential_Type_ID FK
+  string Employee_Credential_Number
+  string Employee_Credential_Issuer
+}
+Employee ||..o{ Employee_Credential : "R01 Employee_ID"
+Training_Course ||..o{ Training_Enrollment : "R02 Training_Course_ID"
+Employee ||..o{ Training_Enrollment : "R03 Employee_ID"
+Employee_Credential |o..o{ Training_Enrollment : "R04 Employee_Credential_ID"

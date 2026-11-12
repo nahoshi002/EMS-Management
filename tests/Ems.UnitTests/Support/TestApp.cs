@@ -1,0 +1,416 @@
+﻿using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Files;
+using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Application.Security;
+using Ems.BuildingBlocks.Infrastructure.Files;
+using Ems.BuildingBlocks.Infrastructure.Persistence;
+using Ems.Modules.Asset.Application;
+using Ems.Modules.Asset.Infrastructure.Persistence;
+using Ems.Modules.Communication.Application;
+using Ems.Modules.Communication.Infrastructure.Persistence;
+using Ems.Modules.Documents.Application;
+using Ems.Modules.Documents.Infrastructure.Persistence;
+using Ems.Modules.Platform.Application;
+using Ems.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.Extensions.Options;
+using Ems.Modules.HumanResource.Application;
+using Ems.Modules.HumanResource.Infrastructure.Persistence;
+using Ems.Modules.Organization.Application;
+using Ems.Modules.Organization.Application.Abstractions;
+using Ems.Modules.Organization.Infrastructure.Persistence;
+using Ems.Modules.Security.Application;
+using Ems.Modules.Security.Application.Abstractions;
+using Ems.Modules.Security.Infrastructure.Persistence;
+using Ems.SharedKernel.Results;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Ems.UnitTests.Support;
+
+public sealed class FakeCurrentUser : ICurrentUser
+{
+    public bool IsAuthenticated { get; set; } = true;
+    public Guid UserId { get; set; } = Guid.NewGuid();
+    public Guid CompanyId { get; set; } = Guid.NewGuid();
+    public string? LoginName { get; set; } = "tester";
+}
+
+public sealed class FixedClock(DateTimeOffset now) : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = now;
+
+    public override DateTimeOffset GetUtcNow() => Now;
+}
+
+public sealed class FakePermissionService : IPermissionService
+{
+    public bool AllowAll { get; set; } = true;
+    public HashSet<string> Granted { get; } = [];
+
+    /// <summary>Quyền bị thu hồi dù AllowAll.</summary>
+    public HashSet<string> Denied { get; } = [];
+
+    /// <summary>Phạm vi riêng theo mã quyền; mặc định Company.</summary>
+    public Dictionary<string, List<PermissionScope>> Scopes { get; } = [];
+
+    private bool Has(string code) => !Denied.Contains(code) && (AllowAll || Granted.Contains(code) || Scopes.ContainsKey(code));
+
+    public Task<bool> HasPermissionAsync(string permissionCode, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Has(permissionCode));
+
+    public Task<IReadOnlyList<PermissionScope>> GetScopesAsync(string permissionCode, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<PermissionScope>>(
+            !Has(permissionCode) ? []
+            : Scopes.TryGetValue(permissionCode, out var scopes) ? scopes
+            : [new PermissionScope(ScopeTypes.Company, null)]);
+
+    public Task<IReadOnlyCollection<string>> GetGrantedCodesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<string>>(Granted.ToList());
+}
+
+public sealed class RecordingAccessDeniedRecorder : IAccessDeniedRecorder
+{
+    public List<(string Resource, string Permission)> Records { get; } = [];
+
+    public Task RecordAsync(string resource, string permissionCode, CancellationToken cancellationToken = default)
+    {
+        Records.Add((resource, permissionCode));
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class FakeEmailSender : IEmailSender
+{
+    public List<EmailEnvelope> Sent { get; } = [];
+
+    /// <summary>Kết quả trả cho các lần gửi kế tiếp; hết hàng → Accepted.</summary>
+    public Queue<EmailSendOutcome> Results { get; } = new();
+
+    public Task<EmailSendResult> SendAsync(EmailEnvelope envelope, CancellationToken cancellationToken)
+    {
+        Sent.Add(envelope);
+        var outcome = Results.Count > 0 ? Results.Dequeue() : EmailSendOutcome.Accepted;
+        return Task.FromResult(new EmailSendResult(outcome, outcome == EmailSendOutcome.Accepted ? $"<{envelope.MessageId:N}@test>" : null,
+            outcome switch { EmailSendOutcome.TransientFailure => "421", EmailSendOutcome.PermanentFailure => "550", _ => null }));
+    }
+}
+
+public sealed class FixedCorrelation : ICorrelationContext
+{
+    public string CorrelationId => "test-correlation";
+}
+
+/// <summary>
+/// Dựng pipeline thật (Sender + behaviors + handler) của ORG và IAM trên EF InMemory.
+/// Mỗi lần gửi dùng một scope mới như một yêu cầu HTTP.
+/// </summary>
+public sealed class TestApp : IDisposable
+{
+    private readonly ServiceProvider _provider;
+
+    public TestApp(bool useRealPermissionService = false, Action<IServiceCollection>? configure = null)
+    {
+        var databaseName = Guid.NewGuid().ToString();
+        var databaseRoot = new InMemoryDatabaseRoot();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<TimeProvider>(Clock);
+        services.AddSingleton<ICurrentUser>(User);
+        services.AddSingleton<ICorrelationContext, FixedCorrelation>();
+        services.AddSingleton<IAccessDeniedRecorder>(Denied);
+        services.AddScoped<EmsDbContextServices>();
+
+        services.AddDbContext<OrganizationDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<IOrganizationDbContext>(sp => sp.GetRequiredService<OrganizationDbContext>());
+        services.AddDbContext<SecurityDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<ISecurityDbContext>(sp => sp.GetRequiredService<SecurityDbContext>());
+
+        services.AddDbContext<HumanResourceDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<IHumanResourceDbContext>(sp => sp.GetRequiredService<HumanResourceDbContext>());
+
+        services.AddDbContext<DocumentsDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<IDocumentsDbContext>(sp => sp.GetRequiredService<DocumentsDbContext>());
+
+        // Kho tệp thật (ADR-0005) trên thư mục tạm riêng của mỗi TestApp.
+        services.AddSingleton<IFileStore>(new LocalFileStore(Options.Create(new LocalFileStoreOptions { RootPath = FileRoot })));
+
+        services.AddEmsApplicationCore();
+        services.AddOrganizationApplication();
+        services.AddSecurityApplication();
+        services.AddHumanResourceApplication();
+        services.AddDocumentsApplication();
+        services.AddDbContext<PlatformDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<IPlatformDbContext>(sp => sp.GetRequiredService<PlatformDbContext>());
+        services.AddPlatformApplication();
+        services.AddDbContext<AssetDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<IAssetDbContext>(sp => sp.GetRequiredService<AssetDbContext>());
+        services.AddAssetApplication();
+        services.AddDbContext<CommunicationDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<ICommunicationDbContext>(sp => sp.GetRequiredService<CommunicationDbContext>());
+        services.AddCommunicationApplication();
+        services.AddDbContext<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.TimeAttendance.Application.ITimeDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>());
+        Ems.Modules.TimeAttendance.Application.DependencyInjection.AddTimeAttendanceApplication(services);
+        services.AddDbContext<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.Payroll.Application.IPayrollDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext>());
+        Ems.Modules.Payroll.Application.DependencyInjection.AddPayrollApplication(services);
+        services.AddDbContext<Ems.Modules.Purchase.Infrastructure.Persistence.PurchaseDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.Purchase.Application.IPurchaseDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.Purchase.Infrastructure.Persistence.PurchaseDbContext>());
+        Ems.Modules.Purchase.Application.DependencyInjection.AddPurchaseApplication(services);
+        services.AddDbContext<Ems.Modules.Finance.Infrastructure.Persistence.FinanceDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.Finance.Application.IFinanceDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.Finance.Infrastructure.Persistence.FinanceDbContext>());
+        Ems.Modules.Finance.Application.DependencyInjection.AddFinanceApplication(services);
+        services.AddDbContext<Ems.Modules.Inventory.Infrastructure.Persistence.InventoryDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.Inventory.Application.IInventoryDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.Inventory.Infrastructure.Persistence.InventoryDbContext>());
+        Ems.Modules.Inventory.Application.DependencyInjection.AddInventoryApplication(services);
+        services.AddDbContext<Ems.Modules.Projects.Infrastructure.Persistence.ProjectsDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.Projects.Application.IProjectsDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.Projects.Infrastructure.Persistence.ProjectsDbContext>());
+        Ems.Modules.Projects.Application.DependencyInjection.AddProjectsApplication(services);
+        services.AddDbContext<Ems.Modules.Customers.Infrastructure.Persistence.CustomersDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.Customers.Application.ICustomersDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.Customers.Infrastructure.Persistence.CustomersDbContext>());
+        Ems.Modules.Customers.Application.DependencyInjection.AddCustomersApplication(services);
+        services.Configure<Ems.Modules.Customers.Application.CrmOptions>(o => o.OpportunityStages = ["Tiep_Can", "Bao_Gia", "Dam_Phan"]);
+        services.AddDbContext<Ems.Modules.Cases.Infrastructure.Persistence.CasesDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.Cases.Application.ICasesDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.Cases.Infrastructure.Persistence.CasesDbContext>());
+        Ems.Modules.Cases.Application.DependencyInjection.AddCasesApplication(services);
+        services.Configure<Ems.Modules.Cases.Application.CaseOptions>(o =>
+        {
+            o.Types = ["Khieu_Nai", "Phan_Anh", "Yeu_Cau"];
+            o.Priorities = [new() { Code = "Thuong", SlaPolicyCode = "SLA-THUONG" }, new() { Code = "Khan", SlaPolicyCode = "SLA-KHAN" }];
+            o.CauseCategories = ["Quy_Trinh", "Con_Nguoi", "Thiet_Bi"];
+        });
+        services.AddDbContext<Ems.Modules.Risks.Infrastructure.Persistence.RisksDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.Risks.Application.IRisksDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.Risks.Infrastructure.Persistence.RisksDbContext>());
+        Ems.Modules.Risks.Application.DependencyInjection.AddRisksApplication(services);
+        services.Configure<Ems.Modules.Risks.Application.RiskOptions>(o =>
+        {
+            o.CurrentCriteriaVersion = "TC-2026";
+            o.Criteria =
+            [
+                new()
+                {
+                    Version = "TC-2026", LikelihoodMax = 5, ImpactMax = 5,
+                    Levels = [new() { Code = "Thap", MaxScore = 4, Acceptable = true }, new() { Code = "Trung_Binh", MaxScore = 9, Acceptable = true },
+                        new() { Code = "Cao", MaxScore = 25, Acceptable = false }],
+                },
+            ];
+        });
+        services.AddDbContext<Ems.Modules.Training.Infrastructure.Persistence.TrainingDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
+        services.AddScoped<Ems.Modules.Training.Application.ITrainingDbContext>(sp =>
+            sp.GetRequiredService<Ems.Modules.Training.Infrastructure.Persistence.TrainingDbContext>());
+        Ems.Modules.Training.Application.DependencyInjection.AddTrainingApplication(services);
+        services.Configure<Ems.Modules.HumanResource.Application.Personnel.PersonnelOptions>(o =>
+        {
+            o.ContractTypes = ["Xac_Dinh_Thoi_Han", "Khong_Xac_Dinh_Thoi_Han", "Phu_Luc"];
+            o.DecisionTypes =
+            [
+                new() { Code = "Chinh_Thuc" }, new() { Code = "Khen_Thuong", Restricted = true }, new() { Code = "Ky_Luat", Restricted = true },
+                new() { Code = "Nghi_Viec", Termination = true },
+            ];
+            o.OffboardingTasks =
+            [
+                new() { Type = "Thu_Hoi_Thiet_Bi", OwnerRoleCode = "EQM", DueDaysAfterEffective = 0 },
+                new() { Type = "Quyet_Toan_Tam_Ung", OwnerRoleCode = "FIN", DueDaysAfterEffective = 3 },
+            ];
+        });
+        services.AddSingleton(Email);
+        services.AddSingleton<IEmailSender>(Email);
+        services.Configure<DocumentOptions>(o => o.MaxFileSizeBytes = MaxFileSizeBytes);
+        if (!useRealPermissionService) services.AddSingleton<IPermissionService>(Permissions);
+
+        configure?.Invoke(services);
+        _provider = services.BuildServiceProvider(validateScopes: true);
+    }
+
+    public FakeCurrentUser User { get; } = new();
+    public FixedClock Clock { get; } = new(new DateTimeOffset(2026, 11, 10, 3, 0, 0, TimeSpan.Zero));
+    public FakePermissionService Permissions { get; } = new();
+    public RecordingAccessDeniedRecorder Denied { get; } = new();
+
+    /// <summary>Thư mục kho tệp của lần chạy test này; xóa khi Dispose.</summary>
+    public string FileRoot { get; } = Path.Combine(Path.GetTempPath(), "ems-tests", Guid.NewGuid().ToString("N"));
+
+    public const long MaxFileSizeBytes = 64 * 1024;
+
+    public async Task<TResponse> Send<TResponse>(IRequest<TResponse> request) where TResponse : Result
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request);
+    }
+
+    /// <summary>Scope tự quản (vd hai giao dịch song song cùng đọc trước khi ghi).</summary>
+    public AsyncServiceScope CreateScope() => _provider.CreateAsyncScope();
+
+    /// <summary>Thao tác trực tiếp trên DbContext trong scope riêng (chuẩn bị dữ liệu, kiểm tra kết quả).</summary>
+    public async Task<T> WithScope<T>(Func<IServiceProvider, Task<T>> action)
+    {
+        await using var scope = _provider.CreateAsyncScope();
+        return await action(scope.ServiceProvider);
+    }
+
+    public Task<T> Org<T>(Func<OrganizationDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<OrganizationDbContext>()));
+
+    public Task<T> Sec<T>(Func<SecurityDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<SecurityDbContext>()));
+
+    public Task<T> Hr<T>(Func<HumanResourceDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<HumanResourceDbContext>()));
+
+    public Task<T> Doc<T>(Func<DocumentsDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<DocumentsDbContext>()));
+
+    public Task<T> Sys<T>(Func<PlatformDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<PlatformDbContext>()));
+
+    public Task<T> Asset<T>(Func<AssetDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<AssetDbContext>()));
+
+    public Task<T> Time<T>(Func<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>()));
+
+    public Task<T> Pay<T>(Func<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext>()));
+
+    public Task<T> Fin<T>(Func<Ems.Modules.Finance.Infrastructure.Persistence.FinanceDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<Ems.Modules.Finance.Infrastructure.Persistence.FinanceDbContext>()));
+
+    public Task<T> Inv<T>(Func<Ems.Modules.Inventory.Infrastructure.Persistence.InventoryDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<Ems.Modules.Inventory.Infrastructure.Persistence.InventoryDbContext>()));
+
+    public Task<T> Prj<T>(Func<Ems.Modules.Projects.Infrastructure.Persistence.ProjectsDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<Ems.Modules.Projects.Infrastructure.Persistence.ProjectsDbContext>()));
+
+    public Task<T> Cases<T>(Func<Ems.Modules.Cases.Infrastructure.Persistence.CasesDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<Ems.Modules.Cases.Infrastructure.Persistence.CasesDbContext>()));
+
+    public Task<T> Rsk<T>(Func<Ems.Modules.Risks.Infrastructure.Persistence.RisksDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<Ems.Modules.Risks.Infrastructure.Persistence.RisksDbContext>()));
+
+    public Task<T> Trn<T>(Func<Ems.Modules.Training.Infrastructure.Persistence.TrainingDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<Ems.Modules.Training.Infrastructure.Persistence.TrainingDbContext>()));
+
+    public Task<T> Crm<T>(Func<Ems.Modules.Customers.Infrastructure.Persistence.CustomersDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<Ems.Modules.Customers.Infrastructure.Persistence.CustomersDbContext>()));
+
+    /// <summary>Giả lập Worker: chuyển sự kiện "thư tới người liên hệ CRM đã được nhận" cho CRM (FR-CRM-006).</summary>
+    public async Task<int> RunContactEmailOutboxAsync()
+    {
+        var events = await Sys(db => db.OutboxEvents.Where(e => e.State == "Pending" && e.Payload.Contains("\"EmailContactMessageAccepted\""))
+            .ToListAsync());
+        foreach (var e in events)
+        {
+            var message = new Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent(e.Id, e.CompanyId, e.SourceType, e.SourceId, e.Payload,
+                e.CreatedAt, e.CreatedByUserId);
+            await WithScope(sp => new Ems.Modules.Communication.Infrastructure.Sending.EmailContactMessageAcceptedHandler(
+                sp.GetServices<Ems.Modules.Communication.Contracts.IContactEmailListener>()).HandleAsync(message, CancellationToken.None));
+            await Sys(async db =>
+            {
+                var row = await db.OutboxEvents.SingleAsync(x => x.Id == e.Id);
+                db.Entry(row).Property(x => x.State).CurrentValue = "Done";
+                return await db.SaveChangesAsync();
+            });
+        }
+        return events.Count;
+    }
+
+    public Task<T> Eml<T>(Func<CommunicationDbContext, Task<T>> action) =>
+        WithScope(sp => action(sp.GetRequiredService<CommunicationDbContext>()));
+
+    /// <summary>Dịch vụ email giả: ghi thư đã gửi, trả kết quả lần lượt theo <see cref="FakeEmailSender.Results"/>.</summary>
+    public FakeEmailSender Email { get; } = new();
+
+    /// <summary>
+    /// Giả lập Worker gửi thư: chạy bộ gửi thật (EmailDispatcher) cho mọi việc EmailMessageQueued đã tới hạn đang Pending/Retry;
+    /// cập nhật trạng thái Outbox như OutboxProcessor (Retry → đặt lại hạn = bây giờ để lần chạy sau nhận tiếp).
+    /// </summary>
+    public async Task<int> RunEmailOutboxAsync()
+    {
+        var now = Clock.GetUtcNow();
+        var events = await Sys(db => db.OutboxEvents.Where(e => (e.State == "Pending" || e.State == "Retry") && e.NextAttemptAt <= now
+                                                                && e.Payload.Contains("\"EmailMessageQueued\"")).ToListAsync());
+        foreach (var e in events)
+        {
+            var message = new Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent(e.Id, e.CompanyId, e.SourceType, e.SourceId, e.Payload,
+                e.CreatedAt, e.CreatedByUserId);
+            var outcome = await WithScope(sp => new Ems.Modules.Communication.Infrastructure.Sending.EmailMessageQueuedHandler(
+                sp.GetRequiredService<Ems.Modules.Communication.Application.Sending.EmailDispatcher>()).HandleAsync(message, CancellationToken.None));
+            await Sys(async db =>
+            {
+                var row = await db.OutboxEvents.SingleAsync(x => x.Id == e.Id);
+                db.Entry(row).Property(x => x.State).CurrentValue = outcome switch
+                {
+                    Ems.BuildingBlocks.Infrastructure.Outbox.OutboxHandleResult.Done => "Done",
+                    Ems.BuildingBlocks.Infrastructure.Outbox.OutboxHandleResult.Retry => "Retry",
+                    Ems.BuildingBlocks.Infrastructure.Outbox.OutboxHandleResult.Failed => "Failed",
+                    _ => "Needs_Reconciliation",
+                };
+                return await db.SaveChangesAsync();
+            });
+        }
+        return events.Count;
+    }
+
+    /// <summary>
+    /// Áp kết quả "đã duyệt" cho hồ sơ như Worker làm khi quy trình SYS Approved (dùng bộ IWorkflowResourceProvider và
+    /// IWorkflowOutcomeHandler thật của phân hệ) – để test nghiệp vụ không phải dựng cả quy trình duyệt.
+    /// </summary>
+    public Task ApproveAsync(string resourceType, Guid resourceId) => WithScope(async sp =>
+    {
+        var provider = sp.GetServices<Ems.BuildingBlocks.Application.Workflow.IWorkflowResourceProvider>().Single(p => p.ResourceType == resourceType);
+        var snapshot = await provider.GetSnapshotAsync(resourceId);
+        if (snapshot.IsFailure) throw new InvalidOperationException($"Không trình được {resourceType}: {snapshot.Error.Code}");
+        var handler = sp.GetServices<Ems.BuildingBlocks.Application.Workflow.IWorkflowOutcomeHandler>().Single(h => h.ResourceType == resourceType);
+        await handler.ApplyAsync(new Ems.BuildingBlocks.Application.Workflow.WorkflowCompletion(
+            Guid.NewGuid(), resourceType, resourceId, snapshot.Value.Version, Ems.BuildingBlocks.Application.Workflow.WorkflowOutcome.Approved));
+        return 0;
+    });
+
+    /// <summary>
+    /// Giả lập Worker: chuyển mọi sự kiện WorkflowInstanceCompleted chưa xử lý cho phân hệ sở hữu hồ sơ (qua dispatcher thật).
+    /// </summary>
+    public async Task<int> RunWorkflowOutboxAsync()
+    {
+        var events = await Sys(db => db.OutboxEvents.Where(e => e.State == "Pending" && e.Payload.Contains("\"WorkflowInstanceCompleted\""))
+            .ToListAsync());
+        foreach (var e in events)
+        {
+            var message = new Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent(
+                e.Id, e.CompanyId, e.SourceType, e.SourceId, e.Payload, e.CreatedAt, e.CreatedByUserId);
+            var completed = message.ReadData<Ems.Modules.Platform.Domain.WorkflowInstanceCompleted>()!;
+            await WithScope(async sp =>
+            {
+                await sp.GetRequiredService<WorkflowOutcomeDispatcher>().DispatchAsync(message.SourceId, completed, CancellationToken.None);
+                return 0;
+            });
+        }
+        await Sys(async db =>
+        {
+            foreach (var e in await db.OutboxEvents.Where(x => events.Select(v => v.Id).Contains(x.Id)).ToListAsync())
+                db.Entry(e).Property(x => x.State).CurrentValue = "Done";
+            return await db.SaveChangesAsync();
+        });
+        return events.Count;
+    }
+
+    public void Dispose()
+    {
+        _provider.Dispose();
+        if (!Directory.Exists(FileRoot)) return;
+        // Kho chỉ ghi thêm đặt thuộc tính chỉ đọc cho tệp; gỡ trước khi dọn thư mục tạm.
+        foreach (var file in Directory.EnumerateFiles(FileRoot, "*", SearchOption.AllDirectories))
+            File.SetAttributes(file, FileAttributes.Normal);
+        Directory.Delete(FileRoot, recursive: true);
+    }
+}

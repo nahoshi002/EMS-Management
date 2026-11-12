@@ -1,0 +1,58 @@
+%% CL11 Khách hàng và hồ sơ khiếu nại
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Partner {
+  +Guid Partner_ID
+  +string Partner_Code
+  +string Partner_Name
+  +string Partner_Status
+}
+class Customer {
+  +Guid Customer_ID
+  +string Customer_Status
+  +string Customer_Segment
+}
+class Contact {
+  +Guid Contact_ID
+  +string Contact_Name
+  +string Contact_Status
+  +string Contact_Email
+}
+class Opportunity {
+  +Guid Opportunity_ID
+  +string Opportunity_Name
+  +string Opportunity_Status
+  +string Opportunity_Stage
+  +Opportunity_Change_Stage()
+}
+class Case {
+  +Guid Case_ID
+  +string Case_Status
+  +string Case_Number
+  +string Case_Type
+  +Case_Close()
+}
+class Case_Activity {
+  +Guid Case_Activity_ID
+  +string Case_Activity_Type
+  +string Case_Activity_Visibility
+  +string Case_Activity_Content
+}
+class SLA_Policy {
+  +Guid SLA_Policy_ID
+  +string SLA_Policy_Code
+  +int SLA_Policy_Version_Number
+  +int SLA_Policy_Response_Minutes
+}
+Partner "1" -- "0..*" Customer : R01 Partner_ID
+Partner "1" -- "0..*" Contact : R02 Partner_ID
+Customer "1" -- "0..*" Opportunity : R03 Customer_ID
+Customer "0..1" -- "0..*" Case : R04 Customer_ID
+SLA_Policy "0..1" -- "0..*" Case : R05 SLA_Policy_ID
+Case "1" -- "0..*" Case_Activity : R06 Case_ID
+class Case_Service {
+  <<service>>
+  +Case_Assign_With_SLA()
+  +Case_Publish_Response()
+}

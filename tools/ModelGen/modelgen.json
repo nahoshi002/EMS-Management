@@ -1,0 +1,802 @@
+{
+  // Đường dẫn tính từ gốc repo (thư mục chứa EMS.sln).
+  "modelPath": "EMS-Management/EMS_repo_starter/docs/model",
+
+  // Số liệu kiểm tra khi sinh (SPEC.md "Kiểm tra khi sinh", docs/model/README.md).
+  "expected": { "entities": 105, "fields": 1302, "foreignKeys": 465 },
+
+  // Mỗi target = một phân hệ có project riêng: src/Modules/<module>/Ems.Modules.<module>.<Layer>/...Generated/
+  // Chỉ thực thể liệt kê ở đây mới được sinh mã; toàn bộ 105 thực thể vẫn được kiểm tra.
+  // ORG và IAM viết tay ở GĐ 1 và được đối chiếu với sổ 06 bằng ModelConformanceTests.
+  "targets": [
+    {
+      "module": "HumanResource",
+      "schema": "Human_Resource",
+      // HR + CER cùng schema Human_Resource (sổ 06). GĐ 3 (chốt 2026-11-12): hợp đồng, quyết định, đánh giá, bàn giao; CER + 2 bảng mở rộng.
+      "entities": [ "Employee", "Employee_Assignment", "Employee_Contract", "Employee_Decision", "Employee_Evaluation", "Offboarding_Task",
+        "Credential_Type", "Employee_Credential", "Position_Requirement", "Employee_Credential_Verification", "Employee_Credential_Renewal" ],
+      // FR-CER-004: mỗi phiên bản yêu cầu của vị trí gồm nhiều loại chứng chỉ.
+      "versionScope": { "Position_Requirement": [ "Position_ID", "Credential_Type_ID" ] }
+    },
+    {
+      // Thư mục/namespace "Documents" (số nhiều) vì namespace Ems.Modules.Document trùng tên class Document; schema SQL vẫn là Document.
+      "module": "Documents",
+      "schema": "Document",
+      "entities": [ "Document", "Document_Version", "Document_Link", "Document_Read" ]
+    },
+    {
+      // SYS – quy trình duyệt dùng chung. Audit_Log (cũng ở schema Platform) do SharedDbContext sở hữu.
+      "module": "Platform",
+      "schema": "Platform",
+      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message" ]
+    },
+    {
+      // AST + EQC dùng chung schema Asset (D02: EQC là nghiệp vụ con của trang thiết bị) → một phân hệ mã nguồn, một DbContext.
+      "module": "Asset",
+      "schema": "Asset",
+      "entities": [ "Equipment_Type", "Equipment", "Equipment_Assignment", "Maintenance_Request", "Equipment_Booking",
+        "Equipment_Requirement", "Equipment_Certificate", "Equipment_Certificate_Scope", "Equipment_Certificate_Document",
+        "Equipment_Eligibility_Log" ]
+    },
+    {
+      // EML – email và thông báo. Outbox_Event (cùng schema) do BuildingBlocks/SharedDbContext sở hữu từ GĐ 1.
+      "module": "Communication",
+      "schema": "Communication",
+      "entities": [ "Email_Template", "Email_Template_Version", "Email_Campaign", "Email_Recipient", "Email_Message",
+        "Email_Attempt", "Notification" ]
+    },
+    {
+      // TIME – chấm công và nghỉ phép. Thư mục/namespace "TimeAttendance" vì Ems.Modules.Attendance trùng tên lớp Attendance; schema SQL vẫn là Attendance.
+      "module": "TimeAttendance",
+      "schema": "Attendance",
+      "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period" ]
+    },
+    {
+      // PAY – tiền lương (dữ liệu nhạy cảm: mọi quyền PAY cấp riêng, ADMIN không có – BR-IAM-02, UAT-X-019).
+      "module": "Payroll",
+      "schema": "Payroll",
+      "entities": [ "Salary_Policy", "Payroll_Period", "Payroll_Line", "Payroll_Adjustment", "Payment_Batch" ]
+    },
+    {
+      // PUR – đối tác dùng chung + mua sắm (chốt 2026-11-11: đủ 11 bảng; Item/Stock_Movement/Project để trống tới khi có INV/PRJ).
+      "module": "Purchase",
+      "schema": "Purchase",
+      "entities": [ "Partner", "Supplier", "Purchase_Request", "Purchase_Request_Line", "Supplier_Quotation", "Purchase_Order", "Purchase_Order_Line",
+        "Goods_Receipt", "Goods_Receipt_Line", "Service_Acceptance", "Supplier_Invoice" ],
+      // FR-PUR-004: các phiên bản của một đơn mua cùng Purchase_Order_Number (không phải theo nhà cung cấp).
+      "versionScope": { "Purchase_Order": [ "Purchase_Order_Number" ] }
+    },
+    {
+      // FIN – ngân sách, thu chi, tạm ứng, công nợ (D05 tạm chốt 2026-11-11: quản trị nội bộ + xuất tệp kế toán).
+      "module": "Finance",
+      "schema": "Finance",
+      "entities": [ "Budget", "Budget_Line", "Budget_Reservation", "Finance_Request", "Payment", "Debt", "Debt_Settlement" ]
+    },
+    {
+      // INV – vật tư và kho (chốt 2026-11-12): 8 bảng sổ 06 + 3 bảng mở rộng (mục "extensions").
+      "module": "Inventory",
+      "schema": "Inventory",
+      "entities": [ "Item", "Warehouse", "Stock_Lot", "Stock_Movement", "Stock_Movement_Line", "Stock_Reservation", "Stock_Balance", "Stock_Count",
+        "Stock_Count_Line", "Item_Unit_Conversion", "Item_Warehouse_Setting" ]
+    },
+    {
+      // PRJ – dự án, đề án (chốt 2026-11-12): 4 bảng sổ 06 + 4 bảng mở rộng (mục "extensions").
+      // Thư mục/namespace "Projects" vì Ems.Modules.Project trùng tên lớp Project; schema SQL vẫn là Project.
+      "module": "Projects",
+      "schema": "Project",
+      "entities": [ "Project", "Project_Task", "Project_Milestone", "Timesheet",
+        "Project_Baseline", "Project_Task_Dependency", "Project_Task_Update", "Project_Labor_Rate" ]
+    },
+    {
+      // CRM – khách hàng (chốt 2026-11-12): 4 bảng sổ 06 + bảng mở rộng Customer_Care_Task. Partner dùng chung ở PUR.
+      // Thư mục/namespace "Customers" vì Ems.Modules.Customer trùng tên lớp Customer; schema SQL vẫn là Customer.
+      "module": "Customers",
+      "schema": "Customer",
+      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task" ]
+    },
+    {
+      // CASE – yêu cầu, khiếu nại, SLA (chốt 2026-11-12): 4 bảng sổ 06 + 4 bảng mở rộng.
+      // Thư mục/namespace "Cases" vì Ems.Modules.Case trùng tên lớp Case; schema SQL là Service.
+      "module": "Cases",
+      "schema": "Service",
+      "entities": [ "Case", "Case_Activity", "SLA_Policy", "SLA_Event", "Case_Participant", "Case_Link", "Case_Feedback", "SLA_Policy_State" ]
+    },
+    {
+      // RSK – rủi ro, sự cố, khắc phục (chốt 2026-11-12): 4 bảng sổ 06 (Risk_Assessment chỉ thêm) + 4 bảng mở rộng.
+      // Thư mục/namespace "Risks" vì Ems.Modules.Risk trùng tên lớp Risk; schema SQL là Risk.
+      "module": "Risks",
+      "schema": "Risk",
+      "entities": [ "Risk", "Risk_Assessment", "Incident", "Corrective_Action", "Risk_Incident", "Risk_Link", "Risk_Review", "Corrective_Action_Detail" ]
+    },
+    {
+      // TRN – đào tạo (chốt 2026-11-12): 2 bảng sổ 06 + 3 bảng mở rộng.
+      "module": "Training",
+      "schema": "Training",
+      "entities": [ "Training_Course", "Training_Enrollment", "Training_Need", "Training_Course_Detail", "Training_Enrollment_State" ]
+    }
+  ],
+
+  // Bảng mở rộng NGOÀI sổ 06 – chủ dự án chọn thêm (2026-11-12). Trường kỹ thuật tự thêm; chờ sổ 06 bổ sung chính thức.
+  // Kiểu theo quy ước sổ 06: tiền decimal(19,4), mã tiền tệ char(3), số lượng decimal(18,4), trạng thái nvarchar(30), lý do nvarchar(1000).
+  "extensions": [
+    {
+      "module": "INV", "schema": "Inventory", "name": "Stock_Count_Line",
+      "purpose": "Dòng kiểm kê: số hệ thống lúc lập đợt, số đếm, nguyên nhân chênh lệch",
+      "decision": "NV-06 (khuyến nghị thêm Stock_Count_Line), FR-INV-006 – chốt 2026-11-12",
+      "fields": [
+        { "name": "Stock_Count_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Stock_Count", "meaning": "Tham chiếu Stock_Count" },
+        { "name": "Item_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Item", "meaning": "Tham chiếu Item" },
+        { "name": "Stock_Lot_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Stock_Lot", "meaning": "Tham chiếu Stock_Lot" },
+        { "name": "Stock_Count_Line_System_Quantity", "type": "decimal(18,4)", "required": true, "meaning": "Tồn vật lý theo hệ thống lúc lập đợt (đơn vị cơ sở)" },
+        { "name": "Stock_Count_Line_Counted_Quantity", "type": "decimal(18,4)", "required": false, "meaning": "Số đếm thực tế (đơn vị cơ sở); trống = chưa đếm" },
+        { "name": "Stock_Count_Line_Reason", "type": "nvarchar(500)", "required": false, "meaning": "Nguyên nhân chênh lệch" }
+      ]
+    },
+    {
+      "module": "INV", "schema": "Inventory", "name": "Item_Unit_Conversion",
+      "purpose": "Quy đổi đơn vị giao dịch về đơn vị cơ sở có hiệu lực",
+      "decision": "FR-INV-001 (quy đổi dương, có hiệu lực, không đổi ngầm giao dịch đã ghi sổ) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Item_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Item", "meaning": "Tham chiếu Item" },
+        { "name": "Item_Unit_Conversion_Unit", "type": "nvarchar(30)", "required": true, "meaning": "Đơn vị giao dịch (vd Hộp, Thùng)" },
+        { "name": "Item_Unit_Conversion_Factor", "type": "decimal(18,6)", "required": true, "meaning": "Số đơn vị cơ sở trong 1 đơn vị giao dịch (> 0)" },
+        { "name": "Item_Unit_Conversion_Effective_From", "type": "date", "required": true, "meaning": "Ngày bắt đầu hiệu lực" },
+        { "name": "Item_Unit_Conversion_Effective_To", "type": "date", "required": false, "meaning": "Ngày kết thúc hiệu lực (tính cả ngày cuối); trống = còn hiệu lực" }
+      ]
+    },
+    {
+      "module": "INV", "schema": "Inventory", "name": "Item_Warehouse_Setting",
+      "purpose": "Ngưỡng cảnh báo tồn theo vật tư và kho",
+      "decision": "FR-INV-007 (ngưỡng cấu hình theo vật tư kho) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Item_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Item", "meaning": "Tham chiếu Item" },
+        { "name": "Warehouse_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Warehouse", "meaning": "Tham chiếu Warehouse" },
+        { "name": "Item_Warehouse_Setting_Min_Quantity", "type": "decimal(18,4)", "required": false, "meaning": "Tồn tối thiểu (đơn vị cơ sở)" },
+        { "name": "Item_Warehouse_Setting_Near_Expiry_Days", "type": "int", "required": false, "meaning": "Số ngày trước hạn dùng coi là cận hạn" },
+        { "name": "Item_Warehouse_Setting_Slow_Moving_Days", "type": "int", "required": false, "meaning": "Số ngày không xuất coi là tồn lâu" }
+      ]
+    },
+    {
+      "module": "PRJ", "schema": "Project", "name": "Project_Baseline",
+      "purpose": "Phiên bản kế hoạch: mục tiêu, phạm vi, đầu ra, thời hạn, kinh phí, mốc; bản duyệt giữ để so sánh",
+      "decision": "FR-PRJ-001, FR-PRJ-005 (giữ kế hoạch gốc, so sánh phiên bản đã phê duyệt) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Project_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Project", "meaning": "Tham chiếu Project" },
+        { "name": "Project_Baseline_Version_Number", "type": "int", "required": true, "meaning": "Số phiên bản kế hoạch (1 = kế hoạch gốc)" },
+        { "name": "Project_Baseline_Objective", "type": "nvarchar(2000)", "required": true, "meaning": "Mục tiêu" },
+        { "name": "Project_Baseline_Scope", "type": "nvarchar(4000)", "required": true, "meaning": "Phạm vi" },
+        { "name": "Project_Baseline_Deliverables", "type": "nvarchar(4000)", "required": true, "meaning": "Đầu ra" },
+        { "name": "Project_Baseline_Start_Date", "type": "date", "required": true, "meaning": "Ngày bắt đầu theo kế hoạch" },
+        { "name": "Project_Baseline_End_Date", "type": "date", "required": false, "meaning": "Ngày kết thúc theo kế hoạch" },
+        { "name": "Project_Baseline_Budget_Amount", "type": "decimal(19,4)", "required": false, "meaning": "Kinh phí dự kiến" },
+        { "name": "Project_Baseline_Currency_Code", "type": "char(3)", "required": false, "meaning": "Mã tiền tệ của kinh phí dự kiến" },
+        { "name": "Project_Baseline_Plan_Snapshot", "type": "nvarchar(max)", "required": true, "meaning": "JSON các mốc đề xuất; khi trình chụp thêm hạn công việc" },
+        { "name": "Project_Baseline_Change_Reason", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do và ảnh hưởng của thay đổi (từ phiên bản 2)" },
+        { "name": "Project_Baseline_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái phiên bản kế hoạch" },
+        { "name": "Project_Baseline_Approved_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm phê duyệt" }
+      ]
+    },
+    {
+      "module": "PRJ", "schema": "Project", "name": "Project_Task_Dependency",
+      "purpose": "Phụ thuộc trước–sau giữa công việc, tách khỏi quan hệ cha con",
+      "decision": "NV-08 (thêm Task_Dependency, tách khỏi Parent_Task_ID), FR-PRJ-002 (chặn vòng lặp) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Predecessor_Task_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Project_Task", "meaning": "Công việc phải xong trước" },
+        { "name": "Successor_Task_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Project_Task", "meaning": "Công việc bắt đầu sau" },
+        { "name": "Project_Task_Dependency_Type", "type": "nvarchar(30)", "required": true, "meaning": "Kiểu phụ thuộc" },
+        { "name": "Project_Task_Dependency_Status", "type": "nvarchar(30)", "required": true, "meaning": "Còn hiệu lực hoặc đã gỡ (không xóa cứng)" }
+      ]
+    },
+    {
+      "module": "PRJ", "schema": "Project", "name": "Project_Task_Update",
+      "purpose": "Nhật ký cập nhật công việc chỉ thêm: tiến độ, trao đổi, vướng mắc",
+      "decision": "FR-PRJ-003 (tiến độ, trao đổi, vướng mắc), FR-PRJ-008 (thời điểm cập nhật) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Project_Task_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Project_Task", "meaning": "Tham chiếu Project_Task" },
+        { "name": "Project_Task_Update_Kind", "type": "nvarchar(30)", "required": true, "meaning": "Loại cập nhật" },
+        { "name": "Project_Task_Update_Progress", "type": "decimal(5,2)", "required": false, "meaning": "Tiến độ mới (%) khi cập nhật tiến độ" },
+        { "name": "Project_Task_Update_Note", "type": "nvarchar(2000)", "required": false, "meaning": "Nội dung trao đổi hoặc vướng mắc" },
+        { "name": "Related_Update_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Project_Task_Update", "meaning": "Vướng mắc được giải quyết" }
+      ]
+    },
+    {
+      "module": "PRJ", "schema": "Project", "name": "Project_Labor_Rate",
+      "purpose": "Đơn giá nhân công dự án theo chức danh, có hiệu lực",
+      "decision": "FR-PRJ-006 (chi phí nhân công) – chốt 2026-11-12: theo chức danh, quyền riêng, không lấy từ lương thực tế",
+      "fields": [
+        { "name": "Position_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Position", "meaning": "Tham chiếu Position" },
+        { "name": "Project_Labor_Rate_Hourly_Rate", "type": "decimal(19,4)", "required": true, "meaning": "Đơn giá một giờ" },
+        { "name": "Project_Labor_Rate_Currency_Code", "type": "char(3)", "required": true, "meaning": "Mã tiền tệ" },
+        { "name": "Project_Labor_Rate_Effective_From", "type": "date", "required": true, "meaning": "Ngày bắt đầu hiệu lực" },
+        { "name": "Project_Labor_Rate_Effective_To", "type": "date", "required": false, "meaning": "Ngày kết thúc hiệu lực (tính cả ngày cuối); trống = còn hiệu lực" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Customer_Care_Task",
+      "purpose": "Đầu việc chăm sóc: việc tiếp theo sau tương tác, lịch chăm sóc, người chịu trách nhiệm, kết quả phản hồi",
+      "decision": "FR-CRM-003 (việc tiếp theo), FR-CRM-007 (lịch chăm sóc, đầu việc, người chịu trách nhiệm, kết quả phản hồi) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Customer_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Customer", "meaning": "Tham chiếu Customer" },
+        { "name": "Interaction_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Interaction", "meaning": "Tương tác sinh ra việc này (việc tiếp theo)" },
+        { "name": "Customer_Care_Task_Title", "type": "nvarchar(300)", "required": true, "meaning": "Nội dung việc chăm sóc" },
+        { "name": "Owner_User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Người chịu trách nhiệm" },
+        { "name": "Customer_Care_Task_Due_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm đến hạn" },
+        { "name": "Customer_Care_Task_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đầu việc" },
+        { "name": "Result_Interaction_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Interaction", "meaning": "Tương tác ghi kết quả phản hồi khi hoàn thành" }
+      ]
+    },
+    {
+      "module": "CASE", "schema": "Service", "name": "Case_Participant",
+      "purpose": "Người phối hợp xử lý hồ sơ (quyền xem hồ sơ hạn chế theo người tham gia)",
+      "decision": "FR-CASE-002 (hồ sơ hạn chế), FR-CASE-003 (phối hợp) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Case_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Case", "meaning": "Tham chiếu Case" },
+        { "name": "User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Người tham gia" },
+        { "name": "Case_Participant_Role", "type": "nvarchar(30)", "required": true, "meaning": "Vai trò tham gia" },
+        { "name": "Case_Participant_Status", "type": "nvarchar(30)", "required": true, "meaning": "Còn tham gia hoặc đã gỡ (không xóa cứng)" }
+      ]
+    },
+    {
+      "module": "CASE", "schema": "Service", "name": "Case_Link",
+      "purpose": "Liên kết hồ sơ với yêu cầu ở phân hệ gốc (đơn nghỉ, mua, chi…)",
+      "decision": "FR-CASE-007 (liên thông; một yêu cầu nguồn không thành hai hồ sơ tính SLA) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Case_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Case", "meaning": "Tham chiếu Case" },
+        { "name": "Case_Link_Source_Type", "type": "nvarchar(80)", "required": true, "meaning": "Loại hồ sơ nguồn (liên kết đa loại)" },
+        { "name": "Case_Link_Source_ID", "type": "uniqueidentifier", "required": true, "meaning": "Định danh hồ sơ nguồn" },
+        { "name": "Case_Link_Role", "type": "nvarchar(30)", "required": true, "meaning": "Nguồn phát sinh hoặc liên quan" },
+        { "name": "Case_Link_Status", "type": "nvarchar(30)", "required": true, "meaning": "Còn hiệu lực hoặc đã gỡ (không xóa cứng)" }
+      ]
+    },
+    {
+      "module": "CASE", "schema": "Service", "name": "Case_Feedback",
+      "purpose": "Nguyên nhân và mức hài lòng sau khi đóng hồ sơ",
+      "decision": "FR-CASE-008 (nguyên nhân, mức hài lòng) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Case_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Case", "meaning": "Tham chiếu Case" },
+        { "name": "Case_Feedback_Cause_Category", "type": "nvarchar(50)", "required": false, "meaning": "Nhóm nguyên nhân theo danh mục cấu hình" },
+        { "name": "Case_Feedback_Satisfaction", "type": "int", "required": false, "meaning": "Mức hài lòng 1–5" },
+        { "name": "Case_Feedback_Note", "type": "nvarchar(2000)", "required": false, "meaning": "Nhận xét" }
+      ]
+    },
+    {
+      "module": "CASE", "schema": "Service", "name": "SLA_Policy_State",
+      "purpose": "Trạng thái duyệt của phiên bản chính sách SLA (sổ 06 không có trường trạng thái)",
+      "decision": "NV-09, BR-CASE-01 (điều kiện tạm dừng được duyệt) – chốt 2026-11-12: chính sách Draft → SYS → Active",
+      "fields": [
+        { "name": "SLA_Policy_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "SLA_Policy", "meaning": "Tham chiếu SLA_Policy" },
+        { "name": "SLA_Policy_State_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái phiên bản chính sách" },
+        { "name": "SLA_Policy_State_Approved_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm duyệt" }
+      ]
+    },
+    {
+      "module": "RSK", "schema": "Risk", "name": "Risk_Incident",
+      "purpose": "Liên kết nhiều–nhiều giữa rủi ro và sự cố",
+      "decision": "NV-07 (khuyến nghị thêm bảng nối Risk_Incident), FR-RSK-004 (sự cố và rủi ro là hồ sơ riêng, liên kết nhiều nhiều) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Risk_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Risk", "meaning": "Tham chiếu Risk" },
+        { "name": "Incident_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Incident", "meaning": "Tham chiếu Incident" },
+        { "name": "Risk_Incident_Status", "type": "nvarchar(30)", "required": true, "meaning": "Còn hiệu lực hoặc đã gỡ (không xóa cứng)" }
+      ]
+    },
+    {
+      "module": "RSK", "schema": "Risk", "name": "Risk_Link",
+      "purpose": "Liên kết rủi ro với quy trình, thiết bị, dự án hoặc đơn vị",
+      "decision": "FR-RSK-001, UAT-101 (rủi ro liên kết quy trình, thiết bị, dự án hoặc đơn vị) – chốt 2026-11-12: liên kết đa loại",
+      "fields": [
+        { "name": "Risk_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Risk", "meaning": "Tham chiếu Risk" },
+        { "name": "Risk_Link_Source_Type", "type": "nvarchar(80)", "required": true, "meaning": "Loại hồ sơ liên kết (liên kết đa loại)" },
+        { "name": "Risk_Link_Source_ID", "type": "uniqueidentifier", "required": true, "meaning": "Định danh hồ sơ liên kết" },
+        { "name": "Risk_Link_Status", "type": "nvarchar(30)", "required": true, "meaning": "Còn hiệu lực hoặc đã gỡ (không xóa cứng)" }
+      ]
+    },
+    {
+      "module": "RSK", "schema": "Risk", "name": "Risk_Review",
+      "purpose": "Quyết định xử lý hoặc chấp nhận rủi ro được duyệt, kết luận theo dõi và lịch xem lại",
+      "decision": "FR-RSK-003 (rủi ro vượt ngưỡng có quyết định xử lý hoặc chấp nhận được duyệt), AC15 (chấp nhận theo thẩm quyền và lịch xem lại; rủi ro còn lại và lịch theo dõi), API-RSK-05 – chốt 2026-11-12",
+      "fields": [
+        { "name": "Risk_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Risk", "meaning": "Tham chiếu Risk" },
+        { "name": "Risk_Assessment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Risk_Assessment", "meaning": "Lần đánh giá làm căn cứ quyết định" },
+        { "name": "Risk_Review_Decision", "type": "nvarchar(30)", "required": true, "meaning": "Chấp nhận, xử lý hoặc kết luận theo dõi sau xử lý" },
+        { "name": "Risk_Review_Note", "type": "nvarchar(2000)", "required": false, "meaning": "Căn cứ, lý do của quyết định" },
+        { "name": "Risk_Review_Next_Review_Date", "type": "date", "required": false, "meaning": "Ngày xem lại kế tiếp" },
+        { "name": "Risk_Review_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái quyết định" },
+        { "name": "Risk_Review_Decided_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm được duyệt hoặc ghi nhận" }
+      ]
+    },
+    {
+      "module": "RSK", "schema": "Risk", "name": "Corrective_Action_Detail",
+      "purpose": "Nội dung, chi phí và kết quả thực hiện của hành động khắc phục",
+      "decision": "FR-RSK-003 (lập hành động, người thực hiện, hạn và chi phí), FR-RSK-006 (bằng chứng hoàn thành) – chốt 2026-11-12: không liên thông FIN",
+      "fields": [
+        { "name": "Corrective_Action_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Corrective_Action", "meaning": "Tham chiếu Corrective_Action (1–1)" },
+        { "name": "Risk_Review_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Risk_Review", "meaning": "Quyết định xử lý đã duyệt mở hành động này" },
+        { "name": "Corrective_Action_Detail_Title", "type": "nvarchar(300)", "required": true, "meaning": "Tên hành động" },
+        { "name": "Corrective_Action_Detail_Description", "type": "nvarchar(max)", "required": true, "meaning": "Nội dung biện pháp" },
+        { "name": "Corrective_Action_Detail_Estimated_Cost", "type": "decimal(19,4)", "required": false, "meaning": "Chi phí dự kiến" },
+        { "name": "Corrective_Action_Detail_Actual_Cost", "type": "decimal(19,4)", "required": false, "meaning": "Chi phí thực tế khi hoàn thành" },
+        { "name": "Corrective_Action_Detail_Currency_Code", "type": "char(3)", "required": false, "meaning": "Mã tiền tệ của chi phí" },
+        { "name": "Corrective_Action_Detail_Completion_Note", "type": "nvarchar(2000)", "required": false, "meaning": "Báo cáo hoàn thành của chủ trì" }
+      ]
+    },
+    {
+      "module": "CER", "schema": "Human_Resource", "name": "Employee_Credential_Verification",
+      "purpose": "Lịch sử xác minh hồ sơ bằng cấp: người kiểm tra, thời điểm, căn cứ, kết luận (chỉ thêm)",
+      "decision": "FR-CER-003 (ghi người kiểm tra, ngày, căn cứ, kết luận; đổi kết luận có lịch sử) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Employee_Credential_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee_Credential", "meaning": "Tham chiếu Employee_Credential" },
+        { "name": "Verifier_User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Người kiểm tra" },
+        { "name": "Employee_Credential_Verification_Conclusion", "type": "nvarchar(30)", "required": true, "meaning": "Kết luận xác minh" },
+        { "name": "Employee_Credential_Verification_Basis", "type": "nvarchar(1000)", "required": true, "meaning": "Căn cứ kiểm tra" },
+        { "name": "Employee_Credential_Verification_Verified_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm kết luận" }
+      ]
+    },
+    {
+      "module": "CER", "schema": "Human_Resource", "name": "Employee_Credential_Renewal",
+      "purpose": "Liên kết hồ sơ gia hạn với hồ sơ kỳ trước (không ghi đè bản cũ)",
+      "decision": "FR-CER-005 (gia hạn tạo hồ sơ mới liên kết kỳ trước) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Previous_Credential_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee_Credential", "meaning": "Hồ sơ kỳ trước" },
+        { "name": "Renewed_Credential_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee_Credential", "meaning": "Hồ sơ gia hạn" }
+      ]
+    },
+    {
+      "module": "TRN", "schema": "Training", "name": "Training_Need",
+      "purpose": "Đề nghị đào tạo: mục tiêu, đối tượng, khoảng thiếu năng lực, lý do",
+      "decision": "FR-TRN-001 (mỗi đề nghị có mục tiêu, đối tượng và lý do) – chốt 2026-11-12",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee", "meaning": "Đối tượng là một nhân viên" },
+        { "name": "Position_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Position", "meaning": "Đối tượng là người giữ vị trí" },
+        { "name": "Credential_Type_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Credential_Type", "meaning": "Chứng chỉ còn thiếu" },
+        { "name": "Training_Course_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Training_Course", "meaning": "Khóa học đáp ứng đề nghị" },
+        { "name": "Training_Need_Objective", "type": "nvarchar(1000)", "required": true, "meaning": "Mục tiêu đào tạo" },
+        { "name": "Training_Need_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do đề nghị" },
+        { "name": "Training_Need_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đề nghị" }
+      ]
+    },
+    {
+      "module": "TRN", "schema": "Training", "name": "Training_Course_Detail",
+      "purpose": "Giảng viên, địa điểm, tiền tệ dự toán, chi phí thực tế, chứng chỉ khóa học cấp",
+      "decision": "FR-TRN-002/003/005/006 (chi phí, giảng viên, chứng chỉ, chi phí thực tế) – chốt 2026-11-12: không liên thông FIN",
+      "fields": [
+        { "name": "Training_Course_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Training_Course", "meaning": "Tham chiếu Training_Course (1–1)" },
+        { "name": "Credential_Type_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Credential_Type", "meaning": "Loại chứng chỉ khóa học cấp" },
+        { "name": "Training_Course_Detail_Instructor", "type": "nvarchar(300)", "required": false, "meaning": "Giảng viên" },
+        { "name": "Training_Course_Detail_Location", "type": "nvarchar(300)", "required": false, "meaning": "Địa điểm" },
+        { "name": "Training_Course_Detail_Currency_Code", "type": "char(3)", "required": false, "meaning": "Mã tiền tệ của dự toán và chi phí" },
+        { "name": "Training_Course_Detail_Actual_Cost", "type": "decimal(19,4)", "required": false, "meaning": "Chi phí thực tế" }
+      ]
+    },
+    {
+      "module": "TRN", "schema": "Training", "name": "Training_Enrollment_State",
+      "purpose": "Trạng thái duyệt cử đi học của từng ghi danh (sổ 06 không có trường trạng thái)",
+      "decision": "FR-TRN-002 (duyệt cử đi học), không xóa cứng ghi danh – chốt 2026-11-12",
+      "fields": [
+        { "name": "Training_Enrollment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Training_Enrollment", "meaning": "Tham chiếu Training_Enrollment (1–1)" },
+        { "name": "Training_Enrollment_State_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ duyệt, đã duyệt, rút tên" },
+        { "name": "Training_Enrollment_State_Approved_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm duyệt" },
+        { "name": "Training_Enrollment_State_Reason", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do rút tên" }
+      ]
+    }
+  ],
+
+  // Giá trị trạng thái → enum. Sổ 06 chưa liệt kê giá trị chính thức; mục có "provisional" cần chủ nghiệp vụ xác nhận.
+  "statusValues": {
+    "Employee.Employee_Status": {
+      "values": [ "Draft", "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê; chờ status-values.json (thử việc/chính thức/nghỉ việc thuộc GĐ 3 – FR-HR-002, SQ02). Draft = hồ sơ chưa phát hành, duyệt qua SYS (FR-HR-001, API-HR-05 – chốt 2026-11-11)."
+    },
+    "Document.Document_Status": {
+      "values": [ "Draft", "Reviewed", "Signed", "Published", "Superseded", "Archived" ],
+      "note": "Tài liệu 04 mục 2 \"Chuyển trạng thái dùng chung\": Draft, Reviewed, Signed nếu cần, Published, Superseded, Archived (AC08, BR-WF-02)."
+    },
+    "Workflow_Definition.Workflow_Definition_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê; FR-SYS-001 ngừng dùng thay cho xóa."
+    },
+    "Workflow_Version.Workflow_Version_Status": {
+      "values": [ "Draft", "Active", "Retired" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Draft sửa được; Active bất biến, áp dụng cho hồ sơ trình từ ngày hiệu lực (FR-SYS-002); Retired không còn chọn cho hồ sơ mới."
+    },
+    "Workflow_Instance.Workflow_Instance_Status": {
+      "values": [ "Draft", "Submitted", "In_Review", "Approved", "Rejected", "Needs_Revision", "Cancelled" ],
+      "note": "Tài liệu 04 mục 2 (Draft, Submitted, In_Review, Approved hoặc Rejected, Cancelled) và thiết kế NAH \"Mô hình quy trình duyệt\" (Needs_Revision). Submitted = đã trình nhưng chưa xác định đủ người duyệt (FR-SYS-004 giữ chờ)."
+    },
+    "Workflow_Task.Workflow_Task_Status": {
+      "values": [ "Waiting", "Pending", "Completed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Waiting = bước sau chưa tới lượt; Pending = chờ quyết định; Cancelled = bước đã xong bởi người khác hoặc quy trình kết thúc."
+    },
+    "Import_Batch.Import_Batch_Status": {
+      "values": [ "Validated", "Importing", "Completed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-SYS-006: Validated = đã kiểm tra, chưa ghi; Importing = đang ghi (khóa chống ghi song song); Completed = đã ghi dòng hợp lệ."
+    },
+    "Integration_Message.Integration_Message_Direction": {
+      "values": [ "Inbound", "Outbound" ],
+      "note": "Sổ 06: chiều nhận hoặc gửi tích hợp."
+    },
+    "Integration_Message.Integration_Message_Status": {
+      "values": [ "Processing", "Processed", "Needs_Reconciliation", "Retry_Allowed", "Resolved" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. BR-INT-01: lỗi hoặc kết quả chưa rõ → Needs_Reconciliation; người vận hành cho nạp lại (Retry_Allowed) hoặc đóng (Resolved)."
+    },
+    "Equipment_Type.Equipment_Type_Policy_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Inactive = nhóm ngừng dùng, không gán cho thiết bị mới. Bộ yêu cầu giấy nằm ở Equipment_Requirement (D07 – chốt 2026-11-11)."
+    },
+    "Equipment.Equipment_Technical_Status": {
+      "values": [ "Operational", "Faulty", "Under_Maintenance" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-AST-005: hỏng (Faulty) giữ trạng thái dừng đến khi có xác nhận khôi phục; chỉ Operational được cấp phát và đủ điều kiện sử dụng (BR-EQC-02, thiết kế NAH M05)."
+    },
+    "Equipment.Equipment_Lifecycle_Status": {
+      "values": [ "Draft", "Active", "Disposed" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Draft → trình duyệt (API-AST-05) → Active; thanh lý qua duyệt → Disposed, không nhận lịch sử dụng mới, hồ sơ cũ vẫn tra cứu (FR-AST-006)."
+    },
+    "Equipment_Assignment.Equipment_Assignment_Status": {
+      "values": [ "Pending_Acceptance", "Active", "Returned", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-AST-002: người nhận xác nhận (Pending_Acceptance → Active); thu hồi → Returned. FR-AST-003: không hai bàn giao cùng hiệu lực."
+    },
+    "Maintenance_Request.Maintenance_Request_Type": {
+      "values": [ "Preventive", "Breakdown" ],
+      "note": "TẠM THỜI: sổ 06 \"loại nghiệp vụ theo danh mục\". Preventive = bảo trì phòng ngừa (FR-AST-004); Breakdown = báo hỏng, sửa chữa (FR-AST-005)."
+    },
+    "Maintenance_Request.Maintenance_Request_Status": {
+      "values": [ "Open", "In_Progress", "Completed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Completed cần kết quả và người xác nhận (FR-AST-004)."
+    },
+    "Equipment_Booking.Equipment_Booking_Status": {
+      "values": [ "Booked", "In_Use", "Completed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Chỉ lưu lịch khi Eligible (SQ06); bắt đầu bị chặn thì lịch giữ Booked (UAT-X-006)."
+    },
+    "Equipment_Requirement.Equipment_Requirement_Kind": {
+      "values": [ "Inspection", "Calibration" ],
+      "note": "FR-EQC-002: kiểm định (Inspection) và hiệu chuẩn (Calibration) là hai loại độc lập."
+    },
+    "Equipment_Certificate.Equipment_Certificate_Kind": {
+      "values": [ "Inspection", "Calibration" ],
+      "note": "FR-EQC-002: kiểm định (Inspection) và hiệu chuẩn (Calibration) là hai loại độc lập."
+    },
+    "Equipment_Certificate.Equipment_Certificate_Time_Basis": {
+      "values": [ "Date_Only", "Exact_Time" ],
+      "note": "D16 (chốt 2026-11-11): Date_Only = giấy chỉ ghi ngày, hiệu lực [00:00 Valid_From, 00:00 ngày sau Valid_To) giờ Asia/Ho_Chi_Minh; Exact_Time = giấy ghi thời điểm cụ thể."
+    },
+    "Equipment_Certificate.Equipment_Certificate_Acceptance_Result": {
+      "values": [ "Pending", "Accepted", "Not_Accepted" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-EQC-006: chỉ Accepted mở quyền sử dụng."
+    },
+    "Equipment_Certificate.Equipment_Certificate_Verification_Status": {
+      "values": [ "Pending", "Verified", "Needs_Info", "Rejected" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. SQ05: đúng thiết bị và chấp nhận → Verified; thiếu → Needs_Info (giữ chờ bổ sung); sai → Rejected."
+    },
+    "Equipment_Certificate.Equipment_Certificate_Lifecycle_Status": {
+      "values": [ "Draft", "Active", "Revoked" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Draft → Verify (EQA) → trình duyệt nội bộ (API-EQC-05) → Active; Revoke có hiệu lực cho lần kiểm tra kế tiếp (FR-EQC-008)."
+    },
+    "Equipment_Eligibility_Log.Equipment_Eligibility_Log_Result": {
+      "values": [ "Eligible", "Not_Eligible", "Undetermined" ],
+      "note": "Tài liệu 03 mục 8, CL08: chỉ Eligible cho phép giao dịch; Undetermined không cho phép."
+    },
+    "Email_Template.Email_Template_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Inactive = ngừng dùng cho đợt gửi mới (không xóa)."
+    },
+    "Email_Template_Version.Email_Template_Version_Status": {
+      "values": [ "Draft", "Active", "Retired" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-EML-001: phiên bản Active bất biến; sửa = tạo phiên bản mới, phát hành phiên bản mới thì bản cũ Retired."
+    },
+    "Email_Campaign.Email_Campaign_Status": {
+      "values": [ "Draft", "Frozen", "Approved", "Scheduled", "Completed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Frozen = đã chốt ảnh chụp (API-EML-08); Approved = SYS duyệt, có Approved_Content_Hash; sửa nội dung/người nhận/tệp → Draft, phải chốt và duyệt lại (FR-EML-007, BR-EML-02)."
+    },
+    "Email_Recipient.Email_Recipient_Status": {
+      "values": [ "Included", "Removed", "Invalid_Address", "Duplicate", "Test" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-EML-004: hiển thị địa chỉ lỗi và trùng; Removed thay cho xóa; Test = người nhận gửi thử, không thuộc danh sách đã duyệt (FR-EML-006)."
+    },
+    "Email_Message.Email_Message_Status": {
+      "values": [ "Queued", "Sending", "Retry_Scheduled", "Accepted_By_Provider", "Delivered", "Bounced", "Failed", "Unknown", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. BR-EML-05, SQ08: tiếp nhận (Accepted_By_Provider), xác nhận phát (Delivered), trả lại (Bounced), chưa rõ (Unknown – chờ đối soát) là các trạng thái riêng; không có trạng thái đã đọc."
+    },
+    "Email_Attempt.Email_Attempt_Result": {
+      "values": [ "Accepted", "Transient_Failure", "Permanent_Failure", "Unknown" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. AC14: kết quả xác định (tiếp nhận / lỗi tạm thời / lỗi hẳn) hoặc chưa rõ."
+    },
+    "Shift_Assignment.Shift_Assignment_Status": {
+      "values": [ "Planned", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Cancelled thay cho xóa phân ca."
+    },
+    "Attendance.Attendance_Status": {
+      "values": [ "Draft", "Present", "Late_Or_Early", "Incomplete", "Absent", "Leave" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê (D10 chốt 2026-11-11). Draft = công nhập tay chờ xác nhận (API-TIME-05); còn lại là kết quả tính công ngày (FR-TIME-003)."
+    },
+    "Attendance_Adjustment.Attendance_Adjustment_Status": {
+      "values": [ "Draft", "Approved", "Rejected", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-TIME-006: quản lý duyệt (SYS) trước khi cập nhật dữ liệu tính công; lượt gốc không bị ghi đè."
+    },
+    "Leave_Request.Leave_Request_Status": {
+      "values": [ "Draft", "Approved", "Rejected", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-TIME-004: hủy đơn đã duyệt qua quy trình hủy được duyệt, xong mới hoàn quỹ."
+    },
+    "Attendance_Period.Attendance_Period_Status": {
+      "values": [ "Open", "Locked", "Superseded" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-TIME-007: mở khóa tạo phiên bản mới cùng mã, phiên bản cũ Superseded giữ nguyên (CL03 Attendance_Period_Lock)."
+    },
+    "Salary_Policy.Salary_Policy_Status": {
+      "values": [ "Draft", "Tested", "Active", "Retired" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-002: chạy thử trên dữ liệu kiểm thử (Tested) trước khi trình kích hoạt; sửa công thức đưa về Draft."
+    },
+    "Payroll_Period.Payroll_Period_Status": {
+      "values": [ "Draft", "Approved", "Payment_Requested", "Partially_Paid", "Paid", "Closed" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-007: phân biệt đã duyệt, đề nghị chi, đã chi một phần, đã chi đủ; Closed = khóa kỳ (API-PAY-07)."
+    },
+    "Payroll_Adjustment.Payroll_Adjustment_Status": {
+      "values": [ "Draft", "Approved", "Rejected", "Applied" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-005: Applied = đã tính vào kỳ lương hạch toán (kỳ ghi trong đầu vào dòng lương)."
+    },
+    "Payment_Batch.Payment_Batch_Status": {
+      "values": [ "Requested", "Partially_Paid", "Paid", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-007."
+    },
+    "Partner.Partner_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Inactive = ngừng giao dịch mới, giữ lịch sử (không xóa)."
+    },
+    "Supplier.Supplier_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Vai trò nhà cung cấp của đối tác; Inactive = không chọn cho báo giá/đơn mua mới."
+    },
+    "Purchase_Request.Purchase_Request_Status": {
+      "values": [ "Draft", "Approved", "Rejected", "Cancelled", "Closed" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PUR-002: duyệt qua SYS; trả bổ sung về Draft; từ chối hoặc nháp không phát sinh đơn mua."
+    },
+    "Supplier_Quotation.Supplier_Quotation_Status": {
+      "values": [ "Received", "Selected", "Not_Selected" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PUR-003: chọn một báo giá kèm căn cứ (Audit_Log), các báo giá khác Not_Selected."
+    },
+    "Purchase_Order.Purchase_Order_Status": {
+      "values": [ "Draft", "Approved", "Partially_Received", "Received", "Closed", "Cancelled", "Superseded" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PUR-004/005: đổi sau duyệt = phiên bản mới cùng số; nhận một phần không thành Received (SQ04)."
+    },
+    "Goods_Receipt.Goods_Receipt_Status": {
+      "values": [ "Draft", "Posted", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. CL05 Goods_Receipt_Post(): ghi nhận khối lượng nhận khi Posted."
+    },
+    "Service_Acceptance.Service_Acceptance_Status": {
+      "values": [ "Draft", "Accepted", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PUR-005: nghiệm thu dịch vụ theo kết quả, có tài liệu bằng chứng."
+    },
+    "Supplier_Invoice.Supplier_Invoice_Status": {
+      "values": [ "Received", "Matched", "On_Hold", "Transferred", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PUR-006/BR-PUR-01: đối chiếu 3 chiều; ngoài dung sai On_Hold; ngoại lệ qua SYS; Transferred = đã lập đề nghị chi ở FIN."
+    },
+    "Budget.Budget_Status": {
+      "values": [ "Draft", "Active", "Superseded", "Closed" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-FIN-001: Draft → SYS → Active; điều chỉnh = phiên bản mới cùng mã, duyệt xong bản cũ Superseded; Closed = hết kỳ, không giữ thêm."
+    },
+    "Budget_Reservation.Budget_Reservation_Status": {
+      "values": [ "Open", "Released", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-FIN-002: Open = còn cam kết (Amount − Released_Amount); Released = đã chi hết hoặc chốt phần còn lại; Cancelled = chứng từ nguồn bị từ chối/hủy."
+    },
+    "Finance_Request.Finance_Request_Type": {
+      "values": [ "Payment_Request", "Receipt_Request", "Advance", "Advance_Settlement" ],
+      "note": "TẠM THỜI: sổ 06 \"Loại nghiệp vụ theo danh mục\". FR-FIN-003 đề nghị chi/thu; FR-FIN-004 tạm ứng và quyết toán (hoàn ứng) theo nhân viên."
+    },
+    "Finance_Request.Finance_Request_Status": {
+      "values": [ "Draft", "Approved", "Rejected", "Partially_Paid", "Paid", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-FIN-003: Approved không đồng nghĩa đã chuyển tiền; Partially_Paid/Paid theo thanh toán thực tế."
+    },
+    "Payment.Payment_Status": {
+      "values": [ "Recorded", "Reconciled", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. API-FIN-08: ghi thanh toán thực tế (Recorded) → đối soát với sao kê (Reconciled); chỉ hủy được khi chưa đối soát."
+    },
+    "Debt.Debt_Type": {
+      "values": [ "Receivable", "Payable" ],
+      "note": "Sổ 06: khoản phải thu hoặc phải trả."
+    },
+    "Debt.Debt_Status": {
+      "values": [ "Open", "Partially_Settled", "Settled", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-FIN-005: thanh toán từng phần cập nhật số dư."
+    },
+    "Item.Item_Tracking_Type": {
+      "values": [ "Quantity", "Lot", "Serial" ],
+      "note": "Sổ 06: theo dõi theo lượng, lô hoặc số sê-ri (FR-INV-004). Serial = lô số lượng 1, một sê-ri chỉ tồn ở một nơi (chốt 2026-11-12)."
+    },
+    "Item.Item_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Inactive = không dùng cho chứng từ mới, giữ lịch sử."
+    },
+    "Warehouse.Warehouse_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Inactive = không nhận chứng từ mới."
+    },
+    "Stock_Lot.Stock_Lot_Quality_Status": {
+      "values": [ "Available", "Quarantine", "Rejected" ],
+      "note": "TẠM THỜI: sổ 06 \"trạng thái chất lượng và cách ly\". Quarantine/Rejected hoặc quá hạn dùng không cấp sử dụng thông thường (FR-INV-004, BR-INV-01)."
+    },
+    "Stock_Movement.Stock_Movement_Type": {
+      "values": [ "Receipt", "Issue", "Return", "Transfer", "Adjustment", "Reversal" ],
+      "note": "TẠM THỜI: sổ 06 \"loại nghiệp vụ theo danh mục\". FR-INV-003 nhận, cấp, hoàn trả, chuyển kho (một chứng từ hai vế); Adjustment chỉ từ kiểm kê đã duyệt (FR-INV-006); Reversal = chứng từ đối ứng."
+    },
+    "Stock_Movement.Stock_Movement_Status": {
+      "values": [ "Draft", "Posted", "Reversed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Phiếu nháp không đổi tồn; Posted bất biến, chỉ đảo bằng chứng từ đối ứng (Reversed)."
+    },
+    "Stock_Reservation.Stock_Reservation_Status": {
+      "values": [ "Open", "Consumed", "Released" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-INV-005: Open giữ phần còn lại; Consumed = đã xuất đủ; Released = trả phần còn lại."
+    },
+    "Stock_Count.Stock_Count_Status": {
+      "values": [ "Counting", "Submitted", "Posted", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. WF09: lập đợt chụp tồn → đếm → trình SYS → duyệt thì ghi chứng từ điều chỉnh (Posted)."
+    },
+    "Project.Project_Status": {
+      "values": [ "Draft", "Active", "Closed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PRJ-001: đề xuất (Draft) chỉ chuyển thực hiện (Active) sau khi kế hoạch gốc được duyệt; Closed = đóng qua duyệt (FR-PRJ-007); Cancelled = hủy đề xuất chưa duyệt."
+    },
+    "Project_Task.Project_Task_Status": {
+      "values": [ "Not_Started", "In_Progress", "Completed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Completed không đồng nghĩa đã nghiệm thu (FR-PRJ-007, SQ13)."
+    },
+    "Project_Milestone.Project_Milestone_Status": {
+      "values": [ "Planned", "Submitted", "Accepted", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PRJ-007: trình nghiệm thu kèm bằng chứng qua SYS; Cancelled chỉ theo phiên bản kế hoạch được duyệt."
+    },
+    "Timesheet.Timesheet_Status": {
+      "values": [ "Draft", "Submitted", "Approved", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PRJ-004 (chốt 2026-11-12): nhân viên ghi, người phụ trách công việc hoặc chủ dự án duyệt; trả lại về Draft; không cộng vào chấm công/lương (BR-TIME-02)."
+    },
+    "Project_Baseline.Project_Baseline_Status": {
+      "values": [ "Draft", "Submitted", "Approved", "Superseded", "Cancelled" ],
+      "note": "FR-PRJ-005 (chốt 2026-11-12): bản nháp trình SYS; duyệt thì bản trước Superseded nhưng giữ để so sánh; từ chối/trả về Draft."
+    },
+    "Project_Task_Dependency.Project_Task_Dependency_Type": {
+      "values": [ "Finish_To_Start" ],
+      "note": "NV-08 (chốt 2026-11-12): công việc sau chỉ bắt đầu khi công việc trước đã xong; không tự dời lịch."
+    },
+    "Project_Task_Dependency.Project_Task_Dependency_Status": {
+      "values": [ "Active", "Removed" ],
+      "note": "Removed thay cho xóa."
+    },
+    "Project_Task_Update.Project_Task_Update_Kind": {
+      "values": [ "Progress", "Comment", "Issue", "Issue_Resolved" ],
+      "note": "FR-PRJ-003 (chốt 2026-11-12): chỉ thêm; Issue_Resolved trỏ vướng mắc qua Related_Update_ID."
+    },
+    "Customer.Customer_Status": {
+      "values": [ "Draft", "Active", "Inactive", "Merged" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Chốt 2026-11-12: Draft → trình SYS (API-CRM-05) → Active; Inactive = ngừng chăm sóc; Merged = đã hợp nhất vào hồ sơ khác (FR-CRM-001)."
+    },
+    "Contact.Contact_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Inactive = không dùng cho tương tác/email mới."
+    },
+    "Opportunity.Opportunity_Status": {
+      "values": [ "Open", "Won", "Lost", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-CRM-004 (chốt 2026-11-12): kết thúc bắt buộc lý do (Audit_Log); giá trị dự kiến không phải doanh thu."
+    },
+    "Interaction.Interaction_Type": {
+      "values": [ "Call", "Meeting", "Email", "Survey" ],
+      "note": "FR-CRM-003 \"gọi, gặp, email\" và FR-CRM-007 \"khảo sát\" (chốt 2026-11-12). Email do EML tự ghi kèm Email_Message_ID."
+    },
+    "Customer_Care_Task.Customer_Care_Task_Status": {
+      "values": [ "Open", "Done", "Cancelled" ],
+      "note": "Chốt 2026-11-12: Done = đã ghi tương tác kết quả phản hồi."
+    },
+    "Case.Case_Status": {
+      "values": [ "Draft", "Received", "In_Progress", "Waiting_Info", "Pending_Approval", "Resolved", "Closed" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Chốt 2026-11-12 (SQ10, AC07): tiếp nhận bắt đầu SLA; chờ bổ sung dừng SLA nếu chính sách cho phép; kết quả trình SYS (API-CASE-05); đóng theo kết quả đã duyệt (API-CASE-07); mở lại cùng hồ sơ (API-CASE-08)."
+    },
+    "Case.Case_Classification": {
+      "values": [ "Normal", "Restricted" ],
+      "note": "FR-CASE-002 (chốt 2026-11-12): Restricted chỉ người gửi, chủ trì, người phối hợp và quyền riêng xem."
+    },
+    "Case_Activity.Case_Activity_Type": {
+      "values": [ "Submission", "Message", "Note", "Info_Request", "Info_Provided", "Assignment", "Classification", "Resolution", "Response", "Reopen" ],
+      "note": "FR-CASE-005 (chốt 2026-11-12): trao đổi, yêu cầu bổ sung, kết quả từng bước; bảng chỉ thêm."
+    },
+    "Case_Activity.Case_Activity_Visibility": {
+      "values": [ "Public", "Internal" ],
+      "note": "FR-CASE-005, SQ10: ghi chú nội bộ không phát cho người gửi, quyền xem riêng."
+    },
+    "SLA_Event.SLA_Event_Type": {
+      "values": [ "Started", "Paused", "Resumed", "Responded", "Resolved", "Reopened", "Priority_Changed", "Policy_Changed" ],
+      "note": "NV-09, BR-CASE-01 (chốt 2026-11-12): chỉ thêm; thời hạn tính lại từ chuỗi sự kiện, không sửa sự kiện cũ."
+    },
+    "Case_Participant.Case_Participant_Role": {
+      "values": [ "Coordinator" ],
+      "note": "FR-CASE-003: người phối hợp."
+    },
+    "Case_Participant.Case_Participant_Status": {
+      "values": [ "Active", "Removed" ],
+      "note": "Removed thay cho xóa."
+    },
+    "Case_Link.Case_Link_Role": {
+      "values": [ "Origin", "Related" ],
+      "note": "FR-CASE-007: Origin = yêu cầu nguồn phát sinh hồ sơ (một nguồn chỉ là Origin của một hồ sơ chưa đóng)."
+    },
+    "Case_Link.Case_Link_Status": {
+      "values": [ "Active", "Removed" ],
+      "note": "Removed thay cho xóa."
+    },
+    "SLA_Policy_State.SLA_Policy_State_Status": {
+      "values": [ "Draft", "Active", "Retired" ],
+      "note": "NV-09 (chốt 2026-11-12): Draft → SYS → Active; phiên bản mới được duyệt thì bản Active cũ Retired (hồ sơ đã gán giữ nguyên)."
+    },
+    "Risk.Risk_Status": {
+      "values": [ "Identified", "Assessed", "Pending_Decision", "Treating", "Monitoring", "Closed" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Chốt 2026-11-12 (AC15, FR-RSK-003): đánh giá → trình quyết định chấp nhận/xử lý (API-RSK-05, SYS) → chấp nhận: theo dõi; xử lý: hành động mở → đánh giá còn lại + lịch theo dõi → Monitoring; đánh giá lại mở chu kỳ mới."
+    },
+    "Incident.Incident_Status": {
+      "values": [ "Reported", "Investigating", "Pending_Confirmation", "Resolved", "Closed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Chốt 2026-11-12 (FR-RSK-005): phân tích nguyên nhân gốc trình xác nhận, người có quyền khác người phân tích xác nhận → Resolved; hành động chưa đạt vẫn theo dõi sau khi đóng (AC07)."
+    },
+    "Corrective_Action.Corrective_Action_Status": {
+      "values": [ "Draft", "Pending_Approval", "Open", "In_Progress", "Completed", "Closed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Chốt 2026-11-12 (FR-RSK-006, BR-RSK-01, AC15): duyệt (quyết định xử lý rủi ro hoặc SYS riêng) → Open; hoàn thành kèm bằng chứng → Completed; kiểm tra hiệu quả (người khác chủ trì): đạt → Closed, chưa đạt → In_Progress."
+    },
+    "Risk_Incident.Risk_Incident_Status": {
+      "values": [ "Active", "Removed" ],
+      "note": "Removed thay cho xóa."
+    },
+    "Risk_Link.Risk_Link_Status": {
+      "values": [ "Active", "Removed" ],
+      "note": "Removed thay cho xóa."
+    },
+    "Risk_Review.Risk_Review_Decision": {
+      "values": [ "Accept", "Treat", "Follow_Up" ],
+      "note": "FR-RSK-003, AC15 (chốt 2026-11-12): Accept/Treat trình SYS; Follow_Up = đánh giá rủi ro còn lại và lịch theo dõi sau khi hành động đạt hiệu quả."
+    },
+    "Risk_Review.Risk_Review_Status": {
+      "values": [ "Submitted", "Approved", "Rejected", "Recorded" ],
+      "note": "Submitted → Approved/Rejected theo SYS; Recorded = kết luận theo dõi ghi trực tiếp."
+    },
+    "Employee_Contract.Employee_Contract_Status": {
+      "values": [ "Draft", "Pending_Approval", "Active", "Expired", "Terminated" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-HR-003, SQ01 (chốt 2026-11-12): nháp → trình SYS (cần văn bản ký) → Active, không sửa; phụ lục/gia hạn là bản mới có Parent_Contract_ID; chấm dứt/hết hạn chỉ đổi trạng thái."
+    },
+    "Employee_Decision.Employee_Decision_Status": {
+      "values": [ "Draft", "Pending_Approval", "Approved", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-HR-002/006, SQ02 (chốt 2026-11-12): duyệt qua SYS; đã duyệt không sửa, lịch sử giữ nguyên."
+    },
+    "Employee_Evaluation.Employee_Evaluation_Status": {
+      "values": [ "Assigned", "Pending_Approval", "Approved", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-HR-005 (chốt 2026-11-12): giao người đánh giá → trình SYS → Approved khóa kết quả."
+    },
+    "Offboarding_Task.Offboarding_Task_Status": {
+      "values": [ "Open", "Done", "Waived" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-HR-007 (chốt 2026-11-12): Done cần bằng chứng, Waived cần lý do."
+    },
+    "Credential_Type.Credential_Type_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Inactive = không dùng cho hồ sơ/yêu cầu mới."
+    },
+    "Employee_Credential.Employee_Credential_Verification_Status": {
+      "values": [ "Draft", "Pending", "Verified", "Rejected" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-CER-002/003, BR-CER-01 (chốt 2026-11-12): chỉ Verified còn hiệu lực mới tính đáp ứng."
+    },
+    "Employee_Credential_Verification.Employee_Credential_Verification_Conclusion": {
+      "values": [ "Verified", "Rejected" ],
+      "note": "FR-CER-003: kết luận xác minh."
+    },
+    "Training_Course.Training_Course_Status": {
+      "values": [ "Draft", "Pending_Approval", "Approved", "In_Progress", "Completed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-TRN-002 (chốt 2026-11-12): khóa học + danh sách trình SYS; tăng dự toán vượt ngưỡng → về Draft trình lại."
+    },
+    "Training_Need.Training_Need_Status": {
+      "values": [ "Open", "Planned", "Closed", "Rejected" ],
+      "note": "FR-TRN-001 (chốt 2026-11-12): Planned = đã gắn khóa học."
+    },
+    "Training_Enrollment_State.Training_Enrollment_State_Status": {
+      "values": [ "Pending", "Approved", "Withdrawn" ],
+      "note": "FR-TRN-002 (chốt 2026-11-12): duyệt cử đi học cùng khóa hoặc riêng khi thêm sau duyệt; rút tên thay cho xóa."
+    },
+    "Workflow_Task.Workflow_Task_Decision": {
+      "values": [ "Approved", "Rejected", "Returned" ],
+      "note": "Sổ 06: \"Kết quả duyệt từ chối hoặc trả bổ sung\" (FR-SYS-003)."
+    }
+  },
+
+  // Trường nhạy cảm (FR-IAM-005) → mã quyền xem/sửa. DTO bỏ trường khi người gọi không có quyền.
+  "sensitiveFields": {
+    "Employee.Employee_Identity_Number": "HR.Employee.Identity"
+  },
+
+  // Trường nội bộ: không có trong DTO. ADR-0005/SQ11: tải tệp chỉ qua API sau kiểm tra quyền, không lộ khóa kho tệp.
+  "internalFields": [ "Document_Version.Document_Version_Storage_Key", "Import_Batch.Import_Batch_Error_File_Key" ]
+}

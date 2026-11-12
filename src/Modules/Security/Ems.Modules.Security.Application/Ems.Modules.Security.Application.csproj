@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ems.Modules.Security.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ems.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Application\Ems.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Security.Domain\Ems.Modules.Security.Domain.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Security.Contracts\Ems.Modules.Security.Contracts.csproj" />
+    <!-- Gọi chéo phân hệ CHỈ qua Contracts (kiểm thử kiến trúc chặn phần còn lại). -->
+    <ProjectReference Include="..\..\Organization\Ems.Modules.Organization.Contracts\Ems.Modules.Organization.Contracts.csproj" />
+    <ProjectReference Include="..\..\HumanResource\Ems.Modules.HumanResource.Contracts\Ems.Modules.HumanResource.Contracts.csproj" />
+  </ItemGroup>
+</Project>

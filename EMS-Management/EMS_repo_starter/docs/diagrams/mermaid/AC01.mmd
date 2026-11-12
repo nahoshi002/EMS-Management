@@ -1,0 +1,43 @@
+%% AC01 Tiếp nhận và nghỉ việc
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+kind{"Loại biến động"}
+hire("Tạo nhân viên và phân công")
+leave("Quyết định nghỉ và ngày hiệu lực")
+approve("Duyệt hợp đồng hoặc quyết định")
+ok{"Được duyệt"}
+return("Trả bổ sung hoặc kết thúc đề nghị")
+fork["Giao đồng thời các việc theo checklist"]
+account("Cấp hoặc thu hồi quyền")
+asset("Giao hoặc thu hồi thiết bị")
+settle("Đào tạo hoặc quyết toán công nợ")
+join["Theo dõi kết quả các đầu việc"]
+all{"Checklist đủ điều kiện đóng"}
+pending("Giữ việc chưa xong và người phụ trách")
+close("Đóng checklist và giữ hồ sơ lịch sử")
+e(["Kết thúc"])
+merge_approve{" "}
+merge_all{" "}
+s --> kind
+kind -->|"Tiếp nhận"| hire
+kind -->|"Nghỉ việc"| leave
+hire --> merge_approve
+leave --> merge_approve
+approve --> ok
+ok -->|"Không"| return
+ok -->|"Có"| fork
+fork --> account
+fork --> asset
+fork --> settle
+account --> join
+asset --> join
+settle --> join
+join --> merge_all
+all -->|"Chưa đủ"| pending
+pending --> merge_all
+all -->|"Đủ"| close
+close --> e
+return --> e
+merge_approve --> approve
+merge_all --> all

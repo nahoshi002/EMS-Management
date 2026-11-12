@@ -1,0 +1,75 @@
+%% ERD00 Trục dữ liệu tổ chức con người và thiết bị
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Company {
+  uuid Company_ID PK
+  string Company_Code
+  string Company_Name
+}
+Department {
+  uuid Department_ID PK
+  uuid Parent_Department_ID FK
+  uuid Manager_Employee_ID FK
+  uuid Branch_ID FK
+  string Department_Code
+  string Department_Name
+}
+Employee {
+  uuid Employee_ID PK
+  string Employee_Code
+  string Employee_Name
+}
+Employee_Assignment {
+  uuid Employee_Assignment_ID PK
+  uuid Employee_ID FK
+  uuid Department_ID FK
+  uuid Position_ID FK
+  bool Employee_Assignment_Is_Primary
+  date Employee_Assignment_Effective_From
+}
+User {
+  uuid User_ID PK
+  uuid Employee_ID FK
+  string User_Login_Name
+  string User_Identity_Subject
+}
+Equipment {
+  uuid Equipment_ID PK
+  uuid Equipment_Type_ID FK
+  string Equipment_Code
+  string Equipment_Name
+}
+Equipment_Assignment {
+  uuid Equipment_Assignment_ID PK
+  uuid Equipment_ID FK
+  uuid Employee_ID FK
+  uuid Department_ID FK
+  datetime Equipment_Assignment_Start_At
+  datetime Equipment_Assignment_End_At
+}
+Case {
+  uuid Case_ID PK
+  uuid Employee_ID FK
+  uuid Owner_User_ID FK
+  uuid Customer_ID FK
+  string Case_Number
+  string Case_Type
+}
+Company ||..o{ Department : "R01 Company_ID"
+Department |o..o{ Department : "R02 Parent_Department_ID"
+Employee |o..o{ Department : "R03 Manager_Employee_ID"
+Company ||..o{ User : "R04 Company_ID"
+Employee |o..o{ User : "R05 Employee_ID"
+Company ||..o{ Employee : "R06 Company_ID"
+Company ||..o{ Employee_Assignment : "R07 Company_ID"
+Employee ||..o{ Employee_Assignment : "R08 Employee_ID"
+Department ||..o{ Employee_Assignment : "R09 Department_ID"
+Company ||..o{ Equipment : "R10 Company_ID"
+Company ||..o{ Equipment_Assignment : "R11 Company_ID"
+Equipment ||..o{ Equipment_Assignment : "R12 Equipment_ID"
+Employee |o..o{ Equipment_Assignment : "R13 Employee_ID"
+Department ||..o{ Equipment_Assignment : "R14 Department_ID"
+Company ||..o{ Case : "R15 Company_ID"
+Employee |o..o{ Case : "R16 Employee_ID"
+User |o..o{ Case : "R17 Owner_User_ID"

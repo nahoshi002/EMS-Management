@@ -1,0 +1,112 @@
+using Ems.SharedKernel.Contracts;
+
+namespace Ems.Modules.Communication.Contracts;
+
+/// <summary>
+/// Cổng công khai của EML cho phân hệ khác: tạo thông báo nội bộ (FR-EML-012), vd nhắc hạn giấy thiết bị (FR-EQC-011).
+/// Chống trùng theo <c>{DeduplicationPrefix}:{User_ID}</c> – gọi lại cùng khóa không tạo thông báo thứ hai cho cùng người nhận.
+/// </summary>
+public interface INotificationPublisher
+{
+    /// <summary>Trả số thông báo mới đã tạo (bỏ qua người đã có cùng khóa).</summary>
+    Task<int> PublishAsync(NotificationRequest request, CancellationToken cancellationToken = default);
+}
+
+/// <param name="SourceType">Tên thực thể sổ 06 của hồ sơ nguồn (vd Equipment_Certificate) – mở hồ sơ kiểm tra quyền theo loại này.</param>
+public sealed record NotificationRequest(IReadOnlyCollection<Guid> UserIds, string SourceType, Guid SourceId, string Title, string DeduplicationPrefix);
+
+/// <summary>Thông báo của người đang đăng nhập.</summary>
+public sealed record MyNotificationDto(Guid Id, string SourceType, Guid SourceId, string Title, DateTimeOffset CreatedAt, DateTimeOffset? ReadAt,
+    string RowVersion) : IVersionedDto;
+
+/// <summary>Mở hồ sơ từ thông báo: <paramref name="CanOpen"/> = false khi người nhận không còn quyền xem hồ sơ nguồn (FR-EML-012).</summary>
+public sealed record NotificationTargetDto(Guid NotificationId, string SourceType, Guid SourceId, bool CanOpen);
+
+/// <summary>Mẫu kèm các phiên bản.</summary>
+public sealed record EmailTemplateDetailDto(EmailTemplateDto Template, IReadOnlyList<EmailTemplateVersionDto> Versions) : IVersionedDto
+{
+    public string RowVersion => Template.RowVersion;
+}
+
+/// <summary>Số người nhận theo trạng thái (FR-EML-004: số người, địa chỉ lỗi, trùng) và số thư theo trạng thái.</summary>
+public sealed record EmailCampaignDetailDto(EmailCampaignDto Campaign, IReadOnlyDictionary<string, int> Recipients,
+    IReadOnlyDictionary<string, int> Messages) : IVersionedDto
+{
+    public string RowVersion => Campaign.RowVersion;
+}
+
+/// <summary>Xem trước một người nhận (API-EML-07): nội dung đã cá nhân hóa, biến thiếu, tệp đính kèm.</summary>
+public sealed record EmailPreviewDto(Guid RecipientId, string Address, string Subject, string Body, IReadOnlyList<string> MissingVariables,
+    IReadOnlyList<string> Attachments);
+
+/// <summary>Kết quả thêm người nhận: số người được thêm, địa chỉ lỗi, trùng (FR-EML-004).</summary>
+public sealed record AddRecipientsResultDto(int Included, int InvalidAddress, int Duplicate, IReadOnlyList<EmailRecipientDto> Recipients);
+
+/// <summary>Kết quả hủy (API-EML-10): số thư đã hủy và số thư đã bắt đầu gửi (không hủy được).</summary>
+public sealed record CancelCampaignResultDto(EmailCampaignDto Campaign, int CancelledMessages, int AlreadyStarted);
+
+public sealed record CampaignStatusCountDto(string Status, int Count);
+
+public sealed record MessageStatusCountDto(string Status, int Count);
+
+public sealed record UnknownMessageDto(Guid MessageId, Guid CampaignId, string Address, string Subject, DateTimeOffset? LastAttemptAt);
+
+/// <summary>API-EML-06: đợt tạo trong kỳ [From, To) theo trạng thái, thư theo trạng thái, thư chờ đối soát.</summary>
+public sealed record EmailReportDto(DateOnly From, DateOnly To, IReadOnlyList<CampaignStatusCountDto> Campaigns,
+    IReadOnlyList<MessageStatusCountDto> Messages, IReadOnlyList<UnknownMessageDto> NeedsReconciliation);
+
+// ---- Thân yêu cầu HTTP ----
+
+public sealed record CreateEmailTemplateRequest(string Code, string Name, string ModuleCode);
+
+public sealed record CreateEmailTemplateVersionRequest(Guid EmailTemplateId, string Subject, string Body, IReadOnlyList<string> AllowedVariables);
+
+/// <summary>Tự soạn (Subject, Body) hoặc từ mẫu (<paramref name="EmailTemplateVersionId"/>; Subject/Body trống = lấy từ mẫu).</summary>
+public sealed record CreateEmailCampaignRequest(Guid? EmailTemplateVersionId, string? Subject, string? Body);
+
+public sealed record UpdateEmailCampaignRequest(string Subject, string Body);
+
+/// <summary>Chọn người nhận: nhân viên, đơn vị (chốt theo phân công chính tại ngày), địa chỉ ngoài; <paramref name="Values"/> = giá trị biến chung.</summary>
+/// <summary>
+/// FR-EML-004 + FR-CRM-006: nhân viên, đơn vị, địa chỉ ngoài, người liên hệ CRM (<paramref name="ContactIds"/>), khách hàng (mọi người liên hệ đang dùng
+/// có email của <paramref name="CustomerIds"/>) hoặc nhóm khách hàng (<paramref name="CustomerSegment"/>) – danh sách chốt lúc thêm (BR-EML-02).
+/// </summary>
+public sealed record AddRecipientsRequest(IReadOnlyList<Guid>? EmployeeIds, Guid? DepartmentId, IReadOnlyList<string>? Addresses,
+    IReadOnlyDictionary<string, string?>? Values, IReadOnlyList<Guid>? ContactIds = null, IReadOnlyList<Guid>? CustomerIds = null,
+    string? CustomerSegment = null);
+
+/// <summary>
+/// Lập đợt gửi NHÁP (tự soạn) tới người liên hệ của khách hàng – vd phản hồi kết quả hồ sơ CASE (FR-CASE-006). Đợt nháp vẫn phải chốt, duyệt SYS,
+/// xếp lịch như mọi đợt gửi (FR-EML, BR-EML-02); người nhận lấy theo phạm vi xem CRM của người gọi.
+/// </summary>
+public interface IEmailDraftFactory
+{
+    Task<Ems.SharedKernel.Results.Result<EmailDraftInfo>> CreateCustomerDraftAsync(string subject, string htmlBody, IReadOnlyCollection<Guid> customerIds,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed record EmailDraftInfo(Guid CampaignId, int Included);
+
+/// <summary>Thư tới người liên hệ CRM đã được nhà cung cấp nhận (FR-CRM-006).</summary>
+public sealed record ContactEmailAccepted(Guid EmailMessageId, Guid ContactId, string Subject, DateTimeOffset AcceptedAt);
+
+/// <summary>Phân hệ CRM đăng ký để ghi tương tác Email vào đúng hồ sơ khách hàng; phải idempotent theo thư (Outbox có thể giao lại).</summary>
+public interface IContactEmailListener
+{
+    Task OnAcceptedAsync(ContactEmailAccepted accepted, CancellationToken cancellationToken = default);
+}
+
+public sealed record SetRecipientValuesRequest(IReadOnlyDictionary<string, string?> Values);
+
+/// <summary><paramref name="RecipientId"/> trống = tệp dùng chung cho mọi người nhận đang có trong danh sách.</summary>
+public sealed record AddAttachmentRequest(Guid DocumentVersionId, Guid? RecipientId);
+
+public sealed record PreviewRequest(Guid? RecipientId);
+
+public sealed record TestSendRequest(Guid RecipientId, string Address);
+
+/// <summary>Trống = gửi ngay.</summary>
+public sealed record ScheduleCampaignRequest(DateTimeOffset? ScheduledAt);
+
+/// <summary><paramref name="Outcome"/>: Queued (gửi lại), Accepted_By_Provider, Delivered, Bounced, Failed.</summary>
+public sealed record ReconcileMessageRequest(string Outcome, string Reason);

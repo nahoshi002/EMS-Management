@@ -1,0 +1,64 @@
+%% CL08 Đánh giá điều kiện sử dụng thiết bị
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Equipment {
+  +Guid Equipment_ID
+  +string Equipment_Code
+  +string Equipment_Name
+  +string Equipment_Technical_Status
+  +Equipment_Change_Technical_Status()
+}
+class Equipment_Requirement {
+  +Guid Equipment_Requirement_ID
+  +string Equipment_Requirement_Kind
+  +bool Equipment_Requirement_Is_Required
+  +string Equipment_Requirement_Scope
+  +Equipment_Requirement_Version()
+}
+class Equipment_Certificate {
+  +Guid Equipment_Certificate_ID
+  +string Equipment_Certificate_Kind
+  +DateTimeOffset Equipment_Certificate_Valid_Until_At
+  +string Equipment_Certificate_Verification_Status
+  +Equipment_Certificate_Verify()
+}
+class Equipment_Certificate_Scope {
+  +Guid Equipment_Certificate_Scope_ID
+  +string Equipment_Certificate_Scope_Parameter
+  +string Equipment_Certificate_Scope_Range
+  +string Equipment_Certificate_Scope_Unit
+}
+class Equipment_Eligibility_Log {
+  +Guid Equipment_Eligibility_Log_ID
+  +DateTimeOffset Equipment_Eligibility_Log_Evaluated_At
+  +DateTimeOffset Equipment_Eligibility_Log_Use_From
+  +DateTimeOffset Equipment_Eligibility_Log_Use_To
+}
+class Equipment_Booking {
+  +Guid Equipment_Booking_ID
+  +string Equipment_Booking_Status
+  +DateTimeOffset Equipment_Booking_Start_At
+  +DateTimeOffset Equipment_Booking_End_At
+  +Equipment_Booking_Start()
+}
+class Document_Version {
+  +Guid Document_Version_ID
+  +string Document_Version_File_Name
+  +int Document_Version_Version_Number
+  +string Document_Version_Storage_Key
+  +Document_Version_Freeze()
+}
+Equipment "1" -- "0..*" Equipment_Booking : R01 Equipment_ID
+Equipment "0..1" -- "0..*" Equipment_Requirement : R02 Equipment_ID
+Equipment "1" -- "0..*" Equipment_Certificate : R03 Equipment_ID
+Equipment_Certificate "0..1" -- "0..*" Equipment_Certificate : R04 Previous_Certificate_ID
+Equipment_Certificate "1" -- "0..*" Equipment_Certificate_Scope : R05 Equipment_Certificate_ID
+Equipment "1" -- "0..*" Equipment_Eligibility_Log : R06 Equipment_ID
+Equipment_Booking "0..1" -- "0..*" Equipment_Eligibility_Log : R07 Equipment_Booking_ID
+Equipment_Certificate "0..*" .. "0..*" Document_Version : L01 qua Equipment_Certificate_Document
+class Equipment_Eligibility_Service {
+  <<service>>
+  +Equipment_Evaluate_Interval()
+  +Equipment_Record_Evidence()
+}

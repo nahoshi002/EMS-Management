@@ -1,0 +1,58 @@
+﻿namespace Ems.Modules.Security.Contracts;
+
+public enum SessionValidationResult
+{
+    Valid,
+    UserNotFound,
+    UserLocked,
+    SessionRevoked,
+}
+
+/// <summary>Cổng công khai của IAM cho host và phân hệ khác.</summary>
+public interface ISecurityModuleApi
+{
+    /// <summary>
+    /// AC12 "Phiên còn hợp lệ": tài khoản tồn tại, đang hoạt động và chưa bị thu hồi phiên sau thời điểm phát hành token
+    /// (FR-IAM-007, NFR-SEC-002). Kiểm tra mỗi yêu cầu nên thu hồi có hiệu lực ngay.
+    /// </summary>
+    Task<SessionValidationResult> ValidateSessionAsync(Guid userId, Guid companyId, DateTimeOffset issuedAt,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Hồ sơ nhân viên gắn với tài khoản (dùng cho phạm vi "Self", FR-IAM-004). Trong công ty của phiên.</summary>
+    Task<Guid?> GetLinkedEmployeeIdAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Tìm tài khoản đang hoạt động theo tên đăng nhập (dùng khi cấp token, chưa có phiên).</summary>
+    Task<Guid?> FindActiveUserIdAsync(Guid companyId, string loginName, CancellationToken cancellationToken = default);
+
+    // ---- Dùng cho SYS xác định người duyệt (NV-02) – trong công ty của phiên ----
+
+    /// <summary>Những tài khoản trong danh sách đang hoạt động.</summary>
+    Task<IReadOnlyList<Guid>> GetActiveUserIdsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Tài khoản đang hoạt động có vai trò <paramref name="roleCode"/> (vai trò hoạt động, User_Role hiệu lực tại <paramref name="at"/>).</summary>
+    Task<IReadOnlyList<Guid>> GetActiveUserIdsInRoleAsync(string roleCode, DateTimeOffset at, CancellationToken cancellationToken = default);
+
+    Task<bool> RoleExistsAsync(string roleCode, CancellationToken cancellationToken = default);
+
+    /// <summary>Tài khoản đang hoạt động gắn với nhân viên (FR-IAM-001: tối đa một).</summary>
+    Task<Guid?> FindActiveUserIdByEmployeeAsync(Guid employeeId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// SQ02, AC01 (chốt 2026-11-12): thu hồi truy cập của nhân viên nghỉ việc theo quyết định đã duyệt – khóa mọi tài khoản đang hoạt động gắn
+    /// nhân viên và thu hồi phiên. Không xóa tài khoản/hồ sơ. Trả số tài khoản đã khóa (0 nếu đã khóa từ trước – idempotent).
+    /// </summary>
+    Task<int> LockEmployeeAccountsAsync(Guid employeeId, string reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// FR-IAM-006: ủy quyền trực tiếp đang hiệu lực từ <paramref name="fromUserId"/> sang <paramref name="toUserId"/> cho loại hồ sơ
+    /// tại thời điểm <paramref name="at"/>; null nếu không có. Không xét ủy quyền nối tiếp.
+    /// </summary>
+    Task<Guid?> FindEffectiveDelegationAsync(Guid fromUserId, Guid toUserId, string resourceType, DateTimeOffset at,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Các ủy quyền đang hiệu lực mà <paramref name="toUserId"/> được nhận (hàng đợi việc duyệt thay).</summary>
+    Task<IReadOnlyList<DelegationGrant>> GetEffectiveDelegationsToAsync(Guid toUserId, DateTimeOffset at,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed record DelegationGrant(Guid DelegationId, Guid FromUserId, string ScopeType);

@@ -1,0 +1,47 @@
+%% ERD19 Mẫu đợt gửi và thư thực tế
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Email_Template {
+  uuid Email_Template_ID PK
+  string Email_Template_Code
+  string Email_Template_Name
+}
+Email_Template_Version {
+  uuid Email_Template_Version_ID PK
+  uuid Email_Template_ID FK
+  int Email_Template_Version_Version_Number
+  string Email_Template_Version_Subject
+}
+Email_Campaign {
+  uuid Email_Campaign_ID PK
+  uuid Email_Template_Version_ID FK
+  string Email_Campaign_Subject
+  string Email_Campaign_Body
+}
+Email_Recipient {
+  uuid Email_Recipient_ID PK
+  uuid Email_Campaign_ID FK
+  uuid Employee_ID FK
+  string Email_Recipient_Address
+  string Email_Recipient_Personalization_Snapshot
+}
+Email_Message {
+  uuid Email_Message_ID PK
+  uuid Email_Campaign_ID FK
+  uuid Email_Recipient_ID FK
+  string Email_Message_Rendered_Subject
+  string Email_Message_Rendered_Body
+}
+Email_Attempt {
+  uuid Email_Attempt_ID PK
+  uuid Email_Message_ID FK
+  int Email_Attempt_Attempt_Number
+  datetime Email_Attempt_Occurred_At
+}
+Email_Template ||..o{ Email_Template_Version : "R01 Email_Template_ID"
+Email_Template_Version |o..o{ Email_Campaign : "R02 Email_Template_Version_ID"
+Email_Campaign ||..o{ Email_Recipient : "R03 Email_Campaign_ID"
+Email_Campaign ||..o{ Email_Message : "R04 Email_Campaign_ID"
+Email_Recipient ||..o{ Email_Message : "R05 Email_Recipient_ID"
+Email_Message ||..o{ Email_Attempt : "R06 Email_Message_ID"

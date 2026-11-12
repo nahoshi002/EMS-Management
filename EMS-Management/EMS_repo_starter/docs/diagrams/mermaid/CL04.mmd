@@ -1,0 +1,58 @@
+%% CL04 Ngân sách thanh toán và công nợ
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Budget {
+  +Guid Budget_ID
+  +string Budget_Code
+  +string Budget_Currency_Code
+  +string Budget_Status
+}
+class Budget_Line {
+  +Guid Budget_Line_ID
+  +string Budget_Line_Category_Code
+  +decimal Budget_Line_Approved_Amount
+  +decimal Budget_Line_Adjustment_Amount
+}
+class Budget_Reservation {
+  +Guid Budget_Reservation_ID
+  +string Budget_Reservation_Status
+  +string Budget_Reservation_Source_Type
+  +Guid Budget_Reservation_Source_ID
+  +Budget_Reservation_Release()
+}
+class Finance_Request {
+  +Guid Finance_Request_ID
+  +string Finance_Request_Currency_Code
+  +string Finance_Request_Status
+  +string Finance_Request_Type
+  +Finance_Request_Submit()
+}
+class Payment {
+  +Guid Payment_ID
+  +string Payment_Currency_Code
+  +string Payment_Status
+  +string Payment_Reference
+  +Payment_Reconcile()
+}
+class Debt {
+  +Guid Debt_ID
+  +string Debt_Currency_Code
+  +string Debt_Status
+  +string Debt_Source_Type
+  +Debt_Update_Balance()
+}
+class Debt_Settlement {
+  +Guid Debt_Settlement_ID
+  +decimal Debt_Settlement_Amount
+}
+Budget "1" -- "0..*" Budget_Line : R01 Budget_ID
+Budget_Line "1" -- "0..*" Budget_Reservation : R02 Budget_Line_ID
+Finance_Request "0..1" -- "0..*" Payment : R03 Finance_Request_ID
+Debt "1" -- "0..*" Debt_Settlement : R04 Debt_ID
+Payment "1" -- "0..*" Debt_Settlement : R05 Payment_ID
+class Finance_Service {
+  <<service>>
+  +Finance_Check_Budget()
+  +Finance_Reconcile_Payment()
+}

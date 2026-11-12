@@ -1,0 +1,43 @@
+### Thử nhanh API (VS / VS Code REST Client). Chạy API ở Development trước.
+@host = http://localhost:5080
+
+### 1. Lấy token Dev cho tài khoản hệ thống được khởi tạo
+# @name login
+POST {{host}}/api/v1/Auth/Dev-Token
+Content-Type: application/json
+
+{ "companyCode": "NAH", "loginName": "admin" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### 2. Người dùng hiện tại và quyền
+GET {{host}}/api/v1/Me
+Authorization: Bearer {{token}}
+
+### 3. Tạo phòng ban
+# @name dept
+POST {{host}}/api/v1/Department
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "code": "KHTH", "name": "Phòng Kế hoạch tổng hợp", "effectiveFrom": "2026-01-01" }
+
+### 4. Danh sách phòng ban (phân trang, sắp xếp)
+GET {{host}}/api/v1/Department?Page_Number=1&Page_Size=20&Sort_By=-code
+Authorization: Bearer {{token}}
+
+### 5. Cập nhật với If-Match (lấy ETag từ bước 3)
+PATCH {{host}}/api/v1/Department/{{dept.response.body.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: "{{dept.response.body.rowVersion}}"
+
+{ "code": "KHTH", "name": "Phòng Kế hoạch tổng hợp (sửa)", "effectiveFrom": "2026-01-01" }
+
+### 6. Cây phòng ban
+GET {{host}}/api/v1/Department/Tree
+Authorization: Bearer {{token}}
+
+### 7. Health
+GET {{host}}/health/ready

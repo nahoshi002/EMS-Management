@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ems.Modules.Organization.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ems.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Application\Ems.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Organization.Domain\Ems.Modules.Organization.Domain.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Organization.Contracts\Ems.Modules.Organization.Contracts.csproj" />
+    <!-- Gọi chéo phân hệ CHỈ qua Contracts. -->
+    <ProjectReference Include="..\..\HumanResource\Ems.Modules.HumanResource.Contracts\Ems.Modules.HumanResource.Contracts.csproj" />
+    <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
+  </ItemGroup>
+</Project>

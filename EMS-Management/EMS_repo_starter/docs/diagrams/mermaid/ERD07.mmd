@@ -1,0 +1,58 @@
+%% ERD07 Thiết bị bàn giao và bảo trì
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Equipment_Type {
+  uuid Equipment_Type_ID PK
+  string Equipment_Type_Code
+  string Equipment_Type_Name
+}
+Equipment {
+  uuid Equipment_ID PK
+  uuid Equipment_Type_ID FK
+  uuid Item_ID FK
+  string Equipment_Code
+  string Equipment_Name
+}
+Equipment_Assignment {
+  uuid Equipment_Assignment_ID PK
+  uuid Equipment_ID FK
+  uuid Employee_ID FK
+  uuid Department_ID FK
+  datetime Equipment_Assignment_Start_At
+  datetime Equipment_Assignment_End_At
+}
+Maintenance_Request {
+  uuid Maintenance_Request_ID PK
+  uuid Equipment_ID FK
+  string Maintenance_Request_Type
+  date Maintenance_Request_Due_Date
+}
+Equipment_Booking {
+  uuid Equipment_Booking_ID PK
+  uuid Equipment_ID FK
+  uuid Requested_By_User_ID FK
+  datetime Equipment_Booking_Start_At
+  datetime Equipment_Booking_End_At
+}
+Employee {
+  uuid Employee_ID PK
+  string Employee_Code
+  string Employee_Name
+}
+Department {
+  uuid Department_ID PK
+  uuid Parent_Department_ID FK
+  uuid Manager_Employee_ID FK
+  uuid Branch_ID FK
+  string Department_Code
+  string Department_Name
+}
+Department |o..o{ Department : "R01 Parent_Department_ID"
+Employee |o..o{ Department : "R02 Manager_Employee_ID"
+Equipment_Type ||..o{ Equipment : "R03 Equipment_Type_ID"
+Equipment ||..o{ Equipment_Assignment : "R04 Equipment_ID"
+Employee |o..o{ Equipment_Assignment : "R05 Employee_ID"
+Department ||..o{ Equipment_Assignment : "R06 Department_ID"
+Equipment ||..o{ Maintenance_Request : "R07 Equipment_ID"
+Equipment ||..o{ Equipment_Booking : "R08 Equipment_ID"

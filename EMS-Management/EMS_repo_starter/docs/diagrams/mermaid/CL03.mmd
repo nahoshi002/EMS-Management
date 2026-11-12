@@ -1,0 +1,62 @@
+%% CL03 Chấm công và tính lương
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Work_Shift {
+  +Guid Work_Shift_ID
+  +string Work_Shift_Code
+  +string Work_Shift_Name
+  +TimeOnly Work_Shift_Start_Time
+}
+class Shift_Assignment {
+  +Guid Shift_Assignment_ID
+  +string Shift_Assignment_Status
+  +DateOnly Shift_Assignment_Work_Date
+}
+class Attendance {
+  +Guid Attendance_ID
+  +string Attendance_Status
+  +DateOnly Attendance_Work_Date
+  +int Attendance_Worked_Minutes
+  +Attendance_Recalculate()
+}
+class Attendance_Period {
+  +Guid Attendance_Period_ID
+  +string Attendance_Period_Code
+  +string Attendance_Period_Status
+  +DateOnly Attendance_Period_Start_Date
+  +Attendance_Period_Lock()
+}
+class Salary_Policy {
+  +Guid Salary_Policy_ID
+  +string Salary_Policy_Code
+  +string Salary_Policy_Status
+  +int Salary_Policy_Version_Number
+}
+class Payroll_Period {
+  +Guid Payroll_Period_ID
+  +string Payroll_Period_Code
+  +string Payroll_Period_Status
+  +int Payroll_Period_Version_Number
+  +Payroll_Period_Lock()
+}
+class Payroll_Line {
+  +Guid Payroll_Line_ID
+  +decimal Payroll_Line_Gross_Amount
+  +decimal Payroll_Line_Deduction_Amount
+  +decimal Payroll_Line_Net_Amount
+}
+class Payroll_Adjustment {
+  +Guid Payroll_Adjustment_ID
+  +string Payroll_Adjustment_Status
+  +decimal Payroll_Adjustment_Amount
+  +string Payroll_Adjustment_Reason
+  +Payroll_Adjustment_Approve()
+}
+Work_Shift "1" -- "0..*" Shift_Assignment : R01 Work_Shift_ID
+Shift_Assignment "0..1" -- "0..*" Attendance : R02 Shift_Assignment_ID
+Attendance_Period "1" -- "0..*" Attendance : R03 Attendance_Period_ID
+Attendance_Period "1" -- "0..*" Payroll_Period : R04 Attendance_Period_ID
+Salary_Policy "1" -- "0..*" Payroll_Period : R05 Salary_Policy_ID
+Payroll_Period "1" -- "0..*" Payroll_Line : R06 Payroll_Period_ID
+Payroll_Line "1" -- "0..*" Payroll_Adjustment : R07 Payroll_Line_ID

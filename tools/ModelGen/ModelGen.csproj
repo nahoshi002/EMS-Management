@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ModelGen: sinh phần lặp lại của thực thể từ docs/model (tools/ModelGen/SPEC.md). Không phụ thuộc gói ngoài. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Ems.Tools.ModelGen</RootNamespace>
+    <AssemblyName>ModelGen</AssemblyName>
+  </PropertyGroup>
+</Project>

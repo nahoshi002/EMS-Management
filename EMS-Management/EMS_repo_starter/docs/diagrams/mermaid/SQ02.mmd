@@ -1,0 +1,22 @@
+%% SQ02 Nghỉ việc thu hồi quyền và lưu lịch sử
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Nhân sự
+participant P1 as HR Service
+participant P2 as Nguồn lực AST FIN
+participant P3 as IAM Service
+participant P4 as SQL Server
+P0->>P1: Quyết định nghỉ có ngày hiệu lực
+P1->>P4: Lưu checklist bàn giao
+P1->>P2: Yêu cầu thu hồi và quyết toán
+P2->>P4: Cập nhật từng việc cùng bằng chứng
+P2-->>P1: Danh sách còn thiếu
+P1->>P3: Thu hồi truy cập theo quyết định
+P3->>P4: Khóa tài khoản và dấu thu hồi phiên
+P3-->>P1: Kết quả thu hồi
+alt Đủ điều kiện đóng checklist
+P1->>P4: Đóng hồ sơ bàn giao
+else Còn việc chưa xong
+P1-->>P0: Giữ đầu việc và người phụ trách
+end

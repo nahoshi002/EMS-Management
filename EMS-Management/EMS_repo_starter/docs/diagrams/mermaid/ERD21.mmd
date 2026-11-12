@@ -1,0 +1,56 @@
+%% ERD21 Phê duyệt nhật ký và tích hợp
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Workflow_Definition {
+  uuid Workflow_Definition_ID PK
+  string Workflow_Definition_Code
+  string Workflow_Definition_Name
+}
+Workflow_Version {
+  uuid Workflow_Version_ID PK
+  uuid Workflow_Definition_ID FK
+  int Workflow_Version_Version_Number
+  string Workflow_Version_Definition
+}
+Workflow_Instance {
+  uuid Workflow_Instance_ID PK
+  uuid Workflow_Version_ID FK
+  string Workflow_Instance_Resource_Type
+  uuid Workflow_Instance_Resource_ID
+}
+Workflow_Task {
+  uuid Workflow_Task_ID PK
+  uuid Workflow_Instance_ID FK
+  uuid Assigned_User_ID FK
+  uuid Delegation_ID FK
+  string Workflow_Task_Step_Code
+  string Workflow_Task_Decision
+}
+Audit_Log {
+  uuid Audit_Log_ID PK
+  uuid Actor_User_ID FK
+  string Audit_Log_Resource_Type
+  uuid Audit_Log_Resource_ID
+}
+Import_Batch {
+  uuid Import_Batch_ID PK
+  string Import_Batch_Type
+  string Import_Batch_Source_Hash
+}
+Integration_Message {
+  uuid Integration_Message_ID PK
+  string Integration_Message_System_Code
+  string Integration_Message_External_Event_ID
+}
+User {
+  uuid User_ID PK
+  uuid Employee_ID FK
+  string User_Login_Name
+  string User_Identity_Subject
+}
+Workflow_Definition ||..o{ Workflow_Version : "R01 Workflow_Definition_ID"
+Workflow_Version ||..o{ Workflow_Instance : "R02 Workflow_Version_ID"
+Workflow_Instance ||..o{ Workflow_Task : "R03 Workflow_Instance_ID"
+User ||..o{ Workflow_Task : "R04 Assigned_User_ID"
+User |o..o{ Audit_Log : "R05 Actor_User_ID"

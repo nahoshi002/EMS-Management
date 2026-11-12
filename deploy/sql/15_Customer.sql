@@ -1,0 +1,267 @@
+﻿IF OBJECT_ID(N'[Customer].[__EFMigrationsHistory]') IS NULL
+BEGIN
+    IF SCHEMA_ID(N'Customer') IS NULL EXEC(N'CREATE SCHEMA [Customer];');
+    CREATE TABLE [Customer].[__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    IF SCHEMA_ID(N'Customer') IS NULL EXEC(N'CREATE SCHEMA [Customer];');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Customer].[Contact] (
+        [Contact_ID] uniqueidentifier NOT NULL,
+        [Partner_ID] uniqueidentifier NOT NULL,
+        [Contact_Name] nvarchar(200) NOT NULL,
+        [Contact_Email] nvarchar(320) NULL,
+        [Contact_Phone] nvarchar(30) NULL,
+        [Contact_Status] nvarchar(30) NOT NULL,
+        [Contact_Created_At] datetimeoffset NOT NULL,
+        [Contact_Created_By_User_ID] uniqueidentifier NULL,
+        [Contact_Updated_At] datetimeoffset NULL,
+        [Contact_Updated_By_User_ID] uniqueidentifier NULL,
+        [Contact_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Contact] PRIMARY KEY ([Contact_ID]),
+        CONSTRAINT [AK_Contact_Company_ID_Contact_ID] UNIQUE ([Company_ID], [Contact_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Customer].[Customer] (
+        [Customer_ID] uniqueidentifier NOT NULL,
+        [Partner_ID] uniqueidentifier NOT NULL,
+        [Owner_User_ID] uniqueidentifier NOT NULL,
+        [Customer_Segment] nvarchar(100) NULL,
+        [Customer_Status] nvarchar(30) NOT NULL,
+        [Customer_Created_At] datetimeoffset NOT NULL,
+        [Customer_Created_By_User_ID] uniqueidentifier NULL,
+        [Customer_Updated_At] datetimeoffset NULL,
+        [Customer_Updated_By_User_ID] uniqueidentifier NULL,
+        [Customer_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Customer] PRIMARY KEY ([Customer_ID]),
+        CONSTRAINT [AK_Customer_Company_ID_Customer_ID] UNIQUE ([Company_ID], [Customer_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Customer].[Interaction] (
+        [Interaction_ID] uniqueidentifier NOT NULL,
+        [Customer_ID] uniqueidentifier NOT NULL,
+        [Contact_ID] uniqueidentifier NULL,
+        [Email_Message_ID] uniqueidentifier NULL,
+        [Interaction_Type] nvarchar(30) NOT NULL,
+        [Interaction_Occurred_At] datetimeoffset NOT NULL,
+        [Interaction_Result] nvarchar(max) NULL,
+        [Interaction_Created_At] datetimeoffset NOT NULL,
+        [Interaction_Created_By_User_ID] uniqueidentifier NULL,
+        [Interaction_Updated_At] datetimeoffset NULL,
+        [Interaction_Updated_By_User_ID] uniqueidentifier NULL,
+        [Interaction_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Interaction] PRIMARY KEY ([Interaction_ID]),
+        CONSTRAINT [AK_Interaction_Company_ID_Interaction_ID] UNIQUE ([Company_ID], [Interaction_ID]),
+        CONSTRAINT [FK_Interaction_Contact_Company_ID_Contact_ID] FOREIGN KEY ([Company_ID], [Contact_ID]) REFERENCES [Customer].[Contact] ([Company_ID], [Contact_ID]),
+        CONSTRAINT [FK_Interaction_Customer_Company_ID_Customer_ID] FOREIGN KEY ([Company_ID], [Customer_ID]) REFERENCES [Customer].[Customer] ([Company_ID], [Customer_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Customer].[Opportunity] (
+        [Opportunity_ID] uniqueidentifier NOT NULL,
+        [Customer_ID] uniqueidentifier NOT NULL,
+        [Opportunity_Name] nvarchar(300) NOT NULL,
+        [Opportunity_Stage] nvarchar(50) NOT NULL,
+        [Opportunity_Expected_Amount] decimal(19,4) NULL,
+        [Opportunity_Probability] decimal(5,2) NULL,
+        [Opportunity_Expected_Close_Date] date NULL,
+        [Opportunity_Status] nvarchar(30) NOT NULL,
+        [Opportunity_Created_At] datetimeoffset NOT NULL,
+        [Opportunity_Created_By_User_ID] uniqueidentifier NULL,
+        [Opportunity_Updated_At] datetimeoffset NULL,
+        [Opportunity_Updated_By_User_ID] uniqueidentifier NULL,
+        [Opportunity_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Opportunity] PRIMARY KEY ([Opportunity_ID]),
+        CONSTRAINT [FK_Opportunity_Customer_Company_ID_Customer_ID] FOREIGN KEY ([Company_ID], [Customer_ID]) REFERENCES [Customer].[Customer] ([Company_ID], [Customer_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Customer].[Customer_Care_Task] (
+        [Customer_Care_Task_ID] uniqueidentifier NOT NULL,
+        [Customer_ID] uniqueidentifier NOT NULL,
+        [Interaction_ID] uniqueidentifier NULL,
+        [Customer_Care_Task_Title] nvarchar(300) NOT NULL,
+        [Owner_User_ID] uniqueidentifier NOT NULL,
+        [Customer_Care_Task_Due_At] datetimeoffset NOT NULL,
+        [Customer_Care_Task_Status] nvarchar(30) NOT NULL,
+        [Result_Interaction_ID] uniqueidentifier NULL,
+        [Customer_Care_Task_Created_At] datetimeoffset NOT NULL,
+        [Customer_Care_Task_Created_By_User_ID] uniqueidentifier NULL,
+        [Customer_Care_Task_Updated_At] datetimeoffset NULL,
+        [Customer_Care_Task_Updated_By_User_ID] uniqueidentifier NULL,
+        [Customer_Care_Task_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Customer_Care_Task] PRIMARY KEY ([Customer_Care_Task_ID]),
+        CONSTRAINT [FK_Customer_Care_Task_Customer_Company_ID_Customer_ID] FOREIGN KEY ([Company_ID], [Customer_ID]) REFERENCES [Customer].[Customer] ([Company_ID], [Customer_ID]),
+        CONSTRAINT [FK_Customer_Care_Task_Interaction_Company_ID_Interaction_ID] FOREIGN KEY ([Company_ID], [Interaction_ID]) REFERENCES [Customer].[Interaction] ([Company_ID], [Interaction_ID]),
+        CONSTRAINT [FK_Customer_Care_Task_Interaction_Company_ID_Result_Interaction_ID] FOREIGN KEY ([Company_ID], [Result_Interaction_ID]) REFERENCES [Customer].[Interaction] ([Company_ID], [Interaction_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Contact_Contact_Email] ON [Customer].[Contact] ([Contact_Email]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Contact_Partner_ID] ON [Customer].[Contact] ([Partner_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Customer_Company_ID_Partner_ID] ON [Customer].[Customer] ([Company_ID], [Partner_ID]) WHERE [Customer_Status] <> N''Merged''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Customer_Owner_User_ID] ON [Customer].[Customer] ([Owner_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Customer_Partner_ID] ON [Customer].[Customer] ([Partner_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Customer_Care_Task_Company_ID_Customer_ID] ON [Customer].[Customer_Care_Task] ([Company_ID], [Customer_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Customer_Care_Task_Company_ID_Interaction_ID] ON [Customer].[Customer_Care_Task] ([Company_ID], [Interaction_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Customer_Care_Task_Company_ID_Result_Interaction_ID] ON [Customer].[Customer_Care_Task] ([Company_ID], [Result_Interaction_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Customer_Care_Task_Owner_User_ID] ON [Customer].[Customer_Care_Task] ([Owner_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Interaction_Company_ID_Contact_ID] ON [Customer].[Interaction] ([Company_ID], [Contact_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Interaction_Company_ID_Customer_ID] ON [Customer].[Interaction] ([Company_ID], [Customer_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Interaction_Company_ID_Email_Message_ID] ON [Customer].[Interaction] ([Company_ID], [Email_Message_ID]) WHERE [Email_Message_ID] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Interaction_Email_Message_ID] ON [Customer].[Interaction] ([Email_Message_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Opportunity_Company_ID_Customer_ID] ON [Customer].[Opportunity] ([Company_ID], [Customer_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261112013540_InitialCreate'
+)
+BEGIN
+    INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261112013540_InitialCreate', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

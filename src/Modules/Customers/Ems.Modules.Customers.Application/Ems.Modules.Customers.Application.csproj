@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ems.Modules.Customers.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ems.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Application\Ems.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Customers.Domain\Ems.Modules.Customers.Domain.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Customers.Contracts\Ems.Modules.Customers.Contracts.csproj" />
+    <!-- Gọi chéo phân hệ CHỈ qua Contracts: đối tác (PUR), tài khoản (IAM), nhân viên (HR), hợp đồng (DOC), công nợ (FIN), duyệt (SYS),
+         email (EML – nhận sự kiện thư tới người liên hệ). -->
+    <ProjectReference Include="..\..\Purchase\Ems.Modules.Purchase.Contracts\Ems.Modules.Purchase.Contracts.csproj" />
+    <ProjectReference Include="..\..\Security\Ems.Modules.Security.Contracts\Ems.Modules.Security.Contracts.csproj" />
+    <ProjectReference Include="..\..\HumanResource\Ems.Modules.HumanResource.Contracts\Ems.Modules.HumanResource.Contracts.csproj" />
+    <ProjectReference Include="..\..\Documents\Ems.Modules.Documents.Contracts\Ems.Modules.Documents.Contracts.csproj" />
+    <ProjectReference Include="..\..\Finance\Ems.Modules.Finance.Contracts\Ems.Modules.Finance.Contracts.csproj" />
+    <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
+    <ProjectReference Include="..\..\Communication\Ems.Modules.Communication.Contracts\Ems.Modules.Communication.Contracts.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,62 @@
+%% CL12 Mẫu email thư cá nhân và xử lý nền
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Email_Template {
+  +Guid Email_Template_ID
+  +string Email_Template_Code
+  +string Email_Template_Name
+  +string Email_Template_Module_Code
+}
+class Email_Template_Version {
+  +Guid Email_Template_Version_ID
+  +string Email_Template_Version_Status
+  +int Email_Template_Version_Version_Number
+  +string Email_Template_Version_Subject
+}
+class Email_Campaign {
+  +Guid Email_Campaign_ID
+  +string Email_Campaign_Approved_Content_Hash
+  +string Email_Campaign_Status
+  +string Email_Campaign_Subject
+  +Email_Campaign_Approve()
+}
+class Email_Recipient {
+  +Guid Email_Recipient_ID
+  +string Email_Recipient_Status
+  +string Email_Recipient_Address
+  +string Email_Recipient_Personalization_Snapshot
+}
+class Email_Message {
+  +Guid Email_Message_ID
+  +string Email_Message_Status
+  +string Email_Message_Rendered_Subject
+  +string Email_Message_Rendered_Body
+  +Email_Message_Reconcile()
+}
+class Email_Attempt {
+  +Guid Email_Attempt_ID
+  +string Email_Attempt_Provider_Response_Code
+  +int Email_Attempt_Attempt_Number
+  +DateTimeOffset Email_Attempt_Occurred_At
+  +Email_Attempt_Record_Result()
+}
+class Outbox_Event {
+  +Guid Outbox_Event_ID
+  +string Outbox_Event_Source_Type
+  +Guid Outbox_Event_Source_ID
+  +string Outbox_Event_Deduplication_Key
+  +Outbox_Event_Lease()
+}
+Email_Template "1" -- "0..*" Email_Template_Version : R01 Email_Template_ID
+Email_Template_Version "0..1" -- "0..*" Email_Campaign : R02 Email_Template_Version_ID
+Email_Campaign "1" -- "0..*" Email_Recipient : R03 Email_Campaign_ID
+Email_Campaign "1" -- "0..*" Email_Message : R04 Email_Campaign_ID
+Email_Recipient "1" -- "0..*" Email_Message : R05 Email_Recipient_ID
+Email_Message "1" -- "0..*" Email_Attempt : R06 Email_Message_ID
+Outbox_Event "0..*" .. "0..1" Email_Message : L01 Source_Type và Source_ID
+class Email_Worker {
+  <<service>>
+  +Email_Lease_And_Send()
+  +Email_Reconcile_Unknown()
+}

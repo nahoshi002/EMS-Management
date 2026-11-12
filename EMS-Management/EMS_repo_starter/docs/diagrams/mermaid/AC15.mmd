@@ -1,0 +1,32 @@
+%% AC15 Rủi ro và kiểm tra hiệu quả khắc phục
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu đánh giá"])
+risk("Nhận diện bối cảnh nguyên nhân và chủ sở hữu")
+assess("Đánh giá theo phiên bản tiêu chí")
+threshold{"Vượt ngưỡng chấp nhận"}
+accept("Ghi chấp nhận theo thẩm quyền và lịch xem lại")
+plan("Lập và duyệt biện pháp kiểm soát")
+execute("Giao người thời hạn và thực hiện")
+evidence("Thu bằng chứng và đánh giá hiệu quả")
+effective{"Biện pháp đạt hiệu quả"}
+redo("Điều chỉnh biện pháp và thực hiện lại")
+residual("Đánh giá rủi ro còn lại và lịch theo dõi")
+e(["Kết thúc đợt đánh giá"])
+merge_execute{" "}
+merge_residual{" "}
+s --> risk
+risk --> assess
+assess --> threshold
+threshold -->|"Không"| accept
+threshold -->|"Có"| plan
+plan --> merge_execute
+execute --> evidence
+evidence --> effective
+effective -->|"Không"| redo
+redo --> merge_execute
+effective -->|"Có"| merge_residual
+accept --> merge_residual
+residual --> e
+merge_execute --> execute
+merge_residual --> residual

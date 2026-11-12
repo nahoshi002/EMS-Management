@@ -1,0 +1,63 @@
+%% CL10 Dự án rủi ro và khắc phục
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Project {
+  +Guid Project_ID
+  +string Project_Code
+  +string Project_Name
+  +string Project_Status
+  +Project_Change_Baseline()
+}
+class Project_Task {
+  +Guid Project_Task_ID
+  +string Project_Task_Name
+  +string Project_Task_Status
+  +DateTimeOffset Project_Task_Due_At
+  +Project_Task_Complete()
+}
+class Project_Milestone {
+  +Guid Project_Milestone_ID
+  +string Project_Milestone_Name
+  +string Project_Milestone_Status
+  +DateOnly Project_Milestone_Due_Date
+}
+class Risk {
+  +Guid Risk_ID
+  +string Risk_Code
+  +string Risk_Name
+  +string Risk_Status
+  +Risk_Assess()
+}
+class Risk_Assessment {
+  +Guid Risk_Assessment_ID
+  +string Risk_Assessment_Criteria_Version
+  +int Risk_Assessment_Likelihood
+  +int Risk_Assessment_Impact
+}
+class Incident {
+  +Guid Incident_ID
+  +string Incident_Status
+  +DateTimeOffset Incident_Occurred_At
+  +string Incident_Description
+}
+class Corrective_Action {
+  +Guid Corrective_Action_ID
+  +string Corrective_Action_Status
+  +DateOnly Corrective_Action_Due_Date
+  +string Corrective_Action_Effectiveness_Result
+  +Corrective_Action_Verify_Effect()
+}
+Project "0..1" -- "0..*" Project_Task : R01 Project_ID
+Project_Task "0..1" -- "0..*" Project_Task : R02 Parent_Task_ID
+Project "1" -- "0..*" Project_Milestone : R03 Project_ID
+Risk "1" -- "0..*" Risk_Assessment : R04 Risk_ID
+Risk "0..1" -- "0..*" Corrective_Action : R05 Risk_ID
+Incident "0..1" -- "0..*" Corrective_Action : R06 Incident_ID
+Project_Task "0..1" -- "0..*" Corrective_Action : R07 Project_Task_ID
+Risk "0..*" .. "0..*" Incident : L01 liên kết nghiệp vụ cần thiết kế
+class Project_Risk_Service {
+  <<service>>
+  +Project_Approve_Change()
+  +Risk_Verify_Corrective_Action()
+}

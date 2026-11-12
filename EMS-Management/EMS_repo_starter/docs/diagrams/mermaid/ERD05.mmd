@@ -1,0 +1,45 @@
+%% ERD05 Kỳ lương và điều chỉnh
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Salary_Policy {
+  uuid Salary_Policy_ID PK
+  string Salary_Policy_Code
+  int Salary_Policy_Version_Number
+}
+Payroll_Period {
+  uuid Payroll_Period_ID PK
+  uuid Attendance_Period_ID FK
+  uuid Salary_Policy_ID FK
+  string Payroll_Period_Code
+  int Payroll_Period_Version_Number
+}
+Payroll_Line {
+  uuid Payroll_Line_ID PK
+  uuid Payroll_Period_ID FK
+  uuid Employee_ID FK
+  decimal Payroll_Line_Gross_Amount
+  decimal Payroll_Line_Deduction_Amount
+}
+Payroll_Adjustment {
+  uuid Payroll_Adjustment_ID PK
+  uuid Payroll_Line_ID FK
+  decimal Payroll_Adjustment_Amount
+  string Payroll_Adjustment_Reason
+}
+Payment_Batch {
+  uuid Payment_Batch_ID PK
+  uuid Payroll_Period_ID FK
+  string Payment_Batch_Number
+  string Payment_Batch_Status
+}
+Attendance_Period {
+  uuid Attendance_Period_ID PK
+  string Attendance_Period_Code
+  date Attendance_Period_Start_Date
+}
+Attendance_Period ||..o{ Payroll_Period : "R01 Attendance_Period_ID"
+Salary_Policy ||..o{ Payroll_Period : "R02 Salary_Policy_ID"
+Payroll_Period ||..o{ Payroll_Line : "R03 Payroll_Period_ID"
+Payroll_Line ||..o{ Payroll_Adjustment : "R04 Payroll_Line_ID"
+Payroll_Period ||..o{ Payment_Batch : "R05 Payroll_Period_ID"

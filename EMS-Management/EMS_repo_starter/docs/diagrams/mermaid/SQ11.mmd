@@ -1,0 +1,24 @@
+%% SQ11 Phát hành và tải văn bản đúng quyền
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Người soạn hoặc đọc
+participant P1 as Document Service
+participant P2 as Workflow
+participant P3 as Kho tệp
+participant P4 as SQL Server
+P0->>P1: Tạo bản nháp và nội dung
+P1->>P3: Lưu phiên bản tệp
+P3-->>P1: Mã tệp và checksum
+P1->>P2: Trình duyệt và ký nếu cần
+P2-->>P1: Kết quả được phê duyệt
+P1->>P4: Phát hành phiên bản và ngày hiệu lực
+P0->>P1: Yêu cầu tải phiên bản
+P1->>P4: Kiểm tra quyền tài liệu và nguồn
+alt Có đủ quyền
+P1->>P3: Đọc tệp được phép
+P3-->>P1: Bytes hoặc quyền tải tạm thời
+P1-->>P0: Nội dung tệp và ghi lịch sử
+else Ngoài quyền
+P1-->>P0: Từ chối dù biết mã tệp
+end

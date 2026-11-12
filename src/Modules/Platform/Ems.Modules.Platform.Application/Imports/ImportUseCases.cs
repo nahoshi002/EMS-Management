@@ -1,0 +1,290 @@
+using System.Security.Cryptography;
+using System.Text;
+using Ems.BuildingBlocks.Application.Errors;
+using Ems.BuildingBlocks.Application.Files;
+using Ems.BuildingBlocks.Application.Imports;
+using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Application.Paging;
+using Ems.BuildingBlocks.Application.Persistence;
+using Ems.BuildingBlocks.Application.Security;
+using Ems.Modules.Platform.Contracts;
+using Ems.Modules.Platform.Domain;
+using Ems.SharedKernel.Results;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace Ems.Modules.Platform.Application.Imports;
+
+// FR-SYS-006 Nhập xuất dữ liệu: mẫu nhập, kiểm tra trước ghi, báo lỗi từng dòng, nạp lại không sinh bản ghi trùng.
+// Quy trình: (1) tải tệp lên → kiểm tra, chưa ghi (Validated) → (2) xác nhận, gửi lại đúng tệp → ghi dòng hợp lệ (Completed).
+
+/// <summary>Giới hạn tiếp nhận tệp nhập – giả định kỹ thuật, chỉnh trong cấu hình "Imports".</summary>
+public sealed class ImportOptions
+{
+    public const string SectionName = "Imports";
+
+    public long MaxFileSizeBytes { get; set; } = 5L * 1024 * 1024;
+    public int MaxRows { get; set; } = 10_000;
+}
+
+/// <summary>Đọc tệp CSV nhập: UTF-8, dòng tiêu đề khớp mẫu, giới hạn dung lượng và số dòng.</summary>
+internal sealed class ImportFileReader(IOptions<ImportOptions> options)
+{
+    public sealed record ParsedFile(string Sha256, IReadOnlyList<ImportRow> Rows, IReadOnlyList<string> Header);
+
+    public async Task<Result<ParsedFile>> ReadAsync(Stream content, IImportHandler handler, CancellationToken cancellationToken)
+    {
+        var settings = options.Value;
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, cancellationToken);
+        if (buffer.Length == 0) return PlatformErrors.ImportFileInvalid("Tệp rỗng.");
+        if (buffer.Length > settings.MaxFileSizeBytes)
+            return PlatformErrors.ImportFileInvalid($"Tệp vượt dung lượng cho phép ({settings.MaxFileSizeBytes / 1024 / 1024} MB).");
+
+        var bytes = buffer.ToArray();
+        string text;
+        try
+        {
+            text = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes);
+        }
+        catch (DecoderFallbackException)
+        {
+            return PlatformErrors.ImportFileInvalid("Tệp phải là CSV mã hóa UTF-8.");
+        }
+
+        IReadOnlyList<(int Line, string[] Fields)> records;
+        try
+        {
+            records = Csv.Parse(text);
+        }
+        catch (Csv.CsvFormatException ex)
+        {
+            return PlatformErrors.ImportFileInvalid(ex.Message);
+        }
+        if (records.Count < 2) return PlatformErrors.ImportFileInvalid("Tệp cần dòng tiêu đề và ít nhất một dòng dữ liệu.");
+        if (records.Count - 1 > settings.MaxRows) return PlatformErrors.ImportFileInvalid($"Tệp vượt {settings.MaxRows} dòng.");
+
+        var header = records[0].Fields.Select(h => h.Trim()).ToArray();
+        var known = handler.Columns.Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var unknown = header.Where(h => !known.Contains(h)).ToList();
+        if (unknown.Count > 0) return PlatformErrors.ImportFileInvalid($"Cột không có trong mẫu: {string.Join(", ", unknown)}.");
+        var duplicated = header.GroupBy(h => h, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+        if (duplicated.Count > 0) return PlatformErrors.ImportFileInvalid($"Cột lặp: {string.Join(", ", duplicated)}.");
+        var missing = handler.Columns.Where(c => c.Required && !header.Contains(c.Name, StringComparer.OrdinalIgnoreCase)).Select(c => c.Name).ToList();
+        if (missing.Count > 0) return PlatformErrors.ImportFileInvalid($"Thiếu cột bắt buộc: {string.Join(", ", missing)}.");
+
+        // Chuẩn hóa tên cột theo mẫu để bộ nhập tra cứu không phân biệt hoa thường.
+        var canonical = header.Select(h => handler.Columns.First(c => c.Name.Equals(h, StringComparison.OrdinalIgnoreCase)).Name).ToArray();
+        var rows = records.Skip(1).Select(r => new ImportRow(r.Line,
+            canonical.Select((name, i) => (name, value: i < r.Fields.Length ? r.Fields[i] : null))
+                .ToDictionary(x => x.name, x => x.value))).ToList();
+
+        return new ParsedFile(Convert.ToHexStringLower(SHA256.HashData(bytes)), rows, canonical);
+    }
+
+    /// <summary>Tệp lỗi: các dòng lỗi giữ nguyên giá trị gốc + số dòng + mô tả lỗi.</summary>
+    public static byte[] ErrorFile(IReadOnlyList<string> header, IReadOnlyList<ImportRow> rows, IReadOnlyList<ImportRowResult> results)
+    {
+        var errors = results.Where(r => !r.IsValid).ToDictionary(r => r.LineNumber);
+        var lines = new List<IEnumerable<string?>> { header.Prepend("Dong").Append("Loi") };
+        lines.AddRange(rows.Where(r => errors.ContainsKey(r.LineNumber)).Select(r =>
+            header.Select(h => r.Values.GetValueOrDefault(h)).Prepend(r.LineNumber.ToString())
+                .Append(string.Join("; ", errors[r.LineNumber].Errors))));
+        return Csv.Write(lines);
+    }
+}
+
+[RequirePermission(PlatformPermissions.Import.Read)]
+public sealed record ListImportTypesQuery : IQuery<IReadOnlyList<ImportTypeDto>>;
+
+/// <summary>Mẫu nhập CSV (UTF-8 có BOM) – chỉ dòng tiêu đề.</summary>
+[RequirePermission(PlatformPermissions.Import.Read)]
+public sealed record GetImportTemplateQuery(string Type) : IQuery<byte[]>;
+
+[RequirePermission(PlatformPermissions.Import.Read)]
+public sealed record ListImportBatchesQuery(PageRequest Page, string? Type, ImportBatchStatus? Status) : IQuery<PagedResult<ImportBatchDto>>;
+
+[RequirePermission(PlatformPermissions.Import.Read)]
+public sealed record GetImportBatchQuery(Guid Id) : IQuery<ImportBatchDto>;
+
+/// <summary>Tệp lỗi từng dòng của lô (FR-SYS-006 "Báo lỗi từng dòng").</summary>
+[RequirePermission(PlatformPermissions.Import.Read)]
+public sealed record DownloadImportErrorsQuery(Guid Id) : IQuery<Stream>;
+
+/// <summary>Bước 1: tải tệp lên và kiểm tra trước ghi. Không ghi dữ liệu nghiệp vụ.</summary>
+[RequirePermission(PlatformPermissions.Import.Create)]
+public sealed record ValidateImportCommand(string Type, Stream Content) : ICommand<ImportBatchResultDto>;
+
+/// <summary>Bước 2: xác nhận, gửi lại đúng tệp đã kiểm tra (so khớp Import_Batch_Source_Hash), ghi các dòng hợp lệ.</summary>
+[RequirePermission(PlatformPermissions.Import.Create)]
+public sealed record CommitImportCommand(Guid Id, byte[] RowVersion, Stream Content) : ICommand<ImportBatchResultDto>;
+
+[RequirePermission(PlatformPermissions.Import.Create)]
+public sealed record CancelImportCommand(Guid Id, byte[] RowVersion) : ICommand<ImportBatchResultDto>;
+
+internal sealed class ValidateImportValidator : AbstractValidator<ValidateImportCommand>
+{
+    public ValidateImportValidator() => RuleFor(x => x.Type).NotEmpty().MaximumLength(100);
+}
+
+/// <summary>Phạm vi lô nhập: Company – mọi lô; còn lại – lô do chính mình tạo.</summary>
+internal sealed class ImportAccess(IPlatformDbContext db, IPermissionService permissions, ICurrentUser currentUser)
+{
+    public async Task<IQueryable<ImportBatch>> VisibleAsync(string permissionCode, CancellationToken cancellationToken)
+    {
+        var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
+        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return db.ImportBatches;
+        var me = currentUser.UserId;
+        return db.ImportBatches.Where(b => b.CreatedByUserId == me);
+    }
+}
+
+internal sealed class ImportHandlers(
+    IPlatformDbContext db,
+    ICurrentUser currentUser,
+    IPermissionService permissions,
+    IFileStore files,
+    ImportFileReader reader,
+    ImportAccess access,
+    IEnumerable<IImportHandler> handlers) :
+    IQueryHandler<ListImportTypesQuery, IReadOnlyList<ImportTypeDto>>,
+    IQueryHandler<GetImportTemplateQuery, byte[]>,
+    IQueryHandler<ListImportBatchesQuery, PagedResult<ImportBatchDto>>,
+    IQueryHandler<GetImportBatchQuery, ImportBatchDto>,
+    IQueryHandler<DownloadImportErrorsQuery, Stream>,
+    ICommandHandler<ValidateImportCommand, ImportBatchResultDto>,
+    ICommandHandler<CommitImportCommand, ImportBatchResultDto>,
+    ICommandHandler<CancelImportCommand, ImportBatchResultDto>
+{
+    private static readonly SortMap<ImportBatch> Sort = new SortMap<ImportBatch>()
+        .Add("createdAt", b => b.CreatedAt).Add("type", b => b.Type).Add("status", b => b.Status).Default("-createdAt");
+
+    public Task<Result<IReadOnlyList<ImportTypeDto>>> Handle(ListImportTypesQuery query, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success<IReadOnlyList<ImportTypeDto>>(handlers.OrderBy(h => h.ImportType)
+            .Select(h => new ImportTypeDto(h.ImportType, h.RequiredPermission,
+                h.Columns.Select(c => new ImportColumnDto(c.Name, c.Required, c.Description)).ToList()))
+            .ToList()));
+
+    public Task<Result<byte[]>> Handle(GetImportTemplateQuery query, CancellationToken cancellationToken)
+    {
+        var handler = Find(query.Type);
+        return Task.FromResult(handler is null
+            ? Result.Failure<byte[]>(PlatformErrors.ImportTypeNotSupported(query.Type))
+            : Result.Success(Csv.Write([handler.Columns.Select(c => c.Name)])));
+    }
+
+    public async Task<Result<PagedResult<ImportBatchDto>>> Handle(ListImportBatchesQuery query, CancellationToken cancellationToken) =>
+        await (await access.VisibleAsync(PlatformPermissions.Import.Read, cancellationToken)).AsNoTracking()
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Type), b => b.Type == query.Type)
+            .WhereIf(query.Status.HasValue, b => b.Status == query.Status)
+            .ToPageAsync(query.Page, Sort, ImportBatchMappings.Projection, cancellationToken);
+
+    public async Task<Result<ImportBatchDto>> Handle(GetImportBatchQuery query, CancellationToken cancellationToken)
+    {
+        var batch = await (await access.VisibleAsync(PlatformPermissions.Import.Read, cancellationToken)).AsNoTracking()
+            .Where(b => b.Id == query.Id).Select(ImportBatchMappings.Projection).FirstOrDefaultAsync(cancellationToken);
+        return batch is null ? CommonErrors.NotFound(nameof(ImportBatch)) : batch;
+    }
+
+    public async Task<Result<Stream>> Handle(DownloadImportErrorsQuery query, CancellationToken cancellationToken)
+    {
+        var batch = await (await access.VisibleAsync(PlatformPermissions.Import.Read, cancellationToken)).AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == query.Id, cancellationToken);
+        if (batch is null) return CommonErrors.NotFound(nameof(ImportBatch));
+        if (batch.ErrorFileKey is null) return PlatformErrors.ImportErrorFileMissing;
+        // Tệp lỗi chứa dòng gốc (vd số định danh nhân viên): cần cả quyền nghiệp vụ của loại nhập như khi kiểm tra/ghi (BR-IAM-02 – ADMIN không đọc thay).
+        if (Find(batch.Type) is not { } handler || !await permissions.HasPermissionAsync(handler.RequiredPermission, cancellationToken))
+            return CommonErrors.Forbidden;
+
+        // FR-SYS-007: xuất tệp được ghi nhật ký. Tệp lỗi chứa dữ liệu gốc của người nhập.
+        db.RecordAccess("Import_Batch", batch.Id, "Download_Error_File");
+        await db.SaveChangesAsync(cancellationToken);
+        var stream = await files.OpenReadAsync(batch.ErrorFileKey, cancellationToken);
+        return stream is null ? Result.Failure<Stream>(PlatformErrors.ImportErrorFileMissing) : Result.Success(stream);
+    }
+
+    public async Task<Result<ImportBatchResultDto>> Handle(ValidateImportCommand command, CancellationToken cancellationToken)
+    {
+        var handler = Find(command.Type.Trim());
+        if (handler is null) return PlatformErrors.ImportTypeNotSupported(command.Type);
+        // Nhập không đi tắt quyền nghiệp vụ: phải có quyền tạo của phân hệ sở hữu dữ liệu.
+        if (!await permissions.HasPermissionAsync(handler.RequiredPermission, cancellationToken)) return CommonErrors.Forbidden;
+
+        var parsed = await reader.ReadAsync(command.Content, handler, cancellationToken);
+        if (parsed.IsFailure) return parsed.Error;
+
+        var existing = await db.ImportBatches.AsNoTracking()
+            .Where(b => b.Type == handler.ImportType && b.SourceHash == parsed.Value.Sha256 && b.Status != ImportBatchStatus.Cancelled)
+            .Select(b => (Guid?)b.Id).FirstOrDefaultAsync(cancellationToken);
+        if (existing is not null) return PlatformErrors.ImportBatchDuplicate(existing.Value);
+
+        var results = await handler.ValidateAsync(parsed.Value.Rows, cancellationToken);
+        var errorKey = await StoreErrorsAsync(parsed.Value, results, cancellationToken);
+
+        var batch = ImportBatch.CreateValidated(currentUser.CompanyId, handler.ImportType, parsed.Value.Sha256, parsed.Value.Rows.Count, errorKey);
+        db.ImportBatches.Add(batch);
+        await db.SaveChangesAsync(cancellationToken);
+        return ToResult(batch, results, errorKey);
+    }
+
+    public async Task<Result<ImportBatchResultDto>> Handle(CommitImportCommand command, CancellationToken cancellationToken)
+    {
+        var batch = await (await access.VisibleAsync(PlatformPermissions.Import.Create, cancellationToken))
+            .FirstOrDefaultAsync(b => b.Id == command.Id, cancellationToken);
+        if (batch is null) return CommonErrors.NotFound(nameof(ImportBatch));
+        var version = db.CheckAndTrackVersion(batch, command.RowVersion);
+        if (version.IsFailure) return version.Error;
+
+        var handler = Find(batch.Type);
+        if (handler is null) return PlatformErrors.ImportTypeNotSupported(batch.Type);
+        if (!await permissions.HasPermissionAsync(handler.RequiredPermission, cancellationToken)) return CommonErrors.Forbidden;
+
+        var parsed = await reader.ReadAsync(command.Content, handler, cancellationToken);
+        if (parsed.IsFailure) return parsed.Error;
+        if (parsed.Value.Sha256 != batch.SourceHash) return PlatformErrors.ImportFileMismatch;
+
+        // Giành lô trước khi ghi: hai lần xác nhận song song → một bên nhận 412 (Row_Version).
+        batch.StartImport();
+        await db.SaveChangesAsync(cancellationToken);
+
+        // Ghi trong transaction của phân hệ sở hữu dữ liệu; dòng đã tồn tại báo trùng, không tạo bản ghi thứ hai.
+        // Nếu lưu trạng thái lô bên dưới thất bại, xác nhận lại lô (Importing) vẫn an toàn vì lý do trên.
+        var results = await handler.ImportAsync(parsed.Value.Rows, cancellationToken);
+        var errorKey = await StoreErrorsAsync(parsed.Value, results, cancellationToken);
+
+        batch.Complete(results.Count(r => r.IsValid), errorKey);
+        await db.SaveChangesAsync(cancellationToken);
+        return ToResult(batch, results, errorKey);
+    }
+
+    public async Task<Result<ImportBatchResultDto>> Handle(CancelImportCommand command, CancellationToken cancellationToken)
+    {
+        var batch = await (await access.VisibleAsync(PlatformPermissions.Import.Create, cancellationToken))
+            .FirstOrDefaultAsync(b => b.Id == command.Id, cancellationToken);
+        if (batch is null) return CommonErrors.NotFound(nameof(ImportBatch));
+        var version = db.CheckAndTrackVersion(batch, command.RowVersion);
+        if (version.IsFailure) return version.Error;
+
+        batch.Cancel();
+        await db.SaveChangesAsync(cancellationToken);
+        return ToResult(batch, [], batch.ErrorFileKey);
+    }
+
+    private IImportHandler? Find(string type) => handlers.FirstOrDefault(h => h.ImportType == type);
+
+    private async Task<string?> StoreErrorsAsync(ImportFileReader.ParsedFile file, IReadOnlyList<ImportRowResult> results,
+        CancellationToken cancellationToken)
+    {
+        if (results.All(r => r.IsValid)) return null;
+        using var errors = new MemoryStream(ImportFileReader.ErrorFile(file.Header, file.Rows, results));
+        return (await files.PutAsync(currentUser.CompanyId, errors, cancellationToken)).StorageKey;
+    }
+
+    private static ImportBatchResultDto ToResult(ImportBatch batch, IReadOnlyList<ImportRowResult> results, string? errorKey) => new(
+        batch.ToDto(),
+        results.Count(r => r.IsValid),
+        results.Count(r => !r.IsValid),
+        errorKey is not null,
+        results.Where(r => !r.IsValid).Take(100).Select(r => new ImportRowErrorDto(r.LineNumber, r.Errors)).ToList());
+}

@@ -1,0 +1,30 @@
+%% AC07 Khiếu nại sự cố và hành động khắc phục
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+receive("Tiếp nhận và phân loại bảo mật")
+assign("Giao chủ trì và tính SLA")
+info{"Đủ thông tin xử lý"}
+wait("Yêu cầu bổ sung và dừng SLA nếu được phép")
+solve("Thu thập bằng chứng và xử lý")
+incident{"Có sự cố hoặc cần khắc phục"}
+action("Lập sự cố rủi ro và hành động")
+approve("Duyệt kết quả và phản hồi")
+close("Đóng hoặc mở lại có lý do")
+e(["Kết thúc hồ sơ xử lý"])
+merge_info{" "}
+merge_approve{" "}
+s --> receive
+receive --> assign
+assign --> merge_info
+info -->|"Chưa đủ"| wait
+wait --> merge_info
+info -->|"Đủ"| solve
+solve --> incident
+incident -->|"Có"| action
+incident -->|"Không"| merge_approve
+action --> merge_approve
+approve --> close
+close --> e
+merge_info --> info
+merge_approve --> approve

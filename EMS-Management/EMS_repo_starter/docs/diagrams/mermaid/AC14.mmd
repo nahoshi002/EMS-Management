@@ -1,0 +1,29 @@
+%% AC14 Xử lý hàng đợi email và đối soát
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Công việc tới hạn"])
+lease("Nhận việc với lease và kiểm tra hủy")
+message("Tạo hoặc lấy thư riêng từng người")
+send("Gửi qua dịch vụ email")
+known{"Có kết quả xác định"}
+unknown("Unknown và chờ đối soát")
+accepted{"Dịch vụ đã tiếp nhận"}
+retry{"Lỗi tạm thời và còn lượt thử"}
+schedule("Đặt lịch thử lại có giới hạn")
+fail("Failed và ghi nguyên nhân")
+save("Lưu Accepted_By_Provider")
+e(["Kết thúc lần xử lý"])
+s --> lease
+lease --> message
+message --> send
+send --> known
+known -->|"Không"| unknown
+unknown --> e
+known -->|"Có"| accepted
+accepted -->|"Có"| save
+accepted -->|"Không"| retry
+retry -->|"Có"| schedule
+retry -->|"Không"| fail
+schedule --> e
+fail --> e
+save --> e

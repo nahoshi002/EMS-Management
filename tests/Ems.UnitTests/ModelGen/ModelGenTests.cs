@@ -1,0 +1,113 @@
+﻿using Ems.Tools.ModelGen.Config;
+using Ems.Tools.ModelGen.Generation;
+using Ems.Tools.ModelGen.Model;
+
+namespace Ems.UnitTests.ModelGen;
+
+internal static class Repo
+{
+    public static readonly string Root = Find();
+
+    public static ModelGenConfig Config => ModelGenConfig.Load(Path.Combine(Root, "tools/ModelGen/modelgen.json"));
+
+    public static DataModel Model => DataModel.Load(Path.Combine(Root, Config.ModelPath));
+
+    private static string Find()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "EMS.sln"))) return dir.FullName;
+        throw new InvalidOperationException("Không tìm thấy EMS.sln.");
+    }
+}
+
+public class ModelGenTests
+{
+    [Fact]
+    public void Model_matches_workbook_counts_and_passes_validation()
+    {
+        var model = Repo.Model;
+        var output = GenerationRunner.Generate(model, Repo.Config);
+
+        Assert.Equal(105, model.Entities.Count);
+        Assert.Equal(1302, model.FieldCount);
+        Assert.Equal(465, model.ForeignKeys.Count);
+        Assert.Empty(output.Errors);
+    }
+
+    [Fact]
+    public void All_105_entities_map_to_a_shared_kernel_base_class()
+    {
+        var model = Repo.Model;
+        var plans = model.Entities.Select(e => Planner.Plan(e, Repo.Config, [])).ToList();
+
+        Assert.DoesNotContain(plans, p => p.Kind == BaseKind.Unsupported);
+        Assert.Equal(12, plans.Count(p => p.Kind == BaseKind.AppendOnly)); // AGENTS.md quy tắc 10: 12 bảng chỉ thêm
+        Assert.Equal("Company", Assert.Single(plans, p => p.Kind == BaseKind.CompanyRoot).Entity.Name);
+    }
+
+    [Theory]
+    [InlineData("Equipment_Certificate", "Equipment_Certificate_Valid_Until_At", "ValidUntilAt")]
+    [InlineData("Document_Version", "Document_Version_Version_Number", "VersionNumber")]
+    [InlineData("Equipment_Certificate", "Equipment_ID", "EquipmentId")]
+    [InlineData("Equipment_Certificate", "Previous_Certificate_ID", "PreviousCertificateId")]
+    [InlineData("Employee", "Employee_ID", "Id")]
+    [InlineData("Employee_Assignment", "Company_ID", "CompanyId")]
+    public void Naming_follows_spec(string entity, string field, string expected)
+    {
+        var e = new EntityDef("X", "X", entity, "", []);
+        var f = new FieldDef(entity, field, "uniqueidentifier", true, field == $"{entity}_ID" ? "PK" : "", "", "");
+        Assert.Equal(expected, Naming.PropertyName(e, f));
+    }
+
+    [Fact]
+    public void Generation_is_deterministic()
+    {
+        var first = GenerationRunner.Generate(Repo.Model, Repo.Config).Files;
+        var second = GenerationRunner.Generate(Repo.Model, Repo.Config).Files;
+        Assert.Equal(first, second);
+    }
+
+    /// <summary>AGENTS.md quy tắc 18: không sửa tay Generated/ – mã trên đĩa phải đúng bằng kết quả sinh.</summary>
+    [Fact]
+    public void Generated_files_on_disk_are_up_to_date()
+    {
+        var output = GenerationRunner.Generate(Repo.Model, Repo.Config);
+        var stale = GenerationRunner.Compare(Repo.Root, output, Repo.Config).Where(c => c.Kind != ChangeKind.Unchanged).ToList();
+        Assert.True(stale.Count == 0, "Chạy lại: dotnet run --project tools/ModelGen. Khác: " + string.Join(", ", stale));
+    }
+
+    /// <summary>Bảng ngoài sổ 06 chỉ được sinh khi khai báo trong "extensions" kèm căn cứ; không làm đổi số liệu kiểm tra sổ 06.</summary>
+    [Fact]
+    public void Extension_tables_are_declared_with_a_decision_and_do_not_change_workbook_counts()
+    {
+        var config = Repo.Config;
+        var extended = Repo.Model.WithExtensions(config);
+        Assert.Equal((105, 1302, 465), (extended.WorkbookEntityCount, extended.WorkbookFieldCount, extended.WorkbookForeignKeyCount));
+        var extensions = extended.Entities.Where(e => e.IsExtension).ToList();
+        // INV (chốt 2026-11-12) + PRJ (chốt 2026-11-12: NV-08, FR-PRJ-003/005/006) + CRM (chốt 2026-11-12: FR-CRM-003/007) + CASE (chốt 2026-11-12: FR-CASE-002/003/007/008, NV-09)
+        // + RSK (chốt 2026-11-12: NV-07, FR-RSK-001/003/006, AC15) + CER (FR-CER-003/005) + TRN (FR-TRN-001/002/003/005/006).
+        Assert.Equal(["Case_Feedback", "Case_Link", "Case_Participant", "Corrective_Action_Detail", "Customer_Care_Task",
+            "Employee_Credential_Renewal", "Employee_Credential_Verification", "Item_Unit_Conversion", "Item_Warehouse_Setting", "Project_Baseline",
+            "Project_Labor_Rate", "Project_Task_Dependency", "Project_Task_Update", "Risk_Incident", "Risk_Link", "Risk_Review", "SLA_Policy_State",
+            "Stock_Count_Line", "Training_Course_Detail", "Training_Enrollment_State", "Training_Need"], extensions.Select(e => e.Name).Order());
+        Assert.All(extensions, e => Assert.False(string.IsNullOrWhiteSpace(e.Extension)));
+        Assert.All(extensions, e => Assert.Equal(BaseKind.CompanyScoped, Planner.Plan(e, config, []).Kind)); // đủ trường kỹ thuật theo quy ước
+
+        var entity = GenerationRunner.Generate(Repo.Model, config).Files.Single(f => f.RelativePath.EndsWith("/StockCountLine.g.cs"));
+        Assert.Contains("BẢNG MỞ RỘNG ngoài sổ 06 – NV-06", entity.Content);
+
+        config.Extensions[0].Decision = "";
+        Assert.Contains(GenerationRunner.Generate(Repo.Model, config).Errors, e => e.Contains("thiếu căn cứ"));
+    }
+
+    [Fact]
+    public void Generated_configuration_uses_company_scoped_fk_and_flags_cross_module_references()
+    {
+        var file = GenerationRunner.Generate(Repo.Model, Repo.Config).Files
+            .Single(f => f.RelativePath.EndsWith("EmployeeAssignmentConfiguration.g.cs"));
+
+        Assert.Contains("HasCompanyScopedReference<EmployeeAssignment, Employee>", file.Content);
+        Assert.Contains("Position_ID → [Organization].[Position]", file.Content);
+        Assert.DoesNotContain("HasOne<Position>", file.Content);
+    }
+}

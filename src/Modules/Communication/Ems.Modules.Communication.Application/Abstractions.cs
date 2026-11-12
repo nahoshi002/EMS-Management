@@ -1,0 +1,111 @@
+using System.Linq.Expressions;
+using Ems.BuildingBlocks.Application.Persistence;
+using Ems.BuildingBlocks.Application.Security;
+using Ems.Modules.Communication.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Ems.Modules.Communication.Application;
+
+public interface ICommunicationDbContext : IUnitOfWork
+{
+    DbSet<EmailTemplate> EmailTemplates { get; }
+    DbSet<EmailTemplateVersion> EmailTemplateVersions { get; }
+    DbSet<EmailCampaign> EmailCampaigns { get; }
+    DbSet<EmailRecipient> EmailRecipients { get; }
+    DbSet<EmailMessage> EmailMessages { get; }
+    DbSet<EmailAttempt> EmailAttempts { get; }
+    DbSet<Notification> Notifications { get; }
+}
+
+/// <summary>
+/// Mã quyền EML (chủ nghiệp vụ "Quản trị thông báo" – sổ 06). Chốt (API-EML-08), trình (API-EML-05), xếp lịch, hủy, gửi thử, chia sẻ tệp ra ngoài
+/// là các quyền riêng (BR-WF-02); duyệt thuộc SYS Workflow. Thông báo của chính mình chỉ cần đăng nhập.
+/// </summary>
+public static class CommunicationPermissions
+{
+    public const string TemplateRead = "EML.EmailTemplate.Read";
+    public const string TemplateManage = "EML.EmailTemplate.Manage";
+
+    public const string CampaignRead = "EML.EmailCampaign.Read";
+    public const string CampaignCreate = "EML.EmailCampaign.Create";
+    public const string CampaignUpdate = "EML.EmailCampaign.Update";
+
+    /// <summary>API-EML-08: chốt ảnh chụp nội dung, người nhận, tệp.</summary>
+    public const string CampaignApprove = "EML.EmailCampaign.Approve";
+
+    public const string CampaignSubmit = "EML.EmailCampaign.Submit";
+    public const string CampaignSchedule = "EML.EmailCampaign.Schedule";
+    public const string CampaignCancel = "EML.EmailCampaign.Cancel";
+
+    /// <summary>FR-EML-006: gửi thử có quyền.</summary>
+    public const string CampaignTestSend = "EML.EmailCampaign.TestSend";
+
+    /// <summary>FR-EML-005: gửi tệp đính kèm tới địa chỉ ngoài hệ thống (không gắn nhân viên).</summary>
+    public const string CampaignShareExternal = "EML.EmailCampaign.ShareExternal";
+
+    public const string CampaignReport = "EML.EmailCampaign.Report";
+
+    /// <summary>Xem thư thực tế (nội dung đã cá nhân hóa) và các lần gửi.</summary>
+    public const string MessageRead = "EML.EmailMessage.Read";
+
+    /// <summary>FR-EML-011, SQ08: đối soát thư kết quả chưa rõ, ghi nhận phát/trả lại.</summary>
+    public const string MessageReconcile = "EML.EmailMessage.Reconcile";
+}
+
+internal sealed class CommunicationPermissionProvider : IPermissionDefinitionProvider
+{
+    public IEnumerable<PermissionDefinition> GetDefinitions() =>
+        typeof(CommunicationPermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
+}
+
+/// <summary>Giới hạn thử lại khi lỗi tạm thời (FR-EML-011) – giả định kỹ thuật, cấu hình mục "Email".</summary>
+public sealed class EmailOptions
+{
+    public const string SectionName = "Email";
+
+    public int MaxAttempts { get; set; } = 3;
+}
+
+// ---- Cổng gửi thư (D09, NV-04 – nhà cung cấp chưa chốt; bản cài đặt ở Infrastructure) ----
+
+public sealed record EmailAttachment(string FileName, string MimeType, byte[] Content);
+
+/// <summary>Thư gửi đi; <paramref name="MessageId"/> dùng làm Message-ID để đối soát với nhà cung cấp.</summary>
+public sealed record EmailEnvelope(Guid MessageId, string To, string Subject, string HtmlBody, IReadOnlyList<EmailAttachment> Attachments);
+
+/// <summary>AC14: kết quả xác định (tiếp nhận / lỗi tạm thời / lỗi hẳn) hoặc chưa rõ (mất phản hồi sau khi có thể đã gửi).</summary>
+public enum EmailSendOutcome
+{
+    Accepted,
+    TransientFailure,
+    PermanentFailure,
+    Unknown,
+}
+
+public sealed record EmailSendResult(EmailSendOutcome Outcome, string? ProviderMessageId = null, string? ResponseCode = null, string? ErrorSummary = null);
+
+/// <summary>
+/// Dịch vụ email. KHÔNG gọi trong transaction CSDL (quy tắc 8). Không được ném lỗi cho kết quả chưa rõ: trả <see cref="EmailSendOutcome.Unknown"/>.
+/// Tóm tắt lỗi không chứa mật khẩu, token (NFR-SEC-003).
+/// </summary>
+public interface IEmailSender
+{
+    Task<EmailSendResult> SendAsync(EmailEnvelope envelope, CancellationToken cancellationToken);
+}
+
+/// <summary>Phạm vi đợt gửi (FR-IAM-004): Company, Self (người tạo), Assigned_Record (Email_Campaign_ID). Ngoài phạm vi → 404.</summary>
+internal sealed class CampaignAccess(ICommunicationDbContext db, IPermissionService permissions, ICurrentUser currentUser)
+{
+    public async Task<IQueryable<EmailCampaign>> VisibleAsync(string permissionCode, CancellationToken cancellationToken)
+    {
+        var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
+        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return db.EmailCampaigns;
+        var records = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToList();
+        Guid? self = scopes.Any(s => s.ScopeType == ScopeTypes.Self) ? currentUser.UserId : null;
+        Expression<Func<EmailCampaign, bool>> predicate = c => records.Contains(c.Id) || (self != null && c.CreatedByUserId == self);
+        return db.EmailCampaigns.Where(predicate);
+    }
+
+    public async Task<EmailCampaign?> FindAsync(string permissionCode, Guid id, CancellationToken cancellationToken) =>
+        await (await VisibleAsync(permissionCode, cancellationToken)).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+}

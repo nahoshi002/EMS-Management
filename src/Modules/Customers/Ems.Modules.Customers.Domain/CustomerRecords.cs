@@ -1,0 +1,257 @@
+using Ems.SharedKernel.Domain;
+using Ems.SharedKernel.Results;
+
+namespace Ems.Modules.Customers.Domain;
+
+/// <summary>
+/// Vai trò khách hàng trên đối tác dùng chung (FR-CRM-001/002, CL11): thông tin tổ chức ở Partner (PUR), vai trò và phạm vi nghiệp vụ ở đây.
+/// Mỗi đối tác tối đa một hồ sơ khách hàng (chưa hợp nhất).
+/// <code>Draft ─duyệt SYS→ Active ⇄ Inactive ; Draft/Active/Inactive ─hợp nhất vào hồ sơ khác→ Merged</code>
+/// </summary>
+public sealed partial class Customer
+{
+    public static Customer Create(Guid companyId, Guid partnerId, Guid ownerUserId, string? segment)
+    {
+        var customer = new Customer
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            PartnerId = Guard.Required(partnerId, "partnerId"),
+            Status = CustomerStatus.Draft,
+        };
+        customer.Update(ownerUserId, segment);
+        return customer;
+    }
+
+    public bool IsActive => Status == CustomerStatus.Active;
+
+    public bool IsMerged => Status == CustomerStatus.Merged;
+
+    public void Update(Guid ownerUserId, string? segment)
+    {
+        Guard.Against(IsMerged, CustomerErrors.CustomerMerged);
+        OwnerUserId = Guard.Required(ownerUserId, "ownerUserId");
+        Segment = Guard.Optional(segment, "segment", 100);
+    }
+
+    public void Activate()
+    {
+        Guard.Against(Status is not (CustomerStatus.Draft or CustomerStatus.Inactive), CustomerErrors.CustomerStatusInvalid);
+        Status = CustomerStatus.Active;
+    }
+
+    public void Deactivate()
+    {
+        Guard.Against(!IsActive, CustomerErrors.CustomerNotActive);
+        Status = CustomerStatus.Inactive;
+    }
+
+    public void MarkMerged()
+    {
+        Guard.Against(IsMerged, CustomerErrors.CustomerMerged);
+        Status = CustomerStatus.Merged;
+    }
+}
+
+/// <summary>Người liên hệ và địa chỉ gửi của đối tác (FR-CRM-001). Ngừng dùng thay cho xóa.</summary>
+public sealed partial class Contact
+{
+    public static Contact Create(Guid companyId, Guid partnerId, string name, string? email, string? phone)
+    {
+        var contact = new Contact
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            PartnerId = Guard.Required(partnerId, "partnerId"),
+            Status = ContactStatus.Active,
+        };
+        contact.Update(name, email, phone);
+        return contact;
+    }
+
+    public bool IsActive => Status == ContactStatus.Active;
+
+    public void Update(string name, string? email, string? phone)
+    {
+        Name = Guard.Required(name, "name", 200);
+        Email = Guard.Optional(email, "email", 320);
+        Phone = Guard.Optional(phone, "phone", 30);
+    }
+
+    /// <summary>Hợp nhất khách hàng: người liên hệ chuyển sang đối tác của hồ sơ được giữ lại.</summary>
+    public void MoveTo(Guid partnerId) => PartnerId = Guard.Required(partnerId, "partnerId");
+
+    public void Deactivate() => Status = ContactStatus.Inactive;
+
+    public void Activate() => Status = ContactStatus.Active;
+}
+
+/// <summary>
+/// Cơ hội (FR-CRM-004, CL11 Opportunity_Change_Stage()). Giá trị dự kiến không phải doanh thu. Kết thúc bắt buộc lý do (Audit_Log – chốt 2026-11-12);
+/// đã kết thúc không sửa.
+/// <code>Open ─→ Won | Lost | Cancelled</code>
+/// </summary>
+public sealed partial class Opportunity
+{
+    public static Opportunity Create(Guid companyId, Guid customerId, string name, string stage, decimal? expectedAmount, decimal? probability,
+        DateOnly? expectedCloseDate)
+    {
+        var opportunity = new Opportunity
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            CustomerId = Guard.Required(customerId, "customerId"),
+            Status = OpportunityStatus.Open,
+        };
+        opportunity.Update(name, stage, expectedAmount, probability, expectedCloseDate);
+        return opportunity;
+    }
+
+    public bool IsOpen => Status == OpportunityStatus.Open;
+
+    public void Update(string name, string stage, decimal? expectedAmount, decimal? probability, DateOnly? expectedCloseDate)
+    {
+        Guard.Against(!IsOpen, CustomerErrors.OpportunityClosed);
+        Guard.Against(expectedAmount < 0, CustomerErrors.AmountNegative);
+        Guard.Against(probability is < 0 or > 100, CustomerErrors.ProbabilityInvalid);
+        Name = Guard.Required(name, "name", 300);
+        Stage = Guard.Required(stage, "stage", 50);
+        ExpectedAmount = expectedAmount;
+        Probability = probability;
+        ExpectedCloseDate = expectedCloseDate;
+    }
+
+    public void Close(OpportunityStatus outcome)
+    {
+        Guard.Against(!IsOpen, CustomerErrors.OpportunityClosed);
+        Guard.Against(outcome == OpportunityStatus.Open, CustomerErrors.OutcomeInvalid);
+        Status = outcome;
+    }
+
+    /// <summary>Hợp nhất khách hàng: cơ hội chuyển sang hồ sơ được giữ lại (giữ nguyên trạng thái).</summary>
+    public void MoveTo(Guid customerId) => CustomerId = Guard.Required(customerId, "customerId");
+}
+
+/// <summary>
+/// Tương tác (FR-CRM-003): gọi, gặp, email, khảo sát. Chủ trì = người ghi (Created_By – chốt 2026-11-12). Lịch sử: không sửa, không xóa.
+/// Email do EML ghi kèm Email_Message_ID (FR-CRM-006).
+/// </summary>
+public sealed partial class Interaction
+{
+    public static Interaction Create(Guid companyId, Guid customerId, Guid? contactId, Guid? emailMessageId, InteractionType type, DateTimeOffset occurredAt,
+        string? result)
+    {
+        Guard.Against(emailMessageId is not null && type != InteractionType.Email, CustomerErrors.EmailTypeMismatch);
+        return new Interaction
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            CustomerId = Guard.Required(customerId, "customerId"),
+            ContactId = contactId,
+            EmailMessageId = emailMessageId,
+            Type = type,
+            OccurredAt = occurredAt,
+            Result = Guard.Optional(result, "result"),
+        };
+    }
+
+    /// <summary>Hợp nhất khách hàng: lịch sử chuyển sang hồ sơ được giữ lại.</summary>
+    public void MoveTo(Guid customerId) => CustomerId = Guard.Required(customerId, "customerId");
+}
+
+/// <summary>
+/// Đầu việc chăm sóc (bảng mở rộng, FR-CRM-003 việc tiếp theo, FR-CRM-007 – chốt 2026-11-12). Hoàn thành = ghi tương tác kết quả phản hồi.
+/// <code>Open ─ghi kết quả→ Done ; Open → Cancelled</code>
+/// </summary>
+public sealed partial class CustomerCareTask
+{
+    public static CustomerCareTask Create(Guid companyId, Guid customerId, Guid? interactionId, string title, Guid ownerUserId, DateTimeOffset dueAt)
+    {
+        var task = new CustomerCareTask
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            CustomerId = Guard.Required(customerId, "customerId"),
+            InteractionId = interactionId,
+            Status = CustomerCareTaskStatus.Open,
+        };
+        task.Reschedule(title, ownerUserId, dueAt);
+        return task;
+    }
+
+    public bool IsOpen => Status == CustomerCareTaskStatus.Open;
+
+    public void Reschedule(string title, Guid ownerUserId, DateTimeOffset dueAt)
+    {
+        Guard.Against(!IsOpen, CustomerErrors.CareTaskNotOpen);
+        Title = Guard.Required(title, "title", 300);
+        OwnerUserId = Guard.Required(ownerUserId, "ownerUserId");
+        DueAt = dueAt;
+    }
+
+    public void Complete(Guid resultInteractionId)
+    {
+        Guard.Against(!IsOpen, CustomerErrors.CareTaskNotOpen);
+        ResultInteractionId = Guard.Required(resultInteractionId, "resultInteractionId");
+        Status = CustomerCareTaskStatus.Done;
+    }
+
+    public void Cancel()
+    {
+        Guard.Against(!IsOpen, CustomerErrors.CareTaskNotOpen);
+        Status = CustomerCareTaskStatus.Cancelled;
+    }
+
+    public void MoveTo(Guid customerId) => CustomerId = Guard.Required(customerId, "customerId");
+}
+
+public static class CustomerErrors
+{
+    public static readonly Error CustomerExists = Error.Conflict("CRM_CUSTOMER_EXISTS",
+        "Đối tác đã có hồ sơ khách hàng: một đối tác một vai trò khách hàng (FR-CRM-002).");
+
+    public static Error PossibleDuplicate(IReadOnlyList<string> matches) => new("CRM_POSSIBLE_DUPLICATE",
+        "Có hồ sơ có thể trùng (mã số thuế, email, điện thoại): kiểm tra lại, hoặc xác nhận vẫn tạo (FR-CRM-001).", ErrorType.Conflict)
+    {
+        FieldErrors = new Dictionary<string, string[]> { ["duplicates"] = [.. matches] },
+    };
+
+    public static readonly Error CustomerMerged = Error.Conflict("CRM_CUSTOMER_MERGED", "Hồ sơ khách hàng đã được hợp nhất vào hồ sơ khác.");
+
+    public static readonly Error CustomerStatusInvalid = Error.Conflict("CRM_CUSTOMER_STATUS_INVALID", "Trạng thái hồ sơ khách hàng không cho phép thao tác này.");
+
+    public static readonly Error CustomerNotActive = Error.BusinessRule("CRM_CUSTOMER_NOT_ACTIVE",
+        "Khách hàng chưa được duyệt hoặc đã ngừng: không ghi cơ hội, tương tác, việc chăm sóc mới.");
+
+    public static readonly Error CustomerNotDraft = Error.Conflict("CRM_CUSTOMER_NOT_DRAFT", "Chỉ trình duyệt hồ sơ khách hàng đang nháp.");
+
+    public static readonly Error MergeSelf = Error.Validation("mergedCustomerId", "Không hợp nhất một hồ sơ vào chính nó.");
+
+    public static readonly Error PartnerInactive = Error.BusinessRule("CRM_PARTNER_INACTIVE", "Đối tác đã ngừng giao dịch.");
+
+    public static readonly Error PartnerSourceInvalid = Error.Validation("partnerId", "Chọn đối tác có sẵn hoặc khai báo đối tác mới (đúng một).");
+
+    public static readonly Error ContactInactive = Error.BusinessRule("CRM_CONTACT_INACTIVE", "Người liên hệ đã ngừng dùng.");
+
+    public static readonly Error ContactNotOfCustomer = Error.Validation("contactId", "Người liên hệ không thuộc đối tác của khách hàng.");
+
+    public static readonly Error OpportunityClosed = Error.Conflict("CRM_OPPORTUNITY_CLOSED", "Cơ hội đã kết thúc: không sửa.");
+
+    public static readonly Error OutcomeInvalid = Error.Validation("outcome", "Kết thúc cơ hội: Won, Lost hoặc Cancelled.");
+
+    public static readonly Error AmountNegative = Error.Validation("expectedAmount", "Giá trị dự kiến không âm.");
+
+    public static readonly Error ProbabilityInvalid = Error.Validation("probability", "Xác suất từ 0 đến 100 (%).");
+
+    public static Error StageNotConfigured(string stage) => Error.Validation("stage",
+        $"Giai đoạn '{stage}' không có trong danh mục cấu hình Crm:OpportunityStages (FR-CRM-004).");
+
+    public static readonly Error EmailTypeMismatch = Error.Validation("emailMessageId", "Chỉ tương tác loại Email gắn thư EML.");
+
+    public static readonly Error EmailRecordedByEml = Error.Validation("type",
+        "Tương tác gắn thư hệ thống do EML tự ghi khi thư được nhà cung cấp nhận (FR-CRM-006); ghi tay loại Email không kèm thư.");
+
+    public static readonly Error OccurredInFuture = Error.Validation("occurredAt", "Tương tác đã diễn ra: thời điểm không ở tương lai.");
+
+    public static readonly Error CareTaskNotOpen = Error.Conflict("CRM_CARE_TASK_NOT_OPEN", "Việc chăm sóc đã hoàn thành hoặc đã hủy.");
+
+    public static readonly Error UserNotActive = Error.Validation("ownerUserId", "Người phụ trách phải là tài khoản đang hoạt động.");
+
+    public static readonly Error NotCareTaskOwner = Error.Forbidden("CRM_NOT_CARE_TASK_OWNER",
+        "Chỉ người chịu trách nhiệm việc chăm sóc (hoặc người quản lý hồ sơ khách hàng) ghi kết quả.");
+}

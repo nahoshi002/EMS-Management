@@ -1,0 +1,25 @@
+%% SQ13 Dự án thay đổi phạm vi và nghiệm thu
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Quản lý dự án
+participant P1 as Project Service
+participant P2 as Workflow
+participant P3 as Finance Service
+participant P4 as SQL Server
+P0->>P1: Lập kế hoạch và đầu ra
+P1->>P2: Trình phạm vi và ngân sách
+P2-->>P1: Phê duyệt kế hoạch gốc
+P1->>P4: Lưu baseline và các mốc
+loop Trong thời gian thực hiện
+P0->>P1: Cập nhật công việc và vướng mắc
+P1->>P3: Đối chiếu chi phí từ nguồn
+P3-->>P1: Chi phí đã phân bổ
+end
+alt Thay đổi phạm vi hoặc thời hạn
+P1->>P2: Trình thay đổi có ảnh hưởng
+P2->>P4: Lưu phiên bản được duyệt
+else Đủ đầu ra nghiệm thu
+P1->>P2: Trình nghiệm thu từng mốc
+P2->>P4: Ghi kết quả và đóng dự án
+end

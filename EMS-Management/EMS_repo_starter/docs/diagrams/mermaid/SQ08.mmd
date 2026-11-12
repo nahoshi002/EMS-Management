@@ -1,0 +1,26 @@
+%% SQ08 Worker gửi email và xử lý kết quả chưa rõ
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Bộ lập lịch
+participant P1 as Email Worker
+participant P2 as SQL Server
+participant P3 as Dịch vụ email
+participant P4 as Người vận hành
+P0->>P1: Kích hoạt công việc tới hạn
+P1->>P2: Nhận việc có lease
+P2-->>P1: Thư chờ và khóa xử lý
+loop Từng thư trong danh sách đã duyệt
+P1->>P3: Gửi nội dung và tệp đúng người
+alt Có phản hồi tiếp nhận
+P3-->>P1: Mã tiếp nhận hoặc mã thư
+P1->>P2: Ghi Accepted_By_Provider
+else Lỗi tạm thời rõ ràng
+P1->>P2: Lập lần thử tiếp có giới hạn
+else Mất phản hồi kết quả chưa rõ
+P1->>P2: Ghi Unknown và giữ căn cứ
+P1->>P4: Yêu cầu đối soát trước phát lại
+end
+end
+P3->>P1: Sự kiện phát hoặc trả lại nếu hỗ trợ
+P1->>P2: Cập nhật kết quả theo mã dịch vụ

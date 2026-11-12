@@ -1,0 +1,48 @@
+%% ERD17 Yêu cầu khiếu nại và SLA
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Case {
+  uuid Case_ID PK
+  uuid Customer_ID FK
+  uuid Employee_ID FK
+  uuid SLA_Policy_ID FK
+  uuid Owner_User_ID FK
+  string Case_Number
+  string Case_Type
+}
+Case_Activity {
+  uuid Case_Activity_ID PK
+  uuid Case_ID FK
+  string Case_Activity_Type
+  string Case_Activity_Visibility
+}
+SLA_Policy {
+  uuid SLA_Policy_ID PK
+  string SLA_Policy_Code
+  int SLA_Policy_Version_Number
+}
+SLA_Event {
+  uuid SLA_Event_ID PK
+  uuid Case_ID FK
+  uuid SLA_Policy_ID FK
+  string SLA_Event_Type
+  datetime SLA_Event_Occurred_At
+}
+Customer {
+  uuid Customer_ID PK
+  uuid Partner_ID FK
+  string Customer_Segment
+  string Customer_Status
+}
+Employee {
+  uuid Employee_ID PK
+  string Employee_Code
+  string Employee_Name
+}
+Customer |o..o{ Case : "R01 Customer_ID"
+Employee |o..o{ Case : "R02 Employee_ID"
+SLA_Policy |o..o{ Case : "R03 SLA_Policy_ID"
+Case ||..o{ Case_Activity : "R04 Case_ID"
+Case ||..o{ SLA_Event : "R05 Case_ID"
+SLA_Policy ||..o{ SLA_Event : "R06 SLA_Policy_ID"

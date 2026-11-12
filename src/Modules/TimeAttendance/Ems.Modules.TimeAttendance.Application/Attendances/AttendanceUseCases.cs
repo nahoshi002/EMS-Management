@@ -1,0 +1,327 @@
+using Ems.BuildingBlocks.Application.Errors;
+using Ems.BuildingBlocks.Application.Imports;
+using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Application.Paging;
+using Ems.BuildingBlocks.Application.Persistence;
+using Ems.BuildingBlocks.Application.Security;
+using Ems.BuildingBlocks.Application.Validation;
+using Ems.BuildingBlocks.Application.Workflow;
+using Ems.Modules.HumanResource.Contracts;
+using Ems.Modules.Platform.Contracts;
+using Ems.Modules.TimeAttendance.Contracts;
+using Ems.Modules.TimeAttendance.Domain;
+using Ems.SharedKernel.Domain;
+using Ems.SharedKernel.Results;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Ems.Modules.TimeAttendance.Application.Attendances;
+
+// API-TIME-01..06 · FR-TIME-003 (tính công), FR-TIME-005 (làm thêm chỉ qua duyệt), FR-TIME-006 (giải trình duyệt trước khi cập nhật).
+
+[RequirePermission(TimePermissions.AttendanceRead)]
+public sealed record ListAttendancesQuery(PageRequest Page, Guid? PeriodId, Guid? EmployeeId, DateOnly? From, DateOnly? To, AttendanceStatus? Status)
+    : IQuery<PagedResult<AttendanceDto>>;
+
+[RequirePermission(TimePermissions.AttendanceRead)]
+public sealed record GetAttendanceQuery(Guid Id) : IQuery<AttendanceDetailDto>;
+
+/// <summary>API-TIME-02: công nhập tay (nháp) vào kỳ đang mở chứa ngày công.</summary>
+[RequirePermission(TimePermissions.AttendanceCreate)]
+public sealed record CreateManualAttendanceCommand(Guid EmployeeId, DateOnly WorkDate, int WorkedMinutes) : ICommand<AttendanceDto>;
+
+/// <summary>API-TIME-04: chỉ công nhập tay còn nháp (If-Match).</summary>
+[RequirePermission(TimePermissions.AttendanceUpdate)]
+public sealed record UpdateManualAttendanceCommand(Guid Id, byte[] RowVersion, int WorkedMinutes) : ICommand<AttendanceDto>;
+
+/// <summary>API-TIME-05: trình xác nhận công nhập tay qua SYS (202).</summary>
+[RequirePermission(TimePermissions.AttendanceSubmit)]
+public sealed record SubmitAttendanceCommand(Guid Id) : ICommand<WorkflowInstanceDto>;
+
+[RequirePermission(TimePermissions.AdjustmentCreate)]
+public sealed record CreateAttendanceAdjustmentCommand(Guid AttendanceId, string Reason, AdjustmentValue Value) : ICommand<AttendanceAdjustmentDto>;
+
+[RequirePermission(TimePermissions.AdjustmentSubmit)]
+public sealed record SubmitAttendanceAdjustmentCommand(Guid Id) : ICommand<WorkflowInstanceDto>;
+
+/// <summary>API-TIME-06: tổng hợp theo nhân viên của một phiên bản kỳ (trong phạm vi quyền đọc công).</summary>
+[RequirePermission(TimePermissions.AttendanceReport)]
+public sealed record GetAttendanceReportQuery(Guid PeriodId, bool Export) : IQuery<AttendanceReportDto>;
+
+internal sealed class CreateAttendanceAdjustmentValidator : AbstractValidator<CreateAttendanceAdjustmentCommand>
+{
+    public CreateAttendanceAdjustmentValidator() => RuleFor(x => x.Reason).RequiredText(1000);
+}
+
+internal sealed class AttendanceHandlers(
+    ITimeDbContext db,
+    ICurrentUser currentUser,
+    TimeAccess access,
+    AttendanceEngine engine,
+    IHumanResourceModuleApi humanResource,
+    IWorkflowModuleApi workflow) :
+    IQueryHandler<ListAttendancesQuery, PagedResult<AttendanceDto>>,
+    IQueryHandler<GetAttendanceQuery, AttendanceDetailDto>,
+    ICommandHandler<CreateManualAttendanceCommand, AttendanceDto>,
+    ICommandHandler<UpdateManualAttendanceCommand, AttendanceDto>,
+    ICommandHandler<SubmitAttendanceCommand, WorkflowInstanceDto>,
+    ICommandHandler<CreateAttendanceAdjustmentCommand, AttendanceAdjustmentDto>,
+    ICommandHandler<SubmitAttendanceAdjustmentCommand, WorkflowInstanceDto>,
+    IQueryHandler<GetAttendanceReportQuery, AttendanceReportDto>
+{
+    private static readonly SortMap<Attendance> Sort = new SortMap<Attendance>()
+        .Add("workDate", a => a.WorkDate).Add("status", a => a.Status).Add("workedMinutes", a => a.WorkedMinutes).Default("workDate");
+
+    public async Task<Result<PagedResult<AttendanceDto>>> Handle(ListAttendancesQuery query, CancellationToken cancellationToken)
+    {
+        var allowed = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
+        return await db.Attendances.AsNoTracking()
+            .WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId))
+            .WhereIf(query.PeriodId.HasValue, a => a.PeriodId == query.PeriodId)
+            .WhereIf(query.EmployeeId.HasValue, a => a.EmployeeId == query.EmployeeId)
+            .WhereIf(query.From.HasValue, a => a.WorkDate >= query.From)
+            .WhereIf(query.To.HasValue, a => a.WorkDate <= query.To)
+            .WhereIf(query.Status.HasValue, a => a.Status == query.Status)
+            .ToPageAsync(query.Page, Sort, AttendanceMappings.Projection, cancellationToken);
+    }
+
+    public async Task<Result<AttendanceDetailDto>> Handle(GetAttendanceQuery query, CancellationToken cancellationToken)
+    {
+        var attendance = await FindAsync(TimePermissions.AttendanceRead, query.Id, cancellationToken);
+        if (attendance is null) return CommonErrors.NotFound(nameof(Attendance));
+        var adjustments = await db.AttendanceAdjustments.AsNoTracking().Where(j => j.AttendanceId == attendance.Id).OrderBy(j => j.CreatedAt)
+            .Select(AttendanceAdjustmentMappings.Projection).ToListAsync(cancellationToken);
+        if (attendance.IsManual) return new AttendanceDetailDto(attendance.ToDto(), 0, 0, 0, [], adjustments);
+
+        var period = await db.AttendancePeriods.AsNoTracking().FirstAsync(p => p.Id == attendance.PeriodId, cancellationToken);
+        var detail = (await engine.EvaluateAsync(period, [attendance.EmployeeId], [attendance.WorkDate], cancellationToken)).FirstOrDefault()?.Result;
+        return new AttendanceDetailDto(attendance.ToDto(), detail?.LateMinutes ?? 0, detail?.EarlyMinutes ?? 0, detail?.OutsideShiftMinutes ?? 0,
+            detail?.Punches ?? [], adjustments);
+    }
+
+    public async Task<Result<AttendanceDto>> Handle(CreateManualAttendanceCommand command, CancellationToken cancellationToken)
+    {
+        if (!await humanResource.EmployeeExistsAsync(command.EmployeeId, cancellationToken)) return CommonErrors.ReferenceNotFound("Employee", "employeeId");
+        if (!await access.CanAccessAsync(TimePermissions.AttendanceCreate, command.EmployeeId, cancellationToken)) return CommonErrors.NotFound("Employee");
+        var period = await db.AttendancePeriods.FirstOrDefaultAsync(p => p.Status == AttendancePeriodStatus.Open && p.StartDate <= command.WorkDate
+                                                                         && p.EndDate >= command.WorkDate, cancellationToken);
+        if (period is null) return TimeErrors.NoOpenPeriod;
+        if (await db.Attendances.AnyAsync(a => a.PeriodId == period.Id && a.EmployeeId == command.EmployeeId && a.WorkDate == command.WorkDate,
+                cancellationToken))
+            return TimeErrors.AttendanceExists;
+
+        var shift = await db.ShiftAssignments.Where(a => a.EmployeeId == command.EmployeeId && a.WorkDate == command.WorkDate
+                                                         && a.Status == ShiftAssignmentStatus.Planned)
+            .Select(a => (Guid?)a.Id).FirstOrDefaultAsync(cancellationToken);
+        var attendance = Attendance.CreateManual(currentUser.CompanyId, command.EmployeeId, period.Id, command.WorkDate, command.WorkedMinutes, shift);
+        db.Attendances.Add(attendance);
+        await db.SaveChangesAsync(cancellationToken);
+        return attendance.ToDto();
+    }
+
+    public async Task<Result<AttendanceDto>> Handle(UpdateManualAttendanceCommand command, CancellationToken cancellationToken)
+    {
+        var attendance = await FindAsync(TimePermissions.AttendanceUpdate, command.Id, cancellationToken);
+        if (attendance is null) return CommonErrors.NotFound(nameof(Attendance));
+        var version = db.CheckAndTrackVersion(attendance, command.RowVersion);
+        if (version.IsFailure) return version.Error;
+        (await db.AttendancePeriods.FirstAsync(p => p.Id == attendance.PeriodId, cancellationToken)).EnsureOpen();
+        attendance.UpdateManual(command.WorkedMinutes);
+        await db.SaveChangesAsync(cancellationToken);
+        return attendance.ToDto();
+    }
+
+    public async Task<Result<WorkflowInstanceDto>> Handle(SubmitAttendanceCommand command, CancellationToken cancellationToken) =>
+        await FindAsync(TimePermissions.AttendanceSubmit, command.Id, cancellationToken) is null
+            ? CommonErrors.NotFound(nameof(Attendance))
+            : await workflow.SubmitAsync(ManualAttendanceWorkflow.Type, command.Id, cancellationToken);
+
+    public async Task<Result<AttendanceAdjustmentDto>> Handle(CreateAttendanceAdjustmentCommand command, CancellationToken cancellationToken)
+    {
+        var attendance = await FindAsync(TimePermissions.AdjustmentCreate, command.AttendanceId, cancellationToken);
+        if (attendance is null) return CommonErrors.NotFound(nameof(Attendance));
+        (await db.AttendancePeriods.FirstAsync(p => p.Id == attendance.PeriodId, cancellationToken)).EnsureOpen();
+        if (attendance.Status == AttendanceStatus.Draft) return TimeErrors.AttendanceNotDraft; // công nhập tay nháp: sửa trực tiếp
+
+        var adjustment = AttendanceAdjustment.Create(currentUser.CompanyId, attendance.Id, command.Reason, command.Value);
+        db.AttendanceAdjustments.Add(adjustment);
+        await db.SaveChangesAsync(cancellationToken);
+        return adjustment.ToDto();
+    }
+
+    public async Task<Result<WorkflowInstanceDto>> Handle(SubmitAttendanceAdjustmentCommand command, CancellationToken cancellationToken)
+    {
+        var adjustment = await db.AttendanceAdjustments.AsNoTracking().FirstOrDefaultAsync(j => j.Id == command.Id, cancellationToken);
+        if (adjustment is null || await FindAsync(TimePermissions.AdjustmentSubmit, adjustment.AttendanceId, cancellationToken) is null)
+            return CommonErrors.NotFound(nameof(AttendanceAdjustment));
+        return await workflow.SubmitAsync(AdjustmentWorkflow.Type, command.Id, cancellationToken);
+    }
+
+    public async Task<Result<AttendanceReportDto>> Handle(GetAttendanceReportQuery query, CancellationToken cancellationToken)
+    {
+        var period = await db.AttendancePeriods.AsNoTracking().FirstOrDefaultAsync(p => p.Id == query.PeriodId, cancellationToken);
+        if (period is null) return CommonErrors.NotFound(nameof(AttendancePeriod));
+        var allowed = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
+        var rows = await db.Attendances.AsNoTracking().Where(a => a.PeriodId == period.Id)
+            .WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId)).ToListAsync(cancellationToken);
+        var employeeIds = rows.Select(r => r.EmployeeId).Distinct().ToList();
+        var details = (await engine.EvaluateAsync(period, employeeIds, null, cancellationToken))
+            .ToDictionary(e => (e.Assignment.EmployeeId, e.Assignment.WorkDate), e => e.Result);
+        var contacts = (await humanResource.GetEmployeeContactsAsync(employeeIds, period.EndDate, cancellationToken)).ToDictionary(c => c.EmployeeId);
+
+        var report = rows.GroupBy(r => r.EmployeeId).Select(g =>
+        {
+            var d = g.Where(r => !r.IsManual).Select(r => details.GetValueOrDefault((r.EmployeeId, r.WorkDate))).OfType<DayResult>().ToList();
+            var contact = contacts.GetValueOrDefault(g.Key);
+            return new AttendanceReportRowDto(g.Key, contact?.Code, contact?.Name, g.Count(),
+                g.Count(r => r.Status == AttendanceStatus.Present), g.Count(r => r.Status == AttendanceStatus.Late_Or_Early),
+                g.Count(r => r.Status == AttendanceStatus.Incomplete), g.Count(r => r.Status == AttendanceStatus.Absent),
+                g.Count(r => r.Status == AttendanceStatus.Leave), g.Sum(r => r.WorkedMinutes), g.Sum(r => r.ApprovedOvertimeMinutes),
+                d.Sum(x => x.LateMinutes), d.Sum(x => x.EarlyMinutes), d.Sum(x => x.OutsideShiftMinutes));
+        }).OrderBy(r => r.EmployeeCode).ToList();
+
+        if (query.Export)
+        {
+            db.RecordAccess("Attendance_Report", period.Id, "Export", new { period.Code, period.VersionNumber });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        return new AttendanceReportDto(period.Id, period.Code, period.VersionNumber, period.Status.ToString(), period.StartDate, period.EndDate, report);
+    }
+
+    private async Task<Attendance?> FindAsync(string permission, Guid id, CancellationToken cancellationToken)
+    {
+        var attendance = await db.Attendances.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+        return attendance is not null && await access.CanAccessAsync(permission, attendance.EmployeeId, cancellationToken) ? attendance : null;
+    }
+}
+
+public static class AttendanceReportCsv
+{
+    public static byte[] Write(AttendanceReportDto report) =>
+        Csv.Write(new[]
+            {
+                new[] { "Attendance_Period_Code", "Attendance_Period_Version_Number", "Employee_Code", "Employee_Name", "So_Ngay", "Present",
+                    "Late_Or_Early", "Incomplete", "Absent", "Leave", "Attendance_Worked_Minutes", "Attendance_Approved_Overtime_Minutes",
+                    "Phut_Di_Muon", "Phut_Ve_Som", "Phut_Ngoai_Ca" },
+            }
+            .Concat(report.Employees.Select(e => new[]
+            {
+                report.Code, report.VersionNumber.ToString(), e.EmployeeCode, e.EmployeeName, e.Days.ToString(), e.Present.ToString(),
+                e.LateOrEarly.ToString(), e.Incomplete.ToString(), e.Absent.ToString(), e.Leave.ToString(), e.WorkedMinutes.ToString(),
+                e.ApprovedOvertimeMinutes.ToString(), e.LateMinutes.ToString(), e.EarlyMinutes.ToString(), e.OutsideShiftMinutes.ToString(),
+            })));
+}
+
+internal static class RecordVersion
+{
+    /// <summary>Phiên bản hồ sơ cho SYS (BR-WF-01): Row_Version + thời điểm sửa cuối.</summary>
+    public static string Of(AuditableEntity _, byte[] rowVersion, DateTimeOffset? updatedAt, DateTimeOffset createdAt) =>
+        $"{Convert.ToBase64String(rowVersion)}|{(updatedAt ?? createdAt).UtcTicks}";
+}
+
+/// <summary>Công nhập tay là hồ sơ nguồn quy trình xác nhận (Resource_Type = "Attendance", API-TIME-05).</summary>
+internal sealed class ManualAttendanceWorkflow(ITimeDbContext db, ILogger<ManualAttendanceWorkflow> logger) : IWorkflowResourceProvider, IWorkflowOutcomeHandler
+{
+    public const string Type = nameof(Attendance);
+
+    public string ResourceType => Type;
+
+    public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
+    {
+        var a = await db.Attendances.AsNoTracking().FirstOrDefaultAsync(x => x.Id == resourceId, cancellationToken);
+        if (a is null) return CommonErrors.NotFound(nameof(Attendance));
+        if (!a.IsManual) return TimeErrors.AttendanceNotManual;
+        if (a.Status != AttendanceStatus.Draft) return TimeErrors.AttendanceNotDraft;
+        if (!await db.AttendancePeriods.AnyAsync(p => p.Id == a.PeriodId && p.Status == AttendancePeriodStatus.Open, cancellationToken))
+            return TimeErrors.PeriodNotOpen;
+        return new WorkflowResourceSnapshot(RecordVersion.Of(a, a.RowVersion, a.UpdatedAt, a.CreatedAt), a.CreatedByUserId, null);
+    }
+
+    public async Task ApplyAsync(WorkflowCompletion completion, CancellationToken cancellationToken = default)
+    {
+        if (completion.Outcome != WorkflowOutcome.Approved) return;
+        var a = await db.Attendances.FirstOrDefaultAsync(x => x.Id == completion.ResourceId, cancellationToken);
+        if (a is null || a.Status != AttendanceStatus.Draft) return;
+        if (RecordVersion.Of(a, a.RowVersion, a.UpdatedAt, a.CreatedAt) != completion.ResourceVersion
+            || !await db.AttendancePeriods.AnyAsync(p => p.Id == a.PeriodId && p.Status == AttendancePeriodStatus.Open, cancellationToken))
+        {
+            logger.LogWarning("Công {AttendanceId} đã đổi hoặc kỳ đã khóa sau khi trình (quy trình {InstanceId}).", a.Id, completion.InstanceId);
+            return;
+        }
+        a.ConfirmManual();
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}
+
+/// <summary>
+/// Giải trình là hồ sơ nguồn quy trình duyệt (Resource_Type = "Attendance_Adjustment", FR-TIME-006). Duyệt xong: giải trình Approved và công
+/// được tính lại (công từ lượt) hoặc áp trực tiếp (công nhập tay đã xác nhận). Kỳ đã khóa → không áp, cần mở khóa và trình lại.
+/// </summary>
+internal sealed class AdjustmentWorkflow(ITimeDbContext db, AttendanceEngine engine, ILogger<AdjustmentWorkflow> logger)
+    : IWorkflowResourceProvider, IWorkflowOutcomeHandler
+{
+    public const string Type = "Attendance_Adjustment";
+
+    public string ResourceType => Type;
+
+    public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
+    {
+        var j = await db.AttendanceAdjustments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == resourceId, cancellationToken);
+        if (j is null) return CommonErrors.NotFound(nameof(AttendanceAdjustment));
+        if (!j.IsDraft) return TimeErrors.AdjustmentNotDraft;
+        var periodOpen = await (from a in db.Attendances
+                                join p in db.AttendancePeriods on a.PeriodId equals p.Id
+                                where a.Id == j.AttendanceId
+                                select p.Status == AttendancePeriodStatus.Open).FirstOrDefaultAsync(cancellationToken);
+        if (!periodOpen) return TimeErrors.PeriodNotOpen;
+        return new WorkflowResourceSnapshot(RecordVersion.Of(j, j.RowVersion, j.UpdatedAt, j.CreatedAt), j.CreatedByUserId, null);
+    }
+
+    public async Task ApplyAsync(WorkflowCompletion completion, CancellationToken cancellationToken = default)
+    {
+        var j = await db.AttendanceAdjustments.FirstOrDefaultAsync(x => x.Id == completion.ResourceId, cancellationToken);
+        if (j is null) return;
+        if (!j.IsDraft)
+        {
+            // Xử lý lại sau khi bước tính công lỗi (Outbox thử lại): công tính từ lượt được tính lại (idempotent); công nhập tay đã áp cùng lần duyệt.
+            if (completion.Outcome == WorkflowOutcome.Approved && j.Status == AttendanceAdjustmentStatus.Approved)
+            {
+                var row = await db.Attendances.FirstAsync(a => a.Id == j.AttendanceId, cancellationToken);
+                var open = await db.AttendancePeriods.FirstAsync(p => p.Id == row.PeriodId, cancellationToken);
+                if (!row.IsManual && open.IsOpen)
+                {
+                    await engine.CalculateAsync(open, [row.EmployeeId], [row.WorkDate], cancellationToken);
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+            }
+            return;
+        }
+        if (completion.Outcome == WorkflowOutcome.Rejected)
+        {
+            j.Reject();
+            await db.SaveChangesAsync(cancellationToken);
+            return;
+        }
+        if (completion.Outcome != WorkflowOutcome.Approved) return;
+
+        var attendance = await db.Attendances.FirstAsync(a => a.Id == j.AttendanceId, cancellationToken);
+        var period = await db.AttendancePeriods.FirstAsync(p => p.Id == attendance.PeriodId, cancellationToken);
+        if (!period.IsOpen || RecordVersion.Of(j, j.RowVersion, j.UpdatedAt, j.CreatedAt) != completion.ResourceVersion)
+        {
+            logger.LogWarning("Giải trình {AdjustmentId} không áp được: kỳ đã khóa hoặc hồ sơ đổi (quy trình {InstanceId}).", j.Id, completion.InstanceId);
+            return;
+        }
+
+        j.Approve();
+        if (attendance.IsManual)
+        {
+            attendance.ApplyManualAdjustment(j.Value); // cùng một lần ghi với trạng thái duyệt
+            await db.SaveChangesAsync(cancellationToken);
+            return;
+        }
+        await db.SaveChangesAsync(cancellationToken); // bộ tính công đọc giải trình đã duyệt từ CSDL
+        await engine.CalculateAsync(period, [attendance.EmployeeId], [attendance.WorkDate], cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}

@@ -1,0 +1,27 @@
+%% SQ06 Kiểm tra thiết bị khi đặt lịch và bắt đầu
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Người sử dụng
+participant P1 as Web hoặc App
+participant P2 as Booking API
+participant P3 as Eligibility Service
+participant P4 as SQL Server
+P0->>P1: Đặt khoảng sử dụng thiết bị
+P1->>P2: Thiết bị và khoảng thời gian
+P2->>P3: Đánh giá điều kiện sử dụng
+P3->>P4: Đọc kỹ thuật yêu cầu và giấy đã chấp nhận
+P4-->>P3: Dữ liệu có hiệu lực và phạm vi
+alt Eligible cho toàn khoảng
+P3->>P4: Lưu căn cứ đánh giá
+P3-->>P2: Eligible
+P2->>P4: Lưu lịch sử dụng
+P2-->>P1: Đã đặt lịch
+else Not_Eligible hoặc Undetermined
+P3-->>P2: Lý do và yêu cầu chưa đáp ứng
+P2-->>P1: Chặn giao dịch và giải thích
+end
+P1->>P2: Bắt đầu theo lịch đã đặt
+P2->>P3: Kiểm tra lại hiệu lực hiện tại
+P3->>P4: Đọc lại thu hồi và trạng thái kỹ thuật
+P3-->>P2: Kết quả mới quyết định cho phép

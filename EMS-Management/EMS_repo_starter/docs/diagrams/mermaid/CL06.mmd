@@ -1,0 +1,64 @@
+%% CL06 Vật tư tồn kho và giữ chỗ
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Item {
+  +Guid Item_ID
+  +string Item_Code
+  +string Item_Name
+  +string Item_Status
+}
+class Warehouse {
+  +Guid Warehouse_ID
+  +string Warehouse_Code
+  +string Warehouse_Name
+  +string Warehouse_Status
+}
+class Stock_Lot {
+  +Guid Stock_Lot_ID
+  +string Stock_Lot_Quality_Status
+  +string Stock_Lot_Number
+  +DateOnly Stock_Lot_Expiry_Date
+}
+class Stock_Movement {
+  +Guid Stock_Movement_ID
+  +string Stock_Movement_Status
+  +string Stock_Movement_Type
+  +string Stock_Movement_Number
+  +Stock_Movement_Post()
+}
+class Stock_Movement_Line {
+  +Guid Stock_Movement_Line_ID
+  +decimal Stock_Movement_Line_Quantity
+  +decimal Stock_Movement_Line_Unit_Price
+  +Guid Stock_Movement_Line_Source_Line_ID
+}
+class Stock_Balance {
+  +Guid Stock_Balance_ID
+  +decimal Stock_Balance_Physical_Quantity
+  +decimal Stock_Balance_Reserved_Quantity
+}
+class Stock_Reservation {
+  +Guid Stock_Reservation_ID
+  +string Stock_Reservation_Status
+  +decimal Stock_Reservation_Quantity
+  +string Stock_Reservation_Source_Type
+  +Stock_Reservation_Release()
+}
+Item "1" -- "0..*" Stock_Lot : R01 Item_ID
+Warehouse "1" -- "0..*" Stock_Movement : R02 Warehouse_ID
+Warehouse "0..1" -- "0..*" Stock_Movement : R03 Destination_Warehouse_ID
+Stock_Movement "1" -- "0..*" Stock_Movement_Line : R04 Stock_Movement_ID
+Item "1" -- "0..*" Stock_Movement_Line : R05 Item_ID
+Stock_Lot "0..1" -- "0..*" Stock_Movement_Line : R06 Stock_Lot_ID
+Warehouse "1" -- "0..*" Stock_Reservation : R07 Warehouse_ID
+Item "1" -- "0..*" Stock_Reservation : R08 Item_ID
+Stock_Lot "0..1" -- "0..*" Stock_Reservation : R09 Stock_Lot_ID
+Warehouse "1" -- "0..*" Stock_Balance : R10 Warehouse_ID
+Item "1" -- "0..*" Stock_Balance : R11 Item_ID
+Stock_Lot "0..1" -- "0..*" Stock_Balance : R12 Stock_Lot_ID
+class Inventory_Service {
+  <<service>>
+  +Inventory_Post_Movement()
+  +Inventory_Check_Availability()
+}

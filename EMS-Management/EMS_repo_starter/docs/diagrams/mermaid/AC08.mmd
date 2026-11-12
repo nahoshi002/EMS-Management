@@ -1,0 +1,30 @@
+%% AC08 Phát hành văn bản và xác nhận đã đọc
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+draft("Soạn nội dung và lưu phiên bản nháp")
+check("Kiểm tra và trình duyệt")
+approve{"Được duyệt"}
+return("Trả bổ sung hoặc từ chối")
+sign{"Cần chữ ký theo quy trình"}
+signed("Ký và lưu kết quả với bản gốc")
+publish("Phát hành bản bất biến có hiệu lực")
+deliver("Giao xử lý hoặc xác nhận đã đọc")
+archive("Thay thế hoặc lưu trữ theo chính sách")
+e(["Kết thúc phiên bản"])
+merge_draft{" "}
+merge_publish{" "}
+s --> merge_draft
+draft --> check
+check --> approve
+approve -->|"Không"| return
+return --> merge_draft
+approve -->|"Có"| sign
+sign -->|"Có"| signed
+sign -->|"Không"| merge_publish
+signed --> merge_publish
+publish --> deliver
+deliver --> archive
+archive --> e
+merge_draft --> draft
+merge_publish --> publish

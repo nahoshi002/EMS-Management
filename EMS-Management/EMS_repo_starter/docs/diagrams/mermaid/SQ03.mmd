@@ -1,0 +1,24 @@
+%% SQ03 Chốt công tính lương và chi trả
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Người phụ trách
+participant P1 as Attendance Service
+participant P2 as Payroll Service
+participant P3 as Finance Service
+participant P4 as SQL Server
+P0->>P1: Duyệt giải trình và chốt công
+P1->>P4: Khóa phiên bản kỳ công
+P0->>P2: Yêu cầu tính kỳ lương
+P2->>P4: Đọc công hợp đồng và chính sách
+P4-->>P2: Đầu vào có phiên bản
+P2->>P4: Lưu kết quả và ảnh chụp đầu vào
+P2-->>P0: Bảng kiểm tra chênh lệch
+alt Kỳ lương được duyệt
+P2->>P3: Lập đề nghị chi trả
+P3->>P4: Lưu từng khoản thực hiện và đối soát
+P3-->>P2: Trạng thái chi trả
+else Cần điều chỉnh sau khóa
+P0->>P2: Tạo hồ sơ điều chỉnh
+P2->>P4: Giữ kỳ gốc và liên kết điều chỉnh
+end

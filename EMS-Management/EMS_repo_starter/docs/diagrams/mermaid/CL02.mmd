@@ -1,0 +1,67 @@
+%% CL02 Nhân sự năng lực và đào tạo
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Employee {
+  +Guid Employee_ID
+  +string Employee_Code
+  +string Employee_Name
+  +string Employee_Status
+  +Employee_Change_Status()
+}
+class Employee_Assignment {
+  +Guid Employee_Assignment_ID
+  +bool Employee_Assignment_Is_Primary
+  +DateOnly Employee_Assignment_Effective_From
+  +DateOnly Employee_Assignment_Effective_To
+  +Employee_Assignment_End()
+}
+class Employee_Contract {
+  +Guid Employee_Contract_ID
+  +string Employee_Contract_Status
+  +string Employee_Contract_Number
+  +string Employee_Contract_Type
+  +Employee_Contract_Approve()
+}
+class Employee_Credential {
+  +Guid Employee_Credential_ID
+  +string Employee_Credential_Verification_Status
+  +string Employee_Credential_Number
+  +string Employee_Credential_Issuer
+  +Employee_Credential_Verify()
+}
+class Credential_Type {
+  +Guid Credential_Type_ID
+  +string Credential_Type_Code
+  +string Credential_Type_Name
+  +string Credential_Type_Status
+}
+class Training_Course {
+  +Guid Training_Course_ID
+  +string Training_Course_Code
+  +string Training_Course_Name
+  +string Training_Course_Status
+  +Training_Course_Close()
+}
+class Training_Enrollment {
+  +Guid Training_Enrollment_ID
+  +string Training_Enrollment_Attendance_Result
+  +string Training_Enrollment_Completion_Result
+  +string Training_Enrollment_Assessment_Result
+  +Training_Enrollment_Record_Result()
+}
+class Position_Requirement {
+  +Guid Position_Requirement_ID
+  +int Position_Requirement_Version_Number
+  +DateOnly Position_Requirement_Effective_From
+  +DateOnly Position_Requirement_Effective_To
+}
+Employee "1" -- "0..*" Employee_Assignment : R01 Employee_ID
+Employee "1" -- "0..*" Employee_Contract : R02 Employee_ID
+Employee_Contract "0..1" -- "0..*" Employee_Contract : R03 Parent_Contract_ID
+Employee "1" -- "0..*" Employee_Credential : R04 Employee_ID
+Credential_Type "1" -- "0..*" Employee_Credential : R05 Credential_Type_ID
+Credential_Type "1" -- "0..*" Position_Requirement : R06 Credential_Type_ID
+Training_Course "1" -- "0..*" Training_Enrollment : R07 Training_Course_ID
+Employee "1" -- "0..*" Training_Enrollment : R08 Employee_ID
+Employee_Credential "0..1" -- "0..*" Training_Enrollment : R09 Employee_Credential_ID

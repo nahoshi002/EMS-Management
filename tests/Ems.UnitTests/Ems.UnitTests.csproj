@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ems.UnitTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <!-- Chỉ cho kiểm thử use case nhanh; kiểm thử tích hợp SQL Server thật dùng Testcontainers (GĐ 0). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Organization\Ems.Modules.Organization.Infrastructure\Ems.Modules.Organization.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Security\Ems.Modules.Security.Infrastructure\Ems.Modules.Security.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\HumanResource\Ems.Modules.HumanResource.Infrastructure\Ems.Modules.HumanResource.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Documents\Ems.Modules.Documents.Infrastructure\Ems.Modules.Documents.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Platform\Ems.Modules.Platform.Infrastructure\Ems.Modules.Platform.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Asset\Ems.Modules.Asset.Infrastructure\Ems.Modules.Asset.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Communication\Ems.Modules.Communication.Infrastructure\Ems.Modules.Communication.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\TimeAttendance\Ems.Modules.TimeAttendance.Infrastructure\Ems.Modules.TimeAttendance.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payroll\Ems.Modules.Payroll.Infrastructure\Ems.Modules.Payroll.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\tools\ModelGen\ModelGen.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Purchase\Ems.Modules.Purchase.Infrastructure\Ems.Modules.Purchase.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Finance\Ems.Modules.Finance.Infrastructure\Ems.Modules.Finance.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inventory\Ems.Modules.Inventory.Infrastructure\Ems.Modules.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Projects\Ems.Modules.Projects.Infrastructure\Ems.Modules.Projects.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Customers\Ems.Modules.Customers.Infrastructure\Ems.Modules.Customers.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Cases\Ems.Modules.Cases.Infrastructure\Ems.Modules.Cases.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Risks\Ems.Modules.Risks.Infrastructure\Ems.Modules.Risks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Training\Ems.Modules.Training.Infrastructure\Ems.Modules.Training.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

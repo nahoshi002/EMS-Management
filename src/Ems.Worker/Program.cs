@@ -1,0 +1,53 @@
+﻿using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Security;
+using Ems.BuildingBlocks.Infrastructure;
+using Ems.BuildingBlocks.Infrastructure.Outbox;
+using Ems.BuildingBlocks.Infrastructure.Security;
+using Ems.BuildingBlocks.Web.Modules;
+using Ems.Modules.Asset.Infrastructure;
+using Ems.Modules.Communication.Infrastructure;
+using Ems.Modules.TimeAttendance.Infrastructure;
+using Ems.Modules.Documents.Infrastructure;
+using Ems.Modules.HumanResource.Infrastructure;
+using Ems.Modules.Organization.Infrastructure;
+using Ems.Modules.Platform.Infrastructure;
+using Ems.Modules.Security.Infrastructure;
+
+var builder = Host.CreateApplicationBuilder(args);
+
+// Mỗi việc Outbox chạy với công ty và người phát sinh sự kiện (bộ lọc Company_ID, dấu vết) – OutboxProcessor đặt giá trị.
+builder.Services.AddScoped<BackgroundCurrentUser>();
+builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<BackgroundCurrentUser>());
+
+builder.Services.AddEmsApplicationCore();
+builder.Services.AddEmsInfrastructureCore(builder.Configuration);
+
+// Cùng danh sách phân hệ với Ems.Api, chỉ nạp dịch vụ. Bộ xử lý Outbox do phân hệ đăng ký
+// (vd SYS: WorkflowInstanceCompleted → phân hệ sở hữu hồ sơ áp kết quả duyệt).
+IModule[] modules =
+[
+    new OrganizationModule(),
+    new SecurityModule(),
+    new HumanResourceModule(),
+    new DocumentsModule(),
+    new PlatformModule(),
+    new AssetModule(),
+    new CommunicationModule(),
+    new TimeAttendanceModule(),
+    new Ems.Modules.Payroll.Infrastructure.PayrollModule(),
+    new Ems.Modules.Purchase.Infrastructure.PurchaseModule(),
+    new Ems.Modules.Finance.Infrastructure.FinanceModule(),
+    new Ems.Modules.Inventory.Infrastructure.InventoryModule(),
+    new Ems.Modules.Projects.Infrastructure.ProjectsModule(),
+    new Ems.Modules.Customers.Infrastructure.CustomersModule(),
+    new Ems.Modules.Cases.Infrastructure.CasesModule(),
+    new Ems.Modules.Risks.Infrastructure.RisksModule(),
+    new Ems.Modules.Training.Infrastructure.TrainingModule(),
+];
+foreach (var module in modules) module.AddServices(builder.Services, builder.Configuration);
+
+builder.Services.AddHostedService<OutboxProcessor>();
+// Tác vụ định kỳ của phân hệ (vd nhắc hạn giấy thiết bị FR-EQC-011) – chỉ Worker chạy.
+builder.Services.AddHostedService<Ems.BuildingBlocks.Infrastructure.Jobs.ScheduledJobRunner>();
+
+builder.Build().Run();

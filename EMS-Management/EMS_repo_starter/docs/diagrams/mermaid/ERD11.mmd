@@ -1,0 +1,37 @@
+%% ERD11 Tài liệu và bằng chứng
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Document {
+  uuid Document_ID PK
+  string Document_Code
+  string Document_Name
+}
+Document_Version {
+  uuid Document_Version_ID PK
+  uuid Document_ID FK
+  int Document_Version_Version_Number
+  string Document_Version_Storage_Key
+}
+Document_Link {
+  uuid Document_Link_ID PK
+  uuid Document_ID FK
+  string Document_Link_Source_Type
+  uuid Document_Link_Source_ID
+}
+Document_Read {
+  uuid Document_Read_ID PK
+  uuid Document_Version_ID FK
+  uuid User_ID FK
+  datetime Document_Read_Read_At
+}
+User {
+  uuid User_ID PK
+  uuid Employee_ID FK
+  string User_Login_Name
+  string User_Identity_Subject
+}
+Document ||..o{ Document_Version : "R01 Document_ID"
+Document ||..o{ Document_Link : "R02 Document_ID"
+Document_Version ||..o{ Document_Read : "R03 Document_Version_ID"
+User ||..o{ Document_Read : "R04 User_ID"

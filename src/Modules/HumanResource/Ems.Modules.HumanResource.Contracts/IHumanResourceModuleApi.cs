@@ -1,0 +1,59 @@
+namespace Ems.Modules.HumanResource.Contracts;
+
+/// <summary>Nơi công tác chính của nhân viên tại một ngày (FR-HR-004).</summary>
+public sealed record EmployeePlacement(Guid EmployeeId, Guid DepartmentId, Guid PositionId, DateOnly EffectiveFrom, DateOnly? EffectiveTo);
+
+/// <summary>Cổng công khai của HR cho phân hệ khác (ORG kiểm tra người phụ trách, IAM kiểm tra tài khoản nhân viên…).</summary>
+public interface IHumanResourceModuleApi
+{
+    /// <summary>Nhân viên có tồn tại trong công ty của phiên hiện tại (kiểm tra tham chiếu, không theo phạm vi hồ sơ).</summary>
+    Task<bool> EmployeeExistsAsync(Guid employeeId, CancellationToken cancellationToken = default);
+
+    Task<EmployeePlacement?> GetPrimaryPlacementAsync(Guid employeeId, DateOnly on, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Số người theo đơn vị/vị trí tại ngày (FR-ORG-004, FR-ORG-008) – chỉ hồ sơ đã phát hành (Active) mà người gọi được xem
+    /// theo HR.Employee.Read (FR-SYS-008, FR-IAM-004). Null khi người gọi không có quyền xem nhân sự.
+    /// <paramref name="departmentIds"/> giới hạn vào các đơn vị (null = mọi đơn vị); tổng số người đếm trên đúng tập đó.
+    /// </summary>
+    Task<HeadcountSnapshot?> GetHeadcountAsync(DateOnly on, IReadOnlyCollection<Guid>? departmentIds = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Thông tin liên hệ cơ bản để gửi thông báo (EML FR-EML-003/004): mã, họ tên, email, trạng thái, đơn vị công tác chính tại ngày.
+    /// Không gồm trường nhạy cảm. Nhân viên không có trong công ty bị bỏ qua.
+    /// </summary>
+    Task<IReadOnlyList<EmployeeContact>> GetEmployeeContactsAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly on,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Nhân viên đang hoạt động có phân công chính tại đơn vị vào ngày <paramref name="on"/> (chốt danh sách theo đơn vị – FR-EML-004).</summary>
+    Task<IReadOnlyList<Guid>> GetPrimaryEmployeeIdsAsync(Guid departmentId, DateOnly on, CancellationToken cancellationToken = default);
+
+    /// <summary>Mã nhân viên → Employee_ID (không phân biệt hoa thường) trong công ty của phiên – nhận dữ liệu từ máy/tệp (FR-TIME-002).</summary>
+    Task<IReadOnlyDictionary<string, Guid>> FindEmployeeIdsByCodesAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default);
+}
+
+public sealed record EmployeeContact(Guid EmployeeId, string Code, string Name, string? Email, string Status, Guid? PrimaryDepartmentId);
+
+/// <summary>Người kiêm nhiệm được đếm riêng để không cộng trùng (FR-ORG-008).</summary>
+public sealed record DepartmentHeadcount(Guid DepartmentId, int PrimaryPeople, int ConcurrentPeople);
+
+/// <summary>Số người đang giữ một vị trí (chính hoặc kiêm nhiệm) – so với định biên (FR-ORG-004).</summary>
+public sealed record PositionHeadcount(Guid DepartmentId, Guid PositionId, int Holders);
+
+/// <summary>
+/// <paramref name="DistinctPeople"/> = số người (mỗi người một lần); <paramref name="PrimaryAssignments"/> và
+/// <paramref name="ConcurrentAssignments"/> = số vị trí đang được giữ – trình bày riêng (FR-ORG-008).
+/// </summary>
+public sealed record HeadcountSnapshot(
+    DateOnly On, IReadOnlyList<DepartmentHeadcount> Departments, IReadOnlyList<PositionHeadcount> Positions,
+    int DistinctPeople, int PrimaryAssignments, int ConcurrentAssignments);
+
+// Thân yêu cầu HTTP.
+
+public sealed record SaveEmployeeRequest(
+    string Code, string Name, DateOnly? BirthDate, string? Email, string? Phone, string? IdentityNumber, DateOnly? HireDate);
+
+public sealed record CreateAssignmentRequest(Guid PositionId, Guid DepartmentId, bool IsPrimary, DateOnly EffectiveFrom, DateOnly? EffectiveTo);
+
+public sealed record EndAssignmentRequest(DateOnly EffectiveTo);

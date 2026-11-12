@@ -1,0 +1,304 @@
+﻿IF OBJECT_ID(N'[Communication].[__EFMigrationsHistory]') IS NULL
+BEGIN
+    IF SCHEMA_ID(N'Communication') IS NULL EXEC(N'CREATE SCHEMA [Communication];');
+    CREATE TABLE [Communication].[__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    IF SCHEMA_ID(N'Communication') IS NULL EXEC(N'CREATE SCHEMA [Communication];');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Communication].[Email_Template] (
+        [Email_Template_ID] uniqueidentifier NOT NULL,
+        [Email_Template_Code] nvarchar(50) NOT NULL,
+        [Email_Template_Name] nvarchar(200) NOT NULL,
+        [Email_Template_Module_Code] nvarchar(30) NOT NULL,
+        [Email_Template_Status] nvarchar(30) NOT NULL,
+        [Email_Template_Created_At] datetimeoffset NOT NULL,
+        [Email_Template_Created_By_User_ID] uniqueidentifier NULL,
+        [Email_Template_Updated_At] datetimeoffset NULL,
+        [Email_Template_Updated_By_User_ID] uniqueidentifier NULL,
+        [Email_Template_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Email_Template] PRIMARY KEY ([Email_Template_ID]),
+        CONSTRAINT [AK_Email_Template_Company_ID_Email_Template_ID] UNIQUE ([Company_ID], [Email_Template_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Communication].[Notification] (
+        [Notification_ID] uniqueidentifier NOT NULL,
+        [User_ID] uniqueidentifier NOT NULL,
+        [Notification_Source_Type] nvarchar(100) NOT NULL,
+        [Notification_Source_ID] uniqueidentifier NOT NULL,
+        [Notification_Title] nvarchar(300) NOT NULL,
+        [Notification_Read_At] datetimeoffset NULL,
+        [Notification_Deduplication_Key] nvarchar(300) NOT NULL,
+        [Notification_Created_At] datetimeoffset NOT NULL,
+        [Notification_Created_By_User_ID] uniqueidentifier NULL,
+        [Notification_Updated_At] datetimeoffset NULL,
+        [Notification_Updated_By_User_ID] uniqueidentifier NULL,
+        [Notification_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Notification] PRIMARY KEY ([Notification_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Communication].[Email_Template_Version] (
+        [Email_Template_Version_ID] uniqueidentifier NOT NULL,
+        [Email_Template_ID] uniqueidentifier NOT NULL,
+        [Email_Template_Version_Version_Number] int NOT NULL,
+        [Email_Template_Version_Subject] nvarchar(500) NOT NULL,
+        [Email_Template_Version_Body] nvarchar(max) NOT NULL,
+        [Email_Template_Version_Allowed_Variables] nvarchar(max) NOT NULL,
+        [Email_Template_Version_Status] nvarchar(30) NOT NULL,
+        [Email_Template_Version_Created_At] datetimeoffset NOT NULL,
+        [Email_Template_Version_Created_By_User_ID] uniqueidentifier NULL,
+        [Email_Template_Version_Updated_At] datetimeoffset NULL,
+        [Email_Template_Version_Updated_By_User_ID] uniqueidentifier NULL,
+        [Email_Template_Version_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Email_Template_Version] PRIMARY KEY ([Email_Template_Version_ID]),
+        CONSTRAINT [AK_Email_Template_Version_Company_ID_Email_Template_Version_ID] UNIQUE ([Company_ID], [Email_Template_Version_ID]),
+        CONSTRAINT [FK_Email_Template_Version_Email_Template_Company_ID_Email_Template_ID] FOREIGN KEY ([Company_ID], [Email_Template_ID]) REFERENCES [Communication].[Email_Template] ([Company_ID], [Email_Template_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Communication].[Email_Campaign] (
+        [Email_Campaign_ID] uniqueidentifier NOT NULL,
+        [Email_Template_Version_ID] uniqueidentifier NULL,
+        [Email_Campaign_Subject] nvarchar(500) NOT NULL,
+        [Email_Campaign_Body] nvarchar(max) NOT NULL,
+        [Email_Campaign_Scheduled_At] datetimeoffset NULL,
+        [Email_Campaign_Approved_Content_Hash] char(64) NULL,
+        [Email_Campaign_Status] nvarchar(30) NOT NULL,
+        [Email_Campaign_Created_At] datetimeoffset NOT NULL,
+        [Email_Campaign_Created_By_User_ID] uniqueidentifier NULL,
+        [Email_Campaign_Updated_At] datetimeoffset NULL,
+        [Email_Campaign_Updated_By_User_ID] uniqueidentifier NULL,
+        [Email_Campaign_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Email_Campaign] PRIMARY KEY ([Email_Campaign_ID]),
+        CONSTRAINT [AK_Email_Campaign_Company_ID_Email_Campaign_ID] UNIQUE ([Company_ID], [Email_Campaign_ID]),
+        CONSTRAINT [FK_Email_Campaign_Email_Template_Version_Company_ID_Email_Template_Version_ID] FOREIGN KEY ([Company_ID], [Email_Template_Version_ID]) REFERENCES [Communication].[Email_Template_Version] ([Company_ID], [Email_Template_Version_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Communication].[Email_Recipient] (
+        [Email_Recipient_ID] uniqueidentifier NOT NULL,
+        [Email_Campaign_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NULL,
+        [Contact_ID] uniqueidentifier NULL,
+        [Email_Recipient_Address] nvarchar(320) NOT NULL,
+        [Email_Recipient_Personalization_Snapshot] nvarchar(max) NOT NULL,
+        [Email_Recipient_Status] nvarchar(30) NOT NULL,
+        [Email_Recipient_Created_At] datetimeoffset NOT NULL,
+        [Email_Recipient_Created_By_User_ID] uniqueidentifier NULL,
+        [Email_Recipient_Updated_At] datetimeoffset NULL,
+        [Email_Recipient_Updated_By_User_ID] uniqueidentifier NULL,
+        [Email_Recipient_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Email_Recipient] PRIMARY KEY ([Email_Recipient_ID]),
+        CONSTRAINT [AK_Email_Recipient_Company_ID_Email_Recipient_ID] UNIQUE ([Company_ID], [Email_Recipient_ID]),
+        CONSTRAINT [FK_Email_Recipient_Email_Campaign_Company_ID_Email_Campaign_ID] FOREIGN KEY ([Company_ID], [Email_Campaign_ID]) REFERENCES [Communication].[Email_Campaign] ([Company_ID], [Email_Campaign_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Communication].[Email_Message] (
+        [Email_Message_ID] uniqueidentifier NOT NULL,
+        [Email_Campaign_ID] uniqueidentifier NOT NULL,
+        [Email_Recipient_ID] uniqueidentifier NOT NULL,
+        [Email_Message_Rendered_Subject] nvarchar(500) NOT NULL,
+        [Email_Message_Rendered_Body] nvarchar(max) NOT NULL,
+        [Email_Message_Attachment_Snapshot] nvarchar(max) NULL,
+        [Email_Message_Provider_Message_ID] nvarchar(300) NULL,
+        [Email_Message_Status] nvarchar(40) NOT NULL,
+        [Email_Message_Created_At] datetimeoffset NOT NULL,
+        [Email_Message_Created_By_User_ID] uniqueidentifier NULL,
+        [Email_Message_Updated_At] datetimeoffset NULL,
+        [Email_Message_Updated_By_User_ID] uniqueidentifier NULL,
+        [Email_Message_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Email_Message] PRIMARY KEY ([Email_Message_ID]),
+        CONSTRAINT [AK_Email_Message_Company_ID_Email_Message_ID] UNIQUE ([Company_ID], [Email_Message_ID]),
+        CONSTRAINT [FK_Email_Message_Email_Campaign_Company_ID_Email_Campaign_ID] FOREIGN KEY ([Company_ID], [Email_Campaign_ID]) REFERENCES [Communication].[Email_Campaign] ([Company_ID], [Email_Campaign_ID]),
+        CONSTRAINT [FK_Email_Message_Email_Recipient_Company_ID_Email_Recipient_ID] FOREIGN KEY ([Company_ID], [Email_Recipient_ID]) REFERENCES [Communication].[Email_Recipient] ([Company_ID], [Email_Recipient_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Communication].[Email_Attempt] (
+        [Email_Attempt_ID] uniqueidentifier NOT NULL,
+        [Email_Message_ID] uniqueidentifier NOT NULL,
+        [Email_Attempt_Attempt_Number] int NOT NULL,
+        [Email_Attempt_Occurred_At] datetimeoffset NOT NULL,
+        [Email_Attempt_Result] nvarchar(40) NOT NULL,
+        [Email_Attempt_Provider_Response_Code] nvarchar(50) NULL,
+        [Email_Attempt_Error_Summary] nvarchar(1000) NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        [Email_Attempt_Created_At] datetimeoffset NOT NULL,
+        [Email_Attempt_Created_By_User_ID] uniqueidentifier NULL,
+        CONSTRAINT [PK_Email_Attempt] PRIMARY KEY ([Email_Attempt_ID]),
+        CONSTRAINT [FK_Email_Attempt_Email_Message_Company_ID_Email_Message_ID] FOREIGN KEY ([Company_ID], [Email_Message_ID]) REFERENCES [Communication].[Email_Message] ([Company_ID], [Email_Message_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Email_Attempt_Company_ID_Email_Message_ID] ON [Communication].[Email_Attempt] ([Company_ID], [Email_Message_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Email_Campaign_Company_ID_Email_Template_Version_ID] ON [Communication].[Email_Campaign] ([Company_ID], [Email_Template_Version_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Email_Message_Company_ID_Email_Campaign_ID_Email_Message_Status] ON [Communication].[Email_Message] ([Company_ID], [Email_Campaign_ID], [Email_Message_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Email_Message_Company_ID_Email_Recipient_ID] ON [Communication].[Email_Message] ([Company_ID], [Email_Recipient_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Email_Recipient_Company_ID_Email_Campaign_ID_Email_Recipient_Status] ON [Communication].[Email_Recipient] ([Company_ID], [Email_Campaign_ID], [Email_Recipient_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Email_Recipient_Contact_ID] ON [Communication].[Email_Recipient] ([Contact_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Email_Recipient_Employee_ID] ON [Communication].[Email_Recipient] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Email_Template_Company_ID_Email_Template_Code] ON [Communication].[Email_Template] ([Company_ID], [Email_Template_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Email_Template_Version_Company_ID_Email_Template_ID_Email_Template_Version_Version_Number] ON [Communication].[Email_Template_Version] ([Company_ID], [Email_Template_ID], [Email_Template_Version_Version_Number]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Notification_Company_ID_User_ID_Notification_Read_At] ON [Communication].[Notification] ([Company_ID], [User_ID], [Notification_Read_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Notification_Notification_Deduplication_Key] ON [Communication].[Notification] ([Notification_Deduplication_Key]) WHERE [Notification_Deduplication_Key] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Notification_Notification_Source_Type_Notification_Source_ID] ON [Communication].[Notification] ([Notification_Source_Type], [Notification_Source_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Notification_User_ID] ON [Communication].[Notification] ([User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111075921_InitialCreate'
+)
+BEGIN
+    INSERT INTO [Communication].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261111075921_InitialCreate', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

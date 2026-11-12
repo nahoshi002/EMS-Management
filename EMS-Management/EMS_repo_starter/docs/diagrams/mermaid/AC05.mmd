@@ -1,0 +1,39 @@
+%% AC05 Soạn và phát hành thông báo email
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+choice{"Cách soạn"}
+template("Chọn mẫu và phiên bản")
+manual("Tự soạn tiêu đề và nội dung")
+recipients("Chọn người nhận và tệp theo quyền")
+render("Điền biến và xem trước từng người")
+valid{"Đủ dữ liệu đúng người và đúng tệp"}
+fix("Sửa nội dung hoặc danh sách")
+approval("Duyệt nội dung và danh sách đã chốt")
+same{"Nội dung còn khớp bản được duyệt"}
+reapprove("Đổi nội dung phải duyệt lại")
+schedule("Gửi ngay hoặc hẹn giờ")
+outbox("Ghi Outbox và lịch cùng giao dịch")
+e(["Chờ worker xử lý"])
+merge_recipients{" "}
+merge_render{" "}
+merge_approval{" "}
+s --> choice
+choice -->|"Theo mẫu"| template
+choice -->|"Tự soạn"| manual
+template --> merge_recipients
+manual --> merge_recipients
+recipients --> merge_render
+render --> valid
+valid -->|"Không"| fix
+fix --> merge_render
+valid -->|"Có"| merge_approval
+approval --> same
+same -->|"Không"| reapprove
+reapprove --> merge_approval
+same -->|"Có"| schedule
+schedule --> outbox
+outbox --> e
+merge_recipients --> recipients
+merge_render --> render
+merge_approval --> approval

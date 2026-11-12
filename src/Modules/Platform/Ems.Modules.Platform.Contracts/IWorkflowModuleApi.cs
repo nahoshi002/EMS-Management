@@ -1,0 +1,63 @@
+using System.Text.Json;
+using Ems.SharedKernel.Contracts;
+using Ems.SharedKernel.Results;
+
+namespace Ems.Modules.Platform.Contracts;
+
+/// <summary>
+/// Cổng công khai của SYS cho phân hệ sở hữu hồ sơ (vd DOC API-DOC-05 Submit). Phân hệ gọi tự kiểm tra quyền "trình"
+/// của mình; SYS kiểm tra hồ sơ qua <c>IWorkflowResourceProvider</c>, chọn phiên bản quy trình và xác định người duyệt.
+/// </summary>
+public interface IWorkflowModuleApi
+{
+    /// <summary>Tạo và trình quy trình cho hồ sơ. Kết quả In_Review, hoặc Submitted nếu đang chờ xác định người duyệt.</summary>
+    Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Quy trình kèm các bước đã giao (API-SYS-03).</summary>
+public sealed record WorkflowInstanceDetailDto(WorkflowInstanceDto Instance, IReadOnlyList<WorkflowTaskDto> Tasks) : IVersionedDto
+{
+    public string RowVersion => Instance.RowVersion;
+}
+
+/// <summary>Một việc trong hàng đợi duyệt; <paramref name="ViaDelegationId"/> khác null khi việc đến từ ủy quyền (FR-IAM-006).</summary>
+public sealed record WorkflowTaskQueueItemDto(WorkflowTaskDto Task, string ResourceType, Guid ResourceId, Guid? ViaDelegationId);
+
+// ---- API-SYS-06 báo cáo quy trình (FR-SYS-008) ----
+
+public sealed record WorkflowStatusCountDto(string ResourceType, string Status, int Count);
+
+/// <summary>Thời gian xử lý trung bình (giờ) từ lúc tạo tới lúc kết thúc của quy trình đã kết thúc trong kỳ.</summary>
+public sealed record WorkflowDurationDto(string ResourceType, int Completed, double AverageHours);
+
+/// <summary>
+/// Theo đơn vị công tác chính của người trình tại ngày trình (Workflow_Instance không có trường đơn vị).
+/// DepartmentId null = không xác định được (người trình không gắn nhân viên hoặc không có phân công chính).
+/// </summary>
+public sealed record WorkflowUnitRowDto(Guid? DepartmentId, string? DepartmentCode, string? DepartmentName,
+    int Total, int Running, int Approved, int RejectedOrReturned, int Cancelled);
+
+/// <summary>Việc đang chờ quyết định theo bước và người được giao; <paramref name="OldestPendingDays"/> = số ngày chờ lâu nhất.</summary>
+public sealed record WorkflowQueueRowDto(string ResourceType, string StepCode, Guid AssignedUserId, int Pending, int OldestPendingDays);
+
+/// <summary>
+/// API-SYS-06. Kỳ [From, To) theo ngày tạo quy trình (giờ Việt Nam); hàng chờ và quy trình giữ chờ là tình trạng hiện tại.
+/// Chỉ gồm quy trình trong phạm vi SYS.WorkflowInstance.Read; xem chi tiết qua API-SYS-01 với cùng bộ lọc (Created_From/Created_To).
+/// </summary>
+public sealed record WorkflowReportDto(DateOnly From, DateOnly To, int Total,
+    IReadOnlyList<WorkflowStatusCountDto> Statuses, IReadOnlyList<WorkflowDurationDto> Durations,
+    IReadOnlyList<WorkflowUnitRowDto> Units, IReadOnlyList<WorkflowQueueRowDto> Queue, IReadOnlyList<Guid> HeldForApprovers);
+
+// Thân yêu cầu HTTP.
+
+public sealed record CreateWorkflowDefinitionRequest(string Code, string Name, string ResourceType);
+
+/// <summary><paramref name="Definition"/> là đối tượng JSON theo cấu trúc WorkflowPlan (steps, order, approver, minAmount…).</summary>
+public sealed record SaveWorkflowVersionRequest(JsonElement Definition, DateTimeOffset EffectiveFrom);
+
+public sealed record CreateWorkflowInstanceRequest(string ResourceType, Guid ResourceId);
+
+public sealed record WorkflowReasonRequest(string Reason);
+
+/// <summary><paramref name="Decision"/>: Approved, Rejected hoặc Returned (trả bổ sung).</summary>
+public sealed record DecideWorkflowTaskRequest(string Decision, string? Reason);

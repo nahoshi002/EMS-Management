@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ems.Modules.Cases.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ems.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Application\Ems.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Cases.Domain\Ems.Modules.Cases.Domain.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Cases.Contracts\Ems.Modules.Cases.Contracts.csproj" />
+    <!-- Gọi chéo phân hệ CHỈ qua Contracts: khách hàng (CRM), nhân viên (HR), tài khoản (IAM), duyệt (SYS), thông báo/email (EML). -->
+    <ProjectReference Include="..\..\Customers\Ems.Modules.Customers.Contracts\Ems.Modules.Customers.Contracts.csproj" />
+    <ProjectReference Include="..\..\HumanResource\Ems.Modules.HumanResource.Contracts\Ems.Modules.HumanResource.Contracts.csproj" />
+    <ProjectReference Include="..\..\Security\Ems.Modules.Security.Contracts\Ems.Modules.Security.Contracts.csproj" />
+    <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
+    <ProjectReference Include="..\..\Communication\Ems.Modules.Communication.Contracts\Ems.Modules.Communication.Contracts.csproj" />
+    <ProjectReference Include="..\..\Risks\Ems.Modules.Risks.Contracts\Ems.Modules.Risks.Contracts.csproj" />
+  </ItemGroup>
+</Project>

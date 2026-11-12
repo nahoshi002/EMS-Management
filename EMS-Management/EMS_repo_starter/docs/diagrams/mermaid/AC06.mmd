@@ -1,0 +1,28 @@
+%% AC06 Đào tạo và đáp ứng yêu cầu năng lực
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+needs("Tổng hợp thiếu năng lực và nhu cầu")
+plan("Duyệt kế hoạch và danh sách học")
+learn("Tổ chức học điểm danh và kiểm tra")
+result("Ghi kết quả tham gia hoàn thành và đạt")
+cert{"Có chứng chỉ cần ghi nhận"}
+record("Lập hồ sơ và xác minh chứng chỉ")
+accepted{"Được xác minh và còn hiệu lực"}
+pending("Giữ phần yêu cầu chưa đáp ứng")
+matrix("Tính ma trận theo từng vị trí")
+e(["Kết thúc đợt đào tạo"])
+merge_matrix{" "}
+s --> needs
+needs --> plan
+plan --> learn
+learn --> result
+result --> cert
+cert -->|"Có"| record
+cert -->|"Không"| merge_matrix
+record --> accepted
+accepted -->|"Có"| merge_matrix
+accepted -->|"Không"| pending
+pending --> merge_matrix
+matrix --> e
+merge_matrix --> matrix

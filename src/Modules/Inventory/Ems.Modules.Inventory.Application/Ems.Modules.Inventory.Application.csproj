@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ems.Modules.Inventory.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ems.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Application\Ems.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Inventory.Domain\Ems.Modules.Inventory.Domain.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Inventory.Contracts\Ems.Modules.Inventory.Contracts.csproj" />
+    <!-- Gọi chéo phân hệ CHỈ qua Contracts: đơn vị (ORG), tài liệu biên bản (DOC), quy trình duyệt kiểm kê (SYS). -->
+    <ProjectReference Include="..\..\Organization\Ems.Modules.Organization.Contracts\Ems.Modules.Organization.Contracts.csproj" />
+    <ProjectReference Include="..\..\Documents\Ems.Modules.Documents.Contracts\Ems.Modules.Documents.Contracts.csproj" />
+    <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
+    <!-- Giữ chỗ vật tư cho dự án (PRJ, FR-INV-008). -->
+    <ProjectReference Include="..\..\Projects\Ems.Modules.Projects.Contracts\Ems.Modules.Projects.Contracts.csproj" />
+  </ItemGroup>
+</Project>

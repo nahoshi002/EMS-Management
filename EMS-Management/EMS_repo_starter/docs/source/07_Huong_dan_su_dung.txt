@@ -1,0 +1,44 @@
+BỘ SƠ ĐỒ HỆ THỐNG EMS NAH MANAGEMENT
+Phiên bản 1.0 - ngày 03/11/2026 - phác thảo để rà soát
+
+1. Tệp chính
+- 07_Tai_lieu_so_do_he_thong_EMS.docx: thuyết minh có thể chỉnh sửa.
+- 07_Tai_lieu_so_do_he_thong_EMS.pdf: cùng nội dung, hình vector có thể phóng to, mục lục bookmark và bảng CSV đính kèm.
+
+2. Nguồn sơ đồ
+- Mermaid: 65 tệp .mmd, mỗi tệp là một sơ đồ có mã CL, ERD, SQ hoặc AC.
+- SVG: 65 hình vector, có thể mở bằng trình duyệt hoặc trình chỉnh sửa SVG.
+- PNG: 65 hình raster độ phân giải cao phục vụ chèn tài liệu.
+- Diagram_Model.json: cấu trúc thống nhất dùng để dựng bốn nhóm sơ đồ.
+- Model_Data_Excerpt.json: thực thể và trường từ danh mục dữ liệu nguồn.
+- Danh_muc_so_do.csv: mã, tên, phân hệ và nhóm FR BR liên quan.
+- Quan_he_tren_so_do.csv: giải thích R và L trong từng hình; mã không dùng chung giữa các hình.
+- Quan_he_khoa_ngoai.csv: 465 FK, gồm FK nghiệp vụ, công ty và dấu vết.
+
+3. Phạm vi và cách đọc
+13 sơ đồ lớp, 22 ERD bao phủ 105 thực thể, 14 sơ đồ tuần tự, 16 sơ đồ hoạt động.
+Đọc trước CL00, ERD00, SQ00, AC00. EQC: CL08, ERD18, SQ05, SQ06, AC04, AC13.
+Email: CL12, ERD19, ERD20, SQ07, SQ08, AC05, AC14.
+Các lớp service và phương thức là đề xuất thiết kế, không phải mã nguồn đã triển khai.
+Các thuộc tính chỉ là phần chọn lọc; không thay danh mục dữ liệu số 06.
+FK Company_ID và trường audit thường được lược trên hình. CSV giữ tất cả FK.
+ERD không tự suy ra unique FK hay cascade delete. Kiểm tra thêm các ràng buộc theo thời gian và công ty.
+Không có bảng Risk_Incident và Task_Dependency trong 105 thực thể hiện tại; chúng là phần cần thiết kế bổ sung.
+
+4. Chỉnh sửa
+Mở Mermaid bằng công cụ hỗ trợ cú pháp classDiagram, erDiagram, sequenceDiagram và flowchart.
+Các tệp Mermaid và hình được xuất từ cùng mô hình cấu trúc; bố cục tự động của Mermaid sẽ khác bố cục SVG/PDF.
+Phiên làm việc này kiểm tra cấu trúc mã nguồn nhưng không chạy trình biên dịch Mermaid.
+Chữ trên SVG dùng DejaVu Sans hoặc Arial dự phòng; nhúng font phù hợp nếu xuất lại bằng công cụ khác.
+Sửa mô hình nghiệp vụ và kiểm tra lại bội số, điều kiện nhánh và các điểm chốt trước khi sinh tài liệu triển khai.
+
+5. Cơ sở đối chiếu
+Năm tài liệu EMS số 01 đến 05 và bảng tính số 06 phiên bản 1.0 hiện có.
+Nguồn bảng tính SHA256 79863e8e9c9b17c2ea64bdbdb3fc8a7b6b9b6442de2dbdac4170c3c4c6b8e140.
+Mô hình nguồn có 105 thực thể, 1302 trường, 154 FR, 14 NFR, 34 BR và 10 quy trình tổng hợp.
+
+6. Tham chiếu cú pháp chính thức
+https://mermaid.js.org/syntax/classDiagram.html
+https://mermaid.js.org/syntax/entityRelationshipDiagram.html
+https://mermaid.js.org/syntax/sequenceDiagram.html
+https://mermaid.js.org/syntax/flowchart.html

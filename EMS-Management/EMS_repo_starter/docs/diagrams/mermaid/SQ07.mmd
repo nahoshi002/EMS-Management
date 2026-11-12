@@ -1,0 +1,25 @@
+%% SQ07 Soạn xem trước và duyệt email
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Người soạn
+participant P1 as Email API
+participant P2 as Template Service
+participant P3 as Workflow
+participant P4 as SQL Server
+alt Dùng mẫu
+P0->>P1: Chọn mẫu và phiên bản
+P1->>P2: Lấy mẫu và danh sách biến
+P2-->>P1: Nội dung được phép
+else Tự soạn
+P0->>P1: Nhập tiêu đề và nội dung
+end
+P0->>P1: Chọn người nhận và tệp
+P1->>P4: Chốt dữ liệu từng người
+P1->>P2: Kết xuất và kiểm tra biến
+P2-->>P1: Bản xem trước hoặc lỗi
+P0->>P1: Trình duyệt đợt gửi
+P1->>P3: Duyệt nội dung người nhận và tệp
+P3->>P4: Lưu hash đã duyệt
+P1->>P4: Ghi lịch và Outbox cùng giao dịch
+P1-->>P0: 202 và mã đợt gửi

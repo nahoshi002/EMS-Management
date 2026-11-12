@@ -1,0 +1,28 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# Môi trường và bí mật
+deploy/.env
+*.pfx
+*.key
+appsettings.*.local.json
+
+# Kho tệp cục bộ khi Dev
+.filestore/
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+
+# Tệp tạm của Office
+~$*

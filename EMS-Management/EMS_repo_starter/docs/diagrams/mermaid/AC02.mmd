@@ -1,0 +1,35 @@
+%% AC02 Từ lượt công tới lương và chi trả
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+raw("Nhận lượt gốc và chống nhập trùng")
+valid{"Dữ liệu công đã đủ"}
+fix("Giải trình và duyệt điều chỉnh")
+close("Chốt phiên bản kỳ công")
+calc("Tính lương theo chính sách hiệu lực")
+check{"Kết quả được kiểm tra và duyệt"}
+recalc("Điều chỉnh đầu vào chưa khóa")
+pay("Lập đề nghị và thực hiện chi")
+reconcile("Đối soát khoản đã chi và còn thiếu")
+after{"Có sai sót ở kỳ đã khóa"}
+adjust("Lập điều chỉnh liên kết kỳ gốc")
+e(["Kết thúc kỳ xử lý"])
+merge_valid{" "}
+merge_calc{" "}
+s --> raw
+raw --> merge_valid
+valid -->|"Chưa"| fix
+fix --> merge_valid
+valid -->|"Đủ"| close
+close --> merge_calc
+calc --> check
+check -->|"Chưa duyệt"| recalc
+recalc --> merge_calc
+check -->|"Đã duyệt"| pay
+pay --> reconcile
+reconcile --> after
+after -->|"Có"| adjust
+adjust --> e
+after -->|"Không"| e
+merge_valid --> valid
+merge_calc --> calc

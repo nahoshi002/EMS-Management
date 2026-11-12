@@ -1,0 +1,189 @@
+using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Infrastructure;
+using Ems.BuildingBlocks.Infrastructure.Persistence;
+using Ems.BuildingBlocks.Web.Http;
+using Ems.BuildingBlocks.Web.Modules;
+using Ems.Modules.Cases.Application;
+using Ems.Modules.Cases.Application.Policies;
+using Ems.Modules.Cases.Application.Processing;
+using Ems.Modules.Cases.Application.Reports;
+using Ems.Modules.Cases.Contracts;
+using Ems.Modules.Cases.Domain;
+using Ems.Modules.Platform.Contracts;
+using Ems.SharedKernel.Results;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Ems.Modules.Cases.Infrastructure
+{
+    /// <summary>CASE · Yêu cầu, khiếu nại và SLA. Endpoint theo danh mục API-CASE (sổ 06) và tài nguyên đi kèm (UI-CASE-01..03).</summary>
+    public sealed class CasesModule : IModule
+    {
+        private const string Prefix = ModuleExtensions.ApiPrefix;
+
+        public string Code => "CASE";
+
+        public void AddServices(IServiceCollection services, IConfiguration configuration)
+        {
+            services.AddEmsDbContext<Persistence.CasesDbContext>(configuration, Persistence.CasesDbContext.SchemaName);
+            services.AddScoped<ICasesDbContext>(sp => sp.GetRequiredService<Persistence.CasesDbContext>());
+            services.AddCasesApplication();
+            services.AddOptions<CaseOptions>().Bind(configuration.GetSection(CaseOptions.SectionName));
+        }
+
+        public void MapEndpoints(IEndpointRouteBuilder api)
+        {
+            var cases = api.MapResource("Case", "CASE");
+            cases.MapGet("/", async ([AsParameters] CaseListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new ListCasesQuery(p.ToPageRequest(), p.Status, p.Type, p.Priority, p.Mine == true), ct)).ToOk(http))
+                .WithSummary("API-CASE-01 · Hồ sơ trong phạm vi quyền (Mine=true: hàng đợi của tôi – UI-CASE-02); hồ sơ hạn chế chỉ người tham gia/quyền riêng");
+            cases.MapPost("/", async (CreateCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new CreateCaseCommand(b.CustomerId, b.Type, b.Priority, b.Classification, b.Content), ct))
+                    .ToCreated(http, x => $"{Prefix}/Case/{x.Case.Id}"))
+                .WithSummary("API-CASE-02 · Hồ sơ nháp: nội bộ (nhân viên tự gửi) hoặc bên ngoài (ghi nhận thay khách hàng)");
+            cases.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
+                    [FromQuery(Name = "Type")] string? type, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new GetCaseReportQuery(from, to, type), ct)).ToOk(http))
+                .WithSummary("API-CASE-06 · Thời gian, quá hạn do đơn vị, thời gian chờ người gửi, nguyên nhân, mức hài lòng");
+            cases.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new GetCaseQuery(id), ct)).ToOkWithETag(http))
+                .WithSummary("API-CASE-03 · Chi tiết (người gửi chỉ thấy phần công khai), SLA, liên kết, đánh giá");
+            cases.MapPatch("/{id:guid}", (Guid id, UpdateCaseDraftRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new UpdateCaseDraftCommand(id, v, b.Type, b.Priority, b.Classification, b.Content), ct))
+                .WithSummary("API-CASE-04 · Sửa hồ sơ nháp (If-Match)");
+            cases.MapPost("/{id:guid}/Receive", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new ReceiveCaseCommand(id, v), ct))
+                .WithSummary("FR-CASE-001 · Gửi/tiếp nhận hồ sơ nháp – bắt đầu SLA (If-Match)");
+            cases.MapPost("/{id:guid}/Classify", (Guid id, ClassifyCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new ClassifyCaseCommand(id, v, b.Type, b.Priority, b.Classification, b.Reason), ct))
+                .WithSummary("FR-CASE-002/004 · Phân loại, ưu tiên, bảo mật (lý do; đổi ưu tiên có lịch sử SLA)");
+            cases.MapPost("/{id:guid}/Assign", (Guid id, AssignCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new AssignCaseCommand(id, v, b.OwnerUserId, b.Reason), ct))
+                .WithSummary("FR-CASE-003 · Giao/đổi chủ trì (đổi phải có lý do)");
+            cases.MapPost("/{id:guid}/Participant", async (Guid id, AddParticipantRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new AddCaseParticipantCommand(id, b.UserId), ct)).ToOk(http))
+                .WithSummary("FR-CASE-003 · Thêm người phối hợp");
+            cases.MapPost("/{id:guid}/Activity", async (Guid id, AddCaseActivityRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new AddCaseActivityCommand(id, b.Type, b.Content), ct)).ToOk(http))
+                .WithSummary("FR-CASE-005 · Trao đổi công khai (Message) hoặc ghi chú nội bộ (Note)");
+            cases.MapPost("/{id:guid}/Request_Info", (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new RequestCaseInfoCommand(id, v, b.Content), ct))
+                .WithSummary("AC07 · Yêu cầu bổ sung – dừng SLA nếu chính sách cho phép (If-Match)");
+            cases.MapPost("/{id:guid}/Supplement", (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new SupplementCaseCommand(id, v, b.Content), ct))
+                .WithSummary("Gửi bổ sung (người gửi; hoặc ghi thay khách hàng) – SLA chạy lại (If-Match)");
+            cases.MapPost("/{id:guid}/Continue", (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new ContinueCaseCommand(id, v, b.Content), ct))
+                .WithSummary("Tiếp tục xử lý không chờ bổ sung (lý do, If-Match)");
+            cases.MapPost("/{id:guid}/Submit", async (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    Accepted(http, await sender.Send(new SubmitCaseResolutionCommand(id, b.Content), ct)))
+                .WithSummary("API-CASE-05 · Trình kết quả xử lý qua SYS (202)");
+            cases.MapPost("/{id:guid}/Close", async (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    var version = ETag.ReadIfMatch(http.Request);
+                    if (version.IsFailure) return ProblemFactory.ToResult(http, version.Error);
+                    return (await sender.Send(new CloseCaseCommand(id, version.Value, b.Content), ct)).ToOkWithETag(http);
+                })
+                .WithSummary("API-CASE-07 · Đóng theo kết quả đã duyệt kèm phản hồi (If-Match); khách hàng → đợt email nháp EML");
+            cases.MapPost("/{id:guid}/Reopen", (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new ReopenCaseCommand(id, v, b.Content), ct))
+                .WithSummary("API-CASE-08 · Mở lại cùng hồ sơ có lý do, giữ lịch sử (If-Match)");
+            cases.MapPost("/{id:guid}/Link", async (Guid id, AddCaseLinkRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new AddCaseLinkCommand(id, b.SourceType, b.SourceId, b.Role), ct)).ToOk(http))
+                .WithSummary("FR-CASE-007 · Liên kết yêu cầu ở phân hệ gốc (một nguồn chỉ phát sinh một hồ sơ đang mở)");
+            cases.MapPost("/{id:guid}/Feedback", async (Guid id, CaseFeedbackRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new RecordCaseFeedbackCommand(id, b.CauseCategory, b.Satisfaction, b.Note), ct)).ToOk(http))
+                .WithSummary("FR-CASE-008 · Nguyên nhân (bên xử lý), mức hài lòng (người gửi/bên xử lý) sau khi đóng");
+
+            var participants = api.MapResource("Case_Participant", "CASE");
+            participants.MapPost("/{id:guid}/Remove", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new RemoveCaseParticipantCommand(id), ct)).ToOk(http))
+                .WithSummary("Gỡ người phối hợp");
+
+            var links = api.MapResource("Case_Link", "CASE");
+            links.MapPost("/{id:guid}/Remove", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new RemoveCaseLinkCommand(id), ct)).ToOk(http))
+                .WithSummary("Gỡ liên kết");
+
+            var policies = api.MapResource("SLA_Policy", "CASE");
+            policies.MapGet("/", async ([FromQuery(Name = "Code")] string? code, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new ListSlaPoliciesQuery(code), ct)).ToOk(http))
+                .WithSummary("NV-09 · Chính sách SLA và các phiên bản");
+            policies.MapPost("/", async (SaveSlaPolicyRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new CreateSlaPolicyCommand(b.Code, b.ResponseMinutes, b.ResolutionMinutes, b.CalendarDefinition, b.PauseStates), ct))
+                    .ToCreated(http, _ => $"{Prefix}/SLA_Policy"))
+                .WithSummary("Lập chính sách/phiên bản mới (nháp): lịch làm việc, trạng thái được dừng");
+            policies.MapPatch("/{id:guid}", (Guid id, SaveSlaPolicyRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new UpdateSlaPolicyCommand(id, v, b.ResponseMinutes, b.ResolutionMinutes, b.CalendarDefinition,
+                        b.PauseStates), ct))
+                .WithSummary("Sửa phiên bản nháp (If-Match)");
+            policies.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    Accepted(http, await sender.Send(new SubmitSlaPolicyCommand(id), ct)))
+                .WithSummary("Trình duyệt phiên bản chính sách qua SYS (202)");
+        }
+
+        private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+            result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+    }
+
+    internal sealed class CaseListParameters : PageQueryParameters
+    {
+        [FromQuery(Name = "Status")] public CaseStatus? Status { get; set; }
+        [FromQuery(Name = "Type")] public string? Type { get; set; }
+        [FromQuery(Name = "Priority")] public string? Priority { get; set; }
+        [FromQuery(Name = "Mine")] public bool? Mine { get; set; }
+    }
+}
+
+namespace Ems.Modules.Cases.Infrastructure.Persistence
+{
+    /// <summary>Schema Service (CASE): hồ sơ, trao đổi, chính sách và sự kiện SLA (+ 4 bảng mở rộng).</summary>
+    public sealed class CasesDbContext(DbContextOptions<CasesDbContext> options, EmsDbContextServices services)
+        : EmsDbContext(options, services), ICasesDbContext
+    {
+        public const string SchemaName = "Service";
+
+        public override string Schema => SchemaName;
+
+        public DbSet<Case> Cases => Set<Case>();
+        public DbSet<CaseActivity> CaseActivities => Set<CaseActivity>();
+        public DbSet<CaseParticipant> CaseParticipants => Set<CaseParticipant>();
+        public DbSet<CaseLink> CaseLinks => Set<CaseLink>();
+        public DbSet<CaseFeedback> CaseFeedbacks => Set<CaseFeedback>();
+        public DbSet<SLAPolicy> SLAPolicies => Set<SLAPolicy>();
+        public DbSet<SLAPolicyState> SLAPolicyStates => Set<SLAPolicyState>();
+        public DbSet<SLAEvent> SLAEvents => Set<SLAEvent>();
+
+        protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(CasesDbContext).Assembly);
+    }
+
+    public sealed class CasesDbContextDesignTimeFactory : DesignTimeDbContextFactoryBase<CasesDbContext>
+    {
+        protected override string Schema => CasesDbContext.SchemaName;
+
+        protected override CasesDbContext Create(DbContextOptions<CasesDbContext> options, EmsDbContextServices services) => new(options, services);
+    }
+
+    internal sealed partial class CaseConfiguration
+    {
+        // Số hồ sơ tự sinh duy nhất trong công ty (hai lệnh tạo song song cùng số → một bên 409).
+        partial void ConfigureCustom(EntityTypeBuilder<Case> builder) => builder.HasCompanyUniqueIndex(nameof(Case.Number));
+    }
+
+    internal sealed partial class SLAPolicyStateConfiguration
+    {
+        partial void ConfigureCustom(EntityTypeBuilder<SLAPolicyState> builder) => builder.HasCompanyUniqueIndex(nameof(SLAPolicyState.SLAPolicyId));
+    }
+
+    internal sealed partial class CaseLinkConfiguration
+    {
+        // FR-CASE-007: tra nhanh hồ sơ theo nguồn.
+        partial void ConfigureCustom(EntityTypeBuilder<CaseLink> builder) => builder.HasIndex(x => new { x.SourceType, x.SourceId });
+    }
+}

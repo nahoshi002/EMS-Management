@@ -1,0 +1,132 @@
+using System.Text.Json;
+using Ems.BuildingBlocks.Infrastructure.Persistence;
+using Ems.BuildingBlocks.Infrastructure.Persistence.SharedTables;
+using Microsoft.EntityFrameworkCore;
+
+namespace Ems.BuildingBlocks.Infrastructure.Outbox;
+
+/// <summary>Một việc Outbox đã nhận bằng lease.</summary>
+public sealed record ClaimedOutboxEvent(
+    Guid Id, Guid CompanyId, string SourceType, Guid SourceId, string Payload, DateTimeOffset CreatedAt, Guid? CreatedByUserId)
+{
+    /// <summary>Đọc <c>eventType</c> trong phong bì JSON do EmsDbContext ghi.</summary>
+    public string EventType
+    {
+        get
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(Payload);
+                return doc.RootElement.TryGetProperty("eventType", out var type) ? type.GetString() ?? string.Empty : string.Empty;
+            }
+            catch (JsonException)
+            {
+                return string.Empty;
+            }
+        }
+    }
+
+    private static readonly JsonSerializerOptions ReadOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+    };
+
+    /// <summary>Đọc phần <c>data</c> (thân sự kiện miền) của phong bì thành kiểu <typeparamref name="T"/>; null nếu không đọc được.</summary>
+    public T? ReadData<T>() where T : class
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(Payload);
+            return doc.RootElement.TryGetProperty("data", out var data)
+                ? data.Deserialize<T>(ReadOptions)
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+}
+
+/// <summary>Kết quả xử lý một việc; Worker cập nhật Outbox_Event_State tương ứng.</summary>
+public enum OutboxHandleResult
+{
+    Done,
+    Retry,
+    Failed,
+    /// <summary>Không biết kết quả gọi ra ngoài (vd email Unknown): chờ đối soát, không tự gửi lại (SQ08).</summary>
+    NeedsReconciliation,
+}
+
+/// <summary>Bộ xử lý một loại sự kiện Outbox. Không giữ transaction SQL trong lúc gọi hệ thống ngoài.</summary>
+public interface IOutboxMessageHandler
+{
+    string EventType { get; }
+
+    Task<OutboxHandleResult> HandleAsync(ClaimedOutboxEvent message, CancellationToken cancellationToken);
+}
+
+/// <summary>Nhận việc có lease theo docs/architecture/outbox-and-worker.md; hai Worker chạy song song không nhận trùng.</summary>
+public sealed class OutboxStore(SharedDbContext db, TimeProvider clock)
+{
+    public async Task<IReadOnlyList<ClaimedOutboxEvent>> ClaimAsync(int batchSize, TimeSpan lease, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var leaseSeconds = (int)lease.TotalSeconds;
+
+        return await db.Database.SqlQuery<ClaimedOutboxEvent>($"""
+            WITH due AS (
+                SELECT TOP ({batchSize}) *
+                FROM [Communication].[Outbox_Event] WITH (ROWLOCK, UPDLOCK, READPAST)
+                WHERE Outbox_Event_Next_Attempt_At <= {now}
+                  AND (   Outbox_Event_State IN (N'Pending', N'Retry')
+                       OR (Outbox_Event_State = N'Processing' AND Outbox_Event_Lease_Until <= {now}))
+                ORDER BY Outbox_Event_Next_Attempt_At
+            )
+            UPDATE due
+            SET Outbox_Event_State       = N'Processing',
+                Outbox_Event_Lease_Until = DATEADD(SECOND, {leaseSeconds}, {now}),
+                Outbox_Event_Updated_At  = {now}
+            OUTPUT inserted.Outbox_Event_ID          AS Id,
+                   inserted.Company_ID               AS CompanyId,
+                   inserted.Outbox_Event_Source_Type AS SourceType,
+                   inserted.Outbox_Event_Source_ID   AS SourceId,
+                   inserted.Outbox_Event_Payload     AS Payload,
+                   inserted.Outbox_Event_Created_At  AS CreatedAt,
+                   inserted.Outbox_Event_Created_By_User_ID AS CreatedByUserId;
+            """).ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Gia hạn lease ngay trước khi xử lý một việc của lô (việc cuối lô có thể bắt đầu sau khi lease của lô hết). Chỉ gia hạn khi lease còn hiệu lực –
+    /// hết hạn thì Worker khác có thể đã nhận lại: trả false, bỏ qua việc này (không xử lý trùng).
+    /// </summary>
+    public async Task<bool> RenewLeaseAsync(Guid id, TimeSpan lease, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var until = now.Add(lease);
+        return await db.OutboxEvents
+            .Where(e => e.Id == id && e.State == OutboxStates.Processing && e.LeaseUntil > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.LeaseUntil, until).SetProperty(e => e.UpdatedAt, now), cancellationToken) == 1;
+    }
+
+    public Task CompleteAsync(Guid id, OutboxHandleResult result, DateTimeOffset? nextAttemptAt, CancellationToken cancellationToken)
+    {
+        var state = result switch
+        {
+            OutboxHandleResult.Done => OutboxStates.Done,
+            OutboxHandleResult.Retry => OutboxStates.Retry,
+            OutboxHandleResult.Failed => OutboxStates.Failed,
+            _ => OutboxStates.NeedsReconciliation,
+        };
+        var now = clock.GetUtcNow();
+
+        return db.OutboxEvents
+            .Where(e => e.Id == id)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(e => e.State, state)
+                .SetProperty(e => e.LeaseUntil, (DateTimeOffset?)null)
+                .SetProperty(e => e.NextAttemptAt, nextAttemptAt)
+                .SetProperty(e => e.UpdatedAt, now), cancellationToken);
+    }
+}

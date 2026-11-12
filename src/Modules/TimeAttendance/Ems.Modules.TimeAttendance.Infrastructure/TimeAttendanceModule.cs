@@ -1,0 +1,189 @@
+using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Infrastructure;
+using Ems.BuildingBlocks.Web.Http;
+using Ems.BuildingBlocks.Web.Modules;
+using Ems.Modules.Platform.Contracts;
+using Ems.Modules.TimeAttendance.Application;
+using Ems.Modules.TimeAttendance.Application.Attendances;
+using Ems.Modules.TimeAttendance.Application.Leaves;
+using Ems.Modules.TimeAttendance.Application.Shifts;
+using Ems.Modules.TimeAttendance.Contracts;
+using Ems.Modules.TimeAttendance.Domain;
+using Ems.Modules.TimeAttendance.Infrastructure.Persistence;
+using Ems.SharedKernel.Results;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Ems.Modules.TimeAttendance.Infrastructure;
+
+/// <summary>TIME · Chấm công và nghỉ phép (schema Attendance). Endpoint theo danh mục API-TIME (sổ 06) và các tài nguyên đi kèm.</summary>
+public sealed class TimeAttendanceModule : IModule
+{
+    private const string Prefix = ModuleExtensions.ApiPrefix;
+
+    public string Code => "TIME";
+
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddEmsDbContext<TimeDbContext>(configuration, TimeDbContext.SchemaName);
+        services.AddScoped<ITimeDbContext>(sp => sp.GetRequiredService<TimeDbContext>());
+        services.AddTimeAttendanceApplication();
+        services.AddOptions<TimeOptions>().Bind(configuration.GetSection(TimeOptions.SectionName));
+    }
+
+    public void MapEndpoints(IEndpointRouteBuilder api)
+    {
+        var shifts = api.MapResource("Work_Shift", "TIME");
+        shifts.MapGet("/", async ([AsParameters] PageQueryParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListWorkShiftsQuery(p.ToPageRequest(), p.Search), ct)).ToOk(http))
+            .WithSummary("FR-TIME-001 · Danh mục ca");
+        shifts.MapPost("/", async (SaveWorkShiftRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateWorkShiftCommand(b.Code, b.Name, b.StartTime, b.EndTime, b.CrossesMidnight, b.BreakMinutes), ct))
+                .ToCreated(http, s => $"{Prefix}/Work_Shift/{s.Id}"))
+            .WithSummary("FR-TIME-001 · Tạo ca (thường/qua đêm, nghỉ giữa ca)");
+        shifts.MapPatch("/{id:guid}", (Guid id, SaveWorkShiftRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateWorkShiftCommand(id, v, b.Code, b.Name, b.StartTime, b.EndTime, b.CrossesMidnight, b.BreakMinutes), ct))
+            .WithSummary("Sửa ca (If-Match) – giờ ca đã phân không đổi (BR-TIME-01)");
+
+        var assignments = api.MapResource("Shift_Assignment", "TIME");
+        assignments.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "From")] DateOnly from,
+                    [FromQuery(Name = "To")] DateOnly to, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListShiftAssignmentsQuery(employeeId, from, to), ct)).ToOk(http))
+            .WithSummary("Lịch làm việc theo người và ngày");
+        assignments.MapPost("/", async (AssignShiftsRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new AssignShiftsCommand(b.EmployeeIds, b.WorkShiftId, b.FromDate, b.ToDate), ct)).ToOk(http))
+            .WithSummary("Phân ca cho nhiều người trong khoảng ngày (bao gồm hai đầu)");
+        assignments.MapPost("/{id:guid}/Cancel", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CancelShiftAssignmentCommand(id, v), ct))
+            .WithSummary("Hủy phân ca (If-Match) – không xóa");
+
+        var raw = api.MapResource("Attendance_Raw", "TIME");
+        raw.MapPost("/Import", async (ImportRawRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new ImportAttendanceRawCommand(b.Source, b.Events ?? []), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                return result.Value.Created > 0 ? TypedResults.Created((string?)null, result.Value) : (IResult)TypedResults.Ok(result.Value);
+            })
+            .WithSummary("API-TIME-09 · Nhận lô lượt chấm công (201 có lượt mới / 200 toàn trùng; xung đột liệt kê, không ghi đè)");
+        raw.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid employeeId, [FromQuery(Name = "From")] DateTimeOffset from,
+                    [FromQuery(Name = "To")] DateTimeOffset to, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListAttendanceRawQuery(employeeId, from, to), ct)).ToOk(http))
+            .WithSummary("FR-TIME-002 · Lượt gốc của nhân viên");
+
+        var periods = api.MapResource("Attendance_Period", "TIME");
+        periods.MapGet("/", async ([FromQuery(Name = "Code")] string? code, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListAttendancePeriodsQuery(code), ct)).ToOk(http))
+            .WithSummary("Kỳ công và các phiên bản");
+        periods.MapPost("/", async (CreateAttendancePeriodRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateAttendancePeriodCommand(b.Code, b.StartDate, b.EndDate), ct)).ToCreated(http, p => $"{Prefix}/Attendance_Period/{p.Id}"))
+            .WithSummary("Tạo kỳ công (phiên bản 1, Open)");
+        periods.MapPost("/{id:guid}/Calculate", async (Guid id, CalculateRequest? b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CalculateAttendancePeriodCommand(id, b?.EmployeeId), ct)).ToOk(http))
+            .WithSummary("FR-TIME-003 · Tính/tính lại công kỳ đang mở (CL03 Attendance_Recalculate)");
+        periods.MapPost("/{id:guid}/Close", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CloseAttendancePeriodCommand(id, v), ct))
+            .WithSummary("API-TIME-07 · Khóa kỳ có kiểm tra điều kiện (200/409, If-Match)");
+        periods.MapPost("/{id:guid}/Unlock", (Guid id, ReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UnlockAttendancePeriodCommand(id, v, b.Reason), ct))
+            .WithSummary("FR-TIME-007 · Mở khóa có quyền và lý do → phiên bản mới (If-Match)");
+
+        var attendance = api.MapResource("Attendance", "TIME");
+        attendance.MapGet("/", async ([AsParameters] AttendanceListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListAttendancesQuery(p.ToPageRequest(), p.PeriodId, p.EmployeeId, p.From, p.To, p.Status), ct)).ToOk(http))
+            .WithSummary("API-TIME-01 · Công ngày trong phạm vi quyền");
+        attendance.MapPost("/", async (CreateManualAttendanceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateManualAttendanceCommand(b.EmployeeId, b.WorkDate, b.WorkedMinutes), ct))
+                .ToCreated(http, a => $"{Prefix}/Attendance/{a.Id}"))
+            .WithSummary("API-TIME-02 · Công nhập tay (nháp) – vd công tác, không có lượt máy");
+        attendance.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetAttendanceQuery(id), ct)).ToOkWithETag(http))
+            .WithSummary("API-TIME-03 · Chi tiết: muộn/sớm, giờ ngoài ca, lượt đã ghép, giải trình");
+        attendance.MapPatch("/{id:guid}", (Guid id, UpdateManualAttendanceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateManualAttendanceCommand(id, v, b.WorkedMinutes), ct))
+            .WithSummary("API-TIME-04 · Sửa công nhập tay còn nháp (If-Match); công từ lượt chỉ đổi qua giải trình");
+        attendance.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                Accepted(http, await sender.Send(new SubmitAttendanceCommand(id), ct)))
+            .WithSummary("API-TIME-05 · Trình xác nhận công nhập tay qua SYS (202)");
+        attendance.MapGet("/Report", async ([FromQuery(Name = "Attendance_Period_ID")] Guid periodId, [FromQuery(Name = "Format")] string? format,
+                    ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
+                var result = await sender.Send(new GetAttendanceReportQuery(periodId, csv), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                return csv
+                    ? Results.File(AttendanceReportCsv.Write(result.Value), "text/csv; charset=utf-8",
+                        $"bang-cong-{result.Value.Code}-v{result.Value.VersionNumber}.csv")
+                    : Results.Ok(result.Value);
+            })
+            .WithSummary("API-TIME-06 · Bảng công tổng hợp theo nhân viên của một phiên bản kỳ (Format=csv)");
+        attendance.MapPost("/{id:guid}/Adjustments", async (Guid id, CreateAdjustmentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                AttendanceStatus? status = null;
+                if (!string.IsNullOrWhiteSpace(b.Status))
+                {
+                    if (!Enum.TryParse<AttendanceStatus>(b.Status.Trim(), true, out var parsed) || !Enum.IsDefined(parsed))
+                        return ProblemFactory.ToResult(http, Error.Validation("status", $"Giá trị phải là một trong: {string.Join(", ", Enum.GetNames<AttendanceStatus>())}."));
+                    status = parsed;
+                }
+                return (await sender.Send(new CreateAttendanceAdjustmentCommand(id, b.Reason, new AdjustmentValue(b.WorkedMinutes, b.ApprovedOvertimeMinutes, status)), ct))
+                    .ToCreated(http, j => $"{Prefix}/Attendance/{id}");
+            })
+            .WithSummary("FR-TIME-005/006 · Giải trình/đề nghị điều chỉnh công hoặc giờ làm thêm (nháp)");
+
+        var adjustments = api.MapResource("Attendance_Adjustment", "TIME");
+        adjustments.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                Accepted(http, await sender.Send(new SubmitAttendanceAdjustmentCommand(id), ct)))
+            .WithSummary("FR-TIME-006 · Trình duyệt giải trình qua SYS (202); duyệt xong công được tính lại");
+
+        var leaves = api.MapResource("Leave_Request", "TIME");
+        leaves.MapGet("/", async ([AsParameters] LeaveListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListLeaveRequestsQuery(p.ToPageRequest(), p.EmployeeId, p.Status), ct)).ToOk(http))
+            .WithSummary("Đơn nghỉ trong phạm vi quyền");
+        leaves.MapPost("/", async (SaveLeaveRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateLeaveRequestCommand(b.EmployeeId, b.Type, b.StartAt, b.EndAt, b.Reason), ct))
+                .ToCreated(http, l => $"{Prefix}/Leave_Request/{l.Id}"))
+            .WithSummary("API-TIME-08 · Tạo đơn nghỉ (nháp); trùng thời gian → 409");
+        leaves.MapPatch("/{id:guid}", (Guid id, SaveLeaveRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateLeaveRequestCommand(id, v, b.Type, b.StartAt, b.EndAt, b.Reason), ct))
+            .WithSummary("Sửa đơn nháp (If-Match)");
+        leaves.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                Accepted(http, await sender.Send(new SubmitLeaveRequestCommand(id), ct)))
+            .WithSummary("FR-TIME-004 · Trình duyệt đơn nghỉ (202) – kiểm tra quỹ phép");
+        leaves.MapPost("/{id:guid}/Cancel", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var version = ETag.ReadIfMatch(http.Request);
+                if (version.IsFailure) return ProblemFactory.ToResult(http, version.Error);
+                var result = await sender.Send(new CancelLeaveRequestCommand(id, version.Value), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                return result.Value.Workflow is null ? TypedResults.Ok(result.Value) : (IResult)TypedResults.Accepted((string?)null, result.Value);
+            })
+            .WithSummary("FR-TIME-004 · Hủy: nháp → hủy ngay (200); đã duyệt → trình hủy qua SYS (202), duyệt xong mới hoàn quỹ");
+        leaves.MapGet("/Balance", async ([FromQuery(Name = "Employee_ID")] Guid employeeId, [FromQuery(Name = "Year")] int? year, ISender sender,
+                    HttpContext http, CancellationToken ct) => (await sender.Send(new GetLeaveBalanceQuery(employeeId, year), ct)).ToOk(http))
+            .WithSummary("FR-TIME-004 · Quỹ phép trong năm (định mức, đã dùng, đang chờ, còn lại)");
+    }
+
+    private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.IsSuccess
+            ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value)
+            : ProblemFactory.ToResult(http, result.Error);
+}
+
+internal sealed class AttendanceListParameters : PageQueryParameters
+{
+    [FromQuery(Name = "Attendance_Period_ID")] public Guid? PeriodId { get; set; }
+    [FromQuery(Name = "Employee_ID")] public Guid? EmployeeId { get; set; }
+    [FromQuery(Name = "From")] public DateOnly? From { get; set; }
+    [FromQuery(Name = "To")] public DateOnly? To { get; set; }
+    [FromQuery(Name = "Status")] public AttendanceStatus? Status { get; set; }
+}
+
+internal sealed class LeaveListParameters : PageQueryParameters
+{
+    [FromQuery(Name = "Employee_ID")] public Guid? EmployeeId { get; set; }
+    [FromQuery(Name = "Status")] public LeaveRequestStatus? Status { get; set; }
+}

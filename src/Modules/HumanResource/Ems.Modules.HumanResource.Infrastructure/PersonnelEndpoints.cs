@@ -1,0 +1,201 @@
+﻿using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Infrastructure;
+using Ems.BuildingBlocks.Infrastructure.Jobs;
+using Ems.BuildingBlocks.Infrastructure.Security;
+using Ems.BuildingBlocks.Web.Http;
+using Ems.BuildingBlocks.Web.Modules;
+using Ems.Modules.HumanResource.Application.Credentials;
+using Ems.Modules.HumanResource.Application.Personnel;
+using Ems.Modules.HumanResource.Contracts;
+using Ems.Modules.HumanResource.Domain;
+using Ems.Modules.Organization.Contracts;
+using Ems.Modules.Platform.Contracts;
+using Ems.SharedKernel.Results;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Ems.Modules.HumanResource.Infrastructure;
+
+/// <summary>HR GĐ 3 (UI-HR-02/03, API-HR-07) và CER (API-CER-01..06, UI-CER-01..03) – chốt 2026-11-12.</summary>
+internal static class PersonnelEndpoints
+{
+    private const string Prefix = ModuleExtensions.ApiPrefix;
+
+    private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+
+    public static void Map(IEndpointRouteBuilder api)
+    {
+        var employees = api.MapResource("Employee", "HR");
+        employees.MapGet("/{id:guid}/Contracts", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListContractsQuery(id), ct)).ToOk(http))
+            .WithSummary("FR-HR-003 · Hợp đồng và phụ lục của nhân viên");
+        employees.MapGet("/{id:guid}/Decisions", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListDecisionsQuery(id), ct)).ToOk(http))
+            .WithSummary("FR-HR-002/006 · Quyết định (hồ sơ hạn chế chỉ quyền riêng/chính nhân viên)");
+        employees.MapGet("/{id:guid}/Offboarding", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetOffboardingQuery(id), ct)).ToOk(http))
+            .WithSummary("FR-HR-007 · Checklist bàn giao và khoản còn treo (AST, FIN, IAM)");
+
+        var contracts = api.MapResource("Employee_Contract", "HR");
+        contracts.MapPost("/", async (CreateContractRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateContractCommand(b.EmployeeId, b.ParentContractId, b.Number, b.Type, b.EffectiveFrom, b.EffectiveTo, b.DocumentId), ct))
+                .ToCreated(http, x => $"{Prefix}/Employee_Contract/{x.Id}"))
+            .WithSummary("API-HR-07 · Hợp đồng hoặc phụ lục/gia hạn (nháp)");
+        contracts.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            (await sender.Send(new GetContractQuery(id), ct)).ToOkWithETag(http));
+        contracts.MapPatch("/{id:guid}", (Guid id, UpdateContractRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateContractCommand(id, v, b.Number, b.Type, b.EffectiveFrom, b.EffectiveTo, b.DocumentId), ct))
+            .WithSummary("Sửa hợp đồng nháp (If-Match)");
+        contracts.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                Accepted(http, await sender.Send(new SubmitContractCommand(id), ct)))
+            .WithSummary("SQ01 · Trình hợp đồng qua SYS (cần văn bản ký) (202)");
+        contracts.MapPost("/{id:guid}/Terminate", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new TerminateContractCommand(id, v, b.Reason), ct))
+            .WithSummary("Chấm dứt hợp đồng có lý do (If-Match)");
+
+        var decisions = api.MapResource("Employee_Decision", "HR");
+        decisions.MapPost("/", async (CreateDecisionRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateDecisionCommand(b.EmployeeId, b.Type, b.Number, b.EffectiveDate, b.DocumentId), ct))
+                .ToCreated(http, x => $"{Prefix}/Employee_Decision/{x.Decision.Id}"))
+            .WithSummary("FR-HR-002/006 · Quyết định nháp");
+        decisions.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            (await sender.Send(new GetDecisionQuery(id), ct)).ToOkWithETag(http));
+        decisions.MapPatch("/{id:guid}", (Guid id, UpdateDecisionRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+            sender.SendVersionedAsync(http, v => new UpdateDecisionCommand(id, v, b.Type, b.Number, b.EffectiveDate, b.DocumentId), ct));
+        decisions.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                Accepted(http, await sender.Send(new SubmitDecisionCommand(id), ct)))
+            .WithSummary("Trình quyết định qua SYS (202); nghỉ việc được duyệt → checklist bàn giao");
+        decisions.MapPost("/{id:guid}/Cancel", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+            sender.SendVersionedAsync(http, v => new CancelDecisionCommand(id, v, b.Reason), ct));
+
+        var evaluations = api.MapResource("Employee_Evaluation", "HR");
+        evaluations.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Mine")] bool? mine, ISender sender,
+                HttpContext http, CancellationToken ct) => (await sender.Send(new ListEvaluationsQuery(employeeId, mine == true), ct)).ToOk(http))
+            .WithSummary("FR-HR-005 · Đánh giá (Mine=true: việc tôi được giao đánh giá)");
+        evaluations.MapPost("/", async (OpenEvaluationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new OpenEvaluationCommand(b.EmployeeId, b.Period, b.EvaluatorUserId), ct))
+                .ToCreated(http, x => $"{Prefix}/Employee_Evaluation/{x.Evaluation.Id}"))
+            .WithSummary("Mở kỳ đánh giá, giao người đánh giá");
+        evaluations.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            (await sender.Send(new GetEvaluationQuery(id), ct)).ToOkWithETag(http));
+        evaluations.MapPost("/{id:guid}/Record", (Guid id, RecordEvaluationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new RecordEvaluationCommand(id, v, b.Goals, b.Result), ct))
+            .WithSummary("Người được giao ghi mục tiêu và kết quả (If-Match)");
+        evaluations.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                Accepted(http, await sender.Send(new SubmitEvaluationCommand(id), ct)))
+            .WithSummary("Trình kết quả qua SYS (202); duyệt xong khóa kết quả");
+        evaluations.MapPost("/{id:guid}/Cancel", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+            sender.SendVersionedAsync(http, v => new CancelEvaluationCommand(id, v, b.Reason), ct));
+
+        var tasks = api.MapResource("Offboarding_Task", "HR");
+        tasks.MapPost("/", async (CreateOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateOffboardingTaskCommand(b.EmployeeId, b.Type, b.OwnerUserId, b.DueDate), ct))
+                .ToCreated(http, x => $"{Prefix}/Offboarding_Task/{x.Id}"))
+            .WithSummary("Thêm việc bàn giao");
+        tasks.MapPost("/{id:guid}/Complete", (Guid id, CompleteOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CompleteOffboardingTaskCommand(id, v, b.EvidenceDocumentId), ct))
+            .WithSummary("Đánh dấu xong kèm bằng chứng DOC (If-Match)");
+        tasks.MapPost("/{id:guid}/Waive", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new WaiveOffboardingTaskCommand(id, v, b.Reason), ct))
+            .WithSummary("Miễn việc có lý do (If-Match)");
+
+        var types = api.MapResource("Credential_Type", "CER");
+        types.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListCredentialTypesQuery(), ct)).ToOk(http))
+            .WithSummary("FR-CER-001 · Danh mục loại bằng cấp/chứng chỉ");
+        types.MapPost("/", async (SaveCredentialTypeRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+            (await sender.Send(new CreateCredentialTypeCommand(b.Code, b.Name, b.ExpiryRequired), ct)).ToCreated(http, x => $"{Prefix}/Credential_Type/{x.Id}"));
+        types.MapPatch("/{id:guid}", (Guid id, SaveCredentialTypeRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+            sender.SendVersionedAsync(http, v => new UpdateCredentialTypeCommand(id, v, b.Name, b.ExpiryRequired, b.Active ?? true), ct));
+
+        var credentials = api.MapResource("Employee_Credential", "CER");
+        credentials.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Status")] EmployeeCredentialVerificationStatus? status,
+                ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListCredentialsQuery(employeeId, status), ct)).ToOk(http))
+            .WithSummary("API-CER-01 · Hồ sơ bằng cấp trong phạm vi quyền");
+        credentials.MapPost("/", async (CreateCredentialRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateCredentialCommand(b.EmployeeId, b.CredentialTypeId, b.Number, b.Issuer, b.ValidFrom, b.ValidTo, b.NoExpiry,
+                    b.DocumentId), ct)).ToCreated(http, x => $"{Prefix}/Employee_Credential/{x.Credential.Id}"))
+            .WithSummary("API-CER-02 · Lập hồ sơ nháp (trống Employee_ID = của chính mình)");
+        credentials.MapGet("/Report", async ([FromQuery(Name = "On")] DateOnly? on, [FromQuery(Name = "Department_ID")] Guid? departmentId, ISender sender,
+                HttpContext http, CancellationToken ct) => (await sender.Send(new GetCompetencyMatrixQuery(on, departmentId), ct)).ToOk(http))
+            .WithSummary("API-CER-06 · Ma trận đáp ứng tại ngày (kiêm nhiệm tính riêng)");
+        credentials.MapGet("/Expiring", async ([FromQuery(Name = "Days")] int? days, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListExpiringCredentialsQuery(days ?? 60), ct)).ToOk(http))
+            .WithSummary("UI-CER-03 · Hồ sơ sắp hết hạn kèm khóa học mở cùng loại");
+        credentials.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetCredentialQuery(id), ct)).ToOkWithETag(http))
+            .WithSummary("API-CER-03 · Chi tiết, lịch sử xác minh, liên kết gia hạn");
+        credentials.MapPatch("/{id:guid}", (Guid id, UpdateCredentialRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateCredentialCommand(id, v, b.Number, b.Issuer, b.ValidFrom, b.ValidTo, b.NoExpiry, b.DocumentId), ct))
+            .WithSummary("API-CER-04 · Sửa hồ sơ nháp (If-Match)");
+        credentials.MapPost("/{id:guid}/Submit", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new SubmitCredentialCommand(id, v), ct))
+            .WithSummary("API-CER-05 · Nộp xác minh (If-Match)");
+        credentials.MapPost("/{id:guid}/Verify", (Guid id, VerifyCredentialRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new VerifyCredentialCommand(id, v, b.Conclusion, b.Basis), ct))
+            .WithSummary("FR-CER-003 · Kết luận xác minh có căn cứ (không tự xác minh) (If-Match)");
+        credentials.MapPost("/{id:guid}/Renew", async (Guid id, RenewCredentialRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new RenewCredentialCommand(id, b.Number, b.Issuer, b.ValidFrom, b.ValidTo, b.NoExpiry, b.DocumentId), ct))
+                .ToCreated(http, x => $"{Prefix}/Employee_Credential/{x.Credential.Id}"))
+            .WithSummary("FR-CER-005 · Gia hạn = hồ sơ mới liên kết kỳ trước");
+
+        var requirements = api.MapResource("Position_Requirement", "CER");
+        requirements.MapGet("/", async ([FromQuery(Name = "Position_ID")] Guid positionId, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListRequirementVersionsQuery(positionId), ct)).ToOk(http))
+            .WithSummary("UI-CER-02 · Các phiên bản yêu cầu của vị trí");
+        requirements.MapPost("/", async (CreateRequirementVersionRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new CreateRequirementVersionCommand(b.PositionId, b.CredentialTypeIds, b.EffectiveFrom), ct);
+                return result.IsSuccess
+                    ? (IResult)TypedResults.Created($"{Prefix}/Position_Requirement?Position_ID={result.Value.PositionId}", result.Value)
+                    : ProblemFactory.ToResult(http, result.Error);
+            })
+            .WithSummary("FR-CER-004 · Phiên bản yêu cầu mới (kết thúc phiên bản trước)");
+    }
+}
+
+/// <summary>Tác vụ Worker HR: áp quyết định nghỉ việc tới ngày hiệu lực, hết hạn hợp đồng (SQ02).</summary>
+internal sealed class PersonnelLifecycleJob(IOrganizationModuleApi organization, IServiceScopeFactory scopes, IOptions<PersonnelOptions> options,
+    ILogger<PersonnelLifecycleJob> logger) : IScheduledJob
+{
+    public string Name => "HR.PersonnelLifecycle";
+
+    public TimeSpan Interval => TimeSpan.FromMinutes(Math.Max(1, options.Value.LifecycleIntervalMinutes));
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        {
+            using var scope = scopes.CreateScope();
+            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
+            var changed = await scope.ServiceProvider.GetRequiredService<PersonnelLifecycleService>().RunAsync(cancellationToken);
+            if (changed > 0) logger.LogInformation("HR công ty {CompanyId}: {Count} thay đổi theo ngày hiệu lực.", companyId, changed);
+        }
+    }
+}
+
+/// <summary>Tác vụ Worker CER: nhắc hạn chứng chỉ (FR-CER-005).</summary>
+internal sealed class CredentialReminderJob(IOrganizationModuleApi organization, IServiceScopeFactory scopes, IOptions<CredentialReminderOptions> options,
+    ILogger<CredentialReminderJob> logger) : IScheduledJob
+{
+    public string Name => "CER.CredentialReminder";
+
+    public TimeSpan Interval => TimeSpan.FromMinutes(Math.Max(1, options.Value.IntervalMinutes));
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        if (!options.Value.Enabled) return;
+        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        {
+            using var scope = scopes.CreateScope();
+            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
+            var created = await scope.ServiceProvider.GetRequiredService<CredentialReminderService>().RunAsync(cancellationToken);
+            if (created > 0) logger.LogInformation("Đã tạo {Count} thông báo nhắc hạn chứng chỉ cho công ty {CompanyId}.", created, companyId);
+        }
+    }
+}

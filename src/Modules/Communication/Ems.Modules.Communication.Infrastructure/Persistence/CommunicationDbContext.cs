@@ -1,0 +1,54 @@
+using Ems.BuildingBlocks.Infrastructure.Persistence;
+using Ems.Modules.Communication.Application;
+using Ems.Modules.Communication.Domain;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Ems.Modules.Communication.Infrastructure.Persistence;
+
+/// <summary>
+/// Schema Communication (EML). Outbox_Event cùng schema nhưng do SharedDbContext sở hữu migration từ GĐ 1 (ở đây chỉ ánh xạ, không migrate).
+/// </summary>
+public sealed class CommunicationDbContext(DbContextOptions<CommunicationDbContext> options, EmsDbContextServices services)
+    : EmsDbContext(options, services), ICommunicationDbContext
+{
+    public const string SchemaName = "Communication";
+
+    public override string Schema => SchemaName;
+
+    public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
+    public DbSet<EmailTemplateVersion> EmailTemplateVersions => Set<EmailTemplateVersion>();
+    public DbSet<EmailCampaign> EmailCampaigns => Set<EmailCampaign>();
+    public DbSet<EmailRecipient> EmailRecipients => Set<EmailRecipient>();
+    public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
+    public DbSet<EmailAttempt> EmailAttempts => Set<EmailAttempt>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    protected override void ConfigureModel(ModelBuilder modelBuilder) =>
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(CommunicationDbContext).Assembly);
+}
+
+public sealed class CommunicationDbContextDesignTimeFactory : DesignTimeDbContextFactoryBase<CommunicationDbContext>
+{
+    protected override string Schema => CommunicationDbContext.SchemaName;
+
+    protected override CommunicationDbContext Create(DbContextOptions<CommunicationDbContext> options, EmsDbContextServices services) => new(options, services);
+}
+
+internal sealed partial class EmailMessageConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<EmailMessage> builder) =>
+        builder.HasIndex(x => new { x.CompanyId, x.EmailCampaignId, x.Status });
+}
+
+internal sealed partial class EmailRecipientConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<EmailRecipient> builder) =>
+        builder.HasIndex(x => new { x.CompanyId, x.EmailCampaignId, x.Status });
+}
+
+internal sealed partial class NotificationConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<Notification> builder) =>
+        builder.HasIndex(x => new { x.CompanyId, x.UserId, x.ReadAt });
+}

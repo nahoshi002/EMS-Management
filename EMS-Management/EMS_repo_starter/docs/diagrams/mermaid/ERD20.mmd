@@ -1,0 +1,35 @@
+%% ERD20 Outbox thông báo và lần gửi
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Outbox_Event {
+  uuid Outbox_Event_ID PK
+  string Outbox_Event_Source_Type
+  uuid Outbox_Event_Source_ID
+}
+Notification {
+  uuid Notification_ID PK
+  uuid User_ID FK
+  string Notification_Source_Type
+  uuid Notification_Source_ID
+}
+Email_Attempt {
+  uuid Email_Attempt_ID PK
+  uuid Email_Message_ID FK
+  int Email_Attempt_Attempt_Number
+  datetime Email_Attempt_Occurred_At
+}
+Email_Message {
+  uuid Email_Message_ID PK
+  uuid Email_Campaign_ID FK
+  string Email_Message_Rendered_Subject
+  string Email_Message_Rendered_Body
+}
+User {
+  uuid User_ID PK
+  uuid Employee_ID FK
+  string User_Login_Name
+  string User_Identity_Subject
+}
+Email_Message ||..o{ Email_Attempt : "R01 Email_Message_ID"
+User ||..o{ Notification : "R02 User_ID"

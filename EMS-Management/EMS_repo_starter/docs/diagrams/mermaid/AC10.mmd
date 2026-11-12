@@ -1,0 +1,31 @@
+%% AC10 Dự án đề án và nghiệm thu
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+proposal("Đề xuất mục tiêu phạm vi và đầu ra")
+baseline("Duyệt và lưu kế hoạch gốc")
+tasks("Phân việc mốc và nguồn lực")
+execute("Thực hiện cập nhật chi phí và rủi ro")
+change{"Có thay đổi phạm vi hoặc thời hạn"}
+approve("Trình và duyệt bản thay đổi")
+milestone{"Đầu ra đã đủ để nghiệm thu"}
+accept("Nghiệm thu từng mốc và bằng chứng")
+all{"Đủ mốc và điều kiện kết thúc"}
+close("Đóng dự án và đối soát chi phí")
+e(["Kết thúc"])
+merge_execute{" "}
+s --> proposal
+proposal --> baseline
+baseline --> tasks
+tasks --> merge_execute
+execute --> change
+change -->|"Có"| approve
+approve --> merge_execute
+change -->|"Không"| milestone
+milestone -->|"Chưa"| merge_execute
+milestone -->|"Đủ"| accept
+accept --> all
+all -->|"Chưa"| merge_execute
+all -->|"Đủ"| close
+close --> e
+merge_execute --> execute

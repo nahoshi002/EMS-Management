@@ -1,0 +1,22 @@
+%% SQ12 Kiểm kê và điều chỉnh số dư kho
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Tổ kiểm kê
+participant P1 as Inventory Service
+participant P2 as Người duyệt
+participant P3 as SQL Server
+participant P4 as Finance Service
+P0->>P1: Chốt phạm vi và thời điểm kiểm kê
+P1->>P3: Lấy số tồn và giao dịch tại mốc
+P3-->>P1: Ảnh chụp số liệu
+P0->>P1: Nhập kết quả đếm thực tế
+P1->>P2: Trình chênh lệch và nguyên nhân
+alt Được duyệt
+P2->>P1: Quyết định điều chỉnh
+P1->>P3: Ghi movement và balance cùng giao dịch
+P1->>P4: Gửi căn cứ đối soát giá trị
+P1-->>P0: Kết quả và số chứng từ
+else Cần kiểm tra lại
+P2-->>P0: Trả bổ sung căn cứ
+end

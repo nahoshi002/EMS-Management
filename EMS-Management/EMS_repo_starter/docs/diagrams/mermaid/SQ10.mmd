@@ -1,0 +1,25 @@
+%% SQ10 Khiếu nại và hành động khắc phục
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Người gửi
+participant P1 as Case Service
+participant P2 as Workflow
+participant P3 as Risk và Task Service
+participant P4 as SQL Server
+P0->>P1: Gửi nội dung và bằng chứng
+P1->>P4: Lưu Case và chính sách SLA
+P1->>P2: Phân công và thời hạn
+P2->>P4: Ghi người xử lý và sự kiện SLA
+P1-->>P0: Xác nhận tiếp nhận
+alt Cần bổ sung thông tin
+P1->>P4: Ghi trạng thái chờ theo SLA
+P1-->>P0: Yêu cầu bổ sung
+else Có sự cố hoặc cần khắc phục
+P1->>P3: Lập sự cố và hành động liên kết
+P3->>P4: Ghi chủ trì thời hạn và bằng chứng
+end
+P1->>P2: Trình kết quả xử lý
+P2-->>P1: Kết quả được duyệt
+P1->>P4: Ghi phản hồi và đóng hồ sơ
+P1-->>P0: Thông báo kết quả

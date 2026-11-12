@@ -1,0 +1,72 @@
+%% ERD08 Vật tư kho và số dư
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+Item {
+  uuid Item_ID PK
+  string Item_Code
+  string Item_Name
+}
+Warehouse {
+  uuid Warehouse_ID PK
+  uuid Department_ID FK
+  string Warehouse_Code
+  string Warehouse_Name
+}
+Stock_Lot {
+  uuid Stock_Lot_ID PK
+  uuid Item_ID FK
+  string Stock_Lot_Number
+  date Stock_Lot_Expiry_Date
+}
+Stock_Movement {
+  uuid Stock_Movement_ID PK
+  uuid Warehouse_ID FK
+  uuid Destination_Warehouse_ID FK
+  string Stock_Movement_Type
+  string Stock_Movement_Number
+}
+Stock_Movement_Line {
+  uuid Stock_Movement_Line_ID PK
+  uuid Stock_Movement_ID FK
+  uuid Item_ID FK
+  uuid Stock_Lot_ID FK
+  decimal Stock_Movement_Line_Quantity
+  decimal Stock_Movement_Line_Unit_Price
+}
+Stock_Reservation {
+  uuid Stock_Reservation_ID PK
+  uuid Warehouse_ID FK
+  uuid Item_ID FK
+  uuid Stock_Lot_ID FK
+  decimal Stock_Reservation_Quantity
+  string Stock_Reservation_Source_Type
+}
+Stock_Balance {
+  uuid Stock_Balance_ID PK
+  uuid Warehouse_ID FK
+  uuid Item_ID FK
+  uuid Stock_Lot_ID FK
+  decimal Stock_Balance_Physical_Quantity
+  decimal Stock_Balance_Reserved_Quantity
+}
+Stock_Count {
+  uuid Stock_Count_ID PK
+  uuid Warehouse_ID FK
+  uuid Result_Document_ID FK
+  string Stock_Count_Number
+  date Stock_Count_Count_Date
+}
+Item ||..o{ Stock_Lot : "R01 Item_ID"
+Warehouse ||..o{ Stock_Movement : "R02 Warehouse_ID"
+Warehouse |o..o{ Stock_Movement : "R03 Destination_Warehouse_ID"
+Stock_Movement ||..o{ Stock_Movement_Line : "R04 Stock_Movement_ID"
+Item ||..o{ Stock_Movement_Line : "R05 Item_ID"
+Stock_Lot |o..o{ Stock_Movement_Line : "R06 Stock_Lot_ID"
+Warehouse ||..o{ Stock_Reservation : "R07 Warehouse_ID"
+Item ||..o{ Stock_Reservation : "R08 Item_ID"
+Stock_Lot |o..o{ Stock_Reservation : "R09 Stock_Lot_ID"
+Warehouse ||..o{ Stock_Balance : "R10 Warehouse_ID"
+Item ||..o{ Stock_Balance : "R11 Item_ID"
+Stock_Lot |o..o{ Stock_Balance : "R12 Stock_Lot_ID"
+Warehouse ||..o{ Stock_Count : "R13 Warehouse_ID"

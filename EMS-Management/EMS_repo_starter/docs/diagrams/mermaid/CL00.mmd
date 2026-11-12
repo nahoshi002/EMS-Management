@@ -1,0 +1,74 @@
+%% CL00 Các lớp lõi và liên kết xuyên phân hệ
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Company {
+  +Guid Company_ID
+  +string Company_Code
+  +string Company_Name
+  +string Company_Status
+  +Company_Activate()
+}
+class Department {
+  +Guid Department_ID
+  +string Department_Code
+  +string Department_Name
+  +string Department_Status
+  +Department_Change_Parent()
+}
+class Employee {
+  +Guid Employee_ID
+  +string Employee_Code
+  +string Employee_Name
+  +string Employee_Status
+  +Employee_Change_Status()
+}
+class User {
+  +Guid User_ID
+  +string User_Login_Name
+  +string User_Status
+  +string User_Identity_Subject
+  +User_Disable()
+}
+class Equipment {
+  +Guid Equipment_ID
+  +string Equipment_Code
+  +string Equipment_Name
+  +string Equipment_Technical_Status
+  +Equipment_Change_Technical_Status()
+}
+class Customer {
+  +Guid Customer_ID
+  +string Customer_Status
+  +string Customer_Segment
+}
+class Case {
+  +Guid Case_ID
+  +string Case_Status
+  +string Case_Number
+  +string Case_Type
+  +Case_Close()
+}
+class Document {
+  +Guid Document_ID
+  +string Document_Code
+  +string Document_Name
+  +string Document_Status
+  +Document_Publish()
+}
+Company "1" -- "0..*" Department : R01 Company_ID
+Department "0..1" -- "0..*" Department : R02 Parent_Department_ID
+Employee "0..1" -- "0..*" Department : R03 Manager_Employee_ID
+Company "1" -- "0..*" User : R04 Company_ID
+Employee "0..1" -- "0..*" User : R05 Employee_ID
+Company "1" -- "0..*" Employee : R06 Company_ID
+Company "1" -- "0..*" Equipment : R07 Company_ID
+Company "1" -- "0..*" Document : R08 Company_ID
+Company "1" -- "0..*" Customer : R09 Company_ID
+User "1" -- "0..*" Customer : R10 Owner_User_ID
+Company "1" -- "0..*" Case : R11 Company_ID
+Customer "0..1" -- "0..*" Case : R12 Customer_ID
+Employee "0..1" -- "0..*" Case : R13 Employee_ID
+User "0..1" -- "0..*" Case : R14 Owner_User_ID
+Department "0..*" .. "0..*" Employee : L01 qua Employee_Assignment
+Equipment "0..*" .. "0..*" Document : L02 qua hồ sơ và Document_Link

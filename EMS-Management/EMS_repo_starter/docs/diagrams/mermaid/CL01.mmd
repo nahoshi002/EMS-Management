@@ -1,0 +1,69 @@
+%% CL01 Tổ chức tài khoản và phân quyền
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Company {
+  +Guid Company_ID
+  +string Company_Code
+  +string Company_Name
+  +string Company_Status
+  +Company_Activate()
+}
+class Department {
+  +Guid Department_ID
+  +string Department_Code
+  +string Department_Name
+  +string Department_Status
+  +Department_Change_Parent()
+}
+class Employee {
+  +Guid Employee_ID
+  +string Employee_Code
+  +string Employee_Name
+  +string Employee_Status
+  +Employee_Change_Status()
+}
+class User {
+  +Guid User_ID
+  +string User_Login_Name
+  +string User_Status
+  +string User_Identity_Subject
+  +User_Disable()
+}
+class User_Role {
+  +Guid User_Role_ID
+  +string User_Role_Scope_Type
+  +Guid User_Role_Scope_ID
+  +DateTimeOffset User_Role_Effective_From
+}
+class Role {
+  +Guid Role_ID
+  +string Role_Code
+  +string Role_Name
+  +string Role_Status
+  +Role_Set_Permissions()
+}
+class Role_Permission {
+  +Guid Role_Permission_ID
+  +string Role_Permission_Scope_Policy
+}
+class Permission {
+  +Guid Permission_ID
+  +string Permission_Code
+  +string Permission_Resource
+  +string Permission_Action
+}
+Company "1" -- "0..*" Department : R01 Company_ID
+Department "0..1" -- "0..*" Department : R02 Parent_Department_ID
+Employee "0..1" -- "0..*" Department : R03 Manager_Employee_ID
+Company "1" -- "0..*" User : R04 Company_ID
+Employee "0..1" -- "0..*" User : R05 Employee_ID
+Company "1" -- "0..*" Role : R06 Company_ID
+Company "1" -- "0..*" Permission : R07 Company_ID
+Company "1" -- "0..*" User_Role : R08 Company_ID
+User "1" -- "0..*" User_Role : R09 User_ID
+Role "1" -- "0..*" User_Role : R10 Role_ID
+Company "1" -- "0..*" Role_Permission : R11 Company_ID
+Role "1" -- "0..*" Role_Permission : R12 Role_ID
+Permission "1" -- "0..*" Role_Permission : R13 Permission_ID
+Company "1" -- "0..*" Employee : R14 Company_ID

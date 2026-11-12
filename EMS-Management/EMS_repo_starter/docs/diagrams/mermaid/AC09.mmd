@@ -1,0 +1,26 @@
+%% AC09 Kiểm kê và điều chỉnh kho
+%% Phac thao tu danh muc du lieu EMS v1.0
+flowchart TD
+s(["Bắt đầu"])
+scope("Chốt kho và thời điểm cắt số liệu")
+count("Chụp số tồn và ghi số đếm thực tế")
+diff{"Có chênh lệch"}
+explain("Đối chiếu giao dịch và nguyên nhân")
+approve{"Điều chỉnh được duyệt"}
+return("Kiểm đếm hoặc bổ sung căn cứ")
+post("Ghi chứng từ và số dư cùng giao dịch")
+reconcile("Đối soát giá trị với tài chính")
+e(["Đóng đợt kiểm kê"])
+merge_count{" "}
+s --> scope
+scope --> merge_count
+count --> diff
+diff -->|"Không"| e
+diff -->|"Có"| explain
+explain --> approve
+approve -->|"Không"| return
+return --> merge_count
+approve -->|"Có"| post
+post --> reconcile
+reconcile --> e
+merge_count --> count

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lõi hạ tầng: DbContext gốc (lọc công ty, dấu vết, Audit_Log + Outbox cùng transaction), quy ước tên, Outbox có lease. -->
+  <PropertyGroup>
+    <RootNamespace>Ems.BuildingBlocks.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ems.BuildingBlocks.Application\Ems.BuildingBlocks.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

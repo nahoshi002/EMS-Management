@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Hạ tầng + trình bày của ORG: DbContext schema Organization, cấu hình EF, endpoint, module. -->
+  <PropertyGroup>
+    <RootNamespace>Ems.Modules.Organization.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Infrastructure\Ems.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Web\Ems.BuildingBlocks.Web.csproj" />
+    <ProjectReference Include="..\Ems.Modules.Organization.Application\Ems.Modules.Organization.Application.csproj" />
+  </ItemGroup>
+</Project>

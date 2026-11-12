@@ -1,0 +1,185 @@
+using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Web.Http;
+using Ems.BuildingBlocks.Web.Modules;
+using Ems.Modules.Organization.Application.Branches;
+using Ems.Modules.Organization.Application.Companies;
+using Ems.Modules.Organization.Application.Departments;
+using Ems.Modules.Organization.Application.Positions;
+using Ems.Modules.Organization.Contracts;
+using Ems.Modules.Organization.Domain;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+
+namespace Ems.Modules.Organization.Infrastructure.Endpoints;
+
+/// <summary>Endpoint mỏng: map DTO → lệnh, gửi qua ISender, đổi Result → HTTP. Quyền kiểm tra trong pipeline.</summary>
+internal static class OrganizationEndpoints
+{
+    public static void Map(IEndpointRouteBuilder api)
+    {
+        MapCompany(api);
+        MapBranches(api);
+        MapDepartments(api);
+        MapPositions(api);
+    }
+
+    private static void MapCompany(IEndpointRouteBuilder api)
+    {
+        var group = api.MapResource("Company", "ORG");
+
+        group.MapGet("/Current", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetCurrentCompanyQuery(), ct)).ToOkWithETag(http))
+            .WithSummary("Công ty của phiên hiện tại");
+
+        group.MapPatch("/Current", (UpdateCompanyRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateCurrentCompanyCommand(v, body.Code, body.Name, body.TimeZone), ct))
+            .WithSummary("Cập nhật công ty (If-Match)");
+    }
+
+    private static void MapBranches(IEndpointRouteBuilder api)
+    {
+        var group = api.MapResource("Branch", "ORG");
+
+        group.MapGet("/", async ([AsParameters] OrgListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListBranchesQuery(p.ToPageRequest(), p.Search, p.Status), ct)).ToOk(http))
+            .WithSummary("Danh sách chi nhánh");
+
+        group.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetBranchQuery(id), ct)).ToOkWithETag(http))
+            .WithSummary("Chi tiết chi nhánh");
+
+        group.MapPost("/", async (SaveBranchRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateBranchCommand(body.Code, body.Name, body.Address), ct))
+                .ToCreated(http, b => $"{ModuleExtensions.ApiPrefix}/Branch/{b.Id}"))
+            .WithSummary("Tạo chi nhánh");
+
+        group.MapPatch("/{id:guid}", (Guid id, SaveBranchRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateBranchCommand(id, v, body.Code, body.Name, body.Address), ct))
+            .WithSummary("Cập nhật chi nhánh (If-Match)");
+
+        group.MapPost("/{id:guid}/Deactivate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new ChangeBranchStatusCommand(id, v, OrganizationStatus.Inactive), ct))
+            .WithSummary("Ngừng hoạt động chi nhánh (If-Match)");
+
+        group.MapPost("/{id:guid}/Activate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new ChangeBranchStatusCommand(id, v, OrganizationStatus.Active), ct))
+            .WithSummary("Kích hoạt lại chi nhánh (If-Match)");
+    }
+
+    private static void MapDepartments(IEndpointRouteBuilder api)
+    {
+        var group = api.MapResource("Department", "ORG");
+
+        group.MapGet("/", async ([AsParameters] DepartmentListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListDepartmentsQuery(p.ToPageRequest(), p.Search, p.Status, p.BranchId,
+                    p.ParentDepartmentId, p.EffectiveOn), ct)).ToOk(http))
+            .WithSummary("API-ORG-01 · Danh sách phòng ban có lọc, phân trang");
+
+        group.MapGet("/Tree", async ([FromQuery(Name = "Effective_On")] DateOnly? effectiveOn,
+                    [FromQuery(Name = "Include_Inactive")] bool? includeInactive,
+                    ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetDepartmentTreeQuery(effectiveOn, includeInactive ?? false), ct)).ToOk(http))
+            .WithSummary("Cây phòng ban tại một ngày");
+
+        group.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetDepartmentQuery(id), ct)).ToOkWithETag(http))
+            .WithSummary("API-ORG-03 · Chi tiết phòng ban");
+
+        group.MapPost("/", async (SaveDepartmentRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateDepartmentCommand(body.Code, body.Name, body.BranchId, body.ParentDepartmentId,
+                    body.EffectiveFrom, body.EffectiveTo, body.ManagerEmployeeId), ct))
+                .ToCreated(http, d => $"{ModuleExtensions.ApiPrefix}/Department/{d.Id}"))
+            .WithSummary("API-ORG-02 · Tạo phòng ban");
+
+        group.MapPatch("/{id:guid}", (Guid id, SaveDepartmentRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateDepartmentCommand(id, v, body.Code, body.Name, body.BranchId,
+                    body.ParentDepartmentId, body.EffectiveFrom, body.EffectiveTo, body.ManagerEmployeeId), ct))
+            .WithSummary("API-ORG-04 · Cập nhật phòng ban (If-Match)");
+
+        group.MapPost("/{id:guid}/Deactivate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new ChangeDepartmentStatusCommand(id, v, OrganizationStatus.Inactive), ct))
+            .WithSummary("Ngừng sử dụng phòng ban (If-Match)");
+
+        group.MapPost("/{id:guid}/Activate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new ChangeDepartmentStatusCommand(id, v, OrganizationStatus.Active), ct))
+            .WithSummary("Kích hoạt lại phòng ban đã ngừng (If-Match) – phương án thành lập phải trình duyệt");
+
+        group.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new SubmitDepartmentCommand(id), ct);
+                return result.IsSuccess
+                    ? (IResult)TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
+                    : ProblemFactory.ToResult(http, result.Error);
+            })
+            .WithSummary("API-ORG-05 · Trình duyệt phương án thành lập (202); duyệt xong đơn vị chuyển Active");
+
+        group.MapGet("/Report", async ([FromQuery(Name = "Effective_On")] DateOnly? on, [FromQuery(Name = "Department_ID")] Guid? departmentId,
+                    [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
+                var result = await sender.Send(new GetOrganizationReportQuery(on, departmentId, csv), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                return csv
+                    ? Results.File(OrganizationReportCsv.Write(result.Value), "text/csv; charset=utf-8", $"bao-cao-to-chuc-{result.Value.On:yyyyMMdd}.csv")
+                    : Results.Ok(result.Value);
+            })
+            .WithSummary("API-ORG-06 · Báo cáo tổ chức tại ngày: định biên/đang giữ, số người chính/kiêm nhiệm, thiếu người phụ trách (Format=csv để xuất)");
+    }
+
+    private static void MapPositions(IEndpointRouteBuilder api)
+    {
+        var group = api.MapResource("Position", "ORG");
+
+        group.MapGet("/", async ([AsParameters] PositionListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListPositionsQuery(p.ToPageRequest(), p.Search, p.Status, p.DepartmentId), ct)).ToOk(http))
+            .WithSummary("Danh sách vị trí");
+
+        group.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetPositionQuery(id), ct)).ToOkWithETag(http))
+            .WithSummary("Chi tiết vị trí");
+
+        group.MapPost("/", async (SavePositionRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreatePositionCommand(body.DepartmentId, body.Code, body.Name, body.Headcount, body.Description), ct))
+                .ToCreated(http, p => $"{ModuleExtensions.ApiPrefix}/Position/{p.Id}"))
+            .WithSummary("Tạo vị trí");
+
+        group.MapPatch("/{id:guid}", (Guid id, SavePositionRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdatePositionCommand(id, v, body.DepartmentId, body.Code, body.Name,
+                    body.Headcount, body.Description), ct))
+            .WithSummary("Cập nhật vị trí (If-Match)");
+
+        group.MapPost("/{id:guid}/Deactivate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new ChangePositionStatusCommand(id, v, OrganizationStatus.Inactive), ct))
+            .WithSummary("Ngừng sử dụng vị trí (If-Match)");
+
+        group.MapPost("/{id:guid}/Activate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new ChangePositionStatusCommand(id, v, OrganizationStatus.Active), ct))
+            .WithSummary("Kích hoạt lại vị trí (If-Match)");
+    }
+}
+
+internal class OrgListParameters : PageQueryParameters
+{
+    [FromQuery(Name = "Status")]
+    public OrganizationStatus? Status { get; set; }
+}
+
+internal sealed class DepartmentListParameters : OrgListParameters
+{
+    [FromQuery(Name = "Branch_ID")]
+    public Guid? BranchId { get; set; }
+
+    [FromQuery(Name = "Parent_Department_ID")]
+    public Guid? ParentDepartmentId { get; set; }
+
+    [FromQuery(Name = "Effective_On")]
+    public DateOnly? EffectiveOn { get; set; }
+}
+
+internal sealed class PositionListParameters : OrgListParameters
+{
+    [FromQuery(Name = "Department_ID")]
+    public Guid? DepartmentId { get; set; }
+}

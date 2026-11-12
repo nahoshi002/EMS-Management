@@ -1,0 +1,12 @@
+# Architecture Decision Records
+
+Mỗi quyết định kiến trúc là một tệp `NNNN-ten-ngan.md` theo mẫu `0000-template.md`.
+Trạng thái: Đề xuất → Đã chấp nhận → (Thay thế bởi NNNN). Không sửa nội dung ADR đã chấp nhận; tạo ADR mới thay thế.
+
+| Số | Quyết định | Trạng thái |
+| --- | --- | --- |
+| [0001](0001-modular-monolith.md) | Ứng dụng mô-đun: một API, một Worker, một CSDL | Đề xuất |
+| [0002](0002-naming-and-schema.md) | Schema theo phân hệ, giữ tên SQL của sổ 06, rút gọn tên C# | Đề xuất |
+| [0003](0003-guid-keys.md) | Khóa GUID sinh tuần tự theo cách SQL Server sắp xếp | Đề xuất |
+| [0004](0004-outbox-in-sql-server.md) | Outbox trong SQL Server, không dùng message broker | Đề xuất |
+| [0005](0005-file-store.md) | Kho tệp bằng chứng sau giao diện IFileStore | Đề xuất |

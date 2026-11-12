@@ -1,0 +1,113 @@
+using Ems.SharedKernel.Contracts;
+
+namespace Ems.Modules.HumanResource.Contracts;
+
+// ---- CER cho TRN (FR-TRN-005, SQ09) ----
+
+public sealed record CredentialTypeInfo(Guid Id, string Code, string Name, bool ExpiryRequired, bool IsActive);
+
+/// <summary>Hồ sơ chứng chỉ ghi nhận từ kết quả khóa học: lập ở trạng thái chờ xác minh, không bao giờ tự Verified (BR-CER-01).</summary>
+public sealed record TrainingCredentialInput(Guid EmployeeId, Guid CredentialTypeId, string Number, string Issuer, DateOnly ValidFrom, DateOnly? ValidTo,
+    bool NoExpiry, Guid? DocumentId);
+
+/// <summary>Cổng CER (cùng phân hệ mã nguồn HR, schema Human_Resource) cho TRN.</summary>
+public interface ICredentialModuleApi
+{
+    Task<CredentialTypeInfo?> GetCredentialTypeAsync(Guid credentialTypeId, CancellationToken cancellationToken = default);
+
+    Task<Ems.SharedKernel.Results.Result<Guid>> RecordTrainingCredentialAsync(TrainingCredentialInput input, CancellationToken cancellationToken = default);
+}
+
+// ---- Hợp đồng (FR-HR-003, API-HR-07) ----
+
+/// <summary><paramref name="ParentContractId"/>: phụ lục/gia hạn của hợp đồng chính đang hiệu lực. <paramref name="DocumentId"/>: văn bản đã ký (bắt buộc khi trình).</summary>
+public sealed record CreateContractRequest(Guid EmployeeId, Guid? ParentContractId, string Number, string Type, DateOnly EffectiveFrom, DateOnly? EffectiveTo,
+    Guid? DocumentId);
+
+public sealed record UpdateContractRequest(string Number, string Type, DateOnly EffectiveFrom, DateOnly? EffectiveTo, Guid? DocumentId);
+
+public sealed record PersonnelReasonRequest(string Reason);
+
+// ---- Quyết định (FR-HR-002/006, SQ02) ----
+
+public sealed record CreateDecisionRequest(Guid EmployeeId, string Type, string Number, DateOnly EffectiveDate, Guid? DocumentId);
+
+public sealed record UpdateDecisionRequest(string Type, string Number, DateOnly EffectiveDate, Guid? DocumentId);
+
+/// <summary><paramref name="Restricted"/>: khen thưởng/kỷ luật – chỉ quyền riêng và chính nhân viên xem; <paramref name="Termination"/>: quyết định nghỉ việc.</summary>
+public sealed record EmployeeDecisionViewDto(EmployeeDecisionDto Decision, bool Restricted, bool Termination, IReadOnlyList<OffboardingTaskDto> Tasks)
+    : IVersionedDto
+{
+    public string RowVersion => Decision.RowVersion;
+}
+
+// ---- Đánh giá (FR-HR-005) ----
+
+public sealed record OpenEvaluationRequest(Guid EmployeeId, string Period, Guid EvaluatorUserId);
+
+public sealed record RecordEvaluationRequest(string Goals, string Result);
+
+public sealed record EmployeeEvaluationViewDto(EmployeeEvaluationDto Evaluation, string? Goals, string? Result) : IVersionedDto
+{
+    public string RowVersion => Evaluation.RowVersion;
+}
+
+// ---- Bàn giao (FR-HR-007, SQ02) ----
+
+public sealed record CreateOffboardingTaskRequest(Guid EmployeeId, string Type, Guid OwnerUserId, DateOnly? DueDate);
+
+public sealed record CompleteOffboardingTaskRequest(Guid EvidenceDocumentId);
+
+public sealed record OutstandingEquipmentDto(Guid EquipmentId, string Code, string Name, DateTimeOffset StartAt);
+
+public sealed record OutstandingAdvanceDto(string CurrencyCode, decimal Balance);
+
+/// <summary>
+/// FR-HR-007: checklist và các khoản còn treo đọc trực tiếp từ nguồn (AST thiết bị đang giữ, FIN tạm ứng chưa quyết toán, IAM tài khoản còn hoạt động).
+/// Khoản nguồn hết treo không tự đánh dấu việc xong. <paramref name="ChecklistComplete"/> = mọi việc Done/Waived.
+/// </summary>
+public sealed record OffboardingViewDto(Guid EmployeeId, IReadOnlyList<OffboardingTaskDto> Tasks, IReadOnlyList<OffboardingTaskDto> OpenTasks,
+    IReadOnlyList<OutstandingEquipmentDto> Equipment, IReadOnlyList<OutstandingAdvanceDto> Advances, bool AccountActive, bool ChecklistComplete,
+    DateTimeOffset AsOf);
+
+// ---- CER (FR-CER-001..006, API-CER-01..06) ----
+
+public sealed record SaveCredentialTypeRequest(string Code, string Name, bool ExpiryRequired, bool? Active);
+
+/// <summary><paramref name="EmployeeId"/> trống = hồ sơ của chính mình (tài khoản gắn nhân viên).</summary>
+public sealed record CreateCredentialRequest(Guid? EmployeeId, Guid CredentialTypeId, string Number, string Issuer, DateOnly ValidFrom, DateOnly? ValidTo,
+    bool NoExpiry, Guid? DocumentId);
+
+public sealed record UpdateCredentialRequest(string Number, string Issuer, DateOnly ValidFrom, DateOnly? ValidTo, bool NoExpiry, Guid? DocumentId);
+
+/// <summary><paramref name="Conclusion"/>: Verified hoặc Rejected; <paramref name="Basis"/>: căn cứ kiểm tra.</summary>
+public sealed record VerifyCredentialRequest(string Conclusion, string Basis);
+
+public sealed record RenewCredentialRequest(string Number, string Issuer, DateOnly ValidFrom, DateOnly? ValidTo, bool NoExpiry, Guid? DocumentId);
+
+public sealed record EmployeeCredentialViewDto(EmployeeCredentialDto Credential, string CredentialTypeCode, IReadOnlyList<EmployeeCredentialVerificationDto> History,
+    Guid? PreviousCredentialId, Guid? RenewedCredentialId) : IVersionedDto
+{
+    public string RowVersion => Credential.RowVersion;
+}
+
+/// <summary>FR-CER-004: phiên bản yêu cầu mới của vị trí = bộ loại chứng chỉ, bắt đầu từ ngày.</summary>
+public sealed record CreateRequirementVersionRequest(Guid PositionId, IReadOnlyList<Guid> CredentialTypeIds, DateOnly EffectiveFrom);
+
+public sealed record RequirementVersionDto(Guid PositionId, int VersionNumber, DateOnly EffectiveFrom, DateOnly? EffectiveTo,
+    IReadOnlyList<PositionRequirementDto> Items);
+
+/// <summary><paramref name="Status"/>: Met, Not_Verified (chờ/nháp), Rejected, Expired, Missing.</summary>
+public sealed record MatrixCellDto(Guid CredentialTypeId, string CredentialTypeCode, string Status, Guid? CredentialId, DateOnly? ValidTo);
+
+/// <summary>Một dòng ma trận = một phân công (người kiêm nhiệm có nhiều dòng – FR-CER-006).</summary>
+public sealed record MatrixRowDto(Guid EmployeeId, string EmployeeCode, string EmployeeName, Guid DepartmentId, Guid PositionId, bool IsPrimary,
+    int? RequirementVersion, bool Qualified, IReadOnlyList<MatrixCellDto> Cells);
+
+public sealed record CompetencyMatrixDto(DateOnly On, DateTimeOffset GeneratedAt, string Basis, IReadOnlyList<MatrixRowDto> Rows, int Qualified, int NotQualified);
+
+public sealed record ExpiringCourseDto(Guid CourseId, string Code, string Name, DateTimeOffset StartAt, string Status);
+
+/// <summary>FR-CER-005: hồ sơ sắp hết hạn kèm khóa học đang mở cùng loại chứng chỉ (TRN).</summary>
+public sealed record ExpiringCredentialDto(Guid CredentialId, Guid EmployeeId, string EmployeeName, Guid CredentialTypeId, string CredentialTypeCode, DateOnly ValidTo,
+    int DaysLeft, bool Renewed, IReadOnlyList<ExpiringCourseDto> Courses);

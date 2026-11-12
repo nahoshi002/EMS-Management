@@ -1,0 +1,168 @@
+﻿IF OBJECT_ID(N'[Document].[__EFMigrationsHistory]') IS NULL
+BEGIN
+    IF SCHEMA_ID(N'Document') IS NULL EXEC(N'CREATE SCHEMA [Document];');
+    CREATE TABLE [Document].[__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    IF SCHEMA_ID(N'Document') IS NULL EXEC(N'CREATE SCHEMA [Document];');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Document].[Document] (
+        [Document_ID] uniqueidentifier NOT NULL,
+        [Document_Code] nvarchar(80) NOT NULL,
+        [Document_Name] nvarchar(300) NOT NULL,
+        [Document_Type] nvarchar(50) NOT NULL,
+        [Document_Classification] nvarchar(30) NOT NULL,
+        [Document_Status] nvarchar(30) NOT NULL,
+        [Document_Created_At] datetimeoffset NOT NULL,
+        [Document_Created_By_User_ID] uniqueidentifier NULL,
+        [Document_Updated_At] datetimeoffset NULL,
+        [Document_Updated_By_User_ID] uniqueidentifier NULL,
+        [Document_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Document] PRIMARY KEY ([Document_ID]),
+        CONSTRAINT [AK_Document_Company_ID_Document_ID] UNIQUE ([Company_ID], [Document_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Document].[Document_Link] (
+        [Document_Link_ID] uniqueidentifier NOT NULL,
+        [Document_ID] uniqueidentifier NOT NULL,
+        [Document_Link_Source_Type] nvarchar(100) NOT NULL,
+        [Document_Link_Source_ID] uniqueidentifier NOT NULL,
+        [Document_Link_Access_Policy] nvarchar(100) NOT NULL,
+        [Document_Link_Created_At] datetimeoffset NOT NULL,
+        [Document_Link_Created_By_User_ID] uniqueidentifier NULL,
+        [Document_Link_Updated_At] datetimeoffset NULL,
+        [Document_Link_Updated_By_User_ID] uniqueidentifier NULL,
+        [Document_Link_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Document_Link] PRIMARY KEY ([Document_Link_ID]),
+        CONSTRAINT [FK_Document_Link_Document_Company_ID_Document_ID] FOREIGN KEY ([Company_ID], [Document_ID]) REFERENCES [Document].[Document] ([Company_ID], [Document_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Document].[Document_Version] (
+        [Document_Version_ID] uniqueidentifier NOT NULL,
+        [Document_ID] uniqueidentifier NOT NULL,
+        [Document_Version_Version_Number] int NOT NULL,
+        [Document_Version_Storage_Key] nvarchar(500) NOT NULL,
+        [Document_Version_File_Name] nvarchar(300) NOT NULL,
+        [Document_Version_Mime_Type] nvarchar(150) NOT NULL,
+        [Document_Version_Size_Bytes] bigint NOT NULL,
+        [Document_Version_Checksum] char(64) NOT NULL,
+        [Document_Version_Effective_From] date NULL,
+        [Document_Version_Effective_To] date NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        [Document_Version_Created_At] datetimeoffset NOT NULL,
+        [Document_Version_Created_By_User_ID] uniqueidentifier NULL,
+        CONSTRAINT [PK_Document_Version] PRIMARY KEY ([Document_Version_ID]),
+        CONSTRAINT [AK_Document_Version_Company_ID_Document_Version_ID] UNIQUE ([Company_ID], [Document_Version_ID]),
+        CONSTRAINT [FK_Document_Version_Document_Company_ID_Document_ID] FOREIGN KEY ([Company_ID], [Document_ID]) REFERENCES [Document].[Document] ([Company_ID], [Document_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [Document].[Document_Read] (
+        [Document_Read_ID] uniqueidentifier NOT NULL,
+        [Document_Version_ID] uniqueidentifier NOT NULL,
+        [User_ID] uniqueidentifier NOT NULL,
+        [Document_Read_Read_At] datetimeoffset NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        [Document_Read_Created_At] datetimeoffset NOT NULL,
+        [Document_Read_Created_By_User_ID] uniqueidentifier NULL,
+        CONSTRAINT [PK_Document_Read] PRIMARY KEY ([Document_Read_ID]),
+        CONSTRAINT [FK_Document_Read_Document_Version_Company_ID_Document_Version_ID] FOREIGN KEY ([Company_ID], [Document_Version_ID]) REFERENCES [Document].[Document_Version] ([Company_ID], [Document_Version_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Document_Company_ID_Document_Code] ON [Document].[Document] ([Company_ID], [Document_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Document_Link_Company_ID_Document_ID] ON [Document].[Document_Link] ([Company_ID], [Document_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Document_Link_Document_Link_Source_Type_Document_Link_Source_ID] ON [Document].[Document_Link] ([Document_Link_Source_Type], [Document_Link_Source_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Document_Read_Company_ID_Document_Version_ID_User_ID] ON [Document].[Document_Read] ([Company_ID], [Document_Version_ID], [User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Document_Read_User_ID] ON [Document].[Document_Read] ([User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Document_Version_Company_ID_Document_ID_Document_Version_Version_Number] ON [Document].[Document_Version] ([Company_ID], [Document_ID], [Document_Version_Version_Number]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261111000751_InitialCreate'
+)
+BEGIN
+    INSERT INTO [Document].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261111000751_InitialCreate', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

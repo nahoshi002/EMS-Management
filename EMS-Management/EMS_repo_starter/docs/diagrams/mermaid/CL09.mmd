@@ -1,0 +1,61 @@
+%% CL09 Tài liệu và quy trình phê duyệt
+%% Phac thao tu danh muc du lieu EMS v1.0
+classDiagram
+direction TB
+class Document {
+  +Guid Document_ID
+  +string Document_Code
+  +string Document_Name
+  +string Document_Status
+  +Document_Publish()
+}
+class Document_Version {
+  +Guid Document_Version_ID
+  +string Document_Version_File_Name
+  +int Document_Version_Version_Number
+  +string Document_Version_Storage_Key
+  +Document_Version_Freeze()
+}
+class Document_Link {
+  +Guid Document_Link_ID
+  +string Document_Link_Source_Type
+  +Guid Document_Link_Source_ID
+  +string Document_Link_Access_Policy
+}
+class Workflow_Definition {
+  +Guid Workflow_Definition_ID
+  +string Workflow_Definition_Code
+  +string Workflow_Definition_Name
+  +string Workflow_Definition_Status
+}
+class Workflow_Version {
+  +Guid Workflow_Version_ID
+  +string Workflow_Version_Status
+  +int Workflow_Version_Version_Number
+  +string Workflow_Version_Definition
+}
+class Workflow_Instance {
+  +Guid Workflow_Instance_ID
+  +string Workflow_Instance_Status
+  +string Workflow_Instance_Resource_Type
+  +Guid Workflow_Instance_Resource_ID
+  +Workflow_Instance_Submit()
+}
+class Workflow_Task {
+  +Guid Workflow_Task_ID
+  +string Workflow_Task_Step_Code
+  +string Workflow_Task_Status
+  +string Workflow_Task_Decision
+  +Workflow_Task_Decide()
+}
+Document "1" -- "0..*" Document_Version : R01 Document_ID
+Document "1" -- "0..*" Document_Link : R02 Document_ID
+Workflow_Definition "1" -- "0..*" Workflow_Version : R03 Workflow_Definition_ID
+Workflow_Version "1" -- "0..*" Workflow_Instance : R04 Workflow_Version_ID
+Workflow_Instance "1" -- "0..*" Workflow_Task : R05 Workflow_Instance_ID
+Workflow_Instance "0..*" .. "0..1" Document : L01 Resource_Type và Resource_ID
+class Workflow_Service {
+  <<service>>
+  +Workflow_Start_Version()
+  +Workflow_Decide_Task()
+}

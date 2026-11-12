@@ -1,0 +1,23 @@
+%% SQ00 Một thao tác nghiệp vụ từ Web hoặc App
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Người dùng
+participant P1 as Web hoặc App
+participant P2 as API
+participant P3 as Dịch vụ nghiệp vụ
+participant P4 as SQL Server
+P0->>P1: Nhập dữ liệu và gửi lệnh
+P1->>P2: Lệnh và phiên bản hồ sơ
+P2->>P3: Kiểm tra quyền và trạng thái
+P3->>P4: Đọc phạm vi và phiên bản
+P4-->>P3: Dữ liệu trong quyền
+alt Dữ liệu quyền và phiên bản hợp lệ
+P3->>P4: Ghi nghiệp vụ nhật ký Outbox cùng giao dịch
+P4-->>P3: Commit thành công
+P3-->>P2: Kết quả hoặc mã công việc
+P2-->>P1: 200 201 hoặc 202
+else Không hợp lệ
+P3-->>P2: Lỗi có mã và lý do
+P2-->>P1: Báo lỗi và giữ bản nháp
+end

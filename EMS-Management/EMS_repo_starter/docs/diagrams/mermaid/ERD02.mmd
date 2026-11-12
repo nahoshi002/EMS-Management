@@ -1,0 +1,53 @@
+%% ERD02 Người dùng và quyền
+%% Phac thao tu danh muc du lieu EMS v1.0
+erDiagram
+direction TB
+User {
+  uuid User_ID PK
+  uuid Employee_ID FK
+  string User_Login_Name
+  string User_Identity_Subject
+}
+Role {
+  uuid Role_ID PK
+  string Role_Code
+  string Role_Name
+}
+Permission {
+  uuid Permission_ID PK
+  string Permission_Code
+  string Permission_Resource
+}
+User_Role {
+  uuid User_Role_ID PK
+  uuid User_ID FK
+  uuid Role_ID FK
+  string User_Role_Scope_Type
+  uuid User_Role_Scope_ID
+}
+Role_Permission {
+  uuid Role_Permission_ID PK
+  uuid Role_ID FK
+  uuid Permission_ID FK
+  string Role_Permission_Scope_Policy
+}
+Delegation {
+  uuid Delegation_ID PK
+  uuid From_User_ID FK
+  uuid To_User_ID FK
+  string Delegation_Scope_Type
+  datetime Delegation_Effective_From
+}
+Session_Revocation {
+  uuid Session_Revocation_ID PK
+  uuid User_ID FK
+  datetime Session_Revocation_Revoked_At
+  string Session_Revocation_Reason
+}
+User ||..o{ User_Role : "R01 User_ID"
+Role ||..o{ User_Role : "R02 Role_ID"
+Role ||..o{ Role_Permission : "R03 Role_ID"
+Permission ||..o{ Role_Permission : "R04 Permission_ID"
+User ||..o{ Delegation : "R05 From_User_ID"
+User ||..o{ Delegation : "R06 To_User_ID"
+User ||..o{ Session_Revocation : "R07 User_ID"

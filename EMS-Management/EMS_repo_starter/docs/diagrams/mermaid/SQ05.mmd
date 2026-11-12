@@ -1,0 +1,21 @@
+%% SQ05 Tiếp nhận xác minh giấy kiểm định hiệu chuẩn
+%% Phac thao tu danh muc du lieu EMS v1.0
+sequenceDiagram
+autonumber
+participant P0 as Quản lý thiết bị
+participant P1 as Equipment Service
+participant P2 as Người duyệt kỹ thuật
+participant P3 as Kho tài liệu
+participant P4 as SQL Server
+P0->>P1: Tạo hồ sơ kỳ thực hiện mới
+P1->>P3: Lưu phiên bản tệp bằng chứng
+P3-->>P1: Mã phiên bản và checksum
+P1->>P4: Lưu số giấy thời hạn và phạm vi
+P1->>P2: Đề nghị xác minh và chấp nhận
+P2->>P1: Kết luận và căn cứ
+alt Đúng thiết bị và được chấp nhận
+P1->>P4: Ghi trạng thái chấp nhận và người duyệt
+else Thiếu hoặc kết quả chưa chấp nhận
+P1->>P4: Giữ chờ bổ sung hoặc từ chối
+end
+P1-->>P0: Trạng thái hồ sơ kỳ mới
