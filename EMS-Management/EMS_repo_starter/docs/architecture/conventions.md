@@ -37,6 +37,38 @@ Quy ước rút gọn tên C# là đề xuất KT-03; nếu quyết định gi�
 - `ETag`/`If-Match` cho mọi bản ghi có `Row_Version`.
 - Không trả về trường mà người gọi không có quyền xem; ẩn ở API chứ không ở giao diện.
 
+## Nhánh Git
+
+| Nhánh | Vai trò | Quy tắc |
+| --- | --- | --- |
+| `master` | Nhánh hoạt động: bản đang chạy hoặc sẵn sàng triển khai | Không commit trực tiếp; chỉ nhận merge từ `develop` (phát hành) hoặc `hotfix/*` |
+| `develop` | Nhánh phát triển: tích hợp mọi thay đổi mới | Build và test phải xanh trước khi đẩy lên |
+| `feature/<mã-phân-hệ>-<mô-tả>` | Một tính năng, tách từ `develop` | Ví dụ `feature/rsk-incident-report`; merge lại `develop` |
+| `fix/<mô-tả>` | Sửa lỗi chưa phát hành, tách từ `develop` | Merge lại `develop` |
+| `hotfix/<mô-tả>` | Sửa lỗi gấp trên bản đang chạy, tách từ `master` | Merge vào cả `master` và `develop` |
+
+Không force-push lên `master` hoặc `develop`; không viết lại lịch sử đã đẩy.
+
+## Commit message
+
+Theo [Conventional Commits 1.0.0](https://www.conventionalcommits.org/):
+
+```text
+<type>(<scope>): <mô tả ngắn, mệnh lệnh, không dấu chấm cuối, ≤ 72 ký tự>
+
+<thân: lý do và nội dung thay đổi, xuống dòng ở 100 ký tự>
+
+<footer: mã FR/BR/sơ đồ, BREAKING CHANGE: ..., Refs: ...>
+```
+
+- `type`: `feat` (tính năng), `fix` (sửa lỗi), `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`.
+- `scope`: mã phân hệ viết thường (`hr`, `cer`, `trn`, `rsk`, `case`…) hoặc khu vực kỹ thuật (`modelgen`, `db`, `api`, `worker`, `deps`).
+- Thay đổi phá vỡ tương thích (API, schema): thêm `!` sau scope và footer `BREAKING CHANGE:`.
+- Footer ghi mã căn cứ, ví dụ `Refs: FR-RSK-003, BR-RSK-01, AC15`.
+- Mỗi commit một thay đổi có nghĩa; migration đi cùng commit thay đổi mô hình tương ứng.
+
+Ví dụ: `feat(trn): add training course approval with enrollment roster` · `fix(cer): prevent self-verification of credentials`.
+
 ## Definition of Done
 
 - [ ] Mô tả PR ghi mã FR, BR và mã sơ đồ.
