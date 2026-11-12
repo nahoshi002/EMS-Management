@@ -1,0 +1,21 @@
+# Chỉ gửi mã nguồn cần build vào Docker; không gửi bí mật, kết quả build, tài liệu nhị phân.
+**/bin/
+**/obj/
+**/.vs/
+**/node_modules/
+.git/
+.claude/
+EMS-Management/
+tests/
+tools/
+deploy/
+**/*.user
+**/.env
+**/.env.*
+**/secrets.json
+**/appsettings.*.local.json
+**/*.pfx
+**/*.key
+**/*.pem
+**/*.mdf
+**/*.ldf
