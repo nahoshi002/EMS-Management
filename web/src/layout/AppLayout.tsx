@@ -1,8 +1,9 @@
 import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
-import { Avatar, Dropdown, Layout, Menu, Spin, Typography, theme, type MenuProps } from 'antd';
+import { Avatar, Dropdown, Layout, Menu, Space, Spin, Typography, theme, type MenuProps } from 'antd';
 import { useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { NotificationBell } from '@/features/eml/NotificationsPage';
 import { vi } from '@/i18n/vi';
 import { isGroup, visibleNav } from './nav';
 
@@ -75,6 +76,8 @@ export function AppLayout() {
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
           }}
         >
+          <Space size="middle">
+          <NotificationBell />
           <Dropdown
             menu={{
               items: [{ key: 'logout', icon: <LogoutOutlined />, label: vi.auth.signOut }],
@@ -91,6 +94,7 @@ export function AppLayout() {
               <Typography.Text>{me?.loginName ?? '…'}</Typography.Text>
             </span>
           </Dropdown>
+          </Space>
         </Header>
         <Content style={{ margin: 24 }}>
           {meLoading ? <Spin size="large" style={{ display: 'block', marginTop: 120 }} /> : <Outlet />}

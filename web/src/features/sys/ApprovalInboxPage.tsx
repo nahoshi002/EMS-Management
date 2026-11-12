@@ -2,11 +2,11 @@ import { CheckOutlined, CloseOutlined, RollbackOutlined } from '@ant-design/icon
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
+import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag } from '@/shared/StatusTag';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -14,18 +14,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 type QueueItem = Schemas['WorkflowTaskQueueItemDto'];
 export type Decision = 'Approved' | 'Rejected' | 'Returned';
 
-/** Trang hồ sơ nguồn trong phạm vi web hiện có (các loại khác hiện mã hồ sơ). */
-const RESOURCE_PAGES: Record<string, string> = {
-  Department: '/org/departments',
-  Employee: '/hr/employees',
-  Document: '/doc/documents',
-};
-
-export function resourceLink(type: string, id: string) {
-  const page = RESOURCE_PAGES[type];
-  const text = id.slice(0, 8);
-  return page ? <Link to={`${page}?open=${id}`}>{text}</Link> : <Typography.Text code>{text}</Typography.Text>;
-}
+const resourceLink = (type: string, id: string) => <ResourceLink type={type} id={id} />;
 
 const DECISION_LABEL: Record<Decision, string> = {
   Approved: vi.approval.approve,

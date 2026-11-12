@@ -11,6 +11,8 @@ export interface Problem {
   fieldErrors?: Record<string, string[]>;
   correlationId?: string;
   traceId?: string;
+  /** Phần mở rộng riêng của từng API (vd. eligibility khi thiết bị không đủ điều kiện). */
+  [extension: string]: unknown;
 }
 
 export class ApiError extends Error {

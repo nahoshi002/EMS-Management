@@ -36,7 +36,6 @@ export function UserRolesDrawer({ user, onClose }: { user: User | null; onClose:
   const [includeEnded, setIncludeEnded] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [form] = Form.useForm<AssignValues>();
-  const scopeType = Form.useWatch('scopeType', form);
 
   const q = useQuery({
     queryKey: ['user', 'roles', user?.id, includeEnded],
@@ -145,11 +144,15 @@ export function UserRolesDrawer({ user, onClose }: { user: User | null; onClose:
           <Form.Item name="scopeType" label={vi.user.scopeType} rules={[{ required: true, message: vi.common.required }]}>
             <Select options={SCOPES.map((s) => ({ value: s, label: vi.user.scopeTypes[s] }))} />
           </Form.Item>
-          {scopeType === 'Department' && (
-            <Form.Item name="scopeId" label={vi.user.scopeId} rules={[{ required: true, message: vi.common.required }]}>
-              <Select showSearch filterOption={filterOption} options={departments.options} />
-            </Form.Item>
-          )}
+          <Form.Item noStyle shouldUpdate={(a: AssignValues, b: AssignValues) => a.scopeType !== b.scopeType}>
+            {({ getFieldValue }) =>
+              getFieldValue('scopeType') === 'Department' && (
+                <Form.Item name="scopeId" label={vi.user.scopeId} rules={[{ required: true, message: vi.common.required }]}>
+                  <Select showSearch filterOption={filterOption} options={departments.options} />
+                </Form.Item>
+              )
+            }
+          </Form.Item>
           <Space>
             <Form.Item name="effectiveFrom" label={vi.common.effectiveFrom}>
               <DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" />

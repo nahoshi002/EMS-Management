@@ -74,6 +74,61 @@ export function useRoleOptions() {
   return useOptions(q.data?.items);
 }
 
+export function useUserOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['user', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/User', { params: { query: { Page_Size: MAX, Sort_By: 'loginName' } } })),
+    enabled: can(P.user.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items.map((u) => ({ id: u.id, code: u.loginName, name: u.type })));
+}
+
+export function useEquipmentTypeOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['equipmentType', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Equipment_Type', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
+    enabled: can(P.equipmentType.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+export function useEquipmentOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['equipment', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Equipment', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
+    enabled: can(P.equipment.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+export function useCredentialTypeOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['credentialType', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Credential_Type')),
+    enabled: can(P.credential.read) || can(P.credentialType.manage) || can(P.course.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data);
+}
+
+export function useCourseOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['course', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Training_Course')),
+    enabled: can(P.course.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data);
+}
+
 function useOptions(items: { id: string; code: string; name: string }[] | undefined) {
   return useMemo(() => {
     const options: Option[] = (items ?? []).map((x) => ({ value: x.id, label: label(x) }));

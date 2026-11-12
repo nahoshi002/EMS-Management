@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Checkbox, DatePicker, Drawer, Form, Modal, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, Checkbox, DatePicker, Form, Modal, Select, Space, Table, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -24,7 +24,7 @@ interface AddValues {
 }
 
 /** FR-HR-002: phân công công tác (phòng ban + chức danh, có hiệu lực theo ngày). */
-export function AssignmentsDrawer({ employee, onClose }: { employee: Employee | null; onClose: () => void }) {
+export function AssignmentsPanel({ employee }: { employee: Employee }) {
   const { can } = useAuth();
   const canManage = can(P.assignment.manage);
   const departments = useDepartmentOptions();
@@ -33,20 +33,17 @@ export function AssignmentsDrawer({ employee, onClose }: { employee: Employee | 
   const [ending, setEnding] = useState<Assignment | null>(null);
   const [addForm] = Form.useForm<AddValues>();
   const [endForm] = Form.useForm<{ effectiveTo: Dayjs }>();
-  const selectedDepartment = Form.useWatch('departmentId', addForm);
-  const positionsOfDepartment = usePositionOptions(selectedDepartment);
 
   const q = useQuery({
     queryKey: ['employee', 'assignments', employee?.id],
-    queryFn: () => unwrap(api.GET('/api/v1/Employee/{id}/Assignments', { params: { path: { id: employee!.id } } })),
-    enabled: employee !== null,
+    queryFn: () => unwrap(api.GET('/api/v1/Employee/{id}/Assignments', { params: { path: { id: employee.id } } })),
   });
 
   const add = useApiMutation(
     (v: AddValues) =>
       unwrap(
         api.POST('/api/v1/Employee/{id}/Assignments', {
-          params: { path: { id: employee!.id } },
+          params: { path: { id: employee.id } },
           body: {
             departmentId: v.departmentId,
             positionId: v.positionId,
@@ -72,19 +69,12 @@ export function AssignmentsDrawer({ employee, onClose }: { employee: Employee | 
   );
 
   return (
-    <Drawer
-      open={employee !== null}
-      onClose={onClose}
-      width={820}
-      title={employee ? `${vi.employee.assignments} · ${employee.code} ${employee.name}` : ''}
-      extra={
-        canManage && (
-          <Button type="primary" onClick={() => setAdding(true)}>
-            {vi.employee.addAssignment}
-          </Button>
-        )
-      }
-    >
+    <>
+      {canManage && (
+        <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setAdding(true)}>
+          {vi.employee.addAssignment}
+        </Button>
+      )}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 16 }} />}
       <Table<Assignment>
         rowKey="id"
@@ -122,12 +112,8 @@ export function AssignmentsDrawer({ employee, onClose }: { employee: Employee | 
         onOk={onValid(addForm, (v) => add.mutate(v))}
       >
         <Form form={addForm} layout="vertical" preserve={false}>
-          <Form.Item name="departmentId" label={vi.employee.department} rules={[{ required: true, message: vi.common.required }]}>
-            <Select showSearch filterOption={filterOption} options={departments.options} onChange={() => addForm.setFieldValue('positionId', undefined)} />
-          </Form.Item>
-          <Form.Item name="positionId" label={vi.employee.position} rules={[{ required: true, message: vi.common.required }]}>
-            <Select showSearch filterOption={filterOption} options={positionsOfDepartment.options} disabled={!selectedDepartment} />
-          </Form.Item>
+          <DepartmentPositionFields departmentOptions={departments.options} />
+
           <Form.Item name="isPrimary" valuePropName="checked">
             <Checkbox>{vi.employee.isPrimary}</Checkbox>
           </Form.Item>
@@ -159,6 +145,23 @@ export function AssignmentsDrawer({ employee, onClose }: { employee: Employee | 
           </Form.Item>
         </Form>
       </Modal>
-    </Drawer>
+    </>
+  );
+}
+
+/** Phòng ban → chức danh của phòng ban đó (theo dõi giá trị trong chính Form để không cảnh báo form chưa gắn). */
+function DepartmentPositionFields({ departmentOptions }: { departmentOptions: { value: string; label: string }[] }) {
+  const form = Form.useFormInstance<AddValues>();
+  const departmentId = Form.useWatch('departmentId', form);
+  const positions = usePositionOptions(departmentId);
+  return (
+    <>
+      <Form.Item name="departmentId" label={vi.employee.department} rules={[{ required: true, message: vi.common.required }]}>
+        <Select showSearch filterOption={filterOption} options={departmentOptions} onChange={() => form.setFieldValue('positionId', undefined)} />
+      </Form.Item>
+      <Form.Item name="positionId" label={vi.employee.position} rules={[{ required: true, message: vi.common.required }]}>
+        <Select showSearch filterOption={filterOption} options={positions.options} disabled={!departmentId} />
+      </Form.Item>
+    </>
   );
 }

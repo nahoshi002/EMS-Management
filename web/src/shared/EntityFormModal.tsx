@@ -117,8 +117,9 @@ export function EntityFormModal<TEntity extends Versioned, TValues extends objec
     setLatest(null);
   };
 
-  const mine = form.getFieldsValue(true) as Record<string, unknown>;
+  // Chỉ đọc giá trị biểu mẫu khi đang có xung đột (lúc đó Form chắc chắn đã gắn trong Modal).
   const server = latest ? (toValues(latest) as Record<string, unknown>) : null;
+  const mine = server ? (form.getFieldsValue(true) as Record<string, unknown>) : {};
 
   return (
     <Modal

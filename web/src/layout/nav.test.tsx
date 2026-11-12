@@ -6,22 +6,29 @@ const canAnyOf = (granted: string[]) => (perms: readonly string[]) => perms.leng
 const paths = (items: ReturnType<typeof visibleNav>) => items.flatMap((i) => (isGroup(i) ? i.children.map((c) => c.path) : [i.path]));
 
 describe('menu theo quyền', () => {
-  it('không có quyền nghiệp vụ → chỉ còn trang chủ', () => {
-    expect(paths(visibleNav(canAnyOf([])))).toEqual(['/']);
+  it('không có quyền nghiệp vụ → chỉ còn trang chủ và thông báo của tôi', () => {
+    expect(paths(visibleNav(canAnyOf([])))).toEqual(['/', '/notifications']);
   });
 
-  it('ADMIN (IAM + ORG, không HR/DOC/duyệt) không thấy nhân viên, văn bản, hộp việc duyệt', () => {
+  it('ADMIN (IAM + ORG) không thấy nhân sự, văn bản, thiết bị, đào tạo, email, hộp việc duyệt (AC12)', () => {
     const admin = ['IAM.User.Read', 'IAM.Role.Read', 'ORG.Branch.Read', 'ORG.Department.Read', 'ORG.Position.Read'];
     const visible = paths(visibleNav(canAnyOf(admin)));
-    expect(visible).toEqual(['/', '/org/branches', '/org/departments', '/org/positions', '/iam/users', '/iam/roles']);
-    expect(visible).not.toContain('/hr/employees');
-    expect(visible).not.toContain('/doc/documents');
-    expect(visible).not.toContain('/approvals');
+    expect(visible).toEqual(['/', '/org/branches', '/org/departments', '/org/positions', '/iam/users', '/iam/roles', '/notifications']);
+    for (const hidden of ['/hr/employees', '/doc/documents', '/approvals', '/ast/equipment', '/eqc/certificates', '/cer/credentials', '/trn/courses', '/eml/campaigns']) {
+      expect(visible).not.toContain(hidden);
+    }
   });
 
   it('nhóm không còn mục con thì bị ẩn', () => {
     const items = visibleNav(canAnyOf(['SYS.WorkflowTask.Decide']));
     expect(items.filter(isGroup)).toHaveLength(0);
-    expect(paths(items)).toEqual(['/', '/approvals']);
+    expect(paths(items)).toEqual(['/', '/approvals', '/notifications']);
+  });
+
+  it('chỉ có quyền xem thiết bị → nhóm Thiết bị chỉ có mục Thiết bị', () => {
+    const items = visibleNav(canAnyOf(['AST.Equipment.Read']));
+    const groups = items.filter(isGroup);
+    expect(groups.map((g) => g.key)).toEqual(['ast']);
+    expect(groups[0].children.map((c) => c.path)).toEqual(['/ast/equipment']);
   });
 });

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Col, DatePicker, Form, Input, Row, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
@@ -13,7 +14,7 @@ import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
-import { AssignmentsDrawer } from './AssignmentsDrawer';
+import { EmployeeDrawer, type EmployeeTab } from './EmployeeDrawer';
 
 type Employee = Schemas['EmployeeDto'];
 
@@ -34,8 +35,9 @@ export function EmployeesPage() {
   const [status, setStatus] = useState<'Draft' | 'Active' | 'Inactive'>();
   const [departmentId, setDepartmentId] = useState<string>();
   const [editing, setEditing] = useState<Employee | null | undefined>(undefined);
-  const [assignmentsOf, setAssignmentsOf] = useState<Employee | null>(null);
+  const [profile, setProfile] = useState<{ employee: Employee; tab?: EmployeeTab } | null>(null);
   const [openId, clearOpen] = useOpenParam();
+  const [params, setParams] = useSearchParams();
   const departments = useDepartmentOptions();
   const canIdentity = can(P.employee.identity);
 
@@ -59,6 +61,22 @@ export function EmployeesPage() {
         }),
       ),
   });
+
+  // Liên kết từ hộp việc duyệt/thông báo: ?contract=<id> hoặc ?decision=<id> → mở hồ sơ nhân viên ở đúng tab.
+  useEffect(() => {
+    const contractId = params.get('contract');
+    const decisionId = params.get('decision');
+    if (!contractId && !decisionId) return;
+    const load = async () => {
+      const employeeId = contractId
+        ? (await unwrap(api.GET('/api/v1/Employee_Contract/{id}', { params: { path: { id: contractId } } }))).employeeId
+        : (await unwrap(api.GET('/api/v1/Employee_Decision/{id}', { params: { path: { id: decisionId! } } }))).decision.employeeId;
+      const employee = await unwrap(api.GET('/api/v1/Employee/{id}', { params: { path: { id: employeeId } } }));
+      setProfile({ employee, tab: contractId ? 'contracts' : 'decisions' });
+    };
+    void load().finally(() => setParams({}, { replace: true }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
 
   useEffect(() => {
     if (!openId) return;
@@ -140,8 +158,8 @@ export function EmployeesPage() {
                     {vi.common.edit}
                   </Button>
                 )}
-                <Button size="small" onClick={() => setAssignmentsOf(e)}>
-                  {vi.employee.assignments}
+                <Button size="small" onClick={() => setProfile({ employee: e })}>
+                  {vi.hr.detail}
                 </Button>
                 {e.status === 'Draft' && can(P.employee.submit) && (
                   <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(e)}>
@@ -238,7 +256,7 @@ export function EmployeesPage() {
           </>
         )}
       </EntityFormModal>
-      <AssignmentsDrawer employee={assignmentsOf} onClose={() => setAssignmentsOf(null)} />
+      <EmployeeDrawer employee={profile?.employee ?? null} tab={profile?.tab} onClose={() => setProfile(null)} />
     </Card>
   );
 }

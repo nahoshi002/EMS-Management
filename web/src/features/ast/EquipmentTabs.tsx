@@ -1,0 +1,441 @@
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Button, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space, Table } from 'antd';
+import type { Dayjs } from 'dayjs';
+import { useState } from 'react';
+import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
+import { useAuth } from '@/auth/AuthContext';
+import { P } from '@/auth/permissions';
+import { vi } from '@/i18n/vi';
+import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
+import { formatAmount, shortId } from '@/shared/format';
+import { FormModal } from '@/shared/FormModal';
+import { filterOption, useDepartmentOptions, useEmployeeOptions, useUserOptions } from '@/shared/lookups';
+import { ConfirmButton } from '@/shared/PageParts';
+import { EmployeeSelect } from '@/shared/pickers';
+import { StatusTag } from '@/shared/StatusTag';
+import { useApiMutation } from '@/shared/useApiMutation';
+import { useListState } from '@/shared/useListState';
+import { eligibilityOf, EligibilityView, NotEligibleAlert, type EligibilityResult } from './Eligibility';
+
+type Equipment = Schemas['EquipmentDto'];
+type Assignment = Schemas['EquipmentAssignmentDto'];
+type Booking = Schemas['EquipmentBookingDto'];
+type Maintenance = Schemas['MaintenanceRequestDto'];
+
+const range = [{ required: true, message: vi.common.required }];
+const RANGE_FORMAT = 'DD/MM/YYYY HH:mm';
+
+/** FR-AST-002/003: bàn giao, điều chuyển, cho mượn – người nhận xác nhận; thu hồi. */
+export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
+  const { can } = useAuth();
+  const canManage = can(P.equipmentAssignment.manage);
+  const departments = useDepartmentOptions();
+  const employees = useEmployeeOptions();
+  const [creating, setCreating] = useState(false);
+  const [returning, setReturning] = useState<Assignment | null>(null);
+  const key = ['equipment', 'assignments', equipment.id];
+
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () => unwrap(api.GET('/api/v1/Equipment/{id}/Assignments', { params: { path: { id: equipment.id } } })),
+  });
+
+  const act = useApiMutation(
+    ({ a, action }: { a: Assignment; action: 'Accept' | 'Cancel' }) =>
+      action === 'Accept'
+        ? unwrap(api.POST('/api/v1/Equipment_Assignment/{id}/Accept', { params: { path: { id: a.id } }, headers: ifMatch(a.rowVersion) }))
+        : unwrap(api.POST('/api/v1/Equipment_Assignment/{id}/Cancel', { params: { path: { id: a.id } }, headers: ifMatch(a.rowVersion) })),
+    { invalidate: [key] },
+  );
+
+  return (
+    <>
+      {canManage && equipment.lifecycleStatus === 'Active' && (
+        <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>
+          {vi.ast.newAssignment}
+        </Button>
+      )}
+      <Table<Assignment>
+        rowKey="id"
+        size="small"
+        loading={q.isFetching}
+        dataSource={q.data ?? []}
+        pagination={false}
+        columns={[
+          { title: vi.ast.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
+          { title: vi.ast.holder, dataIndex: 'employeeId', render: (id: string | null) => employees.name(id) },
+          { title: vi.ast.startAt, dataIndex: 'startAt', width: 140, render: formatDateTime },
+          { title: vi.ast.endAt, dataIndex: 'endAt', width: 140, render: formatDateTime },
+          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          {
+            title: vi.common.actions,
+            width: 220,
+            render: (_, a) => (
+              <Space wrap>
+                {a.status === 'Pending_Acceptance' && (
+                  <>
+                    <ConfirmButton title={vi.ast.accept} onConfirm={() => act.mutate({ a, action: 'Accept' })}>
+                      {vi.ast.accept}
+                    </ConfirmButton>
+                    {canManage && (
+                      <ConfirmButton title={vi.shared.cancel} danger onConfirm={() => act.mutate({ a, action: 'Cancel' })}>
+                        {vi.shared.cancel}
+                      </ConfirmButton>
+                    )}
+                  </>
+                )}
+                {a.status === 'Active' && canManage && (
+                  <Button size="small" onClick={() => setReturning(a)}>
+                    {vi.ast.returnBack}
+                  </Button>
+                )}
+              </Space>
+            ),
+          },
+        ]}
+      />
+      <FormModal<{ departmentId: string; employeeId: string | null; range: [Dayjs, Dayjs | null] }>
+        open={creating}
+        title={vi.ast.newAssignment}
+        initialValues={{ range: [dayjs(), null] }}
+        onSubmit={(v) =>
+          unwrap(
+            api.POST('/api/v1/Equipment/{id}/Assignments', {
+              params: { path: { id: equipment.id } },
+              body: {
+                departmentId: v.departmentId,
+                employeeId: v.employeeId ?? null,
+                startAt: toIsoOffset(v.range[0]) ?? '',
+                endAt: toIsoOffset(v.range[1]),
+              },
+            }),
+          )
+        }
+        invalidate={[key]}
+        onClose={() => setCreating(false)}
+      >
+        <Form.Item name="departmentId" label={vi.ast.department} rules={range}>
+          <Select showSearch filterOption={filterOption} options={departments.options} />
+        </Form.Item>
+        <Form.Item name="employeeId" label={vi.ast.holder}>
+          <EmployeeSelect />
+        </Form.Item>
+        <Form.Item name="range" label={`${vi.ast.startAt} – ${vi.ast.endAt}`} rules={range}>
+          <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format={RANGE_FORMAT} allowEmpty={[false, true]} style={{ width: '100%' }} />
+        </Form.Item>
+      </FormModal>
+      <FormModal<{ endAt: Dayjs | null }>
+        open={returning !== null}
+        title={vi.ast.returnBack}
+        onSubmit={(v) =>
+          unwrap(
+            api.POST('/api/v1/Equipment_Assignment/{id}/Return', {
+              params: { path: { id: returning!.id } },
+              body: { endAt: toIsoOffset(v.endAt) },
+              headers: ifMatch(returning!.rowVersion),
+            }),
+          )
+        }
+        invalidate={[key]}
+        onClose={() => setReturning(null)}
+      >
+        <Form.Item name="endAt" label={vi.ast.endAt} extra="Để trống = thời điểm hiện tại.">
+          <DatePicker showTime={{ format: 'HH:mm' }} format={RANGE_FORMAT} style={{ width: '100%' }} />
+        </Form.Item>
+      </FormModal>
+    </>
+  );
+}
+
+/** API-AST-07/08: đặt lịch và bắt đầu dùng đều kiểm tra điều kiện; bị chặn thì hiện lý do. */
+export function BookingsTab({ equipment }: { equipment: Equipment }) {
+  const { can } = useAuth();
+  const users = useUserOptions();
+  const [creating, setCreating] = useState(false);
+  const [blocked, setBlocked] = useState<EligibilityResult | null>(null);
+  const key = ['equipment', 'bookings', equipment.id];
+
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () => unwrap(api.GET('/api/v1/Equipment/{id}/Bookings', { params: { path: { id: equipment.id } } })),
+  });
+
+  const act = useApiMutation(
+    async ({ b, action }: { b: Booking; action: 'Start' | 'Complete' | 'Cancel' }) => {
+      setBlocked(null);
+      const opts = { params: { path: { id: b.id } }, headers: ifMatch(b.rowVersion) };
+      try {
+        if (action === 'Start') return await unwrap(api.POST('/api/v1/Equipment_Booking/{id}/Start', opts));
+        if (action === 'Complete') return await unwrap(api.POST('/api/v1/Equipment_Booking/{id}/Complete', opts));
+        return await unwrap(api.POST('/api/v1/Equipment_Booking/{id}/Cancel', opts));
+      } catch (e) {
+        setBlocked(eligibilityOf(e));
+        throw e;
+      }
+    },
+    { invalidate: [key, ['equipment', 'eligibilityLogs', equipment.id]] },
+  );
+
+  return (
+    <>
+      {can(P.booking.create) && equipment.lifecycleStatus === 'Active' && (
+        <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>
+          {vi.ast.newBooking}
+        </Button>
+      )}
+      {blocked && (
+        <div style={{ marginBottom: 12 }}>
+          <NotEligibleAlert result={blocked} />
+        </div>
+      )}
+      <Table<Booking>
+        rowKey="id"
+        size="small"
+        loading={q.isFetching}
+        dataSource={q.data ?? []}
+        pagination={false}
+        columns={[
+          { title: vi.ast.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
+          { title: vi.ast.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },
+          { title: vi.ast.requestedBy, dataIndex: 'requestedByUserId', render: (id: string) => users.name(id) || shortId(id) },
+          { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
+          {
+            title: vi.common.actions,
+            width: 260,
+            render: (_, b) => (
+              <Space wrap>
+                {b.status === 'Booked' && (
+                  <>
+                    <ConfirmButton title={`${vi.shared.start}?`} onConfirm={() => act.mutate({ b, action: 'Start' })}>
+                      {vi.shared.start}
+                    </ConfirmButton>
+                    <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => act.mutate({ b, action: 'Cancel' })}>
+                      {vi.shared.cancel}
+                    </ConfirmButton>
+                  </>
+                )}
+                {b.status === 'In_Use' && (
+                  <ConfirmButton title={`${vi.shared.complete}?`} onConfirm={() => act.mutate({ b, action: 'Complete' })}>
+                    {vi.shared.complete}
+                  </ConfirmButton>
+                )}
+              </Space>
+            ),
+          },
+        ]}
+      />
+      <FormModal<{ range: [Dayjs, Dayjs] }>
+        open={creating}
+        title={vi.ast.newBooking}
+        extra={<Alert type="info" showIcon message={vi.ast.notEligibleHint} style={{ marginBottom: 12 }} />}
+        onSubmit={async (v) => {
+          setBlocked(null);
+          try {
+            await unwrap(
+              api.POST('/api/v1/Equipment_Booking', {
+                body: { equipmentId: equipment.id, startAt: toIsoOffset(v.range[0]) ?? '', endAt: toIsoOffset(v.range[1]) ?? '' },
+              }),
+            );
+          } catch (e) {
+            setBlocked(eligibilityOf(e));
+            throw e;
+          }
+        }}
+        invalidate={[key, ['equipment', 'eligibilityLogs', equipment.id]]}
+        onClose={() => setCreating(false)}
+      >
+        <Form.Item name="range" label={vi.ast.useRange} rules={range}>
+          <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format={RANGE_FORMAT} style={{ width: '100%' }} />
+        </Form.Item>
+      </FormModal>
+    </>
+  );
+}
+
+/** FR-AST-004/005: báo hỏng (dừng ngay), bảo trì phòng ngừa; hoàn thành có kết quả và xác nhận khôi phục. */
+export function MaintenanceTab({ equipment }: { equipment: Equipment }) {
+  const { can } = useAuth();
+  const canProcess = can(P.maintenance.process);
+  const [creating, setCreating] = useState(false);
+  const [completing, setCompleting] = useState<Maintenance | null>(null);
+  const key = ['equipment', 'maintenance', equipment.id];
+
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () => unwrap(api.GET('/api/v1/Equipment/{id}/Maintenance_Requests', { params: { path: { id: equipment.id } } })),
+  });
+
+  const act = useApiMutation(
+    ({ m, action }: { m: Maintenance; action: 'Start' | 'Cancel' }) =>
+      action === 'Start'
+        ? unwrap(api.POST('/api/v1/Maintenance_Request/{id}/Start', { params: { path: { id: m.id } }, headers: ifMatch(m.rowVersion) }))
+        : unwrap(api.POST('/api/v1/Maintenance_Request/{id}/Cancel', { params: { path: { id: m.id } }, headers: ifMatch(m.rowVersion) })),
+    { invalidate: [key, ['equipment', 'detail', equipment.id], ['equipment', 'list']] },
+  );
+
+  return (
+    <>
+      {can(P.maintenance.create) && equipment.lifecycleStatus === 'Active' && (
+        <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>
+          {vi.ast.newMaintenance}
+        </Button>
+      )}
+      <Table<Maintenance>
+        rowKey="id"
+        size="small"
+        loading={q.isFetching}
+        dataSource={q.data ?? []}
+        pagination={false}
+        columns={[
+          { title: vi.ast.maintenanceType, dataIndex: 'type', render: (t: string) => vi.ast.maintenanceTypes[t] ?? t },
+          { title: vi.shared.dueDate, dataIndex: 'dueDate', width: 110, render: formatDate },
+          { title: vi.shared.result, dataIndex: 'result' },
+          { title: vi.shared.cost, dataIndex: 'cost', width: 120, render: (c: number | null) => formatAmount(c) },
+          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: vi.common.createdAt, dataIndex: 'createdAt', width: 140, render: formatDateTime },
+          {
+            title: vi.common.actions,
+            width: 240,
+            render: (_, m) =>
+              canProcess && (
+                <Space wrap>
+                  {m.status === 'Open' && (
+                    <>
+                      <ConfirmButton title={`${vi.shared.start}?`} onConfirm={() => act.mutate({ m, action: 'Start' })}>
+                        {vi.shared.start}
+                      </ConfirmButton>
+                      <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => act.mutate({ m, action: 'Cancel' })}>
+                        {vi.shared.cancel}
+                      </ConfirmButton>
+                    </>
+                  )}
+                  {(m.status === 'Open' || m.status === 'In_Progress') && (
+                    <Button size="small" type="primary" onClick={() => setCompleting(m)}>
+                      {vi.shared.complete}
+                    </Button>
+                  )}
+                </Space>
+              ),
+          },
+        ]}
+      />
+      <FormModal<{ type: 'Preventive' | 'Breakdown'; dueDate: Dayjs | null }>
+        open={creating}
+        title={vi.ast.newMaintenance}
+        initialValues={{ type: 'Breakdown' }}
+        extra={<Alert type="warning" showIcon message={vi.ast.breakdownHint} style={{ marginBottom: 12 }} />}
+        onSubmit={(v) =>
+          unwrap(
+            api.POST('/api/v1/Equipment/{id}/Maintenance_Requests', {
+              params: { path: { id: equipment.id } },
+              body: { type: v.type, dueDate: toDateOnly(v.dueDate) },
+            }),
+          )
+        }
+        invalidate={[key, ['equipment', 'detail', equipment.id], ['equipment', 'list']]}
+        onClose={() => setCreating(false)}
+      >
+        <Form.Item name="type" label={vi.ast.maintenanceType} rules={range}>
+          <Select options={Object.entries(vi.ast.maintenanceTypes).map(([value, label]) => ({ value, label }))} />
+        </Form.Item>
+        <Form.Item name="dueDate" label={vi.shared.dueDate}>
+          <DatePicker format="DD/MM/YYYY" />
+        </Form.Item>
+      </FormModal>
+      <FormModal<{ result: string; cost: number | null; restored: boolean }>
+        open={completing !== null}
+        title={`${vi.shared.complete} · ${completing ? vi.ast.maintenanceTypes[completing.type] : ''}`}
+        initialValues={{ restored: true }}
+        onSubmit={(v) =>
+          unwrap(
+            api.POST('/api/v1/Maintenance_Request/{id}/Complete', {
+              params: { path: { id: completing!.id } },
+              body: { result: v.result, cost: v.cost ?? null, restored: v.restored },
+              headers: ifMatch(completing!.rowVersion),
+            }),
+          )
+        }
+        invalidate={[key, ['equipment', 'detail', equipment.id], ['equipment', 'list']]}
+        onClose={() => setCompleting(null)}
+      >
+        <Form.Item name="result" label={vi.shared.result} rules={[{ required: true, whitespace: true, message: vi.common.required }]}>
+          <Input.TextArea rows={3} />
+        </Form.Item>
+        <Form.Item name="cost" label={vi.shared.cost}>
+          <InputNumber min={0} style={{ width: 200 }} />
+        </Form.Item>
+        <Form.Item name="restored" valuePropName="checked">
+          <Checkbox>{vi.ast.restored}</Checkbox>
+        </Form.Item>
+      </FormModal>
+    </>
+  );
+}
+
+/** Lý do trong nhật ký được lưu dạng JSON [{code, message,…}] → các câu thông báo. */
+export function reasonText(raw: string | null | undefined): string {
+  if (!raw) return '';
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.map((r) => (r && typeof r === 'object' && 'message' in r ? String((r as { message: unknown }).message) : String(r))).join(' · ');
+    }
+  } catch {
+    /* không phải JSON */
+  }
+  return raw;
+}
+
+/** API-EQC-07: đánh giá điều kiện tại một khoảng sử dụng + nhật ký đánh giá (BR-EQC-06). */
+export function EligibilityTab({ equipment }: { equipment: Equipment }) {
+  const list = useListState(10);
+  const [result, setResult] = useState<EligibilityResult | null>(null);
+  const [form] = Form.useForm<{ range: [Dayjs, Dayjs] }>();
+  const key = ['equipment', 'eligibilityLogs', equipment.id];
+
+  const logs = useQuery({
+    queryKey: [...key, list.query],
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/Equipment/{id}/Eligibility_Logs', { params: { path: { id: equipment.id }, query: list.query } })),
+  });
+
+  const evaluate = useApiMutation(
+    (v: { range: [Dayjs, Dayjs] }) =>
+      unwrap(
+        api.POST('/api/v1/Equipment/{id}/Evaluate_Eligibility', {
+          params: { path: { id: equipment.id } },
+          body: { useFrom: toIsoOffset(v.range[0]) ?? '', useTo: toIsoOffset(v.range[1]) ?? '' },
+        }),
+      ),
+    { invalidate: [key], onSuccess: setResult },
+  );
+
+  return (
+    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+      <Form form={form} layout="inline" initialValues={{ range: [dayjs(), dayjs().add(1, 'hour')] }}
+        onFinish={(v) => evaluate.mutate(v)}>
+        <Form.Item name="range" label={vi.ast.useRange} rules={range}>
+          <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format={RANGE_FORMAT} />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" loading={evaluate.isPending}>
+          {vi.ast.evaluate}
+        </Button>
+      </Form>
+      {result && <EligibilityView result={result} />}
+      <Table
+        rowKey="id"
+        size="small"
+        loading={logs.isFetching}
+        dataSource={logs.data?.items ?? []}
+        pagination={list.pagination(logs.data)}
+        columns={[
+          { title: vi.ast.evaluatedAt, dataIndex: 'evaluatedAt', width: 140, render: formatDateTime },
+          { title: vi.ast.startAt, dataIndex: 'useFrom', width: 140, render: formatDateTime },
+          { title: vi.ast.endAt, dataIndex: 'useTo', width: 140, render: formatDateTime },
+          { title: vi.shared.result, dataIndex: 'result', width: 150, render: (s: string) => <StatusTag status={s} /> },
+          { title: vi.ast.reasons, dataIndex: 'reasons', render: (raw: string) => reasonText(raw) },
+        ]}
+      />
+    </Space>
+  );
+}

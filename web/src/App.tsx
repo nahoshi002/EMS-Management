@@ -6,7 +6,18 @@ import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-rou
 import { ApiError } from '@/api/problem';
 import { AuthProvider } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
+import { EquipmentPage } from '@/features/ast/EquipmentPage';
+import { EquipmentTypesPage } from '@/features/ast/EquipmentTypesPage';
+import { CompetencyPage, CredentialsPage, CredentialTypesPage, PositionRequirementsPage } from '@/features/cer/CerPages';
 import { DocumentsPage } from '@/features/doc/DocumentsPage';
+import { CampaignsPage } from '@/features/eml/CampaignsPage';
+import { NotificationsPage } from '@/features/eml/NotificationsPage';
+import { TemplatesPage } from '@/features/eml/TemplatesPage';
+import { CertificatesPage } from '@/features/eqc/CertificatesPage';
+import { RequirementsPage } from '@/features/eqc/RequirementsPage';
+import { EvaluationsPage } from '@/features/hr/EvaluationsPage';
+import { CoursesPage } from '@/features/trn/CoursesPage';
+import { NeedsPage, TrainingReportPage } from '@/features/trn/NeedsAndReport';
 import { EmployeesPage } from '@/features/hr/EmployeesPage';
 import { RolesPage } from '@/features/iam/RolesPage';
 import { UsersPage } from '@/features/iam/UsersPage';
@@ -53,6 +64,21 @@ export const routes: RouteObject[] = [
       { path: 'iam/users', element: guard([P.user.read], <UsersPage />) },
       { path: 'iam/roles', element: guard([P.role.read], <RolesPage />) },
       { path: 'doc/documents', element: guard([P.document.read], <DocumentsPage />) },
+      { path: 'hr/evaluations', element: guard([P.evaluation.read, P.evaluation.manage], <EvaluationsPage />) },
+      { path: 'cer/credentials', element: guard([P.credential.read, P.credential.create], <CredentialsPage />) },
+      { path: 'cer/types', element: guard([P.credentialType.manage, P.credential.read], <CredentialTypesPage />) },
+      { path: 'cer/requirements', element: guard([P.positionRequirement.manage, P.credential.read], <PositionRequirementsPage />) },
+      { path: 'cer/competency', element: guard([P.cerReport.read], <CompetencyPage />) },
+      { path: 'trn/courses', element: guard([P.course.read], <CoursesPage />) },
+      { path: 'trn/needs', element: guard([P.need.read, P.need.create], <NeedsPage />) },
+      { path: 'trn/report', element: guard([P.trnReport.read], <TrainingReportPage />) },
+      { path: 'ast/equipment', element: guard([P.equipment.read], <EquipmentPage />) },
+      { path: 'ast/types', element: guard([P.equipmentType.read], <EquipmentTypesPage />) },
+      { path: 'eqc/certificates', element: guard([P.certificate.read], <CertificatesPage />) },
+      { path: 'eqc/requirements', element: guard([P.requirement.read], <RequirementsPage />) },
+      { path: 'eml/campaigns', element: guard([P.campaign.read], <CampaignsPage />) },
+      { path: 'eml/templates', element: guard([P.emailTemplate.read], <TemplatesPage />) },
+      { path: 'notifications', element: <NotificationsPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

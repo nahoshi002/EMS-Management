@@ -1,5 +1,12 @@
 import {
   ApartmentOutlined,
+  BellOutlined,
+  BookOutlined,
+  CalendarOutlined,
+  ExperimentOutlined,
+  MailOutlined,
+  SafetyCertificateOutlined,
+  ToolOutlined,
   AuditOutlined,
   BankOutlined,
   CheckSquareOutlined,
@@ -50,7 +57,42 @@ export const NAV: NavItem[] = [
     key: 'hr',
     label: vi.nav.humanResource,
     icon: <TeamOutlined />,
-    children: [{ path: '/hr/employees', label: vi.nav.employees, icon: <TeamOutlined />, anyOf: [P.employee.read] }],
+    children: [
+      { path: '/hr/employees', label: vi.nav.employees, icon: <TeamOutlined />, anyOf: [P.employee.read] },
+      { path: '/hr/evaluations', label: vi.nav2.evaluations, icon: <AuditOutlined />, anyOf: [P.evaluation.read, P.evaluation.manage] },
+    ],
+  },
+  {
+    key: 'cer',
+    label: vi.nav2.credentialGroup,
+    icon: <SafetyCertificateOutlined />,
+    children: [
+      { path: '/cer/credentials', label: vi.nav2.credentials, icon: <IdcardOutlined />, anyOf: [P.credential.read, P.credential.create] },
+      { path: '/cer/types', label: vi.nav2.credentialTypes, icon: <SafetyCertificateOutlined />, anyOf: [P.credentialType.manage, P.credential.read] },
+      { path: '/cer/requirements', label: vi.nav2.positionRequirements, icon: <IdcardOutlined />, anyOf: [P.positionRequirement.manage, P.credential.read] },
+      { path: '/cer/competency', label: vi.nav2.competency, icon: <AuditOutlined />, anyOf: [P.cerReport.read] },
+    ],
+  },
+  {
+    key: 'trn',
+    label: vi.nav2.trainingGroup,
+    icon: <BookOutlined />,
+    children: [
+      { path: '/trn/courses', label: vi.nav2.courses, icon: <CalendarOutlined />, anyOf: [P.course.read] },
+      { path: '/trn/needs', label: vi.nav2.needs, icon: <BookOutlined />, anyOf: [P.need.read, P.need.create] },
+      { path: '/trn/report', label: vi.nav2.trainingReport, icon: <AuditOutlined />, anyOf: [P.trnReport.read] },
+    ],
+  },
+  {
+    key: 'ast',
+    label: vi.nav2.equipmentGroup,
+    icon: <ToolOutlined />,
+    children: [
+      { path: '/ast/equipment', label: vi.nav2.equipment, icon: <ToolOutlined />, anyOf: [P.equipment.read] },
+      { path: '/ast/types', label: vi.nav2.equipmentTypes, icon: <ApartmentOutlined />, anyOf: [P.equipmentType.read] },
+      { path: '/eqc/certificates', label: vi.nav2.certificates, icon: <ExperimentOutlined />, anyOf: [P.certificate.read] },
+      { path: '/eqc/requirements', label: vi.nav2.requirements, icon: <SafetyOutlined />, anyOf: [P.requirement.read] },
+    ],
   },
   {
     key: 'iam',
@@ -62,6 +104,16 @@ export const NAV: NavItem[] = [
     ],
   },
   { path: '/doc/documents', label: vi.nav.documents, icon: <FileTextOutlined />, anyOf: [P.document.read] },
+  {
+    key: 'eml',
+    label: vi.nav2.emailGroup,
+    icon: <MailOutlined />,
+    children: [
+      { path: '/eml/campaigns', label: vi.nav2.campaigns, icon: <MailOutlined />, anyOf: [P.campaign.read] },
+      { path: '/eml/templates', label: vi.nav2.templates, icon: <FileTextOutlined />, anyOf: [P.emailTemplate.read] },
+    ],
+  },
+  { path: '/notifications', label: vi.nav2.notifications, icon: <BellOutlined />, anyOf: [] },
 ];
 
 /** Lọc menu theo quyền; nhóm rỗng bị ẩn. */
