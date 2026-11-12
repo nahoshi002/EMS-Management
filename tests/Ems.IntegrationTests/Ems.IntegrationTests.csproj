@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Kiểm thử tích hợp trên SQL Server thật: host API thật (WebApplicationFactory), migration, Row_Version, unique index, script deploy idempotent.
+    Cần biến môi trường EMS_INTEGRATION_SQL (chuỗi kết nối máy chủ, không cần Database); thiếu thì các test được bỏ qua.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Ems.IntegrationTests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Ems.Api\Ems.Api.csproj" />
+  </ItemGroup>
+</Project>
