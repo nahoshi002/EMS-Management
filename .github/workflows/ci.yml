@@ -1,0 +1,91 @@
+# CI (GĐ 0 – chốt 2026-11-12): build, kiểm thử, kiểm tra mã sinh, quét phụ thuộc, kiểm thử tích hợp SQL Server thật, build thử image.
+# Chưa đẩy image lên registry (chưa có địa chỉ registry nội bộ).
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+    branches: [develop, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Mật khẩu chỉ dùng cho container SQL Server tạm của CI (tạo mới mỗi lần chạy, không chứa dữ liệu thật).
+  CI_SQL_PASSWORD: Ci_Only_Temp_Passw0rd!
+
+jobs:
+  build-test:
+    name: Build và kiểm thử
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: ${{ env.CI_SQL_PASSWORD }}
+          MSSQL_PID: Developer
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"
+          --health-interval 10s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore EMS.sln
+
+      - name: Build
+        run: dotnet build EMS.sln -c Release --no-restore -warnaserror
+
+      - name: Quét gói NuGet có lỗ hổng (gồm gói bắc cầu)
+        run: |
+          dotnet list EMS.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q -i "has the following vulnerable packages" vulnerable.txt; then echo "::error::Có gói NuGet chứa lỗ hổng"; exit 1; fi
+
+      - name: Kiểm thử đơn vị và kiến trúc
+        run: |
+          dotnet test tests/Ems.UnitTests/Ems.UnitTests.csproj -c Release --no-build --logger "trx;LogFileName=unit.trx" --results-directory TestResults
+          dotnet test tests/Ems.ArchitectureTests/Ems.ArchitectureTests.csproj -c Release --no-build --logger "trx;LogFileName=architecture.trx" --results-directory TestResults
+
+      - name: ModelGen --verify (mã sinh khớp sổ 06)
+        run: dotnet run --project tools/ModelGen -c Release --no-build -- --verify
+
+      - name: Kiểm thử tích hợp (SQL Server thật)
+        env:
+          EMS_INTEGRATION_SQL: "Server=localhost,1433;User Id=sa;Password=${{ env.CI_SQL_PASSWORD }};TrustServerCertificate=True"
+        run: dotnet test tests/Ems.IntegrationTests/Ems.IntegrationTests.csproj -c Release --no-build --logger "trx;LogFileName=integration.trx" --results-directory TestResults
+
+      - name: Lưu kết quả kiểm thử
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/*.trx
+          if-no-files-found: ignore
+
+  docker:
+    name: Build thử image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ems-api
+        run: docker build -f src/Ems.Api/Dockerfile -t ems-api:${{ github.sha }} .
+      - name: Build ems-worker
+        run: docker build -f src/Ems.Worker/Dockerfile -t ems-worker:${{ github.sha }} .

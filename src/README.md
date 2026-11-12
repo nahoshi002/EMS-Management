@@ -53,7 +53,7 @@ deploy/sql/   script migration --idempotent (đọc trước khi chạy trên CS
 ## Chạy ở máy Dev
 
 ```powershell
-# 1. SQL Server: docker compose (EMS_repo_starter/deploy) hoặc LocalDB
+# 1. SQL Server: docker compose (deploy/docker-compose.dev.yml) hoặc LocalDB
 dotnet user-secrets set "ConnectionStrings:Ems" "Server=(localdb)\MSSQLLocalDB;Database=EMS_Dev;Trusted_Connection=True;TrustServerCertificate=True" --project src/Ems.Api
 dotnet user-secrets set "Auth:Jwt:SigningKey" "<chuỗi ngẫu nhiên >= 32 ký tự>" --project src/Ems.Api
 dotnet user-secrets set "ConnectionStrings:Ems" "<như trên>" --project src/Ems.Worker
@@ -67,7 +67,19 @@ dotnet run --project src/Ems.Worker
 
 # 3. Lấy token: POST /api/v1/Auth/Dev-Token {"companyCode":"NAH","loginName":"admin"} – xem src/Ems.Api/Ems.Api.http
 dotnet build EMS.sln; dotnet test EMS.sln
+
+# 4. Kiểm thử tích hợp trên SQL Server thật (tự tạo/xóa CSDL EMS_IT_*; thiếu biến môi trường thì các test này được bỏ qua)
+$env:EMS_INTEGRATION_SQL = "Server=(localdb)\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet test tests/Ems.IntegrationTests
 ```
+
+Toàn bộ hệ thống trong container (Api, Worker, SQL Server, Mailpit, Seq): xem `deploy/README.md`.
+
+**CI** (`.github/workflows/ci.yml`, GitHub Actions, push/PR vào `develop` và `master`): build Release `-warnaserror`, quét gói có lỗ hổng,
+kiểm thử đơn vị + kiến trúc, `ModelGen --verify`, kiểm thử tích hợp với SQL Server 2022 dạng service container, build thử image Api/Worker
+(chưa đẩy registry). Kiểm thử tích hợp bao phủ những gì EF InMemory không kiểm được: áp đủ migration trên CSDL trống, bảng thật khớp mô hình,
+không cascade, Row_Version do SQL Server sinh (ETag cũ → 412, hai lệnh song song chỉ một thắng), unique index theo công ty khi tạo song song
+(→ 409), script `deploy/sql` chạy hai lần cho cùng schema.
 
 ## ModelGen – sinh phần lặp lại từ sổ 06
 
