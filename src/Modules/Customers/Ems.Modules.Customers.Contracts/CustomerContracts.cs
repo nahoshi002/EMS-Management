@@ -78,6 +78,12 @@ public sealed record SaveOpportunityRequest(string Name, string Stage, decimal? 
 /// <summary><paramref name="Outcome"/>: Won, Lost, Cancelled; lý do bắt buộc.</summary>
 public sealed record CloseOpportunityRequest(string Outcome, string Reason);
 
+/// <summary>Dòng danh sách khách hàng (API-CRM-01) kèm mã/tên đối tác – người chỉ có quyền CRM vẫn nhận ra khách hàng.</summary>
+public sealed record CustomerListItemDto(CustomerDto Customer, string PartnerCode, string PartnerName) : IVersionedDto
+{
+    public string RowVersion => Customer.RowVersion;
+}
+
 /// <summary>Cơ hội kèm lý do kết thúc (đọc từ Audit_Log).</summary>
 public sealed record OpportunityViewDto(OpportunityDto Opportunity, string? CloseReason, DateTimeOffset? ClosedAt) : IVersionedDto
 {

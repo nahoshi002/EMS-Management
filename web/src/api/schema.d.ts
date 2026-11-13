@@ -14855,7 +14855,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PagedResultOfCustomerDto"];
+                        "application/json": components["schemas"]["PagedResultOfCustomerListItemDto"];
                     };
                 };
             };
@@ -19855,6 +19855,12 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        CustomerListItemDto: {
+            customer: components["schemas"]["CustomerDto"];
+            partnerCode: string;
+            partnerName: string;
+            rowVersion?: null | string;
+        };
         CustomerReasonRequest: {
             reason: string;
         };
@@ -21265,8 +21271,8 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        PagedResultOfCustomerDto: {
-            items: components["schemas"]["CustomerDto"][];
+        PagedResultOfCustomerListItemDto: {
+            items: components["schemas"]["CustomerListItemDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */

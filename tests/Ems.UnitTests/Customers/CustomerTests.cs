@@ -118,7 +118,9 @@ public sealed class CustomerTests : IDisposable
         Assert.Equal(a.Customer.Id, (await _app.Send(new GetOpportunityQuery(opportunity.Opportunity.Id))).Value.Opportunity.CustomerId);
         Assert.Single((await _app.Send(new ListInteractionsQuery(a.Customer.Id, null, null))).Value);
         Assert.Equal("Merged", (await GetAsync(b.Customer.Id)).Customer.Status);
-        Assert.DoesNotContain((await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items, c => c.Id == b.Customer.Id);
+        Assert.DoesNotContain((await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items, c => c.Customer.Id == b.Customer.Id);
+        var survivorRow = Assert.Single((await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items, c => c.Customer.Id == a.Customer.Id);
+        Assert.Equal((a.Partner.Code, a.Partner.Name), (survivorRow.PartnerCode, survivorRow.PartnerName)); // API-CRM-01 kèm mã/tên đối tác
         var again = await GetAsync(a.Customer.Id);
         Assert.Equal("CRM_CUSTOMER_MERGED", (await _app.Send(new MergeCustomerCommand(a.Customer.Id, V(again.RowVersion), b.Customer.Id, "Lần 2")))
             .Error.Code);
@@ -318,7 +320,7 @@ public sealed class CustomerTests : IDisposable
 
         _app.User.UserId = _other;
         _app.Permissions.Scopes[CustomerPermissions.CustomerRead] = [new PermissionScope(ScopeTypes.Self, null)];
-        var visible = (await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items.Select(c => c.Id).ToHashSet();
+        var visible = (await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items.Select(c => c.Customer.Id).ToHashSet();
         Assert.Equal(new HashSet<Guid> { assigned.Customer.Id, hidden.Customer.Id }, visible);
         Assert.Equal(ErrorType.NotFound, (await _app.Send(new GetCustomerQuery(mine.Customer.Id))).Error.Type);
 

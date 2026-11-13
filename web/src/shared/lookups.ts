@@ -208,20 +208,16 @@ export function useProjectOptions() {
   return useOptions(q.data?.items);
 }
 
-/** Khách hàng – nhãn theo mã/tên đối tác (Customer chỉ có Partner_ID nên lấy tên qua danh mục đối tác khi có quyền). */
+/** Khách hàng – nhãn theo mã/tên đối tác do API-CRM-01 trả kèm (không cần quyền đọc đối tác PUR). */
 export function useCustomerOptions() {
   const { can } = useAuth();
-  const partners = usePartnerOptions();
   const q = useQuery({
     queryKey: ['customer', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Customer', { params: { query: { Page_Size: MAX } } })),
     enabled: can(P.customer.read),
     staleTime: 60_000,
   });
-  return useOptions(q.data?.items.map((c) => {
-    const label = partners.name(c.partnerId);
-    return { id: c.id, code: label || c.partnerId.slice(0, 8), name: c.segment ?? '' };
-  }));
+  return useOptions(q.data?.items.map((c) => ({ id: c.customer.id, code: c.partnerCode, name: c.partnerName })));
 }
 
 function useOptions(items: { id: string; code: string; name: string }[] | undefined) {

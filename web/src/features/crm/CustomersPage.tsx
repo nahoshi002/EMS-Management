@@ -14,7 +14,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { CustomerDrawer } from './CustomerDrawer';
 
-type Customer = Schemas['CustomerDto'];
+type Row = Schemas['CustomerListItemDto'];
 type Duplicate = Schemas['DuplicateCandidateDto'];
 type CustomerStatus = 'Draft' | 'Active' | 'Inactive' | 'Merged';
 const required = [{ required: true, message: vi.common.required }];
@@ -59,13 +59,14 @@ export function CustomersPage() {
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Draft', 'Active', 'Inactive', 'Merged'])}
           value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />}
       />
-      <Table<Customer> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)}
+      <Table<Row> rowKey={(r) => r.customer.id} loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)}
         columns={[
-          { title: vi.crm.partner, dataIndex: 'partnerId', render: (id: string) => partners.name(id) },
-          { title: vi.crm.segment, dataIndex: 'segment', width: 160 },
-          { title: vi.crm.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
-          { title: '', width: 90, render: (_, c) => <Button size="small" onClick={() => setViewing(c.id)}>{vi.common.detail}</Button> },
+          { title: vi.common.code, dataIndex: 'partnerCode', width: 140 },
+          { title: vi.crm.partner, dataIndex: 'partnerName' },
+          { title: vi.crm.segment, width: 160, render: (_, r) => r.customer.segment },
+          { title: vi.crm.owner, render: (_, r) => users.name(r.customer.ownerUserId) },
+          { title: vi.common.status, width: 140, render: (_, r) => <StatusTag status={r.customer.status} /> },
+          { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.customer.id)}>{vi.common.detail}</Button> },
         ]} />
       <FormModal<CreateValues>
         open={creating}

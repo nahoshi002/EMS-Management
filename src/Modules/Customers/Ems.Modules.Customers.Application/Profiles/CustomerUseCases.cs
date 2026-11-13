@@ -25,7 +25,7 @@ namespace Ems.Modules.Customers.Application.Profiles;
 // tách vai trò – UAT-108), FR-CRM-005 (hợp đồng, công nợ theo quyền – UAT-111), API-CRM-01..05, CL11, UI-CRM-01.
 
 [RequirePermission(CustomerPermissions.CustomerRead)]
-public sealed record ListCustomersQuery(PageRequest Page, CustomerStatus? Status, string? Segment, Guid? OwnerUserId) : IQuery<PagedResult<CustomerDto>>;
+public sealed record ListCustomersQuery(PageRequest Page, CustomerStatus? Status, string? Segment, Guid? OwnerUserId) : IQuery<PagedResult<CustomerListItemDto>>;
 
 [RequirePermission(CustomerPermissions.CustomerRead)]
 public sealed record GetCustomerQuery(Guid Id) : IQuery<CustomerDetailDto>;
@@ -132,7 +132,7 @@ internal sealed class CustomerHandlers(
     IDocumentsModuleApi documents,
     IWorkflowModuleApi workflow,
     TimeProvider clock) :
-    IQueryHandler<ListCustomersQuery, PagedResult<CustomerDto>>,
+    IQueryHandler<ListCustomersQuery, PagedResult<CustomerListItemDto>>,
     IQueryHandler<GetCustomerQuery, CustomerDetailDto>,
     IQueryHandler<FindDuplicatesQuery, IReadOnlyList<DuplicateCandidateDto>>,
     ICommandHandler<CreateCustomerCommand, CustomerDetailDto>,
@@ -147,17 +147,25 @@ internal sealed class CustomerHandlers(
     private static readonly SortMap<Customer> Sort = new SortMap<Customer>().Add("segment", c => c.Segment!).Add("createdAt", c => c.CreatedAt)
         .Default("-createdAt");
 
-    public async Task<Result<PagedResult<CustomerDto>>> Handle(ListCustomersQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<CustomerListItemDto>>> Handle(ListCustomersQuery query, CancellationToken cancellationToken)
     {
         var ids = (await access.CustomerIdsAsync(db, CustomerPermissions.CustomerRead, cancellationToken))?.ToList();
         var segment = query.Segment?.Trim();
-        return await db.Customers.AsNoTracking()
+        var page = await db.Customers.AsNoTracking()
             .WhereIf(ids is not null, c => ids!.Contains(c.Id))
             .WhereIf(query.Status is not null, c => c.Status == query.Status)
             .WhereIf(query.Status is null, c => c.Status != CustomerStatus.Merged)
             .WhereIf(!string.IsNullOrEmpty(segment), c => c.Segment == segment)
             .WhereIf(query.OwnerUserId is not null, c => c.OwnerUserId == query.OwnerUserId)
             .ToPageAsync(query.Page, Sort, CustomerMappings.Projection, cancellationToken);
+        if (page.IsFailure) return page.Error;
+        // Mã/tên đối tác đọc qua PUR theo lô (một lần cho cả trang), không đòi quyền PUR.Partner.Read của người xem.
+        var profiles = await partners.GetPartnerProfilesAsync(page.Value.Items.Select(c => c.PartnerId).Distinct().ToList(), cancellationToken);
+        return new PagedResult<CustomerListItemDto>(
+            page.Value.Items.Select(c => profiles.TryGetValue(c.PartnerId, out var p)
+                ? new CustomerListItemDto(c, p.Code, p.Name)
+                : new CustomerListItemDto(c, string.Empty, string.Empty)).ToList(),
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
     }
 
     public async Task<Result<CustomerDetailDto>> Handle(GetCustomerQuery query, CancellationToken cancellationToken)
