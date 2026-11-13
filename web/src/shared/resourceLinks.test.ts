@@ -10,6 +10,12 @@ describe('liên kết hồ sơ nguồn từ hộp việc duyệt / thông báo',
     expect(resourceHref('Salary_Policy', 'e')).toBe('/pay/policies?open=e');
   });
 
+  it('FIN/PUR/INV mở đúng màn hình', () => {
+    expect(resourceHref('Purchase_Order', 'p')).toBe('/pur/orders?open=p');
+    expect(resourceHref('Finance_Request', 'f')).toBe('/fin/requests?open=f');
+    expect(resourceHref('Stock_Count', 's')).toBe('/inv/counts?open=s');
+  });
+
   it('hợp đồng/quyết định mở hồ sơ nhân viên theo tham số riêng', () => {
     expect(resourceHref('Employee_Contract', 'x')).toBe('/hr/employees?contract=x');
     expect(resourceHref('Employee_Decision', 'y')).toBe('/hr/employees?decision=y');
@@ -17,6 +23,6 @@ describe('liên kết hồ sơ nguồn từ hộp việc duyệt / thông báo',
 
   it('loại chưa có màn hình → không có liên kết', () => {
     expect(resourceHref('Payroll_Adjustment', 'z')).toBeNull();
-    expect(resourceHref('Purchase_Order', 'z')).toBeNull();
+    expect(resourceHref('Risk_Review', 'z')).toBeNull();
   });
 });

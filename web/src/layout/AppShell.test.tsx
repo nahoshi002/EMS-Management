@@ -46,15 +46,20 @@ const TIME_PAY = [
   'TIME.WorkShift.Read',
   'TIME.AttendanceRaw.Read',
   'HR.Employee.Read',
+  'FIN.FinanceRequest.Read', 'FIN.Payment.Read', 'FIN.Budget.Read', 'FIN.Debt.Read', 'FIN.Report.Read',
+  'PUR.PurchaseRequest.Read', 'PUR.PurchaseOrder.Read', 'PUR.Partner.Read', 'PUR.Supplier.Read',
+  'INV.Item.Read', 'INV.Warehouse.Read', 'INV.StockMovement.Read', 'INV.StockReservation.Read', 'INV.StockCount.Manage',
 ];
 
-describe('khung ứng dụng sau đăng nhập', () => {
+describe('khung ứng dụng sau đăng nhập (mọi trang GĐ 4–5 hiển thị được)', () => {
   it('trang chủ hiển thị với quyền TIME/PAY', async () => {
     renderAt('/', TIME_PAY);
     expect(await screen.findByText(vi.home.welcome('tester'))).toBeInTheDocument();
   });
 
-  it.each(['/pay/periods', '/pay/policies', '/pay/payslips', '/time/attendance', '/time/leaves', '/time/schedule', '/time/periods', '/time/shifts', '/time/raw'])(
+  it.each(['/pay/periods', '/pay/policies', '/pay/payslips', '/time/attendance', '/time/leaves', '/time/schedule', '/time/periods', '/time/shifts', '/time/raw',
+    '/fin/requests', '/fin/payments', '/fin/budgets', '/fin/debts', '/pur/requests', '/pur/orders', '/pur/partners',
+    '/inv/stock', '/inv/movements', '/inv/reservations', '/inv/counts', '/inv/items', '/inv/warehouses'])(
     '%s hiển thị được',
     async (path) => {
       renderAt(path, TIME_PAY);

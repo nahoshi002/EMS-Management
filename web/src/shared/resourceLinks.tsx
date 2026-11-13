@@ -24,6 +24,11 @@ const RESOURCE_PAGES: Record<string, { path: string; param?: string }> = {
   Leave_Request_Cancellation: { path: '/time/leaves' },
   Payroll_Period: { path: '/pay/periods' },
   Salary_Policy: { path: '/pay/policies' },
+  Budget: { path: '/fin/budgets' },
+  Finance_Request: { path: '/fin/requests' },
+  Purchase_Request: { path: '/pur/requests' },
+  Purchase_Order: { path: '/pur/orders' },
+  Stock_Count: { path: '/inv/counts' },
 };
 
 export function resourceHref(type: string, id: string): string | null {

@@ -23,6 +23,13 @@ import { LeavesPage } from '@/features/time/LeavesPage';
 import { SchedulePage, WorkShiftsPage } from '@/features/time/ShiftPages';
 import { PayrollPeriodsPage, PayslipsPage } from '@/features/pay/PayrollPages';
 import { SalaryPoliciesPage } from '@/features/pay/PolicyPages';
+import { BudgetsPage } from '@/features/fin/BudgetsPage';
+import { DebtsPage, FinanceRequestsPage, PaymentsPage } from '@/features/fin/RequestsAndPayments';
+import { PartnersPage } from '@/features/pur/PartnersPage';
+import { PurchaseOrdersPage } from '@/features/pur/PurchaseOrdersPage';
+import { PurchaseRequestsPage } from '@/features/pur/PurchaseRequestsPage';
+import { ItemsPage, StockPage, WarehousesPage } from '@/features/inv/CatalogPages';
+import { MovementsPage, ReservationsPage, StockCountsPage } from '@/features/inv/StockOperations';
 import { EmployeesPage } from '@/features/hr/EmployeesPage';
 import { RolesPage } from '@/features/iam/RolesPage';
 import { UsersPage } from '@/features/iam/UsersPage';
@@ -93,6 +100,19 @@ export const routes: RouteObject[] = [
       { path: 'pay/periods', element: guard([P.payrollPeriod.read], <PayrollPeriodsPage />) },
       { path: 'pay/policies', element: guard([P.salaryPolicy.read], <SalaryPoliciesPage />) },
       { path: 'pay/payslips', element: guard([P.payslip.read], <PayslipsPage />) },
+      { path: 'fin/requests', element: guard([P.financeRequest.read, P.financeRequest.create], <FinanceRequestsPage />) },
+      { path: 'fin/payments', element: guard([P.payment.read], <PaymentsPage />) },
+      { path: 'fin/budgets', element: guard([P.budget.read], <BudgetsPage />) },
+      { path: 'fin/debts', element: guard([P.debt.read], <DebtsPage />) },
+      { path: 'pur/requests', element: guard([P.purchaseRequest.read, P.purchaseRequest.create], <PurchaseRequestsPage />) },
+      { path: 'pur/orders', element: guard([P.purchaseOrder.read], <PurchaseOrdersPage />) },
+      { path: 'pur/partners', element: guard([P.partner.read, P.supplier.read], <PartnersPage />) },
+      { path: 'inv/stock', element: guard([P.item.read, P.warehouse.read], <StockPage />) },
+      { path: 'inv/movements', element: guard([P.stockMovement.read], <MovementsPage />) },
+      { path: 'inv/reservations', element: guard([P.stockReservation.read], <ReservationsPage />) },
+      { path: 'inv/counts', element: guard([P.stockCount.manage, P.stockMovement.read], <StockCountsPage />) },
+      { path: 'inv/items', element: guard([P.item.read], <ItemsPage />) },
+      { path: 'inv/warehouses', element: guard([P.warehouse.read], <WarehousesPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -1,5 +1,8 @@
 import {
   ApartmentOutlined,
+  AccountBookOutlined,
+  ShoppingCartOutlined,
+  InboxOutlined,
   ClockCircleOutlined,
   DollarOutlined,
   BellOutlined,
@@ -85,6 +88,40 @@ export const NAV: NavItem[] = [
       { path: '/pay/periods', label: vi.pay.periods, icon: <DollarOutlined />, anyOf: [P.payrollPeriod.read] },
       { path: '/pay/policies', label: vi.pay.policies, icon: <AuditOutlined />, anyOf: [P.salaryPolicy.read] },
       { path: '/pay/payslips', label: vi.pay.payslips, icon: <IdcardOutlined />, anyOf: [P.payslip.read] },
+    ],
+  },
+  {
+    key: 'fin',
+    label: vi.fin.group,
+    icon: <AccountBookOutlined />,
+    children: [
+      { path: '/fin/requests', label: vi.fin.requests, icon: <AccountBookOutlined />, anyOf: [P.financeRequest.read, P.financeRequest.create] },
+      { path: '/fin/payments', label: vi.fin.payments, icon: <DollarOutlined />, anyOf: [P.payment.read] },
+      { path: '/fin/budgets', label: vi.fin.budgets, icon: <AuditOutlined />, anyOf: [P.budget.read] },
+      { path: '/fin/debts', label: vi.fin.debts, icon: <AuditOutlined />, anyOf: [P.debt.read] },
+    ],
+  },
+  {
+    key: 'pur',
+    label: vi.pur.group,
+    icon: <ShoppingCartOutlined />,
+    children: [
+      { path: '/pur/requests', label: vi.pur.requests, icon: <ShoppingCartOutlined />, anyOf: [P.purchaseRequest.read, P.purchaseRequest.create] },
+      { path: '/pur/orders', label: vi.pur.orders, icon: <FileTextOutlined />, anyOf: [P.purchaseOrder.read] },
+      { path: '/pur/partners', label: vi.pur.partners, icon: <TeamOutlined />, anyOf: [P.partner.read, P.supplier.read] },
+    ],
+  },
+  {
+    key: 'inv',
+    label: vi.inv.group,
+    icon: <InboxOutlined />,
+    children: [
+      { path: '/inv/stock', label: vi.inv.stock, icon: <InboxOutlined />, anyOf: [P.item.read, P.warehouse.read] },
+      { path: '/inv/movements', label: vi.inv.movements, icon: <FileTextOutlined />, anyOf: [P.stockMovement.read] },
+      { path: '/inv/reservations', label: vi.inv.reservations, icon: <CalendarOutlined />, anyOf: [P.stockReservation.read] },
+      { path: '/inv/counts', label: vi.inv.counts, icon: <AuditOutlined />, anyOf: [P.stockCount.manage, P.stockMovement.read] },
+      { path: '/inv/items', label: vi.inv.items, icon: <ApartmentOutlined />, anyOf: [P.item.read] },
+      { path: '/inv/warehouses', label: vi.inv.warehouses, icon: <BankOutlined />, anyOf: [P.warehouse.read] },
     ],
   },
   {

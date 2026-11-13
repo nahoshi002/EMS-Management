@@ -152,6 +152,51 @@ export function useAttendancePeriodOptions() {
   return useOptions(q.data?.map((p) => ({ id: p.id, code: p.code, name: `v${p.versionNumber}` })));
 }
 
+export function usePartnerOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['partner', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Partner', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
+    enabled: can(P.partner.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+/** Nhà cung cấp (Supplier_ID) – nhãn theo đối tác. */
+export function useSupplierOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['supplier', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Supplier')),
+    enabled: can(P.supplier.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.map((s) => ({ id: s.supplier.id, code: s.partnerCode, name: s.partnerName })));
+}
+
+export function useItemOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['item', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Item', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
+    enabled: can(P.item.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
+export function useWarehouseOptions() {
+  const { can } = useAuth();
+  const q = useQuery({
+    queryKey: ['warehouse', 'options'],
+    queryFn: () => unwrap(api.GET('/api/v1/Warehouse', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
+    enabled: can(P.warehouse.read),
+    staleTime: 60_000,
+  });
+  return useOptions(q.data?.items);
+}
+
 function useOptions(items: { id: string; code: string; name: string }[] | undefined) {
   return useMemo(() => {
     const options: Option[] = (items ?? []).map((x) => ({ value: x.id, label: label(x) }));
