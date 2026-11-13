@@ -72,6 +72,7 @@ export const NAV: NavItem[] = [
       { path: '/hr/employees', label: vi.nav.employees, icon: <TeamOutlined />, anyOf: [P.employee.read] },
       { path: '/hr/evaluations', label: vi.nav2.evaluations, icon: <AuditOutlined />, anyOf: [P.evaluation.read, P.evaluation.manage] },
       { path: '/hr/probations', label: vi.nav2.probations, icon: <IdcardOutlined />, anyOf: [P.probation.read, P.probation.manage] },
+      { path: '/hr/change-requests', label: vi.nav2.changeRequests, icon: <AuditOutlined />, anyOf: [P.employee.read] },
     ],
   },
   {

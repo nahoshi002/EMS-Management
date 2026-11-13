@@ -17,6 +17,7 @@ import { CertificatesPage } from '@/features/eqc/CertificatesPage';
 import { RequirementsPage } from '@/features/eqc/RequirementsPage';
 import { EvaluationsPage } from '@/features/hr/EvaluationsPage';
 import { ProbationsPage } from '@/features/hr/ProbationsPage';
+import { ChangeRequestsPage, MyProfilePage } from '@/features/self/SelfPages';
 import { CoursesPage } from '@/features/trn/CoursesPage';
 import { NeedsPage, TrainingReportPage } from '@/features/trn/NeedsAndReport';
 import { AttendancePage, AttendancePeriodsPage, RawPunchesPage } from '@/features/time/AttendancePages';
@@ -93,6 +94,8 @@ export const routes: RouteObject[] = [
       { path: 'doc/documents', element: guard([P.document.read], <DocumentsPage />) },
       { path: 'hr/evaluations', element: guard([P.evaluation.read, P.evaluation.manage], <EvaluationsPage />) },
       { path: 'hr/probations', element: guard([P.probation.read, P.probation.manage], <ProbationsPage />) },
+      { path: 'hr/change-requests', element: guard([P.employee.read], <ChangeRequestsPage />) },
+      { path: 'me/profile', element: <MyProfilePage /> },
       { path: 'cer/credentials', element: guard([P.credential.read, P.credential.create], <CredentialsPage />) },
       { path: 'cer/types', element: guard([P.credentialType.manage, P.credential.read], <CredentialTypesPage />) },
       { path: 'cer/requirements', element: guard([P.positionRequirement.manage, P.credential.read], <PositionRequirementsPage />) },

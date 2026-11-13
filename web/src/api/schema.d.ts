@@ -2615,6 +2615,308 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/My_Profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FR-HR-008 · Hồ sơ của tôi (theo tài khoản gắn nhân viên, không cần quyền HR) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyProfileDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FR-HR-008 · Đề nghị sửa thông tin của nhân viên trong phạm vi HR.Employee.Read */
+        get: {
+            parameters: {
+                query?: {
+                    Employee_ID?: string;
+                    Status?: components["schemas"]["EmployeeChangeRequestStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeChangeRequestViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** FR-HR-008 · Nhân viên lập đề nghị sửa thông tin của mình (nháp) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveChangeRequestRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeChangeRequestViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeChangeRequestViewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa đề nghị nháp (If-Match) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveChangeRequestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeChangeRequestViewDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem chứng từ (người lập hoặc người xem được hồ sơ nhân viên) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** UAT-024 · Tải chứng từ (multipart: file) – hệ thống tạo văn bản DOC liên kết với đề nghị */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        file: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeChangeRequestViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trình duyệt qua SYS (202); duyệt xong mới đổi hồ sơ gốc */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowInstanceDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy đề nghị nháp (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeChangeRequestViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Onboarding_Task/{id}/Complete": {
         parameters: {
             query?: never;
@@ -19518,6 +19820,11 @@ export interface components {
             /** Format: double */
             net: number;
         };
+        ChangeItemDto: {
+            field: string;
+            oldValue: null | string;
+            newValue: null | string;
+        };
         ChangeStatusBody: {
             status: string;
         };
@@ -20626,6 +20933,33 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        EmployeeChangeRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            changes: string;
+            reason: string;
+            /** Format: uuid */
+            evidenceDocumentVersionId: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        /** @enum {unknown} */
+        EmployeeChangeRequestStatus: "Draft" | "Pending_Approval" | "Approved" | "Cancelled" | null;
+        EmployeeChangeRequestViewDto: {
+            request: components["schemas"]["EmployeeChangeRequestDto"];
+            employeeCode: string;
+            employeeName: string;
+            items: components["schemas"]["ChangeItemDto"][];
+            needsEvidence: boolean;
+            evidenceFileName: null | string;
+            rowVersion?: null | string;
+        };
         EmployeeContractDto: {
             /** Format: uuid */
             id: string;
@@ -21485,6 +21819,15 @@ export interface components {
             /** Format: date-time */
             readAt: null | string;
             rowVersion: string;
+        };
+        MyProfileDto: {
+            employee: components["schemas"]["EmployeeDto"];
+            assignments: components["schemas"]["EmployeeAssignmentDto"][];
+            contracts: components["schemas"]["EmployeeContractDto"][];
+            decisions: components["schemas"]["EmployeeDecisionDto"][];
+            credentials: components["schemas"]["EmployeeCredentialDto"][];
+            probations: components["schemas"]["EmployeeProbationDto"][];
+            changeRequests: components["schemas"]["EmployeeChangeRequestViewDto"][];
         };
         NewPartnerRequest: {
             code: string;
@@ -23126,6 +23469,12 @@ export interface components {
             range: null | string;
             unit: null | string;
             assessment: string;
+        };
+        SaveChangeRequestRequest: {
+            changes: {
+                [key: string]: string;
+            };
+            reason: string;
         };
         SaveContactRequest: {
             name: string;
