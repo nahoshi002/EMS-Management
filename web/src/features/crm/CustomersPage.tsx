@@ -34,7 +34,7 @@ interface CreateValues {
 
 /** API-CRM-01/02, FR-CRM-001: khách hàng trên đối tác có sẵn hoặc mới; cảnh báo trùng (409 kèm danh sách). */
 export function CustomersPage() {
-  const { can } = useAuth();
+  const { can, me } = useAuth();
   const list = useListState();
   const partners = usePartnerOptions();
   const users = useUserOptions();
@@ -72,7 +72,7 @@ export function CustomersPage() {
         open={creating}
         width={720}
         title={`${vi.common.create} ${vi.crm.customers.toLowerCase()}`}
-        initialValues={{ mode: 'existing', confirmDuplicate: false, type: 'Customer' }}
+        initialValues={{ mode: 'existing', confirmDuplicate: false, type: 'Customer', ownerUserId: me?.userId }}
         extra={duplicates.length > 0 ? (
           <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={vi.crm.duplicateTitle}
             description={duplicates.map((d) => `${d.partnerCode} · ${d.partnerName} (${d.reason})`).join('; ')} />

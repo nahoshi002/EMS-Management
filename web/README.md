@@ -29,8 +29,17 @@ KT-01 sẽ thêm OIDC mà không đổi phần còn lại.
 | `npm run typecheck` | Kiểm tra kiểu |
 | `npm test` | Vitest + Testing Library |
 | `npm run build` | Build vào `dist/` |
+| `npm run e2e` | Playwright E2E (giao diện + API) trên Google Chrome đã cài; `e2e:headed` để xem trình duyệt, `e2e:report` mở báo cáo |
 
 Sau khi đổi hợp đồng API (DTO, endpoint) phải chạy `npm run gen:api` và commit `schema.d.ts` cùng thay đổi.
+
+### E2E (`e2e/*.e2e.ts`)
+
+- Cần API dev đang chạy tại `http://localhost:5080` (Development, LocalDB có dữ liệu thử); Vite tự bật nếu chưa chạy.
+  Đổi địa chỉ bằng `E2E_API_URL`, `E2E_WEB_URL`, mã công ty bằng `E2E_COMPANY` (mặc định `NAH`).
+- Dùng tài khoản thử trên LocalDB: `admin` (SYS), `xl8889` (CRM/CASE), `rm95984` (PRJ/RSK/CASE), `nhap24467` (nhập Nhân viên).
+- Không tải trình duyệt riêng (`channel: 'chrome'`). Các luồng tạo dữ liệu thử có mã duy nhất (`KHE2E…`, "Sự cố E2E …") và để lại trên LocalDB.
+- Chưa chạy trong CI: cần môi trường API + dữ liệu thử dùng chung.
 
 ## Cấu trúc
 
