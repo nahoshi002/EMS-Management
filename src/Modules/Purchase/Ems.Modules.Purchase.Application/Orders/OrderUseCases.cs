@@ -106,8 +106,8 @@ internal sealed class PostGoodsReceiptValidator : AbstractValidator<PostGoodsRec
 {
     public PostGoodsReceiptValidator()
     {
-        RuleFor(x => x.Lines).NotEmpty();
-        RuleFor(x => x.Lines).Must(l => l.Select(x => x.PurchaseOrderLineId).Distinct().Count() == l.Count).WithMessage("Dòng đơn mua lặp lại.");
+        RuleFor(x => x.Lines).Cascade(CascadeMode.Stop).NotEmpty()
+            .Must(l => l.Select(x => x.PurchaseOrderLineId).Distinct().Count() == l.Count).WithMessage("Dòng đơn mua lặp lại.");
     }
 }
 

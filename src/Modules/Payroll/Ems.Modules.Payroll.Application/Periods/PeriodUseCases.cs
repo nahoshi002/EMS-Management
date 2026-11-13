@@ -44,6 +44,11 @@ public sealed record PayrollItemInput(Guid EmployeeId, string Code, decimal Amou
 [RequirePermission(PayrollPermissions.PeriodManage)]
 public sealed record SetPayrollItemsCommand(Guid PeriodId, IReadOnlyList<PayrollItemInput> Items) : ICommand<int>;
 
+internal sealed class SetPayrollItemsValidator : FluentValidation.AbstractValidator<SetPayrollItemsCommand>
+{
+    public SetPayrollItemsValidator() => RuleFor(x => x.Items).NotNull().WithMessage("Thiếu danh sách khoản phát sinh (items).");
+}
+
 [RequirePermission(PayrollPermissions.PeriodManage)]
 public sealed record CalculatePayrollPeriodCommand(Guid PeriodId) : ICommand<PayrollCalculationDto>;
 

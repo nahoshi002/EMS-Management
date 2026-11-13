@@ -29,6 +29,10 @@ public static class DevTokenEndpoint
                 HttpContext http,
                 CancellationToken ct) =>
             {
+                if (string.IsNullOrWhiteSpace(request.CompanyCode) || string.IsNullOrWhiteSpace(request.LoginName))
+                    return (Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<DevTokenResponse>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult>)ProblemFactory.ToProblem(http,
+                        Ems.SharedKernel.Results.Error.Validation("DEV_TOKEN_INVALID", "Cần mã công ty (companyCode) và tên đăng nhập (loginName)."));
+
                 var companyId = await organization.FindActiveCompanyIdAsync(request.CompanyCode, ct);
                 var userId = companyId is { } cid ? await security.FindActiveUserIdAsync(cid, request.LoginName, ct) : null;
                 if (companyId is null || userId is null) return (Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<DevTokenResponse>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult>)ProblemFactory.ToProblem(http, CommonErrors.Unauthenticated);

@@ -43,14 +43,14 @@ public sealed class PayrollModule : IModule
                 (await sender.Send(new ListSalaryPoliciesQuery(code), ct)).ToOk(http))
             .WithSummary("FR-PAY-001 · Chính sách thu nhập và các phiên bản");
         policies.MapPost("/", async (SaveSalaryPolicyRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new CreateSalaryPolicyCommand(b.Code, b.EffectiveFrom, b.FormulaDefinition.GetRawText()), ct))
+                (await sender.Send(new CreateSalaryPolicyCommand(b.Code, b.EffectiveFrom, JsonBody.RawText(b.FormulaDefinition)), ct))
                 .ToCreated(http, p => $"{Prefix}/Salary_Policy"))
             .WithSummary("FR-PAY-002 · Tạo chính sách / phiên bản mới (nháp) – công thức JSON khai báo");
         policies.MapPatch("/{id:guid}", (Guid id, SaveSalaryPolicyRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                sender.SendVersionedAsync(http, v => new UpdateSalaryPolicyCommand(id, v, b.EffectiveFrom, b.FormulaDefinition.GetRawText()), ct))
+                sender.SendVersionedAsync(http, v => new UpdateSalaryPolicyCommand(id, v, b.EffectiveFrom, JsonBody.RawText(b.FormulaDefinition)), ct))
             .WithSummary("Sửa chính sách nháp (If-Match) – phải chạy thử lại");
         policies.MapPost("/{id:guid}/Test", (Guid id, TestSalaryPolicyRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                sender.SendVersionedAsync(http, v => new TestSalaryPolicyCommand(id, v, b.Cases.Select(c => new PolicyTestCase(c.PositionCode, c.PresentDays,
+                sender.SendVersionedAsync(http, v => new TestSalaryPolicyCommand(id, v, (b.Cases ?? []).Select(c => new PolicyTestCase(c.PositionCode, c.PresentDays,
                     c.PaidLeaveDays, c.UnpaidLeaveDays, c.ApprovedOvertimeMinutes, c.Items)).ToList()), ct))
             .WithSummary("FR-PAY-002 · Chạy thử trên dữ liệu kiểm thử (If-Match); đạt → Tested");
         policies.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -88,7 +88,7 @@ public sealed class PayrollModule : IModule
                 sender.SendVersionedAsync(http, v => new ClosePayrollPeriodCommand(id, v), ct))
             .WithSummary("API-PAY-07 · Khóa kỳ khi đã chi đủ (200/409, If-Match)");
         periods.MapPost("/{id:guid}/Items", async (Guid id, SetPayrollItemsRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new SetPayrollItemsCommand(id, b.Items.Select(i => new PayrollItemInput(i.EmployeeId, i.Code, i.Amount, i.Note)).ToList()), ct))
+                (await sender.Send(new SetPayrollItemsCommand(id, b.Items?.Select(i => new PayrollItemInput(i.EmployeeId, i.Code, i.Amount, i.Note)).ToList()!), ct))
                 .ToOk(http))
             .WithSummary("FR-PAY-003 · Khoản phát sinh của kỳ (thay toàn bộ khoản của nhân viên trong danh sách)");
         periods.MapPost("/{id:guid}/Calculate", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>

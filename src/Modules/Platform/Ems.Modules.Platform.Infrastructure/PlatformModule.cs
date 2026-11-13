@@ -265,7 +265,7 @@ public sealed class PlatformModule : IModule
             .WithSummary("API-SYS-07 · Duyệt, từ chối hoặc trả bổ sung một bước (200/409)");
     }
 
-    private static string Raw(JsonElement definition) => definition.GetRawText();
+    private static string Raw(JsonElement definition) => JsonBody.RawText(definition);
 
     private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(Ems.SharedKernel.Results.Result<WorkflowInstanceDto> result, HttpContext http) =>
         result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");

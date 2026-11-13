@@ -72,7 +72,7 @@ internal sealed class ImportAttendanceRawValidator : AbstractValidator<ImportAtt
     public ImportAttendanceRawValidator()
     {
         RuleFor(x => x.Source).RequiredText(100);
-        RuleFor(x => x.Events).NotEmpty().Must(e => e.Count <= 10_000).WithMessage("Tối đa 10.000 lượt mỗi lô.");
+        RuleFor(x => x.Events).Cascade(CascadeMode.Stop).NotEmpty().Must(e => e.Count <= 10_000).WithMessage("Tối đa 10.000 lượt mỗi lô.");
     }
 }
 

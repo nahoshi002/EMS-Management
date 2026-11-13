@@ -84,7 +84,7 @@ internal sealed class SetRolePermissionsValidator : AbstractValidator<SetRolePer
 {
     public SetRolePermissionsValidator()
     {
-        RuleFor(x => x.Permissions).NotNull()
+        RuleFor(x => x.Permissions).Cascade(CascadeMode.Stop).NotNull()
             .Must(items => items.Select(i => i.PermissionId).Distinct().Count() == items.Count)
             .WithMessage("Danh sách quyền bị trùng.");
         RuleForEach(x => x.Permissions).ChildRules(item =>
