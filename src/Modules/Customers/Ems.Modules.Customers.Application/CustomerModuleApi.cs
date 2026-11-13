@@ -18,6 +18,16 @@ internal sealed class CustomerModuleApi(ICustomersDbContext db, CustomerAccess a
         return new CustomerInfo(customer.Id, partner?.Name ?? "", customer.Status.ToString());
     }
 
+    public async Task<IReadOnlyDictionary<Guid, CustomerInfo>> GetCustomersAsync(IReadOnlyCollection<Guid> customerIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = customerIds.Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<Guid, CustomerInfo>();
+        var items = await db.Customers.AsNoTracking().Where(c => ids.Contains(c.Id)).ToListAsync(cancellationToken);
+        var profiles = await partners.GetPartnerProfilesAsync(items.Select(c => c.PartnerId).Distinct().ToList(), cancellationToken);
+        return items.ToDictionary(c => c.Id, c => new CustomerInfo(c.Id, profiles.GetValueOrDefault(c.PartnerId)?.Name ?? "", c.Status.ToString()));
+    }
+
     public async Task<Result<IReadOnlyList<ContactRecipient>>> GetContactRecipientsAsync(IReadOnlyCollection<Guid> contactIds,
         IReadOnlyCollection<Guid> customerIds, string? segment, CancellationToken cancellationToken = default)
     {

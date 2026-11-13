@@ -64,7 +64,7 @@ export function CasesPage() {
           { title: vi.cs.number, width: 150, render: (_, r) => r.case.number },
           { title: vi.cs.type, width: 120, render: (_, r) => r.case.type },
           { title: vi.cs.priority, width: 100, render: (_, r) => r.case.priority },
-          { title: vi.crm.customers, render: (_, r) => (r.case.customerId ? customers.name(r.case.customerId) : 'Nội bộ') },
+          { title: vi.crm.customers, render: (_, r) => (r.case.customerId ? (r.customerName ?? customers.name(r.case.customerId)) : 'Nội bộ') },
           { title: vi.cs.owner, render: (_, r) => r.ownerName ?? users.name(r.case.ownerUserId) },
           { title: vi.cs.classification, width: 100, render: (_, r) => vi.cs.classifications[r.case.classification] ?? r.case.classification },
           { title: vi.common.status, width: 150, render: (_, r) => <StatusTag status={r.case.status} /> },

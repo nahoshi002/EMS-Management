@@ -19335,6 +19335,7 @@ export interface components {
             };
             /** Format: uuid */
             ownerEmployeeId: null | string;
+            customerName: null | string;
             rowVersion?: null | string;
         };
         CaseDto: {
@@ -19407,6 +19408,7 @@ export interface components {
         CaseListItemDto: {
             case: components["schemas"]["CaseDto"];
             ownerName: null | string;
+            customerName: null | string;
             rowVersion?: null | string;
         };
         CaseParticipantDto: {

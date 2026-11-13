@@ -56,7 +56,7 @@ public sealed record CaseSlaDto(Guid PolicyId, string PolicyCode, int PolicyVers
 /// </summary>
 public sealed record CaseDetailDto(CaseDto Case, bool RequesterView, Guid? LeadDepartmentId, IReadOnlyList<CaseActivityDto> Activities,
     IReadOnlyList<CaseParticipantDto> Participants, IReadOnlyList<CaseLinkDto> Links, CaseSlaDto? Sla, CaseFeedbackDto? LatestFeedback,
-    IReadOnlyList<CaseIncidentView> Incidents, IReadOnlyDictionary<Guid, string> People, Guid? OwnerEmployeeId) : IVersionedDto
+    IReadOnlyList<CaseIncidentView> Incidents, IReadOnlyDictionary<Guid, string> People, Guid? OwnerEmployeeId, string? CustomerName) : IVersionedDto
 {
     public string RowVersion => Case.RowVersion;
 }
@@ -99,8 +99,8 @@ public sealed record CaseReportDto(DateOnly From, DateOnly To, DateTimeOffset Ge
     int OpenOverdueNow, IReadOnlyList<CaseCountDto> ByCause, double? AverageSatisfaction, IReadOnlyList<CaseCountDto> SatisfactionDistribution,
     int WithoutSlaPolicy);
 
-/// <summary>Dòng danh sách hồ sơ kèm tên chủ trì "mã – tên nhân viên" (chốt 2026-11-13).</summary>
-public sealed record CaseListItemDto(CaseDto Case, string? OwnerName) : IVersionedDto
+/// <summary>Dòng danh sách hồ sơ kèm tên chủ trì "mã – tên nhân viên" (chốt 2026-11-13) và tên khách hàng (không cần CRM.Customer.Read).</summary>
+public sealed record CaseListItemDto(CaseDto Case, string? OwnerName, string? CustomerName) : IVersionedDto
 {
     public string RowVersion => Case.RowVersion;
 }

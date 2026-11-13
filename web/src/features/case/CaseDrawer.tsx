@@ -70,7 +70,7 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
             <Descriptions.Item label={vi.common.status}><StatusTag status={c.status} /></Descriptions.Item>
             <Descriptions.Item label={vi.cs.type}>{c.type}</Descriptions.Item>
             <Descriptions.Item label={vi.cs.priority}>{c.priority}</Descriptions.Item>
-            <Descriptions.Item label={vi.crm.customers}>{c.customerId ? customers.name(c.customerId) : 'Nội bộ'}</Descriptions.Item>
+            <Descriptions.Item label={vi.crm.customers}>{c.customerId ? (d.customerName ?? customers.name(c.customerId)) : 'Nội bộ'}</Descriptions.Item>
             <Descriptions.Item label={vi.cs.owner}>{c.ownerUserId ? (d.people[c.ownerUserId] ?? users.name(c.ownerUserId)) : ''}</Descriptions.Item>
             <Descriptions.Item label={vi.cs.classification}>{vi.cs.classifications[c.classification] ?? c.classification}</Descriptions.Item>
             {d.latestFeedback && (

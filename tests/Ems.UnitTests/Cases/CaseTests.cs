@@ -181,6 +181,10 @@ public sealed class CaseTests : IDisposable
         _app.Permissions.Denied.Clear();
         var external = (await _app.Send(new CreateCaseCommand(customer.Customer.Id, "Phan_Anh", "Thuong", null, "Giao hàng chậm"))).Value;
         Assert.Equal((customer.Customer.Id, (Guid?)null), (external.Case.CustomerId, external.Case.EmployeeId));
+        // Tên khách hàng trả kèm (người xử lý không cần quyền đọc CRM – 2026-11-13).
+        Assert.Equal("Công ty A", external.CustomerName);
+        Assert.Equal("Công ty A", (await _app.Send(new ListCasesQuery(new PageRequest(), null, null, null, false))).Value.Items
+            .Single(c => c.Case.Id == external.Case.Id).CustomerName);
         Assert.Equal(ErrorType.Validation, (await _app.Send(new CreateCaseCommand(null, "Khac", "Thuong", null, "x"))).Error.Type); // ngoài danh mục
     }
 

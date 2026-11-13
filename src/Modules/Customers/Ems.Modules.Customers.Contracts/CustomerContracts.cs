@@ -19,6 +19,9 @@ public interface ICustomerModuleApi
 
     /// <summary>Kiểm tra tham chiếu Customer_ID (không theo phạm vi quyền CRM của người gọi) – vd hồ sơ CASE của khách hàng.</summary>
     Task<CustomerInfo?> GetCustomerAsync(Guid customerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Như <see cref="GetCustomerAsync"/> theo lô – để phân hệ khác hiển thị tên khách hàng (vd danh sách hồ sơ CASE).</summary>
+    Task<IReadOnlyDictionary<Guid, CustomerInfo>> GetCustomersAsync(IReadOnlyCollection<Guid> customerIds, CancellationToken cancellationToken = default);
 }
 
 /// <summary><paramref name="Status"/>: Draft, Active, Inactive, Merged; <paramref name="Name"/> = tên đối tác.</summary>

@@ -213,8 +213,11 @@ internal sealed class CaseHandlers(
             .ToPageAsync(query.Page, Sort, CaseMappings.Projection, cancellationToken);
         if (page.IsFailure) return page.Error;
         var owners = await access.NamesAsync(page.Value.Items.Where(c => c.OwnerUserId != null).Select(c => c.OwnerUserId!.Value), cancellationToken);
+        var customerNames = await customers.GetCustomersAsync(page.Value.Items.Where(c => c.CustomerId != null).Select(c => c.CustomerId!.Value).ToList(),
+            cancellationToken);
         return new PagedResult<CaseListItemDto>(page.Value.Items.Select(c => new CaseListItemDto(c,
-                c.OwnerUserId is { } owner ? owners.GetValueOrDefault(owner)?.Name : null)).ToList(),
+                c.OwnerUserId is { } owner ? owners.GetValueOrDefault(owner)?.Name : null,
+                c.CustomerId is { } customer ? customerNames.GetValueOrDefault(customer)?.Name : null)).ToList(),
             page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
     }
 
@@ -622,7 +625,8 @@ internal sealed class CaseHandlers(
             .Append(item.OwnerUserId ?? Guid.Empty), cancellationToken);
         return new CaseDetailDto(item.ToDto(), requesterView, await access.LeadDepartmentAsync(item.OwnerUserId, cancellationToken), activities,
             participants, links, slaDto, feedback, incidents, people.ToDictionary(p => p.Key, p => p.Value.Name),
-            item.OwnerUserId is { } ownerId ? people.GetValueOrDefault(ownerId)?.EmployeeId : null);
+            item.OwnerUserId is { } ownerId ? people.GetValueOrDefault(ownerId)?.EmployeeId : null,
+            item.CustomerId is { } customerId ? (await customers.GetCustomerAsync(customerId, cancellationToken))?.Name : null);
     }
 }
 
