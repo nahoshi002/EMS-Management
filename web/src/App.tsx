@@ -20,6 +20,7 @@ import { ProbationsPage } from '@/features/hr/ProbationsPage';
 import { ChangeRequestsPage, MyProfilePage } from '@/features/self/SelfPages';
 import { CoursesPage } from '@/features/trn/CoursesPage';
 import { NeedsPage, TrainingReportPage } from '@/features/trn/NeedsAndReport';
+import { CommitmentsPage } from '@/features/trn/CommitmentsPage';
 import { AttendancePage, AttendancePeriodsPage, RawPunchesPage } from '@/features/time/AttendancePages';
 import { LeavesPage } from '@/features/time/LeavesPage';
 import { SchedulePage, WorkShiftsPage } from '@/features/time/ShiftPages';
@@ -103,6 +104,7 @@ export const routes: RouteObject[] = [
       { path: 'trn/courses', element: guard([P.course.read], <CoursesPage />) },
       { path: 'trn/needs', element: guard([P.need.read, P.need.create], <NeedsPage />) },
       { path: 'trn/report', element: guard([P.trnReport.read], <TrainingReportPage />) },
+      { path: 'trn/commitments', element: guard([P.commitment.read], <CommitmentsPage />) },
       { path: 'ast/equipment', element: guard([P.equipment.read], <EquipmentPage />) },
       { path: 'ast/types', element: guard([P.equipmentType.read], <EquipmentTypesPage />) },
       { path: 'eqc/certificates', element: guard([P.certificate.read], <CertificatesPage />) },

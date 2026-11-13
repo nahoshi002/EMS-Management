@@ -204,6 +204,7 @@ export const NAV: NavItem[] = [
     children: [
       { path: '/trn/courses', label: vi.nav2.courses, icon: <CalendarOutlined />, anyOf: [P.course.read] },
       { path: '/trn/needs', label: vi.nav2.needs, icon: <BookOutlined />, anyOf: [P.need.read, P.need.create] },
+      { path: '/trn/commitments', label: vi.nav2.commitments, icon: <SafetyCertificateOutlined />, anyOf: [P.commitment.read] },
       { path: '/trn/report', label: vi.nav2.trainingReport, icon: <AuditOutlined />, anyOf: [P.trnReport.read] },
     ],
   },

@@ -82,6 +82,7 @@ export const P = {
   enrollment: { manage: 'TRN.TrainingEnrollment.Manage' },
   need: { read: 'TRN.TrainingNeed.Read', create: 'TRN.TrainingNeed.Create', manage: 'TRN.TrainingNeed.Manage' },
   trnReport: { read: 'TRN.Report.Read' },
+  commitment: { read: 'TRN.TrainingCommitment.Read', manage: 'TRN.TrainingCommitment.Manage' },
   workShift: { read: 'TIME.WorkShift.Read', manage: 'TIME.WorkShift.Manage' },
   shiftAssignment: { read: 'TIME.ShiftAssignment.Read', manage: 'TIME.ShiftAssignment.Manage' },
   attendancePeriod: {

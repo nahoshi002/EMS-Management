@@ -53,6 +53,8 @@ const TIME_PAY = [
   'CRM.Customer.Read', 'CRM.Report.Read', 'CASE.Case.Read', 'CASE.SlaPolicy.Manage', 'CASE.Report.Read',
   'SYS.WorkflowDefinition.Read', 'SYS.WorkflowInstance.Read', 'SYS.WorkflowInstance.Report', 'IAM.Delegation.Read', 'SYS.ImportBatch.Read', 'SYS.IntegrationMessage.Read',
   'HR.EmployeeProbation.Read',
+  'TRN.TrainingCommitment.Read',
+  'TRN.TrainingCommitment.Manage',
 ];
 
 describe('khung ứng dụng sau đăng nhập (mọi trang GĐ 4–6 hiển thị được)', () => {
@@ -66,7 +68,7 @@ describe('khung ứng dụng sau đăng nhập (mọi trang GĐ 4–6 hiển th�
     '/inv/stock', '/inv/movements', '/inv/reservations', '/inv/counts', '/inv/items', '/inv/warehouses',
     '/prj/projects', '/prj/timesheets', '/prj/report', '/rsk/risks', '/rsk/incidents', '/rsk/actions', '/rsk/report',
     '/crm/customers', '/crm/care', '/crm/report', '/case/cases', '/case/sla', '/case/report',
-    '/sys/workflows', '/sys/instances', '/sys/report', '/sys/delegations', '/sys/imports', '/sys/integration', '/hr/probations', '/hr/change-requests', '/me/profile'])(
+    '/sys/workflows', '/sys/instances', '/sys/report', '/sys/delegations', '/sys/imports', '/sys/integration', '/hr/probations', '/hr/change-requests', '/me/profile', '/trn/commitments'])(
     '%s hiển thị được',
     async (path) => {
       renderAt(path, TIME_PAY);
