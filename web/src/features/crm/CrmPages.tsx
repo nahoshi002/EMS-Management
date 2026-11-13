@@ -1,0 +1,98 @@
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Card, Checkbox, DatePicker, Descriptions, Select, Space, Table } from 'antd';
+import type { Dayjs } from 'dayjs';
+import { useState } from 'react';
+import { api, unwrap } from '@/api/client';
+import { errorMessage } from '@/api/problem';
+import { useAuth } from '@/auth/AuthContext';
+import { vi } from '@/i18n/vi';
+import { dayjs, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
+import { formatAmount } from '@/shared/format';
+import { filterOption, useCustomerOptions } from '@/shared/lookups';
+import { statusOptions } from '@/shared/StatusTag';
+import { CareTasksTable } from './CustomerTabs';
+
+type CareStatus = 'Open' | 'Done' | 'Cancelled';
+
+/** UI-CRM-02, FR-CRM-003: lịch chăm sóc – lọc theo khách hàng, trạng thái, của tôi, đến hạn. */
+export function CareTasksPage() {
+  const { me } = useAuth();
+  const customers = useCustomerOptions();
+  const [customerId, setCustomerId] = useState<string>();
+  const [status, setStatus] = useState<CareStatus | undefined>('Open');
+  const [mine, setMine] = useState(true);
+  const [dueBefore, setDueBefore] = useState<Dayjs | null>(null);
+  const q = useQuery({
+    queryKey: ['careTask', 'list', customerId, status, mine, dueBefore?.valueOf()],
+    queryFn: () => unwrap(api.GET('/api/v1/Customer_Care_Task', {
+      params: {
+        query: {
+          ...(customerId ? { Customer_ID: customerId } : {}),
+          ...(status ? { Status: status } : {}),
+          ...(mine && me ? { Owner_User_ID: me.userId } : {}),
+          ...(dueBefore ? { Due_Before: toIsoOffset(dueBefore.endOf('day')) } : {}),
+        },
+      },
+    })),
+  });
+  return (
+    <Card title={vi.crm.careTasks}>
+      <Space wrap style={{ marginBottom: 12 }}>
+        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.crm.customers} style={{ width: 240 }} options={customers.options} value={customerId} onChange={setCustomerId} />
+        <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Done', 'Cancelled'])} value={status} onChange={setStatus} />
+        <DatePicker placeholder={`${vi.crm.dueAt} ≤`} format="DD/MM/YYYY" value={dueBefore} onChange={setDueBefore} />
+        <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>Của tôi</Checkbox>
+      </Space>
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+      <CareTasksTable rows={q.data ?? []} loading={q.isFetching} customerName={customers.name} />
+    </Card>
+  );
+}
+
+/** API-CRM-11, FR-CRM-005: báo cáo khách hàng theo kỳ. */
+export function CrmReportPage() {
+  const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('month'), dayjs()]);
+  const q = useQuery({
+    queryKey: ['customer', 'report', range[0].valueOf(), range[1].valueOf()],
+    queryFn: () => unwrap(api.GET('/api/v1/Customer/Report', { params: { query: { From: toDateOnly(range[0])!, To: toDateOnly(range[1])! } } })),
+  });
+  const r = q.data;
+  const dict = (o: Record<string, number> | undefined, label?: Record<string, string>) =>
+    Object.entries(o ?? {}).map(([k, v]) => ({ key: k, name: label?.[k] ?? k, value: v }));
+  return (
+    <Card title={vi.crm.report}>
+      <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} style={{ marginBottom: 12 }}
+        onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+      {r && (
+        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Descriptions size="small" bordered column={3}>
+            <Descriptions.Item label="Cơ sở tính">{r.customerBasis} ({r.customersInBasis})</Descriptions.Item>
+            <Descriptions.Item label="Khách hàng mới">{r.newCustomers}</Descriptions.Item>
+            <Descriptions.Item label="Đang hoạt động">{r.activeCustomers}</Descriptions.Item>
+            <Descriptions.Item label="Giữ chân">{r.retainedCustomers}</Descriptions.Item>
+            <Descriptions.Item label="Cơ hội mở">{r.openOpportunities} · {formatAmount(r.openExpectedAmount)}</Descriptions.Item>
+            <Descriptions.Item label="Giá trị có trọng số">{formatAmount(r.weightedExpectedAmount)}</Descriptions.Item>
+            <Descriptions.Item label="Thắng">{r.wonOpportunities} · {formatAmount(r.wonExpectedAmount)}</Descriptions.Item>
+            <Descriptions.Item label="Thua">{r.lostOpportunities}</Descriptions.Item>
+            <Descriptions.Item label={vi.crm.interactions}>{r.interactions}</Descriptions.Item>
+            <Descriptions.Item label="Lịch chăm sóc đến hạn">{r.careTasksDue}</Descriptions.Item>
+            <Descriptions.Item label="Hoàn thành đúng hạn">{r.careTasksDoneOnTime}</Descriptions.Item>
+            <Descriptions.Item label="Quá hạn">{r.careTasksOverdue}</Descriptions.Item>
+            <Descriptions.Item label="Đã thu (FIN)" span={3}>
+              {r.collectedFromFinance === null ? '—' : r.collectedFromFinance.map((a) => formatAmount(a.amount, a.currencyCode)).join('; ')}
+            </Descriptions.Item>
+          </Descriptions>
+          {r.amountNote && <Alert type="info" showIcon message={r.amountNote} />}
+          <Space align="start" wrap>
+            <Table size="small" pagination={false} title={() => vi.crm.stage} dataSource={dict(r.opportunitiesByStage)}
+              columns={[{ title: vi.crm.stage, dataIndex: 'name' }, { title: 'Số lượng', dataIndex: 'value', width: 100 }]} />
+            <Table size="small" pagination={false} title={() => vi.crm.interactionType} dataSource={dict(r.interactionsByType, vi.crm.interactionTypes)}
+              columns={[{ title: vi.crm.interactionType, dataIndex: 'name' }, { title: 'Số lượng', dataIndex: 'value', width: 100 }]} />
+          </Space>
+          <div style={{ color: '#888' }}>Lập lúc {formatDateTime(r.generatedAt)}</div>
+        </Space>
+      )}
+    </Card>
+  );
+}

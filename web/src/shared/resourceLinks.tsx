@@ -29,6 +29,10 @@ const RESOURCE_PAGES: Record<string, { path: string; param?: string }> = {
   Purchase_Request: { path: '/pur/requests' },
   Purchase_Order: { path: '/pur/orders' },
   Stock_Count: { path: '/inv/counts' },
+  Project: { path: '/prj/projects' },
+  Corrective_Action: { path: '/rsk/actions' },
+  Customer: { path: '/crm/customers' },
+  Case: { path: '/case/cases' },
 };
 
 export function resourceHref(type: string, id: string): string | null {

@@ -1,0 +1,128 @@
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Space, Table } from 'antd';
+import type { Dayjs } from 'dayjs';
+import { useState } from 'react';
+import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
+import { errorMessage } from '@/api/problem';
+import { useAuth } from '@/auth/AuthContext';
+import { P } from '@/auth/permissions';
+import { vi } from '@/i18n/vi';
+import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
+import { FormModal } from '@/shared/FormModal';
+import { ConfirmButton } from '@/shared/PageParts';
+import { StatusTag } from '@/shared/StatusTag';
+import { useApiMutation } from '@/shared/useApiMutation';
+
+type PolicyView = Schemas['SlaPolicyViewDto'];
+type Count = Schemas['CaseCountDto'];
+const required = [{ required: true, message: vi.common.required }];
+const jsonRule = {
+  validator: (_: unknown, v?: string) => {
+    if (!v) return Promise.resolve();
+    try { JSON.parse(v); return Promise.resolve(); } catch { return Promise.reject(new Error('JSON không hợp lệ')); }
+  },
+};
+
+/** UI-CASE-02, FR-CASE-004: chính sách SLA – mỗi mã một phiên bản hiệu lực; sửa bản nháp, trình duyệt. */
+export function SlaPoliciesPage() {
+  const { can } = useAuth();
+  const [editing, setEditing] = useState<PolicyView | 'new' | null>(null);
+  const q = useQuery({ queryKey: ['slaPolicy', 'list'], queryFn: () => unwrap(api.GET('/api/v1/SLA_Policy')) });
+  const submit = useApiMutation(
+    (p: PolicyView) => unwrap(api.POST('/api/v1/SLA_Policy/{id}/Submit', { params: { path: { id: p.policy.id } }, headers: ifMatch(p.policy.rowVersion) })),
+    { invalidate: [['slaPolicy'], ['approval']], success: vi.common.submitted },
+  );
+  const manage = can(P.slaPolicy.manage);
+  const current = editing !== 'new' ? editing?.policy : undefined;
+  return (
+    <Card title={vi.cs.slaPolicies} extra={manage && <Button type="primary" onClick={() => setEditing('new')}>{vi.common.create}</Button>}>
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+      <Table<PolicyView> rowKey={(r) => r.policy.id} loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
+        { title: vi.common.code, render: (_, r) => `${r.policy.code} v${r.policy.versionNumber}` },
+        { title: vi.cs.responseMinutes, width: 150, render: (_, r) => r.policy.responseMinutes },
+        { title: vi.cs.resolutionMinutes, width: 160, render: (_, r) => r.policy.resolutionMinutes },
+        { title: vi.cs.pauseStates, render: (_, r) => r.policy.pauseStates },
+        { title: vi.common.status, width: 120, render: (_, r) => <StatusTag status={r.status} /> },
+        { title: 'Duyệt lúc', width: 150, render: (_, r) => formatDateTime(r.approvedAt) },
+        {
+          title: '', width: 170, render: (_, r) => r.status === 'Draft' && (
+            <Space>
+              {manage && <Button size="small" onClick={() => setEditing(r)}>{vi.common.edit}</Button>}
+              {can(P.slaPolicy.submit) && <ConfirmButton title={`${vi.common.submit}?`} onConfirm={() => submit.mutate(r)}>{vi.common.submit}</ConfirmButton>}
+            </Space>
+          ),
+        },
+      ]} />
+      <FormModal<Schemas['SaveSlaPolicyRequest']> open={editing !== null} width={720} title={current ? vi.common.edit : vi.common.create}
+        extra={<Alert type="info" showIcon style={{ marginBottom: 12 }} message="Sửa chính sách đang hiệu lực sẽ tạo phiên bản nháp mới; hồ sơ cũ giữ phiên bản đã áp dụng." />}
+        initialValues={current ?? { calendarDefinition: vi.cs.calendarHint, pauseStates: '["Waiting_Info"]' }}
+        onSubmit={(v) => current
+          ? unwrap(api.PATCH('/api/v1/SLA_Policy/{id}', { params: { path: { id: current.id } }, body: v, headers: ifMatch(current.rowVersion) }))
+          : unwrap(api.POST('/api/v1/SLA_Policy', { body: v }))}
+        invalidate={[['slaPolicy']]} onClose={() => setEditing(null)}>
+        <Form.Item name="code" label={vi.common.code} rules={required}><Input disabled={current !== undefined} /></Form.Item>
+        <Space>
+          <Form.Item name="responseMinutes" label={vi.cs.responseMinutes} rules={required}><InputNumber min={1} /></Form.Item>
+          <Form.Item name="resolutionMinutes" label={vi.cs.resolutionMinutes} rules={required}><InputNumber min={1} /></Form.Item>
+        </Space>
+        <Form.Item name="calendarDefinition" label={vi.cs.calendar} rules={[...required, jsonRule]} extra={vi.cs.calendarHint}>
+          <Input.TextArea rows={5} style={{ fontFamily: 'monospace' }} />
+        </Form.Item>
+        <Form.Item name="pauseStates" label={vi.cs.pauseStates} rules={[...required, jsonRule]} extra='Ví dụ: ["Waiting_Info"]'>
+          <Input style={{ fontFamily: 'monospace' }} />
+        </Form.Item>
+      </FormModal>
+    </Card>
+  );
+}
+
+function CountTable({ title, rows }: { title: string; rows: Count[] }) {
+  return (
+    <Table<Count> size="small" rowKey="key" pagination={false} title={() => title} dataSource={rows}
+      columns={[{ title, dataIndex: 'key' }, { title: 'Số lượng', dataIndex: 'count', width: 100 }]} />
+  );
+}
+
+/** API-CASE report, FR-CASE-008: tổng hợp hồ sơ, SLA, nguyên nhân, mức hài lòng theo kỳ. */
+export function CaseReportPage() {
+  const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('month'), dayjs()]);
+  const q = useQuery({
+    queryKey: ['case', 'report', range[0].valueOf(), range[1].valueOf()],
+    queryFn: () => unwrap(api.GET('/api/v1/Case/Report', { params: { query: { From: toDateOnly(range[0])!, To: toDateOnly(range[1])! } } })),
+  });
+  const r = q.data;
+  const minutes = (v: number | null) => (v === null ? '—' : `${Math.round(v)} phút`);
+  return (
+    <Card title={vi.cs.report}>
+      <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} style={{ marginBottom: 12 }}
+        onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+      {r && (
+        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Descriptions size="small" bordered column={3}>
+            <Descriptions.Item label="Cơ sở tính" span={3}>{r.basis}</Descriptions.Item>
+            <Descriptions.Item label="Tiếp nhận">{r.received}</Descriptions.Item>
+            <Descriptions.Item label="Đã đóng">{r.closed}</Descriptions.Item>
+            <Descriptions.Item label="Mở lại">{r.reopened}</Descriptions.Item>
+            <Descriptions.Item label="TB phản hồi">{minutes(r.averageResponseMinutes)}</Descriptions.Item>
+            <Descriptions.Item label="TB giải quyết">{minutes(r.averageResolutionMinutes)}</Descriptions.Item>
+            <Descriptions.Item label="Quá hạn đang mở">{r.openOverdueNow}</Descriptions.Item>
+            <Descriptions.Item label="Vi phạm hạn phản hồi">{r.responseBreached}</Descriptions.Item>
+            <Descriptions.Item label="Vi phạm hạn giải quyết">{r.resolutionBreachedByUnit}</Descriptions.Item>
+            <Descriptions.Item label="Chờ người gửi">{r.casesWithWaiting} hồ sơ · {r.waitingForRequesterMinutes} phút</Descriptions.Item>
+            <Descriptions.Item label="Mức hài lòng TB">{r.averageSatisfaction === null ? '—' : r.averageSatisfaction.toFixed(2)}</Descriptions.Item>
+            <Descriptions.Item label="Không có SLA">{r.withoutSlaPolicy}</Descriptions.Item>
+          </Descriptions>
+          <Space align="start" wrap>
+            <CountTable title={vi.cs.type} rows={r.byType} />
+            <CountTable title={vi.cs.priority} rows={r.byPriority} />
+            <CountTable title={vi.common.status} rows={r.byStatus} />
+            <CountTable title={vi.cs.causeCategory} rows={r.byCause} />
+            <CountTable title={vi.cs.satisfaction} rows={r.satisfactionDistribution} />
+          </Space>
+          <div style={{ color: '#888' }}>Lập lúc {formatDateTime(r.generatedAt)}</div>
+        </Space>
+      )}
+    </Card>
+  );
+}

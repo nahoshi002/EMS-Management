@@ -25,6 +25,16 @@ import { PayrollPeriodsPage, PayslipsPage } from '@/features/pay/PayrollPages';
 import { SalaryPoliciesPage } from '@/features/pay/PolicyPages';
 import { BudgetsPage } from '@/features/fin/BudgetsPage';
 import { DebtsPage, FinanceRequestsPage, PaymentsPage } from '@/features/fin/RequestsAndPayments';
+import { CaseReportPage, SlaPoliciesPage } from '@/features/case/CasePages';
+import { CasesPage } from '@/features/case/CasesPage';
+import { CareTasksPage, CrmReportPage } from '@/features/crm/CrmPages';
+import { CustomersPage } from '@/features/crm/CustomersPage';
+import { ProjectsPage } from '@/features/prj/ProjectsPage';
+import { ProjectReportPage, TimesheetsPage } from '@/features/prj/TimesheetPages';
+import { ActionsPage } from '@/features/rsk/ActionsPage';
+import { IncidentsPage } from '@/features/rsk/IncidentsPage';
+import { RiskReportPage } from '@/features/rsk/RiskReportPage';
+import { RisksPage } from '@/features/rsk/RisksPage';
 import { PartnersPage } from '@/features/pur/PartnersPage';
 import { PurchaseOrdersPage } from '@/features/pur/PurchaseOrdersPage';
 import { PurchaseRequestsPage } from '@/features/pur/PurchaseRequestsPage';
@@ -113,6 +123,19 @@ export const routes: RouteObject[] = [
       { path: 'inv/counts', element: guard([P.stockCount.manage, P.stockMovement.read], <StockCountsPage />) },
       { path: 'inv/items', element: guard([P.item.read], <ItemsPage />) },
       { path: 'inv/warehouses', element: guard([P.warehouse.read], <WarehousesPage />) },
+      { path: 'prj/projects', element: guard([P.project.read, P.project.create], <ProjectsPage />) },
+      { path: 'prj/timesheets', element: guard([P.timesheet.read, P.timesheet.record], <TimesheetsPage />) },
+      { path: 'prj/report', element: guard([P.project.report], <ProjectReportPage />) },
+      { path: 'rsk/risks', element: guard([P.risk.read], <RisksPage />) },
+      { path: 'rsk/incidents', element: guard([P.incident.read], <IncidentsPage />) },
+      { path: 'rsk/actions', element: guard([P.correctiveAction.read], <ActionsPage />) },
+      { path: 'rsk/report', element: guard([P.rskReport.read], <RiskReportPage />) },
+      { path: 'crm/customers', element: guard([P.customer.read, P.customer.create], <CustomersPage />) },
+      { path: 'crm/care', element: guard([P.customer.read], <CareTasksPage />) },
+      { path: 'crm/report', element: guard([P.crmReport.read], <CrmReportPage />) },
+      { path: 'case/cases', element: guard([P.caseFile.read], <CasesPage />) },
+      { path: 'case/sla', element: guard([P.slaPolicy.manage], <SlaPoliciesPage />) },
+      { path: 'case/report', element: guard([P.caseReport.read], <CaseReportPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -20,7 +20,7 @@ describe('menu theo quyền', () => {
     const admin = ['IAM.User.Read', 'IAM.Role.Read', 'ORG.Branch.Read', 'ORG.Department.Read', 'ORG.Position.Read'];
     const visible = paths(visibleNav(canAnyOf(admin)));
     expect(visible).toEqual(['/', '/org/branches', '/org/departments', '/org/positions', '/iam/users', '/iam/roles', '/notifications']);
-    for (const hidden of ['/hr/employees', '/doc/documents', '/approvals', '/ast/equipment', '/eqc/certificates', '/cer/credentials', '/trn/courses', '/eml/campaigns', '/time/attendance', '/pay/periods', '/pay/payslips', '/fin/requests', '/fin/payments', '/pur/orders', '/inv/stock']) {
+    for (const hidden of ['/hr/employees', '/doc/documents', '/approvals', '/ast/equipment', '/eqc/certificates', '/cer/credentials', '/trn/courses', '/eml/campaigns', '/time/attendance', '/pay/periods', '/pay/payslips', '/fin/requests', '/fin/payments', '/pur/orders', '/inv/stock', '/prj/projects', '/rsk/risks', '/crm/customers', '/case/cases'])  {
       expect(visible).not.toContain(hidden);
     }
   });

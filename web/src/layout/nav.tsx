@@ -1,6 +1,11 @@
 import {
   ApartmentOutlined,
   AccountBookOutlined,
+  AlertOutlined,
+  ContactsOutlined,
+  CustomerServiceOutlined,
+  ProjectOutlined,
+  WarningOutlined,
   ShoppingCartOutlined,
   InboxOutlined,
   ClockCircleOutlined,
@@ -122,6 +127,47 @@ export const NAV: NavItem[] = [
       { path: '/inv/counts', label: vi.inv.counts, icon: <AuditOutlined />, anyOf: [P.stockCount.manage, P.stockMovement.read] },
       { path: '/inv/items', label: vi.inv.items, icon: <ApartmentOutlined />, anyOf: [P.item.read] },
       { path: '/inv/warehouses', label: vi.inv.warehouses, icon: <BankOutlined />, anyOf: [P.warehouse.read] },
+    ],
+  },
+  {
+    key: 'prj',
+    label: vi.prj.group,
+    icon: <ProjectOutlined />,
+    children: [
+      { path: '/prj/projects', label: vi.prj.projects, icon: <ProjectOutlined />, anyOf: [P.project.read, P.project.create] },
+      { path: '/prj/timesheets', label: vi.prj.timesheets, icon: <ClockCircleOutlined />, anyOf: [P.timesheet.read, P.timesheet.record] },
+      { path: '/prj/report', label: vi.prj.report, icon: <AuditOutlined />, anyOf: [P.project.report] },
+    ],
+  },
+  {
+    key: 'rsk',
+    label: vi.rsk.group,
+    icon: <WarningOutlined />,
+    children: [
+      { path: '/rsk/risks', label: vi.rsk.risks, icon: <WarningOutlined />, anyOf: [P.risk.read] },
+      { path: '/rsk/incidents', label: vi.rsk.incidents, icon: <AlertOutlined />, anyOf: [P.incident.read] },
+      { path: '/rsk/actions', label: vi.rsk.actions, icon: <CheckSquareOutlined />, anyOf: [P.correctiveAction.read] },
+      { path: '/rsk/report', label: vi.rsk.report, icon: <AuditOutlined />, anyOf: [P.rskReport.read] },
+    ],
+  },
+  {
+    key: 'crm',
+    label: vi.crm.group,
+    icon: <ContactsOutlined />,
+    children: [
+      { path: '/crm/customers', label: vi.crm.customers, icon: <ContactsOutlined />, anyOf: [P.customer.read, P.customer.create] },
+      { path: '/crm/care', label: vi.crm.careTasks, icon: <CalendarOutlined />, anyOf: [P.customer.read] },
+      { path: '/crm/report', label: vi.crm.report, icon: <AuditOutlined />, anyOf: [P.crmReport.read] },
+    ],
+  },
+  {
+    key: 'case',
+    label: vi.cs.group,
+    icon: <CustomerServiceOutlined />,
+    children: [
+      { path: '/case/cases', label: vi.cs.cases, icon: <CustomerServiceOutlined />, anyOf: [P.caseFile.read] },
+      { path: '/case/sla', label: vi.cs.slaPolicies, icon: <ClockCircleOutlined />, anyOf: [P.slaPolicy.manage] },
+      { path: '/case/report', label: vi.cs.report, icon: <AuditOutlined />, anyOf: [P.caseReport.read] },
     ],
   },
   {

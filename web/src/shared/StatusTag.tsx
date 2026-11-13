@@ -94,6 +94,21 @@ const COLORS: Record<string, string> = {
   Released: 'default',
   Available: 'green',
   Quarantine: 'orange',
+  Not_Started: 'default',
+  Identified: 'default',
+  Assessed: 'blue',
+  Pending_Decision: 'gold',
+  Treating: 'orange',
+  Monitoring: 'cyan',
+  Reported: 'gold',
+  Investigating: 'blue',
+  Pending_Confirmation: 'gold',
+  Resolved: 'green',
+  Merged: 'purple',
+  Won: 'green',
+  Lost: 'red',
+  Waiting_Info: 'orange',
+  Restricted: 'red',
 };
 
 export function StatusTag({ status }: { status: string | null | undefined }) {
