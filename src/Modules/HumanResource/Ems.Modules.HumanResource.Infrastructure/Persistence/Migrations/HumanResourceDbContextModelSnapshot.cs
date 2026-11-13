@@ -392,6 +392,74 @@ namespace Ems.Modules.HumanResource.Infrastructure.Persistence.Migrations
                     b.ToTable("Employee_Assignment", "Human_Resource");
                 });
 
+            modelBuilder.Entity("Ems.Modules.HumanResource.Domain.EmployeeChangeRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_Change_Request_ID");
+
+                    b.Property<string>("Changes")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Employee_Change_Request_Changes");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Employee_Change_Request_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_Change_Request_Created_By_User_ID");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_ID");
+
+                    b.Property<Guid?>("EvidenceDocumentVersionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Evidence_Document_Version_ID");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("Employee_Change_Request_Reason");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Employee_Change_Request_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Employee_Change_Request_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Employee_Change_Request_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_Change_Request_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvidenceDocumentVersionId");
+
+                    b.HasIndex("CompanyId", "EmployeeId");
+
+                    b.ToTable("Employee_Change_Request", "Human_Resource");
+                });
+
             modelBuilder.Entity("Ems.Modules.HumanResource.Domain.EmployeeContract", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1117,6 +1185,16 @@ namespace Ems.Modules.HumanResource.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Ems.Modules.HumanResource.Domain.EmployeeAssignment", b =>
+                {
+                    b.HasOne("Ems.Modules.HumanResource.Domain.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "EmployeeId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.HumanResource.Domain.EmployeeChangeRequest", b =>
                 {
                     b.HasOne("Ems.Modules.HumanResource.Domain.Employee", null)
                         .WithMany()

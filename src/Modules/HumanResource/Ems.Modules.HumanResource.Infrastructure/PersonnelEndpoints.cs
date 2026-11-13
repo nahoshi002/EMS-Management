@@ -128,6 +128,49 @@ internal static class PersonnelEndpoints
                 sender.SendVersionedAsync(http, v => new CancelProbationCommand(id, v, b.Reason), ct))
             .WithSummary("Hủy đợt thử việc chưa kết luận, có lý do (If-Match)");
 
+        // FR-HR-008, UAT-024 (chốt 2026-11-13): tự phục vụ – hồ sơ của tôi, đề nghị sửa thông tin duyệt qua SYS.
+        var myProfile = api.MapResource("My_Profile", "HR");
+        myProfile.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetMyProfileQuery(), ct)).ToOk(http))
+            .WithSummary("FR-HR-008 · Hồ sơ của tôi (theo tài khoản gắn nhân viên, không cần quyền HR)");
+
+        var changes = api.MapResource("Employee_Change_Request", "HR");
+        changes.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Status")] EmployeeChangeRequestStatus? status,
+                    ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListChangeRequestsQuery(employeeId, status), ct)).ToOk(http))
+            .WithSummary("FR-HR-008 · Đề nghị sửa thông tin của nhân viên trong phạm vi HR.Employee.Read");
+        changes.MapPost("/", async (SaveChangeRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateMyChangeRequestCommand(b.Changes, b.Reason), ct))
+                .ToCreated(http, x => $"{Prefix}/Employee_Change_Request/{x.Request.Id}"))
+            .WithSummary("FR-HR-008 · Nhân viên lập đề nghị sửa thông tin của mình (nháp)");
+        changes.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            (await sender.Send(new GetChangeRequestQuery(id), ct)).ToOkWithETag(http));
+        changes.MapPatch("/{id:guid}", (Guid id, SaveChangeRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateMyChangeRequestCommand(id, v, b.Changes, b.Reason), ct))
+            .WithSummary("Sửa đề nghị nháp (If-Match)");
+        changes.MapPost("/{id:guid}/Evidence", async (Guid id, IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new AttachChangeRequestEvidenceCommand(id, file.FileName, content), ct)).ToOk(http);
+                })
+            .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
+            .WithMetadata(new RequestSizeLimitAttribute(30L * 1024 * 1024))
+            .WithSummary("UAT-024 · Tải chứng từ (multipart: file) – hệ thống tạo văn bản DOC liên kết với đề nghị");
+        changes.MapGet("/{id:guid}/Evidence", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new GetChangeRequestEvidenceQuery(id), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.File(result.Value.Content, result.Value.MimeType, result.Value.FileName);
+            })
+            .WithSummary("Xem chứng từ (người lập hoặc người xem được hồ sơ nhân viên)");
+        changes.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                Accepted(http, await sender.Send(new SubmitMyChangeRequestCommand(id), ct)))
+            .WithSummary("Trình duyệt qua SYS (202); duyệt xong mới đổi hồ sơ gốc");
+        changes.MapPost("/{id:guid}/Cancel", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CancelMyChangeRequestCommand(id, v), ct))
+            .WithSummary("Hủy đề nghị nháp (If-Match)");
+
         var onboarding = api.MapResource("Onboarding_Task", "HR");
         onboarding.MapPost("/{id:guid}/Complete", (Guid id, CompleteOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new CompleteOnboardingTaskCommand(id, v, b.EvidenceDocumentId), ct))

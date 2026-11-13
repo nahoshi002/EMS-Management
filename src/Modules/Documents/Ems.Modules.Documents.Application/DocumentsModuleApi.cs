@@ -15,8 +15,39 @@ internal sealed class DocumentsModuleApi(
     IPermissionService permissions,
     DocumentAccess access,
     IFileStore files,
+    ICurrentUser currentUser,
+    Microsoft.Extensions.Options.IOptions<DocumentOptions> options,
     ILogger<DocumentsModuleApi> logger) : IDocumentsModuleApi
 {
+    public async Task<Ems.SharedKernel.Results.Result<DocumentVersionInfo>> CreateSystemEvidenceAsync(string name, string fileName, Stream content,
+        string sourceType, Guid sourceId, CancellationToken cancellationToken = default)
+    {
+        // Cùng kiểm soát tiếp nhận tệp như API-DOC tải lên (thiết kế NAH mục DOC).
+        var settings = options.Value;
+        if (content.Length == 0) return Domain.DocumentErrors.EmptyFile;
+        if (content.Length > settings.MaxFileSizeBytes) return Domain.DocumentErrors.FileTooLarge(settings.MaxFileSizeBytes);
+        var safeName = Path.GetFileName(fileName);
+        if (string.IsNullOrWhiteSpace(safeName) || safeName.Length > 300) return Ems.SharedKernel.Results.Error.Validation("file", "Tên tệp không hợp lệ.");
+        var mime = await FileTypeInspector.DetectAsync(safeName, content, settings.EffectiveExtensions, cancellationToken);
+        if (mime is null) return Domain.DocumentErrors.FileTypeNotAllowed(Path.GetExtension(safeName));
+        var provider = access.SourceProvider(sourceType);
+        if (provider is null) return Domain.DocumentErrors.SourceTypeNotSupported(sourceType);
+        if (!await provider.ExistsAsync(sourceId, cancellationToken)) return Ems.BuildingBlocks.Application.Errors.CommonErrors.ReferenceNotFound(sourceType, "sourceId");
+
+        // Ghi tệp trước transaction CSDL (quy tắc 8); kho chỉ ghi thêm.
+        var stored = await files.PutAsync(currentUser.CompanyId, content, cancellationToken);
+        var code = $"CT-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}";
+        var document = Domain.Document.Create(currentUser.CompanyId, code, name, "Chung_Tu", "Noi_Bo");
+        db.Documents.Add(document);
+        await db.SaveChangesAsync(cancellationToken); // cấp Document_ID trước khi tạo phiên bản và liên kết
+        var version = Domain.DocumentVersion.Create(currentUser.CompanyId, document.Id, 1, stored.StorageKey, safeName, mime, stored.SizeBytes,
+            stored.Sha256, null, null);
+        db.DocumentVersions.Add(version);
+        db.DocumentLinks.Add(Domain.DocumentLink.Create(currentUser.CompanyId, document.Id, sourceType, sourceId, "Theo_Nguon"));
+        await db.SaveChangesAsync(cancellationToken);
+        return new DocumentVersionInfo(version.Id, document.Id, 1, safeName, mime, stored.SizeBytes, stored.Sha256);
+    }
+
     public Task<bool> DocumentExistsAsync(Guid documentId, CancellationToken cancellationToken = default) =>
         db.Documents.AnyAsync(d => d.Id == documentId, cancellationToken);
 

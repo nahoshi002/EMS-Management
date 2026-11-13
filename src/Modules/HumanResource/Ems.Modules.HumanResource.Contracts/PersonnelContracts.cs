@@ -103,6 +103,31 @@ public sealed record ProbationConclusionDto(EmployeeProbationViewDto Probation, 
     public string RowVersion => Probation.RowVersion;
 }
 
+// ---- Tự phục vụ (FR-HR-008, UAT-024 – chốt 2026-11-13) ----
+
+/// <summary>
+/// <paramref name="Changes"/>: tên trường → giá trị mới (Name, BirthDate yyyy-MM-dd, Email, Phone, IdentityNumber; chuỗi rỗng = xóa).
+/// Trường trùng giá trị hiện tại bị bỏ qua.
+/// </summary>
+public sealed record SaveChangeRequestRequest(IReadOnlyDictionary<string, string?> Changes, string Reason);
+
+/// <summary>Một trường đổi; số CCCD bị che khi người xem không phải chính nhân viên và không có HR.Employee.Identity.</summary>
+public sealed record ChangeItemDto(string Field, string? OldValue, string? NewValue);
+
+/// <summary>Đề nghị kèm tên nhân viên, các trường đổi, cần chứng từ hay không, tệp chứng từ (nếu có).</summary>
+public sealed record EmployeeChangeRequestViewDto(EmployeeChangeRequestDto Request, string EmployeeCode, string EmployeeName,
+    IReadOnlyList<ChangeItemDto> Items, bool NeedsEvidence, string? EvidenceFileName) : IVersionedDto
+{
+    public string RowVersion => Request.RowVersion;
+}
+
+/// <summary>
+/// "Hồ sơ của tôi" (chốt 2026-11-13): theo tài khoản gắn nhân viên, không cần quyền HR. Hợp đồng/quyết định chỉ bản đã hiệu lực/đã duyệt.
+/// </summary>
+public sealed record MyProfileDto(EmployeeDto Employee, IReadOnlyList<EmployeeAssignmentDto> Assignments, IReadOnlyList<EmployeeContractDto> Contracts,
+    IReadOnlyList<EmployeeDecisionDto> Decisions, IReadOnlyList<EmployeeCredentialDto> Credentials, IReadOnlyList<EmployeeProbationDto> Probations,
+    IReadOnlyList<EmployeeChangeRequestViewDto> ChangeRequests);
+
 // ---- CER (FR-CER-001..006, API-CER-01..06) ----
 
 public sealed record SaveCredentialTypeRequest(string Code, string Name, bool ExpiryRequired, bool? Active);

@@ -29,6 +29,8 @@ public sealed class HumanResourceDbContext(DbContextOptions<HumanResourceDbConte
 
     public DbSet<OnboardingTask> OnboardingTasks => Set<OnboardingTask>();
 
+    public DbSet<EmployeeChangeRequest> EmployeeChangeRequests => Set<EmployeeChangeRequest>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HumanResourceDbContext).Assembly);
 }

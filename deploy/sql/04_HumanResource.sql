@@ -679,3 +679,55 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113161650_EmployeeChangeRequest'
+)
+BEGIN
+    CREATE TABLE [Human_Resource].[Employee_Change_Request] (
+        [Employee_Change_Request_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Employee_Change_Request_Changes] nvarchar(max) NOT NULL,
+        [Employee_Change_Request_Reason] nvarchar(1000) NOT NULL,
+        [Evidence_Document_Version_ID] uniqueidentifier NULL,
+        [Employee_Change_Request_Status] nvarchar(30) NOT NULL,
+        [Employee_Change_Request_Created_At] datetimeoffset NOT NULL,
+        [Employee_Change_Request_Created_By_User_ID] uniqueidentifier NULL,
+        [Employee_Change_Request_Updated_At] datetimeoffset NULL,
+        [Employee_Change_Request_Updated_By_User_ID] uniqueidentifier NULL,
+        [Employee_Change_Request_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Employee_Change_Request] PRIMARY KEY ([Employee_Change_Request_ID]),
+        CONSTRAINT [FK_Employee_Change_Request_Employee_Company_ID_Employee_ID] FOREIGN KEY ([Company_ID], [Employee_ID]) REFERENCES [Human_Resource].[Employee] ([Company_ID], [Employee_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113161650_EmployeeChangeRequest'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Change_Request_Company_ID_Employee_ID] ON [Human_Resource].[Employee_Change_Request] ([Company_ID], [Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113161650_EmployeeChangeRequest'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Change_Request_Evidence_Document_Version_ID] ON [Human_Resource].[Employee_Change_Request] ([Evidence_Document_Version_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113161650_EmployeeChangeRequest'
+)
+BEGIN
+    INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261113161650_EmployeeChangeRequest', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

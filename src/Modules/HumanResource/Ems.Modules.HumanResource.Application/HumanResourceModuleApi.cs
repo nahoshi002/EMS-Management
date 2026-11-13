@@ -98,6 +98,11 @@ public static class DependencyInjection
         services.AddScoped<Personnel.ProbationReader>();
         services.AddScoped<Personnel.ProbationService>();
 
+        // Tự phục vụ – đề nghị sửa thông tin (FR-HR-008 – chốt 2026-11-13).
+        services.AddScoped<Personnel.ChangeRequestWorkflow>();
+        services.AddScoped<BuildingBlocks.Application.Workflow.IWorkflowResourceProvider>(sp => sp.GetRequiredService<Personnel.ChangeRequestWorkflow>());
+        services.AddScoped<BuildingBlocks.Application.Workflow.IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<Personnel.ChangeRequestWorkflow>());
+
         // CER (FR-CER-001..006).
         services.AddOptions<Credentials.CredentialReminderOptions>();
         services.AddScoped<Credentials.CredentialReminderService>();
@@ -110,6 +115,8 @@ public static class DependencyInjection
             (db, id, ct) => db.EmployeeEvaluations.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
         AddResource(services, "Offboarding_Task", HumanResourcePermissions.Offboarding.Read,
             (db, id, ct) => db.OffboardingTasks.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
+        AddResource(services, Personnel.ChangeRequestWorkflow.Type, HumanResourcePermissions.Employee.Read,
+            (db, id, ct) => db.EmployeeChangeRequests.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
         AddResource(services, "Employee_Probation", HumanResourcePermissions.Probation.Read,
             (db, id, ct) => db.EmployeeProbations.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
         AddResource(services, "Onboarding_Task", HumanResourcePermissions.Probation.Read,

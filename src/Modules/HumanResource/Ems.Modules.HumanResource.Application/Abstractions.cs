@@ -22,6 +22,8 @@ public interface IHumanResourceDbContext : IUnitOfWork
     DbSet<EmployeeProbation> EmployeeProbations { get; }
 
     DbSet<OnboardingTask> OnboardingTasks { get; }
+
+    DbSet<EmployeeChangeRequest> EmployeeChangeRequests { get; }
 }
 
 /// <summary>Mã quyền của HR (vai trò "Nhân sự" theo sổ 06).</summary>
