@@ -52,6 +52,10 @@ internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider cloc
     public Task<bool> RoleExistsAsync(string roleCode, CancellationToken cancellationToken = default) =>
         db.Roles.AnyAsync(r => r.Code == roleCode && r.Status == RoleStatus.Active, cancellationToken);
 
+    public async Task<IReadOnlyList<UserSummary>> GetUserSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
+        await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
+            .Select(u => new UserSummary(u.Id, u.LoginName, u.EmployeeId, u.Status == UserStatus.Active)).ToListAsync(cancellationToken);
+
     public Task<Guid?> FindActiveUserIdByEmployeeAsync(Guid employeeId, CancellationToken cancellationToken = default) =>
         db.Users.AsNoTracking().Where(u => u.EmployeeId == employeeId && u.Status == UserStatus.Active)
             .Select(u => (Guid?)u.Id).FirstOrDefaultAsync(cancellationToken);

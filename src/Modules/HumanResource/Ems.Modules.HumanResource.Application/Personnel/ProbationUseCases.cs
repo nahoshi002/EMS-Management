@@ -24,11 +24,11 @@ public sealed record ListProbationsQuery(EmployeeProbationStatus? Status, Guid? 
 public sealed record GetProbationQuery(Guid Id) : IQuery<EmployeeProbationViewDto>;
 
 [RequirePermission(HumanResourcePermissions.Probation.Manage)]
-public sealed record OpenProbationCommand(Guid EmployeeId, Guid MentorUserId, DateOnly StartDate, DateOnly PlannedEndDate)
+public sealed record OpenProbationCommand(Guid EmployeeId, Guid MentorEmployeeId, DateOnly StartDate, DateOnly PlannedEndDate)
     : ICommand<EmployeeProbationViewDto>;
 
 [RequirePermission(HumanResourcePermissions.Probation.Manage)]
-public sealed record UpdateProbationCommand(Guid Id, byte[] RowVersion, Guid MentorUserId, DateOnly PlannedEndDate, string? Reason)
+public sealed record UpdateProbationCommand(Guid Id, byte[] RowVersion, Guid MentorEmployeeId, DateOnly PlannedEndDate, string? Reason)
     : ICommand<EmployeeProbationViewDto>;
 
 [RequirePermission(HumanResourcePermissions.Probation.Manage)]
@@ -49,7 +49,7 @@ internal sealed class OpenProbationValidator : AbstractValidator<OpenProbationCo
     public OpenProbationValidator()
     {
         RuleFor(x => x.EmployeeId).RequiredId();
-        RuleFor(x => x.MentorUserId).RequiredId();
+        RuleFor(x => x.MentorEmployeeId).RequiredId();
         RuleFor(x => x.PlannedEndDate).GreaterThanOrEqualTo(x => x.StartDate).WithMessage("Ngày dự kiến kết thúc không được trước ngày bắt đầu.");
     }
 }
@@ -58,7 +58,7 @@ internal sealed class UpdateProbationValidator : AbstractValidator<UpdateProbati
 {
     public UpdateProbationValidator()
     {
-        RuleFor(x => x.MentorUserId).RequiredId();
+        RuleFor(x => x.MentorEmployeeId).RequiredId();
         RuleFor(x => x.Reason).MaximumLength(1000);
     }
 }
@@ -79,7 +79,7 @@ internal sealed class WaiveOnboardingTaskValidator : AbstractValidator<WaiveOnbo
 }
 
 /// <summary>Phạm vi đọc thử việc: nhân viên xem được với HR.EmployeeProbation.Read, hoặc người gọi là người hướng dẫn.</summary>
-internal sealed class ProbationReader(IHumanResourceDbContext db, PersonnelAccess access, IOptions<PersonnelOptions> options)
+internal sealed class ProbationReader(IHumanResourceDbContext db, PersonnelAccess access, PeopleDirectory people, IOptions<PersonnelOptions> options)
 {
     public async Task<IQueryable<EmployeeProbation>> VisibleAsync(CancellationToken cancellationToken)
     {
@@ -101,6 +101,8 @@ internal sealed class ProbationReader(IHumanResourceDbContext db, PersonnelAcces
         var tasks = (await db.OnboardingTasks.AsNoTracking().Where(t => ids.Contains(t.EmployeeProbationId))
                 .OrderBy(t => t.DueDate).ThenBy(t => t.CreatedAt).ToListAsync(cancellationToken))
             .ToLookup(t => t.EmployeeProbationId);
+        var names = await people.PeopleAsync(probations.Select(p => p.MentorUserId).Concat(tasks.SelectMany(g => g).Select(t => t.OwnerUserId)),
+            cancellationToken);
         var today = access.Today;
         return probations.Select(p =>
         {
@@ -114,7 +116,9 @@ internal sealed class ProbationReader(IHumanResourceDbContext db, PersonnelAcces
             }
             var list = tasks[p.Id].Select(t => t.ToDto()).ToList();
             return new EmployeeProbationViewDto(p.ToDto(), code, name, outcome, effective, list,
-                list.Count(t => t.Status == nameof(OnboardingTaskStatus.Open)), p.PlannedEndDate.DayNumber - today.DayNumber);
+                list.Count(t => t.Status == nameof(OnboardingTaskStatus.Open)), p.PlannedEndDate.DayNumber - today.DayNumber,
+                names.Where(n => n.Key == p.MentorUserId || list.Any(t => t.OwnerUserId == n.Key)).ToDictionary(n => n.Key, n => n.Value.Name),
+                names.TryGetValue(p.MentorUserId, out var mentor) ? mentor.EmployeeId : null);
         }).ToList();
     }
 

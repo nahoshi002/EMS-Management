@@ -11,8 +11,8 @@ using Microsoft.Extensions.Options;
 
 namespace Ems.Modules.HumanResource.Application.Personnel;
 
-internal sealed class ProbationHandlers(IHumanResourceDbContext db, PersonnelAccess access, ProbationReader reader, IOptions<PersonnelOptions> options,
-    ISecurityModuleApi security) :
+internal sealed class ProbationHandlers(IHumanResourceDbContext db, PersonnelAccess access, ProbationReader reader, PeopleDirectory people,
+    IOptions<PersonnelOptions> options, ISecurityModuleApi security) :
     IQueryHandler<ListProbationsQuery, IReadOnlyList<EmployeeProbationViewDto>>,
     IQueryHandler<GetProbationQuery, EmployeeProbationViewDto>,
     ICommandHandler<OpenProbationCommand, EmployeeProbationViewDto>,
@@ -53,10 +53,10 @@ internal sealed class ProbationHandlers(IHumanResourceDbContext db, PersonnelAcc
         if (employee.Status == EmployeeStatus.Inactive) return ProbationErrors.EmployeeInactive;
         if (await db.EmployeeProbations.AnyAsync(p => p.EmployeeId == command.EmployeeId && p.Status == EmployeeProbationStatus.Ongoing, cancellationToken))
             return ProbationErrors.AlreadyOngoing;
-        var mentor = await CheckMentorAsync(command.EmployeeId, command.MentorUserId, cancellationToken);
+        var mentor = await MentorAsync(command.EmployeeId, command.MentorEmployeeId, cancellationToken);
         if (mentor.IsFailure) return mentor.Error;
 
-        var probation = EmployeeProbation.Create(access.CompanyId, command.EmployeeId, command.MentorUserId, command.StartDate, command.PlannedEndDate);
+        var probation = EmployeeProbation.Create(access.CompanyId, command.EmployeeId, mentor.Value, command.StartDate, command.PlannedEndDate);
         db.EmployeeProbations.Add(probation);
         foreach (var template in options.Value.OnboardingTasks)
         {
@@ -64,7 +64,7 @@ internal sealed class ProbationHandlers(IHumanResourceDbContext db, PersonnelAcc
             var owner = template.OwnerRoleCode is { Length: > 0 } role
                 ? (await security.GetActiveUserIdsInRoleAsync(role, access.Now, cancellationToken)).Order().FirstOrDefault()
                 : Guid.Empty;
-            if (owner == Guid.Empty) owner = command.MentorUserId;
+            if (owner == Guid.Empty) owner = mentor.Value;
             db.OnboardingTasks.Add(OnboardingTask.Create(access.CompanyId, probation.Id, owner, template.Type,
                 command.StartDate.AddDays(template.DueDaysAfterStart)));
         }
@@ -80,10 +80,10 @@ internal sealed class ProbationHandlers(IHumanResourceDbContext db, PersonnelAcc
         var reason = command.Reason?.Trim();
         var extended = command.PlannedEndDate != probation.PlannedEndDate;
         if (extended && string.IsNullOrEmpty(reason)) return ProbationErrors.ExtensionReasonRequired;
-        var mentor = await CheckMentorAsync(probation.EmployeeId, command.MentorUserId, cancellationToken);
+        var mentor = await MentorAsync(probation.EmployeeId, command.MentorEmployeeId, cancellationToken);
         if (mentor.IsFailure) return mentor.Error;
         var previousEnd = probation.PlannedEndDate;
-        probation.Set(command.MentorUserId, command.PlannedEndDate);
+        probation.Set(mentor.Value, command.PlannedEndDate);
         if (extended) db.RecordAccess(Resource, probation.Id, "Extend", new { from = previousEnd, to = command.PlannedEndDate, reason });
         await db.SaveChangesAsync(cancellationToken);
         return await reader.ViewAsync(probation, cancellationToken);
@@ -154,12 +154,11 @@ internal sealed class ProbationHandlers(IHumanResourceDbContext db, PersonnelAcc
         return loaded.Value.ToDto();
     }
 
-    private async Task<Result> CheckMentorAsync(Guid employeeId, Guid mentorUserId, CancellationToken cancellationToken)
-    {
-        if (!await access.IsActiveUserAsync(mentorUserId, cancellationToken)) return PersonnelErrors.UserNotActive;
-        if (await access.UserOfEmployeeAsync(employeeId, cancellationToken) == mentorUserId) return ProbationErrors.MentorIsEmployee;
-        return Result.Success();
-    }
+    /// <summary>Người hướng dẫn chọn theo nhân viên (chốt 2026-11-13): khác nhân viên thử việc, có tài khoản đang hoạt động.</summary>
+    private async Task<Result<Guid>> MentorAsync(Guid employeeId, Guid mentorEmployeeId, CancellationToken cancellationToken) =>
+        mentorEmployeeId == employeeId
+            ? ProbationErrors.MentorIsEmployee
+            : await people.UserOfAsync(mentorEmployeeId, "mentorEmployeeId", cancellationToken);
 
     private async Task<Result<EmployeeProbation>> LoadAsync(Guid id, byte[] rowVersion, CancellationToken cancellationToken)
     {

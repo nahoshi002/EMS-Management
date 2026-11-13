@@ -113,7 +113,7 @@ public static class ProbationErrors
 
     public static readonly Error EmployeeInactive = Error.BusinessRule("HR_PROBATION_EMPLOYEE_INACTIVE", "Nhân viên đã ngừng: không mở thử việc.");
 
-    public static readonly Error MentorIsEmployee = Error.Validation("mentorUserId", "Người hướng dẫn không được là chính nhân viên thử việc.");
+    public static readonly Error MentorIsEmployee = Error.Validation("mentorEmployeeId", "Người hướng dẫn không được là chính nhân viên thử việc.");
 
     public static readonly Error ExtensionReasonRequired = Error.Validation("reason", "Đổi ngày kết thúc (gia hạn) cần lý do.");
 

@@ -79,7 +79,7 @@ internal static class PersonnelEndpoints
                 HttpContext http, CancellationToken ct) => (await sender.Send(new ListEvaluationsQuery(employeeId, mine == true), ct)).ToOk(http))
             .WithSummary("FR-HR-005 · Đánh giá (Mine=true: việc tôi được giao đánh giá)");
         evaluations.MapPost("/", async (OpenEvaluationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new OpenEvaluationCommand(b.EmployeeId, b.Period, b.EvaluatorUserId), ct))
+                (await sender.Send(new OpenEvaluationCommand(b.EmployeeId, b.Period, b.EvaluatorEmployeeId), ct))
                 .ToCreated(http, x => $"{Prefix}/Employee_Evaluation/{x.Evaluation.Id}"))
             .WithSummary("Mở kỳ đánh giá, giao người đánh giá");
         evaluations.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -95,7 +95,7 @@ internal static class PersonnelEndpoints
 
         var tasks = api.MapResource("Offboarding_Task", "HR");
         tasks.MapPost("/", async (CreateOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new CreateOffboardingTaskCommand(b.EmployeeId, b.Type, b.OwnerUserId, b.DueDate), ct))
+                (await sender.Send(new CreateOffboardingTaskCommand(b.EmployeeId, b.Type, b.OwnerEmployeeId, b.DueDate), ct))
                 .ToCreated(http, x => $"{Prefix}/Offboarding_Task/{x.Id}"))
             .WithSummary("Thêm việc bàn giao");
         tasks.MapPost("/{id:guid}/Complete", (Guid id, CompleteOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -113,13 +113,13 @@ internal static class PersonnelEndpoints
                 (await sender.Send(new ListProbationsQuery(status, employeeId, endingWithinDays, mine == true), ct)).ToOk(http))
             .WithSummary("FR-HR-002 · Đợt thử việc (Ending_Within_Days: sắp hết hạn; Mine=true: tôi hướng dẫn)");
         probations.MapPost("/", async (OpenProbationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new OpenProbationCommand(b.EmployeeId, b.MentorUserId, b.StartDate, b.PlannedEndDate), ct))
+                (await sender.Send(new OpenProbationCommand(b.EmployeeId, b.MentorEmployeeId, b.StartDate, b.PlannedEndDate), ct))
                 .ToCreated(http, x => $"{Prefix}/Employee_Probation/{x.Probation.Id}"))
             .WithSummary("Mở thử việc, giao người hướng dẫn; tạo checklist tiếp nhận từ mẫu cấu hình");
         probations.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
             (await sender.Send(new GetProbationQuery(id), ct)).ToOkWithETag(http));
         probations.MapPatch("/{id:guid}", (Guid id, UpdateProbationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                sender.SendVersionedAsync(http, v => new UpdateProbationCommand(id, v, b.MentorUserId, b.PlannedEndDate, b.Reason), ct))
+                sender.SendVersionedAsync(http, v => new UpdateProbationCommand(id, v, b.MentorEmployeeId, b.PlannedEndDate, b.Reason), ct))
             .WithSummary("Đổi người hướng dẫn / gia hạn (đổi ngày kết thúc cần lý do) (If-Match)");
         probations.MapPost("/{id:guid}/Conclude", (Guid id, ConcludeProbationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new ConcludeProbationCommand(id, v, b.DecisionId, b.EvaluationId), ct))

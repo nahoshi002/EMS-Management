@@ -75,6 +75,7 @@ public static class DependencyInjection
         // GĐ 3 – hợp đồng, quyết định, đánh giá, bàn giao (chốt 2026-11-12).
         services.AddOptions<Personnel.PersonnelOptions>();
         services.AddScoped<Personnel.PersonnelAccess>();
+        services.AddScoped<Personnel.PeopleDirectory>();
         services.AddScoped<Personnel.DecisionReader>();
         services.AddScoped<Personnel.PersonnelLifecycleService>();
         services.AddScoped<Personnel.ContractWorkflow>();

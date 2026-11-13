@@ -572,6 +572,7 @@ export const vi = {
     goals: 'Mục tiêu',
     record: 'Ghi kết quả',
     mine: 'Việc tôi được giao đánh giá',
+    pickByEmployee: 'Chọn theo nhân viên – hệ thống dùng tài khoản đang hoạt động của nhân viên đó.',
     credentials: 'Bằng cấp',
   },
   probation: {

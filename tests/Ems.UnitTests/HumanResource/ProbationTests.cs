@@ -19,7 +19,7 @@ namespace Ems.UnitTests.HumanResource;
 public sealed class ProbationTests : IDisposable
 {
     private readonly TestApp _app = new();
-    private Guid _author, _approver, _employee, _employeeUser, _mentor;
+    private Guid _author, _approver, _employee, _employeeUser, _mentor, _mentorEmployee;
     private int _numbers;
 
     private static readonly DateOnly Today = new(2026, 11, 10);
@@ -36,7 +36,10 @@ public sealed class ProbationTests : IDisposable
         await _app.Send(new CreateAssignmentCommand(_employee, position, unit, true, Today, null));
         await _app.ApproveAsync("Employee", _employee);
         _employeeUser = (await _app.Send(new CreateUserCommand("nv01", "Employee", _employee, null))).Value.Id;
-        _mentor = (await _app.Send(new CreateUserCommand("hd01", "Employee", null, null))).Value.Id;
+        _mentorEmployee = (await _app.Send(new CreateEmployeeCommand("NV02", "Trần Thị B", null, null, null, null, null))).Value.Id;
+        await _app.Send(new CreateAssignmentCommand(_mentorEmployee, position, unit, true, Today, null));
+        await _app.ApproveAsync("Employee", _mentorEmployee);
+        _mentor = (await _app.Send(new CreateUserCommand("hd01", "Employee", _mentorEmployee, null))).Value.Id;
         _approver = await _app.Sec(async db =>
         {
             var user = Ems.Modules.Security.Domain.Users.User.Create(_app.User.CompanyId, "duyet-tv", Ems.Modules.Security.Domain.UserType.Service, null, null);
@@ -75,7 +78,7 @@ public sealed class ProbationTests : IDisposable
 
     private async Task<Guid> ApprovedEvaluationAsync()
     {
-        var evaluation = (await _app.Send(new OpenEvaluationCommand(_employee, "Thu_Viec", _mentor))).Value;
+        var evaluation = (await _app.Send(new OpenEvaluationCommand(_employee, "Thu_Viec", _mentorEmployee))).Value;
         _app.User.UserId = _mentor;
         await _app.Send(new RecordEvaluationCommand(evaluation.Evaluation.Id, V(evaluation.RowVersion), "Nắm quy trình khoa", "Đạt yêu cầu"));
         var submitted = (await _app.Send(new SubmitEvaluationCommand(evaluation.Evaluation.Id))).Value;
@@ -93,14 +96,19 @@ public sealed class ProbationTests : IDisposable
     public async Task UAT017_pass_needs_approved_evaluation_and_confirmation_decision_and_applies_on_effective_date()
     {
         await SeedAsync();
-        Assert.Equal(ErrorType.Validation, (await _app.Send(new OpenProbationCommand(_employee, _employeeUser, Today, Today.AddDays(60)))).Error.Type);
-        var probation = (await _app.Send(new OpenProbationCommand(_employee, _mentor, Today, Today.AddDays(60)))).Value;
+        Assert.Equal(ErrorType.Validation, (await _app.Send(new OpenProbationCommand(_employee, _employee, Today, Today.AddDays(60)))).Error.Type);
+        var probation = (await _app.Send(new OpenProbationCommand(_employee, _mentorEmployee, Today, Today.AddDays(60)))).Value;
         Assert.Equal(("Ongoing", "NV01", 60), (probation.Probation.Status, probation.EmployeeCode, probation.DaysLeft));
         // Checklist từ mẫu; không ai giữ vai trò mẫu → người hướng dẫn phụ trách; hạn = ngày bắt đầu + số ngày.
         Assert.Equal([("Cap_Tai_Khoan", Today.AddDays(1)), ("Huong_Dan_Noi_Quy", Today.AddDays(7))],
             probation.Tasks.Select(t => (t.Type, t.DueDate!.Value)).Order());
         Assert.All(probation.Tasks, t => Assert.Equal(_mentor, t.OwnerUserId));
-        Assert.Equal("HR_PROBATION_ONGOING", (await _app.Send(new OpenProbationCommand(_employee, _mentor, Today, Today.AddDays(30)))).Error.Code);
+        // Chọn người theo nhân viên (chốt 2026-11-13): hiển thị "mã – tên"; nhân viên chưa có tài khoản → lỗi trường.
+        Assert.Equal(("NV02 – Trần Thị B", _mentorEmployee), (probation.People[_mentor], probation.MentorEmployeeId));
+        var noAccount = (await _app.Send(new CreateEmployeeCommand("NV03", "Lê Văn C", null, null, null, null, null))).Value.Id;
+        Assert.Equal("mentorEmployeeId", (await _app.Send(new UpdateProbationCommand(probation.Probation.Id, V(probation.RowVersion), noAccount,
+            probation.Probation.PlannedEndDate, null))).Error.FieldErrors!.Keys.Single());
+        Assert.Equal("HR_PROBATION_ONGOING", (await _app.Send(new OpenProbationCommand(_employee, _mentorEmployee, Today, Today.AddDays(30)))).Error.Code);
 
         // UAT-017: quyết định chưa duyệt, sai loại, hoặc thiếu đánh giá → từ chối.
         var draft = await DecisionAsync("Chinh_Thuc", Today.AddDays(5), approve: false);
@@ -118,7 +126,7 @@ public sealed class ProbationTests : IDisposable
         // Việc tiếp nhận còn mở chỉ cảnh báo; trạng thái chờ ngày hiệu lực.
         Assert.Equal(2, concluded.Warnings.Count);
         Assert.Equal(("Ongoing", "Passed", Today.AddDays(5)), (concluded.Probation.Probation.Status, concluded.Probation.Outcome, concluded.Probation.EffectiveDate));
-        Assert.Equal("HR_PROBATION_LOCKED", (await _app.Send(new UpdateProbationCommand(probation.Probation.Id, V(concluded.RowVersion), _mentor,
+        Assert.Equal("HR_PROBATION_LOCKED", (await _app.Send(new UpdateProbationCommand(probation.Probation.Id, V(concluded.RowVersion), _mentorEmployee,
             Today.AddDays(90), "Gia hạn"))).Error.Code);
 
         Assert.Equal(0, await ApplyConclusions());
@@ -132,14 +140,14 @@ public sealed class ProbationTests : IDisposable
     public async Task Extension_needs_reason_reminders_dedupe_cancel_and_termination_fails_probation()
     {
         await SeedAsync();
-        var probation = (await _app.Send(new OpenProbationCommand(_employee, _mentor, Today.AddDays(-50), Today.AddDays(7)))).Value;
+        var probation = (await _app.Send(new OpenProbationCommand(_employee, _mentorEmployee, Today.AddDays(-50), Today.AddDays(7)))).Value;
 
         // Nhắc mốc 7 ngày cho người hướng dẫn; chạy lại không trùng; gia hạn (có lý do) thì nhắc theo ngày mới.
         Assert.Equal(1, await Remind());
         Assert.Equal(0, await Remind());
-        Assert.Equal("reason", (await _app.Send(new UpdateProbationCommand(probation.Probation.Id, V(probation.RowVersion), _mentor, Today.AddDays(14),
+        Assert.Equal("reason", (await _app.Send(new UpdateProbationCommand(probation.Probation.Id, V(probation.RowVersion), _mentorEmployee, Today.AddDays(14),
             null))).Error.FieldErrors!.Keys.Single());
-        var extended = (await _app.Send(new UpdateProbationCommand(probation.Probation.Id, V(probation.RowVersion), _mentor, Today.AddDays(14),
+        var extended = (await _app.Send(new UpdateProbationCommand(probation.Probation.Id, V(probation.RowVersion), _mentorEmployee, Today.AddDays(14),
             "Cần thêm thời gian đánh giá kỹ năng"))).Value;
         Assert.Equal(14, extended.DaysLeft);
         Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(l => l.ResourceType == "Employee_Probation" && l.Action == "Extend")));
@@ -164,7 +172,7 @@ public sealed class ProbationTests : IDisposable
         var current = (await _app.Send(new GetProbationQuery(probation.Probation.Id))).Value;
         Assert.Equal(ErrorType.Validation, (await _app.Send(new CancelProbationCommand(probation.Probation.Id, V(current.RowVersion), " "))).Error.Type);
         Assert.Equal("Cancelled", (await _app.Send(new CancelProbationCommand(probation.Probation.Id, V(current.RowVersion), "Mở nhầm"))).Value.Probation.Status);
-        var second = (await _app.Send(new OpenProbationCommand(_employee, _mentor, Today, Today.AddDays(30)))).Value;
+        var second = (await _app.Send(new OpenProbationCommand(_employee, _mentorEmployee, Today, Today.AddDays(30)))).Value;
 
         // Không đạt: quyết định nghỉ việc đã duyệt, hiệu lực hôm nay → Failed ngay; đánh giá không bắt buộc; quyết định không dùng lại được.
         var termination = await DecisionAsync("Nghi_Viec", Today);

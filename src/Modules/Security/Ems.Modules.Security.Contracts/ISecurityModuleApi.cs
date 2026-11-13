@@ -34,6 +34,12 @@ public interface ISecurityModuleApi
 
     Task<bool> RoleExistsAsync(string roleCode, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Tên đăng nhập và nhân viên gắn của các tài khoản (trong công ty của phiên) – để phân hệ khác hiển thị người phụ trách mà không cần
+    /// IAM.User.Read (chốt 2026-11-13: ô chọn người dùng nhân viên).
+    /// </summary>
+    Task<IReadOnlyList<UserSummary>> GetUserSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
+
     /// <summary>Tài khoản đang hoạt động gắn với nhân viên (FR-IAM-001: tối đa một).</summary>
     Task<Guid?> FindActiveUserIdByEmployeeAsync(Guid employeeId, CancellationToken cancellationToken = default);
 
@@ -56,3 +62,6 @@ public interface ISecurityModuleApi
 }
 
 public sealed record DelegationGrant(Guid DelegationId, Guid FromUserId, string ScopeType);
+
+/// <summary>Tài khoản: tên đăng nhập, nhân viên gắn (nếu có), còn hoạt động hay không.</summary>
+public sealed record UserSummary(Guid UserId, string LoginName, Guid? EmployeeId, bool Active);

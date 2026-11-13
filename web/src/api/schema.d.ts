@@ -19905,7 +19905,7 @@ export interface components {
             employeeId: string;
             type: string;
             /** Format: uuid */
-            ownerUserId: string;
+            ownerEmployeeId: string;
             /** Format: date */
             dueDate: null | string;
         };
@@ -20739,6 +20739,7 @@ export interface components {
             evaluation: components["schemas"]["EmployeeEvaluationDto"];
             goals: null | string;
             result: null | string;
+            evaluatorName: null | string;
             rowVersion?: null | string;
         };
         EmployeeProbationDto: {
@@ -20777,6 +20778,11 @@ export interface components {
             openTasks: number;
             /** Format: int32 */
             daysLeft: number;
+            people: {
+                [key: string]: string;
+            };
+            /** Format: uuid */
+            mentorEmployeeId: null | string;
             rowVersion?: null | string;
         };
         /** @enum {unknown} */
@@ -21506,6 +21512,9 @@ export interface components {
             checklistComplete: boolean;
             /** Format: date-time */
             asOf: string;
+            people: {
+                [key: string]: string;
+            };
         };
         OnboardingTaskDto: {
             /** Format: uuid */
@@ -21531,13 +21540,13 @@ export interface components {
             employeeId: string;
             period: string;
             /** Format: uuid */
-            evaluatorUserId: string;
+            evaluatorEmployeeId: string;
         };
         OpenProbationRequest: {
             /** Format: uuid */
             employeeId: string;
             /** Format: uuid */
-            mentorUserId: string;
+            mentorEmployeeId: string;
             /** Format: date */
             startDate: string;
             /** Format: date */
@@ -24001,7 +24010,7 @@ export interface components {
         };
         UpdateProbationRequest: {
             /** Format: uuid */
-            mentorUserId: string;
+            mentorEmployeeId: string;
             /** Format: date */
             plannedEndDate: string;
             reason: null | string;

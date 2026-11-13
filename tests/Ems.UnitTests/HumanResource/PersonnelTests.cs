@@ -23,7 +23,7 @@ namespace Ems.UnitTests.HumanResource;
 public sealed class PersonnelTests : IDisposable
 {
     private readonly TestApp _app = new();
-    private Guid _author, _approver, _unit, _position, _employee, _employeeUser, _evaluator;
+    private Guid _author, _approver, _unit, _position, _employee, _employeeUser, _evaluator, _evaluatorEmployee;
     private int _documents;
 
     private static readonly DateOnly Today = new(2026, 11, 10);
@@ -40,7 +40,11 @@ public sealed class PersonnelTests : IDisposable
         await _app.Send(new CreateAssignmentCommand(_employee, _position, _unit, true, new DateOnly(2025, 1, 1), null));
         await _app.ApproveAsync("Employee", _employee);
         _employeeUser = (await _app.Send(new CreateUserCommand("nv01", "Employee", _employee, null))).Value.Id;
-        _evaluator = (await _app.Send(new CreateUserCommand("tk01", "Employee", null, null))).Value.Id;
+        // Người đánh giá/phụ trách chọn theo nhân viên có tài khoản (chốt 2026-11-13).
+        _evaluatorEmployee = (await _app.Send(new CreateEmployeeCommand("NV02", "Trần Thị B", null, null, null, null, null))).Value.Id;
+        await _app.Send(new CreateAssignmentCommand(_evaluatorEmployee, _position, _unit, true, new DateOnly(2025, 1, 1), null));
+        await _app.ApproveAsync("Employee", _evaluatorEmployee);
+        _evaluator = (await _app.Send(new CreateUserCommand("tk01", "Employee", _evaluatorEmployee, null))).Value.Id;
         _approver = await _app.Sec(async db =>
         {
             var user = Ems.Modules.Security.Domain.Users.User.Create(_app.User.CompanyId, "duyet-hr", Ems.Modules.Security.Domain.UserType.Service, null, null);
@@ -191,9 +195,9 @@ public sealed class PersonnelTests : IDisposable
     public async Task UAT021_only_assigned_evaluator_updates_and_result_locks_after_approval()
     {
         await SeedAsync();
-        Assert.Equal(ErrorType.Validation, (await _app.Send(new OpenEvaluationCommand(_employee, "2026", _employeeUser))).Error.Type); // tự đánh giá
-        var evaluation = (await _app.Send(new OpenEvaluationCommand(_employee, "2026", _evaluator))).Value;
-        Assert.Equal("HR_EVALUATION_DUPLICATE", (await _app.Send(new OpenEvaluationCommand(_employee, "2026", _evaluator))).Error.Code);
+        Assert.Equal(ErrorType.Validation, (await _app.Send(new OpenEvaluationCommand(_employee, "2026", _employee))).Error.Type); // tự đánh giá
+        var evaluation = (await _app.Send(new OpenEvaluationCommand(_employee, "2026", _evaluatorEmployee))).Value;
+        Assert.Equal("HR_EVALUATION_DUPLICATE", (await _app.Send(new OpenEvaluationCommand(_employee, "2026", _evaluatorEmployee))).Error.Code);
 
         Assert.Equal("HR_NOT_EVALUATOR", (await _app.Send(new RecordEvaluationCommand(evaluation.Evaluation.Id, V(evaluation.RowVersion), "Mục tiêu",
             "Tốt"))).Error.Code);
@@ -226,9 +230,9 @@ public sealed class PersonnelTests : IDisposable
             db.EquipmentAssignments.Add(assignment);
             return await db.SaveChangesAsync();
         });
-        var task = (await _app.Send(new CreateOffboardingTaskCommand(_employee, "Thu_Hoi_Thiet_Bi", _evaluator, Today))).Value;
-        var other = (await _app.Send(new CreateOffboardingTaskCommand(_employee, "Quyet_Toan_Tam_Ung", _evaluator, Today))).Value;
-        Assert.Equal(ErrorType.Validation, (await _app.Send(new CreateOffboardingTaskCommand(_employee, "Khac", _evaluator, Today))).Error.Type);
+        var task = (await _app.Send(new CreateOffboardingTaskCommand(_employee, "Thu_Hoi_Thiet_Bi", _evaluatorEmployee, Today))).Value;
+        var other = (await _app.Send(new CreateOffboardingTaskCommand(_employee, "Quyet_Toan_Tam_Ung", _evaluatorEmployee, Today))).Value;
+        Assert.Equal(ErrorType.Validation, (await _app.Send(new CreateOffboardingTaskCommand(_employee, "Khac", _evaluatorEmployee, Today))).Error.Type);
 
         var view = (await _app.Send(new GetOffboardingQuery(_employee))).Value;
         Assert.Equal(("TB-01", true, false, 2), (Assert.Single(view.Equipment).Code, view.AccountActive, view.ChecklistComplete, view.OpenTasks.Count));

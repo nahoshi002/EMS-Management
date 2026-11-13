@@ -12,7 +12,7 @@ import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { ConfirmButton } from '@/shared/PageParts';
-import { DocumentSelect, UserSelect } from '@/shared/pickers';
+import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 
@@ -242,7 +242,7 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
   );
 }
 
-function TasksTable({ tasks, actions }: { tasks: Task[]; actions?: (t: Task) => ReactNode }) {
+function TasksTable({ tasks, actions, people }: { tasks: Task[]; actions?: (t: Task) => ReactNode; people?: Record<string, string> }) {
   const users = useUserOptions();
   return (
     <Table<Task>
@@ -252,7 +252,7 @@ function TasksTable({ tasks, actions }: { tasks: Task[]; actions?: (t: Task) => 
       pagination={false}
       columns={[
         { title: vi.hr.taskType, dataIndex: 'type' },
-        { title: vi.shared.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) || shortId(id) },
+        { title: vi.shared.owner, dataIndex: 'ownerUserId', render: (id: string) => people?.[id] ?? (users.name(id) || shortId(id)) },
         { title: vi.shared.dueDate, dataIndex: 'dueDate', width: 110, render: formatDate },
         { title: vi.common.status, dataIndex: 'status', width: 110, render: (s: string) => <StatusTag status={s} /> },
         { title: vi.hr.evidence, dataIndex: 'evidenceDocumentId', width: 110, render: (id: string | null) => shortId(id) },
@@ -295,6 +295,7 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
           {canManage && <Button type="primary" style={{ alignSelf: 'flex-start' }} onClick={() => setAdding(true)}>{vi.hr.newTask}</Button>}
           <TasksTable
             tasks={o.tasks}
+            people={o.people}
             actions={(t) =>
               canManage && t.status === 'Open' && (
                 <Space>
@@ -306,17 +307,17 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
           />
         </>
       )}
-      <FormModal<{ type: string; ownerUserId: string; dueDate: Dayjs | null }>
+      <FormModal<{ type: string; ownerEmployeeId: string; dueDate: Dayjs | null }>
         open={adding}
         title={vi.hr.newTask}
         onSubmit={(v) =>
-          unwrap(api.POST('/api/v1/Offboarding_Task', { body: { employeeId, type: v.type, ownerUserId: v.ownerUserId, dueDate: toDateOnly(v.dueDate) } }))
+          unwrap(api.POST('/api/v1/Offboarding_Task', { body: { employeeId, type: v.type, ownerEmployeeId: v.ownerEmployeeId, dueDate: toDateOnly(v.dueDate) } }))
         }
         invalidate={[key]}
         onClose={() => setAdding(false)}
       >
         <Form.Item name="type" label={vi.hr.taskType} rules={required}><Input /></Form.Item>
-        <Form.Item name="ownerUserId" label={vi.shared.owner} rules={required}><UserSelect /></Form.Item>
+        <Form.Item name="ownerEmployeeId" label={vi.shared.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
         <Form.Item name="dueDate" label={vi.shared.dueDate}><DatePicker format="DD/MM/YYYY" /></Form.Item>
       </FormModal>
       <FormModal<{ evidenceDocumentId: string }>

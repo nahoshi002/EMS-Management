@@ -2,6 +2,7 @@
 using Ems.Modules.Documents.Contracts;
 using Ems.Modules.HumanResource.Domain;
 using Ems.Modules.Security.Contracts;
+using Ems.SharedKernel.Results;
 using Ems.SharedKernel.Time;
 using Microsoft.EntityFrameworkCore;
 
@@ -141,4 +142,32 @@ internal sealed class PersonnelAccess(EmployeeAccess employees, IPermissionServi
         security.FindActiveUserIdByEmployeeAsync(employeeId, cancellationToken);
 
     public Task<bool> DocumentExistsAsync(Guid documentId, CancellationToken cancellationToken) => documents.DocumentExistsAsync(documentId, cancellationToken);
+}
+
+/// <summary>
+/// Chọn người theo NHÂN VIÊN (chốt 2026-11-13, phương án 2): người dùng nghiệp vụ HR không cần IAM.User.Read – chọn nhân viên, máy chủ lấy tài khoản
+/// đang hoạt động gắn với nhân viên đó; hiển thị người phụ trách bằng "mã – tên nhân viên" (tài khoản không gắn nhân viên: tên đăng nhập).
+/// </summary>
+internal sealed class PeopleDirectory(IHumanResourceDbContext db, ISecurityModuleApi security)
+{
+    public async Task<Result<Guid>> UserOfAsync(Guid employeeId, string field, CancellationToken cancellationToken) =>
+        employeeId != Guid.Empty && await security.FindActiveUserIdByEmployeeAsync(employeeId, cancellationToken) is { } userId
+            ? userId
+            : Error.Validation(field, "Nhân viên được chọn chưa có tài khoản đang hoạt động.");
+
+    public async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
+        (await PeopleAsync(userIds, cancellationToken)).ToDictionary(p => p.Key, p => p.Value.Name);
+
+    /// <summary>Tên hiển thị và nhân viên gắn của từng tài khoản.</summary>
+    public async Task<IReadOnlyDictionary<Guid, (string Name, Guid? EmployeeId)>> PeopleAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
+    {
+        var ids = userIds.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<Guid, (string, Guid?)>();
+        var users = await security.GetUserSummariesAsync(ids, cancellationToken);
+        var employeeIds = users.Where(u => u.EmployeeId != null).Select(u => u.EmployeeId!.Value).Distinct().ToList();
+        var employees = await db.Employees.AsNoTracking().Where(e => employeeIds.Contains(e.Id))
+            .ToDictionaryAsync(e => e.Id, e => $"{e.Code} – {e.Name}", cancellationToken);
+        return users.ToDictionary(u => u.UserId,
+            u => (u.EmployeeId is { } e && employees.TryGetValue(e, out var name) ? name : u.LoginName, u.EmployeeId));
+    }
 }

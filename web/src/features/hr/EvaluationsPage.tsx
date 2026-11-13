@@ -11,7 +11,7 @@ import { shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useEmployeeOptions, useUserOptions } from '@/shared/lookups';
 import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
-import { EmployeeSelect, UserSelect } from '@/shared/pickers';
+import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 
@@ -81,7 +81,7 @@ export function EvaluationsPage() {
         columns={[
           { title: vi.cer.employee, render: (_, e) => employees.name(e.evaluation.employeeId) || shortId(e.evaluation.employeeId) },
           { title: vi.hr.evalPeriod, render: (_, e) => e.evaluation.period, width: 140 },
-          { title: vi.hr.evaluator, render: (_, e) => users.name(e.evaluation.evaluatorUserId) || shortId(e.evaluation.evaluatorUserId) },
+          { title: vi.hr.evaluator, render: (_, e) => e.evaluatorName ?? (users.name(e.evaluation.evaluatorUserId) || shortId(e.evaluation.evaluatorUserId)) },
           { title: vi.common.status, width: 130, render: (_, e) => <StatusTag status={e.evaluation.status} /> },
           { title: vi.common.updatedAt, width: 150, render: (_, e) => formatDateTime(e.evaluation.updatedAt ?? e.evaluation.createdAt) },
           {
@@ -106,7 +106,7 @@ export function EvaluationsPage() {
           },
         ]}
       />
-      <FormModal<{ employeeId: string; period: string; evaluatorUserId: string }>
+      <FormModal<{ employeeId: string; period: string; evaluatorEmployeeId: string }>
         open={opening}
         title={vi.hr.newEvaluation}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Employee_Evaluation', { body: v }))}
@@ -115,7 +115,7 @@ export function EvaluationsPage() {
       >
         <Form.Item name="employeeId" label={vi.cer.employee} rules={required}><EmployeeSelect /></Form.Item>
         <Form.Item name="period" label={vi.hr.evalPeriod} rules={required} extra="Ví dụ: 2026, 2026-H1, 2026-Q4"><Input /></Form.Item>
-        <Form.Item name="evaluatorUserId" label={vi.hr.evaluator} rules={required}><UserSelect /></Form.Item>
+        <Form.Item name="evaluatorEmployeeId" label={vi.hr.evaluator} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
       </FormModal>
       <FormModal<{ goals: string; result: string }>
         open={recording !== null}

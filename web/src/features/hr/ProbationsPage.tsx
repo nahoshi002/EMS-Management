@@ -11,7 +11,7 @@ import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { useOpenParam } from '@/shared/PageParts';
-import { DocumentSelect, EmployeeSelect, UserSelect } from '@/shared/pickers';
+import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 
 type View = Schemas['EmployeeProbationViewDto'];
@@ -19,8 +19,8 @@ type Task = Schemas['OnboardingTaskDto'];
 type Status = 'Ongoing' | 'Passed' | 'Failed' | 'Cancelled';
 const required = [{ required: true, message: vi.common.required }];
 
-interface OpenValues { employeeId: string; mentorUserId: string; start: Dayjs; plannedEnd: Dayjs }
-interface EditValues { mentorUserId: string; plannedEnd: Dayjs; reason?: string }
+interface OpenValues { employeeId: string; mentorEmployeeId: string; start: Dayjs; plannedEnd: Dayjs }
+interface EditValues { mentorEmployeeId: string; plannedEnd: Dayjs; reason?: string }
 
 /** FR-HR-002, UAT-017 (chốt 2026-11-13): theo dõi thử việc, checklist tiếp nhận, kết luận bằng đánh giá + quyết định đã duyệt. */
 export function ProbationsPage() {
@@ -53,7 +53,7 @@ export function ProbationsPage() {
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<View> rowKey={(r) => r.probation.id} loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20 }} columns={[
         { title: vi.probation.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },
-        { title: vi.probation.mentor, render: (_, r) => users.name(r.probation.mentorUserId) },
+        { title: vi.probation.mentor, render: (_, r) => r.people[r.probation.mentorUserId] ?? users.name(r.probation.mentorUserId) },
         { title: vi.probation.start, width: 110, render: (_, r) => formatDate(r.probation.startDate) },
         { title: vi.probation.plannedEnd, width: 130, render: (_, r) => formatDate(r.probation.plannedEndDate) },
         { title: vi.probation.daysLeft, width: 100, render: (_, r) => r.probation.status === 'Ongoing' && <DaysLeft days={r.daysLeft} /> },
@@ -65,13 +65,13 @@ export function ProbationsPage() {
       <FormModal<OpenValues> open={opening} title={vi.probation.open} initialValues={{ start: dayjs(), plannedEnd: dayjs().add(60, 'day') }}
         onSubmit={async (v) => {
           const r = await unwrap(api.POST('/api/v1/Employee_Probation', {
-            body: { employeeId: v.employeeId, mentorUserId: v.mentorUserId, startDate: toDateOnly(v.start)!, plannedEndDate: toDateOnly(v.plannedEnd)! },
+            body: { employeeId: v.employeeId, mentorEmployeeId: v.mentorEmployeeId, startDate: toDateOnly(v.start)!, plannedEndDate: toDateOnly(v.plannedEnd)! },
           }));
           setViewing(r.probation.id);
         }}
         invalidate={[['probation']]} onClose={() => setOpening(false)}>
         <Form.Item name="employeeId" label={vi.probation.employee} rules={required}><EmployeeSelect /></Form.Item>
-        <Form.Item name="mentorUserId" label={vi.probation.mentor} rules={required}><UserSelect /></Form.Item>
+        <Form.Item name="mentorEmployeeId" label={vi.probation.mentor} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
         <Space>
           <Form.Item name="start" label={vi.probation.start} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
           <Form.Item name="plannedEnd" label={vi.probation.plannedEnd} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
@@ -118,7 +118,7 @@ function ProbationDrawer({ id, onClose }: { id: string | null; onClose: () => vo
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
             <Descriptions.Item label={vi.common.status}><StatusTag status={p.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.probation.mentor}>{users.name(p.mentorUserId)}</Descriptions.Item>
+            <Descriptions.Item label={vi.probation.mentor}>{v.people[p.mentorUserId] ?? users.name(p.mentorUserId)}</Descriptions.Item>
             <Descriptions.Item label={vi.probation.start}>{formatDate(p.startDate)}</Descriptions.Item>
             <Descriptions.Item label={vi.probation.plannedEnd}>{formatDate(p.plannedEndDate)} {p.status === 'Ongoing' && <DaysLeft days={v.daysLeft} />}</Descriptions.Item>
             <Descriptions.Item label={vi.probation.outcome} span={2}><Outcome view={v} /></Descriptions.Item>
@@ -132,13 +132,13 @@ function ProbationDrawer({ id, onClose }: { id: string | null; onClose: () => vo
           )}
           <TasksTable probation={v} />
           <FormModal<EditValues> open={modal === 'edit'} title={vi.probation.edit}
-            initialValues={{ mentorUserId: p.mentorUserId, plannedEnd: fromDateOnly(p.plannedEndDate) ?? undefined }}
+            initialValues={{ mentorEmployeeId: v.mentorEmployeeId ?? undefined, plannedEnd: fromDateOnly(p.plannedEndDate) ?? undefined }}
             onSubmit={(x) => unwrap(api.PATCH('/api/v1/Employee_Probation/{id}', {
               params: { path: { id: p.id } }, headers: tag,
-              body: { mentorUserId: x.mentorUserId, plannedEndDate: toDateOnly(x.plannedEnd)!, reason: x.reason?.trim() || null },
+              body: { mentorEmployeeId: x.mentorEmployeeId, plannedEndDate: toDateOnly(x.plannedEnd)!, reason: x.reason?.trim() || null },
             }))}
             invalidate={[['probation']]} onClose={close}>
-            <Form.Item name="mentorUserId" label={vi.probation.mentor} rules={required}><UserSelect /></Form.Item>
+            <Form.Item name="mentorEmployeeId" label={vi.probation.mentor} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
             <Form.Item name="plannedEnd" label={vi.probation.plannedEnd} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
             <Form.Item name="reason" label={vi.probation.extendReason}><Input.TextArea rows={2} /></Form.Item>
           </FormModal>
@@ -204,7 +204,7 @@ function TasksTable({ probation }: { probation: View }) {
     <>
       <Table<Task> rowKey="id" size="small" pagination={false} title={() => vi.probation.tasks} dataSource={probation.tasks} columns={[
         { title: vi.hr.taskType, dataIndex: 'type' },
-        { title: vi.crm.owner, dataIndex: 'ownerUserId', render: (u: string) => users.name(u) },
+        { title: vi.crm.owner, dataIndex: 'ownerUserId', render: (u: string) => probation.people[u] ?? users.name(u) },
         {
           title: vi.crm.dueAt, dataIndex: 'dueDate', width: 120,
           render: (d: string | null, t) => <span style={{ color: t.status === 'Open' && d && d < today ? '#cf1322' : undefined }}>{formatDate(d)}</span>,

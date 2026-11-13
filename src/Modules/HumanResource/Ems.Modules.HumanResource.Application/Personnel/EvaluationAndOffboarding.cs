@@ -29,7 +29,7 @@ public sealed record GetEvaluationQuery(Guid Id) : IQuery<EmployeeEvaluationView
 
 /// <summary>Mở kỳ đánh giá và giao người đánh giá.</summary>
 [RequirePermission(HumanResourcePermissions.Evaluation.Manage)]
-public sealed record OpenEvaluationCommand(Guid EmployeeId, string Period, Guid EvaluatorUserId) : ICommand<EmployeeEvaluationViewDto>;
+public sealed record OpenEvaluationCommand(Guid EmployeeId, string Period, Guid EvaluatorEmployeeId) : ICommand<EmployeeEvaluationViewDto>;
 
 /// <summary>Chỉ người được giao đánh giá ghi mục tiêu và kết quả.</summary>
 [RequirePermission(HumanResourcePermissions.Evaluation.Read)]
@@ -47,7 +47,7 @@ internal sealed class OpenEvaluationValidator : AbstractValidator<OpenEvaluation
     {
         RuleFor(x => x.EmployeeId).RequiredId();
         RuleFor(x => x.Period).RequiredText(50);
-        RuleFor(x => x.EvaluatorUserId).RequiredId();
+        RuleFor(x => x.EvaluatorEmployeeId).RequiredId();
     }
 }
 
@@ -56,7 +56,7 @@ internal sealed class CancelEvaluationValidator : AbstractValidator<CancelEvalua
     public CancelEvaluationValidator() => RuleFor(x => x.Reason).RequiredText(1000);
 }
 
-internal sealed class EvaluationHandlers(IHumanResourceDbContext db, PersonnelAccess access, IWorkflowModuleApi workflow) :
+internal sealed class EvaluationHandlers(IHumanResourceDbContext db, PersonnelAccess access, PeopleDirectory people, IWorkflowModuleApi workflow) :
     IQueryHandler<ListEvaluationsQuery, IReadOnlyList<EmployeeEvaluationViewDto>>,
     IQueryHandler<GetEvaluationQuery, EmployeeEvaluationViewDto>,
     ICommandHandler<OpenEvaluationCommand, EmployeeEvaluationViewDto>,
@@ -64,7 +64,15 @@ internal sealed class EvaluationHandlers(IHumanResourceDbContext db, PersonnelAc
     ICommandHandler<SubmitEvaluationCommand, WorkflowInstanceDto>,
     ICommandHandler<CancelEvaluationCommand, EmployeeEvaluationViewDto>
 {
-    private static EmployeeEvaluationViewDto View(EmployeeEvaluation e) => new(e.ToDto(), e.Content?.Goals, e.Content?.Result);
+    private async Task<IReadOnlyList<EmployeeEvaluationViewDto>> ViewsAsync(IReadOnlyList<EmployeeEvaluation> items, CancellationToken cancellationToken)
+    {
+        var names = await people.NamesAsync(items.Select(e => e.EvaluatorUserId), cancellationToken);
+        return items.Select(e => new EmployeeEvaluationViewDto(e.ToDto(), e.Content?.Goals, e.Content?.Result, names.GetValueOrDefault(e.EvaluatorUserId)))
+            .ToList();
+    }
+
+    private async Task<EmployeeEvaluationViewDto> ViewAsync(EmployeeEvaluation e, CancellationToken cancellationToken) =>
+        (await ViewsAsync([e], cancellationToken))[0];
 
     /// <summary>Người đánh giá luôn thấy việc được giao; người khác theo phạm vi nhân viên.</summary>
     private async Task<IQueryable<EmployeeEvaluation>> VisibleAsync(string permission, CancellationToken cancellationToken)
@@ -81,30 +89,31 @@ internal sealed class EvaluationHandlers(IHumanResourceDbContext db, PersonnelAc
             .Where(e => query.EmployeeId == null || e.EmployeeId == query.EmployeeId)
             .Where(e => !query.Mine || e.EvaluatorUserId == me)
             .OrderBy(e => e.Period).ThenBy(e => e.CreatedAt).ToListAsync(cancellationToken);
-        return items.Select(View).ToList();
+        return Result.Success(await ViewsAsync(items, cancellationToken));
     }
 
     public async Task<Result<EmployeeEvaluationViewDto>> Handle(GetEvaluationQuery query, CancellationToken cancellationToken)
     {
         var item = await (await VisibleAsync(HumanResourcePermissions.Evaluation.Read, cancellationToken)).AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == query.Id, cancellationToken);
-        return item is null ? CommonErrors.NotFound(nameof(EmployeeEvaluation)) : View(item);
+        return item is null ? CommonErrors.NotFound(nameof(EmployeeEvaluation)) : await ViewAsync(item, cancellationToken);
     }
 
     public async Task<Result<EmployeeEvaluationViewDto>> Handle(OpenEvaluationCommand command, CancellationToken cancellationToken)
     {
         if (!await access.CanSeeEmployeeAsync(HumanResourcePermissions.Evaluation.Manage, command.EmployeeId, cancellationToken))
             return CommonErrors.ReferenceNotFound(nameof(Employee), "employeeId");
-        if (!await access.IsActiveUserAsync(command.EvaluatorUserId, cancellationToken)) return PersonnelErrors.UserNotActive;
-        if (await access.UserOfEmployeeAsync(command.EmployeeId, cancellationToken) == command.EvaluatorUserId) return PersonnelErrors.EvaluatorIsEmployee;
+        if (command.EvaluatorEmployeeId == command.EmployeeId) return PersonnelErrors.EvaluatorIsEmployee;
+        var evaluator = await people.UserOfAsync(command.EvaluatorEmployeeId, "evaluatorEmployeeId", cancellationToken);
+        if (evaluator.IsFailure) return evaluator.Error;
         var period = command.Period.Trim();
         if (await db.EmployeeEvaluations.AnyAsync(e => e.EmployeeId == command.EmployeeId && e.Period == period
                                                        && e.Status != EmployeeEvaluationStatus.Cancelled, cancellationToken))
             return PersonnelErrors.EvaluationDuplicate;
-        var evaluation = EmployeeEvaluation.Create(access.CompanyId, command.EmployeeId, period, command.EvaluatorUserId);
+        var evaluation = EmployeeEvaluation.Create(access.CompanyId, command.EmployeeId, period, evaluator.Value);
         db.EmployeeEvaluations.Add(evaluation);
         await db.SaveChangesAsync(cancellationToken);
-        return View(evaluation);
+        return await ViewAsync(evaluation, cancellationToken);
     }
 
     public async Task<Result<EmployeeEvaluationViewDto>> Handle(RecordEvaluationCommand command, CancellationToken cancellationToken)
@@ -116,7 +125,7 @@ internal sealed class EvaluationHandlers(IHumanResourceDbContext db, PersonnelAc
         if (evaluation.Status != EmployeeEvaluationStatus.Assigned) return PersonnelErrors.EvaluationLocked;
         evaluation.Record(new EvaluationContent(command.Goals?.Trim() ?? "", command.Result?.Trim() ?? ""));
         await db.SaveChangesAsync(cancellationToken);
-        return View(evaluation);
+        return await ViewAsync(evaluation, cancellationToken);
     }
 
     public async Task<Result<WorkflowInstanceDto>> Handle(SubmitEvaluationCommand command, CancellationToken cancellationToken)
@@ -158,7 +167,7 @@ internal sealed class EvaluationHandlers(IHumanResourceDbContext db, PersonnelAc
         evaluation.Cancel();
         db.RecordAccess(EvaluationWorkflow.Type, evaluation.Id, "Cancel", new { reason = command.Reason.Trim() });
         await db.SaveChangesAsync(cancellationToken);
-        return View(evaluation);
+        return await ViewAsync(evaluation, cancellationToken);
     }
 
     private async Task<Result<EmployeeEvaluation>> LoadAsync(Guid id, byte[] rowVersion, CancellationToken cancellationToken)
@@ -210,7 +219,7 @@ internal sealed class EvaluationWorkflow(IHumanResourceDbContext db, ILogger<Eva
 public sealed record GetOffboardingQuery(Guid EmployeeId) : IQuery<OffboardingViewDto>;
 
 [RequirePermission(HumanResourcePermissions.Offboarding.Manage)]
-public sealed record CreateOffboardingTaskCommand(Guid EmployeeId, string Type, Guid OwnerUserId, DateOnly? DueDate) : ICommand<OffboardingTaskDto>;
+public sealed record CreateOffboardingTaskCommand(Guid EmployeeId, string Type, Guid OwnerEmployeeId, DateOnly? DueDate) : ICommand<OffboardingTaskDto>;
 
 /// <summary>Người phụ trách (hoặc nhân sự có quyền quản lý) đánh dấu xong kèm văn bản bằng chứng.</summary>
 [RequirePermission(HumanResourcePermissions.Offboarding.Read)]
@@ -225,7 +234,7 @@ internal sealed class CreateOffboardingTaskValidator : AbstractValidator<CreateO
     {
         RuleFor(x => x.EmployeeId).RequiredId();
         RuleFor(x => x.Type).RequiredText(50);
-        RuleFor(x => x.OwnerUserId).RequiredId();
+        RuleFor(x => x.OwnerEmployeeId).RequiredId();
     }
 }
 
@@ -234,8 +243,8 @@ internal sealed class WaiveOffboardingTaskValidator : AbstractValidator<WaiveOff
     public WaiveOffboardingTaskValidator() => RuleFor(x => x.Reason).RequiredText(1000);
 }
 
-internal sealed class OffboardingHandlers(IHumanResourceDbContext db, PersonnelAccess access, IOptions<PersonnelOptions> options, IAssetModuleApi assets,
-    IFinanceModuleApi finance) :
+internal sealed class OffboardingHandlers(IHumanResourceDbContext db, PersonnelAccess access, PeopleDirectory people, IOptions<PersonnelOptions> options,
+    IAssetModuleApi assets, IFinanceModuleApi finance) :
     IQueryHandler<GetOffboardingQuery, OffboardingViewDto>,
     ICommandHandler<CreateOffboardingTaskCommand, OffboardingTaskDto>,
     ICommandHandler<CompleteOffboardingTaskCommand, OffboardingTaskDto>,
@@ -254,7 +263,8 @@ internal sealed class OffboardingHandlers(IHumanResourceDbContext db, PersonnelA
             .Select(b => new OutstandingAdvanceDto(b.CurrencyCode, b.Balance)).ToList();
         var account = await access.UserOfEmployeeAsync(query.EmployeeId, cancellationToken) is not null;
         var open = tasks.Where(t => t.Status == nameof(OffboardingTaskStatus.Open)).ToList();
-        return new OffboardingViewDto(query.EmployeeId, tasks, open, equipment, advances, account, tasks.Count > 0 && open.Count == 0, access.Now);
+        return new OffboardingViewDto(query.EmployeeId, tasks, open, equipment, advances, account, tasks.Count > 0 && open.Count == 0, access.Now,
+            await people.NamesAsync(tasks.Select(t => t.OwnerUserId), cancellationToken));
     }
 
     public async Task<Result<OffboardingTaskDto>> Handle(CreateOffboardingTaskCommand command, CancellationToken cancellationToken)
@@ -262,8 +272,9 @@ internal sealed class OffboardingHandlers(IHumanResourceDbContext db, PersonnelA
         if (!await access.CanSeeEmployeeAsync(HumanResourcePermissions.Offboarding.Manage, command.EmployeeId, cancellationToken))
             return CommonErrors.ReferenceNotFound(nameof(Employee), "employeeId");
         if (options.Value.OffboardingTasks.All(t => t.Type != command.Type.Trim())) return PersonnelErrors.TypeNotConfigured("type", command.Type);
-        if (!await access.IsActiveUserAsync(command.OwnerUserId, cancellationToken)) return PersonnelErrors.UserNotActive;
-        var task = OffboardingTask.Create(access.CompanyId, command.EmployeeId, command.OwnerUserId, command.Type.Trim(), command.DueDate);
+        var owner = await people.UserOfAsync(command.OwnerEmployeeId, "ownerEmployeeId", cancellationToken);
+        if (owner.IsFailure) return owner.Error;
+        var task = OffboardingTask.Create(access.CompanyId, command.EmployeeId, owner.Value, command.Type.Trim(), command.DueDate);
         db.OffboardingTasks.Add(task);
         await db.SaveChangesAsync(cancellationToken);
         return task.ToDto();

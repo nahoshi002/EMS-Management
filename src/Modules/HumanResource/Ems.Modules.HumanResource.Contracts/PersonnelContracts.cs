@@ -43,18 +43,21 @@ public sealed record EmployeeDecisionViewDto(EmployeeDecisionDto Decision, bool 
 
 // ---- Đánh giá (FR-HR-005) ----
 
-public sealed record OpenEvaluationRequest(Guid EmployeeId, string Period, Guid EvaluatorUserId);
+/// <summary>Người đánh giá chọn theo nhân viên; máy chủ lấy tài khoản đang hoạt động của nhân viên đó (chốt 2026-11-13).</summary>
+public sealed record OpenEvaluationRequest(Guid EmployeeId, string Period, Guid EvaluatorEmployeeId);
 
 public sealed record RecordEvaluationRequest(string Goals, string Result);
 
-public sealed record EmployeeEvaluationViewDto(EmployeeEvaluationDto Evaluation, string? Goals, string? Result) : IVersionedDto
+/// <summary><paramref name="EvaluatorName"/>: "mã – tên" nhân viên của người đánh giá (không cần IAM.User.Read).</summary>
+public sealed record EmployeeEvaluationViewDto(EmployeeEvaluationDto Evaluation, string? Goals, string? Result, string? EvaluatorName) : IVersionedDto
 {
     public string RowVersion => Evaluation.RowVersion;
 }
 
 // ---- Bàn giao (FR-HR-007, SQ02) ----
 
-public sealed record CreateOffboardingTaskRequest(Guid EmployeeId, string Type, Guid OwnerUserId, DateOnly? DueDate);
+/// <summary>Người phụ trách chọn theo nhân viên (máy chủ lấy tài khoản đang hoạt động).</summary>
+public sealed record CreateOffboardingTaskRequest(Guid EmployeeId, string Type, Guid OwnerEmployeeId, DateOnly? DueDate);
 
 public sealed record CompleteOffboardingTaskRequest(Guid EvidenceDocumentId);
 
@@ -64,18 +67,19 @@ public sealed record OutstandingAdvanceDto(string CurrencyCode, decimal Balance)
 
 /// <summary>
 /// FR-HR-007: checklist và các khoản còn treo đọc trực tiếp từ nguồn (AST thiết bị đang giữ, FIN tạm ứng chưa quyết toán, IAM tài khoản còn hoạt động).
-/// Khoản nguồn hết treo không tự đánh dấu việc xong. <paramref name="ChecklistComplete"/> = mọi việc Done/Waived.
+/// Khoản nguồn hết treo không tự đánh dấu việc xong. <paramref name="ChecklistComplete"/> = mọi việc Done/Waived. <paramref name="People"/>: tên người phụ trách.
 /// </summary>
 public sealed record OffboardingViewDto(Guid EmployeeId, IReadOnlyList<OffboardingTaskDto> Tasks, IReadOnlyList<OffboardingTaskDto> OpenTasks,
     IReadOnlyList<OutstandingEquipmentDto> Equipment, IReadOnlyList<OutstandingAdvanceDto> Advances, bool AccountActive, bool ChecklistComplete,
-    DateTimeOffset AsOf);
+    DateTimeOffset AsOf, IReadOnlyDictionary<Guid, string> People);
 
 // ---- Thử việc và tiếp nhận (FR-HR-002, UAT-017 – chốt 2026-11-13) ----
 
-public sealed record OpenProbationRequest(Guid EmployeeId, Guid MentorUserId, DateOnly StartDate, DateOnly PlannedEndDate);
+/// <summary>Người hướng dẫn chọn theo nhân viên (máy chủ lấy tài khoản đang hoạt động – chốt 2026-11-13).</summary>
+public sealed record OpenProbationRequest(Guid EmployeeId, Guid MentorEmployeeId, DateOnly StartDate, DateOnly PlannedEndDate);
 
 /// <summary>Đổi người hướng dẫn/ngày dự kiến kết thúc; đổi ngày (gia hạn) cần <paramref name="Reason"/> (Audit_Log).</summary>
-public sealed record UpdateProbationRequest(Guid MentorUserId, DateOnly PlannedEndDate, string? Reason);
+public sealed record UpdateProbationRequest(Guid MentorEmployeeId, DateOnly PlannedEndDate, string? Reason);
 
 /// <summary>
 /// Ghi kết luận: <paramref name="DecisionId"/> = quyết định đã duyệt của nhân viên (loại Confirmation → đạt, loại Termination → không đạt);
@@ -85,10 +89,10 @@ public sealed record ConcludeProbationRequest(Guid DecisionId, Guid? EvaluationI
 
 /// <summary>
 /// Đợt thử việc kèm tên nhân viên, kết luận dự kiến (<paramref name="Outcome"/> Passed/Failed khi đã gắn quyết định) và ngày hiệu lực,
-/// checklist tiếp nhận, số ngày còn lại tới ngày dự kiến kết thúc (âm = quá hạn).
+/// checklist tiếp nhận, số ngày còn lại tới ngày dự kiến kết thúc (âm = quá hạn). <paramref name="People"/>: tên hiển thị người hướng dẫn/người phụ trách theo tài khoản.
 /// </summary>
 public sealed record EmployeeProbationViewDto(EmployeeProbationDto Probation, string EmployeeCode, string EmployeeName, string? Outcome,
-    DateOnly? EffectiveDate, IReadOnlyList<OnboardingTaskDto> Tasks, int OpenTasks, int DaysLeft) : IVersionedDto
+    DateOnly? EffectiveDate, IReadOnlyList<OnboardingTaskDto> Tasks, int OpenTasks, int DaysLeft, IReadOnlyDictionary<Guid, string> People, Guid? MentorEmployeeId) : IVersionedDto
 {
     public string RowVersion => Probation.RowVersion;
 }
