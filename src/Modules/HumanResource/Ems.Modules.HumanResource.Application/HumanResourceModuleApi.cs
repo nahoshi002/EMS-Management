@@ -9,8 +9,13 @@ namespace Ems.Modules.HumanResource.Application;
 internal sealed class HumanResourceModuleApi(
     IHumanResourceDbContext db,
     IPermissionService permissions,
-    Reports.HeadcountCalculator headcount) : IHumanResourceModuleApi
+    Reports.HeadcountCalculator headcount,
+    Personnel.PeopleDirectory people) : IHumanResourceModuleApi
 {
+    public async Task<IReadOnlyDictionary<Guid, PersonName>> GetUserDisplayNamesAsync(IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default) =>
+        (await people.PeopleAsync(userIds, cancellationToken)).ToDictionary(p => p.Key, p => new PersonName(p.Key, p.Value.Name, p.Value.EmployeeId));
+
     public async Task<HeadcountSnapshot?> GetHeadcountAsync(DateOnly on, IReadOnlyCollection<Guid>? departmentIds = null,
         CancellationToken cancellationToken = default)
     {

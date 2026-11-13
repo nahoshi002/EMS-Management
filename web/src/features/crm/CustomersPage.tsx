@@ -9,7 +9,7 @@ import { vi } from '@/i18n/vi';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, usePartnerOptions, useUserOptions } from '@/shared/lookups';
 import { ListToolbar, useOpenParam } from '@/shared/PageParts';
-import { UserSelect } from '@/shared/pickers';
+import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { CustomerDrawer } from './CustomerDrawer';
@@ -27,7 +27,7 @@ interface CreateValues {
   type?: string;
   taxNumber?: string;
   email?: string;
-  ownerUserId: string;
+  ownerEmployeeId: string;
   segment?: string;
   confirmDuplicate: boolean;
 }
@@ -64,7 +64,7 @@ export function CustomersPage() {
           { title: vi.common.code, dataIndex: 'partnerCode', width: 140 },
           { title: vi.crm.partner, dataIndex: 'partnerName' },
           { title: vi.crm.segment, width: 160, render: (_, r) => r.customer.segment },
-          { title: vi.crm.owner, render: (_, r) => users.name(r.customer.ownerUserId) },
+          { title: vi.crm.owner, render: (_, r) => r.ownerName ?? users.name(r.customer.ownerUserId) },
           { title: vi.common.status, width: 140, render: (_, r) => <StatusTag status={r.customer.status} /> },
           { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.customer.id)}>{vi.common.detail}</Button> },
         ]} />
@@ -72,7 +72,7 @@ export function CustomersPage() {
         open={creating}
         width={720}
         title={`${vi.common.create} ${vi.crm.customers.toLowerCase()}`}
-        initialValues={{ mode: 'existing', confirmDuplicate: false, type: 'Customer', ownerUserId: me?.userId }}
+        initialValues={{ mode: 'existing', confirmDuplicate: false, type: 'Customer', ownerEmployeeId: me?.employeeId ?? undefined }}
         extra={duplicates.length > 0 ? (
           <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={vi.crm.duplicateTitle}
             description={duplicates.map((d) => `${d.partnerCode} · ${d.partnerName} (${d.reason})`).join('; ')} />
@@ -83,7 +83,7 @@ export function CustomersPage() {
               body: {
                 partnerId: v.mode === 'existing' ? v.partnerId ?? null : null,
                 newPartner: v.mode === 'new' ? { code: v.code ?? '', name: v.name ?? '', type: v.type ?? '', taxNumber: v.taxNumber || null, email: v.email || null } : null,
-                ownerUserId: v.ownerUserId,
+                ownerEmployeeId: v.ownerEmployeeId,
                 segment: v.segment || null,
                 confirmDuplicate: v.confirmDuplicate,
               },
@@ -121,7 +121,7 @@ function CreateFields({ form, partnerOptions, showConfirm }: { form: Parameters<
       ) : (
         <Form.Item name="partnerId" label={vi.crm.partner} rules={required}><Select showSearch filterOption={filterOption} options={partnerOptions} /></Form.Item>
       )}
-      <Form.Item name="ownerUserId" label={vi.crm.owner} rules={required}><UserSelect /></Form.Item>
+      <Form.Item name="ownerEmployeeId" label={vi.crm.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
       <Form.Item name="segment" label={vi.crm.segment}><Input /></Form.Item>
       {showConfirm && <Form.Item name="confirmDuplicate" valuePropName="checked"><Checkbox>{vi.crm.confirmDuplicate}</Checkbox></Form.Item>}
     </>

@@ -9,6 +9,7 @@ using Ems.Modules.Customers.Contracts;
 using Ems.Modules.Customers.Domain;
 using Ems.Modules.HumanResource.Contracts;
 using Ems.Modules.Security.Contracts;
+using Ems.SharedKernel.Results;
 using Ems.SharedKernel.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -113,6 +114,16 @@ internal sealed class CustomerAccess(IPermissionService permissions, ICurrentUse
 
     public async Task<bool> IsActiveUserAsync(Guid userId, CancellationToken cancellationToken) =>
         (await security.GetActiveUserIdsAsync([userId], cancellationToken)).Contains(userId);
+
+    /// <summary>Người phụ trách chọn theo nhân viên (chốt 2026-11-13): tài khoản đang hoạt động của nhân viên; không có → lỗi trường.</summary>
+    public async Task<Result<Guid>> OwnerOfEmployeeAsync(Guid employeeId, string field, CancellationToken cancellationToken) =>
+        employeeId != Guid.Empty && await security.FindActiveUserIdByEmployeeAsync(employeeId, cancellationToken) is { } userId
+            ? userId
+            : Error.Validation(field, "Nhân viên được chọn chưa có tài khoản đang hoạt động.");
+
+    /// <summary>Tên "mã – tên nhân viên" của tài khoản (không cần IAM.User.Read).</summary>
+    public Task<IReadOnlyDictionary<Guid, PersonName>> NamesAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
+        humanResource.GetUserDisplayNamesAsync(userIds.Where(id => id != Guid.Empty).Distinct().ToList(), cancellationToken);
 
     private async Task<HashSet<Guid>> DepartmentOwnersAsync(IReadOnlyList<PermissionScope> scopes, CancellationToken cancellationToken)
     {

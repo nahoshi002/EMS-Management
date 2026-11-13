@@ -28,13 +28,13 @@ public sealed record RecordInteractionCommand(Guid CustomerId, Guid? ContactId, 
 /// <summary>Lịch chăm sóc: việc của mình (mặc định) hoặc theo khách hàng; quá hạn = Open và Due_At đã qua.</summary>
 [RequirePermission(CustomerPermissions.CustomerRead)]
 public sealed record ListCareTasksQuery(Guid? CustomerId, Guid? OwnerUserId, CustomerCareTaskStatus? Status, DateTimeOffset? DueBefore)
-    : IQuery<IReadOnlyList<CustomerCareTaskDto>>;
+    : IQuery<IReadOnlyList<CustomerCareTaskViewDto>>;
 
 [RequirePermission(CustomerPermissions.CareTaskManage)]
-public sealed record CreateCareTaskCommand(Guid CustomerId, string Title, Guid OwnerUserId, DateTimeOffset DueAt) : ICommand<CustomerCareTaskDto>;
+public sealed record CreateCareTaskCommand(Guid CustomerId, string Title, Guid OwnerEmployeeId, DateTimeOffset DueAt) : ICommand<CustomerCareTaskDto>;
 
 [RequirePermission(CustomerPermissions.CareTaskManage)]
-public sealed record UpdateCareTaskCommand(Guid Id, byte[] RowVersion, string Title, Guid OwnerUserId, DateTimeOffset DueAt) : ICommand<CustomerCareTaskDto>;
+public sealed record UpdateCareTaskCommand(Guid Id, byte[] RowVersion, string Title, Guid OwnerEmployeeId, DateTimeOffset DueAt) : ICommand<CustomerCareTaskDto>;
 
 /// <summary>Hoàn thành bằng tương tác kết quả phản hồi (người chịu trách nhiệm, hoặc người cập nhật hồ sơ khách hàng theo phạm vi).</summary>
 [RequirePermission(CustomerPermissions.InteractionRecord)]
@@ -51,7 +51,7 @@ internal sealed class RecordInteractionValidator : AbstractValidator<RecordInter
         RuleFor(x => x.CustomerId).RequiredId();
         RuleFor(x => x.Type).IsEnumName(typeof(InteractionType), caseSensitive: true).WithMessage("Call, Meeting, Email hoặc Survey.");
         RuleFor(x => x.NextAction!.Title).RequiredText(300).When(x => x.NextAction is not null);
-        RuleFor(x => x.NextAction!.OwnerUserId).RequiredId().When(x => x.NextAction is not null);
+        RuleFor(x => x.NextAction!.OwnerEmployeeId).RequiredId().When(x => x.NextAction is not null);
     }
 }
 
@@ -62,7 +62,7 @@ internal sealed class CompleteCareTaskValidator : AbstractValidator<CompleteCare
         RuleFor(x => x.Type).IsEnumName(typeof(InteractionType), caseSensitive: true).WithMessage("Call, Meeting, Email hoặc Survey.");
         RuleFor(x => x.Result).Must(r => !string.IsNullOrWhiteSpace(r)).WithMessage("Ghi kết quả phản hồi (FR-CRM-007).");
         RuleFor(x => x.NextAction!.Title).RequiredText(300).When(x => x.NextAction is not null);
-        RuleFor(x => x.NextAction!.OwnerUserId).RequiredId().When(x => x.NextAction is not null);
+        RuleFor(x => x.NextAction!.OwnerEmployeeId).RequiredId().When(x => x.NextAction is not null);
     }
 }
 
@@ -71,7 +71,7 @@ internal sealed class CreateCareTaskValidator : AbstractValidator<CreateCareTask
     public CreateCareTaskValidator()
     {
         RuleFor(x => x.Title).RequiredText(300);
-        RuleFor(x => x.OwnerUserId).RequiredId();
+        RuleFor(x => x.OwnerEmployeeId).RequiredId();
     }
 }
 
@@ -80,7 +80,7 @@ internal sealed class UpdateCareTaskValidator : AbstractValidator<UpdateCareTask
     public UpdateCareTaskValidator()
     {
         RuleFor(x => x.Title).RequiredText(300);
-        RuleFor(x => x.OwnerUserId).RequiredId();
+        RuleFor(x => x.OwnerEmployeeId).RequiredId();
     }
 }
 
@@ -92,7 +92,7 @@ internal sealed class CancelCareTaskValidator : AbstractValidator<CancelCareTask
 internal sealed class CareHandlers(ICustomersDbContext db, ICurrentUser currentUser, CustomerAccess access, TimeProvider clock) :
     IQueryHandler<ListInteractionsQuery, IReadOnlyList<InteractionViewDto>>,
     ICommandHandler<RecordInteractionCommand, InteractionRecordedDto>,
-    IQueryHandler<ListCareTasksQuery, IReadOnlyList<CustomerCareTaskDto>>,
+    IQueryHandler<ListCareTasksQuery, IReadOnlyList<CustomerCareTaskViewDto>>,
     ICommandHandler<CreateCareTaskCommand, CustomerCareTaskDto>,
     ICommandHandler<UpdateCareTaskCommand, CustomerCareTaskDto>,
     ICommandHandler<CompleteCareTaskCommand, InteractionRecordedDto>,
@@ -108,7 +108,9 @@ internal sealed class CareHandlers(ICustomersDbContext db, ICurrentUser currentU
             .WhereIf(query.To is not null, i => i.OccurredAt < query.To)
             .OrderByDescending(i => i.OccurredAt).ToListAsync(cancellationToken);
         // FR-CRM-003: chủ trì = người ghi (Created_By).
-        return items.Select(i => new InteractionViewDto(i.ToDto(), i.CreatedByUserId)).ToList();
+        var hosts = await access.NamesAsync(items.Where(i => i.CreatedByUserId != null).Select(i => i.CreatedByUserId!.Value), cancellationToken);
+        return items.Select(i => new InteractionViewDto(i.ToDto(), i.CreatedByUserId,
+            i.CreatedByUserId is { } host ? hosts.GetValueOrDefault(host)?.Name : null)).ToList();
     }
 
     public async Task<Result<InteractionRecordedDto>> Handle(RecordInteractionCommand command, CancellationToken cancellationToken)
@@ -119,26 +121,30 @@ internal sealed class CareHandlers(ICustomersDbContext db, ICurrentUser currentU
             cancellationToken);
     }
 
-    public async Task<Result<IReadOnlyList<CustomerCareTaskDto>>> Handle(ListCareTasksQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<CustomerCareTaskViewDto>>> Handle(ListCareTasksQuery query, CancellationToken cancellationToken)
     {
         var ids = (await access.CustomerIdsAsync(db, CustomerPermissions.CustomerRead, cancellationToken))?.ToList();
         // Không lọc khách hàng/người phụ trách: lịch chăm sóc của chính mình.
         var owner = query.CustomerId is null && query.OwnerUserId is null ? currentUser.UserId : query.OwnerUserId;
-        return await db.CustomerCareTasks.AsNoTracking()
+        var tasks = await db.CustomerCareTasks.AsNoTracking()
             .WhereIf(ids is not null, t => ids!.Contains(t.CustomerId) || t.OwnerUserId == currentUser.UserId)
             .WhereIf(query.CustomerId is not null, t => t.CustomerId == query.CustomerId)
             .WhereIf(owner is not null, t => t.OwnerUserId == owner)
             .WhereIf(query.Status is not null, t => t.Status == query.Status)
             .WhereIf(query.DueBefore is not null, t => t.DueAt < query.DueBefore)
             .OrderBy(t => t.DueAt).Take(1000).Select(CustomerCareTaskMappings.Projection).ToListAsync(cancellationToken);
+        var owners = await access.NamesAsync(tasks.Select(t => t.OwnerUserId), cancellationToken);
+        return tasks.Select(t => new CustomerCareTaskViewDto(t, owners.GetValueOrDefault(t.OwnerUserId)?.Name,
+            owners.GetValueOrDefault(t.OwnerUserId)?.EmployeeId)).ToList();
     }
 
     public async Task<Result<CustomerCareTaskDto>> Handle(CreateCareTaskCommand command, CancellationToken cancellationToken)
     {
         var customer = await ActiveCustomerAsync(command.CustomerId, CustomerPermissions.CareTaskManage, cancellationToken);
         if (customer.IsFailure) return customer.Error;
-        if (!await access.IsActiveUserAsync(command.OwnerUserId, cancellationToken)) return CustomerErrors.UserNotActive;
-        var task = CustomerCareTask.Create(currentUser.CompanyId, customer.Value.Id, null, command.Title, command.OwnerUserId, command.DueAt);
+        var owner = await access.OwnerOfEmployeeAsync(command.OwnerEmployeeId, "ownerEmployeeId", cancellationToken);
+        if (owner.IsFailure) return owner.Error;
+        var task = CustomerCareTask.Create(currentUser.CompanyId, customer.Value.Id, null, command.Title, owner.Value, command.DueAt);
         db.CustomerCareTasks.Add(task);
         await db.SaveChangesAsync(cancellationToken);
         return task.ToDto();
@@ -150,11 +156,11 @@ internal sealed class CareHandlers(ICustomersDbContext db, ICurrentUser currentU
         if (task is null) return CommonErrors.NotFound(nameof(CustomerCareTask));
         var version = db.CheckAndTrackVersion(task, command.RowVersion);
         if (version.IsFailure) return version.Error;
-        if (command.OwnerUserId != task.OwnerUserId && !await access.IsActiveUserAsync(command.OwnerUserId, cancellationToken))
-            return CustomerErrors.UserNotActive;
+        var owner = await access.OwnerOfEmployeeAsync(command.OwnerEmployeeId, "ownerEmployeeId", cancellationToken);
+        if (owner.IsFailure) return owner.Error;
         if (command.DueAt != task.DueAt)
             db.RecordAccess("Customer_Care_Task", task.Id, "Reschedule", new { from = task.DueAt, to = command.DueAt });
-        task.Reschedule(command.Title, command.OwnerUserId, command.DueAt);
+        task.Reschedule(command.Title, owner.Value, command.DueAt);
         await db.SaveChangesAsync(cancellationToken);
         return task.ToDto();
     }
@@ -196,7 +202,13 @@ internal sealed class CareHandlers(ICustomersDbContext db, ICurrentUser currentU
             if (contact is null || contact.PartnerId != customer.PartnerId) return CustomerErrors.ContactNotOfCustomer;
             if (!contact.IsActive) return CustomerErrors.ContactInactive;
         }
-        if (next is not null && !await access.IsActiveUserAsync(next.OwnerUserId, cancellationToken)) return CustomerErrors.UserNotActive;
+        Guid? nextOwner = null;
+        if (next is not null)
+        {
+            var resolved = await access.OwnerOfEmployeeAsync(next.OwnerEmployeeId, "nextAction.ownerEmployeeId", cancellationToken);
+            if (resolved.IsFailure) return resolved.Error;
+            nextOwner = resolved.Value;
+        }
 
         var interaction = Interaction.Create(currentUser.CompanyId, customer.Id, contactId, null, Enum.Parse<InteractionType>(type), occurredAt, result);
         db.Interactions.Add(interaction);
@@ -204,7 +216,7 @@ internal sealed class CareHandlers(ICustomersDbContext db, ICurrentUser currentU
         CustomerCareTask? nextTask = null;
         if (next is not null)
         {
-            nextTask = CustomerCareTask.Create(currentUser.CompanyId, customer.Id, interaction.Id, next.Title, next.OwnerUserId, next.DueAt);
+            nextTask = CustomerCareTask.Create(currentUser.CompanyId, customer.Id, interaction.Id, next.Title, nextOwner!.Value, next.DueAt);
             db.CustomerCareTasks.Add(nextTask);
         }
         await db.SaveChangesAsync(cancellationToken);

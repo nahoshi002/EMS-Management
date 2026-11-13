@@ -31,6 +31,12 @@ public interface IHumanResourceModuleApi
 
     /// <summary>Mã nhân viên → Employee_ID (không phân biệt hoa thường) trong công ty của phiên – nhận dữ liệu từ máy/tệp (FR-TIME-002).</summary>
     Task<IReadOnlyDictionary<string, Guid>> FindEmployeeIdsByCodesAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tên hiển thị "mã – tên nhân viên" của các tài khoản (tài khoản không gắn nhân viên: tên đăng nhập) kèm nhân viên gắn – để phân hệ khác hiển thị
+    /// người phụ trách mà không cần IAM.User.Read (chốt 2026-11-13: chọn người theo nhân viên).
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, PersonName>> GetUserDisplayNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
 }
 
 public sealed record EmployeeContact(Guid EmployeeId, string Code, string Name, string? Email, string Status, Guid? PrimaryDepartmentId);
@@ -57,3 +63,6 @@ public sealed record SaveEmployeeRequest(
 public sealed record CreateAssignmentRequest(Guid PositionId, Guid DepartmentId, bool IsPrimary, DateOnly EffectiveFrom, DateOnly? EffectiveTo);
 
 public sealed record EndAssignmentRequest(DateOnly EffectiveTo);
+
+/// <summary>Tên hiển thị của một tài khoản và nhân viên gắn (nếu có).</summary>
+public sealed record PersonName(Guid UserId, string Name, Guid? EmployeeId);

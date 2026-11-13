@@ -38,6 +38,7 @@ Sau khi đổi hợp đồng API (DTO, endpoint) phải chạy `npm run gen:api`
 - Cần API dev đang chạy tại `http://localhost:5080` (Development, LocalDB có dữ liệu thử); Vite tự bật nếu chưa chạy.
   Đổi địa chỉ bằng `E2E_API_URL`, `E2E_WEB_URL`, mã công ty bằng `E2E_COMPANY` (mặc định `NAH`).
 - Dùng tài khoản thử trên LocalDB: `admin` (SYS), `xl8889` (CRM/CASE), `rm95984` (PRJ/RSK/CASE), `nhap24467` (nhập Nhân viên).
+  Ô chọn người phụ trách theo nhân viên dùng nhân viên có tài khoản `NV58450` (đổi bằng `E2E_EMPLOYEE_WITH_ACCOUNT`).
 - Không tải trình duyệt riêng (`channel: 'chrome'`). Các luồng tạo dữ liệu thử có mã duy nhất (`KHE2E…`, "Sự cố E2E …") và để lại trên LocalDB.
 - Chưa chạy trong CI: cần môi trường API + dữ liệu thử dùng chung.
 

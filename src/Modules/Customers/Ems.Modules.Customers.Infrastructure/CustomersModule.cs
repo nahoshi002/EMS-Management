@@ -45,7 +45,7 @@ namespace Ems.Modules.Customers.Infrastructure
                     (await sender.Send(new ListCustomersQuery(p.ToPageRequest(), p.Status, p.Segment, p.OwnerUserId), ct)).ToOk(http))
                 .WithSummary("API-CRM-01 · Khách hàng trong phạm vi quyền (mặc định không gồm hồ sơ đã hợp nhất)");
             customers.MapPost("/", async (CreateCustomerRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new CreateCustomerCommand(b.PartnerId, b.NewPartner, b.OwnerUserId, b.Segment, b.ConfirmDuplicate), ct))
+                    (await sender.Send(new CreateCustomerCommand(b.PartnerId, b.NewPartner, b.OwnerEmployeeId, b.Segment, b.ConfirmDuplicate), ct))
                     .ToCreated(http, x => $"{Prefix}/Customer/{x.Customer.Id}"))
                 .WithSummary("API-CRM-02 · Hồ sơ nháp trên đối tác có sẵn hoặc mới; có thể trùng → 409 kèm danh sách (ConfirmDuplicate để vẫn tạo)");
             customers.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
@@ -60,7 +60,7 @@ namespace Ems.Modules.Customers.Infrastructure
                     (await sender.Send(new GetCustomerQuery(id), ct)).ToOkWithETag(http))
                 .WithSummary("API-CRM-03 · Chi tiết: đối tác, người liên hệ, hợp đồng (DOC), công nợ phải thu (chỉ khi có quyền FIN)");
             customers.MapPatch("/{id:guid}", (Guid id, UpdateCustomerRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    sender.SendVersionedAsync(http, v => new UpdateCustomerCommand(id, v, b.OwnerUserId, b.Segment), ct))
+                    sender.SendVersionedAsync(http, v => new UpdateCustomerCommand(id, v, b.OwnerEmployeeId, b.Segment), ct))
                 .WithSummary("API-CRM-04 · Người phụ trách, nhóm khách hàng (If-Match)");
             customers.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     Accepted(http, await sender.Send(new SubmitCustomerCommand(id), ct)))
@@ -94,7 +94,7 @@ namespace Ems.Modules.Customers.Infrastructure
                     .ToCreated(http, _ => $"{Prefix}/Customer/{id}/Interaction"))
                 .WithSummary("FR-CRM-003 · Ghi tương tác (chủ trì = người ghi) và việc tiếp theo nếu cần");
             customers.MapPost("/{id:guid}/Care_Task", async (Guid id, CreateCareTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new CreateCareTaskCommand(id, b.Title, b.OwnerUserId, b.DueAt), ct))
+                    (await sender.Send(new CreateCareTaskCommand(id, b.Title, b.OwnerEmployeeId, b.DueAt), ct))
                     .ToCreated(http, x => $"{Prefix}/Customer_Care_Task/{x.Id}"))
                 .WithSummary("FR-CRM-007 · Lập lịch chăm sóc (người chịu trách nhiệm, hạn)");
 
@@ -128,7 +128,7 @@ namespace Ems.Modules.Customers.Infrastructure
                     (await sender.Send(new ListCareTasksQuery(customerId, owner, status, dueBefore), ct)).ToOk(http))
                 .WithSummary("UI-CRM-03 · Lịch chăm sóc (mặc định việc của mình)");
             tasks.MapPatch("/{id:guid}", (Guid id, UpdateCareTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    sender.SendVersionedAsync(http, v => new UpdateCareTaskCommand(id, v, b.Title, b.OwnerUserId, b.DueAt), ct))
+                    sender.SendVersionedAsync(http, v => new UpdateCareTaskCommand(id, v, b.Title, b.OwnerEmployeeId, b.DueAt), ct))
                 .WithSummary("Đổi nội dung, người chịu trách nhiệm, hạn (If-Match; đổi hạn ghi Audit_Log)");
             tasks.MapPost("/{id:guid}/Complete", async (Guid id, CompleteCareTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 {

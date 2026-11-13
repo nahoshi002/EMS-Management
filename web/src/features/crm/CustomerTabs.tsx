@@ -10,11 +10,12 @@ import { dayjs, formatDate, formatDateTime, fromDateOnly, toDateOnly, toIsoOffse
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { UserSelect } from '@/shared/pickers';
+import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 
 type Contact = Schemas['ContactDto'];
 type CareTask = Schemas['CustomerCareTaskDto'];
+type CareView = Schemas['CustomerCareTaskViewDto'];
 const required = [{ required: true, message: vi.common.required }];
 const dateTime = { showTime: { format: 'HH:mm' }, format: 'DD/MM/YYYY HH:mm' } as const;
 
@@ -25,7 +26,7 @@ export interface InteractionValues {
   result?: string;
   withNext?: boolean;
   nextTitle?: string;
-  nextOwnerUserId?: string;
+  nextOwnerEmployeeId?: string;
   nextDueAt?: Dayjs;
 }
 
@@ -35,7 +36,7 @@ export function interactionBody(v: InteractionValues) {
     type: v.type,
     occurredAt: toIsoOffset(v.occurredAt) ?? '',
     result: v.result || null,
-    nextAction: v.withNext ? { title: v.nextTitle ?? '', ownerUserId: v.nextOwnerUserId ?? '', dueAt: toIsoOffset(v.nextDueAt) ?? '' } : null,
+    nextAction: v.withNext ? { title: v.nextTitle ?? '', ownerEmployeeId: v.nextOwnerEmployeeId ?? '', dueAt: toIsoOffset(v.nextDueAt) ?? '' } : null,
   };
 }
 
@@ -56,7 +57,7 @@ export function InteractionFields({ contacts, resultRequired }: { contacts: Cont
         {({ getFieldValue }) => getFieldValue('withNext') && (
           <>
             <Form.Item name="nextTitle" label={vi.common.name} rules={required}><Input /></Form.Item>
-            <Form.Item name="nextOwnerUserId" label={vi.crm.owner} rules={required}><UserSelect /></Form.Item>
+            <Form.Item name="nextOwnerEmployeeId" label={vi.crm.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
             <Form.Item name="nextDueAt" label={vi.crm.dueAt} rules={required}><DatePicker {...dateTime} /></Form.Item>
           </>
         )}
@@ -82,7 +83,7 @@ export function InteractionsTab({ customerId, contacts }: { customerId: string; 
         { title: vi.crm.interactionType, width: 110, render: (_, r) => vi.crm.interactionTypes[r.interaction.type] ?? r.interaction.type },
         { title: vi.crm.contacts, render: (_, r) => contactName(r.interaction.contactId) },
         { title: vi.crm.result, render: (_, r) => r.interaction.result },
-        { title: 'Chủ trì', render: (_, r) => users.name(r.hostUserId) },
+        { title: 'Chủ trì', render: (_, r) => r.hostName ?? users.name(r.hostUserId) },
       ]} />
       <FormModal<InteractionValues> open={recording} width={640} title={vi.crm.recordInteraction} initialValues={{ type: 'Call', occurredAt: dayjs() }}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Customer/{id}/Interaction', { params: { path: { id: customerId } }, body: interactionBody(v) }))}
@@ -163,10 +164,10 @@ export function CareTasksTab({ customerId }: { customerId: string }) {
 }
 
 /** FR-CRM-003: lịch chăm sóc – sửa/hủy khi Open, hoàn thành bằng một tương tác. */
-export function CareTasksTable({ rows, loading, createFor, customerName }: { rows: CareTask[]; loading: boolean; createFor?: string; customerName?: (id: string) => string }) {
+export function CareTasksTable({ rows, loading, createFor, customerName }: { rows: CareView[]; loading: boolean; createFor?: string; customerName?: (id: string) => string }) {
   const { can } = useAuth();
   const users = useUserOptions();
-  const [editing, setEditing] = useState<CareTask | 'new' | null>(null);
+  const [editing, setEditing] = useState<CareView | 'new' | null>(null);
   const [completing, setCompleting] = useState<CareTask | null>(null);
   const [cancelling, setCancelling] = useState<CareTask | null>(null);
   const manage = can(P.careTask.manage);
@@ -180,36 +181,36 @@ export function CareTasksTable({ rows, loading, createFor, customerName }: { row
   return (
     <>
       {manage && createFor && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setEditing('new')}>{vi.crm.addCareTask}</Button>}
-      <Table<CareTask> rowKey="id" size="small" loading={loading} pagination={false} dataSource={rows} columns={[
-        ...(customerName ? [{ title: vi.crm.customers, render: (_: unknown, t: CareTask) => customerName(t.customerId) }] : []),
-        { title: vi.common.name, dataIndex: 'title' },
-        { title: vi.crm.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
+      <Table<CareView> rowKey={(r) => r.task.id} size="small" loading={loading} pagination={false} dataSource={rows} columns={[
+        ...(customerName ? [{ title: vi.crm.customers, render: (_: unknown, r: CareView) => customerName(r.task.customerId) }] : []),
+        { title: vi.common.name, render: (_, r) => r.task.title },
+        { title: vi.crm.owner, render: (_, r) => r.ownerName ?? users.name(r.task.ownerUserId) },
         {
-          title: vi.crm.dueAt, dataIndex: 'dueAt', width: 150,
-          render: (v: string, t) => <span style={{ color: t.status === 'Open' && dayjs(v).isBefore(now) ? '#cf1322' : undefined }}>{formatDateTime(v)}</span>,
+          title: vi.crm.dueAt, width: 150,
+          render: (_, r) => <span style={{ color: r.task.status === 'Open' && dayjs(r.task.dueAt).isBefore(now) ? '#cf1322' : undefined }}>{formatDateTime(r.task.dueAt)}</span>,
         },
-        { title: vi.common.status, dataIndex: 'status', width: 110, render: (s: string) => <StatusTag status={s} /> },
+        { title: vi.common.status, width: 110, render: (_, r) => <StatusTag status={r.task.status} /> },
         {
-          title: '', width: 250, render: (_, t) => manage && t.status === 'Open' && (
+          title: '', width: 250, render: (_, r) => manage && r.task.status === 'Open' && (
             <Space>
-              <Button size="small" type="primary" onClick={() => setCompleting(t)}>{vi.crm.completeCare}</Button>
-              <Button size="small" onClick={() => setEditing(t)}>{vi.common.edit}</Button>
-              <Button size="small" danger onClick={() => setCancelling(t)}>{vi.shared.cancel}</Button>
+              <Button size="small" type="primary" onClick={() => setCompleting(r.task)}>{vi.crm.completeCare}</Button>
+              <Button size="small" onClick={() => setEditing(r)}>{vi.common.edit}</Button>
+              <Button size="small" danger onClick={() => setCancelling(r.task)}>{vi.shared.cancel}</Button>
             </Space>
           ),
         },
       ]} />
       <FormModal<Schemas['CreateCareTaskRequest'] & { due: Dayjs }> open={editing !== null} title={current ? vi.common.edit : vi.crm.addCareTask}
-        initialValues={current ? { title: current.title, ownerUserId: current.ownerUserId, due: dayjs(current.dueAt) } : {}}
+        initialValues={current ? { title: current.task.title, ownerEmployeeId: current.ownerEmployeeId ?? undefined, due: dayjs(current.task.dueAt) } : {}}
         onSubmit={(v) => {
-          const body = { title: v.title, ownerUserId: v.ownerUserId, dueAt: toIsoOffset(v.due) ?? '' };
+          const body = { title: v.title, ownerEmployeeId: v.ownerEmployeeId, dueAt: toIsoOffset(v.due) ?? '' };
           return current
-            ? unwrap(api.PATCH('/api/v1/Customer_Care_Task/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(current.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Customer_Care_Task/{id}', { params: { path: { id: current.task.id } }, body, headers: ifMatch(current.task.rowVersion) }))
             : unwrap(api.POST('/api/v1/Customer/{id}/Care_Task', { params: { path: { id: createFor! } }, body }));
         }}
         invalidate={[['careTask'], ['customer']]} onClose={() => setEditing(null)}>
         <Form.Item name="title" label={vi.common.name} rules={required}><Input /></Form.Item>
-        <Form.Item name="ownerUserId" label={vi.crm.owner} rules={required}><UserSelect /></Form.Item>
+        <Form.Item name="ownerEmployeeId" label={vi.crm.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
         <Form.Item name="due" label={vi.crm.dueAt} rules={required}><DatePicker {...dateTime} /></Form.Item>
       </FormModal>
       <FormModal<InteractionValues> open={completing !== null} width={640} title={vi.crm.completeCare} initialValues={{ type: 'Call', occurredAt: dayjs() }}

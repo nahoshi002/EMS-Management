@@ -24,7 +24,7 @@ namespace Ems.UnitTests.Cases;
 public sealed class CaseTests : IDisposable
 {
     private readonly TestApp _app = new();
-    private Guid _author, _approver, _requester, _requesterEmployee, _owner, _coordinator;
+    private Guid _author, _approver, _requester, _requesterEmployee, _owner, _ownerEmployee, _coordinator;
     private SLAPolicyDto _normal = null!, _urgent = null!;
 
     private const string Calendar = """{"days":{"Monday":[["08:00","12:00"],["13:00","17:00"]],"Tuesday":[["08:00","12:00"],["13:00","17:00"]],"Wednesday":[["08:00","12:00"],["13:00","17:00"]],"Thursday":[["08:00","12:00"],["13:00","17:00"]],"Friday":[["08:00","12:00"],["13:00","17:00"]]},"holidays":["2026-11-20"]}""";
@@ -38,7 +38,8 @@ public sealed class CaseTests : IDisposable
         _author = _app.User.UserId;
         _requesterEmployee = (await _app.Send(new CreateEmployeeCommand("NV01", "Người gửi", null, null, null, null, null))).Value.Id;
         _requester = (await _app.Send(new CreateUserCommand("nv01", "Employee", _requesterEmployee, null))).Value.Id;
-        _owner = (await _app.Send(new CreateUserCommand("xl01", "Employee", null, null))).Value.Id;
+        _ownerEmployee = (await _app.Send(new CreateEmployeeCommand("XL01", "Người xử lý", null, null, null, null, null))).Value.Id; // CRM: chọn người phụ trách theo nhân viên
+        _owner = (await _app.Send(new CreateUserCommand("xl01", "Employee", _ownerEmployee, null))).Value.Id;
         _coordinator = (await _app.Send(new CreateUserCommand("ph01", "Employee", null, null))).Value.Id;
         _approver = await _app.Sec(async db =>
         {
@@ -165,7 +166,7 @@ public sealed class CaseTests : IDisposable
         _app.Permissions.Denied.Clear();
 
         // Bên ngoài: cần quyền ghi nhận và khách hàng đang hoạt động.
-        var customer = (await _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest("KH01", "Công ty A", "Organization", null, null), _owner, null,
+        var customer = (await _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest("KH01", "Công ty A", "Organization", null, null), _ownerEmployee, null,
             false))).Value;
         Assert.Equal("CASE_CUSTOMER_NOT_ACTIVE", (await _app.Send(new CreateCaseCommand(customer.Customer.Id, "Phan_Anh", "Thuong", null, "Giao hàng chậm")))
             .Error.Code);
@@ -303,7 +304,7 @@ public sealed class CaseTests : IDisposable
     public async Task UAT121_one_source_request_is_the_origin_of_only_one_open_case()
     {
         await SeedAsync();
-        var customer = (await _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest("KH09", "Công ty B", "Organization", null, null), _owner, null,
+        var customer = (await _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest("KH09", "Công ty B", "Organization", null, null), _ownerEmployee, null,
             false))).Value;
         var a = await InternalAsync();
         var b = await InternalAsync();

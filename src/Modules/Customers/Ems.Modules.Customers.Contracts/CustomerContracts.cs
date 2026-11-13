@@ -36,9 +36,9 @@ public sealed record NewPartnerRequest(string Code, string Name, string Type, st
 /// API-CRM-02: chọn đúng một – <paramref name="PartnerId"/> (đối tác có sẵn, vd đang là nhà cung cấp) hoặc <paramref name="NewPartner"/>.
 /// Có hồ sơ có thể trùng → 409 kèm danh sách; gửi lại với <paramref name="ConfirmDuplicate"/> = true để vẫn tạo (FR-CRM-001).
 /// </summary>
-public sealed record CreateCustomerRequest(Guid? PartnerId, NewPartnerRequest? NewPartner, Guid OwnerUserId, string? Segment, bool ConfirmDuplicate = false);
+public sealed record CreateCustomerRequest(Guid? PartnerId, NewPartnerRequest? NewPartner, Guid OwnerEmployeeId, string? Segment, bool ConfirmDuplicate = false);
 
-public sealed record UpdateCustomerRequest(Guid OwnerUserId, string? Segment);
+public sealed record UpdateCustomerRequest(Guid OwnerEmployeeId, string? Segment);
 
 public sealed record CustomerReasonRequest(string Reason);
 
@@ -59,7 +59,8 @@ public sealed record ReceivableDto(Guid DebtId, string SourceType, Guid SourceId
 /// <paramref name="Contracts"/> chỉ gồm văn bản người xem được xem theo quyền DOC.
 /// </summary>
 public sealed record CustomerDetailDto(CustomerDto Customer, PartnerSummaryDto Partner, IReadOnlyList<ContactDto> Contacts, int OpenOpportunities,
-    int OpenCareTasks, IReadOnlyList<CustomerContractDto> Contracts, IReadOnlyList<ReceivableDto>? Receivables) : IVersionedDto
+    int OpenCareTasks, IReadOnlyList<CustomerContractDto> Contracts, IReadOnlyList<ReceivableDto>? Receivables, string? OwnerName, Guid? OwnerEmployeeId)
+    : IVersionedDto
 {
     public string RowVersion => Customer.RowVersion;
 }
@@ -79,7 +80,7 @@ public sealed record SaveOpportunityRequest(string Name, string Stage, decimal? 
 public sealed record CloseOpportunityRequest(string Outcome, string Reason);
 
 /// <summary>Dòng danh sách khách hàng (API-CRM-01) kèm mã/tên đối tác – người chỉ có quyền CRM vẫn nhận ra khách hàng.</summary>
-public sealed record CustomerListItemDto(CustomerDto Customer, string PartnerCode, string PartnerName) : IVersionedDto
+public sealed record CustomerListItemDto(CustomerDto Customer, string PartnerCode, string PartnerName, string? OwnerName) : IVersionedDto
 {
     public string RowVersion => Customer.RowVersion;
 }
@@ -92,13 +93,14 @@ public sealed record OpportunityViewDto(OpportunityDto Opportunity, string? Clos
 
 // ---- Tương tác và chăm sóc (FR-CRM-003, 007) ----
 
-public sealed record NextActionRequest(string Title, Guid OwnerUserId, DateTimeOffset DueAt);
+/// <summary>Người phụ trách chọn theo nhân viên; máy chủ dùng tài khoản đang hoạt động của nhân viên đó (chốt 2026-11-13).</summary>
+public sealed record NextActionRequest(string Title, Guid OwnerEmployeeId, DateTimeOffset DueAt);
 
 /// <summary><paramref name="Type"/>: Call, Meeting, Email, Survey. <paramref name="NextAction"/> = việc tiếp theo nếu cần.</summary>
 public sealed record RecordInteractionRequest(Guid? ContactId, string Type, DateTimeOffset OccurredAt, string? Result, NextActionRequest? NextAction);
 
 /// <summary>Tương tác kèm chủ trì (<paramref name="HostUserId"/> = người ghi; null khi hệ thống ghi không gắn người – FR-CRM-003).</summary>
-public sealed record InteractionViewDto(InteractionDto Interaction, Guid? HostUserId) : IVersionedDto
+public sealed record InteractionViewDto(InteractionDto Interaction, Guid? HostUserId, string? HostName) : IVersionedDto
 {
     public string RowVersion => Interaction.RowVersion;
 }
@@ -108,9 +110,15 @@ public sealed record InteractionRecordedDto(InteractionDto Interaction, Guid? Ho
     public string RowVersion => Interaction.RowVersion;
 }
 
-public sealed record CreateCareTaskRequest(string Title, Guid OwnerUserId, DateTimeOffset DueAt);
+public sealed record CreateCareTaskRequest(string Title, Guid OwnerEmployeeId, DateTimeOffset DueAt);
 
-public sealed record UpdateCareTaskRequest(string Title, Guid OwnerUserId, DateTimeOffset DueAt);
+public sealed record UpdateCareTaskRequest(string Title, Guid OwnerEmployeeId, DateTimeOffset DueAt);
+
+/// <summary>Lịch chăm sóc kèm tên người phụ trách "mã – tên nhân viên" và nhân viên gắn (để sửa theo nhân viên).</summary>
+public sealed record CustomerCareTaskViewDto(CustomerCareTaskDto Task, string? OwnerName, Guid? OwnerEmployeeId) : IVersionedDto
+{
+    public string RowVersion => Task.RowVersion;
+}
 
 /// <summary>Hoàn thành việc chăm sóc bằng tương tác kết quả phản hồi (FR-CRM-007).</summary>
 public sealed record CompleteCareTaskRequest(Guid? ContactId, string Type, DateTimeOffset OccurredAt, string Result, NextActionRequest? NextAction);

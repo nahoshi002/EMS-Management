@@ -32,7 +32,8 @@ test.describe('API – xác thực và lỗi chuẩn (ProblemDetails)', () => {
     const c = list.items[0].customer;
     const res = await request.patch(api(`Customer/${c.id}`), {
       headers: { ...bearer(token), 'If-Match': '"AAAAAAAAAAE="' },
-      data: { ownerUserId: c.ownerUserId, segment: 'E2E_KHONG_DUOC_LUU' },
+      // Mã nhân viên bất kỳ (khác rỗng) để qua kiểm tra dữ liệu; If-Match cũ phải bị chặn trước khi xét người phụ trách.
+      data: { ownerEmployeeId: '00000000-0000-0000-0000-000000000001', segment: 'E2E_KHONG_DUOC_LUU' },
     });
     expect(res.status()).toBe(412);
     const after = (await (await request.get(api(`Customer/${c.id}`), { headers: bearer(token) })).json()) as { customer: { segment: string | null } };

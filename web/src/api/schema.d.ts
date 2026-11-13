@@ -15968,7 +15968,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["CustomerCareTaskDto"][];
+                        "application/json": components["schemas"]["CustomerCareTaskViewDto"][];
                     };
                 };
             };
@@ -19706,7 +19706,7 @@ export interface components {
         CreateCareTaskRequest: {
             title: string;
             /** Format: uuid */
-            ownerUserId: string;
+            ownerEmployeeId: string;
             /** Format: date-time */
             dueAt: string;
         };
@@ -19769,7 +19769,7 @@ export interface components {
             partnerId: null | string;
             newPartner: null | components["schemas"]["NewPartnerRequest"];
             /** Format: uuid */
-            ownerUserId: string;
+            ownerEmployeeId: string;
             segment: null | string;
             /** @default false */
             confirmDuplicate: boolean;
@@ -20092,6 +20092,8 @@ export interface components {
             loginName: string;
             type: string;
             permissions: string[];
+            /** Format: uuid */
+            employeeId: null | string;
         };
         CustomerCareTaskDto: {
             /** Format: uuid */
@@ -20116,6 +20118,13 @@ export interface components {
         };
         /** @enum {unknown} */
         CustomerCareTaskStatus: "Open" | "Done" | "Cancelled" | null;
+        CustomerCareTaskViewDto: {
+            task: components["schemas"]["CustomerCareTaskDto"];
+            ownerName: null | string;
+            /** Format: uuid */
+            ownerEmployeeId: null | string;
+            rowVersion?: null | string;
+        };
         CustomerContractDto: {
             /** Format: uuid */
             documentId: string;
@@ -20142,6 +20151,9 @@ export interface components {
             openCareTasks: number;
             contracts: components["schemas"]["CustomerContractDto"][];
             receivables: null | components["schemas"]["ReceivableDto"][];
+            ownerName: null | string;
+            /** Format: uuid */
+            ownerEmployeeId: null | string;
             rowVersion?: null | string;
         };
         CustomerDto: {
@@ -20163,6 +20175,7 @@ export interface components {
             customer: components["schemas"]["CustomerDto"];
             partnerCode: string;
             partnerName: string;
+            ownerName: null | string;
             rowVersion?: null | string;
         };
         CustomerReasonRequest: {
@@ -21276,6 +21289,7 @@ export interface components {
             interaction: components["schemas"]["InteractionDto"];
             /** Format: uuid */
             hostUserId: null | string;
+            hostName: null | string;
             rowVersion?: null | string;
         };
         ItemDetailDto: {
@@ -21470,7 +21484,7 @@ export interface components {
         NextActionRequest: {
             title: string;
             /** Format: uuid */
-            ownerUserId: string;
+            ownerEmployeeId: string;
             /** Format: date-time */
             dueAt: string;
         };
@@ -23917,7 +23931,7 @@ export interface components {
         UpdateCareTaskRequest: {
             title: string;
             /** Format: uuid */
-            ownerUserId: string;
+            ownerEmployeeId: string;
             /** Format: date-time */
             dueAt: string;
         };
@@ -23968,7 +23982,7 @@ export interface components {
         };
         UpdateCustomerRequest: {
             /** Format: uuid */
-            ownerUserId: string;
+            ownerEmployeeId: string;
             segment: null | string;
         };
         UpdateDecisionRequest: {

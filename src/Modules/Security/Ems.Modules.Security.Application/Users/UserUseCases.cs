@@ -199,6 +199,6 @@ internal sealed class GetCurrentUserHandler(ISecurityDbContext db, ICurrentUser 
         if (user is null) return CommonErrors.NotFound(nameof(User));
 
         var codes = await permissions.GetGrantedCodesAsync(cancellationToken);
-        return new CurrentUserDto(user.Id, user.CompanyId, user.LoginName, user.Type.ToString(), codes);
+        return new CurrentUserDto(user.Id, user.CompanyId, user.LoginName, user.Type.ToString(), codes, user.EmployeeId);
     }
 }

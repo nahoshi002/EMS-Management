@@ -11,7 +11,7 @@ import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCustomerOptions, useUserOptions } from '@/shared/lookups';
 import { ConfirmButton } from '@/shared/PageParts';
-import { UserSelect } from '@/shared/pickers';
+import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { CareTasksTab, InteractionsTab, OpportunitiesTab } from './CustomerTabs';
@@ -50,7 +50,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
             <Descriptions.Item label={vi.common.status}><StatusTag status={c.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.crm.owner}>{users.name(c.ownerUserId)}</Descriptions.Item>
+            <Descriptions.Item label={vi.crm.owner}>{d.ownerName ?? users.name(c.ownerUserId)}</Descriptions.Item>
             <Descriptions.Item label={vi.crm.segment}>{c.segment}</Descriptions.Item>
             <Descriptions.Item label={vi.pur.taxNumber}>{d.partner.taxNumber}</Descriptions.Item>
             <Descriptions.Item label={vi.pur.email}>{d.partner.email}</Descriptions.Item>
@@ -93,10 +93,10 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
             },
           ]} />
           <FormModal<Schemas['UpdateCustomerRequest']> open={modal === 'edit'} title={vi.common.edit}
-            initialValues={{ ownerUserId: c.ownerUserId, segment: c.segment }}
-            onSubmit={(v) => unwrap(api.PATCH('/api/v1/Customer/{id}', { params: { path: { id: c.id } }, body: { ownerUserId: v.ownerUserId, segment: v.segment || null }, headers: tag }))}
+            initialValues={{ ownerEmployeeId: d.ownerEmployeeId ?? undefined, segment: c.segment }}
+            onSubmit={(v) => unwrap(api.PATCH('/api/v1/Customer/{id}', { params: { path: { id: c.id } }, body: { ownerEmployeeId: v.ownerEmployeeId, segment: v.segment || null }, headers: tag }))}
             invalidate={[['customer']]} onClose={close}>
-            <Form.Item name="ownerUserId" label={vi.crm.owner} rules={required}><UserSelect /></Form.Item>
+            <Form.Item name="ownerEmployeeId" label={vi.crm.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
             <Form.Item name="segment" label={vi.crm.segment}><Input /></Form.Item>
           </FormModal>
           <ReasonModal open={modal === 'deactivate'} title={vi.common.deactivate} onSubmit={reasonCall('/api/v1/Customer/{id}/Deactivate')} invalidate={[['customer']]} onClose={close} />

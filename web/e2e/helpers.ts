@@ -11,6 +11,9 @@ export const users = {
   importer: 'nhap24467', // nhập Nhân viên
 } as const;
 
+/** Nhân viên có tài khoản đang hoạt động (chọn người phụ trách/hướng dẫn theo nhân viên – chốt 2026-11-13). */
+export const employeeWithAccount = process.env.E2E_EMPLOYEE_WITH_ACCOUNT ?? 'NV58450';
+
 /** Đăng nhập Dev-Token qua giao diện (phiên lưu sessionStorage nên mỗi test đăng nhập lại). */
 export async function loginAs(page: Page, loginName: string): Promise<void> {
   await page.goto('/login');

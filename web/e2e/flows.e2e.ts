@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectErrors, loginAs, openMenu, uniqueCode, users } from './helpers';
+import { collectErrors, employeeWithAccount, loginAs, openMenu, uniqueCode, users } from './helpers';
 
 /** Hộp thoại đang mở (antd giữ các hộp thoại đã đóng trong DOM khi chuyển cảnh). */
 const modal = (page: Page) => page.locator('.ant-modal-wrap:visible .ant-modal-content');
@@ -9,7 +9,7 @@ async function confirmPop(page: Page) {
   await page.locator('.ant-popover:visible').getByRole('button', { name: 'Xác nhận' }).click();
 }
 
-test('CRM: tạo khách hàng trên đối tác mới (người phụ trách mặc định là tôi) rồi thêm người liên hệ', async ({ page }) => {
+test('CRM: tạo khách hàng trên đối tác mới (người phụ trách chọn theo nhân viên) rồi thêm người liên hệ', async ({ page }) => {
   const errors = collectErrors(page);
   const code = uniqueCode('KHE2E');
   await loginAs(page, users.crm);
@@ -21,7 +21,11 @@ test('CRM: tạo khách hàng trên đối tác mới (người phụ trách m�
   await m.getByLabel('Mã', { exact: true }).fill(code);
   await m.getByLabel('Tên', { exact: true }).fill(`Khách hàng E2E ${code}`);
   await m.getByLabel('Mã số thuế').fill(`E2E${Date.now()}`);
-  await expect(m.locator('.ant-form-item').filter({ hasText: 'Người phụ trách' }).locator('input')).not.toHaveValue('');
+  // Người phụ trách chọn theo nhân viên có tài khoản (chốt 2026-11-13).
+  const owner = m.locator('.ant-form-item').filter({ hasText: 'Người phụ trách' });
+  await owner.locator('.ant-select-selector').click();
+  await owner.locator('input').fill(employeeWithAccount);
+  await page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: employeeWithAccount }).first().click();
   await m.getByRole('button', { name: 'Lưu' }).click();
 
   const d = drawer(page);
