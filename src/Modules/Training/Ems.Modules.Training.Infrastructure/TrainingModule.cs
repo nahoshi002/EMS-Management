@@ -5,6 +5,7 @@ using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
 using Ems.Modules.Platform.Contracts;
 using Ems.Modules.Training.Application;
+using Ems.Modules.Training.Application.Commitments;
 using Ems.Modules.Training.Application.Courses;
 using Ems.Modules.Training.Contracts;
 using Ems.Modules.Training.Domain;
@@ -33,6 +34,9 @@ namespace Ems.Modules.Training.Infrastructure
             services.AddScoped<ITrainingDbContext>(sp => sp.GetRequiredService<Persistence.TrainingDbContext>());
             services.AddTrainingApplication();
             services.AddOptions<TrainingOptions>().Bind(configuration.GetSection(TrainingOptions.SectionName));
+            services.AddOptions<CommitmentLifecycleOptions>().Bind(configuration.GetSection(CommitmentLifecycleOptions.SectionName));
+            // FR-TRN-006: chỉ Worker chạy tác vụ định kỳ; API chỉ đăng ký.
+            services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, CommitmentLifecycleJob>();
         }
 
         private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
@@ -101,13 +105,52 @@ namespace Ems.Modules.Training.Infrastructure
                     sender.SendVersionedAsync(http, v => new RecordEnrollmentCredentialCommand(id, v, b.Number, b.Issuer, b.ValidFrom, b.ValidTo, b.NoExpiry,
                         b.DocumentId), ct))
                 .WithSummary("FR-TRN-005 · Ghi nhận chứng chỉ cho học viên đạt – hồ sơ CER chờ xác minh (If-Match)");
+
+            var commitments = api.MapResource("Training_Commitment", "TRN");
+            commitments.MapGet("/", async ([FromQuery(Name = "Status")] TrainingCommitmentStatus? status, [FromQuery(Name = "Training_Course_ID")] Guid? courseId,
+                    [FromQuery(Name = "Employee_ID")] Guid? employeeId, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new ListTrainingCommitmentsQuery(status, courseId, employeeId), ct)).ToOk(http))
+                .WithSummary("FR-TRN-006 · Cam kết đào tạo kèm nhân viên, khóa học, khoản hoàn trả");
+            commitments.MapGet("/Suggestion", async ([FromQuery(Name = "Training_Enrollment_ID")] Guid enrollmentId, ISender sender, HttpContext http,
+                    CancellationToken ct) => (await sender.Send(new GetTrainingCommitmentSuggestionQuery(enrollmentId), ct)).ToOk(http))
+                .WithSummary("Gợi ý số tiền (chi phí thực tế ÷ số học viên tham gia) và ngày bắt đầu – không tự áp");
+            commitments.MapPost("/", async (CreateTrainingCommitmentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new CreateTrainingCommitmentCommand(b.TrainingEnrollmentId, b.ServiceMonths, b.Amount, b.CurrencyCode, b.StartDate,
+                        b.SignedDocumentId), ct)).ToCreated(http, x => $"{Prefix}/Training_Commitment/{x.Commitment.Id}"))
+                .WithSummary("FR-TRN-006 · Lập cam kết (nháp) cho ghi danh đã duyệt");
+            commitments.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetTrainingCommitmentQuery(id), ct)).ToOkWithETag(http));
+            commitments.MapPatch("/{id:guid}", (Guid id, UpdateTrainingCommitmentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new UpdateTrainingCommitmentCommand(id, v, b.ServiceMonths, b.Amount, b.CurrencyCode, b.StartDate,
+                        b.SignedDocumentId), ct))
+                .WithSummary("Sửa cam kết nháp (If-Match)");
+            commitments.MapPost("/{id:guid}/Activate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new ActivateTrainingCommitmentCommand(id, v), ct))
+                .WithSummary("Hiệu lực cam kết – cần văn bản đã ký (If-Match)");
+            commitments.MapPost("/{id:guid}/Waive", (Guid id, TrainingReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new WaiveTrainingCommitmentCommand(id, v, b.Reason), ct))
+                .WithSummary("Miễn cam kết có lý do (If-Match)");
+
+            var repayments = api.MapResource("Training_Repayment", "TRN");
+            repayments.MapPatch("/{id:guid}", (Guid id, AdjustTrainingRepaymentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new AdjustTrainingRepaymentCommand(id, v, b.Amount, b.Note), ct))
+                .WithSummary("Điều chỉnh khoản hoàn trả nháp; khác số tính → bắt buộc lý do (If-Match)");
+            repayments.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    Accepted(http, await sender.Send(new SubmitTrainingRepaymentCommand(id), ct)))
+                .WithSummary("Trình duyệt khoản hoàn trả qua SYS (202)");
+            repayments.MapPost("/{id:guid}/Cancel", (Guid id, TrainingReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new CancelTrainingRepaymentCommand(id, v, b.Reason), ct))
+                .WithSummary("Miễn hoàn trả (hủy khoản nháp) có lý do → cam kết được miễn (If-Match)");
+            repayments.MapPost("/{id:guid}/Collect", (Guid id, CollectTrainingRepaymentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new CollectTrainingRepaymentCommand(id, v, b.CollectedOn, b.EvidenceDocumentId), ct))
+                .WithSummary("Ghi nhận đã thu: ngày thu + chứng từ DOC (If-Match)");
         }
     }
 }
 
 namespace Ems.Modules.Training.Infrastructure.Persistence
 {
-    /// <summary>Schema Training (TRN): khóa học, ghi danh (+ 3 bảng mở rộng).</summary>
+    /// <summary>Schema Training (TRN): khóa học, ghi danh (+ 5 bảng mở rộng).</summary>
     public sealed class TrainingDbContext(DbContextOptions<TrainingDbContext> options, EmsDbContextServices services)
         : EmsDbContext(options, services), ITrainingDbContext
     {
@@ -120,6 +163,8 @@ namespace Ems.Modules.Training.Infrastructure.Persistence
         public DbSet<TrainingEnrollment> TrainingEnrollments => Set<TrainingEnrollment>();
         public DbSet<TrainingEnrollmentState> TrainingEnrollmentStates => Set<TrainingEnrollmentState>();
         public DbSet<TrainingNeed> TrainingNeeds => Set<TrainingNeed>();
+        public DbSet<TrainingCommitment> TrainingCommitments => Set<TrainingCommitment>();
+        public DbSet<TrainingRepayment> TrainingRepayments => Set<TrainingRepayment>();
 
         protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(TrainingDbContext).Assembly);
     }
@@ -149,5 +194,19 @@ namespace Ems.Modules.Training.Infrastructure.Persistence
     {
         // FR-TRN-003: tra ghi danh theo người (chặn trùng cùng lớp, cảnh báo trùng lịch).
         partial void ConfigureCustom(EntityTypeBuilder<TrainingEnrollment> builder) => builder.HasIndex(x => new { x.EmployeeId, x.TrainingCourseId });
+    }
+
+    internal sealed partial class TrainingCommitmentConfiguration
+    {
+        // FR-TRN-006: một cam kết cho mỗi ghi danh.
+        partial void ConfigureCustom(EntityTypeBuilder<TrainingCommitment> builder) =>
+            builder.HasCompanyUniqueIndex(nameof(TrainingCommitment.TrainingEnrollmentId));
+    }
+
+    internal sealed partial class TrainingRepaymentConfiguration
+    {
+        // FR-TRN-006: tối đa một khoản hoàn trả cho mỗi cam kết (Worker chạy lặp/song song không tạo trùng).
+        partial void ConfigureCustom(EntityTypeBuilder<TrainingRepayment> builder) =>
+            builder.HasCompanyUniqueIndex(nameof(TrainingRepayment.TrainingCommitmentId));
     }
 }

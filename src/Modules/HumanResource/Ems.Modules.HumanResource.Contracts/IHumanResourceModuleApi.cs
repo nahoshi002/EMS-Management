@@ -37,6 +37,12 @@ public interface IHumanResourceModuleApi
     /// người phụ trách mà không cần IAM.User.Read (chốt 2026-11-13: chọn người theo nhân viên).
     /// </summary>
     Task<IReadOnlyDictionary<Guid, PersonName>> GetUserDisplayNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Quyết định nghỉ việc ĐÃ DUYỆT (loại có cờ Termination) của các nhân viên – sớm nhất theo ngày hiệu lực. TRN dùng để xác định vi phạm cam kết
+    /// đào tạo (FR-TRN-006 – chốt 2026-11-13). Không theo phạm vi quyền người gọi (tác vụ hệ thống).
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, EmployeeTermination>> GetTerminationsAsync(IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken = default);
 }
 
 public sealed record EmployeeContact(Guid EmployeeId, string Code, string Name, string? Email, string Status, Guid? PrimaryDepartmentId);
@@ -66,3 +72,6 @@ public sealed record EndAssignmentRequest(DateOnly EffectiveTo);
 
 /// <summary>Tên hiển thị của một tài khoản và nhân viên gắn (nếu có).</summary>
 public sealed record PersonName(Guid UserId, string Name, Guid? EmployeeId);
+
+/// <summary>Quyết định nghỉ việc đã duyệt: mã quyết định, số, ngày hiệu lực.</summary>
+public sealed record EmployeeTermination(Guid EmployeeId, Guid DecisionId, string Number, DateOnly EffectiveDate);

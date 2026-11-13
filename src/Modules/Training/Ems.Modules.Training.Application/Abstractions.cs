@@ -3,6 +3,7 @@ using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Workflow;
 using Ems.Modules.Training.Application.Courses;
+using Ems.Modules.Training.Application.Commitments;
 using Ems.Modules.Training.Contracts;
 using Ems.Modules.Training.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,8 @@ public interface ITrainingDbContext : IUnitOfWork
     DbSet<TrainingEnrollment> TrainingEnrollments { get; }
     DbSet<TrainingEnrollmentState> TrainingEnrollmentStates { get; }
     DbSet<TrainingNeed> TrainingNeeds { get; }
+    DbSet<TrainingCommitment> TrainingCommitments { get; }
+    DbSet<TrainingRepayment> TrainingRepayments { get; }
 }
 
 /// <summary>Mã quyền TRN (vai trò "Đào tạo" theo sổ 06; ADMIN không) – chốt 2026-11-12.</summary>
@@ -43,6 +46,12 @@ public static class TrainingPermissions
 
     /// <summary>API-TRN-06.</summary>
     public const string ReportRead = "TRN.Report.Read";
+
+    /// <summary>FR-TRN-006: xem cam kết đào tạo và khoản hoàn trả.</summary>
+    public const string CommitmentRead = "TRN.TrainingCommitment.Read";
+
+    /// <summary>FR-TRN-006: lập/hiệu lực/miễn cam kết; điều chỉnh, trình, hủy, ghi nhận thu khoản hoàn trả.</summary>
+    public const string CommitmentManage = "TRN.TrainingCommitment.Manage";
 }
 
 internal sealed class TrainingPermissionProvider : IPermissionDefinitionProvider
@@ -73,7 +82,7 @@ public sealed class TrainingOptions
 }
 
 /// <summary>Khóa học/ghi danh làm nguồn liên kết đa loại (DOC học liệu, cam kết; SYS Workflow_Instance): dữ liệu TRN xem theo quyền đọc khóa học toàn công ty.</summary>
-internal sealed class TrainingResourceAccess(string type, Func<ITrainingDbContext, Guid, CancellationToken, Task<bool>> exists, ITrainingDbContext db,
+internal sealed class TrainingResourceAccess(string type, string readPermission, Func<ITrainingDbContext, Guid, CancellationToken, Task<bool>> exists, ITrainingDbContext db,
     IPermissionService permissions) : IResourceAccessProvider
 {
     public string ResourceType => type;
@@ -81,7 +90,7 @@ internal sealed class TrainingResourceAccess(string type, Func<ITrainingDbContex
     public Task<bool> ExistsAsync(Guid resourceId, CancellationToken cancellationToken = default) => exists(db, resourceId, cancellationToken);
 
     public async Task<bool> CanReadAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
-        await permissions.HasPermissionAsync(TrainingPermissions.CourseRead, cancellationToken) && await exists(db, resourceId, cancellationToken);
+        await permissions.HasPermissionAsync(readPermission, cancellationToken) && await exists(db, resourceId, cancellationToken);
 }
 
 public static class DependencyInjection
@@ -98,10 +107,22 @@ public static class DependencyInjection
         services.AddScoped<EnrollmentWorkflow>();
         services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<EnrollmentWorkflow>());
         services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<EnrollmentWorkflow>());
-        services.AddScoped<IResourceAccessProvider>(sp => new TrainingResourceAccess(CourseWorkflow.Type,
+        services.AddScoped<IResourceAccessProvider>(sp => new TrainingResourceAccess(CourseWorkflow.Type, TrainingPermissions.CourseRead,
             (db, id, ct) => db.TrainingCourses.AnyAsync(c => c.Id == id, ct), sp.GetRequiredService<ITrainingDbContext>(), sp.GetRequiredService<IPermissionService>()));
-        services.AddScoped<IResourceAccessProvider>(sp => new TrainingResourceAccess(EnrollmentWorkflow.Type,
+        services.AddScoped<IResourceAccessProvider>(sp => new TrainingResourceAccess(EnrollmentWorkflow.Type, TrainingPermissions.CourseRead,
             (db, id, ct) => db.TrainingEnrollments.AnyAsync(e => e.Id == id, ct), sp.GetRequiredService<ITrainingDbContext>(),
+            sp.GetRequiredService<IPermissionService>()));
+        // FR-TRN-006: cam kết/khoản hoàn trả làm nguồn liên kết DOC (văn bản ký, chứng từ thu) và nguồn duyệt SYS.
+        services.AddScoped<CommitmentViews>();
+        services.AddScoped<CommitmentLifecycleService>();
+        services.AddScoped<RepaymentWorkflow>();
+        services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<RepaymentWorkflow>());
+        services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<RepaymentWorkflow>());
+        services.AddScoped<IResourceAccessProvider>(sp => new TrainingResourceAccess(CommitmentViews.CommitmentType, TrainingPermissions.CommitmentRead,
+            (db, id, ct) => db.TrainingCommitments.AnyAsync(c => c.Id == id, ct), sp.GetRequiredService<ITrainingDbContext>(),
+            sp.GetRequiredService<IPermissionService>()));
+        services.AddScoped<IResourceAccessProvider>(sp => new TrainingResourceAccess(RepaymentWorkflow.Type, TrainingPermissions.CommitmentRead,
+            (db, id, ct) => db.TrainingRepayments.AnyAsync(r => r.Id == id, ct), sp.GetRequiredService<ITrainingDbContext>(),
             sp.GetRequiredService<IPermissionService>()));
         return services;
     }

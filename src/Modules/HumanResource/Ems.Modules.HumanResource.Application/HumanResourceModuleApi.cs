@@ -1,6 +1,7 @@
 ﻿using Ems.BuildingBlocks.Application;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.Modules.HumanResource.Contracts;
+using Ems.Modules.HumanResource.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,8 +11,25 @@ internal sealed class HumanResourceModuleApi(
     IHumanResourceDbContext db,
     IPermissionService permissions,
     Reports.HeadcountCalculator headcount,
-    Personnel.PeopleDirectory people) : IHumanResourceModuleApi
+    Personnel.PeopleDirectory people,
+    Microsoft.Extensions.Options.IOptions<Personnel.PersonnelOptions> personnelOptions) : IHumanResourceModuleApi
 {
+    public async Task<IReadOnlyDictionary<Guid, EmployeeTermination>> GetTerminationsAsync(IReadOnlyCollection<Guid> employeeIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = employeeIds.Distinct().ToList();
+        var types = personnelOptions.Value.DecisionTypes.Where(t => t.Termination).Select(t => t.Code).ToList();
+        if (ids.Count == 0 || types.Count == 0) return new Dictionary<Guid, EmployeeTermination>();
+        var decisions = await db.EmployeeDecisions.AsNoTracking()
+            .Where(d => ids.Contains(d.EmployeeId) && d.Status == EmployeeDecisionStatus.Approved && types.Contains(d.Type))
+            .ToListAsync(cancellationToken);
+        return decisions.GroupBy(d => d.EmployeeId).ToDictionary(g => g.Key, g =>
+        {
+            var first = g.OrderBy(d => d.EffectiveDate).First();
+            return new EmployeeTermination(first.EmployeeId, first.Id, first.Number, first.EffectiveDate);
+        });
+    }
+
     public async Task<IReadOnlyDictionary<Guid, PersonName>> GetUserDisplayNamesAsync(IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default) =>
         (await people.PeopleAsync(userIds, cancellationToken)).ToDictionary(p => p.Key, p => new PersonName(p.Key, p.Value.Name, p.Value.EmployeeId));

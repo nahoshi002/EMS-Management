@@ -113,7 +113,8 @@
       // TRN – đào tạo (chốt 2026-11-12): 2 bảng sổ 06 + 3 bảng mở rộng.
       "module": "Training",
       "schema": "Training",
-      "entities": [ "Training_Course", "Training_Enrollment", "Training_Need", "Training_Course_Detail", "Training_Enrollment_State" ]
+      "entities": [ "Training_Course", "Training_Enrollment", "Training_Need", "Training_Course_Detail", "Training_Enrollment_State",
+        "Training_Commitment", "Training_Repayment" ]
     }
   ],
 
@@ -416,6 +417,37 @@
         { "name": "Training_Enrollment_State_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ duyệt, đã duyệt, rút tên" },
         { "name": "Training_Enrollment_State_Approved_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm duyệt" },
         { "name": "Training_Enrollment_State_Reason", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do rút tên" }
+      ]
+    },
+    {
+      "module": "TRN", "schema": "Training", "name": "Training_Commitment",
+      "purpose": "Cam kết đào tạo của người học: số tháng phục vụ sau khóa học, số tiền cam kết, thời hạn nghĩa vụ, văn bản cam kết đã ký",
+      "decision": "FR-TRN-006, UAT-092 (lưu cam kết đào tạo) – chốt 2026-11-13: cam kết theo từng ghi danh đã duyệt, số tiền do nhân sự nhập",
+      "fields": [
+        { "name": "Training_Enrollment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Training_Enrollment", "meaning": "Ghi danh đã duyệt (1–1)" },
+        { "name": "Training_Commitment_Service_Months", "type": "int", "required": true, "meaning": "Số tháng phải phục vụ sau khóa học" },
+        { "name": "Training_Commitment_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Số tiền cam kết" },
+        { "name": "Training_Commitment_Currency_Code", "type": "char(3)", "required": true, "meaning": "Mã tiền tệ của số tiền cam kết" },
+        { "name": "Training_Commitment_Start_Date", "type": "date", "required": true, "meaning": "Ngày bắt đầu nghĩa vụ phục vụ" },
+        { "name": "Training_Commitment_End_Date", "type": "date", "required": true, "meaning": "Ngày kết thúc nghĩa vụ phục vụ" },
+        { "name": "Signed_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Văn bản cam kết đã ký (bắt buộc khi hiệu lực)" },
+        { "name": "Training_Commitment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái cam kết" }
+      ]
+    },
+    {
+      "module": "TRN", "schema": "Training", "name": "Training_Repayment",
+      "purpose": "Khoản hoàn trả khi vi phạm cam kết đào tạo: số tiền tính theo thời gian còn lại, số tiền chốt, duyệt, thu",
+      "decision": "FR-TRN-006, UAT-092 (khoản hoàn trả chỉ phát sinh theo hồ sơ được duyệt) – chốt 2026-11-13: duyệt SYS, theo dõi thu ở TRN, chưa sinh công nợ FIN",
+      "fields": [
+        { "name": "Training_Commitment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Training_Commitment", "meaning": "Cam kết bị vi phạm" },
+        { "name": "Training_Repayment_Basis_Date", "type": "date", "required": true, "meaning": "Ngày tính (ngày hiệu lực nghỉ việc)" },
+        { "name": "Training_Repayment_Calculated_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Số tiền tính theo tỷ lệ thời gian còn lại" },
+        { "name": "Training_Repayment_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Số tiền hoàn trả chốt trình duyệt" },
+        { "name": "Training_Repayment_Currency_Code", "type": "char(3)", "required": true, "meaning": "Mã tiền tệ" },
+        { "name": "Training_Repayment_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do điều chỉnh/hủy" },
+        { "name": "Training_Repayment_Collected_On", "type": "date", "required": false, "meaning": "Ngày đã thu" },
+        { "name": "Evidence_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Chứng từ thu" },
+        { "name": "Training_Repayment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái khoản hoàn trả" }
       ]
     }
   ],
@@ -837,6 +869,14 @@
     "Training_Enrollment_State.Training_Enrollment_State_Status": {
       "values": [ "Pending", "Approved", "Withdrawn" ],
       "note": "FR-TRN-002 (chốt 2026-11-12): duyệt cử đi học cùng khóa hoặc riêng khi thêm sau duyệt; rút tên thay cho xóa."
+    },
+    "Training_Commitment.Training_Commitment_Status": {
+      "values": [ "Draft", "Active", "Fulfilled", "Breached", "Waived" ],
+      "note": "FR-TRN-006 (chốt 2026-11-13): Draft → Active (cần văn bản ký) → Fulfilled (hết hạn) / Breached (nghỉ việc trước hạn – Worker) / Waived (lý do)."
+    },
+    "Training_Repayment.Training_Repayment_Status": {
+      "values": [ "Draft", "Pending_Approval", "Approved", "Collected", "Cancelled" ],
+      "note": "FR-TRN-006, UAT-092 (chốt 2026-11-13): nháp (tính theo tỷ lệ, nhân sự điều chỉnh có lý do) → SYS → Approved = phải thu → Collected (ngày thu, chứng từ); Cancelled = miễn."
     },
     "Workflow_Task.Workflow_Task_Decision": {
       "values": [ "Approved", "Rejected", "Returned" ],

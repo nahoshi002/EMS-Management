@@ -19262,6 +19262,415 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Training_Commitment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FR-TRN-006 · Cam kết đào tạo kèm nhân viên, khóa học, khoản hoàn trả */
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["TrainingCommitmentStatus"];
+                    Training_Course_ID?: string;
+                    Employee_ID?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingCommitmentViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** FR-TRN-006 · Lập cam kết (nháp) cho ghi danh đã duyệt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateTrainingCommitmentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingCommitmentViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Training_Commitment/Suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gợi ý số tiền (chi phí thực tế ÷ số học viên tham gia) và ngày bắt đầu – không tự áp */
+        get: {
+            parameters: {
+                query: {
+                    Training_Enrollment_ID: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingCommitmentSuggestionDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Training_Commitment/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingCommitmentViewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa cam kết nháp (If-Match) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateTrainingCommitmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingCommitmentViewDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Training_Commitment/{id}/Activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hiệu lực cam kết – cần văn bản đã ký (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingCommitmentViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Training_Commitment/{id}/Waive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Miễn cam kết có lý do (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TrainingReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingCommitmentViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Training_Repayment/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Điều chỉnh khoản hoàn trả nháp; khác số tính → bắt buộc lý do (If-Match) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdjustTrainingRepaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingRepaymentDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Training_Repayment/{id}/Submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trình duyệt khoản hoàn trả qua SYS (202) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowInstanceDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Training_Repayment/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Miễn hoàn trả (hủy khoản nháp) có lý do → cam kết được miễn (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TrainingReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingRepaymentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Training_Repayment/{id}/Collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi nhận đã thu: ngày thu + chứng từ DOC (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CollectTrainingRepaymentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrainingRepaymentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -19342,6 +19751,11 @@ export interface components {
             factor: number;
             /** Format: date */
             effectiveFrom: string;
+        };
+        AdjustTrainingRepaymentRequest: {
+            /** Format: double */
+            amount: number;
+            note: null | string;
         };
         AdvanceBalanceDto: {
             /** Format: uuid */
@@ -19840,6 +20254,12 @@ export interface components {
         CloseOpportunityRequest: {
             outcome: string;
             reason: string;
+        };
+        CollectTrainingRepaymentRequest: {
+            /** Format: date */
+            collectedOn: string;
+            /** Format: uuid */
+            evidenceDocumentId: string;
         };
         CompanyDto: {
             /** Format: uuid */
@@ -20364,6 +20784,19 @@ export interface components {
             workDate: string;
             /** Format: int32 */
             minutes: number;
+        };
+        CreateTrainingCommitmentRequest: {
+            /** Format: uuid */
+            trainingEnrollmentId: string;
+            /** Format: int32 */
+            serviceMonths: number;
+            /** Format: double */
+            amount: number;
+            currencyCode: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: uuid */
+            signedDocumentId: null | string;
         };
         CreateTrainingNeedRequest: {
             /** Format: uuid */
@@ -24149,6 +24582,57 @@ export interface components {
         };
         /** @enum {unknown} */
         TimesheetStatus: "Draft" | "Submitted" | "Approved" | "Cancelled" | null;
+        TrainingCommitmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            trainingEnrollmentId: string;
+            /** Format: int32 */
+            serviceMonths: number;
+            /** Format: double */
+            amount: number;
+            currencyCode: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            /** Format: uuid */
+            signedDocumentId: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        /** @enum {unknown} */
+        TrainingCommitmentStatus: "Draft" | "Active" | "Fulfilled" | "Breached" | "Waived" | null;
+        TrainingCommitmentSuggestionDto: {
+            /** Format: uuid */
+            trainingEnrollmentId: string;
+            /** Format: double */
+            actualCost: null | number;
+            currencyCode: null | string;
+            /** Format: int32 */
+            attendees: number;
+            /** Format: double */
+            suggestedAmount: null | number;
+            /** Format: date */
+            suggestedStartDate: string;
+        };
+        TrainingCommitmentViewDto: {
+            commitment: components["schemas"]["TrainingCommitmentDto"];
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            /** Format: uuid */
+            trainingCourseId: string;
+            courseCode: string;
+            courseName: string;
+            repayment: null | components["schemas"]["TrainingRepaymentDto"];
+            rowVersion?: null | string;
+        };
         TrainingCostDto: {
             currencyCode: string;
             /** Format: double */
@@ -24255,6 +24739,30 @@ export interface components {
         TrainingNeedStatus: "Open" | "Planned" | "Closed" | "Rejected" | null;
         TrainingReasonRequest: {
             reason: string;
+        };
+        TrainingRepaymentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            trainingCommitmentId: string;
+            /** Format: date */
+            basisDate: string;
+            /** Format: double */
+            calculatedAmount: number;
+            /** Format: double */
+            amount: number;
+            currencyCode: string;
+            note: null | string;
+            /** Format: date */
+            collectedOn: null | string;
+            /** Format: uuid */
+            evidenceDocumentId: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
         };
         TrainingReportDto: {
             /** Format: date */
@@ -24438,6 +24946,17 @@ export interface components {
             workDate: string;
             /** Format: int32 */
             minutes: number;
+        };
+        UpdateTrainingCommitmentRequest: {
+            /** Format: int32 */
+            serviceMonths: number;
+            /** Format: double */
+            amount: number;
+            currencyCode: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: uuid */
+            signedDocumentId: null | string;
         };
         UpdateTrainingCourseRequest: {
             name: string;
