@@ -5,6 +5,7 @@ name: CI
 on:
   push:
     branches: [develop, master]
+    tags: ['v*.*.*']
   pull_request:
     branches: [develop, master]
   workflow_dispatch:
@@ -144,14 +145,68 @@ jobs:
       - name: Build
         run: npm run build
 
+  # Build image; chỉ ĐẨY lên GHCR (quyết định 2026-11-13) khi push develop → "develop-<sha>" (UAT) hoặc tag vX.Y.Z trên master → "X.Y.Z".
+  # Không dùng "latest". Chạy sau khi kiểm thử .NET và web đều đạt.
   docker:
-    name: Build thử image
+    name: Build image (đẩy GHCR khi phát hành)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: build-test
+    timeout-minutes: 40
+    needs: [build-test, web]
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
-      - name: Build ems-api
-        run: docker build -f src/Ems.Api/Dockerfile -t ems-api:${{ github.sha }} .
-      - name: Build ems-worker
-        run: docker build -f src/Ems.Worker/Dockerfile -t ems-worker:${{ github.sha }} .
+        with:
+          fetch-depth: 0
+      - name: Xác định registry, tag và có đẩy hay không
+        id: meta
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          push=false
+          tag="ci-${GITHUB_SHA::7}"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/develop" ]; then
+            push=true; tag="develop-${GITHUB_SHA::7}"
+          elif [ "$GITHUB_EVENT_NAME" = "push" ] && [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            version="${BASH_REMATCH[1]}"
+            git fetch --no-tags origin master
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+              echo "::error::Tag phiên bản v$version phải trỏ vào commit đã có trên master"; exit 1
+            fi
+            push=true; tag="$version"
+          fi
+          echo "registry=ghcr.io/$owner" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "push=$push" >> "$GITHUB_OUTPUT"
+          echo "Image tag: $tag (đẩy: $push)"
+      - name: Build ems-api, ems-worker, ems-web
+        env:
+          REGISTRY: ${{ steps.meta.outputs.registry }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          labels=(--label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" --label "org.opencontainers.image.revision=${GITHUB_SHA}")
+          docker build "${labels[@]}" -f src/Ems.Api/Dockerfile -t "$REGISTRY/ems-api:$TAG" .
+          docker build "${labels[@]}" -f src/Ems.Worker/Dockerfile -t "$REGISTRY/ems-worker:$TAG" .
+          docker build "${labels[@]}" -t "$REGISTRY/ems-web:$TAG" web
+      - name: Kiểm tra cấu hình nginx của ems-web
+        env:
+          IMAGE: ${{ steps.meta.outputs.registry }}/ems-web:${{ steps.meta.outputs.tag }}
+        run: |
+          # Chứng chỉ tự ký tạm chỉ để nginx -t đọc được cấu hình TLS (không dùng ở đâu khác).
+          mkdir -p "$RUNNER_TEMP/certs"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=ci.local" \
+            -keyout "$RUNNER_TEMP/certs/tls.key" -out "$RUNNER_TEMP/certs/tls.crt"
+          chmod 644 "$RUNNER_TEMP/certs/tls.key"
+          # Entrypoint của image nginx tự thay biến mẫu khi lệnh là "nginx …"; ems-api trỏ tạm về 127.0.0.1 để nginx phân giải được.
+          docker run --rm -v "$RUNNER_TEMP/certs:/etc/nginx/certs:ro" --add-host ems-api:127.0.0.1 "$IMAGE" nginx -t
+      - name: Đẩy image lên GHCR
+        if: steps.meta.outputs.push == 'true'
+        env:
+          REGISTRY: ${{ steps.meta.outputs.registry }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in ems-api ems-worker ems-web; do docker push "$REGISTRY/$image:$TAG"; done
+          echo "### Đã phát hành \`$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+          for image in ems-api ems-worker ems-web; do echo "- \`$REGISTRY/$image:$TAG\`" >> "$GITHUB_STEP_SUMMARY"; done

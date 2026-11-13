@@ -14,7 +14,7 @@ x-ems-common: &ems-common
     ASPNETCORE_ENVIRONMENT: Development
     ConnectionStrings__Ems: "Server=sqlserver,1433;Database=EMS;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Đặt MSSQL_SA_PASSWORD trong deploy/.env};TrustServerCertificate=True"
     Auth__Jwt__SigningKey: "${EMS_JWT_SIGNING_KEY:?Đặt EMS_JWT_SIGNING_KEY trong deploy/.env}"
-    FileStore__RootPath: /data/files
+    FileStore__Local__RootPath: /data/files
   volumes:
     - ems-files:/data/files
 
