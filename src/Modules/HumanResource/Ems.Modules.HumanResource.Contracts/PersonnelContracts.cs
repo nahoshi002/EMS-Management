@@ -70,6 +70,35 @@ public sealed record OffboardingViewDto(Guid EmployeeId, IReadOnlyList<Offboardi
     IReadOnlyList<OutstandingEquipmentDto> Equipment, IReadOnlyList<OutstandingAdvanceDto> Advances, bool AccountActive, bool ChecklistComplete,
     DateTimeOffset AsOf);
 
+// ---- Thử việc và tiếp nhận (FR-HR-002, UAT-017 – chốt 2026-11-13) ----
+
+public sealed record OpenProbationRequest(Guid EmployeeId, Guid MentorUserId, DateOnly StartDate, DateOnly PlannedEndDate);
+
+/// <summary>Đổi người hướng dẫn/ngày dự kiến kết thúc; đổi ngày (gia hạn) cần <paramref name="Reason"/> (Audit_Log).</summary>
+public sealed record UpdateProbationRequest(Guid MentorUserId, DateOnly PlannedEndDate, string? Reason);
+
+/// <summary>
+/// Ghi kết luận: <paramref name="DecisionId"/> = quyết định đã duyệt của nhân viên (loại Confirmation → đạt, loại Termination → không đạt);
+/// đạt cần thêm <paramref name="EvaluationId"/> (đánh giá đã duyệt). Trạng thái đổi khi tới ngày hiệu lực quyết định.
+/// </summary>
+public sealed record ConcludeProbationRequest(Guid DecisionId, Guid? EvaluationId);
+
+/// <summary>
+/// Đợt thử việc kèm tên nhân viên, kết luận dự kiến (<paramref name="Outcome"/> Passed/Failed khi đã gắn quyết định) và ngày hiệu lực,
+/// checklist tiếp nhận, số ngày còn lại tới ngày dự kiến kết thúc (âm = quá hạn).
+/// </summary>
+public sealed record EmployeeProbationViewDto(EmployeeProbationDto Probation, string EmployeeCode, string EmployeeName, string? Outcome,
+    DateOnly? EffectiveDate, IReadOnlyList<OnboardingTaskDto> Tasks, int OpenTasks, int DaysLeft) : IVersionedDto
+{
+    public string RowVersion => Probation.RowVersion;
+}
+
+/// <summary>Kết quả ghi kết luận: <paramref name="Warnings"/> = việc tiếp nhận còn mở (chỉ cảnh báo, không chặn – chốt 2026-11-13).</summary>
+public sealed record ProbationConclusionDto(EmployeeProbationViewDto Probation, IReadOnlyList<string> Warnings) : IVersionedDto
+{
+    public string RowVersion => Probation.RowVersion;
+}
+
 // ---- CER (FR-CER-001..006, API-CER-01..06) ----
 
 public sealed record SaveCredentialTypeRequest(string Code, string Name, bool ExpiryRequired, bool? Active);

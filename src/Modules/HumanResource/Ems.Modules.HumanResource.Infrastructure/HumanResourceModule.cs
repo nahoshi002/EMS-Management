@@ -30,7 +30,10 @@ public sealed class HumanResourceModule : IModule
         services.AddOptions<Application.Credentials.CredentialReminderOptions>()
             .Bind(configuration.GetSection(Application.Credentials.CredentialReminderOptions.SectionName));
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, PersonnelLifecycleJob>();
+        services.AddOptions<Application.Personnel.ProbationReminderOptions>()
+            .Bind(configuration.GetSection(Application.Personnel.ProbationReminderOptions.SectionName));
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, CredentialReminderJob>();
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, ProbationReminderJob>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)

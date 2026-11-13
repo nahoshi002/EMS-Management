@@ -20,6 +20,9 @@ public sealed class PersonnelOptions
     /// <summary>FR-HR-002/006, SQ02: loại quyết định; Restricted = khen thưởng/kỷ luật; Termination = nghỉ việc.</summary>
     public List<DecisionTypeOption> DecisionTypes { get; set; } = [];
 
+    /// <summary>FR-HR-002 (chốt 2026-11-13): mẫu việc tiếp nhận/thử việc, tạo khi mở đợt thử việc.</summary>
+    public List<OnboardingTaskOption> OnboardingTasks { get; set; } = [];
+
     /// <summary>FR-HR-007: mẫu checklist bàn giao khi quyết định nghỉ việc được duyệt.</summary>
     public List<OffboardingTaskOption> OffboardingTasks { get; set; } = [];
 
@@ -34,6 +37,35 @@ public sealed class DecisionTypeOption
     public string Code { get; set; } = "";
     public bool Restricted { get; set; }
     public bool Termination { get; set; }
+
+    /// <summary>FR-HR-002, UAT-017: quyết định chuyển chính thức – căn cứ kết luận thử việc đạt.</summary>
+    public bool Confirmation { get; set; }
+}
+
+/// <summary>Việc tiếp nhận: loại, vai trò phụ trách mặc định (không có → người hướng dẫn), hạn = ngày bắt đầu thử việc + số ngày.</summary>
+public sealed class OnboardingTaskOption
+{
+    public string Type { get; set; } = "";
+    public string? OwnerRoleCode { get; set; }
+    public int DueDaysAfterStart { get; set; }
+}
+
+/// <summary>FR-HR-002 (chốt 2026-11-13): nhắc người hướng dẫn + vai trò nhân sự trước ngày dự kiến kết thúc thử việc; chống gửi trùng theo mốc.</summary>
+public sealed class ProbationReminderOptions
+{
+    public const string SectionName = "HumanResource:ProbationReminders";
+
+    private static readonly int[] DefaultDays = [15, 7, 1];
+
+    public bool Enabled { get; set; } = true;
+
+    public List<int> DaysBefore { get; set; } = [];
+
+    public string RecipientRoleCode { get; set; } = "HR";
+
+    public int IntervalMinutes { get; set; } = 60;
+
+    public IReadOnlyList<int> EffectiveDays => (DaysBefore.Count > 0 ? DaysBefore : [.. DefaultDays]).Where(d => d >= 0).Distinct().Order().ToList();
 }
 
 /// <summary>Việc bàn giao: loại, vai trò phụ trách mặc định (người đầu tiên đang hoạt động trong vai trò), hạn = ngày hiệu lực nghỉ + số ngày.</summary>

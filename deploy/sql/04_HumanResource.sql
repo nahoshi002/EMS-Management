@@ -542,3 +542,140 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    ALTER TABLE [Human_Resource].[Employee_Evaluation] ADD CONSTRAINT [AK_Employee_Evaluation_Company_ID_Employee_Evaluation_ID] UNIQUE ([Company_ID], [Employee_Evaluation_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    ALTER TABLE [Human_Resource].[Employee_Decision] ADD CONSTRAINT [AK_Employee_Decision_Company_ID_Employee_Decision_ID] UNIQUE ([Company_ID], [Employee_Decision_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    CREATE TABLE [Human_Resource].[Employee_Probation] (
+        [Employee_Probation_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Mentor_User_ID] uniqueidentifier NOT NULL,
+        [Employee_Probation_Start_Date] date NOT NULL,
+        [Employee_Probation_Planned_End_Date] date NOT NULL,
+        [Employee_Probation_Status] nvarchar(30) NOT NULL,
+        [Employee_Evaluation_ID] uniqueidentifier NULL,
+        [Employee_Decision_ID] uniqueidentifier NULL,
+        [Employee_Probation_Created_At] datetimeoffset NOT NULL,
+        [Employee_Probation_Created_By_User_ID] uniqueidentifier NULL,
+        [Employee_Probation_Updated_At] datetimeoffset NULL,
+        [Employee_Probation_Updated_By_User_ID] uniqueidentifier NULL,
+        [Employee_Probation_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Employee_Probation] PRIMARY KEY ([Employee_Probation_ID]),
+        CONSTRAINT [AK_Employee_Probation_Company_ID_Employee_Probation_ID] UNIQUE ([Company_ID], [Employee_Probation_ID]),
+        CONSTRAINT [FK_Employee_Probation_Employee_Company_ID_Employee_ID] FOREIGN KEY ([Company_ID], [Employee_ID]) REFERENCES [Human_Resource].[Employee] ([Company_ID], [Employee_ID]),
+        CONSTRAINT [FK_Employee_Probation_Employee_Decision_Company_ID_Employee_Decision_ID] FOREIGN KEY ([Company_ID], [Employee_Decision_ID]) REFERENCES [Human_Resource].[Employee_Decision] ([Company_ID], [Employee_Decision_ID]),
+        CONSTRAINT [FK_Employee_Probation_Employee_Evaluation_Company_ID_Employee_Evaluation_ID] FOREIGN KEY ([Company_ID], [Employee_Evaluation_ID]) REFERENCES [Human_Resource].[Employee_Evaluation] ([Company_ID], [Employee_Evaluation_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    CREATE TABLE [Human_Resource].[Onboarding_Task] (
+        [Onboarding_Task_ID] uniqueidentifier NOT NULL,
+        [Employee_Probation_ID] uniqueidentifier NOT NULL,
+        [Owner_User_ID] uniqueidentifier NOT NULL,
+        [Onboarding_Task_Type] nvarchar(50) NOT NULL,
+        [Onboarding_Task_Due_Date] date NULL,
+        [Onboarding_Task_Status] nvarchar(30) NOT NULL,
+        [Evidence_Document_ID] uniqueidentifier NULL,
+        [Onboarding_Task_Created_At] datetimeoffset NOT NULL,
+        [Onboarding_Task_Created_By_User_ID] uniqueidentifier NULL,
+        [Onboarding_Task_Updated_At] datetimeoffset NULL,
+        [Onboarding_Task_Updated_By_User_ID] uniqueidentifier NULL,
+        [Onboarding_Task_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Onboarding_Task] PRIMARY KEY ([Onboarding_Task_ID]),
+        CONSTRAINT [FK_Onboarding_Task_Employee_Probation_Company_ID_Employee_Probation_ID] FOREIGN KEY ([Company_ID], [Employee_Probation_ID]) REFERENCES [Human_Resource].[Employee_Probation] ([Company_ID], [Employee_Probation_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Probation_Company_ID_Employee_Decision_ID] ON [Human_Resource].[Employee_Probation] ([Company_ID], [Employee_Decision_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Probation_Company_ID_Employee_Evaluation_ID] ON [Human_Resource].[Employee_Probation] ([Company_ID], [Employee_Evaluation_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Probation_Company_ID_Employee_ID] ON [Human_Resource].[Employee_Probation] ([Company_ID], [Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Probation_Mentor_User_ID] ON [Human_Resource].[Employee_Probation] ([Mentor_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    CREATE INDEX [IX_Onboarding_Task_Company_ID_Employee_Probation_ID] ON [Human_Resource].[Onboarding_Task] ([Company_ID], [Employee_Probation_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    CREATE INDEX [IX_Onboarding_Task_Evidence_Document_ID] ON [Human_Resource].[Onboarding_Task] ([Evidence_Document_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    CREATE INDEX [IX_Onboarding_Task_Owner_User_ID] ON [Human_Resource].[Onboarding_Task] ([Owner_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113134850_EmployeeProbation'
+)
+BEGIN
+    INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261113134850_EmployeeProbation', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

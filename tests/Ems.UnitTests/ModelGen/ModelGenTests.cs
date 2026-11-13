@@ -85,10 +85,11 @@ public class ModelGenTests
         Assert.Equal((105, 1302, 465), (extended.WorkbookEntityCount, extended.WorkbookFieldCount, extended.WorkbookForeignKeyCount));
         var extensions = extended.Entities.Where(e => e.IsExtension).ToList();
         // INV (chốt 2026-11-12) + PRJ (chốt 2026-11-12: NV-08, FR-PRJ-003/005/006) + CRM (chốt 2026-11-12: FR-CRM-003/007) + CASE (chốt 2026-11-12: FR-CASE-002/003/007/008, NV-09)
-        // + RSK (chốt 2026-11-12: NV-07, FR-RSK-001/003/006, AC15) + CER (FR-CER-003/005) + TRN (FR-TRN-001/002/003/005/006).
+        // + RSK (chốt 2026-11-12: NV-07, FR-RSK-001/003/006, AC15) + CER (FR-CER-003/005) + TRN (FR-TRN-001/002/003/005/006)
+        // + HR thử việc (chốt 2026-11-13: FR-HR-002, UAT-017).
         Assert.Equal(["Case_Feedback", "Case_Link", "Case_Participant", "Corrective_Action_Detail", "Customer_Care_Task",
-            "Employee_Credential_Renewal", "Employee_Credential_Verification", "Item_Unit_Conversion", "Item_Warehouse_Setting", "Project_Baseline",
-            "Project_Labor_Rate", "Project_Task_Dependency", "Project_Task_Update", "Risk_Incident", "Risk_Link", "Risk_Review", "SLA_Policy_State",
+            "Employee_Credential_Renewal", "Employee_Credential_Verification", "Employee_Probation", "Item_Unit_Conversion", "Item_Warehouse_Setting",
+            "Onboarding_Task", "Project_Baseline", "Project_Labor_Rate", "Project_Task_Dependency", "Project_Task_Update", "Risk_Incident", "Risk_Link", "Risk_Review", "SLA_Policy_State",
             "Stock_Count_Line", "Training_Course_Detail", "Training_Enrollment_State", "Training_Need"], extensions.Select(e => e.Name).Order());
         Assert.All(extensions, e => Assert.False(string.IsNullOrWhiteSpace(e.Extension)));
         Assert.All(extensions, e => Assert.Equal(BaseKind.CompanyScoped, Planner.Plan(e, config, []).Kind)); // đủ trường kỹ thuật theo quy ước

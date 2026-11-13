@@ -25,6 +25,10 @@ public sealed class HumanResourceDbContext(DbContextOptions<HumanResourceDbConte
     public DbSet<EmployeeCredentialRenewal> EmployeeCredentialRenewals => Set<EmployeeCredentialRenewal>();
     public DbSet<PositionRequirement> PositionRequirements => Set<PositionRequirement>();
 
+    public DbSet<EmployeeProbation> EmployeeProbations => Set<EmployeeProbation>();
+
+    public DbSet<OnboardingTask> OnboardingTasks => Set<OnboardingTask>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HumanResourceDbContext).Assembly);
 }

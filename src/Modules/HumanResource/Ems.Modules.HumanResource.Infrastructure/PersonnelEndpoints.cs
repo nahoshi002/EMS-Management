@@ -105,6 +105,37 @@ internal static class PersonnelEndpoints
                 sender.SendVersionedAsync(http, v => new WaiveOffboardingTaskCommand(id, v, b.Reason), ct))
             .WithSummary("Miễn việc có lý do (If-Match)");
 
+        // FR-HR-002, UAT-017 (chốt 2026-11-13): theo dõi thử việc + checklist tiếp nhận.
+        var probations = api.MapResource("Employee_Probation", "HR");
+        probations.MapGet("/", async ([FromQuery(Name = "Status")] EmployeeProbationStatus? status, [FromQuery(Name = "Employee_ID")] Guid? employeeId,
+                    [FromQuery(Name = "Ending_Within_Days")] int? endingWithinDays, [FromQuery(Name = "Mine")] bool? mine, ISender sender, HttpContext http,
+                    CancellationToken ct) =>
+                (await sender.Send(new ListProbationsQuery(status, employeeId, endingWithinDays, mine == true), ct)).ToOk(http))
+            .WithSummary("FR-HR-002 · Đợt thử việc (Ending_Within_Days: sắp hết hạn; Mine=true: tôi hướng dẫn)");
+        probations.MapPost("/", async (OpenProbationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new OpenProbationCommand(b.EmployeeId, b.MentorUserId, b.StartDate, b.PlannedEndDate), ct))
+                .ToCreated(http, x => $"{Prefix}/Employee_Probation/{x.Probation.Id}"))
+            .WithSummary("Mở thử việc, giao người hướng dẫn; tạo checklist tiếp nhận từ mẫu cấu hình");
+        probations.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            (await sender.Send(new GetProbationQuery(id), ct)).ToOkWithETag(http));
+        probations.MapPatch("/{id:guid}", (Guid id, UpdateProbationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateProbationCommand(id, v, b.MentorUserId, b.PlannedEndDate, b.Reason), ct))
+            .WithSummary("Đổi người hướng dẫn / gia hạn (đổi ngày kết thúc cần lý do) (If-Match)");
+        probations.MapPost("/{id:guid}/Conclude", (Guid id, ConcludeProbationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new ConcludeProbationCommand(id, v, b.DecisionId, b.EvaluationId), ct))
+            .WithSummary("UAT-017 · Ghi kết luận: quyết định đã duyệt (+ đánh giá đã duyệt khi đạt); đổi trạng thái tới ngày hiệu lực (If-Match)");
+        probations.MapPost("/{id:guid}/Cancel", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CancelProbationCommand(id, v, b.Reason), ct))
+            .WithSummary("Hủy đợt thử việc chưa kết luận, có lý do (If-Match)");
+
+        var onboarding = api.MapResource("Onboarding_Task", "HR");
+        onboarding.MapPost("/{id:guid}/Complete", (Guid id, CompleteOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CompleteOnboardingTaskCommand(id, v, b.EvidenceDocumentId), ct))
+            .WithSummary("Việc tiếp nhận xong kèm bằng chứng DOC (If-Match)");
+        onboarding.MapPost("/{id:guid}/Waive", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new WaiveOnboardingTaskCommand(id, v, b.Reason), ct))
+            .WithSummary("Miễn việc tiếp nhận có lý do (If-Match)");
+
         var types = api.MapResource("Credential_Type", "CER");
         types.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListCredentialTypesQuery(), ct)).ToOk(http))
             .WithSummary("FR-CER-001 · Danh mục loại bằng cấp/chứng chỉ");
@@ -174,6 +205,8 @@ internal sealed class PersonnelLifecycleJob(IOrganizationModuleApi organization,
             using var scope = scopes.CreateScope();
             scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var changed = await scope.ServiceProvider.GetRequiredService<PersonnelLifecycleService>().RunAsync(cancellationToken);
+            // FR-HR-002: quyết định kết luận thử việc tới ngày hiệu lực → Passed/Failed.
+            changed += await scope.ServiceProvider.GetRequiredService<ProbationService>().ApplyConclusionsAsync(cancellationToken);
             if (changed > 0) logger.LogInformation("HR công ty {CompanyId}: {Count} thay đổi theo ngày hiệu lực.", companyId, changed);
         }
     }
@@ -196,6 +229,27 @@ internal sealed class CredentialReminderJob(IOrganizationModuleApi organization,
             scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var created = await scope.ServiceProvider.GetRequiredService<CredentialReminderService>().RunAsync(cancellationToken);
             if (created > 0) logger.LogInformation("Đã tạo {Count} thông báo nhắc hạn chứng chỉ cho công ty {CompanyId}.", created, companyId);
+        }
+    }
+}
+
+/// <summary>Tác vụ Worker HR: nhắc hạn kết thúc thử việc (FR-HR-002 – chốt 2026-11-13).</summary>
+internal sealed class ProbationReminderJob(IOrganizationModuleApi organization, IServiceScopeFactory scopes, IOptions<ProbationReminderOptions> options,
+    ILogger<ProbationReminderJob> logger) : IScheduledJob
+{
+    public string Name => "HR.ProbationReminder";
+
+    public TimeSpan Interval => TimeSpan.FromMinutes(Math.Max(1, options.Value.IntervalMinutes));
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        if (!options.Value.Enabled) return;
+        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        {
+            using var scope = scopes.CreateScope();
+            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
+            var created = await scope.ServiceProvider.GetRequiredService<ProbationService>().RemindAsync(cancellationToken);
+            if (created > 0) logger.LogInformation("Đã tạo {Count} thông báo nhắc hạn thử việc cho công ty {CompanyId}.", created, companyId);
         }
     }
 }

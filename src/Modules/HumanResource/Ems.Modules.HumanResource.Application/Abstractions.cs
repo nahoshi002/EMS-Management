@@ -18,6 +18,10 @@ public interface IHumanResourceDbContext : IUnitOfWork
     DbSet<EmployeeCredentialVerification> EmployeeCredentialVerifications { get; }
     DbSet<EmployeeCredentialRenewal> EmployeeCredentialRenewals { get; }
     DbSet<PositionRequirement> PositionRequirements { get; }
+
+    DbSet<EmployeeProbation> EmployeeProbations { get; }
+
+    DbSet<OnboardingTask> OnboardingTasks { get; }
 }
 
 /// <summary>Mã quyền của HR (vai trò "Nhân sự" theo sổ 06).</summary>
@@ -75,6 +79,13 @@ public static class HumanResourcePermissions
         public const string Manage = "HR.OffboardingTask.Manage";
     }
 
+    /// <summary>FR-HR-002 (chốt 2026-11-13): theo dõi thử việc và checklist tiếp nhận.</summary>
+    public static class Probation
+    {
+        public const string Read = "HR.EmployeeProbation.Read";
+        public const string Manage = "HR.EmployeeProbation.Manage";
+    }
+
     /// <summary>CER (cùng schema Human_Resource) – FR-CER-001..006, API-CER-01..06.</summary>
     public static class Credential
     {
@@ -110,7 +121,8 @@ internal sealed class HumanResourcePermissionProvider : IPermissionDefinitionPro
             HumanResourcePermissions.Contract.Read, HumanResourcePermissions.Contract.Manage, HumanResourcePermissions.Contract.Submit,
             HumanResourcePermissions.Decision.Read, HumanResourcePermissions.Decision.Manage, HumanResourcePermissions.Decision.Submit,
             HumanResourcePermissions.Decision.ReadRestricted, HumanResourcePermissions.Evaluation.Read, HumanResourcePermissions.Evaluation.Manage,
-            HumanResourcePermissions.Offboarding.Read, HumanResourcePermissions.Offboarding.Manage, HumanResourcePermissions.Credential.TypeManage,
+            HumanResourcePermissions.Offboarding.Read, HumanResourcePermissions.Offboarding.Manage, HumanResourcePermissions.Probation.Read,
+            HumanResourcePermissions.Probation.Manage, HumanResourcePermissions.Credential.TypeManage,
             HumanResourcePermissions.Credential.Read, HumanResourcePermissions.Credential.Create, HumanResourcePermissions.Credential.Verify,
             HumanResourcePermissions.Credential.RequirementManage, HumanResourcePermissions.Credential.Report,
         }.Select(code => PermissionDefinition.FromCode(code)),

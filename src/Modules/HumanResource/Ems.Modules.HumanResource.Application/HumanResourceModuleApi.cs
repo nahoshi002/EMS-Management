@@ -87,6 +87,11 @@ public static class DependencyInjection
         services.AddScoped<BuildingBlocks.Application.Workflow.IWorkflowResourceProvider>(sp => sp.GetRequiredService<Personnel.EvaluationWorkflow>());
         services.AddScoped<BuildingBlocks.Application.Workflow.IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<Personnel.EvaluationWorkflow>());
 
+        // Thử việc + tiếp nhận (FR-HR-002 – chốt 2026-11-13).
+        services.AddOptions<Personnel.ProbationReminderOptions>();
+        services.AddScoped<Personnel.ProbationReader>();
+        services.AddScoped<Personnel.ProbationService>();
+
         // CER (FR-CER-001..006).
         services.AddOptions<Credentials.CredentialReminderOptions>();
         services.AddScoped<Credentials.CredentialReminderService>();
@@ -99,6 +104,11 @@ public static class DependencyInjection
             (db, id, ct) => db.EmployeeEvaluations.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
         AddResource(services, "Offboarding_Task", HumanResourcePermissions.Offboarding.Read,
             (db, id, ct) => db.OffboardingTasks.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
+        AddResource(services, "Employee_Probation", HumanResourcePermissions.Probation.Read,
+            (db, id, ct) => db.EmployeeProbations.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
+        AddResource(services, "Onboarding_Task", HumanResourcePermissions.Probation.Read,
+            (db, id, ct) => db.OnboardingTasks.Where(x => x.Id == id)
+                .Join(db.EmployeeProbations, t => t.EmployeeProbationId, p => p.Id, (t, p) => (Guid?)p.EmployeeId).FirstOrDefaultAsync(ct));
         AddResource(services, Credentials.CredentialHandlers.SourceType, HumanResourcePermissions.Credential.Read,
             (db, id, ct) => db.EmployeeCredentials.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
         services.AddScoped<IResourceAccessProvider, Personnel.DecisionResourceAccess>();

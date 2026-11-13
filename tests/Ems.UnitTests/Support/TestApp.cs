@@ -215,8 +215,13 @@ public sealed class TestApp : IDisposable
             o.ContractTypes = ["Xac_Dinh_Thoi_Han", "Khong_Xac_Dinh_Thoi_Han", "Phu_Luc"];
             o.DecisionTypes =
             [
-                new() { Code = "Chinh_Thuc" }, new() { Code = "Khen_Thuong", Restricted = true }, new() { Code = "Ky_Luat", Restricted = true },
+                new() { Code = "Chinh_Thuc", Confirmation = true }, new() { Code = "Khen_Thuong", Restricted = true }, new() { Code = "Ky_Luat", Restricted = true },
                 new() { Code = "Nghi_Viec", Termination = true },
+            ];
+            o.OnboardingTasks =
+            [
+                new() { Type = "Cap_Tai_Khoan", OwnerRoleCode = "ADMIN", DueDaysAfterStart = 1 },
+                new() { Type = "Huong_Dan_Noi_Quy", DueDaysAfterStart = 7 },
             ];
             o.OffboardingTasks =
             [
