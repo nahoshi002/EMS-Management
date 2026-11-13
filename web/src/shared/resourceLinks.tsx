@@ -12,6 +12,7 @@ const RESOURCE_PAGES: Record<string, { path: string; param?: string }> = {
   Employee_Contract: { path: '/hr/employees', param: 'contract' },
   Employee_Decision: { path: '/hr/employees', param: 'decision' },
   Employee_Evaluation: { path: '/hr/evaluations' },
+  Employee_Probation: { path: '/hr/probations' },
   Employee_Credential: { path: '/cer/credentials' },
   Document: { path: '/doc/documents' },
   Equipment: { path: '/ast/equipment' },

@@ -2403,6 +2403,302 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Employee_Probation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FR-HR-002 · Đợt thử việc (Ending_Within_Days: sắp hết hạn; Mine=true: tôi hướng dẫn) */
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["EmployeeProbationStatus"];
+                    Employee_ID?: string;
+                    Ending_Within_Days?: number;
+                    Mine?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeProbationViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Mở thử việc, giao người hướng dẫn; tạo checklist tiếp nhận từ mẫu cấu hình */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OpenProbationRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeProbationViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Probation/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeProbationViewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Đổi người hướng dẫn / gia hạn (đổi ngày kết thúc cần lý do) (If-Match) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateProbationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeProbationViewDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Employee_Probation/{id}/Conclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** UAT-017 · Ghi kết luận: quyết định đã duyệt (+ đánh giá đã duyệt khi đạt); đổi trạng thái tới ngày hiệu lực (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConcludeProbationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProbationConclusionDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Probation/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy đợt thử việc chưa kết luận, có lý do (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PersonnelReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeProbationViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Onboarding_Task/{id}/Complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Việc tiếp nhận xong kèm bằng chứng DOC (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CompleteOffboardingTaskRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingTaskDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Onboarding_Task/{id}/Waive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Miễn việc tiếp nhận có lý do (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PersonnelReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OnboardingTaskDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Credential_Type": {
         parameters: {
             query?: never;
@@ -19280,6 +19576,12 @@ export interface components {
             /** Format: double */
             actualCost: null | number;
         };
+        ConcludeProbationRequest: {
+            /** Format: uuid */
+            decisionId: string;
+            /** Format: uuid */
+            evaluationId: null | string;
+        };
         ContactDto: {
             /** Format: uuid */
             id: string;
@@ -20439,6 +20741,44 @@ export interface components {
             result: null | string;
             rowVersion?: null | string;
         };
+        EmployeeProbationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: uuid */
+            mentorUserId: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            plannedEndDate: string;
+            status: string;
+            /** Format: uuid */
+            employeeEvaluationId: null | string;
+            /** Format: uuid */
+            employeeDecisionId: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        /** @enum {unknown} */
+        EmployeeProbationStatus: "Ongoing" | "Passed" | "Failed" | "Cancelled" | null;
+        EmployeeProbationViewDto: {
+            probation: components["schemas"]["EmployeeProbationDto"];
+            employeeCode: string;
+            employeeName: string;
+            outcome: null | string;
+            /** Format: date */
+            effectiveDate: null | string;
+            tasks: components["schemas"]["OnboardingTaskDto"][];
+            /** Format: int32 */
+            openTasks: number;
+            /** Format: int32 */
+            daysLeft: number;
+            rowVersion?: null | string;
+        };
         /** @enum {unknown} */
         EmployeeStatus: "Draft" | "Active" | "Inactive" | null;
         EndAssignmentRequest: {
@@ -21167,12 +21507,41 @@ export interface components {
             /** Format: date-time */
             asOf: string;
         };
+        OnboardingTaskDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeProbationId: string;
+            /** Format: uuid */
+            ownerUserId: string;
+            type: string;
+            /** Format: date */
+            dueDate: null | string;
+            status: string;
+            /** Format: uuid */
+            evidenceDocumentId: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
         OpenEvaluationRequest: {
             /** Format: uuid */
             employeeId: string;
             period: string;
             /** Format: uuid */
             evaluatorUserId: string;
+        };
+        OpenProbationRequest: {
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: uuid */
+            mentorUserId: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            plannedEndDate: string;
         };
         OpportunityDto: {
             /** Format: uuid */
@@ -21953,6 +22322,11 @@ export interface components {
         PreviewRequest: {
             /** Format: uuid */
             recipientId: null | string;
+        };
+        ProbationConclusionDto: {
+            probation: components["schemas"]["EmployeeProbationViewDto"];
+            warnings: string[];
+            rowVersion?: null | string;
         };
         ProjectBaselineDto: {
             /** Format: uuid */
@@ -23624,6 +23998,13 @@ export interface components {
         };
         UpdatePayrollPeriodRequest: {
             salaryPolicyCode: string;
+        };
+        UpdateProbationRequest: {
+            /** Format: uuid */
+            mentorUserId: string;
+            /** Format: date */
+            plannedEndDate: string;
+            reason: null | string;
         };
         UpdateProjectRequest: {
             name: string;

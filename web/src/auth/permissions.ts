@@ -35,6 +35,7 @@ export const P = {
   contract: { read: 'HR.EmployeeContract.Read', manage: 'HR.EmployeeContract.Manage', submit: 'HR.EmployeeContract.Submit' },
   decision: { read: 'HR.EmployeeDecision.Read', manage: 'HR.EmployeeDecision.Manage', submit: 'HR.EmployeeDecision.Submit' },
   evaluation: { read: 'HR.EmployeeEvaluation.Read', manage: 'HR.EmployeeEvaluation.Manage' },
+  probation: { read: 'HR.EmployeeProbation.Read', manage: 'HR.EmployeeProbation.Manage' },
   offboarding: { read: 'HR.OffboardingTask.Read', manage: 'HR.OffboardingTask.Manage' },
   equipmentType: { read: 'AST.EquipmentType.Read', manage: 'AST.EquipmentType.Manage' },
   equipment: {

@@ -62,6 +62,8 @@ const COLORS: Record<string, string> = {
   Assigned: 'blue',
   Done: 'green',
   Waived: 'purple',
+  Ongoing: 'processing',
+  Passed: 'green',
   Withdrawn: 'default',
   Planned: 'blue',
   Closed: 'default',
