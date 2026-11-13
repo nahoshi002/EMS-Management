@@ -7,7 +7,7 @@ import { formatDate, formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { ConfirmButton } from '@/shared/PageParts';
-import { uuidRule } from '@/shared/pickers';
+import { EmployeeSelect, uuidRule } from '@/shared/pickers';
 import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -72,7 +72,7 @@ export function CaseSlaTab({ sla, incidents }: { sla: Sla | null; incidents: Sch
   );
 }
 
-export function CaseParticipantsTab({ caseId, rows, canEdit }: { caseId: string; rows: Participant[]; canEdit: boolean }) {
+export function CaseParticipantsTab({ caseId, rows, canEdit, people }: { caseId: string; rows: Participant[]; canEdit: boolean; people: Record<string, string> }) {
   const users = useUserOptions();
   const [adding, setAdding] = useState(false);
   const remove = useApiMutation(
@@ -83,7 +83,7 @@ export function CaseParticipantsTab({ caseId, rows, canEdit }: { caseId: string;
     <>
       {canEdit && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setAdding(true)}>{vi.cs.addParticipant}</Button>}
       <Table<Participant> size="small" rowKey="id" pagination={false} dataSource={rows} columns={[
-        { title: 'Người dùng', dataIndex: 'userId', render: (id: string) => users.name(id) },
+        { title: 'Người dùng', dataIndex: 'userId', render: (id: string) => people[id] ?? users.name(id) },
         { title: 'Vai trò', dataIndex: 'role', width: 140 },
         { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
         {
@@ -95,7 +95,7 @@ export function CaseParticipantsTab({ caseId, rows, canEdit }: { caseId: string;
       <FormModal<Schemas['AddParticipantRequest']> open={adding} title={vi.cs.addParticipant}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Case/{id}/Participant', { params: { path: { id: caseId } }, body: v }))}
         invalidate={[['case']]} onClose={() => setAdding(false)}>
-        <Form.Item name="userId" label="Người dùng" rules={required}><Select showSearch optionFilterProp="label" options={users.options} /></Form.Item>
+        <Form.Item name="employeeId" label="Nhân viên" rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
       </FormModal>
     </>
   );

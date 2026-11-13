@@ -16137,7 +16137,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PagedResultOfCaseDto"];
+                        "application/json": components["schemas"]["PagedResultOfCaseListItemDto"];
                     };
                 };
             };
@@ -18998,7 +18998,7 @@ export interface components {
         };
         AddParticipantRequest: {
             /** Format: uuid */
-            userId: string;
+            employeeId: string;
         };
         AddRecipientsRequest: {
             employeeIds: null | string[];
@@ -19068,7 +19068,7 @@ export interface components {
         };
         AssignCaseRequest: {
             /** Format: uuid */
-            ownerUserId: string;
+            ownerEmployeeId: string;
             reason: null | string;
         };
         AssignShiftsRequest: {
@@ -19330,6 +19330,11 @@ export interface components {
             sla: null | components["schemas"]["CaseSlaDto"];
             latestFeedback: null | components["schemas"]["CaseFeedbackDto"];
             incidents: components["schemas"]["CaseIncidentView"][];
+            people: {
+                [key: string]: string;
+            };
+            /** Format: uuid */
+            ownerEmployeeId: null | string;
             rowVersion?: null | string;
         };
         CaseDto: {
@@ -19398,6 +19403,11 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        CaseListItemDto: {
+            case: components["schemas"]["CaseDto"];
+            ownerName: null | string;
+            rowVersion?: null | string;
         };
         CaseParticipantDto: {
             /** Format: uuid */
@@ -21643,8 +21653,8 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        PagedResultOfCaseDto: {
-            items: components["schemas"]["CaseDto"][];
+        PagedResultOfCaseListItemDto: {
+            items: components["schemas"]["CaseListItemDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */

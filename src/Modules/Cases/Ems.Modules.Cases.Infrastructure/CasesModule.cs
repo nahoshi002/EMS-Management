@@ -64,10 +64,10 @@ namespace Ems.Modules.Cases.Infrastructure
                     sender.SendVersionedAsync(http, v => new ClassifyCaseCommand(id, v, b.Type, b.Priority, b.Classification, b.Reason), ct))
                 .WithSummary("FR-CASE-002/004 · Phân loại, ưu tiên, bảo mật (lý do; đổi ưu tiên có lịch sử SLA)");
             cases.MapPost("/{id:guid}/Assign", (Guid id, AssignCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    sender.SendVersionedAsync(http, v => new AssignCaseCommand(id, v, b.OwnerUserId, b.Reason), ct))
+                    sender.SendVersionedAsync(http, v => new AssignCaseCommand(id, v, b.OwnerEmployeeId, b.Reason), ct))
                 .WithSummary("FR-CASE-003 · Giao/đổi chủ trì (đổi phải có lý do)");
             cases.MapPost("/{id:guid}/Participant", async (Guid id, AddParticipantRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new AddCaseParticipantCommand(id, b.UserId), ct)).ToOk(http))
+                    (await sender.Send(new AddCaseParticipantCommand(id, b.EmployeeId), ct)).ToOk(http))
                 .WithSummary("FR-CASE-003 · Thêm người phối hợp");
             cases.MapPost("/{id:guid}/Activity", async (Guid id, AddCaseActivityRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new AddCaseActivityCommand(id, b.Type, b.Content), ct)).ToOk(http))

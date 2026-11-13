@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Tabs, Tag, Timeline } from 'antd';
+import { Alert, Button, Descriptions, Drawer, Form, Input, InputNumber, Space, Tabs, Tag, Timeline } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -10,6 +10,7 @@ import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useCustomerOptions, useUserOptions } from '@/shared/lookups';
 import { ConfirmButton } from '@/shared/PageParts';
+import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { CaseClassFields } from './CasesPage';
@@ -70,7 +71,7 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
             <Descriptions.Item label={vi.cs.type}>{c.type}</Descriptions.Item>
             <Descriptions.Item label={vi.cs.priority}>{c.priority}</Descriptions.Item>
             <Descriptions.Item label={vi.crm.customers}>{c.customerId ? customers.name(c.customerId) : 'Nội bộ'}</Descriptions.Item>
-            <Descriptions.Item label={vi.cs.owner}>{users.name(c.ownerUserId)}</Descriptions.Item>
+            <Descriptions.Item label={vi.cs.owner}>{c.ownerUserId ? (d.people[c.ownerUserId] ?? users.name(c.ownerUserId)) : ''}</Descriptions.Item>
             <Descriptions.Item label={vi.cs.classification}>{vi.cs.classifications[c.classification] ?? c.classification}</Descriptions.Item>
             {d.latestFeedback && (
               <Descriptions.Item label={vi.cs.feedback} span={3}>
@@ -111,7 +112,7 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
               ),
             },
             { key: 'sla', label: vi.cs.sla, children: <CaseSlaTab sla={d.sla} incidents={d.incidents} /> },
-            { key: 'participants', label: `${vi.cs.participants} (${d.participants.filter((p) => p.status === 'Active').length})`, children: <CaseParticipantsTab caseId={c.id} rows={d.participants} canEdit={process && c.status !== 'Closed'} /> },
+            { key: 'participants', label: `${vi.cs.participants} (${d.participants.filter((p) => p.status === 'Active').length})`, children: <CaseParticipantsTab caseId={c.id} rows={d.participants} people={d.people} canEdit={process && c.status !== 'Closed'} /> },
             { key: 'links', label: vi.cs.links, children: <CaseLinksTab caseId={c.id} rows={d.links} canEdit={process && c.status !== 'Closed'} /> },
           ]} />
 
@@ -129,10 +130,10 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
             <CaseClassFields />
             <Form.Item name="reason" label={vi.shared.reason}><Input.TextArea rows={2} /></Form.Item>
           </FormModal>
-          <FormModal<Schemas['AssignCaseRequest']> open={modal === 'assign'} title={vi.cs.assign} initialValues={{ ownerUserId: c.ownerUserId ?? undefined }}
-            onSubmit={(v) => unwrap(api.POST('/api/v1/Case/{id}/Assign', { params: { path: { id: c.id } }, body: { ownerUserId: v.ownerUserId, reason: v.reason || null }, headers: tag }))}
+          <FormModal<Schemas['AssignCaseRequest']> open={modal === 'assign'} title={vi.cs.assign} initialValues={{ ownerEmployeeId: d.ownerEmployeeId ?? undefined }}
+            onSubmit={(v) => unwrap(api.POST('/api/v1/Case/{id}/Assign', { params: { path: { id: c.id } }, body: { ownerEmployeeId: v.ownerEmployeeId, reason: v.reason || null }, headers: tag }))}
             invalidate={[['case']]} onClose={close}>
-            <Form.Item name="ownerUserId" label={vi.cs.owner} rules={required}><Select showSearch optionFilterProp="label" options={users.options} /></Form.Item>
+            <Form.Item name="ownerEmployeeId" label={vi.cs.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
             <Form.Item name="reason" label={`${vi.shared.reason} (bắt buộc khi đổi chủ trì)`}><Input.TextArea rows={2} /></Form.Item>
           </FormModal>
           <FormModal<{ content: string }> open={modal === 'Message' || modal === 'Note'} title={modal === 'Note' ? vi.cs.note : vi.cs.message}

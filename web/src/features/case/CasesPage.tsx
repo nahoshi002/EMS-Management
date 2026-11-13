@@ -13,7 +13,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { CaseDrawer } from './CaseDrawer';
 
-type Case = Schemas['CaseDto'];
+type Row = Schemas['CaseListItemDto'];
 type CaseStatus = 'Draft' | 'Received' | 'In_Progress' | 'Waiting_Info' | 'Pending_Approval' | 'Resolved' | 'Closed';
 const required = [{ required: true, message: vi.common.required }];
 export const classificationOptions = Object.entries(vi.cs.classifications).map(([value, label]) => ({ value, label }));
@@ -59,17 +59,17 @@ export function CasesPage() {
           </>
         )}
       />
-      <Table<Case> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)}
+      <Table<Row> rowKey={(r) => r.case.id} loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)}
         columns={[
-          { title: vi.cs.number, dataIndex: 'number', width: 150 },
-          { title: vi.cs.type, dataIndex: 'type', width: 120 },
-          { title: vi.cs.priority, dataIndex: 'priority', width: 100 },
-          { title: vi.crm.customers, dataIndex: 'customerId', render: (id: string | null) => (id ? customers.name(id) : 'Nội bộ') },
-          { title: vi.cs.owner, dataIndex: 'ownerUserId', render: (id: string | null) => users.name(id) },
-          { title: vi.cs.classification, dataIndex: 'classification', width: 100, render: (c: string) => vi.cs.classifications[c] ?? c },
-          { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
-          { title: 'Tạo lúc', dataIndex: 'createdAt', width: 140, render: formatDateTime },
-          { title: '', width: 90, render: (_, c) => <Button size="small" onClick={() => setViewing(c.id)}>{vi.common.detail}</Button> },
+          { title: vi.cs.number, width: 150, render: (_, r) => r.case.number },
+          { title: vi.cs.type, width: 120, render: (_, r) => r.case.type },
+          { title: vi.cs.priority, width: 100, render: (_, r) => r.case.priority },
+          { title: vi.crm.customers, render: (_, r) => (r.case.customerId ? customers.name(r.case.customerId) : 'Nội bộ') },
+          { title: vi.cs.owner, render: (_, r) => r.ownerName ?? users.name(r.case.ownerUserId) },
+          { title: vi.cs.classification, width: 100, render: (_, r) => vi.cs.classifications[r.case.classification] ?? r.case.classification },
+          { title: vi.common.status, width: 150, render: (_, r) => <StatusTag status={r.case.status} /> },
+          { title: 'Tạo lúc', width: 140, render: (_, r) => formatDateTime(r.case.createdAt) },
+          { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.case.id)}>{vi.common.detail}</Button> },
         ]} />
       <FormModal<Schemas['CreateCaseRequest']>
         open={creating}

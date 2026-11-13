@@ -25,7 +25,7 @@ namespace Ems.Modules.Cases.Application.Processing;
 // FR-CASE-001..007 (UAT-115..121), SQ10, AC07, WF07, API-CASE-01..05, 07, 08 – chốt 2026-11-12.
 
 [RequirePermission(CasePermissions.CaseRead)]
-public sealed record ListCasesQuery(PageRequest Page, CaseStatus? Status, string? Type, string? Priority, bool Mine) : IQuery<PagedResult<CaseDto>>;
+public sealed record ListCasesQuery(PageRequest Page, CaseStatus? Status, string? Type, string? Priority, bool Mine) : IQuery<PagedResult<CaseListItemDto>>;
 
 [RequirePermission(CasePermissions.CaseRead)]
 public sealed record GetCaseQuery(Guid Id) : IQuery<CaseDetailDto>;
@@ -47,10 +47,10 @@ public sealed record ClassifyCaseCommand(Guid Id, byte[] RowVersion, string Type
     : ICommand<CaseDetailDto>;
 
 [RequirePermission(CasePermissions.CaseProcess)]
-public sealed record AssignCaseCommand(Guid Id, byte[] RowVersion, Guid OwnerUserId, string? Reason) : ICommand<CaseDetailDto>;
+public sealed record AssignCaseCommand(Guid Id, byte[] RowVersion, Guid OwnerEmployeeId, string? Reason) : ICommand<CaseDetailDto>;
 
 [RequirePermission(CasePermissions.CaseProcess)]
-public sealed record AddCaseParticipantCommand(Guid CaseId, Guid UserId) : ICommand<CaseDetailDto>;
+public sealed record AddCaseParticipantCommand(Guid CaseId, Guid EmployeeId) : ICommand<CaseDetailDto>;
 
 [RequirePermission(CasePermissions.CaseProcess)]
 public sealed record RemoveCaseParticipantCommand(Guid Id) : ICommand<CaseDetailDto>;
@@ -177,7 +177,7 @@ internal sealed class CaseHandlers(
     IEnumerable<IResourceAccessProvider> sources,
     IRiskModuleApi risks,
     TimeProvider clock) :
-    IQueryHandler<ListCasesQuery, PagedResult<CaseDto>>,
+    IQueryHandler<ListCasesQuery, PagedResult<CaseListItemDto>>,
     IQueryHandler<GetCaseQuery, CaseDetailDto>,
     ICommandHandler<CreateCaseCommand, CaseDetailDto>,
     ICommandHandler<UpdateCaseDraftCommand, CaseDetailDto>,
@@ -202,15 +202,20 @@ internal sealed class CaseHandlers(
 
     private DateTimeOffset Now => clock.GetUtcNow();
 
-    public async Task<Result<PagedResult<CaseDto>>> Handle(ListCasesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<CaseListItemDto>>> Handle(ListCasesQuery query, CancellationToken cancellationToken)
     {
         var me = currentUser.UserId;
-        return await (await access.VisibleAsync(db, CasePermissions.CaseRead, cancellationToken)).AsNoTracking()
+        var page = await (await access.VisibleAsync(db, CasePermissions.CaseRead, cancellationToken)).AsNoTracking()
             .WhereIf(query.Status is not null, c => c.Status == query.Status)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Type), c => c.Type == query.Type)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Priority), c => c.Priority == query.Priority)
             .WhereIf(query.Mine, c => c.OwnerUserId == me) // UI-CASE-02 hàng đợi của tôi
             .ToPageAsync(query.Page, Sort, CaseMappings.Projection, cancellationToken);
+        if (page.IsFailure) return page.Error;
+        var owners = await access.NamesAsync(page.Value.Items.Where(c => c.OwnerUserId != null).Select(c => c.OwnerUserId!.Value), cancellationToken);
+        return new PagedResult<CaseListItemDto>(page.Value.Items.Select(c => new CaseListItemDto(c,
+                c.OwnerUserId is { } owner ? owners.GetValueOrDefault(owner)?.Name : null)).ToList(),
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
     }
 
     public async Task<Result<CaseDetailDto>> Handle(GetCaseQuery query, CancellationToken cancellationToken)
@@ -306,11 +311,15 @@ internal sealed class CaseHandlers(
         var loaded = await WorkingAsync(command.Id, command.RowVersion, CasePermissions.CaseProcess, cancellationToken);
         if (loaded.IsFailure) return loaded.Error;
         var item = loaded.Value;
-        if (!await access.IsActiveUserAsync(command.OwnerUserId, cancellationToken)) return CaseErrors.UserNotActive;
+        var resolved = await access.ResolveEmployeeUserAsync(command.OwnerEmployeeId, "ownerEmployeeId", cancellationToken);
+        if (resolved.IsFailure) return resolved.Error;
+        var owner = resolved.Value;
         // FR-CASE-003: đổi chủ trì lưu lý do.
-        if (item.OwnerUserId is { } previous && previous != command.OwnerUserId && string.IsNullOrWhiteSpace(command.Reason)) return CaseErrors.ReasonRequired;
-        var text = item.OwnerUserId is null ? $"Giao chủ trì {command.OwnerUserId}" : $"Đổi chủ trì {item.OwnerUserId} → {command.OwnerUserId}. Lý do: {command.Reason?.Trim()}";
-        item.Assign(command.OwnerUserId);
+        if (item.OwnerUserId is { } previous && previous != owner && string.IsNullOrWhiteSpace(command.Reason)) return CaseErrors.ReasonRequired;
+        var names = await access.NamesAsync([owner, item.OwnerUserId ?? Guid.Empty], cancellationToken);
+        string Name(Guid id) => names.GetValueOrDefault(id)?.Name ?? id.ToString();
+        var text = item.OwnerUserId is not { } old ? $"Giao chủ trì {Name(owner)}" : $"Đổi chủ trì {Name(old)} → {Name(owner)}. Lý do: {command.Reason?.Trim()}";
+        item.Assign(owner);
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Assignment, CaseActivityVisibility.Internal, text, Now));
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(item, cancellationToken);
@@ -321,13 +330,16 @@ internal sealed class CaseHandlers(
         var item = await access.FindAsync(db, CasePermissions.CaseProcess, command.CaseId, false, cancellationToken);
         if (item is null) return CommonErrors.NotFound(nameof(Case));
         if (!item.IsWorking) return CaseErrors.CaseNotWorking;
-        if (!await access.IsActiveUserAsync(command.UserId, cancellationToken)) return CaseErrors.UserNotActive;
-        if (await db.CaseParticipants.AnyAsync(p => p.CaseId == item.Id && p.UserId == command.UserId && p.Status == CaseParticipantStatus.Active,
+        var resolved = await access.ResolveEmployeeUserAsync(command.EmployeeId, "employeeId", cancellationToken);
+        if (resolved.IsFailure) return resolved.Error;
+        var userId = resolved.Value;
+        if (await db.CaseParticipants.AnyAsync(p => p.CaseId == item.Id && p.UserId == userId && p.Status == CaseParticipantStatus.Active,
                 cancellationToken))
             return CaseErrors.ParticipantExists;
-        db.CaseParticipants.Add(CaseParticipant.Create(item.CompanyId, item.Id, command.UserId));
+        db.CaseParticipants.Add(CaseParticipant.Create(item.CompanyId, item.Id, userId));
+        var participantName = (await access.NamesAsync([userId], cancellationToken)).GetValueOrDefault(userId)?.Name ?? userId.ToString();
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Assignment, CaseActivityVisibility.Internal,
-            $"Thêm người phối hợp {command.UserId}", Now));
+            $"Thêm người phối hợp {participantName}", Now));
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }
@@ -606,8 +618,11 @@ internal sealed class CaseHandlers(
         IReadOnlyList<CaseIncidentView> incidents = requesterView ? []
             : (await risks.GetCaseIncidentsAsync(item.Id, cancellationToken)).Select(i => new CaseIncidentView(i.IncidentId, i.Status, i.OccurredAt,
                 i.Actions.Select(a => new CaseActionView(a.Id, a.Title, a.Status, a.DueDate, a.OwnerUserId, a.Overdue)).ToList())).ToList();
+        var people = await access.NamesAsync(participants.Select(p => p.UserId).Concat(incidents.SelectMany(i => i.Actions).Select(a => a.OwnerUserId))
+            .Append(item.OwnerUserId ?? Guid.Empty), cancellationToken);
         return new CaseDetailDto(item.ToDto(), requesterView, await access.LeadDepartmentAsync(item.OwnerUserId, cancellationToken), activities,
-            participants, links, slaDto, feedback, incidents);
+            participants, links, slaDto, feedback, incidents, people.ToDictionary(p => p.Key, p => p.Value.Name),
+            item.OwnerUserId is { } ownerId ? people.GetValueOrDefault(ownerId)?.EmployeeId : null);
     }
 }
 

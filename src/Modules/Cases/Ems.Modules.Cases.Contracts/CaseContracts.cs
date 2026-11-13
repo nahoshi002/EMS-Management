@@ -28,9 +28,10 @@ public sealed record UpdateCaseDraftRequest(string Type, string Priority, string
 public sealed record ClassifyCaseRequest(string Type, string Priority, string Classification, string? Reason);
 
 /// <summary>FR-CASE-003: giao chủ trì; đổi chủ trì bắt buộc lý do.</summary>
-public sealed record AssignCaseRequest(Guid OwnerUserId, string? Reason);
+public sealed record AssignCaseRequest(Guid OwnerEmployeeId, string? Reason);
 
-public sealed record AddParticipantRequest(Guid UserId);
+/// <summary>Chủ trì/người phối hợp chọn theo nhân viên; máy chủ dùng tài khoản đang hoạt động của nhân viên đó (chốt 2026-11-13).</summary>
+public sealed record AddParticipantRequest(Guid EmployeeId);
 
 /// <summary><paramref name="Type"/>: Message (công khai) hoặc Note (ghi chú nội bộ).</summary>
 public sealed record AddCaseActivityRequest(string Type, string Content);
@@ -51,10 +52,11 @@ public sealed record CaseSlaDto(Guid PolicyId, string PolicyCode, int PolicyVers
 /// Chi tiết hồ sơ. <paramref name="RequesterView"/> = người gửi xem hồ sơ của mình: chỉ phần công khai. Ghi chú nội bộ chỉ cho người có quyền riêng
 /// (FR-CASE-005). <paramref name="LeadDepartmentId"/> = đơn vị công tác chính của chủ trì (đơn vị chủ trì – chốt 2026-11-12).
 /// <paramref name="Incidents"/>: sự cố lập từ hồ sơ và hành động khắc phục (RSK, AC07 – theo dõi riêng, kể cả sau khi đóng hồ sơ); người gửi không thấy.
+/// <paramref name="People"/>: tên "mã – tên nhân viên" của chủ trì, người phối hợp, người phụ trách hành động (không cần IAM.User.Read).
 /// </summary>
 public sealed record CaseDetailDto(CaseDto Case, bool RequesterView, Guid? LeadDepartmentId, IReadOnlyList<CaseActivityDto> Activities,
     IReadOnlyList<CaseParticipantDto> Participants, IReadOnlyList<CaseLinkDto> Links, CaseSlaDto? Sla, CaseFeedbackDto? LatestFeedback,
-    IReadOnlyList<CaseIncidentView> Incidents) : IVersionedDto
+    IReadOnlyList<CaseIncidentView> Incidents, IReadOnlyDictionary<Guid, string> People, Guid? OwnerEmployeeId) : IVersionedDto
 {
     public string RowVersion => Case.RowVersion;
 }
@@ -96,3 +98,9 @@ public sealed record CaseReportDto(DateOnly From, DateOnly To, DateTimeOffset Ge
     double? AverageResolutionMinutes, int ResponseBreached, int ResolutionBreachedByUnit, int WaitingForRequesterMinutes, int CasesWithWaiting,
     int OpenOverdueNow, IReadOnlyList<CaseCountDto> ByCause, double? AverageSatisfaction, IReadOnlyList<CaseCountDto> SatisfactionDistribution,
     int WithoutSlaPolicy);
+
+/// <summary>Dòng danh sách hồ sơ kèm tên chủ trì "mã – tên nhân viên" (chốt 2026-11-13).</summary>
+public sealed record CaseListItemDto(CaseDto Case, string? OwnerName) : IVersionedDto
+{
+    public string RowVersion => Case.RowVersion;
+}
