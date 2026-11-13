@@ -219,6 +219,7 @@ public sealed class PlatformModule : IModule
                         $"bao-cao-quy-trinh-{section ?? "tong-hop"}-{result.Value.From:yyyyMMdd}.csv")
                     : Results.Ok(result.Value);
             })
+            .Produces<WorkflowReportDto>()
             .WithSummary("API-SYS-06 · Báo cáo quy trình: loại × trạng thái, thời gian xử lý, theo đơn vị người trình, hàng chờ (Format=csv, Section=Summary|Units|Queue)");
 
         instances.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>

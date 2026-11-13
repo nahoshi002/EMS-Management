@@ -47,6 +47,10 @@ import { BranchesPage } from '@/features/org/BranchesPage';
 import { DepartmentsPage } from '@/features/org/DepartmentsPage';
 import { PositionsPage } from '@/features/org/PositionsPage';
 import { ApprovalInboxPage } from '@/features/sys/ApprovalInboxPage';
+import { ImportsPage } from '@/features/sys/ImportsPage';
+import { InstancesPage, WorkflowReportPage } from '@/features/sys/InstancesPage';
+import { DelegationsPage, IntegrationPage } from '@/features/sys/SysPages';
+import { WorkflowsPage } from '@/features/sys/WorkflowsPage';
 import { AppLayout } from '@/layout/AppLayout';
 import { NotFound, RequireAuth, RequirePermission } from '@/layout/guards';
 import { HomePage } from '@/pages/HomePage';
@@ -136,6 +140,12 @@ export const routes: RouteObject[] = [
       { path: 'case/cases', element: guard([P.caseFile.read], <CasesPage />) },
       { path: 'case/sla', element: guard([P.slaPolicy.manage], <SlaPoliciesPage />) },
       { path: 'case/report', element: guard([P.caseReport.read], <CaseReportPage />) },
+      { path: 'sys/workflows', element: guard([P.workflowDefinition.read], <WorkflowsPage />) },
+      { path: 'sys/instances', element: guard([P.workflowInstance.read], <InstancesPage />) },
+      { path: 'sys/report', element: guard([P.workflowInstance.report], <WorkflowReportPage />) },
+      { path: 'sys/delegations', element: guard([P.delegation.read], <DelegationsPage />) },
+      { path: 'sys/imports', element: guard([P.importBatch.read], <ImportsPage />) },
+      { path: 'sys/integration', element: guard([P.integrationMessage.read], <IntegrationPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

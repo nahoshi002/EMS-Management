@@ -4313,7 +4313,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["WorkflowReportDto"];
+                    };
                 };
             };
         };
@@ -23767,6 +23769,13 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        WorkflowDurationDto: {
+            resourceType: string;
+            /** Format: int32 */
+            completed: number;
+            /** Format: double */
+            averageHours: number;
+        };
         WorkflowInstanceDetailDto: {
             instance: components["schemas"]["WorkflowInstanceDto"];
             tasks: components["schemas"]["WorkflowTaskDto"][];
@@ -23790,8 +23799,37 @@ export interface components {
         };
         /** @enum {unknown} */
         WorkflowInstanceStatus: "Draft" | "Submitted" | "In_Review" | "Approved" | "Rejected" | "Needs_Revision" | "Cancelled" | null;
+        WorkflowQueueRowDto: {
+            resourceType: string;
+            stepCode: string;
+            /** Format: uuid */
+            assignedUserId: string;
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            oldestPendingDays: number;
+        };
         WorkflowReasonRequest: {
             reason: string;
+        };
+        WorkflowReportDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            total: number;
+            statuses: components["schemas"]["WorkflowStatusCountDto"][];
+            durations: components["schemas"]["WorkflowDurationDto"][];
+            units: components["schemas"]["WorkflowUnitRowDto"][];
+            queue: components["schemas"]["WorkflowQueueRowDto"][];
+            heldForApprovers: string[];
+        };
+        WorkflowStatusCountDto: {
+            resourceType: string;
+            status: string;
+            /** Format: int32 */
+            count: number;
         };
         WorkflowTaskDto: {
             /** Format: uuid */
@@ -23824,6 +23862,22 @@ export interface components {
         };
         /** @enum {unknown} */
         WorkflowTaskStatus: "Waiting" | "Pending" | "Completed" | "Cancelled" | null;
+        WorkflowUnitRowDto: {
+            /** Format: uuid */
+            departmentId: null | string;
+            departmentCode: null | string;
+            departmentName: null | string;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            running: number;
+            /** Format: int32 */
+            approved: number;
+            /** Format: int32 */
+            rejectedOrReturned: number;
+            /** Format: int32 */
+            cancelled: number;
+        };
         WorkflowVersionDto: {
             /** Format: uuid */
             id: string;

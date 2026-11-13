@@ -150,5 +150,9 @@ export const P = {
   slaPolicy: { manage: 'CASE.SlaPolicy.Manage', submit: 'CASE.SlaPolicy.Submit' },
   caseReport: { read: 'CASE.Report.Read' },
   workflowTask: { decide: 'SYS.WorkflowTask.Decide' },
-  workflowInstance: { read: 'SYS.WorkflowInstance.Read' },
+  workflowInstance: { read: 'SYS.WorkflowInstance.Read', create: 'SYS.WorkflowInstance.Create', manage: 'SYS.WorkflowInstance.Manage', cancel: 'SYS.WorkflowInstance.Cancel', report: 'SYS.WorkflowInstance.Report' },
+  workflowDefinition: { read: 'SYS.WorkflowDefinition.Read', manage: 'SYS.WorkflowDefinition.Manage' },
+  delegation: { read: 'IAM.Delegation.Read', manage: 'IAM.Delegation.Manage' },
+  importBatch: { read: 'SYS.ImportBatch.Read', create: 'SYS.ImportBatch.Create' },
+  integrationMessage: { read: 'SYS.IntegrationMessage.Read', reconcile: 'SYS.IntegrationMessage.Reconcile' },
 } as const;

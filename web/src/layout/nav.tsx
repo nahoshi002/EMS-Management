@@ -5,6 +5,7 @@ import {
   ContactsOutlined,
   CustomerServiceOutlined,
   ProjectOutlined,
+  SettingOutlined,
   WarningOutlined,
   ShoppingCartOutlined,
   InboxOutlined,
@@ -168,6 +169,19 @@ export const NAV: NavItem[] = [
       { path: '/case/cases', label: vi.cs.cases, icon: <CustomerServiceOutlined />, anyOf: [P.caseFile.read] },
       { path: '/case/sla', label: vi.cs.slaPolicies, icon: <ClockCircleOutlined />, anyOf: [P.slaPolicy.manage] },
       { path: '/case/report', label: vi.cs.report, icon: <AuditOutlined />, anyOf: [P.caseReport.read] },
+    ],
+  },
+  {
+    key: 'sys',
+    label: vi.sys.group,
+    icon: <SettingOutlined />,
+    children: [
+      { path: '/sys/workflows', label: vi.sys.workflows, icon: <ApartmentOutlined />, anyOf: [P.workflowDefinition.read] },
+      { path: '/sys/instances', label: vi.sys.instances, icon: <FileTextOutlined />, anyOf: [P.workflowInstance.read] },
+      { path: '/sys/report', label: vi.sys.report, icon: <AuditOutlined />, anyOf: [P.workflowInstance.report] },
+      { path: '/sys/delegations', label: vi.sys.delegations, icon: <TeamOutlined />, anyOf: [P.delegation.read] },
+      { path: '/sys/imports', label: vi.sys.imports, icon: <InboxOutlined />, anyOf: [P.importBatch.read] },
+      { path: '/sys/integration', label: vi.sys.integration, icon: <SafetyOutlined />, anyOf: [P.integrationMessage.read] },
     ],
   },
   {
