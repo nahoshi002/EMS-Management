@@ -123,7 +123,11 @@ test.describe.serial('cổng EXT', () => {
   test('khách hàng chỉ thấy phần công khai, tải tệp, gửi bổ sung → hồ sơ tiếp tục xử lý', async ({ page }) => {
     const errors = collectErrors(page);
     await loginAs(page, portalLogin);
-    await page.goto(`/portal/cases/${state.caseId}`);
+    // Thông báo trên cổng (chốt 2026-11-14): chuông → danh sách → mở hồ sơ.
+    await page.getByRole('button', { name: 'Thông báo' }).click();
+    await expect(page).toHaveURL(/\/portal\/notifications$/);
+    await page.getByText(/Đơn vị đề nghị bổ sung thông tin/).first().click();
+    await expect(page).toHaveURL(new RegExp(`/portal/cases/${state.caseId}$`));
     await expect(page.getByText('Đơn vị đang chờ quý khách bổ sung thông tin', { exact: false })).toBeVisible();
     await expect(page.getByText('Đề nghị gửi số phiếu giao hàng')).toBeVisible();
     await expect(page.getByText('bien-ban-noi-bo.pdf')).toHaveCount(0); // tệp nội bộ

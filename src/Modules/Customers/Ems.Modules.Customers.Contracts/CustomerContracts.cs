@@ -34,7 +34,9 @@ public interface ICustomerModuleApi
 }
 
 /// <summary>Tài khoản cổng EXT: người liên hệ được xác thực và khách hàng (tên đối tác) của họ.</summary>
-public sealed record PortalIdentity(Guid UserId, Guid ContactId, string ContactName, Guid CustomerId, string CustomerName);
+/// <param name="CustomerOwnerUserId">Người phụ trách hồ sơ khách hàng – nhận thông báo hồ sơ mới từ cổng (chốt 2026-11-14).</param>
+public sealed record PortalIdentity(Guid UserId, Guid ContactId, string ContactName, Guid CustomerId, string CustomerName, string? ContactEmail,
+    Guid CustomerOwnerUserId);
 
 // ---- Cổng EXT (chốt 2026-11-14) ----
 

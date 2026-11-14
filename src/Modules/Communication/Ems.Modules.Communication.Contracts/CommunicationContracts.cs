@@ -87,6 +87,21 @@ public interface IEmailDraftFactory
 
 public sealed record EmailDraftInfo(Guid CampaignId, int Included);
 
+/// <summary>
+/// Thư hệ thống gửi ngay tới MỘT người nhận, không qua chốt/duyệt SYS – chỉ cho thông báo nghiệp vụ đã được chủ nghiệp vụ chốt là tự động (vd cổng EXT
+/// 2026-11-14: yêu cầu bổ sung, trao đổi công khai, phản hồi đóng hồ sơ tới người liên hệ đã gửi). Lưu như một đợt một người nhận (duyệt tự động,
+/// ghi Audit_Log "System_Send" kèm hồ sơ nguồn và lý do); Worker gửi, đối soát và ghi tương tác CRM như mọi thư (FR-EML, FR-CRM-006).
+/// </summary>
+public interface ISystemEmailSender
+{
+    /// <summary>Trả mã đợt; địa chỉ sai cú pháp → lỗi kiểm tra.</summary>
+    Task<Ems.SharedKernel.Results.Result<Guid>> SendAsync(SystemEmailRequest request, CancellationToken cancellationToken = default);
+}
+
+/// <param name="HtmlBody">HTML đã mã hóa phần nội dung người dùng; không dùng biến <c>{{…}}</c>.</param>
+/// <param name="ContactId">Người liên hệ CRM (thư được nhận → CRM ghi tương tác Email).</param>
+public sealed record SystemEmailRequest(string Address, string Subject, string HtmlBody, Guid? ContactId, string SourceType, Guid SourceId, string Reason);
+
 /// <summary>Thư tới người liên hệ CRM đã được nhà cung cấp nhận (FR-CRM-006).</summary>
 public sealed record ContactEmailAccepted(Guid EmailMessageId, Guid ContactId, string Subject, DateTimeOffset AcceptedAt);
 

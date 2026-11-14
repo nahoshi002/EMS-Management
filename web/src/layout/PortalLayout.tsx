@@ -2,6 +2,7 @@ import { FileTextOutlined, LogoutOutlined, ShopOutlined, UserOutlined } from '@a
 import { Avatar, Dropdown, Layout, Menu, Spin, Typography, theme } from 'antd';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { NotificationBell } from '@/features/eml/NotificationsPage';
 import { vi } from '@/i18n/vi';
 
 const { Header, Content } = Layout;
@@ -33,6 +34,7 @@ export function PortalLayout() {
           ]}
           onClick={(e) => navigate(e.key)}
         />
+        <NotificationBell to="/portal/notifications" />
         <Dropdown
           menu={{
             items: [{ key: 'logout', icon: <LogoutOutlined />, label: vi.auth.signOut }],

@@ -56,7 +56,7 @@ import { DelegationsPage, IntegrationPage } from '@/features/sys/SysPages';
 import { WorkflowsPage } from '@/features/sys/WorkflowsPage';
 import { AppLayout } from '@/layout/AppLayout';
 import { PortalLayout } from '@/layout/PortalLayout';
-import { PortalCaseDetailPage, PortalCasesPage, PortalProfilePage } from '@/features/portal/PortalPages';
+import { PortalCaseDetailPage, PortalCasesPage, PortalNotificationsPage, PortalProfilePage } from '@/features/portal/PortalPages';
 import { NotFound, RequireAuth, RequirePermission } from '@/layout/guards';
 import { HomePage } from '@/pages/HomePage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -90,6 +90,7 @@ export const routes: RouteObject[] = [
       { index: true, element: guard([P.portal.cases], <PortalCasesPage />) },
       { path: 'cases/:id', element: guard([P.portal.cases], <PortalCaseDetailPage />) },
       { path: 'profile', element: guard([P.portal.profile], <PortalProfilePage />) },
+      { path: 'notifications', element: <PortalNotificationsPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

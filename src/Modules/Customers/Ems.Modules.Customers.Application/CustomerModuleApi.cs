@@ -38,7 +38,8 @@ internal sealed class CustomerModuleApi(ICustomersDbContext db, CustomerAccess a
                            select new { Contact = c, Customer = k }).FirstOrDefaultAsync(cancellationToken);
         if (found is null) return null;
         var partner = (await partners.GetPartnerProfilesAsync([found.Customer.PartnerId], cancellationToken)).GetValueOrDefault(found.Customer.PartnerId);
-        return new PortalIdentity(userId, found.Contact.Id, found.Contact.Name, found.Customer.Id, partner?.Name ?? "");
+        return new PortalIdentity(userId, found.Contact.Id, found.Contact.Name, found.Customer.Id, partner?.Name ?? "", found.Contact.Email,
+            found.Customer.OwnerUserId);
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetPortalContactNamesAsync(IReadOnlyCollection<Guid> userIds,

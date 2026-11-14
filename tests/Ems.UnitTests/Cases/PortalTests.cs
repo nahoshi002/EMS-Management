@@ -12,6 +12,8 @@ using Ems.Modules.HumanResource.Application.Employees;
 using Ems.Modules.Security.Application.Users;
 using Ems.SharedKernel.Results;
 using Ems.UnitTests.Support;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Ems.UnitTests.Cases;
 
@@ -22,7 +24,7 @@ namespace Ems.UnitTests.Cases;
 public sealed class PortalTests : IDisposable
 {
     private readonly TestApp _app = new();
-    private Guid _staff, _portalUser, _ownerEmployee, _customerId, _contactId;
+    private Guid _staff, _portalUser, _ownerEmployee, _ownerUser, _customerId, _contactId;
 
     private const string Calendar = """{"days":{"Monday":[["00:00","23:59"]],"Tuesday":[["00:00","23:59"]],"Wednesday":[["00:00","23:59"]],"Thursday":[["00:00","23:59"]],"Friday":[["00:00","23:59"]],"Saturday":[["00:00","23:59"]],"Sunday":[["00:00","23:59"]]}}""";
 
@@ -34,7 +36,7 @@ public sealed class PortalTests : IDisposable
     {
         _staff = _app.User.UserId;
         _ownerEmployee = (await _app.Send(new CreateEmployeeCommand("XL01", "Người xử lý", null, null, null, null, null))).Value.Id;
-        await _app.Send(new CreateUserCommand("xl01", "Employee", _ownerEmployee, null));
+        _ownerUser = (await _app.Send(new CreateUserCommand("xl01", "Employee", _ownerEmployee, null))).Value.Id;
         var policy = await _app.Send(new CreateSlaPolicyCommand("SLA-THUONG", 60, 480, Calendar, """["Waiting_Info"]"""));
         await _app.ApproveAsync("SLA_Policy", policy.Value.Policy.Id);
 
@@ -158,6 +160,52 @@ public sealed class PortalTests : IDisposable
         // Đánh giá chỉ sau khi đóng.
         Assert.Equal("CASE_NOT_RESOLVED", (await AsPortal(() => _app.Send(new RecordPortalFeedbackCommand(sent.Value.Id, 5, null)))).Error.Code);
     }
+
+    [Fact]
+    public async Task Portal_notifications_email_the_submitting_contact_and_alert_the_customer_owner()
+    {
+        await SeedAsync();
+        Assert.True((await _app.Send(new GrantPortalAccountCommand(_contactId, "kh01"))).IsSuccess);
+        var sent = (await AsPortal(() => _app.Send(new CreatePortalCaseCommand("Phan_Anh", "Thiếu hàng {{Ten}} <b>gấp</b>")))).Value;
+
+        // Hồ sơ mới từ cổng → thông báo cho người phụ trách khách hàng (chốt 2026-11-14).
+        var ownerNotes = await Notifications(_ownerUser);
+        Assert.Contains(ownerNotes, n => n.SourceType == "Case" && n.SourceId == sent.Id && n.Title.Contains("Trần Liên Hệ"));
+
+        var staffView = (await _app.Send(new GetCaseQuery(sent.Id))).Value;
+        var received = (await _app.Send(new ReceiveCaseCommand(sent.Id, V(staffView.RowVersion)))).Value;
+        var assigned = (await _app.Send(new AssignCaseCommand(sent.Id, V(received.RowVersion), _ownerEmployee, null))).Value;
+        _app.Clock.Now = _app.Clock.Now.AddMinutes(5);
+        Assert.True((await _app.Send(new RequestCaseInfoCommand(sent.Id, V(assigned.RowVersion), "Gửi số phiếu giao"))).IsSuccess);
+        await _app.Send(new AddCaseActivityCommand(sent.Id, "Note", "Ghi chú nội bộ – không báo khách"));
+        await _app.Send(new AddCaseActivityCommand(sent.Id, "Message", "Kho đang kiểm tra"));
+
+        // Email tự động (không qua duyệt đợt) tới người liên hệ đã gửi: yêu cầu bổ sung + trao đổi công khai; ghi chú nội bộ không gửi.
+        var mails = await _app.WithScope(async sp =>
+        {
+            var db = sp.GetRequiredService<Ems.Modules.Communication.Infrastructure.Persistence.CommunicationDbContext>();
+            return await (from m in db.EmailMessages
+                          join r in db.EmailRecipients on m.EmailRecipientId equals r.Id
+                          join c in db.EmailCampaigns on m.EmailCampaignId equals c.Id
+                          select new { m.RenderedSubject, m.RenderedBody, MessageStatus = m.Status, r.Address, r.ContactId, CampaignStatus = c.Status }).ToListAsync();
+        });
+        Assert.Equal(2, mails.Count);
+        Assert.All(mails, m => Assert.Equal(("lienhe@a.example", (Guid?)_contactId, "Queued", "Scheduled"),
+            (m.Address, m.ContactId, m.MessageStatus.ToString(), m.CampaignStatus.ToString())));
+        Assert.Contains(mails, m => m.RenderedSubject.Contains("đề nghị bổ sung") && m.RenderedBody.Contains("Gửi số phiếu giao"));
+        Assert.Contains(mails, m => m.RenderedBody.Contains("Kho đang kiểm tra"));
+        Assert.DoesNotContain(mails, m => m.RenderedBody.Contains("Ghi chú nội bộ"));
+
+        // Thông báo trên cổng (mở trang hồ sơ của cổng, kiểm quyền theo liên kết người liên hệ).
+        var portalNotes = await Notifications(_portalUser);
+        Assert.Equal(2, portalNotes.Count(n => n.SourceType == "Portal_Case" && n.SourceId == sent.Id));
+        var open = await AsPortal(() => _app.Send(new Ems.Modules.Communication.Application.Notifications.OpenNotificationQuery(portalNotes[0].Id)));
+        Assert.True(open.Value.CanOpen);
+    }
+
+    private Task<List<Ems.Modules.Communication.Domain.Notification>> Notifications(Guid user) => _app.WithScope(sp =>
+        sp.GetRequiredService<Ems.Modules.Communication.Infrastructure.Persistence.CommunicationDbContext>().Notifications
+            .Where(n => n.UserId == user).OrderBy(n => n.CreatedAt).ToListAsync());
 
     [Fact]
     public void Requester_files_are_always_public()

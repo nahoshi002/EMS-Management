@@ -59,6 +59,16 @@ public sealed partial class EmailCampaign
         ApprovedContentHash = Guard.Required(contentHash, "contentHash", 64);
     }
 
+    /// <summary>
+    /// Thư hệ thống (ISystemEmailSender): chủ nghiệp vụ đã chốt loại thông báo tự động nên không qua SYS – chốt và ghi hash ngay (vẫn qua đủ trạng thái,
+    /// tầng ứng dụng ghi Audit_Log "System_Send").
+    /// </summary>
+    public void ApproveAutomatically(string contentHash)
+    {
+        Freeze();
+        Approve(contentHash);
+    }
+
     /// <summary>API-EML-09: xếp hàng ngay hoặc theo lịch – chỉ khi hash hiện tại còn khớp bản đã duyệt.</summary>
     public void Schedule(string currentHash, DateTimeOffset scheduledAt)
     {

@@ -67,7 +67,7 @@ export function NotificationsPage() {
 }
 
 /** Chuông thông báo trên thanh tiêu đề: số chưa đọc, bấm để xem danh sách. */
-export function NotificationBell() {
+export function NotificationBell({ to = '/notifications' }: { to?: string } = {}) {
   const navigate = useNavigate();
   const q = useQuery({
     queryKey: ['notification', 'unreadCount'],
@@ -78,7 +78,7 @@ export function NotificationBell() {
   if (q.isError) return null;
   return (
     <Badge count={q.data?.totalCount ?? 0} size="small" offset={[-4, 4]}>
-      <Button type="text" icon={<BellOutlined />} aria-label={vi.nav2.notifications} onClick={() => navigate('/notifications')} />
+      <Button type="text" icon={<BellOutlined />} aria-label={vi.nav2.notifications} onClick={() => navigate(to)} />
     </Badge>
   );
 }

@@ -317,6 +317,8 @@ public static class DependencyInjection
         services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<SlaPolicyWorkflow>());
         services.AddScoped<IResourceAccessProvider, CaseResourceAccess>();
         services.AddScoped<IResourceAccessProvider, SlaPolicyResourceAccess>();
+        services.AddScoped<Portal.PortalNotifier>();
+        services.AddScoped<IResourceAccessProvider, Portal.PortalCaseResourceAccess>();
         return services;
     }
 }

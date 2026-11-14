@@ -84,6 +84,7 @@ internal sealed class PortalCaseHandlers(
     IDocumentsModuleApi documents,
     INotificationPublisher notifications,
     SlaService sla,
+    PortalNotifier notifier,
     IOptions<CaseOptions> options,
     TimeProvider clock) :
     IQueryHandler<ListPortalCasesQuery, IReadOnlyList<PortalCaseListItemDto>>,
@@ -135,6 +136,7 @@ internal sealed class PortalCaseHandlers(
         db.Cases.Add(item);
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Submission, CaseActivityVisibility.Public, command.Content, Now));
         await db.SaveChangesAsync(cancellationToken);
+        await notifier.NotifyOwnerOfNewCaseAsync(item, me, cancellationToken); // chốt 2026-11-14: báo người phụ trách khách hàng
         return await DetailAsync(item, me, cancellationToken);
     }
 
@@ -212,7 +214,9 @@ internal sealed class PortalCaseHandlers(
     /// <summary>
     /// Hồ sơ của khách hàng: không gồm hồ sơ nháp do nhân viên đang ghi nhận thay; hồ sơ hạn chế chỉ hồ sơ chính người liên hệ gửi (chốt 2026-11-14).
     /// </summary>
-    private IQueryable<Case> Visible(PortalIdentity me) =>
+    private IQueryable<Case> Visible(PortalIdentity me) => Visible(db, me);
+
+    internal static IQueryable<Case> Visible(ICasesDbContext db, PortalIdentity me) =>
         db.Cases.Where(c => c.CustomerId == me.CustomerId
                             && (c.Status != CaseStatus.Draft || c.CreatedByUserId == me.UserId)
                             && (c.Classification == CaseClassification.Normal || c.CreatedByUserId == me.UserId));

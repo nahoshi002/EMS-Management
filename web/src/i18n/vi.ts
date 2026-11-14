@@ -1298,6 +1298,9 @@ export const vi = {
     revoke: 'Thu hồi',
     accountStatuses: { Active: 'Đang dùng', Revoked: 'Đã thu hồi' } as Record<string, string>,
     userLocked: 'Tài khoản đã khóa',
+    notifications: 'Thông báo',
+    noNotifications: 'Chưa có thông báo.',
+    unread: 'Mới',
   },
   sys: {
     group: 'Quản trị hệ thống',

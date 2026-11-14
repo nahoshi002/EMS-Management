@@ -240,3 +240,39 @@ export function PortalProfilePage() {
     </Card>
   );
 }
+
+/** Thông báo trên cổng (chốt 2026-11-14): bấm để đánh dấu đã đọc và mở hồ sơ của cổng. */
+export function PortalNotificationsPage() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const q = useQuery({
+    queryKey: ['notification', 'portal'],
+    queryFn: () => unwrap(api.GET('/api/v1/Notification', { params: { query: { Page_Size: 50 } } })),
+  });
+  const open = async (n: Schemas['MyNotificationDto']) => {
+    if (!n.readAt) {
+      await unwrap(api.POST('/api/v1/Notification/{id}/Read', { params: { path: { id: n.id } }, headers: ifMatch(n.rowVersion) }));
+      await queryClient.invalidateQueries({ queryKey: ['notification'] });
+    }
+    if (n.sourceType === 'Portal_Case') navigate(`/portal/cases/${n.sourceId}`);
+  };
+  if (q.error) return <PortalError error={q.error} />;
+  return (
+    <Card title={vi.portal.notifications}>
+      <List
+        loading={q.isFetching}
+        dataSource={q.data?.items ?? []}
+        locale={{ emptyText: vi.portal.noNotifications }}
+        renderItem={(n: Schemas['MyNotificationDto']) => (
+          <List.Item style={{ cursor: 'pointer' }} onClick={() => void open(n)}>
+            <Space>
+              {!n.readAt && <Tag color="blue">{vi.portal.unread}</Tag>}
+              <Typography.Text strong={!n.readAt}>{n.title}</Typography.Text>
+              <Typography.Text type="secondary">{formatDateTime(n.createdAt)}</Typography.Text>
+            </Space>
+          </List.Item>
+        )}
+      />
+    </Card>
+  );
+}

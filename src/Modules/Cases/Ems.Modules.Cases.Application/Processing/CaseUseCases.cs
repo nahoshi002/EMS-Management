@@ -207,6 +207,7 @@ internal sealed class CaseHandlers(
     IEnumerable<IResourceAccessProvider> sources,
     IRiskModuleApi risks,
     IDocumentsModuleApi documents,
+    Portal.PortalNotifier notifier,
     TimeProvider clock) :
     IQueryHandler<ListCasesQuery, PagedResult<CaseListItemDto>>,
     IQueryHandler<GetCaseQuery, CaseDetailDto>,
@@ -416,8 +417,10 @@ internal sealed class CaseHandlers(
         var isPublic = command.Type == "Message";
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, isPublic ? CaseActivityType.Message : CaseActivityType.Note,
             isPublic ? CaseActivityVisibility.Public : CaseActivityVisibility.Internal, command.Content, Now));
-        if (isPublic && !(await access.InvolvementAsync(db, item, cancellationToken)).IsRequester) await sla.RecordFirstResponseAsync(item, cancellationToken);
+        var staffMessage = isPublic && !(await access.InvolvementAsync(db, item, cancellationToken)).IsRequester;
+        if (staffMessage) await sla.RecordFirstResponseAsync(item, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        if (staffMessage) await notifier.NotifyCustomerAsync(item, Portal.PortalEvent.Message, command.Content, cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }
 
@@ -434,6 +437,7 @@ internal sealed class CaseHandlers(
                 .AllowsPause(CaseStatus.Waiting_Info))
             sla.Record(item, SLAEventType.Paused, command.Content.Trim().Length > 1000 ? command.Content.Trim()[..1000] : command.Content.Trim());
         await db.SaveChangesAsync(cancellationToken);
+        await notifier.NotifyCustomerAsync(item, Portal.PortalEvent.InfoRequested, command.Content, cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }
 
@@ -513,6 +517,8 @@ internal sealed class CaseHandlers(
                 $"Case_Closed:{item.Id:N}:{Now:yyyyMMddHHmmss}"), cancellationToken);
             note = "Đã gửi thông báo cho người gửi.";
         }
+        else if (await notifier.NotifyCustomerAsync(item, Portal.PortalEvent.Closed, command.Content, cancellationToken))
+            note = "Đã gửi email phản hồi tới người liên hệ đã gửi hồ sơ qua cổng.";
         else if (item.CustomerId is { } customerId)
         {
             var draft = await emails.CreateCustomerDraftAsync($"Phản hồi hồ sơ {item.Number}",
