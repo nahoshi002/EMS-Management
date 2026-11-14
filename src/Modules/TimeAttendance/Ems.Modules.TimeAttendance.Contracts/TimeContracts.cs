@@ -93,3 +93,70 @@ public sealed record TimeClockEnrollmentViewDto(TimeClockEnrollmentDto Enrollmen
 {
     public string RowVersion => Enrollment.RowVersion;
 }
+
+// ---- Phân ca bệnh viện (chốt 2026-11-14) ----
+
+/// <summary><paramref name="Kind"/>: Work (ca làm) hoặc Duty (ca trực); <paramref name="RestAfterMinutes"/>: nghỉ tối thiểu sau ca (0 = cấu hình chung).</summary>
+public sealed record SaveShiftSettingRequest(Guid WorkShiftId, string Kind, bool IsNight, int RestAfterMinutes);
+
+/// <summary>Ca kèm thuộc tính phân ca (chưa khai báo: ca làm, ca đêm = ca qua đêm, nghỉ theo cấu hình chung).</summary>
+public sealed record ShiftSettingViewDto(WorkShiftDto Shift, string Kind, bool IsNight, int RestAfterMinutes, bool Configured, string? SettingRowVersion);
+
+/// <summary><paramref name="Days"/>: mã ca theo từng ngày của chu kỳ, null = nghỉ.</summary>
+public sealed record SaveRotationPatternRequest(string Code, string Name, IReadOnlyList<string?> Days);
+
+public sealed record RotationPatternViewDto(RotationPatternDto Pattern, IReadOnlyList<string?> Days) : IVersionedDto
+{
+    public string RowVersion => Pattern.RowVersion;
+}
+
+/// <summary><paramref name="DaysOfWeek"/>: các số 1–7 (1 = thứ Hai), vd "1234567".</summary>
+public sealed record SaveStaffingRequirementRequest(Guid DepartmentId, Guid WorkShiftId, Guid? PositionId, int MinCount, string DaysOfWeek);
+
+public sealed record CreateRosterRequest(Guid DepartmentId, DateOnly StartDate, DateOnly EndDate);
+
+/// <summary>Một ô: <paramref name="WorkShiftId"/> null = bỏ ô (nghỉ).</summary>
+public sealed record RosterCellRequest(Guid EmployeeId, DateOnly WorkDate, Guid? WorkShiftId);
+
+public sealed record SetRosterCellsRequest(IReadOnlyList<RosterCellRequest> Cells);
+
+/// <summary>Trải mẫu xoay ca cho nhóm nhân viên: ngày <paramref name="CycleStart"/> ứng với ngày 1 + độ lệch riêng từng người (chia nhóm so le).</summary>
+public sealed record ApplyPatternRequest(Guid RotationPatternId, IReadOnlyList<Guid> EmployeeIds, DateOnly? CycleStart, int Offset, bool StaggerEmployees,
+    bool Overwrite);
+
+public sealed record NewRosterVersionRequest(string Reason);
+
+public sealed record RosterEmployeeDto(Guid EmployeeId, string Code, string Name, Guid? PositionId);
+
+public sealed record RosterViolationDto(Guid EmployeeId, DateOnly Date, string Kind, string Message);
+
+public sealed record RosterShortageDto(DateOnly Date, Guid WorkShiftId, Guid? PositionId, int Required, int Assigned);
+
+public sealed record RosterLoadDto(Guid EmployeeId, int Shifts, int Nights, int Holidays, int Duties, int Minutes);
+
+/// <summary>
+/// Bảng phân ca kèm nhân viên của khoa, ô, phân ca đã có ngoài bảng (<paramref name="External"/>), vi phạm ràng buộc (chặn trình), thiếu định biên
+/// (cảnh báo) và số ca/ca đêm/ca lễ từng người.
+/// </summary>
+public sealed record RosterViewDto(RosterDto Roster, IReadOnlyList<RosterEmployeeDto> Employees, IReadOnlyList<RosterEntryDto> Entries,
+    IReadOnlyList<RosterCellRequest> External, IReadOnlyList<RosterViolationDto> Violations, IReadOnlyList<RosterShortageDto> Shortages,
+    IReadOnlyList<RosterLoadDto> Loads) : IVersionedDto
+{
+    public string RowVersion => Roster.RowVersion;
+}
+
+/// <summary><paramref name="Type"/>: Swap (đổi ca, chọn ca của đồng nghiệp) hoặc Cover (đồng nghiệp làm thay).</summary>
+public sealed record CreateShiftSwapRequest(string Type, Guid ShiftAssignmentId, Guid CounterpartEmployeeId, Guid? CounterpartAssignmentId, string Reason);
+
+public sealed record RespondShiftSwapRequest(bool Accept);
+
+public sealed record SwapShiftInfoDto(Guid AssignmentId, DateOnly WorkDate, string ShiftCode, string ShiftName);
+
+public sealed record ShiftSwapViewDto(ShiftSwapRequestDto Request, string RequesterName, string CounterpartName, SwapShiftInfoDto? RequesterShift,
+    SwapShiftInfoDto? CounterpartShift, bool IAmRequester, bool IAmCounterpart) : IVersionedDto
+{
+    public string RowVersion => Request.RowVersion;
+}
+
+/// <summary>Đồng nghiệp cùng khoa và các ca sắp tới của họ (chọn người đổi/làm thay).</summary>
+public sealed record SwapCandidateDto(Guid EmployeeId, string Code, string Name, IReadOnlyList<SwapShiftInfoDto> Shifts);

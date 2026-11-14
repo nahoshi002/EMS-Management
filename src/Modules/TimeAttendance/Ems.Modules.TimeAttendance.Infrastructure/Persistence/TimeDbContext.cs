@@ -23,6 +23,12 @@ public sealed class TimeDbContext(DbContextOptions<TimeDbContext> options, EmsDb
     public DbSet<TimeClockDevice> TimeClockDevices => Set<TimeClockDevice>();
     public DbSet<TimeClockBatch> TimeClockBatches => Set<TimeClockBatch>();
     public DbSet<TimeClockEnrollment> TimeClockEnrollments => Set<TimeClockEnrollment>();
+    public DbSet<WorkShiftSetting> WorkShiftSettings => Set<WorkShiftSetting>();
+    public DbSet<RotationPattern> RotationPatterns => Set<RotationPattern>();
+    public DbSet<StaffingRequirement> StaffingRequirements => Set<StaffingRequirement>();
+    public DbSet<Roster> Rosters => Set<Roster>();
+    public DbSet<RosterEntry> RosterEntries => Set<RosterEntry>();
+    public DbSet<ShiftSwapRequest> ShiftSwapRequests => Set<ShiftSwapRequest>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(TimeDbContext).Assembly);
 }
@@ -82,5 +88,37 @@ internal sealed partial class TimeClockEnrollmentConfiguration
     {
         builder.HasCompanyUniqueIndex(nameof(TimeClockEnrollment.PIN)).HasFilter("[Time_Clock_Enrollment_Status] = N'Active'");
         builder.HasCompanyUniqueIndex(nameof(TimeClockEnrollment.EmployeeId)).HasFilter("[Time_Clock_Enrollment_Status] = N'Active'");
+    }
+}
+
+internal sealed partial class WorkShiftSettingConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<WorkShiftSetting> builder) => builder.HasCompanyUniqueIndex(nameof(WorkShiftSetting.WorkShiftId));
+}
+
+internal sealed partial class RotationPatternConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<RotationPattern> builder) => builder.HasCompanyUniqueIndex(nameof(RotationPattern.Code));
+}
+
+internal sealed partial class RosterConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<Roster> builder) =>
+        builder.HasIndex(x => new { x.CompanyId, x.DepartmentId, x.StartDate, x.VersionNumber }).IsUnique();
+}
+
+internal sealed partial class RosterEntryConfiguration
+{
+    // Một ô mỗi người mỗi ngày trong một bảng.
+    partial void ConfigureCustom(EntityTypeBuilder<RosterEntry> builder) =>
+        builder.HasIndex(x => new { x.CompanyId, x.RosterId, x.EmployeeId, x.WorkDate }).IsUnique().HasFilter("[Roster_Entry_Status] = N'Active'");
+}
+
+internal sealed partial class ShiftSwapRequestConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<ShiftSwapRequest> builder)
+    {
+        builder.HasIndex(x => new { x.CompanyId, x.RequesterEmployeeId });
+        builder.HasIndex(x => new { x.CompanyId, x.CounterpartEmployeeId });
     }
 }

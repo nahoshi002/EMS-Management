@@ -24,6 +24,8 @@ import { CommitmentsPage } from '@/features/trn/CommitmentsPage';
 import { AttendancePage, AttendancePeriodsPage, RawPunchesPage } from '@/features/time/AttendancePages';
 import { LeavesPage } from '@/features/time/LeavesPage';
 import { TimeClocksPage } from '@/features/time/TimeClocksPage';
+import { RostersPage } from '@/features/time/RosterPages';
+import { SwapsPage } from '@/features/time/SwapsPage';
 import { SchedulePage, WorkShiftsPage } from '@/features/time/ShiftPages';
 import { PayrollPeriodsPage, PayslipsPage } from '@/features/pay/PayrollPages';
 import { SalaryPoliciesPage } from '@/features/pay/PolicyPages';
@@ -138,6 +140,8 @@ export const routes: RouteObject[] = [
       { path: 'time/shifts', element: guard([P.workShift.read], <WorkShiftsPage />) },
       { path: 'time/raw', element: guard([P.attendanceRaw.read], <RawPunchesPage />) },
       { path: 'time/clocks', element: guard([P.timeClock.read], <TimeClocksPage />) },
+      { path: 'time/rosters', element: guard([P.roster.read], <RostersPage />) },
+      { path: 'time/swaps', element: guard([P.shiftSwap.create, P.shiftSwap.read], <SwapsPage />) },
       { path: 'pay/periods', element: guard([P.payrollPeriod.read], <PayrollPeriodsPage />) },
       { path: 'pay/policies', element: guard([P.salaryPolicy.read], <SalaryPoliciesPage />) },
       { path: 'pay/payslips', element: guard([P.payslip.read], <PayslipsPage />) },

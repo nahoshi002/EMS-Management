@@ -20,6 +20,12 @@ public interface ITimeDbContext : IUnitOfWork
     DbSet<TimeClockDevice> TimeClockDevices { get; }
     DbSet<TimeClockBatch> TimeClockBatches { get; }
     DbSet<TimeClockEnrollment> TimeClockEnrollments { get; }
+    DbSet<WorkShiftSetting> WorkShiftSettings { get; }
+    DbSet<RotationPattern> RotationPatterns { get; }
+    DbSet<StaffingRequirement> StaffingRequirements { get; }
+    DbSet<Roster> Rosters { get; }
+    DbSet<RosterEntry> RosterEntries { get; }
+    DbSet<ShiftSwapRequest> ShiftSwapRequests { get; }
 }
 
 /// <summary>
@@ -72,6 +78,21 @@ public static class TimePermissions
 
     /// <summary>Đăng ký/ngừng máy, gán mã chấm công, xử lý lại lô lỗi.</summary>
     public const string TimeClockManage = "TIME.TimeClock.Manage";
+
+    /// <summary>Phân ca bệnh viện (chốt 2026-11-14): xem bảng phân ca, định biên, mẫu xoay ca – phạm vi theo khoa.</summary>
+    public const string RosterRead = "TIME.Roster.Read";
+
+    /// <summary>Lập/sửa bảng nháp, xếp tự động, trải mẫu, khai báo định biên, mẫu xoay ca, thuộc tính ca.</summary>
+    public const string RosterManage = "TIME.Roster.Manage";
+
+    /// <summary>Trình bảng phân ca qua SYS.</summary>
+    public const string RosterSubmit = "TIME.Roster.Submit";
+
+    /// <summary>Nhân viên đề nghị/trả lời đổi ca, nhờ làm thay (ca của chính mình).</summary>
+    public const string SwapCreate = "TIME.ShiftSwap.Create";
+
+    /// <summary>Xem đề nghị đổi ca trong phạm vi khoa (quản lý).</summary>
+    public const string SwapRead = "TIME.ShiftSwap.Read";
 }
 
 internal sealed class TimePermissionProvider : IPermissionDefinitionProvider
@@ -96,6 +117,9 @@ public sealed class TimeOptions
 
     /// <summary>Máy chấm công LAN (chốt 2026-11-14).</summary>
     public TimeClocks.TimeClockOptions TimeClock { get; set; } = new();
+
+    /// <summary>Phân ca bệnh viện (chốt 2026-11-14).</summary>
+    public Rosters.RosterOptions Rostering { get; set; } = new();
 
     public IReadOnlyList<AttendanceRuleSet> EffectiveRuleSets => RuleSets.Count > 0
         ? RuleSets.Select(r => new AttendanceRuleSet(r.Version, r.EffectiveFrom, r.MatchBeforeMinutes, r.MatchAfterMinutes, r.LateGraceMinutes,

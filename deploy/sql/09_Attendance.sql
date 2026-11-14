@@ -438,3 +438,297 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Roster] (
+        [Roster_ID] uniqueidentifier NOT NULL,
+        [Department_ID] uniqueidentifier NOT NULL,
+        [Roster_Start_Date] date NOT NULL,
+        [Roster_End_Date] date NOT NULL,
+        [Roster_Version_Number] int NOT NULL,
+        [Roster_Note] nvarchar(1000) NULL,
+        [Roster_Status] nvarchar(30) NOT NULL,
+        [Roster_Created_At] datetimeoffset NOT NULL,
+        [Roster_Created_By_User_ID] uniqueidentifier NULL,
+        [Roster_Updated_At] datetimeoffset NULL,
+        [Roster_Updated_By_User_ID] uniqueidentifier NULL,
+        [Roster_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Roster] PRIMARY KEY ([Roster_ID]),
+        CONSTRAINT [AK_Roster_Company_ID_Roster_ID] UNIQUE ([Company_ID], [Roster_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Rotation_Pattern] (
+        [Rotation_Pattern_ID] uniqueidentifier NOT NULL,
+        [Rotation_Pattern_Code] nvarchar(30) NOT NULL,
+        [Rotation_Pattern_Name] nvarchar(200) NOT NULL,
+        [Rotation_Pattern_Definition] nvarchar(max) NOT NULL,
+        [Rotation_Pattern_Status] nvarchar(30) NOT NULL,
+        [Rotation_Pattern_Created_At] datetimeoffset NOT NULL,
+        [Rotation_Pattern_Created_By_User_ID] uniqueidentifier NULL,
+        [Rotation_Pattern_Updated_At] datetimeoffset NULL,
+        [Rotation_Pattern_Updated_By_User_ID] uniqueidentifier NULL,
+        [Rotation_Pattern_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Rotation_Pattern] PRIMARY KEY ([Rotation_Pattern_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Shift_Swap_Request] (
+        [Shift_Swap_Request_ID] uniqueidentifier NOT NULL,
+        [Shift_Swap_Request_Type] nvarchar(30) NOT NULL,
+        [Requester_Employee_ID] uniqueidentifier NOT NULL,
+        [Shift_Assignment_ID] uniqueidentifier NOT NULL,
+        [Counterpart_Employee_ID] uniqueidentifier NOT NULL,
+        [Counterpart_Assignment_ID] uniqueidentifier NULL,
+        [Shift_Swap_Request_Reason] nvarchar(1000) NOT NULL,
+        [Shift_Swap_Request_Responded_At] datetimeoffset NULL,
+        [Shift_Swap_Request_Status] nvarchar(30) NOT NULL,
+        [Shift_Swap_Request_Created_At] datetimeoffset NOT NULL,
+        [Shift_Swap_Request_Created_By_User_ID] uniqueidentifier NULL,
+        [Shift_Swap_Request_Updated_At] datetimeoffset NULL,
+        [Shift_Swap_Request_Updated_By_User_ID] uniqueidentifier NULL,
+        [Shift_Swap_Request_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Shift_Swap_Request] PRIMARY KEY ([Shift_Swap_Request_ID]),
+        CONSTRAINT [FK_Shift_Swap_Request_Shift_Assignment_Company_ID_Counterpart_Assignment_ID] FOREIGN KEY ([Company_ID], [Counterpart_Assignment_ID]) REFERENCES [Attendance].[Shift_Assignment] ([Company_ID], [Shift_Assignment_ID]),
+        CONSTRAINT [FK_Shift_Swap_Request_Shift_Assignment_Company_ID_Shift_Assignment_ID] FOREIGN KEY ([Company_ID], [Shift_Assignment_ID]) REFERENCES [Attendance].[Shift_Assignment] ([Company_ID], [Shift_Assignment_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Staffing_Requirement] (
+        [Staffing_Requirement_ID] uniqueidentifier NOT NULL,
+        [Department_ID] uniqueidentifier NOT NULL,
+        [Work_Shift_ID] uniqueidentifier NOT NULL,
+        [Position_ID] uniqueidentifier NULL,
+        [Staffing_Requirement_Min_Count] int NOT NULL,
+        [Staffing_Requirement_Days_Of_Week] nvarchar(20) NOT NULL,
+        [Staffing_Requirement_Status] nvarchar(30) NOT NULL,
+        [Staffing_Requirement_Created_At] datetimeoffset NOT NULL,
+        [Staffing_Requirement_Created_By_User_ID] uniqueidentifier NULL,
+        [Staffing_Requirement_Updated_At] datetimeoffset NULL,
+        [Staffing_Requirement_Updated_By_User_ID] uniqueidentifier NULL,
+        [Staffing_Requirement_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Staffing_Requirement] PRIMARY KEY ([Staffing_Requirement_ID]),
+        CONSTRAINT [FK_Staffing_Requirement_Work_Shift_Company_ID_Work_Shift_ID] FOREIGN KEY ([Company_ID], [Work_Shift_ID]) REFERENCES [Attendance].[Work_Shift] ([Company_ID], [Work_Shift_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Work_Shift_Setting] (
+        [Work_Shift_Setting_ID] uniqueidentifier NOT NULL,
+        [Work_Shift_ID] uniqueidentifier NOT NULL,
+        [Work_Shift_Setting_Kind] nvarchar(30) NOT NULL,
+        [Work_Shift_Setting_Is_Night] bit NOT NULL,
+        [Work_Shift_Setting_Rest_After_Minutes] int NOT NULL,
+        [Work_Shift_Setting_Created_At] datetimeoffset NOT NULL,
+        [Work_Shift_Setting_Created_By_User_ID] uniqueidentifier NULL,
+        [Work_Shift_Setting_Updated_At] datetimeoffset NULL,
+        [Work_Shift_Setting_Updated_By_User_ID] uniqueidentifier NULL,
+        [Work_Shift_Setting_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Work_Shift_Setting] PRIMARY KEY ([Work_Shift_Setting_ID]),
+        CONSTRAINT [FK_Work_Shift_Setting_Work_Shift_Company_ID_Work_Shift_ID] FOREIGN KEY ([Company_ID], [Work_Shift_ID]) REFERENCES [Attendance].[Work_Shift] ([Company_ID], [Work_Shift_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Roster_Entry] (
+        [Roster_Entry_ID] uniqueidentifier NOT NULL,
+        [Roster_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Roster_Entry_Work_Date] date NOT NULL,
+        [Work_Shift_ID] uniqueidentifier NOT NULL,
+        [Roster_Entry_Source] nvarchar(30) NOT NULL,
+        [Shift_Assignment_ID] uniqueidentifier NULL,
+        [Roster_Entry_Status] nvarchar(30) NOT NULL,
+        [Roster_Entry_Created_At] datetimeoffset NOT NULL,
+        [Roster_Entry_Created_By_User_ID] uniqueidentifier NULL,
+        [Roster_Entry_Updated_At] datetimeoffset NULL,
+        [Roster_Entry_Updated_By_User_ID] uniqueidentifier NULL,
+        [Roster_Entry_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Roster_Entry] PRIMARY KEY ([Roster_Entry_ID]),
+        CONSTRAINT [FK_Roster_Entry_Roster_Company_ID_Roster_ID] FOREIGN KEY ([Company_ID], [Roster_ID]) REFERENCES [Attendance].[Roster] ([Company_ID], [Roster_ID]),
+        CONSTRAINT [FK_Roster_Entry_Shift_Assignment_Company_ID_Shift_Assignment_ID] FOREIGN KEY ([Company_ID], [Shift_Assignment_ID]) REFERENCES [Attendance].[Shift_Assignment] ([Company_ID], [Shift_Assignment_ID]),
+        CONSTRAINT [FK_Roster_Entry_Work_Shift_Company_ID_Work_Shift_ID] FOREIGN KEY ([Company_ID], [Work_Shift_ID]) REFERENCES [Attendance].[Work_Shift] ([Company_ID], [Work_Shift_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Roster_Company_ID_Department_ID_Roster_Start_Date_Roster_Version_Number] ON [Attendance].[Roster] ([Company_ID], [Department_ID], [Roster_Start_Date], [Roster_Version_Number]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Roster_Department_ID] ON [Attendance].[Roster] ([Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Roster_Entry_Company_ID_Roster_ID_Employee_ID_Roster_Entry_Work_Date] ON [Attendance].[Roster_Entry] ([Company_ID], [Roster_ID], [Employee_ID], [Roster_Entry_Work_Date]) WHERE [Roster_Entry_Status] = N''Active''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Roster_Entry_Company_ID_Shift_Assignment_ID] ON [Attendance].[Roster_Entry] ([Company_ID], [Shift_Assignment_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Roster_Entry_Company_ID_Work_Shift_ID] ON [Attendance].[Roster_Entry] ([Company_ID], [Work_Shift_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Roster_Entry_Employee_ID] ON [Attendance].[Roster_Entry] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Rotation_Pattern_Company_ID_Rotation_Pattern_Code] ON [Attendance].[Rotation_Pattern] ([Company_ID], [Rotation_Pattern_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Shift_Swap_Request_Company_ID_Counterpart_Assignment_ID] ON [Attendance].[Shift_Swap_Request] ([Company_ID], [Counterpart_Assignment_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Shift_Swap_Request_Company_ID_Counterpart_Employee_ID] ON [Attendance].[Shift_Swap_Request] ([Company_ID], [Counterpart_Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Shift_Swap_Request_Company_ID_Requester_Employee_ID] ON [Attendance].[Shift_Swap_Request] ([Company_ID], [Requester_Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Shift_Swap_Request_Company_ID_Shift_Assignment_ID] ON [Attendance].[Shift_Swap_Request] ([Company_ID], [Shift_Assignment_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Shift_Swap_Request_Counterpart_Employee_ID] ON [Attendance].[Shift_Swap_Request] ([Counterpart_Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Shift_Swap_Request_Requester_Employee_ID] ON [Attendance].[Shift_Swap_Request] ([Requester_Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Staffing_Requirement_Company_ID_Work_Shift_ID] ON [Attendance].[Staffing_Requirement] ([Company_ID], [Work_Shift_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Staffing_Requirement_Department_ID] ON [Attendance].[Staffing_Requirement] ([Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE INDEX [IX_Staffing_Requirement_Position_ID] ON [Attendance].[Staffing_Requirement] ([Position_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Work_Shift_Setting_Company_ID_Work_Shift_ID] ON [Attendance].[Work_Shift_Setting] ([Company_ID], [Work_Shift_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114024835_Rostering'
+)
+BEGIN
+    INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114024835_Rostering', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

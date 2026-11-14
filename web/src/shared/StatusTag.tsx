@@ -15,6 +15,8 @@ const COLORS: Record<string, string> = {
   Rejected: 'red',
   Pending: 'gold',
   Pending_Approval: 'gold',
+  Pending_Counterpart: 'gold',
+  Declined: 'default',
   Submitted: 'gold',
   In_Review: 'gold',
   Waiting: 'default',

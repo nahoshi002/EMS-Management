@@ -112,6 +112,16 @@ public static class DependencyInjection
         services.AddScoped<LeavePolicy>();
         services.AddScoped<RawIngestion>();
         services.AddScoped<TimeClocks.TimeClockReceiver>();
+        services.AddScoped<Rosters.RosterSupport>();
+        services.AddScoped<Rosters.SwapPlanner>();
+        services.AddScoped<Rosters.RosterWorkflow>();
+        services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<Rosters.RosterWorkflow>());
+        services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<Rosters.RosterWorkflow>());
+        services.AddScoped<Rosters.SwapWorkflow>();
+        services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<Rosters.SwapWorkflow>());
+        services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<Rosters.SwapWorkflow>());
+        services.AddScoped<IResourceAccessProvider, Rosters.RosterResourceAccess>();
+        services.AddScoped<IResourceAccessProvider, Rosters.SwapResourceAccess>();
         services.AddScoped<TimeClocks.TimeClockMonitor>();
         services.AddScoped<IResourceAccessProvider, TimeClocks.TimeClockResourceAccess>();
         services.AddOptions<TimeOptions>();

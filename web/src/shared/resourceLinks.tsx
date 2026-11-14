@@ -25,6 +25,8 @@ const RESOURCE_PAGES: Record<string, { path: string; param?: string }> = {
   Training_Repayment: { path: '/trn/commitments' },
   Attendance: { path: '/time/attendance' },
   Time_Clock_Device: { path: '/time/clocks' },
+  Roster: { path: '/time/rosters' },
+  Shift_Swap_Request: { path: '/time/swaps' },
   Leave_Request: { path: '/time/leaves' },
   Leave_Request_Cancellation: { path: '/time/leaves' },
   Payroll_Period: { path: '/pay/periods' },

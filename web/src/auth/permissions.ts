@@ -101,6 +101,8 @@ export const P = {
   attendanceAdjustment: { create: 'TIME.AttendanceAdjustment.Create', submit: 'TIME.AttendanceAdjustment.Submit' },
   attendanceRaw: { read: 'TIME.AttendanceRaw.Read', import: 'TIME.AttendanceRaw.Import' },
   timeClock: { read: 'TIME.TimeClock.Read', manage: 'TIME.TimeClock.Manage' },
+  roster: { read: 'TIME.Roster.Read', manage: 'TIME.Roster.Manage', submit: 'TIME.Roster.Submit' },
+  shiftSwap: { read: 'TIME.ShiftSwap.Read', create: 'TIME.ShiftSwap.Create' },
   leave: { read: 'TIME.LeaveRequest.Read', create: 'TIME.LeaveRequest.Create', submit: 'TIME.LeaveRequest.Submit', cancel: 'TIME.LeaveRequest.Cancel' },
   salaryPolicy: { read: 'PAY.SalaryPolicy.Read', manage: 'PAY.SalaryPolicy.Manage', submit: 'PAY.SalaryPolicy.Submit' },
   payrollPeriod: {

@@ -51,7 +51,8 @@
       "module": "TimeAttendance",
       "schema": "Attendance",
       "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period",
-        "Time_Clock_Device", "Time_Clock_Batch", "Time_Clock_Enrollment" ]
+        "Time_Clock_Device", "Time_Clock_Batch", "Time_Clock_Enrollment", "Work_Shift_Setting", "Rotation_Pattern", "Staffing_Requirement", "Roster",
+        "Roster_Entry", "Shift_Swap_Request" ]
     },
     {
       // PAY – tiền lương (dữ liệu nhạy cảm: mọi quyền PAY cấp riêng, ADMIN không có – BR-IAM-02, UAT-X-019).
@@ -491,6 +492,83 @@
         { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
         { "name": "Time_Clock_Enrollment_PIN", "type": "nvarchar(50)", "required": true, "meaning": "Mã người dùng trên máy chấm công" },
         { "name": "Time_Clock_Enrollment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc đã thu hồi (không xóa)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Work_Shift_Setting",
+      "purpose": "Thuộc tính phân ca của ca: ca làm hay ca trực, ca đêm, thời gian nghỉ bắt buộc sau ca (vd nghỉ bù sau trực 24 giờ)",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: tách ca làm và ca trực, nghỉ bù sau trực, chia đều ca đêm",
+      "fields": [
+        { "name": "Work_Shift_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Work_Shift", "meaning": "Ca" },
+        { "name": "Work_Shift_Setting_Kind", "type": "nvarchar(30)", "required": true, "meaning": "Ca làm hoặc ca trực" },
+        { "name": "Work_Shift_Setting_Is_Night", "type": "bit", "required": true, "meaning": "Tính là ca đêm khi chia đều" },
+        { "name": "Work_Shift_Setting_Rest_After_Minutes", "type": "int", "required": true, "meaning": "Nghỉ tối thiểu sau ca (phút), 0 = theo cấu hình chung" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Rotation_Pattern",
+      "purpose": "Mẫu xoay ca theo chu kỳ (vd Sáng-Chiều-Đêm-Nghỉ, trực 24 giờ rồi nghỉ) để trải cho nhóm nhân viên",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: mẫu xoay ca + lịch trực",
+      "fields": [
+        { "name": "Rotation_Pattern_Code", "type": "nvarchar(30)", "required": true, "meaning": "Mã mẫu" },
+        { "name": "Rotation_Pattern_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên mẫu" },
+        { "name": "Rotation_Pattern_Definition", "type": "nvarchar(max)", "required": true, "meaning": "JSON mảng mã ca theo từng ngày của chu kỳ, null = nghỉ" },
+        { "name": "Rotation_Pattern_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Staffing_Requirement",
+      "purpose": "Định biên tối thiểu mỗi ca theo khoa (tùy chọn theo chức danh, theo thứ trong tuần) – căn cứ xếp ca tự động và báo thiếu người",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: tự động xếp ca theo định biên tối thiểu + ràng buộc cơ bản",
+      "fields": [
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Department", "meaning": "Khoa/phòng" },
+        { "name": "Work_Shift_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Work_Shift", "meaning": "Ca" },
+        { "name": "Position_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Position", "meaning": "Chức danh yêu cầu (trống = bất kỳ)" },
+        { "name": "Staffing_Requirement_Min_Count", "type": "int", "required": true, "meaning": "Số người tối thiểu" },
+        { "name": "Staffing_Requirement_Days_Of_Week", "type": "nvarchar(20)", "required": true, "meaning": "Thứ áp dụng 1–7 (1 = thứ Hai), vd 1234567" },
+        { "name": "Staffing_Requirement_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Roster",
+      "purpose": "Bảng phân ca của khoa theo kỳ (tháng) có phiên bản: trưởng khoa lập, duyệt SYS, công bố thành phân ca",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: Nháp → SYS → Công bố; sửa sau công bố = đổi ca có duyệt hoặc phiên bản mới",
+      "fields": [
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Department", "meaning": "Khoa/phòng" },
+        { "name": "Roster_Start_Date", "type": "date", "required": true, "meaning": "Ngày đầu kỳ" },
+        { "name": "Roster_End_Date", "type": "date", "required": true, "meaning": "Ngày cuối kỳ (bao gồm)" },
+        { "name": "Roster_Version_Number", "type": "int", "required": true, "meaning": "Phiên bản" },
+        { "name": "Roster_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Ghi chú, lý do lập phiên bản mới" },
+        { "name": "Roster_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái bảng phân ca" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Roster_Entry",
+      "purpose": "Một ô của bảng phân ca: nhân viên, ngày, ca; nguồn (tay, mẫu xoay, tự động); phân ca đã ghi khi công bố",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14",
+      "fields": [
+        { "name": "Roster_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Roster", "meaning": "Bảng phân ca" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Roster_Entry_Work_Date", "type": "date", "required": true, "meaning": "Ngày công (ca qua đêm thuộc ngày bắt đầu)" },
+        { "name": "Work_Shift_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Work_Shift", "meaning": "Ca" },
+        { "name": "Roster_Entry_Source", "type": "nvarchar(30)", "required": true, "meaning": "Xếp tay, theo mẫu xoay hoặc tự động" },
+        { "name": "Shift_Assignment_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Shift_Assignment", "meaning": "Phân ca đã ghi khi công bố" },
+        { "name": "Roster_Entry_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc đã bỏ (không xóa cứng – AGENTS quy tắc 10)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Shift_Swap_Request",
+      "purpose": "Đề nghị đổi ca hoặc nhờ trực thay: đồng nghiệp đồng ý, trưởng khoa duyệt qua SYS, hệ thống kiểm ràng buộc rồi đổi phân ca",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: đổi ca / nhờ trực thay có lịch sử",
+      "fields": [
+        { "name": "Shift_Swap_Request_Type", "type": "nvarchar(30)", "required": true, "meaning": "Đổi ca hoặc làm thay" },
+        { "name": "Requester_Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Người đề nghị" },
+        { "name": "Shift_Assignment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Shift_Assignment", "meaning": "Ca của người đề nghị" },
+        { "name": "Counterpart_Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Đồng nghiệp đổi/làm thay" },
+        { "name": "Counterpart_Assignment_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Shift_Assignment", "meaning": "Ca của đồng nghiệp (khi đổi ca)" },
+        { "name": "Shift_Swap_Request_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do" },
+        { "name": "Shift_Swap_Request_Responded_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm đồng nghiệp trả lời" },
+        { "name": "Shift_Swap_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đề nghị" }
       ]
     },
     {
@@ -951,6 +1029,23 @@
     "Time_Clock_Enrollment.Time_Clock_Enrollment_Status": {
       "values": [ "Active", "Revoked" ],
       "note": "Một PIN đang dùng chỉ gắn một nhân viên trong công ty; thu hồi thay cho xóa."
+    },
+    "Work_Shift_Setting.Work_Shift_Setting_Kind": {
+      "values": [ "Work", "Duty" ],
+      "note": "Phân ca bệnh viện (chốt 2026-11-14): ca làm thường hoặc ca trực."
+    },
+    "Rotation_Pattern.Rotation_Pattern_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Staffing_Requirement.Staffing_Requirement_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Roster.Roster_Status": {
+      "values": [ "Draft", "Pending_Approval", "Published", "Superseded", "Cancelled" ],
+      "note": "Chốt 2026-11-14: Draft → SYS → Published (ghi phân ca, báo nhân viên); phiên bản mới duyệt xong thì bản cũ Superseded."
+    },
+    "Roster_Entry.Roster_Entry_Source": { "values": [ "Manual", "Pattern", "Auto" ], "note": "Nguồn ô phân ca." },
+    "Roster_Entry.Roster_Entry_Status": { "values": [ "Active", "Removed" ], "note": "Bỏ ô = Removed; đặt lại = ô mới." },
+    "Shift_Swap_Request.Shift_Swap_Request_Type": { "values": [ "Swap", "Cover" ], "note": "Swap: hai người đổi ca; Cover: đồng nghiệp làm thay." },
+    "Shift_Swap_Request.Shift_Swap_Request_Status": {
+      "values": [ "Pending_Counterpart", "Declined", "Pending_Approval", "Approved", "Rejected", "Cancelled" ],
+      "note": "Chốt 2026-11-14: đồng nghiệp đồng ý → SYS (trưởng khoa) → Approved đổi phân ca; từ chối/trả → Rejected."
     },
     "Contact_Portal_Account.Contact_Portal_Account_Status": {
       "values": [ "Active", "Revoked" ],

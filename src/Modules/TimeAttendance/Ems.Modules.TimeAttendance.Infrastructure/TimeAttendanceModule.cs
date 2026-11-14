@@ -42,6 +42,7 @@ public sealed class TimeAttendanceModule : IModule
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
         TimeClockEndpoints.MapAdmin(api);
+        RosterEndpoints.Map(api);
 
         var shifts = api.MapResource("Work_Shift", "TIME");
         shifts.MapGet("/", async ([AsParameters] PageQueryParameters p, ISender sender, HttpContext http, CancellationToken ct) =>

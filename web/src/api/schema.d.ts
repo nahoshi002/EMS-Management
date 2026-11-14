@@ -8784,6 +8784,834 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Work_Shift_Setting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ca kèm thuộc tính phân ca (ca làm/ca trực, ca đêm, nghỉ tối thiểu sau ca) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShiftSettingViewDto"][];
+                    };
+                };
+            };
+        };
+        /** Khai báo thuộc tính phân ca của một ca (tạo hoặc sửa) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveShiftSettingRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShiftSettingViewDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Rotation_Pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu xoay ca */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RotationPatternViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Tạo mẫu xoay ca: mảng mã ca theo ngày của chu kỳ, null = nghỉ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveRotationPatternRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RotationPatternViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Rotation_Pattern/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa mẫu (If-Match); Active=false để ngừng */
+        patch: {
+            parameters: {
+                query?: {
+                    Active?: boolean;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveRotationPatternRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RotationPatternViewDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Staffing_Requirement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Định biên tối thiểu theo khoa, ca, chức danh, thứ */
+        get: {
+            parameters: {
+                query?: {
+                    Department_ID?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffingRequirementDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Thêm định biên */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveStaffingRequirementRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffingRequirementDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Staffing_Requirement/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa định biên (If-Match); Active=false để ngừng */
+        patch: {
+            parameters: {
+                query?: {
+                    Active?: boolean;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveStaffingRequirementRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StaffingRequirementDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng phân ca theo khoa, kỳ (mọi phiên bản) */
+        get: {
+            parameters: {
+                query?: {
+                    Department_ID?: string;
+                    From?: string;
+                    To?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Lập bảng phân ca nháp cho khoa (tối đa 62 ngày, không chồng kỳ đang dùng) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateRosterRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Roster/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng phân ca: nhân viên, ô, phân ca ngoài bảng, vi phạm ràng buộc, thiếu định biên, số ca/ca đêm từng người */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterViewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Roster/{id}/Cells": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đặt/bỏ ô (If-Match) – ca null = nghỉ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetRosterCellsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterViewDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Roster/{id}/Apply_Pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trải mẫu xoay ca cho nhóm nhân viên (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApplyPatternRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Roster/{id}/Generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xếp tự động theo định biên và ràng buộc (If-Match) – giữ ô có sẵn */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Roster/{id}/Submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trình duyệt qua SYS (202) – chặn khi còn vi phạm ràng buộc; duyệt xong công bố thành phân ca */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowInstanceDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Roster/{id}/New_Version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phiên bản mới từ bảng đã công bố (lý do) – duyệt xong thay phân ca của bản trước */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewRosterVersionRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Roster/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy bảng nháp (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RosterViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Shift_Swap_Request/Mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đề nghị đổi ca của tôi (người đề nghị hoặc được đề nghị) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShiftSwapViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Shift_Swap_Request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đề nghị đổi ca trong phạm vi khoa */
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["ShiftSwapRequestStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShiftSwapViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Đề nghị đổi ca (Swap) hoặc nhờ làm thay (Cover) – kiểm ràng buộc trước khi gửi đồng nghiệp */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateShiftSwapRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShiftSwapViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Shift_Swap_Request/Candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đồng nghiệp cùng khoa và ca của họ quanh ngày cần đổi */
+        get: {
+            parameters: {
+                query: {
+                    Shift_Assignment_ID: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SwapCandidateDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Shift_Swap_Request/{id}/Respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đồng nghiệp đồng ý (trình trưởng khoa duyệt qua SYS) hoặc từ chối (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RespondShiftSwapRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShiftSwapViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Shift_Swap_Request/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Người đề nghị hủy khi đồng nghiệp chưa trả lời (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShiftSwapViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Work_Shift": {
         parameters: {
             query?: never;
@@ -20712,6 +21540,17 @@ export interface components {
             /** Format: date-time */
             asOf: string;
         };
+        ApplyPatternRequest: {
+            /** Format: uuid */
+            rotationPatternId: string;
+            employeeIds: string[];
+            /** Format: date */
+            cycleStart: null | string;
+            /** Format: int32 */
+            offset: number;
+            staggerEmployees: boolean;
+            overwrite: boolean;
+        };
         AssessRiskRequest: {
             /** Format: int32 */
             likelihood: number;
@@ -21704,6 +22543,24 @@ export interface components {
             context: string;
             cause: string;
             consequence: string;
+        };
+        CreateRosterRequest: {
+            /** Format: uuid */
+            departmentId: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+        };
+        CreateShiftSwapRequest: {
+            type: string;
+            /** Format: uuid */
+            shiftAssignmentId: string;
+            /** Format: uuid */
+            counterpartEmployeeId: string;
+            /** Format: uuid */
+            counterpartAssignmentId: null | string;
+            reason: string;
         };
         CreateStockCountRequest: {
             /** Format: uuid */
@@ -23249,6 +24106,9 @@ export interface components {
             taxNumber: null | string;
             email: null | string;
         };
+        NewRosterVersionRequest: {
+            reason: string;
+        };
         NextActionRequest: {
             title: string;
             /** Format: uuid */
@@ -24738,6 +25598,9 @@ export interface components {
             /** Format: int32 */
             projects: number;
         };
+        RespondShiftSwapRequest: {
+            accept: boolean;
+        };
         ReturnEquipmentAssignmentRequest: {
             /** Format: date-time */
             endAt: null | string;
@@ -24949,6 +25812,124 @@ export interface components {
         };
         /** @enum {unknown} */
         RoleStatus: "Active" | "Inactive" | null;
+        RosterCellRequest: {
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date */
+            workDate: string;
+            /** Format: uuid */
+            workShiftId: null | string;
+        };
+        RosterDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            departmentId: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            /** Format: int32 */
+            versionNumber: number;
+            note: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        RosterEmployeeDto: {
+            /** Format: uuid */
+            employeeId: string;
+            code: string;
+            name: string;
+            /** Format: uuid */
+            positionId: null | string;
+        };
+        RosterEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            rosterId: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date */
+            workDate: string;
+            /** Format: uuid */
+            workShiftId: string;
+            source: string;
+            /** Format: uuid */
+            shiftAssignmentId: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        RosterLoadDto: {
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: int32 */
+            shifts: number;
+            /** Format: int32 */
+            nights: number;
+            /** Format: int32 */
+            holidays: number;
+            /** Format: int32 */
+            duties: number;
+            /** Format: int32 */
+            minutes: number;
+        };
+        RosterShortageDto: {
+            /** Format: date */
+            date: string;
+            /** Format: uuid */
+            workShiftId: string;
+            /** Format: uuid */
+            positionId: null | string;
+            /** Format: int32 */
+            required: number;
+            /** Format: int32 */
+            assigned: number;
+        };
+        RosterViewDto: {
+            roster: components["schemas"]["RosterDto"];
+            employees: components["schemas"]["RosterEmployeeDto"][];
+            entries: components["schemas"]["RosterEntryDto"][];
+            external: components["schemas"]["RosterCellRequest"][];
+            violations: components["schemas"]["RosterViolationDto"][];
+            shortages: components["schemas"]["RosterShortageDto"][];
+            loads: components["schemas"]["RosterLoadDto"][];
+            rowVersion?: null | string;
+        };
+        RosterViolationDto: {
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date */
+            date: string;
+            kind: string;
+            message: string;
+        };
+        RotationPatternDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            definition: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        RotationPatternViewDto: {
+            pattern: components["schemas"]["RotationPatternDto"];
+            days: string[];
+            rowVersion?: null | string;
+        };
         SalaryPolicyDto: {
             /** Format: uuid */
             id: string;
@@ -25137,11 +26118,24 @@ export interface components {
             code: string;
             name: string;
         };
+        SaveRotationPatternRequest: {
+            code: string;
+            name: string;
+            days: string[];
+        };
         SaveSalaryPolicyRequest: {
             code: string;
             /** Format: date */
             effectiveFrom: string;
             formulaDefinition: components["schemas"]["JsonElement"];
+        };
+        SaveShiftSettingRequest: {
+            /** Format: uuid */
+            workShiftId: string;
+            kind: string;
+            isNight: boolean;
+            /** Format: int32 */
+            restAfterMinutes: number;
         };
         SaveSlaPolicyRequest: {
             code: string;
@@ -25151,6 +26145,17 @@ export interface components {
             resolutionMinutes: number;
             calendarDefinition: string;
             pauseStates: string;
+        };
+        SaveStaffingRequirementRequest: {
+            /** Format: uuid */
+            departmentId: string;
+            /** Format: uuid */
+            workShiftId: string;
+            /** Format: uuid */
+            positionId: null | string;
+            /** Format: int32 */
+            minCount: number;
+            daysOfWeek: string;
         };
         SaveTimeClockDeviceRequest: {
             serialNumber: string;
@@ -25248,6 +26253,9 @@ export interface components {
         SetRolePermissionsRequest: {
             permissions: components["schemas"]["RolePermissionItem"][];
         };
+        SetRosterCellsRequest: {
+            cells: components["schemas"]["RosterCellRequest"][];
+        };
         ShiftAssignmentDto: {
             /** Format: uuid */
             id: string;
@@ -25263,6 +26271,49 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        ShiftSettingViewDto: {
+            shift: components["schemas"]["WorkShiftDto"];
+            kind: string;
+            isNight: boolean;
+            /** Format: int32 */
+            restAfterMinutes: number;
+            configured: boolean;
+            settingRowVersion: null | string;
+        };
+        ShiftSwapRequestDto: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            /** Format: uuid */
+            requesterEmployeeId: string;
+            /** Format: uuid */
+            shiftAssignmentId: string;
+            /** Format: uuid */
+            counterpartEmployeeId: string;
+            /** Format: uuid */
+            counterpartAssignmentId: null | string;
+            reason: string;
+            /** Format: date-time */
+            respondedAt: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        /** @enum {unknown} */
+        ShiftSwapRequestStatus: "Pending_Counterpart" | "Declined" | "Pending_Approval" | "Approved" | "Rejected" | "Cancelled" | null;
+        ShiftSwapViewDto: {
+            request: components["schemas"]["ShiftSwapRequestDto"];
+            requesterName: string;
+            counterpartName: string;
+            requesterShift: null | components["schemas"]["SwapShiftInfoDto"];
+            counterpartShift: null | components["schemas"]["SwapShiftInfoDto"];
+            iAmRequester: boolean;
+            iAmCounterpart: boolean;
+            rowVersion?: null | string;
         };
         SLAEventDto: {
             /** Format: uuid */
@@ -25302,6 +26353,25 @@ export interface components {
             /** Format: date-time */
             approvedAt: null | string;
             rowVersion?: null | string;
+        };
+        StaffingRequirementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            departmentId: string;
+            /** Format: uuid */
+            workShiftId: string;
+            /** Format: uuid */
+            positionId: null | string;
+            /** Format: int32 */
+            minCount: number;
+            daysOfWeek: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
         };
         StockAlertDto: {
             kind: string;
@@ -25632,6 +26702,21 @@ export interface components {
             partnerCode: string;
             partnerName: string;
             rowVersion?: null | string;
+        };
+        SwapCandidateDto: {
+            /** Format: uuid */
+            employeeId: string;
+            code: string;
+            name: string;
+            shifts: components["schemas"]["SwapShiftInfoDto"][];
+        };
+        SwapShiftInfoDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: date */
+            workDate: string;
+            shiftCode: string;
+            shiftName: string;
         };
         TaskChangeDto: {
             /** Format: uuid */
