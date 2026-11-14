@@ -1,0 +1,99 @@
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+/**
+ * Luồng chính của app trên router thật (src/app) với API giả lập: đăng nhập Dev-Token → trang chủ theo quyền → chấm công GPS trong vùng (Accepted)
+ * và ngoài vùng (chờ duyệt) → đăng xuất ngừng đẩy thông báo.
+ */
+type Handler = (req: Request, body: unknown) => unknown;
+const calls: { method: string; path: string; body: unknown }[] = [];
+let punchStatus: 'Accepted' | 'Pending_Review' = 'Accepted';
+
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+const page = (items: unknown[] = []) => ({ items, pageNumber: 1, pageSize: 20, totalCount: items.length });
+
+const routes: Record<string, Handler> = {
+  'POST /api/v1/Auth/Dev-Token': () => ({ accessToken: 'tok', tokenType: 'Bearer', expiresAt: new Date(Date.now() + 3_600_000).toISOString() }),
+  'GET /api/v1/Me': () => ({ userId: 'u1', companyId: 'c1', loginName: 'dieuduong', type: 'Employee', employeeId: 'e1',
+    permissions: ['TIME.MobilePunch.Use', 'TIME.LeaveRequest.Create', 'DOC.Document.Read'] }),
+  'GET /api/v1/Me/Dashboard': () => ({ generatedAt: '2026-11-14T00:00:00Z', failedModules: [], widgets: [
+    { key: 'EML.My_Unread_Notifications', group: 'Me', value: 3, severity: 'Info', link: null },
+    { key: 'HR.Headcount', group: 'HR', value: 500, severity: 'Info', link: null },
+  ] }),
+  'GET /api/v1/Notification': () => page(),
+  'GET /api/v1/Mobile_Punch/Mine': () => [],
+  'POST /api/v1/Mobile_Punch': (_, body) => ({
+    employeeCode: 'DD01', employeeName: 'Điều dưỡng', geofenceName: punchStatus === 'Accepted' ? 'Cơ sở chính' : null,
+    punch: { id: 'p1', clientEventId: (body as { clientEventId: string }).clientEventId, occurredAt: '2026-11-14T00:05:00Z', status: punchStatus,
+      reviewReason: punchStatus === 'Accepted' ? null : 'Outside_Zone', distanceMeters: 12, rowVersion: 'AA==' },
+  }),
+  'POST /api/v1/Mobile_Device/Unregister': () => ({ registered: false, pushEnabled: true }),
+};
+
+beforeEach(() => {
+  calls.length = 0;
+  punchStatus = 'Accepted';
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+    const req = input as Request;
+    const url = new URL(req.url);
+    const text = req.method === 'GET' ? '' : await req.text();
+    const body = text ? JSON.parse(text) : undefined;
+    calls.push({ method: req.method, path: url.pathname, body });
+    const handler = routes[`${req.method} ${url.pathname}`];
+    return handler ? json(handler(req, body)) : json({ title: 'Not mocked' }, 404);
+  }) as unknown as typeof fetch;
+});
+
+async function login() {
+  await renderRouter('./src/app', { initialUrl: '/' });
+  const user = await screen.findByLabelText('Tên đăng nhập');
+  await fireEvent.changeText(screen.getByLabelText('Địa chỉ máy chủ'), '192.168.1.10:5080');
+  await fireEvent.changeText(user, 'dieuduong');
+  await fireEvent.press(screen.getByRole('button', { name: 'Đăng nhập' }));
+  await waitFor(() => expect(calls.map((c) => c.path)).toContain('/api/v1/Me'), { timeout: 5000 });
+  await screen.findByText('Xin chào, dieuduong', {}, { timeout: 5000 });
+}
+
+it('đăng nhập Dev-Token, trang chủ chỉ hiện thao tác và ô "của tôi" theo quyền', async () => {
+  await login();
+  const token = calls.find((c) => c.path === '/api/v1/Auth/Dev-Token');
+  expect(token?.body).toEqual({ companyCode: 'NAH', loginName: 'dieuduong' });
+  expect(screen.getByRole('button', { name: 'Chấm công' })).toBeTruthy(); // nút nhanh (có quyền)
+  expect(screen.queryByText('Phiếu lương')).toBeNull(); // không có PAY.Payslip.Read
+  expect(await screen.findByTestId('widget-EML.My_Unread_Notifications')).toBeTruthy();
+  expect(screen.queryByTestId('widget-HR.Headcount')).toBeNull(); // không thuộc nhóm "Việc của tôi"
+});
+
+it('chấm công trong vùng → đã nhận; ngoài vùng → chờ duyệt kèm lý do; gửi kèm toạ độ GPS', async () => {
+  await login();
+  await fireEvent.press(screen.getByRole('button', { name: 'Chấm công' }));
+  await fireEvent.press(await screen.findByTestId('punch-button'));
+  await screen.findByText('Đã chấm công lúc 07:05 tại Cơ sở chính.');
+  const sent = calls.find((c) => c.method === 'POST' && c.path === '/api/v1/Mobile_Punch')?.body as Record<string, unknown>;
+  expect(sent).toMatchObject({ latitude: 16.467512, longitude: 107.590646, accuracyMeters: 12, isMocked: false });
+  expect(typeof sent.clientEventId).toBe('string');
+
+  punchStatus = 'Pending_Review';
+  await fireEvent.press(screen.getByTestId('punch-button'));
+  await screen.findByText(/chờ quản lý duyệt \(ngoài vùng chấm công\)/);
+  const ids = calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/Mobile_Punch').map((c) => (c.body as { clientEventId: string }).clientEventId);
+  expect(new Set(ids).size).toBe(2); // mỗi lượt một mã riêng
+});
+
+it('mất mạng: lượt được giữ lại và gửi lại đúng mã cũ', async () => {
+  await login();
+  await fireEvent.press(screen.getByRole('button', { name: 'Chấm công' }));
+  const original = globalThis.fetch;
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+    const req = input as Request;
+    if (req.method === 'POST' && new URL(req.url).pathname === '/api/v1/Mobile_Punch') throw new TypeError('Network request failed');
+    return original(input);
+  }) as unknown as typeof fetch;
+  await fireEvent.press(await screen.findByTestId('punch-button'));
+  await screen.findByText(/Mất kết nối: lượt chấm đã được giữ lại/);
+  await screen.findByText('Gửi lại');
+
+  globalThis.fetch = original;
+  await fireEvent.press(screen.getByText('Gửi lại'));
+  await screen.findByText('Đã chấm công lúc 07:05 tại Cơ sở chính.');
+  await waitFor(() => expect(screen.queryByText('Gửi lại')).toBeNull());
+});

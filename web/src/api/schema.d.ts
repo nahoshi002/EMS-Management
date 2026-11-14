@@ -7699,6 +7699,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Equipment_Booking/Mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch đặt thiết bị của tôi: chưa kết thúc và đã kết thúc trong 7 ngày (app di động) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyEquipmentBookingDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Equipment_Booking": {
         parameters: {
             query?: never;
@@ -26753,6 +26789,12 @@ export interface components {
             employeeCode: string;
             employeeName: string;
             geofenceName: null | string;
+            rowVersion?: null | string;
+        };
+        MyEquipmentBookingDto: {
+            booking: components["schemas"]["EquipmentBookingDto"];
+            equipmentCode: string;
+            equipmentName: string;
             rowVersion?: null | string;
         };
         MyNotificationDto: {

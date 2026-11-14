@@ -1,0 +1,43 @@
+# EMS NAH – app di động
+
+App cho nhân viên (KT-05, chốt 2026-11-14). Expo SDK 58 + React Native + TypeScript.
+
+| Tab / màn hình | Chức năng | Quyền máy chủ |
+| --- | --- | --- |
+| Trang chủ | Thao tác nhanh, ô "Việc của tôi" từ trang tổng quan | theo từng ô |
+| Chấm công | Chấm công GPS một chạm, lượt 7 ngày, lịch ca 14 ngày | `TIME.MobilePunch.Use`, `TIME.ShiftAssignment.Read` |
+| Đơn nghỉ | Quỹ phép, tạo và trình đơn, đơn của tôi | `TIME.LeaveRequest.*` |
+| Việc của tôi | Duyệt hồ sơ SYS; văn bản cần xác nhận đọc; văn bản được giao, báo kết quả | `SYS.WorkflowTask.Decide`, `DOC.*` |
+| Thiết bị | Lịch đặt của tôi (bắt đầu có kiểm tra điều kiện, kết thúc, hủy), đặt lịch, báo hỏng | `AST.EquipmentBooking.Create`, `AST.MaintenanceRequest.Create` |
+| Thông báo | Thông báo của tôi, đánh dấu đã đọc; số chưa đọc trên tab và biểu tượng app | đăng nhập |
+| Cá nhân | Hồ sơ, phiếu lương, đăng xuất | `PAY.Payslip.Read` |
+
+## Quy tắc chấm công GPS (chốt 2026-11-14)
+
+- Quản lý khai báo **vùng chấm công** trên web (`/time/geofences`): toạ độ tâm, bán kính (mặc định 200 m).
+- Trong bất kỳ vùng đang dùng nào → lượt **được nhận ngay** (thành lượt chấm công gốc, nguồn `Mobile`).
+- Ngoài vùng, điện thoại báo **vị trí giả lập**, hoặc **không có vị trí** → lượt **vẫn được ghi** nhưng **chờ duyệt** (`/time/mobile-punches`).
+  Người chấm không tự duyệt lượt của mình (BR-WF-01).
+- Thời điểm tính công = lúc máy chủ nhận (không theo giờ điện thoại). Mất mạng: app giữ lượt và gửi lại đúng mã, máy chủ không tạo lượt thứ hai.
+- Không gắn tài khoản với một điện thoại.
+
+## Thông báo đẩy
+
+Expo Push. Máy chủ (Worker, `Push:Mode=Expo`) chỉ đẩy câu chung "Bạn có N thông báo mới". Nội dung chi tiết chỉ xem trong app theo quyền.
+Đẩy từ xa cần **bản build** (development build hoặc bản phát hành) có `extra.eas.projectId`. Trong Expo Go trên Android không nhận được thông báo đẩy,
+các chức năng khác vẫn chạy.
+
+## Chạy thử
+
+```sh
+npm ci
+npx expo start            # quét QR bằng Expo Go (không có thông báo đẩy)
+npm run typecheck
+npm test
+npm run gen:api           # khi API chạy ở http://localhost:5080 (dùng openapi-typescript của web)
+```
+
+Màn hình đăng nhập hỏi **địa chỉ máy chủ** (mặc định `http://10.0.2.2:5080` – API trên máy tính khi chạy bằng Android Emulator), mã công ty, tên đăng nhập
+(Dev-Token như web; KT-01 chưa chốt nên lớp đăng nhập sẽ thay khi có OIDC).
+
+Bản phát hành: `npx eas-cli@latest build` (cần tài khoản Expo của bệnh viện và `projectId`). Chưa cấu hình trong repo.

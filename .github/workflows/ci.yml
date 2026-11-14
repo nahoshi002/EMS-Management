@@ -145,6 +145,37 @@ jobs:
       - name: Build
         run: npm run build
 
+  # App di động (KT-05 / GĐ 7): Expo SDK 58 + TypeScript. Kiểm tra kiểu, Jest (jest-expo), schema.d.ts trùng với bản của web.
+  mobile:
+    name: Mobile (Expo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: web
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Cài gói (theo package-lock)
+        run: npm ci
+      - name: Quét gói npm có lỗ hổng
+        run: npm audit --audit-level=high
+      - name: schema.d.ts trùng với web (cùng sinh từ OpenAPI)
+        run: |
+          if ! diff -q ../web/src/api/schema.d.ts src/api/schema.d.ts; then
+            echo "::error file=mobile/src/api/schema.d.ts::Chép web/src/api/schema.d.ts sang mobile (hoặc chạy 'npm run gen:api' trong mobile) rồi commit."
+            exit 1
+          fi
+      - name: Kiểm tra kiểu (TypeScript strict)
+        run: npm run typecheck
+      - name: Kiểm thử (Jest)
+        run: npm test -- --ci
+
   # Build image; chỉ ĐẨY lên GHCR (quyết định 2026-11-13) khi push develop → "develop-<sha>" (UAT) hoặc tag vX.Y.Z trên master → "X.Y.Z".
   # Không dùng "latest". Chạy sau khi kiểm thử .NET và web đều đạt.
   docker:

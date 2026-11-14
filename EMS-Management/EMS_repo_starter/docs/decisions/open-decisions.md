@@ -21,6 +21,6 @@ AI agent: nếu việc phụ thuộc mục “Chưa chốt”, nêu mã và dừ
 | NV-07 | Liên kết nhiều–nhiều Risk và Incident | Thêm bảng nối Risk_Incident | GĐ 6 | Chưa chốt |
 | NV-08 | Phụ thuộc trước–sau giữa công việc dự án | Thêm Task_Dependency, tách khỏi Parent_Task_ID | GĐ 6 | Chưa chốt |
 | NV-09 | Lịch làm việc và điều kiện tạm dừng SLA | SLA_Policy giữ lịch; SLA_Event ghi tạm dừng và tiếp tục | GĐ 6 | Chưa chốt |
-| KT-05 | Phạm vi ứng dụng di động | Chấm công, đặt và bắt đầu dùng thiết bị, xác nhận đọc văn bản | GĐ 7 | Chưa chốt |
+| KT-05 | Phạm vi ứng dụng di động | Chấm công, đặt và bắt đầu dùng thiết bị, xác nhận đọc văn bản | GĐ 7 | Đã chốt 2026-11-14 (chủ nghiệp vụ): chấm công GPS (nhiều vùng có bán kính; ngoài vùng/vị trí giả vẫn ghi nhưng chờ duyệt; không gắn một máy), thiết bị, văn bản, duyệt + thông báo đẩy Expo, lịch ca, đơn nghỉ, phiếu lương; React Native + Expo – xem `mobile/README.md` |
 
 Ngoài bảng: chọn bản SQL Server (Express hay Standard) trước khi lên production, dựa trên dung lượng đo được sau GĐ 2.

@@ -268,6 +268,22 @@ public sealed class AssetUseCaseTests : IDisposable
     }
 
     [Fact]
+    public async Task My_bookings_list_only_my_open_bookings_with_equipment_name()
+    {
+        var equipment = await ReadyEquipment();
+        var mine = (await _app.Send(new CreateEquipmentBookingCommand(equipment, At(12, 8), At(12, 10)))).Value.Booking!;
+        var me = _app.User.UserId;
+        _app.User.UserId = Guid.NewGuid();
+        Assert.NotNull((await _app.Send(new CreateEquipmentBookingCommand(equipment, At(13, 8), At(13, 10)))).Value.Booking);
+        Assert.DoesNotContain((await _app.Send(new ListMyEquipmentBookingsQuery())).Value, b => b.Booking.Id == mine.Id);
+        _app.User.UserId = me;
+        var list = (await _app.Send(new ListMyEquipmentBookingsQuery())).Value;
+        var item = Assert.Single(list);
+        Assert.Equal(mine.Id, item.Booking.Id);
+        Assert.False(string.IsNullOrEmpty(item.EquipmentName));
+    }
+
+    [Fact]
     public async Task FR_EQC_001_equipment_without_requirement_configuration_is_undetermined_and_blocked()
     {
         var equipment = await NewEquipment(await NewType());

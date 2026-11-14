@@ -116,3 +116,9 @@ public sealed record AddCertificateDocumentRequest(Guid DocumentVersionId);
 public sealed record VerifyEquipmentCertificateRequest(string VerificationStatus, string AcceptanceResult, string? Note);
 
 public sealed record RevokeEquipmentCertificateRequest(string Reason);
+
+/// <summary>Lịch đặt thiết bị của tôi (app di động) kèm mã/tên thiết bị.</summary>
+public sealed record MyEquipmentBookingDto(EquipmentBookingDto Booking, string EquipmentCode, string EquipmentName) : Ems.SharedKernel.Contracts.IVersionedDto
+{
+    public string RowVersion => Booking.RowVersion;
+}

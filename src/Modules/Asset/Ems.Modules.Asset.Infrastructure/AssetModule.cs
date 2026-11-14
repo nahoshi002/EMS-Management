@@ -199,6 +199,10 @@ public sealed class AssetModule : IModule
     {
         var bookings = api.MapResource("Equipment_Booking", "AST");
 
+        bookings.MapGet("/Mine", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListMyEquipmentBookingsQuery(), ct)).ToOk(http))
+            .WithSummary("Lịch đặt thiết bị của tôi: chưa kết thúc và đã kết thúc trong 7 ngày (app di động)");
+
         bookings.MapPost("/", async (CreateEquipmentBookingRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
             {
                 var result = await sender.Send(new CreateEquipmentBookingCommand(body.EquipmentId, body.StartAt, body.EndAt), ct);
