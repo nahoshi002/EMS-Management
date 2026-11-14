@@ -107,7 +107,7 @@ function ProgramsTab() {
         <Space wrap>
           <Form.Item name="trigger" label={t.trigger} rules={required}><Select style={{ width: 200 }} options={TRIGGERS.map((x) => ({ value: x, label: t.triggers[x] }))} /></Form.Item>
           <Form.Item name="segmentRuleId" label={t.segment} tooltip={t.segmentHint}>
-            <Select allowClear style={{ width: 260 }} options={(segments.data ?? []).filter((s) => s.rule.status === 'Active').map((s) => ({ value: s.rule.id, label: `${s.rule.code} – ${s.rule.name}` }))} />
+            <Select allowClear showSearch optionFilterProp="label" style={{ width: 260 }} options={(segments.data ?? []).filter((s) => s.rule.status === 'Active').map((s) => ({ value: s.rule.id, label: `${s.rule.code} – ${s.rule.name}` }))} />
           </Form.Item>
           <Form.Item name="channel" label={t.channel} rules={required}><Select style={{ width: 180 }} options={CHANNELS.map((x) => ({ value: x, label: t.channels[x] }))} /></Form.Item>
         </Space>

@@ -35,6 +35,7 @@ test('chương trình chăm sóc: nhóm động, xem thành viên, chương trì
   await p.getByLabel('Tên', { exact: true }).fill(`Chúc mừng sinh nhật ${run}`);
   const seg = p.locator('.ant-form-item').filter({ hasText: 'Nhóm động' });
   await seg.locator('.ant-select-selector').click();
+  await seg.locator('input').fill(`NE${run}`);
   await page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: `NE${run}` }).first().click();
   await p.getByLabel('Số ngày').fill('3');
   await p.getByLabel('Nội dung mẫu').fill('Chúc {{Contact_Name}} sinh nhật vui vẻ!');
