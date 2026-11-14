@@ -732,3 +732,157 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    ALTER TABLE [Attendance].[Attendance_Raw] ADD CONSTRAINT [AK_Attendance_Raw_Company_ID_Attendance_Raw_ID] UNIQUE ([Company_ID], [Attendance_Raw_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Attendance_Geofence] (
+        [Attendance_Geofence_ID] uniqueidentifier NOT NULL,
+        [Attendance_Geofence_Code] nvarchar(50) NOT NULL,
+        [Attendance_Geofence_Name] nvarchar(200) NOT NULL,
+        [Attendance_Geofence_Latitude] decimal(9,6) NOT NULL,
+        [Attendance_Geofence_Longitude] decimal(9,6) NOT NULL,
+        [Attendance_Geofence_Radius_Meters] int NOT NULL,
+        [Department_ID] uniqueidentifier NULL,
+        [Attendance_Geofence_Status] nvarchar(30) NOT NULL,
+        [Attendance_Geofence_Created_At] datetimeoffset NOT NULL,
+        [Attendance_Geofence_Created_By_User_ID] uniqueidentifier NULL,
+        [Attendance_Geofence_Updated_At] datetimeoffset NULL,
+        [Attendance_Geofence_Updated_By_User_ID] uniqueidentifier NULL,
+        [Attendance_Geofence_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Attendance_Geofence] PRIMARY KEY ([Attendance_Geofence_ID]),
+        CONSTRAINT [AK_Attendance_Geofence_Company_ID_Attendance_Geofence_ID] UNIQUE ([Company_ID], [Attendance_Geofence_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Mobile_Punch] (
+        [Mobile_Punch_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Mobile_Punch_Client_Event_ID] nvarchar(100) NOT NULL,
+        [Mobile_Punch_Occurred_At] datetimeoffset NOT NULL,
+        [Mobile_Punch_Client_Time] datetimeoffset NULL,
+        [Mobile_Punch_Latitude] decimal(9,6) NULL,
+        [Mobile_Punch_Longitude] decimal(9,6) NULL,
+        [Mobile_Punch_Accuracy_Meters] int NULL,
+        [Mobile_Punch_Is_Mocked] bit NOT NULL,
+        [Attendance_Geofence_ID] uniqueidentifier NULL,
+        [Mobile_Punch_Distance_Meters] int NULL,
+        [Mobile_Punch_Review_Reason] nvarchar(100) NULL,
+        [Mobile_Punch_Device_Info] nvarchar(200) NULL,
+        [Mobile_Punch_Status] nvarchar(30) NOT NULL,
+        [Reviewed_By_User_ID] uniqueidentifier NULL,
+        [Mobile_Punch_Reviewed_At] datetimeoffset NULL,
+        [Mobile_Punch_Review_Note] nvarchar(500) NULL,
+        [Attendance_Raw_ID] uniqueidentifier NULL,
+        [Mobile_Punch_Created_At] datetimeoffset NOT NULL,
+        [Mobile_Punch_Created_By_User_ID] uniqueidentifier NULL,
+        [Mobile_Punch_Updated_At] datetimeoffset NULL,
+        [Mobile_Punch_Updated_By_User_ID] uniqueidentifier NULL,
+        [Mobile_Punch_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Mobile_Punch] PRIMARY KEY ([Mobile_Punch_ID]),
+        CONSTRAINT [FK_Mobile_Punch_Attendance_Geofence_Company_ID_Attendance_Geofence_ID] FOREIGN KEY ([Company_ID], [Attendance_Geofence_ID]) REFERENCES [Attendance].[Attendance_Geofence] ([Company_ID], [Attendance_Geofence_ID]),
+        CONSTRAINT [FK_Mobile_Punch_Attendance_Raw_Company_ID_Attendance_Raw_ID] FOREIGN KEY ([Company_ID], [Attendance_Raw_ID]) REFERENCES [Attendance].[Attendance_Raw] ([Company_ID], [Attendance_Raw_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Attendance_Geofence_Company_ID_Attendance_Geofence_Code] ON [Attendance].[Attendance_Geofence] ([Company_ID], [Attendance_Geofence_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE INDEX [IX_Attendance_Geofence_Department_ID] ON [Attendance].[Attendance_Geofence] ([Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE INDEX [IX_Mobile_Punch_Company_ID_Attendance_Geofence_ID] ON [Attendance].[Mobile_Punch] ([Company_ID], [Attendance_Geofence_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE INDEX [IX_Mobile_Punch_Company_ID_Attendance_Raw_ID] ON [Attendance].[Mobile_Punch] ([Company_ID], [Attendance_Raw_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE INDEX [IX_Mobile_Punch_Company_ID_Employee_ID_Mobile_Punch_Occurred_At] ON [Attendance].[Mobile_Punch] ([Company_ID], [Employee_ID], [Mobile_Punch_Occurred_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Mobile_Punch_Company_ID_Mobile_Punch_Client_Event_ID] ON [Attendance].[Mobile_Punch] ([Company_ID], [Mobile_Punch_Client_Event_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE INDEX [IX_Mobile_Punch_Company_ID_Mobile_Punch_Status_Mobile_Punch_Occurred_At] ON [Attendance].[Mobile_Punch] ([Company_ID], [Mobile_Punch_Status], [Mobile_Punch_Occurred_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE INDEX [IX_Mobile_Punch_Employee_ID] ON [Attendance].[Mobile_Punch] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    CREATE INDEX [IX_Mobile_Punch_Reviewed_By_User_ID] ON [Attendance].[Mobile_Punch] ([Reviewed_By_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160822_MobilePunches'
+)
+BEGIN
+    INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114160822_MobilePunches', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

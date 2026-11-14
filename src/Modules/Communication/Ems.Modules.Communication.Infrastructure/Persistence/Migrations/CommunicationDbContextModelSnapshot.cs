@@ -697,6 +697,92 @@ namespace Ems.Modules.Communication.Infrastructure.Persistence.Migrations
                     b.ToTable("Email_Template_Version", "Communication");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Communication.Domain.MobileDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Mobile_Device_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Mobile_Device_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Mobile_Device_Created_By_User_ID");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("Mobile_Device_Last_Error");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Mobile_Device_Last_Seen_At");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Mobile_Device_Name");
+
+                    b.Property<DateTimeOffset?>("NotifiedUntil")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Mobile_Device_Notified_Until");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("Mobile_Device_Platform");
+
+                    b.Property<string>("PushToken")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Mobile_Device_Push_Token");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Mobile_Device_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Mobile_Device_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Mobile_Device_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Mobile_Device_Updated_By_User_ID");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CompanyId", "PushToken")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "Status", "UserId");
+
+                    b.ToTable("Mobile_Device", "Communication");
+                });
+
             modelBuilder.Entity("Ems.Modules.Communication.Domain.Notification", b =>
                 {
                     b.Property<Guid>("Id")

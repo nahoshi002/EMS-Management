@@ -147,3 +147,11 @@ public interface IChannelMessageSender
     /// <summary>Tin đã gửi tới các người liên hệ (mới nhất trước, tối đa 500).</summary>
     Task<IReadOnlyList<ChannelMessageInfo>> GetForContactsAsync(IReadOnlyCollection<Guid> contactIds, CancellationToken cancellationToken = default);
 }
+
+/// <summary>App di động đăng ký Expo push token (KT-05 / GĐ 7). <paramref name="Platform"/>: Android hoặc Ios.</summary>
+public sealed record RegisterMobileDeviceRequest(string PushToken, string Platform, string? DeviceName);
+
+public sealed record UnregisterMobileDeviceRequest(string PushToken);
+
+/// <summary>Trạng thái đăng ký trả cho app (không trả token); <paramref name="PushEnabled"/> = máy chủ đang bật đẩy thông báo.</summary>
+public sealed record MobileDeviceStateDto(bool Registered, bool PushEnabled);

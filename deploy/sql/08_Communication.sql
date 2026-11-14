@@ -376,3 +376,65 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160826_MobileDevices'
+)
+BEGIN
+    CREATE TABLE [Communication].[Mobile_Device] (
+        [Mobile_Device_ID] uniqueidentifier NOT NULL,
+        [User_ID] uniqueidentifier NOT NULL,
+        [Mobile_Device_Push_Token] nvarchar(200) NOT NULL,
+        [Mobile_Device_Platform] nvarchar(20) NOT NULL,
+        [Mobile_Device_Name] nvarchar(200) NULL,
+        [Mobile_Device_Last_Seen_At] datetimeoffset NOT NULL,
+        [Mobile_Device_Notified_Until] datetimeoffset NULL,
+        [Mobile_Device_Last_Error] nvarchar(500) NULL,
+        [Mobile_Device_Status] nvarchar(30) NOT NULL,
+        [Mobile_Device_Created_At] datetimeoffset NOT NULL,
+        [Mobile_Device_Created_By_User_ID] uniqueidentifier NULL,
+        [Mobile_Device_Updated_At] datetimeoffset NULL,
+        [Mobile_Device_Updated_By_User_ID] uniqueidentifier NULL,
+        [Mobile_Device_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Mobile_Device] PRIMARY KEY ([Mobile_Device_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160826_MobileDevices'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Mobile_Device_Company_ID_Mobile_Device_Push_Token] ON [Communication].[Mobile_Device] ([Company_ID], [Mobile_Device_Push_Token]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160826_MobileDevices'
+)
+BEGIN
+    CREATE INDEX [IX_Mobile_Device_Company_ID_Mobile_Device_Status_User_ID] ON [Communication].[Mobile_Device] ([Company_ID], [Mobile_Device_Status], [User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160826_MobileDevices'
+)
+BEGIN
+    CREATE INDEX [IX_Mobile_Device_User_ID] ON [Communication].[Mobile_Device] ([User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114160826_MobileDevices'
+)
+BEGIN
+    INSERT INTO [Communication].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114160826_MobileDevices', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

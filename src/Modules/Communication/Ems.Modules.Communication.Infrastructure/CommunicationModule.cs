@@ -45,6 +45,12 @@ public sealed class CommunicationModule : IModule
         services.AddScoped<Application.Channels.IChannelProvider, Sending.HttpSmsProvider>();
         services.AddScoped<Application.Channels.IChannelProvider, Sending.ZaloOaProvider>();
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, Sending.ChannelDispatchJob>();
+        // Thông báo đẩy lên app di động (KT-05 / GĐ 7, chốt 2026-11-14): Expo Push.
+        services.AddOptions<Application.Push.PushOptions>().Bind(configuration.GetSection(Application.Push.PushOptions.SectionName));
+        services.AddHttpClient("push", c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<Application.Push.IPushProvider, Sending.FilePushProvider>();
+        services.AddScoped<Application.Push.IPushProvider, Sending.ExpoPushProvider>();
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, Sending.PushDispatchJob>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IOutboxMessageHandler, EmailMessageQueuedHandler>();
         services.AddScoped<IOutboxMessageHandler, EmailContactMessageAcceptedHandler>();
@@ -232,6 +238,15 @@ public sealed class CommunicationModule : IModule
         notifications.MapGet("/{id:guid}/Open", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new OpenNotificationQuery(id), ct)).ToOk(http))
             .WithSummary("FR-EML-012 · Mở hồ sơ nguồn – CanOpen theo quyền hiện tại");
+
+        // App di động (KT-05 / GĐ 7): đăng ký điện thoại nhận thông báo đẩy của tài khoản đang đăng nhập.
+        var devices = api.MapResource("Mobile_Device", "EML");
+        devices.MapPost("/Register", async (RegisterMobileDeviceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Push.RegisterMobileDeviceCommand(b.PushToken, b.Platform, b.DeviceName), ct)).ToOk(http))
+            .WithSummary("App đăng ký Expo push token cho tài khoản hiện tại (gọi mỗi lần mở app/đăng nhập)");
+        devices.MapPost("/Unregister", async (UnregisterMobileDeviceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Push.UnregisterMobileDeviceCommand(b.PushToken), ct)).ToOk(http))
+            .WithSummary("Đăng xuất: ngừng đẩy thông báo tới máy");
     }
 
     private static async Task<IResult> SendAcceptedAsync<T>(ISender sender, HttpContext http, Func<byte[], IRequest<Result<T>>> build, CancellationToken ct)

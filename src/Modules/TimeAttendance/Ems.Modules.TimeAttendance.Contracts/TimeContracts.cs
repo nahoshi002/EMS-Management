@@ -160,3 +160,24 @@ public sealed record ShiftSwapViewDto(ShiftSwapRequestDto Request, string Reques
 
 /// <summary>Đồng nghiệp cùng khoa và các ca sắp tới của họ (chọn người đổi/làm thay).</summary>
 public sealed record SwapCandidateDto(Guid EmployeeId, string Code, string Name, IReadOnlyList<SwapShiftInfoDto> Shifts);
+
+// ---- Chấm công bằng điện thoại (KT-05 / GĐ 7, chốt 2026-11-14) ----
+
+/// <summary><paramref name="RadiusMeters"/>: bỏ trống = 200 m.</summary>
+public sealed record SaveGeofenceRequest(string Code, string Name, decimal Latitude, decimal Longitude, int? RadiusMeters, Guid? DepartmentId);
+
+/// <summary>
+/// Lượt chấm từ app. <paramref name="ClientEventId"/>: mã do app sinh cho lượt (gửi lại khi mất mạng không tạo lượt thứ hai);
+/// <paramref name="IsMocked"/>: hệ điều hành báo vị trí giả lập. Thời điểm tính công = lúc máy chủ nhận.
+/// </summary>
+public sealed record MobilePunchRequest(string ClientEventId, DateTimeOffset? ClientTime, decimal? Latitude, decimal? Longitude, int? AccuracyMeters,
+    bool IsMocked, string? DeviceInfo);
+
+/// <summary>Lượt chấm kèm tên nhân viên và tên vùng gần nhất.</summary>
+public sealed record MobilePunchViewDto(MobilePunchDto Punch, string EmployeeCode, string EmployeeName, string? GeofenceName) : IVersionedDto
+{
+    public string RowVersion => Punch.RowVersion;
+}
+
+/// <summary>Duyệt lượt ngoài vùng: chấp nhận (ghi chú tùy chọn) hoặc loại (bắt buộc lý do).</summary>
+public sealed record ReviewMobilePunchRequest(string? Note);

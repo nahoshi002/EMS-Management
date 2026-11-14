@@ -44,7 +44,7 @@
       "module": "Communication",
       "schema": "Communication",
       "entities": [ "Email_Template", "Email_Template_Version", "Email_Campaign", "Email_Recipient", "Email_Message",
-        "Email_Attempt", "Notification", "Channel_Message" ]
+        "Email_Attempt", "Notification", "Channel_Message", "Mobile_Device" ]
     },
     {
       // TIME – chấm công và nghỉ phép. Thư mục/namespace "TimeAttendance" vì Ems.Modules.Attendance trùng tên lớp Attendance; schema SQL vẫn là Attendance.
@@ -52,7 +52,7 @@
       "schema": "Attendance",
       "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period",
         "Time_Clock_Device", "Time_Clock_Batch", "Time_Clock_Enrollment", "Work_Shift_Setting", "Rotation_Pattern", "Staffing_Requirement", "Roster",
-        "Roster_Entry", "Shift_Swap_Request" ]
+        "Roster_Entry", "Shift_Swap_Request", "Attendance_Geofence", "Mobile_Punch" ]
     },
     {
       // PAY – tiền lương (dữ liệu nhạy cảm: mọi quyền PAY cấp riêng, ADMIN không có – BR-IAM-02, UAT-X-019).
@@ -645,6 +645,59 @@
       ]
     },
     {
+      "module": "TIME", "schema": "Attendance", "name": "Attendance_Geofence",
+      "purpose": "Vùng chấm công bằng điện thoại: toạ độ tâm, bán kính (mét), khoa/phòng gắn kèm",
+      "decision": "KT-05/GĐ 7 – chốt 2026-11-14: nhiều vùng, mỗi vùng có bán kính (mặc định 200 m); ở trong bất kỳ vùng đang dùng nào là hợp lệ",
+      "fields": [
+        { "name": "Attendance_Geofence_Code", "type": "nvarchar(50)", "required": true, "meaning": "Mã vùng" },
+        { "name": "Attendance_Geofence_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên vùng (vd Cơ sở chính)" },
+        { "name": "Attendance_Geofence_Latitude", "type": "decimal(9,6)", "required": true, "meaning": "Vĩ độ tâm vùng" },
+        { "name": "Attendance_Geofence_Longitude", "type": "decimal(9,6)", "required": true, "meaning": "Kinh độ tâm vùng" },
+        { "name": "Attendance_Geofence_Radius_Meters", "type": "int", "required": true, "meaning": "Bán kính tính bằng mét" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Khoa/phòng gắn với vùng (thông tin)" },
+        { "name": "Attendance_Geofence_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Mobile_Punch",
+      "purpose": "Lượt chấm công từ điện thoại: vị trí GPS, vùng khớp, khoảng cách; trong vùng thì nhận ngay thành lượt gốc, ngoài vùng hoặc vị trí giả chờ duyệt",
+      "decision": "KT-05/GĐ 7 – chốt 2026-11-14: định vị GPS; ngoài vùng/vị trí giả vẫn ghi nhận nhưng đánh dấu cần duyệt; không gắn tài khoản với một máy",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên chấm" },
+        { "name": "Mobile_Punch_Client_Event_ID", "type": "nvarchar(100)", "required": true, "meaning": "Mã lượt do app sinh (chống gửi trùng)" },
+        { "name": "Mobile_Punch_Occurred_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm máy chủ nhận lượt (dùng tính công)" },
+        { "name": "Mobile_Punch_Client_Time", "type": "datetimeoffset(7)", "required": false, "meaning": "Giờ trên điện thoại (tham khảo)" },
+        { "name": "Mobile_Punch_Latitude", "type": "decimal(9,6)", "required": false, "meaning": "Vĩ độ điện thoại báo" },
+        { "name": "Mobile_Punch_Longitude", "type": "decimal(9,6)", "required": false, "meaning": "Kinh độ điện thoại báo" },
+        { "name": "Mobile_Punch_Accuracy_Meters", "type": "int", "required": false, "meaning": "Độ chính xác GPS (mét)" },
+        { "name": "Mobile_Punch_Is_Mocked", "type": "bit", "required": true, "meaning": "Điện thoại báo vị trí giả lập" },
+        { "name": "Attendance_Geofence_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Attendance_Geofence", "meaning": "Vùng gần nhất" },
+        { "name": "Mobile_Punch_Distance_Meters", "type": "int", "required": false, "meaning": "Khoảng cách tới tâm vùng gần nhất (mét)" },
+        { "name": "Mobile_Punch_Review_Reason", "type": "nvarchar(100)", "required": false, "meaning": "Lý do cần duyệt (ngoài vùng, vị trí giả, không có vị trí)" },
+        { "name": "Mobile_Punch_Device_Info", "type": "nvarchar(200)", "required": false, "meaning": "Thông tin điện thoại (hệ điều hành, phiên bản app)" },
+        { "name": "Mobile_Punch_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đã nhận, chờ duyệt hoặc bị loại" },
+        { "name": "Reviewed_By_User_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "User", "meaning": "Người duyệt lượt ngoài vùng" },
+        { "name": "Mobile_Punch_Reviewed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm duyệt" },
+        { "name": "Mobile_Punch_Review_Note", "type": "nvarchar(500)", "required": false, "meaning": "Ghi chú duyệt" },
+        { "name": "Attendance_Raw_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Attendance_Raw", "meaning": "Lượt gốc đã tạo khi nhận" }
+      ]
+    },
+    {
+      "module": "EML", "schema": "Communication", "name": "Mobile_Device",
+      "purpose": "Điện thoại cài app EMS nhận thông báo đẩy (Expo push token) của một tài khoản; mốc thông báo đã đẩy",
+      "decision": "KT-05/GĐ 7 – chốt 2026-11-14: Expo Push, nội dung đẩy chỉ là tiêu đề chung không chứa dữ liệu nhạy cảm",
+      "fields": [
+        { "name": "User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Tài khoản đăng nhập trên máy" },
+        { "name": "Mobile_Device_Push_Token", "type": "nvarchar(200)", "required": true, "meaning": "Expo push token" },
+        { "name": "Mobile_Device_Platform", "type": "nvarchar(20)", "required": true, "meaning": "Android hoặc iOS" },
+        { "name": "Mobile_Device_Name", "type": "nvarchar(200)", "required": false, "meaning": "Tên/model máy" },
+        { "name": "Mobile_Device_Last_Seen_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Lần cuối app đăng ký" },
+        { "name": "Mobile_Device_Notified_Until", "type": "datetimeoffset(7)", "required": false, "meaning": "Đã đẩy các thông báo tạo tới thời điểm này" },
+        { "name": "Mobile_Device_Last_Error", "type": "nvarchar(500)", "required": false, "meaning": "Lỗi gửi gần nhất" },
+        { "name": "Mobile_Device_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc đã gỡ" }
+      ]
+    },
+    {
       "module": "EML", "schema": "Communication", "name": "Channel_Message",
       "purpose": "Tin nhắn SMS / Zalo OA gửi một người: hàng đợi, số lần thử, kết quả nhà cung cấp (như thư email)",
       "decision": "Chăm sóc khách hàng – chốt 2026-11-14: khung kênh chung SMS + Zalo OA, nhà cung cấp cấu hình sau, Zalo tắt tới khi có OA",
@@ -1225,6 +1278,13 @@
       "values": [ "Pending_Counterpart", "Declined", "Pending_Approval", "Approved", "Rejected", "Cancelled" ],
       "note": "Chốt 2026-11-14: đồng nghiệp đồng ý → SYS (trưởng khoa) → Approved đổi phân ca; từ chối/trả → Rejected."
     },
+    "Attendance_Geofence.Attendance_Geofence_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Mobile_Punch.Mobile_Punch_Status": {
+      "values": [ "Accepted", "Pending_Review", "Rejected" ],
+      "note": "Chốt 2026-11-14: trong vùng → Accepted (tạo lượt gốc); ngoài vùng/vị trí giả/không vị trí → Pending_Review; duyệt → Accepted, loại → Rejected."
+    },
+    "Mobile_Device.Mobile_Device_Platform": { "values": [ "Android", "Ios" ], "note": "Nền tảng app." },
+    "Mobile_Device.Mobile_Device_Status": { "values": [ "Active", "Revoked" ], "note": "Đăng xuất hoặc Expo báo token hết hiệu lực → Revoked (không xóa)." },
     "Channel_Message.Channel_Message_Channel": { "values": [ "Sms", "Zalo" ], "note": "Email vẫn dùng đợt email (FR-EML)." },
     "Channel_Message.Channel_Message_Status": {
       "values": [ "Queued", "Sent", "Failed", "Cancelled" ],

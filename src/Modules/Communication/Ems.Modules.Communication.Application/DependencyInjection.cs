@@ -23,6 +23,8 @@ public static class DependencyInjection
         services.AddScoped<ISystemEmailSender, SystemEmailSender>();
         services.AddScoped<IChannelMessageSender, Channels.ChannelMessageSender>();
         services.AddScoped<Channels.ChannelDispatcher>();
+        services.AddScoped<Push.PushDispatcher>();
+        services.AddOptions<Push.PushOptions>();
         services.AddOptions<Channels.ChannelOptions>();
         services.AddScoped<IWorkflowResourceProvider, CampaignWorkflowResource>();
         services.AddScoped<IWorkflowOutcomeHandler, CampaignWorkflowOutcome>();

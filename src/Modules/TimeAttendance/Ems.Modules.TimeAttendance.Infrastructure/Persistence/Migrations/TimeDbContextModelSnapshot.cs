@@ -318,6 +318,86 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                     b.ToTable("Attendance_Adjustment", "Attendance");
                 });
 
+            modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.AttendanceGeofence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Attendance_Geofence_ID");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Attendance_Geofence_Code");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Attendance_Geofence_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Attendance_Geofence_Created_By_User_ID");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Department_ID");
+
+                    b.Property<decimal>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("Attendance_Geofence_Latitude");
+
+                    b.Property<decimal>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("Attendance_Geofence_Longitude");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Attendance_Geofence_Name");
+
+                    b.Property<int>("RadiusMeters")
+                        .HasColumnType("int")
+                        .HasColumnName("Attendance_Geofence_Radius_Meters");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Attendance_Geofence_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Attendance_Geofence_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Attendance_Geofence_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Attendance_Geofence_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("Attendance_Geofence", "Attendance");
+                });
+
             modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.AttendancePeriod", b =>
                 {
                     b.Property<Guid>("Id")
@@ -512,6 +592,137 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId", "EmployeeId", "StartAt");
 
                     b.ToTable("Leave_Request", "Attendance");
+                });
+
+            modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.MobilePunch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Mobile_Punch_ID");
+
+                    b.Property<int?>("AccuracyMeters")
+                        .HasColumnType("int")
+                        .HasColumnName("Mobile_Punch_Accuracy_Meters");
+
+                    b.Property<Guid?>("AttendanceGeofenceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Attendance_Geofence_ID");
+
+                    b.Property<Guid?>("AttendanceRawId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Attendance_Raw_ID");
+
+                    b.Property<string>("ClientEventId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Mobile_Punch_Client_Event_ID");
+
+                    b.Property<DateTimeOffset?>("ClientTime")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Mobile_Punch_Client_Time");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Mobile_Punch_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Mobile_Punch_Created_By_User_ID");
+
+                    b.Property<string>("DeviceInfo")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Mobile_Punch_Device_Info");
+
+                    b.Property<int?>("DistanceMeters")
+                        .HasColumnType("int")
+                        .HasColumnName("Mobile_Punch_Distance_Meters");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_ID");
+
+                    b.Property<bool>("IsMocked")
+                        .HasColumnType("bit")
+                        .HasColumnName("Mobile_Punch_Is_Mocked");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("Mobile_Punch_Latitude");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)")
+                        .HasColumnName("Mobile_Punch_Longitude");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Mobile_Punch_Occurred_At");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("Mobile_Punch_Review_Note");
+
+                    b.Property<string>("ReviewReason")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Mobile_Punch_Review_Reason");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Mobile_Punch_Reviewed_At");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Reviewed_By_User_ID");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Mobile_Punch_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Mobile_Punch_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Mobile_Punch_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Mobile_Punch_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("CompanyId", "AttendanceGeofenceId");
+
+                    b.HasIndex("CompanyId", "AttendanceRawId");
+
+                    b.HasIndex("CompanyId", "ClientEventId")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "EmployeeId", "OccurredAt");
+
+                    b.HasIndex("CompanyId", "Status", "OccurredAt");
+
+                    b.ToTable("Mobile_Punch", "Attendance");
                 });
 
             modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.Roster", b =>
@@ -1342,6 +1553,21 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.MobilePunch", b =>
+                {
+                    b.HasOne("Ems.Modules.TimeAttendance.Domain.AttendanceGeofence", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "AttendanceGeofenceId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Ems.Modules.TimeAttendance.Domain.AttendanceRaw", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "AttendanceRawId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.RosterEntry", b =>

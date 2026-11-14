@@ -1,5 +1,7 @@
 import {
   ApartmentOutlined,
+  EnvironmentOutlined,
+  MobileOutlined,
   AccountBookOutlined,
   AlertOutlined,
   ContactsOutlined,
@@ -89,6 +91,8 @@ export const NAV: NavItem[] = [
       { path: '/time/rosters', label: vi.time.roster.title, icon: <CalendarOutlined />, anyOf: [P.roster.read] },
       { path: '/time/swaps', label: vi.time.swap.title, icon: <CalendarOutlined />, anyOf: [P.shiftSwap.create, P.shiftSwap.read] },
       { path: '/time/clocks', label: vi.time.clock.title, icon: <ClockCircleOutlined />, anyOf: [P.timeClock.read] },
+      { path: '/time/geofences', label: vi.time.mobile.geofences, icon: <EnvironmentOutlined />, anyOf: [P.geofence.read] },
+      { path: '/time/mobile-punches', label: vi.time.mobile.punches, icon: <MobileOutlined />, anyOf: [P.mobilePunch.review] },
     ],
   },
   {

@@ -29,6 +29,8 @@ public sealed class TimeDbContext(DbContextOptions<TimeDbContext> options, EmsDb
     public DbSet<Roster> Rosters => Set<Roster>();
     public DbSet<RosterEntry> RosterEntries => Set<RosterEntry>();
     public DbSet<ShiftSwapRequest> ShiftSwapRequests => Set<ShiftSwapRequest>();
+    public DbSet<AttendanceGeofence> AttendanceGeofences => Set<AttendanceGeofence>();
+    public DbSet<MobilePunch> MobilePunches => Set<MobilePunch>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(TimeDbContext).Assembly);
 }
@@ -120,5 +122,21 @@ internal sealed partial class ShiftSwapRequestConfiguration
     {
         builder.HasIndex(x => new { x.CompanyId, x.RequesterEmployeeId });
         builder.HasIndex(x => new { x.CompanyId, x.CounterpartEmployeeId });
+    }
+}
+
+internal sealed partial class AttendanceGeofenceConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<AttendanceGeofence> builder) => builder.HasCompanyUniqueIndex(nameof(AttendanceGeofence.Code));
+}
+
+internal sealed partial class MobilePunchConfiguration
+{
+    // App gửi lại cùng lượt (mất mạng) → trả lượt đã có; danh sách chờ duyệt lọc theo trạng thái.
+    partial void ConfigureCustom(EntityTypeBuilder<MobilePunch> builder)
+    {
+        builder.HasCompanyUniqueIndex(nameof(MobilePunch.ClientEventId));
+        builder.HasIndex(x => new { x.CompanyId, x.Status, x.OccurredAt });
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.OccurredAt });
     }
 }

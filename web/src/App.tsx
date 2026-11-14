@@ -28,6 +28,7 @@ import { CommitmentsPage } from '@/features/trn/CommitmentsPage';
 import { AttendancePage, AttendancePeriodsPage, RawPunchesPage } from '@/features/time/AttendancePages';
 import { LeavesPage } from '@/features/time/LeavesPage';
 import { TimeClocksPage } from '@/features/time/TimeClocksPage';
+import { GeofencesPage, MobilePunchesPage } from '@/features/time/MobilePunchPages';
 import { RostersPage } from '@/features/time/RosterPages';
 import { SwapsPage } from '@/features/time/SwapsPage';
 import { SchedulePage, WorkShiftsPage } from '@/features/time/ShiftPages';
@@ -152,6 +153,8 @@ export const routes: RouteObject[] = [
       { path: 'time/shifts', element: guard([P.workShift.read], <WorkShiftsPage />) },
       { path: 'time/raw', element: guard([P.attendanceRaw.read], <RawPunchesPage />) },
       { path: 'time/clocks', element: guard([P.timeClock.read], <TimeClocksPage />) },
+      { path: 'time/geofences', element: guard([P.geofence.read], <GeofencesPage />) },
+      { path: 'time/mobile-punches', element: guard([P.mobilePunch.review], <MobilePunchesPage />) },
       { path: 'time/rosters', element: guard([P.roster.read], <RostersPage />) },
       { path: 'time/swaps', element: guard([P.shiftSwap.create, P.shiftSwap.read], <SwapsPage />) },
       { path: 'pay/periods', element: guard([P.payrollPeriod.read], <PayrollPeriodsPage />) },

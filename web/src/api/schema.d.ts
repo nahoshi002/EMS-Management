@@ -9551,6 +9551,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Mobile_Device/Register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** App đăng ký Expo push token cho tài khoản hiện tại (gọi mỗi lần mở app/đăng nhập) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RegisterMobileDeviceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobileDeviceStateDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Mobile_Device/Unregister": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đăng xuất: ngừng đẩy thông báo tới máy */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UnregisterMobileDeviceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobileDeviceStateDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Time_Clock_Device": {
         parameters: {
             query?: never;
@@ -10725,6 +10805,374 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ShiftSwapViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Attendance_Geofence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vùng chấm công bằng điện thoại (mặc định chỉ vùng đang dùng) */
+        get: {
+            parameters: {
+                query?: {
+                    Include_Inactive?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttendanceGeofenceDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Tạo vùng: toạ độ tâm, bán kính mét (mặc định 200) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveGeofenceRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttendanceGeofenceDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Attendance_Geofence/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa vùng (If-Match) – không đổi mã */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveGeofenceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttendanceGeofenceDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Attendance_Geofence/{id}/Deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngừng vùng (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttendanceGeofenceDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Attendance_Geofence/{id}/Activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dùng lại vùng (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttendanceGeofenceDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Mobile_Punch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lượt chấm điện thoại trong phạm vi; Pending_Only=true: mọi lượt chờ duyệt */
+        get: {
+            parameters: {
+                query?: {
+                    Pending_Only?: boolean;
+                    From?: string;
+                    To?: string;
+                    Employee_ID?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobilePunchViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Chấm công trên app: trong vùng → Accepted (tạo lượt gốc), ngoài vùng/vị trí giả/không vị trí → Pending_Review; gửi lại cùng mã trả lượt cũ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MobilePunchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobilePunchViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Mobile_Punch/Mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lượt chấm điện thoại của tôi (mặc định 7 ngày gần nhất) */
+        get: {
+            parameters: {
+                query?: {
+                    From?: string;
+                    To?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobilePunchViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Mobile_Punch/{id}/Approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chấp nhận lượt ngoài vùng (If-Match) → tạo lượt gốc với thời điểm nhận ban đầu */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["ReviewMobilePunchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobilePunchViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Mobile_Punch/{id}/Reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Loại lượt (If-Match, bắt buộc lý do) – không tính công */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReviewMobilePunchRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobilePunchViewDto"];
                     };
                 };
             };
@@ -23455,6 +23903,26 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        AttendanceGeofenceDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            /** Format: int32 */
+            radiusMeters: number;
+            /** Format: uuid */
+            departmentId: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
         AttendancePeriodDto: {
             /** Format: uuid */
             id: string;
@@ -26226,6 +26694,67 @@ export interface components {
             /** Format: date */
             toDueDate: null | string;
         };
+        MobileDeviceStateDto: {
+            registered: boolean;
+            pushEnabled: boolean;
+        };
+        MobilePunchDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            clientEventId: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: date-time */
+            clientTime: null | string;
+            /** Format: double */
+            latitude: null | number;
+            /** Format: double */
+            longitude: null | number;
+            /** Format: int32 */
+            accuracyMeters: null | number;
+            isMocked: boolean;
+            /** Format: uuid */
+            attendanceGeofenceId: null | string;
+            /** Format: int32 */
+            distanceMeters: null | number;
+            reviewReason: null | string;
+            deviceInfo: null | string;
+            status: string;
+            /** Format: uuid */
+            reviewedByUserId: null | string;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            reviewNote: null | string;
+            /** Format: uuid */
+            attendanceRawId: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        MobilePunchRequest: {
+            clientEventId: string;
+            /** Format: date-time */
+            clientTime: null | string;
+            /** Format: double */
+            latitude: null | number;
+            /** Format: double */
+            longitude: null | number;
+            /** Format: int32 */
+            accuracyMeters: null | number;
+            isMocked: boolean;
+            deviceInfo: null | string;
+        };
+        MobilePunchViewDto: {
+            punch: components["schemas"]["MobilePunchDto"];
+            employeeCode: string;
+            employeeName: string;
+            geofenceName: null | string;
+            rowVersion?: null | string;
+        };
         MyNotificationDto: {
             /** Format: uuid */
             id: string;
@@ -27770,6 +28299,11 @@ export interface components {
         RecordStockCountRequest: {
             lines: components["schemas"]["StockCountLineInput"][];
         };
+        RegisterMobileDeviceRequest: {
+            pushToken: string;
+            platform: string;
+            deviceName: null | string;
+        };
         RegistryCountDto: {
             /** Format: uuid */
             id: string;
@@ -27876,6 +28410,9 @@ export interface components {
         };
         ReverseStockMovementRequest: {
             reason: string;
+        };
+        ReviewMobilePunchRequest: {
+            note: null | string;
         };
         RevokeEquipmentCertificateRequest: {
             reason: string;
@@ -28368,6 +28905,18 @@ export interface components {
         SaveEquipmentTypeRequest: {
             code: string;
             name: string;
+        };
+        SaveGeofenceRequest: {
+            code: string;
+            name: string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            /** Format: int32 */
+            radiusMeters: null | number;
+            /** Format: uuid */
+            departmentId: null | string;
         };
         SaveItemRequest: {
             code: string;
@@ -29430,6 +29979,9 @@ export interface components {
             costs: components["schemas"]["TrainingCostDto"][];
             /** Format: int32 */
             openNeeds: number;
+        };
+        UnregisterMobileDeviceRequest: {
+            pushToken: string;
         };
         UpdateBudgetRequest: {
             /** Format: uuid */

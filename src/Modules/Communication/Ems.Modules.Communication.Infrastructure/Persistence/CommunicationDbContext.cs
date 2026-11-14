@@ -24,6 +24,7 @@ public sealed class CommunicationDbContext(DbContextOptions<CommunicationDbConte
     public DbSet<EmailAttempt> EmailAttempts => Set<EmailAttempt>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ChannelMessage> ChannelMessages => Set<ChannelMessage>();
+    public DbSet<MobileDevice> MobileDevices => Set<MobileDevice>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CommunicationDbContext).Assembly);
@@ -61,5 +62,15 @@ internal sealed partial class ChannelMessageConfiguration
     {
         builder.HasIndex(x => new { x.CompanyId, x.Status, x.NextAttemptAt });
         builder.HasIndex(x => new { x.CompanyId, x.ContactId });
+    }
+}
+
+internal sealed partial class MobileDeviceConfiguration
+{
+    // Một token một dòng (đổi tài khoản trên cùng máy dùng lại dòng); Worker lọc máy đang dùng theo tài khoản.
+    partial void ConfigureCustom(EntityTypeBuilder<MobileDevice> builder)
+    {
+        builder.HasCompanyUniqueIndex(nameof(MobileDevice.PushToken));
+        builder.HasIndex(x => new { x.CompanyId, x.Status, x.UserId });
     }
 }

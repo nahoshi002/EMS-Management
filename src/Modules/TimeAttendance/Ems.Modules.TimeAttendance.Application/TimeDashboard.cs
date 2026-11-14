@@ -119,6 +119,15 @@ internal sealed class TimeDashboard(ITimeDbContext db, IPermissionService permis
             widgets.Add(new("TIME.Clocks_Offline", "System", offline, DashboardSeverity.When(offline, DashboardSeverity.Danger), "/time/clocks", devices.Count));
         }
 
+        // App di động (KT-05): lượt chấm điện thoại ngoài vùng/vị trí giả chờ duyệt trong phạm vi.
+        if (await permissions.HasPermissionAsync(TimePermissions.MobilePunchReview, cancellationToken))
+        {
+            var scope = await access.EmployeesAsync(TimePermissions.MobilePunchReview, cancellationToken);
+            var pending = await db.MobilePunches.AsNoTracking()
+                .CountAsync(p => p.Status == MobilePunchStatus.Pending_Review && (scope == null || scope.Contains(p.EmployeeId)) && p.EmployeeId != me, cancellationToken);
+            widgets.Add(new("TIME.Mobile_Punches_Pending", "Workforce", pending, DashboardSeverity.When(pending), "/time/mobile-punches"));
+        }
+
         if (await permissions.HasPermissionAsync(TimePermissions.PeriodRead, cancellationToken))
         {
             var open = await db.AttendancePeriods.AsNoTracking().CountAsync(p => p.Status == AttendancePeriodStatus.Open, cancellationToken);

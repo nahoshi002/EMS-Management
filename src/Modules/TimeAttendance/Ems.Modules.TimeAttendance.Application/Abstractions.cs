@@ -26,6 +26,8 @@ public interface ITimeDbContext : IUnitOfWork
     DbSet<Roster> Rosters { get; }
     DbSet<RosterEntry> RosterEntries { get; }
     DbSet<ShiftSwapRequest> ShiftSwapRequests { get; }
+    DbSet<AttendanceGeofence> AttendanceGeofences { get; }
+    DbSet<MobilePunch> MobilePunches { get; }
 }
 
 /// <summary>
@@ -121,6 +123,21 @@ public static class TimePermissions
     /// <summary>Xem đề nghị đổi ca trong phạm vi khoa (quản lý).</summary>
     [PermissionInfo("Xem yêu cầu đổi ca", "Xem yêu cầu đổi ca của nhân viên trong phạm vi đơn vị.")]
     public const string SwapRead = "TIME.ShiftSwap.Read";
+
+    /// <summary>App di động (KT-05, chốt 2026-11-14): danh mục vùng chấm công GPS.</summary>
+    [PermissionInfo("Xem vùng chấm công", "Xem các vùng chấm công bằng điện thoại (toạ độ, bán kính).")]
+    public const string GeofenceRead = "TIME.Geofence.Read";
+
+    [PermissionInfo("Quản lý vùng chấm công", "Tạo, sửa, ngừng vùng chấm công bằng điện thoại.")]
+    public const string GeofenceManage = "TIME.Geofence.Manage";
+
+    /// <summary>Nhân viên tự chấm công trên app (chính mình).</summary>
+    [PermissionInfo("Chấm công trên điện thoại", "Tự chấm công vào/ra bằng app di động có định vị GPS và xem lượt chấm của mình.")]
+    public const string MobilePunchUse = "TIME.MobilePunch.Use";
+
+    /// <summary>Quản lý xem lượt chấm điện thoại và duyệt lượt ngoài vùng/vị trí giả – phạm vi theo đơn vị.</summary>
+    [PermissionInfo("Duyệt chấm công điện thoại", "Xem lượt chấm công bằng điện thoại của nhân viên trong phạm vi; chấp nhận hoặc loại lượt ngoài vùng hay vị trí giả.")]
+    public const string MobilePunchReview = "TIME.MobilePunch.Review";
 }
 
 internal sealed class TimePermissionProvider : IPermissionDefinitionProvider

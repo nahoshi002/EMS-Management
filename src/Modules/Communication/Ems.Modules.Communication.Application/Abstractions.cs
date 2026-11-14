@@ -16,6 +16,7 @@ public interface ICommunicationDbContext : IUnitOfWork
     DbSet<EmailAttempt> EmailAttempts { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<ChannelMessage> ChannelMessages { get; }
+    DbSet<MobileDevice> MobileDevices { get; }
 }
 
 /// <summary>
