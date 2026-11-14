@@ -4805,6 +4805,700 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Document_Type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục loại văn bản (mặc định chỉ loại đang dùng) */
+        get: {
+            parameters: {
+                query?: {
+                    Include_Inactive?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentTypeDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Thêm loại văn bản */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveDocumentTypeRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentTypeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Type/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa loại (If-Match) – mã không đổi */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveDocumentTypeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentTypeDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Document_Type/{id}/Activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dùng lại loại (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentTypeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Type/{id}/Deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngừng loại (If-Match) – văn bản cũ giữ nguyên */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentTypeDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Registry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FR-DOC-001/007 · Sổ văn bản trong phạm vi: tìm theo mã, số, tên, trích yếu, nơi gửi/nhận; lọc đơn vị, loại, hướng, độ khẩn, ngày, hạn lưu */
+        get: {
+            parameters: {
+                query?: {
+                    Department_ID?: string;
+                    Document_Type_ID?: string;
+                    Direction?: components["schemas"]["DocumentDetailDirection"];
+                    Urgency?: components["schemas"]["DocumentDetailUrgency"];
+                    Status?: components["schemas"]["DocumentStatus"];
+                    From?: string;
+                    To?: string;
+                    Retention_Due?: boolean;
+                    Unclassified?: boolean;
+                    Page_Number?: number;
+                    Page_Size?: number;
+                    Sort_By?: string;
+                    Search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfRegistryEntryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Tạo văn bản kèm tệp một bước (multipart: file + thông tin); mã trống → tự sinh VB-yyyyMMdd-NNN */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": components["schemas"]["RegistryCreateForm"] & {
+                        file: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistryEntryDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Registry/Counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số văn bản theo đơn vị và theo loại (cây lọc), chưa phân loại, đến hạn lưu */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistryCountsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Registry/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một văn bản kèm thông tin đến/đi */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistryEntryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document/{id}/Detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ghi thông tin đến/đi (đơn vị, loại, số, ngày, độ khẩn…) – trước khi phát hành; dùng để phân loại văn bản cũ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveDocumentDetailRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RegistryEntryDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document/{id}/Assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FR-DOC-003 · Việc giao xử lý của văn bản */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** FR-DOC-003 · Giao xử lý cho một nhân viên hoặc một đơn vị (thông báo người nhận) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateDocumentAssignmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document/{id}/Read_Requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FR-DOC-008 · Yêu cầu đọc và tiến độ xác nhận theo phiên bản */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReadRequirementViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** FR-DOC-008 · Yêu cầu nhân viên / đơn vị xác nhận đã đọc phiên bản mới nhất (văn bản đã phát hành) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RequireReadRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReadRequirementViewDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Assignment/Mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Văn bản giao cho tôi hoặc đơn vị của tôi */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Assignment/{id}/Complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Báo kết quả xử lý (người / người thuộc đơn vị được giao) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssignmentResultRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Assignment/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy việc đã giao (có lý do) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DocumentReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssignmentViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Read_Requirement/Mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Văn bản tôi cần đọc và xác nhận */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyReadDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Read_Requirement/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy yêu cầu đọc */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": boolean;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Workflow_Definition": {
         parameters: {
             query?: never;
@@ -22641,6 +23335,17 @@ export interface components {
             ownerEmployeeId: string;
             reason: null | string;
         };
+        AssignmentResultRequest: {
+            result: string;
+        };
+        AssignmentViewDto: {
+            assignment: components["schemas"]["DocumentAssignmentDto"];
+            targetName: string;
+            documentCode: string;
+            documentName: string;
+            overdue: boolean;
+            completedByName: null | string;
+        };
         AssignShiftsRequest: {
             employeeIds: string[];
             /** Format: uuid */
@@ -23521,6 +24226,15 @@ export interface components {
             /** Format: date-time */
             effectiveTo: string;
         };
+        CreateDocumentAssignmentRequest: {
+            /** Format: uuid */
+            employeeId: null | string;
+            /** Format: uuid */
+            departmentId: null | string;
+            instruction: string;
+            /** Format: date */
+            dueDate: null | string;
+        };
         CreateDocumentLinkRequest: {
             sourceType: string;
             /** Format: uuid */
@@ -24177,6 +24891,62 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
+        DocumentAssignmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            documentId: string;
+            /** Format: uuid */
+            employeeId: null | string;
+            /** Format: uuid */
+            departmentId: null | string;
+            instruction: string;
+            /** Format: date */
+            dueDate: null | string;
+            status: string;
+            result: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            /** Format: uuid */
+            completedByUserId: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        /** @enum {unknown} */
+        DocumentDetailDirection: "Incoming" | "Outgoing" | "Internal" | null;
+        DocumentDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            documentId: string;
+            /** Format: uuid */
+            departmentId: string;
+            /** Format: uuid */
+            documentTypeId: string;
+            direction: string;
+            number: null | string;
+            /** Format: int32 */
+            bookYear: null | number;
+            /** Format: date */
+            documentDate: null | string;
+            /** Format: date */
+            receivedDate: null | string;
+            urgency: string;
+            counterparty: null | string;
+            summary: null | string;
+            /** Format: date */
+            retentionUntil: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        /** @enum {unknown} */
+        DocumentDetailUrgency: "Normal" | "Urgent" | "Flash" | null;
         DocumentDto: {
             /** Format: uuid */
             id: string;
@@ -24218,8 +24988,46 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        DocumentReadRequirementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            documentId: string;
+            /** Format: uuid */
+            documentVersionId: string;
+            /** Format: uuid */
+            employeeId: null | string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        DocumentReasonRequest: {
+            reason: string;
+        };
         /** @enum {unknown} */
         DocumentStatus: "Draft" | "Reviewed" | "Signed" | "Published" | "Superseded" | "Archived" | null;
+        DocumentTypeDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            symbol: string;
+            /** Format: int32 */
+            retentionYears: null | number;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
         DocumentVersionDto: {
             /** Format: uuid */
             id: string;
@@ -25361,6 +26169,20 @@ export interface components {
             probations: components["schemas"]["EmployeeProbationDto"][];
             changeRequests: components["schemas"]["EmployeeChangeRequestViewDto"][];
         };
+        MyReadDto: {
+            /** Format: uuid */
+            requirementId: string;
+            /** Format: uuid */
+            documentId: string;
+            documentCode: string;
+            documentName: string;
+            /** Format: uuid */
+            documentVersionId: string;
+            /** Format: int32 */
+            versionNumber: number;
+            /** Format: date */
+            dueDate: null | string;
+        };
         NewPartnerRequest: {
             code: string;
             name: string;
@@ -25832,6 +26654,17 @@ export interface components {
         };
         PagedResultOfPurchaseRequestDto: {
             items: components["schemas"]["PurchaseRequestDto"][];
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResultOfRegistryEntryDto: {
+            items: components["schemas"]["RegistryEntryDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */
@@ -26748,6 +27581,24 @@ export interface components {
             occurredAt: string;
             payloadHash: null | string;
         };
+        ReadPersonDto: {
+            /** Format: uuid */
+            userId: string;
+            name: string;
+            /** Format: date-time */
+            readAt: null | string;
+        };
+        ReadRequirementViewDto: {
+            requirement: components["schemas"]["DocumentReadRequirementDto"];
+            targetName: string;
+            /** Format: int32 */
+            versionNumber: number;
+            /** Format: int32 */
+            required: number;
+            /** Format: int32 */
+            read: number;
+            people: components["schemas"]["ReadPersonDto"][];
+        };
         ReasonRequest: {
             reason: string;
         };
@@ -26840,6 +27691,57 @@ export interface components {
         RecordStockCountRequest: {
             lines: components["schemas"]["StockCountLineInput"][];
         };
+        RegistryCountDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            count: number;
+        };
+        RegistryCountsDto: {
+            byDepartment: components["schemas"]["RegistryCountDto"][];
+            byType: components["schemas"]["RegistryCountDto"][];
+            /** Format: int32 */
+            unclassified: number;
+            /** Format: int32 */
+            retentionDue: number;
+        };
+        RegistryCreateForm: {
+            code?: null | string;
+            name?: null | string;
+            classification?: null | string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: uuid */
+            documentTypeId?: null | string;
+            direction?: null | string;
+            number?: null | string;
+            /** Format: date */
+            documentDate?: null | string;
+            /** Format: date */
+            receivedDate?: null | string;
+            urgency?: null | string;
+            counterparty?: null | string;
+            summary?: null | string;
+            /** Format: date */
+            effectiveFrom?: null | string;
+            /** Format: date */
+            effectiveTo?: null | string;
+        };
+        RegistryEntryDto: {
+            document: components["schemas"]["DocumentDto"];
+            detail: null | components["schemas"]["DocumentDetailDto"];
+            typeName: null | string;
+            typeSymbol: null | string;
+            departmentName: null | string;
+            /** Format: uuid */
+            latestVersionId: null | string;
+            latestFileName: null | string;
+            /** Format: int32 */
+            openAssignments: number;
+            retentionDue: boolean;
+            rowVersion?: null | string;
+        };
         RenewCredentialRequest: {
             number: string;
             issuer: string;
@@ -26861,6 +27763,12 @@ export interface components {
             /** Format: date */
             effectiveTo: null | string;
             items: components["schemas"]["PositionRequirementDto"][];
+        };
+        RequireReadRequest: {
+            employeeIds: null | string[];
+            departmentIds: null | string[];
+            /** Format: date */
+            dueDate: null | string;
         };
         RescheduleCorrectiveActionRequest: {
             /** Format: date */
@@ -27306,11 +28214,33 @@ export interface components {
             /** Format: uuid */
             managerEmployeeId: null | string;
         };
+        SaveDocumentDetailRequest: {
+            /** Format: uuid */
+            departmentId: string;
+            /** Format: uuid */
+            documentTypeId: string;
+            direction: string;
+            number: null | string;
+            /** Format: date */
+            documentDate: null | string;
+            /** Format: date */
+            receivedDate: null | string;
+            urgency: string;
+            counterparty: null | string;
+            summary: null | string;
+        };
         SaveDocumentRequest: {
             code: string;
             name: string;
             type: string;
             classification: string;
+        };
+        SaveDocumentTypeRequest: {
+            code: string;
+            name: string;
+            symbol: string;
+            /** Format: int32 */
+            retentionYears: null | number;
         };
         SaveEmployeeRequest: {
             code: string;

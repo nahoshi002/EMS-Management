@@ -122,6 +122,7 @@ public static class DependencyInjection
         services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, DocumentsDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<DocumentAccess>();
+        services.AddScoped<DocumentPeople>();
         services.AddScoped<IDocumentsModuleApi, DocumentsModuleApi>();
         services.AddScoped<IWorkflowResourceProvider, DocumentWorkflowResource>();
         services.AddScoped<IWorkflowOutcomeHandler, DocumentWorkflowOutcome>();

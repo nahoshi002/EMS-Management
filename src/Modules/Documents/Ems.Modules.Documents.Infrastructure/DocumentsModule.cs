@@ -125,6 +125,8 @@ public sealed class DocumentsModule : IModule
         versions.MapGet("/{id:guid}/Reads", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListDocumentReadsQuery(id), ct)).ToOk(http))
             .WithSummary("FR-DOC-008 · Ai đã xác nhận đọc phiên bản này");
+
+        RegistryEndpoints.Map(api, maxUpload);
     }
 }
 

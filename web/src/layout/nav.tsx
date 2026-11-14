@@ -232,7 +232,16 @@ export const NAV: NavItem[] = [
       { path: '/iam/roles', label: vi.nav.roles, icon: <AuditOutlined />, anyOf: [P.role.read] },
     ],
   },
-  { path: '/doc/documents', label: vi.nav.documents, icon: <FileTextOutlined />, anyOf: [P.document.read] },
+  {
+    key: 'doc',
+    label: vi.nav.documents,
+    icon: <FileTextOutlined />,
+    children: [
+      { path: '/doc/documents', label: vi.document.registry, icon: <FileTextOutlined />, anyOf: [P.document.read] },
+      { path: '/doc/my', label: vi.document.my, icon: <FileTextOutlined />, anyOf: [P.document.read] },
+      { path: '/doc/types', label: vi.document.types, icon: <FileTextOutlined />, anyOf: [P.document.read] },
+    ],
+  },
   {
     key: 'eml',
     label: vi.nav2.emailGroup,

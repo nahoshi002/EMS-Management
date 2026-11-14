@@ -23,7 +23,7 @@
       // Thư mục/namespace "Documents" (số nhiều) vì namespace Ems.Modules.Document trùng tên class Document; schema SQL vẫn là Document.
       "module": "Documents",
       "schema": "Document",
-      "entities": [ "Document", "Document_Version", "Document_Link", "Document_Read" ]
+      "entities": [ "Document", "Document_Version", "Document_Link", "Document_Read", "Document_Type", "Document_Detail", "Document_Assignment", "Document_Read_Requirement" ]
     },
     {
       // SYS – quy trình duyệt dùng chung. Audit_Log (cũng ở schema Platform) do SharedDbContext sở hữu.
@@ -124,6 +124,66 @@
   // Bảng mở rộng NGOÀI sổ 06 – chủ dự án chọn thêm (2026-11-12). Trường kỹ thuật tự thêm; chờ sổ 06 bổ sung chính thức.
   // Kiểu theo quy ước sổ 06: tiền decimal(19,4), mã tiền tệ char(3), số lượng decimal(18,4), trạng thái nvarchar(30), lý do nvarchar(1000).
   "extensions": [
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Type",
+      "purpose": "Danh mục loại văn bản (Quyết định, Công văn, Quy trình, Biểu mẫu, Hợp đồng…): ký hiệu dùng trong số văn bản, thời hạn lưu mặc định",
+      "decision": "FR-DOC-001/007 – chốt 2026-11-14: danh mục quản trị trên giao diện, ngừng thay xóa",
+      "fields": [
+        { "name": "Document_Type_Code", "type": "nvarchar(30)", "required": true, "meaning": "Mã loại (duy nhất trong công ty)" },
+        { "name": "Document_Type_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên loại" },
+        { "name": "Document_Type_Symbol", "type": "nvarchar(20)", "required": true, "meaning": "Ký hiệu trong số văn bản (vd QĐ, CV)" },
+        { "name": "Document_Type_Retention_Years", "type": "int", "required": false, "meaning": "Thời hạn lưu mặc định (năm); trống = lưu vĩnh viễn" },
+        { "name": "Document_Type_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / ngừng" }
+      ]
+    },
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Detail",
+      "purpose": "Thông tin văn bản đến/đi (1–1 với Document): đơn vị quản lý, loại, hướng, số và năm sổ, ngày văn bản, ngày đến, độ khẩn, nơi gửi/nhận, trích yếu, hạn lưu",
+      "decision": "FR-DOC-001/007 (số, ngày, đơn vị, loại, độ khẩn, phạm vi xem, thời hạn lưu) – chốt 2026-11-14: nhóm theo đơn vị + loại, số nhập tay không trùng trong sổ (loại × hướng) và năm",
+      "fields": [
+        { "name": "Document_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document", "meaning": "Tham chiếu Document (1–1)" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Department", "meaning": "Đơn vị quản lý (ban hành hoặc tiếp nhận)" },
+        { "name": "Document_Type_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document_Type", "meaning": "Loại văn bản" },
+        { "name": "Document_Detail_Direction", "type": "nvarchar(30)", "required": true, "meaning": "Văn bản đến / đi / nội bộ" },
+        { "name": "Document_Detail_Number", "type": "nvarchar(50)", "required": false, "meaning": "Số, ký hiệu văn bản (nhập tay)" },
+        { "name": "Document_Detail_Book_Year", "type": "int", "required": false, "meaning": "Năm của sổ đánh số (theo ngày văn bản)" },
+        { "name": "Document_Detail_Document_Date", "type": "date", "required": false, "meaning": "Ngày văn bản" },
+        { "name": "Document_Detail_Received_Date", "type": "date", "required": false, "meaning": "Ngày đến (văn bản đến)" },
+        { "name": "Document_Detail_Urgency", "type": "nvarchar(30)", "required": true, "meaning": "Độ khẩn" },
+        { "name": "Document_Detail_Counterparty", "type": "nvarchar(255)", "required": false, "meaning": "Nơi gửi (đến) hoặc nơi nhận (đi)" },
+        { "name": "Document_Detail_Summary", "type": "nvarchar(2000)", "required": false, "meaning": "Trích yếu nội dung" },
+        { "name": "Document_Detail_Retention_Until", "type": "date", "required": false, "meaning": "Hạn lưu (trống = vĩnh viễn)" }
+      ]
+    },
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Assignment",
+      "purpose": "Giao xử lý văn bản cho một nhân viên hoặc một đơn vị: hướng dẫn, hạn, kết quả, người hoàn thành",
+      "decision": "FR-DOC-003 (phân công, hạn hoàn thành, theo dõi kết quả) – chốt 2026-11-14",
+      "fields": [
+        { "name": "Document_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document", "meaning": "Văn bản" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee", "meaning": "Nhân viên được giao (hoặc đơn vị)" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Đơn vị được giao (hoặc nhân viên)" },
+        { "name": "Document_Assignment_Instruction", "type": "nvarchar(2000)", "required": true, "meaning": "Nội dung, ý kiến chỉ đạo" },
+        { "name": "Document_Assignment_Due_Date", "type": "date", "required": false, "meaning": "Hạn hoàn thành" },
+        { "name": "Document_Assignment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang xử lý / hoàn thành / hủy" },
+        { "name": "Document_Assignment_Result", "type": "nvarchar(2000)", "required": false, "meaning": "Kết quả xử lý" },
+        { "name": "Document_Assignment_Completed_At", "type": "datetimeoffset", "required": false, "meaning": "Thời điểm hoàn thành" },
+        { "name": "Document_Assignment_Completed_By_User_ID", "type": "uniqueidentifier", "required": false, "meaning": "Người báo hoàn thành" }
+      ]
+    },
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Read_Requirement",
+      "purpose": "Yêu cầu nhân viên hoặc đơn vị xác nhận đã đọc một phiên bản văn bản; tiến độ tính từ Document_Read của đúng phiên bản",
+      "decision": "FR-DOC-008 (theo dõi theo phiên bản; đọc bản cũ không tính bản mới) – chốt 2026-11-14",
+      "fields": [
+        { "name": "Document_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document", "meaning": "Văn bản" },
+        { "name": "Document_Version_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document_Version", "meaning": "Phiên bản phải đọc" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee", "meaning": "Nhân viên phải đọc (hoặc đơn vị)" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Đơn vị phải đọc (nhân viên có phân công chính tại đơn vị)" },
+        { "name": "Document_Read_Requirement_Due_Date", "type": "date", "required": false, "meaning": "Hạn xác nhận" },
+        { "name": "Document_Read_Requirement_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang yêu cầu / đã hủy" }
+      ]
+    },
     {
       "module": "INV", "schema": "Inventory", "name": "Stock_Count_Line",
       "purpose": "Dòng kiểm kê: số hệ thống lúc lập đợt, số đếm, nguyên nhân chênh lệch",
@@ -1095,6 +1155,11 @@
       "note": "FR-HR-002 (chốt 2026-11-13): Ongoing → Passed (đánh giá + quyết định chính thức đã duyệt, tới ngày hiệu lực) / Failed (quyết định nghỉ việc đã duyệt, tới ngày hiệu lực) / Cancelled (lý do)."
     },
     "Employee_Photo.Employee_Photo_Status": { "values": [ "Active", "Replaced", "Removed" ], "note": "Mỗi nhân viên tối đa một ảnh Active; ảnh cũ giữ lại làm lịch sử." },
+    "Document_Type.Document_Type_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Document_Detail.Document_Detail_Direction": { "values": [ "Incoming", "Outgoing", "Internal" ], "note": "Văn bản đến / đi / nội bộ." },
+    "Document_Detail.Document_Detail_Urgency": { "values": [ "Normal", "Urgent", "Flash" ], "note": "Thường / Khẩn / Hỏa tốc." },
+    "Document_Assignment.Document_Assignment_Status": { "values": [ "Open", "Done", "Cancelled" ], "note": "Hủy thay cho xóa." },
+    "Document_Read_Requirement.Document_Read_Requirement_Status": { "values": [ "Open", "Cancelled" ], "note": "Tiến độ đọc tính từ Document_Read." },
     "Employee_Change_Request.Employee_Change_Request_Status": {
       "values": [ "Draft", "Pending_Approval", "Approved", "Cancelled" ],
       "note": "FR-HR-008 (chốt 2026-11-13): nhân viên lập nháp → trình SYS → Approved (áp vào hồ sơ gốc, lưu giá trị cũ) / trả về Draft; hủy nháp."

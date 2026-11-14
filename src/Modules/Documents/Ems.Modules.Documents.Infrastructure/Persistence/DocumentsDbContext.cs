@@ -17,6 +17,10 @@ public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> opti
     public DbSet<DocumentVersion> DocumentVersions => Set<DocumentVersion>();
     public DbSet<DocumentLink> DocumentLinks => Set<DocumentLink>();
     public DbSet<DocumentRead> DocumentReads => Set<DocumentRead>();
+    public DbSet<DocumentType> DocumentTypes => Set<DocumentType>();
+    public DbSet<DocumentDetail> DocumentDetails => Set<DocumentDetail>();
+    public DbSet<DocumentAssignment> DocumentAssignments => Set<DocumentAssignment>();
+    public DbSet<DocumentReadRequirement> DocumentReadRequirements => Set<DocumentReadRequirement>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(DocumentsDbContext).Assembly);
@@ -37,4 +41,42 @@ internal sealed partial class DocumentReadConfiguration
     partial void ConfigureCustom(EntityTypeBuilder<DocumentRead> builder) =>
         // FR-DOC-008: mỗi người xác nhận một phiên bản một lần (gửi lại song song → trùng khóa 409, không tạo bản ghi đôi).
         builder.HasIndex(x => new { x.CompanyId, x.DocumentVersionId, x.UserId }).IsUnique();
+}
+
+// Hoàn thiện DOC (chốt 2026-11-14).
+internal sealed partial class DocumentTypeConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<DocumentType> builder) => builder.HasCompanyUniqueIndex(nameof(DocumentType.Code));
+}
+
+internal sealed partial class DocumentDetailConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<DocumentDetail> builder)
+    {
+        builder.HasCompanyUniqueIndex(nameof(DocumentDetail.DocumentId)); // 1–1 với Document
+        // Số văn bản không trùng trong sổ (loại × hướng) và năm – chặn cả khi hai người ghi cùng lúc.
+        builder.HasIndex(x => new { x.CompanyId, x.DocumentTypeId, x.Direction, x.BookYear, x.Number }).IsUnique()
+            .HasFilter("[Document_Detail_Number] IS NOT NULL");
+        builder.HasIndex(x => new { x.CompanyId, x.DepartmentId });
+        builder.HasIndex(x => new { x.CompanyId, x.RetentionUntil });
+    }
+}
+
+internal sealed partial class DocumentAssignmentConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<DocumentAssignment> builder)
+    {
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.Status });
+        builder.HasIndex(x => new { x.CompanyId, x.DepartmentId, x.Status });
+    }
+}
+
+internal sealed partial class DocumentReadRequirementConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<DocumentReadRequirement> builder)
+    {
+        builder.HasIndex(x => new { x.CompanyId, x.DocumentVersionId, x.Status });
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId });
+        builder.HasIndex(x => new { x.CompanyId, x.DepartmentId });
+    }
 }

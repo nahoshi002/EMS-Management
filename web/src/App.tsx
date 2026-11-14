@@ -10,6 +10,8 @@ import { EquipmentPage } from '@/features/ast/EquipmentPage';
 import { EquipmentTypesPage } from '@/features/ast/EquipmentTypesPage';
 import { CompetencyPage, CredentialsPage, CredentialTypesPage, PositionRequirementsPage } from '@/features/cer/CerPages';
 import { DocumentsPage } from '@/features/doc/DocumentsPage';
+import { DocumentTypesPage } from '@/features/doc/DocumentTypesPage';
+import { MyDocumentsPage } from '@/features/doc/MyDocumentsPage';
 import { CampaignsPage } from '@/features/eml/CampaignsPage';
 import { NotificationsPage } from '@/features/eml/NotificationsPage';
 import { TemplatesPage } from '@/features/eml/TemplatesPage';
@@ -119,6 +121,8 @@ export const routes: RouteObject[] = [
       { path: 'iam/users', element: guard([P.user.read], <UsersPage />) },
       { path: 'iam/roles', element: guard([P.role.read], <RolesPage />) },
       { path: 'doc/documents', element: guard([P.document.read], <DocumentsPage />) },
+      { path: 'doc/my', element: <MyDocumentsPage /> },
+      { path: 'doc/types', element: guard([P.document.read], <DocumentTypesPage />) },
       { path: 'hr/evaluations', element: guard([P.evaluation.read, P.evaluation.manage], <EvaluationsPage />) },
       { path: 'hr/probations', element: guard([P.probation.read, P.probation.manage], <ProbationsPage />) },
       { path: 'hr/change-requests', element: guard([P.employee.read], <ChangeRequestsPage />) },

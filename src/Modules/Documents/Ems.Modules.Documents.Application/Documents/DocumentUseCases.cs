@@ -152,8 +152,13 @@ internal sealed class DocumentCommandHandlers(IDocumentsDbContext db, ICurrentUs
     public Task<Result<DocumentDto>> Handle(SignDocumentCommand command, CancellationToken cancellationToken) =>
         TransitionAsync(DocumentPermissions.Sign, command.Id, command.RowVersion, d => d.Sign(), cancellationToken);
 
-    public Task<Result<DocumentDto>> Handle(PublishDocumentCommand command, CancellationToken cancellationToken) =>
-        TransitionAsync(DocumentPermissions.Publish, command.Id, command.RowVersion, d => d.Publish(), cancellationToken);
+    public async Task<Result<DocumentDto>> Handle(PublishDocumentCommand command, CancellationToken cancellationToken)
+    {
+        // Chốt 2026-11-14: văn bản đi phải có số và ngày văn bản (nhập tay, không trùng trong sổ) trước khi phát hành.
+        var detail = await db.DocumentDetails.AsNoTracking().FirstOrDefaultAsync(x => x.DocumentId == command.Id, cancellationToken);
+        if (detail is { Direction: DocumentDetailDirection.Outgoing, Number: null }) return RegistryErrors.OutgoingNeedsNumber;
+        return await TransitionAsync(DocumentPermissions.Publish, command.Id, command.RowVersion, d => d.Publish(), cancellationToken);
+    }
 
     public Task<Result<DocumentDto>> Handle(SupersedeDocumentCommand command, CancellationToken cancellationToken) =>
         TransitionAsync(DocumentPermissions.Archive, command.Id, command.RowVersion, d => d.Supersede(), cancellationToken);

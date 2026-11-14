@@ -51,6 +51,8 @@ public sealed class ScopePolicyTests : IDisposable
         var effective = (await _app.Send(new GetEffectivePermissionsQuery(user.Id))).Value.ToDictionary(p => p.Code);
         Assert.Equal(("Company", "Company"), Scope(effective["HR.Employee.Read"]));
         Assert.Equal(("Company", "Company"), Scope(effective["ORG.Department.Read"])); // "Company" cũ = theo phân công
+        var legacyRole = (await _app.Send(new CreateRoleCommand("CU", "Vai trò cũ"))).Value;
+        Assert.True((await _app.Send(new SetRolePermissionsCommand(legacyRole.Id, [new RolePermissionItem(records, "Assigned_Record")]))).IsSuccess); // giá trị cũ vẫn nhận
         var dept = Assert.Single(effective["TIME.Attendance.Read"].Sources);
         Assert.Equal(("Department", unit, "KCC – Khoa Cấp cứu"), (dept.Scope, dept.ScopeId!.Value, dept.ScopeName));
         Assert.Equal(("Company", "Self"), Scope(effective["PAY.Payslip.Read"]));

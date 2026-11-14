@@ -90,7 +90,7 @@ public class ModelGenTests
         // + cổng EXT (chốt 2026-11-14: tài khoản cổng của người liên hệ, tệp hồ sơ – FR-CASE-001/005).
         // + máy chấm công LAN (chốt 2026-11-14: NV-05, FR-TIME-002) + phân ca bệnh viện (chốt 2026-11-14: FR-TIME-001 mở rộng)
         // + kênh SMS/Zalo, đồng ý nhận tin, thông tin chăm sóc người liên hệ (chốt 2026-11-14: chăm sóc khách hàng).
-        Assert.Equal(["Care_Program", "Care_Program_Run", "Case_Attachment", "Case_Feedback", "Case_Link", "Case_Participant", "Channel_Message", "Contact_Consent", "Contact_Detail", "Contact_Portal_Account", "Corrective_Action_Detail", "Customer_Care_Task", "Customer_Segment_Rule",
+        Assert.Equal(["Care_Program", "Care_Program_Run", "Case_Attachment", "Case_Feedback", "Case_Link", "Case_Participant", "Channel_Message", "Contact_Consent", "Contact_Detail", "Contact_Portal_Account", "Corrective_Action_Detail", "Customer_Care_Task", "Customer_Segment_Rule", "Document_Assignment", "Document_Detail", "Document_Read_Requirement", "Document_Type",
             "Employee_Change_Request", "Employee_Credential_Renewal", "Employee_Credential_Verification", "Employee_Photo", "Employee_Probation", "Item_Unit_Conversion", "Item_Warehouse_Setting",
             "Onboarding_Task", "Project_Baseline", "Project_Labor_Rate", "Project_Task_Dependency", "Project_Task_Update", "Risk_Incident", "Risk_Link", "Risk_Review", "Roster", "Roster_Entry", "Rotation_Pattern", "Shift_Swap_Request", "SLA_Policy_State", "Staffing_Requirement",
             "Stock_Count_Line", "Survey_Invitation", "Time_Clock_Batch", "Time_Clock_Device", "Time_Clock_Enrollment", "Training_Commitment", "Training_Course_Detail",

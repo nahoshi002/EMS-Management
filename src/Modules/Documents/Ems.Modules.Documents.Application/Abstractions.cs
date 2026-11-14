@@ -11,6 +11,10 @@ public interface IDocumentsDbContext : IUnitOfWork
     DbSet<DocumentVersion> DocumentVersions { get; }
     DbSet<DocumentLink> DocumentLinks { get; }
     DbSet<DocumentRead> DocumentReads { get; }
+    DbSet<DocumentType> DocumentTypes { get; }
+    DbSet<DocumentDetail> DocumentDetails { get; }
+    DbSet<DocumentAssignment> DocumentAssignments { get; }
+    DbSet<DocumentReadRequirement> DocumentReadRequirements { get; }
 }
 
 /// <summary>
@@ -48,6 +52,16 @@ public static class DocumentPermissions
     /// <summary>FR-DOC-008: theo dõi ai đã xác nhận đọc phiên bản nào.</summary>
     [PermissionInfo("Theo dõi người đã đọc", "Xem ai đã đọc/xác nhận văn bản.")]
     public const string TrackRead = "DOC.DocumentRead.Read";
+
+    /// <summary>Hoàn thiện DOC (chốt 2026-11-14).</summary>
+    [PermissionInfo("Quản lý loại văn bản", "Thêm, sửa, ngừng loại văn bản trong danh mục (ký hiệu, thời hạn lưu mặc định).")]
+    public const string TypeManage = "DOC.DocumentType.Manage";
+
+    [PermissionInfo("Giao xử lý văn bản", "Giao văn bản cho nhân viên hoặc đơn vị xử lý kèm hạn, hủy việc đã giao.")]
+    public const string AssignmentManage = "DOC.DocumentAssignment.Manage";
+
+    [PermissionInfo("Yêu cầu xác nhận đã đọc", "Yêu cầu nhân viên hoặc đơn vị xác nhận đã đọc văn bản đã phát hành, theo dõi tiến độ.")]
+    public const string ReadRequirementManage = "DOC.ReadRequirement.Manage";
 }
 
 internal sealed class DocumentPermissionProvider : IPermissionDefinitionProvider
@@ -63,6 +77,9 @@ internal sealed class DocumentPermissionProvider : IPermissionDefinitionProvider
         PermissionDefinition.FromCode(DocumentPermissions.Archive),
         PermissionDefinition.FromCode(DocumentPermissions.Download),
         PermissionDefinition.FromCode(DocumentPermissions.TrackRead),
+        PermissionDefinition.FromCode(DocumentPermissions.TypeManage),
+        PermissionDefinition.FromCode(DocumentPermissions.AssignmentManage),
+        PermissionDefinition.FromCode(DocumentPermissions.ReadRequirementManage),
     ];
 }
 

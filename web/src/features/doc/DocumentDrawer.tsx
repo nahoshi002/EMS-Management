@@ -13,6 +13,7 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { AssignmentsTab, ReadRequirementsTab, RegistryBlock } from './DocumentWork';
 
 type DocumentDto = Schemas['DocumentDto'];
 type Version = Schemas['DocumentVersionDto'];
@@ -141,6 +142,8 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
       {doc.error && <Alert type="error" showIcon message={errorMessage(doc.error)} />}
       {d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          {/* Chốt 2026-11-14: thông tin văn bản đến/đi theo đơn vị + loại. */}
+          <RegistryBlock documentId={d.id} status={d.status} />
           <Descriptions size="small" bordered column={2}>
             <Descriptions.Item label={vi.common.code}>{d.code}</Descriptions.Item>
             <Descriptions.Item label={vi.common.status}>
@@ -149,7 +152,7 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
             <Descriptions.Item label={vi.common.name} span={2}>
               {d.name}
             </Descriptions.Item>
-            <Descriptions.Item label={vi.document.type}>{d.type}</Descriptions.Item>
+            <Descriptions.Item label={vi.document.typeCode}>{d.type}</Descriptions.Item>
             <Descriptions.Item label={vi.document.classification}>{d.classification}</Descriptions.Item>
             <Descriptions.Item label={vi.common.createdAt}>{formatDateTime(d.createdAt)}</Descriptions.Item>
             <Descriptions.Item label={vi.common.updatedAt}>{formatDateTime(d.updatedAt)}</Descriptions.Item>
@@ -264,6 +267,8 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                   </>
                 ),
               },
+              { key: 'assignments', label: vi.document.assignments, children: <AssignmentsTab documentId={d.id} /> },
+              { key: 'reads', label: vi.document.readRequirements, children: <ReadRequirementsTab documentId={d.id} status={d.status} /> },
             ]}
           />
         </Space>

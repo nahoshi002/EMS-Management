@@ -11,5 +11,10 @@
     <ProjectReference Include="..\Ems.Modules.Documents.Contracts\Ems.Modules.Documents.Contracts.csproj" />
     <!-- Gọi chéo phân hệ CHỈ qua Contracts: trình quy trình duyệt (API-DOC-05). -->
     <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
+    <!-- Hoàn thiện DOC (chốt 2026-11-14): đơn vị quản lý và phạm vi Department (ORG, HR), người được giao / phải đọc (IAM, HR), thông báo (EML). -->
+    <ProjectReference Include="..\..\Organization\Ems.Modules.Organization.Contracts\Ems.Modules.Organization.Contracts.csproj" />
+    <ProjectReference Include="..\..\HumanResource\Ems.Modules.HumanResource.Contracts\Ems.Modules.HumanResource.Contracts.csproj" />
+    <ProjectReference Include="..\..\Security\Ems.Modules.Security.Contracts\Ems.Modules.Security.Contracts.csproj" />
+    <ProjectReference Include="..\..\Communication\Ems.Modules.Communication.Contracts\Ems.Modules.Communication.Contracts.csproj" />
   </ItemGroup>
 </Project>

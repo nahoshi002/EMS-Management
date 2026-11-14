@@ -46,6 +46,31 @@ export function EmployeeSelect(props: ValueProps & { allowClear?: boolean }) {
   );
 }
 
+/** Chọn đơn vị (cần ORG.Department.Read để tra cứu; không có thì nhập ID). */
+export function DepartmentSelect(props: ValueProps & { allowClear?: boolean }) {
+  const { can } = useAuth();
+  // Chỉ đơn vị đang hoạt động (đơn vị nháp chưa duyệt không dùng làm tham chiếu).
+  const q = useQuery({
+    queryKey: ['department', 'options', 'active'],
+    queryFn: () => unwrap(api.GET('/api/v1/Department', { params: { query: { Page_Size: 200, Sort_By: 'code', Status: 'Active' } } })),
+    enabled: can(P.department.read),
+    staleTime: 60_000,
+  });
+  const options = (q.data?.items ?? []).map((d) => ({ value: d.id, label: `${d.code} · ${d.name}` }));
+  if (!can(P.department.read)) return <UuidInput {...props} />;
+  return (
+    <Select
+      showSearch
+      allowClear={props.allowClear ?? true}
+      filterOption={filterOption}
+      options={options}
+      value={props.value ?? undefined}
+      disabled={props.disabled}
+      onChange={(v) => props.onChange?.(v ?? null)}
+    />
+  );
+}
+
 /** Chọn tài khoản (cần IAM.User.Read; không có thì nhập ID). */
 export function UserSelect(props: ValueProps) {
   const { can } = useAuth();
