@@ -20,6 +20,9 @@ public sealed class TimeDbContext(DbContextOptions<TimeDbContext> options, EmsDb
     public DbSet<AttendanceAdjustment> AttendanceAdjustments => Set<AttendanceAdjustment>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     public DbSet<AttendancePeriod> AttendancePeriods => Set<AttendancePeriod>();
+    public DbSet<TimeClockDevice> TimeClockDevices => Set<TimeClockDevice>();
+    public DbSet<TimeClockBatch> TimeClockBatches => Set<TimeClockBatch>();
+    public DbSet<TimeClockEnrollment> TimeClockEnrollments => Set<TimeClockEnrollment>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(TimeDbContext).Assembly);
 }
@@ -59,4 +62,25 @@ internal sealed partial class LeaveRequestConfiguration
 {
     partial void ConfigureCustom(EntityTypeBuilder<LeaveRequest> builder) =>
         builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.StartAt });
+}
+
+internal sealed partial class TimeClockDeviceConfiguration
+{
+    // Máy không gửi mã công ty: số serial duy nhất toàn hệ thống (kiểm cả ở tầng ứng dụng).
+    partial void ConfigureCustom(EntityTypeBuilder<TimeClockDevice> builder) => builder.HasIndex(x => x.SerialNumber).IsUnique();
+}
+
+internal sealed partial class TimeClockBatchConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<TimeClockBatch> builder) => builder.HasIndex(x => new { x.CompanyId, x.TimeClockDeviceId, x.ReceivedAt });
+}
+
+internal sealed partial class TimeClockEnrollmentConfiguration
+{
+    // Một PIN đang dùng – một nhân viên; một nhân viên – một PIN đang dùng (hai lệnh gán song song → một bên 409).
+    partial void ConfigureCustom(EntityTypeBuilder<TimeClockEnrollment> builder)
+    {
+        builder.HasCompanyUniqueIndex(nameof(TimeClockEnrollment.PIN)).HasFilter("[Time_Clock_Enrollment_Status] = N'Active'");
+        builder.HasCompanyUniqueIndex(nameof(TimeClockEnrollment.EmployeeId)).HasFilter("[Time_Clock_Enrollment_Status] = N'Active'");
+    }
 }

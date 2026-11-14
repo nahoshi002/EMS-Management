@@ -33,10 +33,16 @@ public sealed class TimeAttendanceModule : IModule
         services.AddScoped<ITimeDbContext>(sp => sp.GetRequiredService<TimeDbContext>());
         services.AddTimeAttendanceApplication();
         services.AddOptions<TimeOptions>().Bind(configuration.GetSection(TimeOptions.SectionName));
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockMonitorJob>();
     }
+
+    /// <summary>Giao thức đẩy của máy chấm công ZKTeco ở /iclock (chốt 2026-11-14).</summary>
+    public void MapPublicEndpoints(IEndpointRouteBuilder app) => TimeClockEndpoints.MapDevice(app);
 
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
+        TimeClockEndpoints.MapAdmin(api);
+
         var shifts = api.MapResource("Work_Shift", "TIME");
         shifts.MapGet("/", async ([AsParameters] PageQueryParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListWorkShiftsQuery(p.ToPageRequest(), p.Search), ct)).ToOk(http))

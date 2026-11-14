@@ -100,6 +100,7 @@ export const P = {
   },
   attendanceAdjustment: { create: 'TIME.AttendanceAdjustment.Create', submit: 'TIME.AttendanceAdjustment.Submit' },
   attendanceRaw: { read: 'TIME.AttendanceRaw.Read', import: 'TIME.AttendanceRaw.Import' },
+  timeClock: { read: 'TIME.TimeClock.Read', manage: 'TIME.TimeClock.Manage' },
   leave: { read: 'TIME.LeaveRequest.Read', create: 'TIME.LeaveRequest.Create', submit: 'TIME.LeaveRequest.Submit', cancel: 'TIME.LeaveRequest.Cancel' },
   salaryPolicy: { read: 'PAY.SalaryPolicy.Read', manage: 'PAY.SalaryPolicy.Manage', submit: 'PAY.SalaryPolicy.Submit' },
   payrollPeriod: {

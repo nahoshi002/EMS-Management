@@ -304,3 +304,137 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Time_Clock_Device] (
+        [Time_Clock_Device_ID] uniqueidentifier NOT NULL,
+        [Time_Clock_Device_Serial_Number] nvarchar(50) NOT NULL,
+        [Time_Clock_Device_Name] nvarchar(200) NOT NULL,
+        [Department_ID] uniqueidentifier NULL,
+        [Time_Clock_Device_Time_Zone_Offset_Minutes] int NOT NULL,
+        [Time_Clock_Device_Allowed_Address] nvarchar(100) NULL,
+        [Time_Clock_Device_Status] nvarchar(30) NOT NULL,
+        [Time_Clock_Device_Last_Seen_At] datetimeoffset NULL,
+        [Time_Clock_Device_Last_Address] nvarchar(64) NULL,
+        [Time_Clock_Device_Info] nvarchar(500) NULL,
+        [Time_Clock_Device_Created_At] datetimeoffset NOT NULL,
+        [Time_Clock_Device_Created_By_User_ID] uniqueidentifier NULL,
+        [Time_Clock_Device_Updated_At] datetimeoffset NULL,
+        [Time_Clock_Device_Updated_By_User_ID] uniqueidentifier NULL,
+        [Time_Clock_Device_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Time_Clock_Device] PRIMARY KEY ([Time_Clock_Device_ID]),
+        CONSTRAINT [AK_Time_Clock_Device_Company_ID_Time_Clock_Device_ID] UNIQUE ([Company_ID], [Time_Clock_Device_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Time_Clock_Enrollment] (
+        [Time_Clock_Enrollment_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Time_Clock_Enrollment_PIN] nvarchar(50) NOT NULL,
+        [Time_Clock_Enrollment_Status] nvarchar(30) NOT NULL,
+        [Time_Clock_Enrollment_Created_At] datetimeoffset NOT NULL,
+        [Time_Clock_Enrollment_Created_By_User_ID] uniqueidentifier NULL,
+        [Time_Clock_Enrollment_Updated_At] datetimeoffset NULL,
+        [Time_Clock_Enrollment_Updated_By_User_ID] uniqueidentifier NULL,
+        [Time_Clock_Enrollment_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Time_Clock_Enrollment] PRIMARY KEY ([Time_Clock_Enrollment_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Time_Clock_Batch] (
+        [Time_Clock_Batch_ID] uniqueidentifier NOT NULL,
+        [Time_Clock_Device_ID] uniqueidentifier NOT NULL,
+        [Time_Clock_Batch_Received_At] datetimeoffset NOT NULL,
+        [Time_Clock_Batch_Payload] nvarchar(max) NOT NULL,
+        [Time_Clock_Batch_Line_Count] int NOT NULL,
+        [Time_Clock_Batch_Created_Count] int NOT NULL,
+        [Time_Clock_Batch_Duplicate_Count] int NOT NULL,
+        [Time_Clock_Batch_Error_Count] int NOT NULL,
+        [Time_Clock_Batch_Error_Detail] nvarchar(max) NULL,
+        [Time_Clock_Batch_Created_At] datetimeoffset NOT NULL,
+        [Time_Clock_Batch_Created_By_User_ID] uniqueidentifier NULL,
+        [Time_Clock_Batch_Updated_At] datetimeoffset NULL,
+        [Time_Clock_Batch_Updated_By_User_ID] uniqueidentifier NULL,
+        [Time_Clock_Batch_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Time_Clock_Batch] PRIMARY KEY ([Time_Clock_Batch_ID]),
+        CONSTRAINT [FK_Time_Clock_Batch_Time_Clock_Device_Company_ID_Time_Clock_Device_ID] FOREIGN KEY ([Company_ID], [Time_Clock_Device_ID]) REFERENCES [Attendance].[Time_Clock_Device] ([Company_ID], [Time_Clock_Device_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    CREATE INDEX [IX_Time_Clock_Batch_Company_ID_Time_Clock_Device_ID_Time_Clock_Batch_Received_At] ON [Attendance].[Time_Clock_Batch] ([Company_ID], [Time_Clock_Device_ID], [Time_Clock_Batch_Received_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    CREATE INDEX [IX_Time_Clock_Device_Department_ID] ON [Attendance].[Time_Clock_Device] ([Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Time_Clock_Device_Time_Clock_Device_Serial_Number] ON [Attendance].[Time_Clock_Device] ([Time_Clock_Device_Serial_Number]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Time_Clock_Enrollment_Company_ID_Employee_ID] ON [Attendance].[Time_Clock_Enrollment] ([Company_ID], [Employee_ID]) WHERE [Time_Clock_Enrollment_Status] = N''Active''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Time_Clock_Enrollment_Company_ID_Time_Clock_Enrollment_PIN] ON [Attendance].[Time_Clock_Enrollment] ([Company_ID], [Time_Clock_Enrollment_PIN]) WHERE [Time_Clock_Enrollment_Status] = N''Active''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    CREATE INDEX [IX_Time_Clock_Enrollment_Employee_ID] ON [Attendance].[Time_Clock_Enrollment] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114022655_TimeClocks'
+)
+BEGIN
+    INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114022655_TimeClocks', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

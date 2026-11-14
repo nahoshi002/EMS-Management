@@ -86,6 +86,7 @@ export const NAV: NavItem[] = [
       { path: '/time/periods', label: vi.time.periods, icon: <AuditOutlined />, anyOf: [P.attendancePeriod.read] },
       { path: '/time/shifts', label: vi.time.shifts, icon: <ClockCircleOutlined />, anyOf: [P.workShift.read] },
       { path: '/time/raw', label: vi.time.raw, icon: <FileTextOutlined />, anyOf: [P.attendanceRaw.read] },
+      { path: '/time/clocks', label: vi.time.clock.title, icon: <ClockCircleOutlined />, anyOf: [P.timeClock.read] },
     ],
   },
   {

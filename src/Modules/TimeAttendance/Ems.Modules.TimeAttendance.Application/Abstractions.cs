@@ -17,6 +17,9 @@ public interface ITimeDbContext : IUnitOfWork
     DbSet<AttendanceAdjustment> AttendanceAdjustments { get; }
     DbSet<LeaveRequest> LeaveRequests { get; }
     DbSet<AttendancePeriod> AttendancePeriods { get; }
+    DbSet<TimeClockDevice> TimeClockDevices { get; }
+    DbSet<TimeClockBatch> TimeClockBatches { get; }
+    DbSet<TimeClockEnrollment> TimeClockEnrollments { get; }
 }
 
 /// <summary>
@@ -63,6 +66,12 @@ public static class TimePermissions
     public const string LeaveCreate = "TIME.LeaveRequest.Create";
     public const string LeaveSubmit = "TIME.LeaveRequest.Submit";
     public const string LeaveCancel = "TIME.LeaveRequest.Cancel";
+
+    /// <summary>Máy chấm công LAN (chốt 2026-11-14): xem danh mục máy, nhật ký đồng bộ, mã chấm công.</summary>
+    public const string TimeClockRead = "TIME.TimeClock.Read";
+
+    /// <summary>Đăng ký/ngừng máy, gán mã chấm công, xử lý lại lô lỗi.</summary>
+    public const string TimeClockManage = "TIME.TimeClock.Manage";
 }
 
 internal sealed class TimePermissionProvider : IPermissionDefinitionProvider
@@ -84,6 +93,9 @@ public sealed class TimeOptions
     public List<RuleSetOptions> RuleSets { get; set; } = [];
 
     public List<LeaveTypeOptions> LeaveTypes { get; set; } = [];
+
+    /// <summary>Máy chấm công LAN (chốt 2026-11-14).</summary>
+    public TimeClocks.TimeClockOptions TimeClock { get; set; } = new();
 
     public IReadOnlyList<AttendanceRuleSet> EffectiveRuleSets => RuleSets.Count > 0
         ? RuleSets.Select(r => new AttendanceRuleSet(r.Version, r.EffectiveFrom, r.MatchBeforeMinutes, r.MatchAfterMinutes, r.LateGraceMinutes,

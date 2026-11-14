@@ -1,3 +1,5 @@
+using Ems.SharedKernel.Contracts;
+
 namespace Ems.Modules.TimeAttendance.Contracts;
 
 /// <summary>
@@ -72,3 +74,22 @@ public sealed record UpdateManualAttendanceRequest(int WorkedMinutes);
 public sealed record CreateAdjustmentRequest(string Reason, int? WorkedMinutes, int? ApprovedOvertimeMinutes, string? Status);
 
 public sealed record SaveLeaveRequestRequest(Guid EmployeeId, string Type, DateTimeOffset StartAt, DateTimeOffset EndAt, string? Reason);
+
+// ---- Máy chấm công LAN (chốt 2026-11-14: ZKTeco đẩy dữ liệu ADMS/iClock) ----
+
+/// <summary><paramref name="TimeZoneOffsetMinutes"/>: múi giờ đồng hồ máy (VN = 420); <paramref name="AllowedAddress"/>: IP/CIDR được phép gửi.</summary>
+public sealed record SaveTimeClockDeviceRequest(string SerialNumber, string Name, Guid? DepartmentId, int? TimeZoneOffsetMinutes, string? AllowedAddress);
+
+/// <summary><paramref name="Online"/>: máy liên lạc trong khoảng cấu hình (Attendance:TimeClock:OfflineAfterMinutes).</summary>
+public sealed record TimeClockDeviceViewDto(TimeClockDeviceDto Device, bool Online, DateTimeOffset? LastBatchAt, int ErrorBatches) : IVersionedDto
+{
+    public string RowVersion => Device.RowVersion;
+}
+
+/// <summary>Mã chấm công (PIN trên máy) của nhân viên.</summary>
+public sealed record SaveTimeClockEnrollmentRequest(Guid EmployeeId, string Pin);
+
+public sealed record TimeClockEnrollmentViewDto(TimeClockEnrollmentDto Enrollment, string EmployeeCode, string EmployeeName) : IVersionedDto
+{
+    public string RowVersion => Enrollment.RowVersion;
+}

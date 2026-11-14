@@ -50,7 +50,8 @@
       // TIME – chấm công và nghỉ phép. Thư mục/namespace "TimeAttendance" vì Ems.Modules.Attendance trùng tên lớp Attendance; schema SQL vẫn là Attendance.
       "module": "TimeAttendance",
       "schema": "Attendance",
-      "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period" ]
+      "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period",
+        "Time_Clock_Device", "Time_Clock_Batch", "Time_Clock_Enrollment" ]
     },
     {
       // PAY – tiền lương (dữ liệu nhạy cảm: mọi quyền PAY cấp riêng, ADMIN không có – BR-IAM-02, UAT-X-019).
@@ -449,6 +450,47 @@
         { "name": "Training_Repayment_Collected_On", "type": "date", "required": false, "meaning": "Ngày đã thu" },
         { "name": "Evidence_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Chứng từ thu" },
         { "name": "Training_Repayment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái khoản hoàn trả" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Time_Clock_Device",
+      "purpose": "Máy chấm công trong mạng LAN (ZKTeco đẩy dữ liệu ADMS/iClock): nhận diện theo số serial, nơi đặt, múi giờ, trạng thái kết nối",
+      "decision": "NV-05/FR-TIME-002, thiết kế M07 'kết nối máy chấm công', nhật ký và đối soát đầu nối – chốt 2026-11-14: ZKTeco máy tự đẩy",
+      "fields": [
+        { "name": "Time_Clock_Device_Serial_Number", "type": "nvarchar(50)", "required": true, "meaning": "Số serial máy (SN trong yêu cầu của máy)" },
+        { "name": "Time_Clock_Device_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên/vị trí đặt máy" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Khoa/phòng đặt máy" },
+        { "name": "Time_Clock_Device_Time_Zone_Offset_Minutes", "type": "int", "required": true, "meaning": "Múi giờ của đồng hồ máy (phút lệch UTC, VN = 420)" },
+        { "name": "Time_Clock_Device_Allowed_Address", "type": "nvarchar(100)", "required": false, "meaning": "IP hoặc dải CIDR được phép gửi (bỏ trống = không giới hạn)" },
+        { "name": "Time_Clock_Device_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng nhận dữ liệu" },
+        { "name": "Time_Clock_Device_Last_Seen_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần cuối máy liên lạc" },
+        { "name": "Time_Clock_Device_Last_Address", "type": "nvarchar(64)", "required": false, "meaning": "Địa chỉ IP lần liên lạc cuối" },
+        { "name": "Time_Clock_Device_Info", "type": "nvarchar(500)", "required": false, "meaning": "Thông tin máy tự báo (phiên bản, model)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Time_Clock_Batch",
+      "purpose": "Nhật ký mỗi lần máy đẩy lượt chấm công: dữ liệu gốc nguyên văn và kết quả nhận (tạo, trùng, xung đột, lỗi) – xử lý lại được",
+      "decision": "FR-TIME-002 (dữ liệu gốc được bảo toàn), thiết kế M07/NAH 'mỗi đầu nối có nhật ký, trạng thái đồng bộ và cơ chế đối soát' – chốt 2026-11-14",
+      "fields": [
+        { "name": "Time_Clock_Device_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Time_Clock_Device", "meaning": "Máy gửi" },
+        { "name": "Time_Clock_Batch_Received_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm nhận" },
+        { "name": "Time_Clock_Batch_Payload", "type": "nvarchar(max)", "required": true, "meaning": "Nội dung máy gửi (nguyên văn)" },
+        { "name": "Time_Clock_Batch_Line_Count", "type": "int", "required": true, "meaning": "Số dòng lượt" },
+        { "name": "Time_Clock_Batch_Created_Count", "type": "int", "required": true, "meaning": "Số lượt mới ghi nhận" },
+        { "name": "Time_Clock_Batch_Duplicate_Count", "type": "int", "required": true, "meaning": "Số lượt đã có (bỏ qua)" },
+        { "name": "Time_Clock_Batch_Error_Count", "type": "int", "required": true, "meaning": "Số dòng lỗi/xung đột (chưa ghi)" },
+        { "name": "Time_Clock_Batch_Error_Detail", "type": "nvarchar(max)", "required": false, "meaning": "Chi tiết dòng lỗi" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Time_Clock_Enrollment",
+      "purpose": "Mã chấm công (PIN trên máy) của nhân viên; không khai báo thì PIN được coi là mã nhân viên",
+      "decision": "FR-TIME-002: ánh xạ người trên máy sang hồ sơ nhân viên – chốt 2026-11-14",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Time_Clock_Enrollment_PIN", "type": "nvarchar(50)", "required": true, "meaning": "Mã người dùng trên máy chấm công" },
+        { "name": "Time_Clock_Enrollment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc đã thu hồi (không xóa)" }
       ]
     },
     {
@@ -901,6 +943,14 @@
     "Training_Repayment.Training_Repayment_Status": {
       "values": [ "Draft", "Pending_Approval", "Approved", "Collected", "Cancelled" ],
       "note": "FR-TRN-006, UAT-092 (chốt 2026-11-13): nháp (tính theo tỷ lệ, nhân sự điều chỉnh có lý do) → SYS → Approved = phải thu → Collected (ngày thu, chứng từ); Cancelled = miễn."
+    },
+    "Time_Clock_Device.Time_Clock_Device_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "Inactive: từ chối dữ liệu máy gửi (máy nhận lỗi và gửi lại sau khi bật lại)."
+    },
+    "Time_Clock_Enrollment.Time_Clock_Enrollment_Status": {
+      "values": [ "Active", "Revoked" ],
+      "note": "Một PIN đang dùng chỉ gắn một nhân viên trong công ty; thu hồi thay cho xóa."
     },
     "Contact_Portal_Account.Contact_Portal_Account_Status": {
       "values": [ "Active", "Revoked" ],

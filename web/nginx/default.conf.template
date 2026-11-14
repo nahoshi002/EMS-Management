@@ -5,6 +5,14 @@ server {
     listen 8080;
     server_name ${EMS_SERVER_NAME};
     location = /nginx-health { access_log off; return 200 "ok\n"; }
+    # Máy chấm công ZKTeco (ADMS/iClock, chốt 2026-11-14) trong LAN gửi HTTP thường tới /iclock và không theo chuyển hướng – chuyển thẳng tới API.
+    location /iclock/ {
+        proxy_pass ${EMS_API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        client_max_body_size 5m;
+    }
     location / { return 301 https://$host$request_uri; }
 }
 
@@ -37,6 +45,14 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 120s;   # báo cáo/xuất tệp đồng bộ (không có hàng đợi job)
+    }
+
+    location /iclock/ {
+        proxy_pass ${EMS_API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        client_max_body_size 5m;
     }
 
     location /health/ {

@@ -8428,6 +8428,362 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Time_Clock_Device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Máy chấm công: trạng thái kết nối, lô gần nhất, số lô lỗi */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockDeviceViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Đăng ký máy theo số serial (duy nhất toàn hệ thống), múi giờ, IP/CIDR được phép */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveTimeClockDeviceRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockDeviceViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Time_Clock_Device/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa máy (If-Match) – không đổi số serial */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveTimeClockDeviceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockDeviceViewDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Time_Clock_Device/{id}/Deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngừng nhận dữ liệu từ máy (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockDeviceViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Time_Clock_Device/{id}/Activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhận lại dữ liệu từ máy (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockDeviceViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Time_Clock_Device/{id}/Batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhật ký đồng bộ của máy (200 lô gần nhất) */
+        get: {
+            parameters: {
+                query?: {
+                    Errors_Only?: boolean;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockBatchDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Time_Clock_Batch/{id}/Reprocess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xử lý lại lô (sau khi bổ sung mã chấm công) – lượt đã nhận báo trùng, không tạo thêm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockBatchDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Time_Clock_Enrollment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mã chấm công (PIN trên máy) của nhân viên; không khai báo thì PIN = mã nhân viên */
+        get: {
+            parameters: {
+                query?: {
+                    Employee_ID?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockEnrollmentViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Gán mã chấm công cho nhân viên (một PIN đang dùng – một người) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveTimeClockEnrollmentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockEnrollmentViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Time_Clock_Enrollment/{id}/Revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thu hồi mã chấm công (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockEnrollmentViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Work_Shift": {
         parameters: {
             query?: never;
@@ -24796,6 +25152,20 @@ export interface components {
             calendarDefinition: string;
             pauseStates: string;
         };
+        SaveTimeClockDeviceRequest: {
+            serialNumber: string;
+            name: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: int32 */
+            timeZoneOffsetMinutes: null | number;
+            allowedAddress: null | string;
+        };
+        SaveTimeClockEnrollmentRequest: {
+            /** Format: uuid */
+            employeeId: string;
+            pin: string;
+        };
         SaveTrainingCourseRequest: {
             code: string;
             name: string;
@@ -25280,6 +25650,78 @@ export interface components {
             /** Format: uuid */
             recipientId: string;
             address: string;
+        };
+        TimeClockBatchDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            timeClockDeviceId: string;
+            /** Format: date-time */
+            receivedAt: string;
+            payload: string;
+            /** Format: int32 */
+            lineCount: number;
+            /** Format: int32 */
+            createdCount: number;
+            /** Format: int32 */
+            duplicateCount: number;
+            /** Format: int32 */
+            errorCount: number;
+            errorDetail: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        TimeClockDeviceDto: {
+            /** Format: uuid */
+            id: string;
+            serialNumber: string;
+            name: string;
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: int32 */
+            timeZoneOffsetMinutes: number;
+            allowedAddress: null | string;
+            status: string;
+            /** Format: date-time */
+            lastSeenAt: null | string;
+            lastAddress: null | string;
+            info: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        TimeClockDeviceViewDto: {
+            device: components["schemas"]["TimeClockDeviceDto"];
+            online: boolean;
+            /** Format: date-time */
+            lastBatchAt: null | string;
+            /** Format: int32 */
+            errorBatches: number;
+            rowVersion?: null | string;
+        };
+        TimeClockEnrollmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            pin: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        TimeClockEnrollmentViewDto: {
+            enrollment: components["schemas"]["TimeClockEnrollmentDto"];
+            employeeCode: string;
+            employeeName: string;
+            rowVersion?: null | string;
         };
         TimesheetDto: {
             /** Format: uuid */

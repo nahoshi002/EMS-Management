@@ -111,6 +111,9 @@ public static class DependencyInjection
         services.AddScoped<AttendanceEngine>();
         services.AddScoped<LeavePolicy>();
         services.AddScoped<RawIngestion>();
+        services.AddScoped<TimeClocks.TimeClockReceiver>();
+        services.AddScoped<TimeClocks.TimeClockMonitor>();
+        services.AddScoped<IResourceAccessProvider, TimeClocks.TimeClockResourceAccess>();
         services.AddOptions<TimeOptions>();
         services.AddScoped<IAttendanceModuleApi, AttendanceModuleApi>();
         services.AddScoped<IImportHandler, AttendanceRawImportHandler>();
