@@ -265,3 +265,62 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114000035_PortalAccounts'
+)
+BEGIN
+    CREATE TABLE [Customer].[Contact_Portal_Account] (
+        [Contact_Portal_Account_ID] uniqueidentifier NOT NULL,
+        [Contact_ID] uniqueidentifier NOT NULL,
+        [User_ID] uniqueidentifier NOT NULL,
+        [Contact_Portal_Account_Status] nvarchar(30) NOT NULL,
+        [Contact_Portal_Account_Note] nvarchar(1000) NULL,
+        [Contact_Portal_Account_Created_At] datetimeoffset NOT NULL,
+        [Contact_Portal_Account_Created_By_User_ID] uniqueidentifier NULL,
+        [Contact_Portal_Account_Updated_At] datetimeoffset NULL,
+        [Contact_Portal_Account_Updated_By_User_ID] uniqueidentifier NULL,
+        [Contact_Portal_Account_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Contact_Portal_Account] PRIMARY KEY ([Contact_Portal_Account_ID]),
+        CONSTRAINT [FK_Contact_Portal_Account_Contact_Company_ID_Contact_ID] FOREIGN KEY ([Company_ID], [Contact_ID]) REFERENCES [Customer].[Contact] ([Company_ID], [Contact_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114000035_PortalAccounts'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Contact_Portal_Account_Company_ID_Contact_ID] ON [Customer].[Contact_Portal_Account] ([Company_ID], [Contact_ID]) WHERE [Contact_Portal_Account_Status] = N''Active''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114000035_PortalAccounts'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Contact_Portal_Account_Company_ID_User_ID] ON [Customer].[Contact_Portal_Account] ([Company_ID], [User_ID]) WHERE [Contact_Portal_Account_Status] = N''Active''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114000035_PortalAccounts'
+)
+BEGIN
+    CREATE INDEX [IX_Contact_Portal_Account_User_ID] ON [Customer].[Contact_Portal_Account] ([User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114000035_PortalAccounts'
+)
+BEGIN
+    INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114000035_PortalAccounts', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

@@ -243,6 +243,74 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
                     b.ToTable("Contact", "Customer");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.ContactPortalAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_Portal_Account_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<Guid>("ContactId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Contact_Portal_Account_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_Portal_Account_Created_By_User_ID");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("Contact_Portal_Account_Note");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Contact_Portal_Account_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Contact_Portal_Account_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Contact_Portal_Account_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_Portal_Account_Updated_By_User_ID");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CompanyId", "ContactId")
+                        .IsUnique()
+                        .HasFilter("[Contact_Portal_Account_Status] = N'Active'");
+
+                    b.HasIndex("CompanyId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[Contact_Portal_Account_Status] = N'Active'");
+
+                    b.ToTable("Contact_Portal_Account", "Customer");
+                });
+
             modelBuilder.Entity("Ems.Modules.Customers.Domain.Customer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -538,6 +606,16 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId", "CustomerId");
 
                     b.ToTable("Opportunity", "Customer");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.ContactPortalAccount", b =>
+                {
+                    b.HasOne("Ems.Modules.Customers.Domain.Contact", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ContactId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Ems.Modules.Customers.Domain.CustomerCareTask", b =>

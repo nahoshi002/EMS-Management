@@ -6,6 +6,7 @@ using Ems.BuildingBlocks.Web.Modules;
 using Ems.Modules.Customers.Application;
 using Ems.Modules.Customers.Application.Care;
 using Ems.Modules.Customers.Application.Opportunities;
+using Ems.Modules.Customers.Application.Portal;
 using Ems.Modules.Customers.Application.Profiles;
 using Ems.Modules.Customers.Application.Reports;
 using Ems.Modules.Customers.Contracts;
@@ -98,6 +99,23 @@ namespace Ems.Modules.Customers.Infrastructure
                     .ToCreated(http, x => $"{Prefix}/Customer_Care_Task/{x.Id}"))
                 .WithSummary("FR-CRM-007 · Lập lịch chăm sóc (người chịu trách nhiệm, hạn)");
 
+            customers.MapGet("/{id:guid}/Portal_Account", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new ListPortalAccountsQuery(id), ct)).ToOk(http))
+                .WithSummary("Cổng EXT · Tài khoản cổng của người liên hệ thuộc khách hàng (kể cả đã thu hồi)");
+
+            var portalAccounts = api.MapResource("Contact_Portal_Account", "CRM");
+            portalAccounts.MapPost("/", async (GrantPortalAccountRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new GrantPortalAccountCommand(b.ContactId, b.LoginName), ct))
+                    .ToCreated(http, x => $"{Prefix}/Contact_Portal_Account/{x.Account.Id}"))
+                .WithSummary("Cổng EXT · Cấp tài khoản cổng (tài khoản loại Partner đang hoạt động) cho người liên hệ của khách hàng Active");
+            portalAccounts.MapPost("/{id:guid}/Revoke", (Guid id, CustomerReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new RevokePortalAccountCommand(id, v, b.Reason), ct))
+                .WithSummary("Cổng EXT · Thu hồi tài khoản cổng (If-Match, lý do)");
+
+            api.MapResource("Portal", "CRM").MapGet("/Profile", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new GetPortalProfileQuery(), ct)).ToOk(http))
+                .WithSummary("Cổng EXT · Thông tin tổ chức và người liên hệ của chính mình (chỉ đọc)");
+
             var contacts = api.MapResource("Contact", "CRM");
             contacts.MapPatch("/{id:guid}", (Guid id, SaveContactRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new UpdateContactCommand(id, v, b.Name, b.Email, b.Phone, b.ConfirmDuplicate), ct))
@@ -170,6 +188,7 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence
         public DbSet<Opportunity> Opportunities => Set<Opportunity>();
         public DbSet<Interaction> Interactions => Set<Interaction>();
         public DbSet<CustomerCareTask> CustomerCareTasks => Set<CustomerCareTask>();
+        public DbSet<ContactPortalAccount> ContactPortalAccounts => Set<ContactPortalAccount>();
 
         public async Task<IReadOnlyList<AuditTrailEntry>> ReadAuditAsync(string resourceType, string action, IReadOnlyCollection<Guid> resourceIds,
             CancellationToken cancellationToken)
@@ -202,6 +221,16 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence
         // FR-CRM-006: một thư EML ghi một tương tác (Outbox giao lại không ghi trùng).
         partial void ConfigureCustom(EntityTypeBuilder<Interaction> builder) =>
             builder.HasCompanyUniqueIndex(nameof(Interaction.EmailMessageId)).HasFilter("[Email_Message_ID] IS NOT NULL");
+    }
+
+    internal sealed partial class ContactPortalAccountConfiguration
+    {
+        // Cổng EXT: một tài khoản và một người liên hệ chỉ có một liên kết đang dùng (hai lệnh cấp song song → một bên 409).
+        partial void ConfigureCustom(EntityTypeBuilder<ContactPortalAccount> builder)
+        {
+            builder.HasCompanyUniqueIndex(nameof(ContactPortalAccount.UserId)).HasFilter("[Contact_Portal_Account_Status] = N'Active'");
+            builder.HasCompanyUniqueIndex(nameof(ContactPortalAccount.ContactId)).HasFilter("[Contact_Portal_Account_Status] = N'Active'");
+        }
     }
 
     internal sealed partial class ContactConfiguration

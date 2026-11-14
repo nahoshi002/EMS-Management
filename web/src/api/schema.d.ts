@@ -16018,6 +16018,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Customer/{id}/Portal_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cổng EXT · Tài khoản cổng của người liên hệ thuộc khách hàng (kể cả đã thu hồi) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalAccountViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Contact_Portal_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cổng EXT · Cấp tài khoản cổng (tài khoản loại Partner đang hoạt động) cho người liên hệ của khách hàng Active */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GrantPortalAccountRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalAccountViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Contact_Portal_Account/{id}/Revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cổng EXT · Thu hồi tài khoản cổng (If-Match, lý do) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomerReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalAccountViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Portal/Profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cổng EXT · Thông tin tổ chức và người liên hệ của chính mình (chỉ đọc) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalProfileDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Contact/{id}": {
         parameters: {
             query?: never;
@@ -16589,7 +16745,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** FR-CASE-001 · Gửi/tiếp nhận hồ sơ nháp – bắt đầu SLA (If-Match) */
+        /** FR-CASE-001 · Gửi/tiếp nhận hồ sơ nháp – bắt đầu SLA (If-Match); hồ sơ khách hàng gửi qua cổng: người có quyền ghi nhận tiếp nhận */
         post: {
             parameters: {
                 query?: never;
@@ -16600,6 +16756,94 @@ export interface paths {
                 cookie?: never;
             };
             requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Case/{id}/Receive_Portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cổng EXT · Tiếp nhận hồ sơ khách hàng gửi qua cổng, chỉnh loại/ưu tiên/bảo mật trước khi bắt đầu SLA (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReceiveCaseRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CaseDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Case/{id}/Attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** FR-CASE-001/005 · Tải tệp vào hồ sơ chưa đóng (multipart: file, visibility Public/Internal; người gửi luôn Public) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        file: components["schemas"]["IFormFile"];
+                    } & {
+                        visibility?: string;
+                    };
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -17148,6 +17392,342 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["CaseDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Case_Attachment/{id}/Download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải tệp của hồ sơ (tệp nội bộ cần quyền xem ghi chú nội bộ; người gửi chỉ tệp công khai) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Portal/Case": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cổng EXT · Hồ sơ của tổ chức (hồ sơ hạn chế chỉ hồ sơ mình gửi) */
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["CaseStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalCaseListItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Cổng EXT · Gửi hồ sơ (bên xử lý tiếp nhận mới bắt đầu SLA) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreatePortalCaseRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalCaseDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Portal/Case/Options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cổng EXT · Loại hồ sơ được gửi */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalCaseOptionsDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Portal/Case/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cổng EXT · Chi tiết phần công khai: trao đổi, tệp, đánh giá */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalCaseDetailDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Portal/Case/{id}/Message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cổng EXT · Gửi trao đổi/bổ sung khi hồ sơ chưa đóng (If-Match); đang chờ bổ sung → tiếp tục xử lý */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CaseTextRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalCaseDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Portal/Case/{id}/Attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cổng EXT · Gửi tệp vào hồ sơ chưa đóng (multipart: file) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        file: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalCaseDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Portal/Case_Attachment/{id}/Download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cổng EXT · Tải tệp công khai của hồ sơ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Portal/Case/{id}/Feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cổng EXT · Đánh giá hài lòng sau khi đóng */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PortalFeedbackRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PortalCaseDetailDto"];
                     };
                 };
             };
@@ -20030,6 +20610,22 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        CaseAttachmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            caseId: string;
+            /** Format: uuid */
+            documentVersionId: string;
+            fileName: string;
+            visibility: string;
+            origin: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
         CaseCountDto: {
             key: string;
             /** Format: int32 */
@@ -20052,6 +20648,10 @@ export interface components {
             /** Format: uuid */
             ownerEmployeeId: null | string;
             customerName: null | string;
+            attachments: components["schemas"]["CaseAttachmentDto"][];
+            requesterActivityIds: string[];
+            portalSubmitted: boolean;
+            portalContactName: null | string;
             rowVersion?: null | string;
         };
         CaseDto: {
@@ -20330,6 +20930,21 @@ export interface components {
             email: null | string;
             phone: null | string;
             status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        ContactPortalAccountDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            contactId: string;
+            /** Format: uuid */
+            userId: string;
+            status: string;
+            note: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -20662,6 +21277,10 @@ export interface components {
             code: string;
             attendancePeriodCode: string;
             salaryPolicyCode: string;
+        };
+        CreatePortalCaseRequest: {
+            type: string;
+            content: string;
         };
         CreateProjectRequest: {
             code: string;
@@ -21924,6 +22543,11 @@ export interface components {
             /** Format: date */
             expiryDate?: null | string;
         };
+        GrantPortalAccountRequest: {
+            /** Format: uuid */
+            contactId: string;
+            loginName: string;
+        };
         /** Format: binary */
         IFormFile: string;
         ImportBatchDto: {
@@ -23085,6 +23709,96 @@ export interface components {
             cases: components["schemas"]["PolicyTestResultDto"][];
             rowVersion?: null | string;
         };
+        PortalAccountViewDto: {
+            account: components["schemas"]["ContactPortalAccountDto"];
+            contactName: string;
+            contactEmail: null | string;
+            loginName: string;
+            userActive: boolean;
+            rowVersion?: null | string;
+        };
+        PortalActivityDto: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            content: string;
+            /** Format: date-time */
+            occurredAt: string;
+            fromCustomer: boolean;
+            authorName: null | string;
+        };
+        PortalAttachmentDto: {
+            /** Format: uuid */
+            id: string;
+            fileName: string;
+            /** Format: date-time */
+            createdAt: string;
+            fromCustomer: boolean;
+            authorName: null | string;
+        };
+        PortalCaseDetailDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            type: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            submittedByMe: boolean;
+            activities: components["schemas"]["PortalActivityDto"][];
+            attachments: components["schemas"]["PortalAttachmentDto"][];
+            waitingForInfo: boolean;
+            canAddInfo: boolean;
+            canFeedback: boolean;
+            latestFeedback: null | components["schemas"]["PortalFeedbackDto"];
+            rowVersion: string;
+        };
+        PortalCaseListItemDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            type: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            submittedByMe: boolean;
+            rowVersion: string;
+        };
+        PortalCaseOptionsDto: {
+            types: string[];
+        };
+        PortalContactDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: null | string;
+            phone: null | string;
+            isMe: boolean;
+        };
+        PortalFeedbackDto: {
+            /** Format: int32 */
+            satisfaction: null | number;
+            note: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PortalFeedbackRequest: {
+            /** Format: int32 */
+            satisfaction: null | number;
+            note: null | string;
+        };
+        PortalProfileDto: {
+            /** Format: uuid */
+            customerId: string;
+            partnerCode: string;
+            partnerName: string;
+            taxNumber: null | string;
+            email: null | string;
+            /** Format: uuid */
+            contactId: string;
+            contactName: string;
+            contacts: components["schemas"]["PortalContactDto"][];
+        };
         PositionDto: {
             /** Format: uuid */
             id: string;
@@ -23563,6 +24277,11 @@ export interface components {
             /** Format: date */
             dueDate: string;
             status: string;
+        };
+        ReceiveCaseRequest: {
+            type: null | string;
+            priority: null | string;
+            classification: null | string;
         };
         ReceiveIntegrationMessageRequest: {
             systemCode: string;

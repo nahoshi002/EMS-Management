@@ -63,5 +63,7 @@ public interface ISecurityModuleApi
 
 public sealed record DelegationGrant(Guid DelegationId, Guid FromUserId, string ScopeType);
 
-/// <summary>Tài khoản: tên đăng nhập, nhân viên gắn (nếu có), còn hoạt động hay không.</summary>
-public sealed record UserSummary(Guid UserId, string LoginName, Guid? EmployeeId, bool Active);
+/// <summary>
+/// Tài khoản: tên đăng nhập, nhân viên gắn (nếu có), còn hoạt động hay không; <paramref name="Type"/> = Employee, Partner (tài khoản cổng EXT) hoặc Service.
+/// </summary>
+public sealed record UserSummary(Guid UserId, string LoginName, Guid? EmployeeId, bool Active, string Type);

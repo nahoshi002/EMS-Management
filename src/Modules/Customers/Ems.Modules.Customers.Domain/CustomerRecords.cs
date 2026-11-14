@@ -254,4 +254,41 @@ public static class CustomerErrors
 
     public static readonly Error NotCareTaskOwner = Error.Forbidden("CRM_NOT_CARE_TASK_OWNER",
         "Chỉ người chịu trách nhiệm việc chăm sóc (hoặc người quản lý hồ sơ khách hàng) ghi kết quả.");
+
+    public static readonly Error PortalUserInvalid = Error.Validation("loginName",
+        "Tài khoản cổng phải là tài khoản loại đối tác (Partner) đang hoạt động.");
+
+    public static readonly Error PortalUserLinked = Error.Conflict("CRM_PORTAL_USER_LINKED", "Tài khoản này đang gắn với một người liên hệ khác.");
+
+    public static readonly Error PortalContactLinked = Error.Conflict("CRM_PORTAL_CONTACT_LINKED", "Người liên hệ đã có tài khoản cổng đang dùng.");
+
+    public static readonly Error PortalAccountRevoked = Error.Conflict("CRM_PORTAL_ACCOUNT_REVOKED", "Tài khoản cổng đã được thu hồi.");
+
+    public static readonly Error PortalNotLinked = Error.Forbidden("CRM_PORTAL_NOT_LINKED",
+        "Tài khoản chưa gắn người liên hệ của khách hàng đang hoạt động: liên hệ đơn vị để được cấp quyền cổng.");
+}
+
+/// <summary>
+/// Tài khoản cổng EXT của người liên hệ (bảng mở rộng – chốt 2026-11-14): tài khoản loại Partner gắn một người liên hệ của khách hàng đang hoạt động;
+/// xem hồ sơ của chính tổ chức. Thu hồi = Revoked (lý do), không xóa.
+/// </summary>
+public sealed partial class ContactPortalAccount
+{
+    public static ContactPortalAccount Create(Guid companyId, Guid contactId, Guid userId) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            ContactId = Guard.Required(contactId, "contactId"),
+            UserId = Guard.Required(userId, "userId"),
+            Status = ContactPortalAccountStatus.Active,
+        };
+
+    public bool IsActive => Status == ContactPortalAccountStatus.Active;
+
+    public void Revoke(string reason)
+    {
+        Guard.Against(!IsActive, CustomerErrors.PortalAccountRevoked);
+        Note = Guard.Required(reason, "reason", 1000);
+        Status = ContactPortalAccountStatus.Revoked;
+    }
 }

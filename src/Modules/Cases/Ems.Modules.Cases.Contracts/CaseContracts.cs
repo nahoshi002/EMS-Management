@@ -53,13 +53,47 @@ public sealed record CaseSlaDto(Guid PolicyId, string PolicyCode, int PolicyVers
 /// (FR-CASE-005). <paramref name="LeadDepartmentId"/> = đơn vị công tác chính của chủ trì (đơn vị chủ trì – chốt 2026-11-12).
 /// <paramref name="Incidents"/>: sự cố lập từ hồ sơ và hành động khắc phục (RSK, AC07 – theo dõi riêng, kể cả sau khi đóng hồ sơ); người gửi không thấy.
 /// <paramref name="People"/>: tên "mã – tên nhân viên" của chủ trì, người phối hợp, người phụ trách hành động (không cần IAM.User.Read).
+/// <paramref name="Attachments"/>: tệp của hồ sơ (người gửi chỉ thấy tệp công khai). <paramref name="RequesterActivityIds"/>: trao đổi do người gửi
+/// (nhân viên tự gửi hoặc người liên hệ qua cổng EXT) viết. <paramref name="PortalSubmitted"/>: khách hàng tự gửi qua cổng – bên xử lý tiếp nhận.
 /// </summary>
 public sealed record CaseDetailDto(CaseDto Case, bool RequesterView, Guid? LeadDepartmentId, IReadOnlyList<CaseActivityDto> Activities,
     IReadOnlyList<CaseParticipantDto> Participants, IReadOnlyList<CaseLinkDto> Links, CaseSlaDto? Sla, CaseFeedbackDto? LatestFeedback,
-    IReadOnlyList<CaseIncidentView> Incidents, IReadOnlyDictionary<Guid, string> People, Guid? OwnerEmployeeId, string? CustomerName) : IVersionedDto
+    IReadOnlyList<CaseIncidentView> Incidents, IReadOnlyDictionary<Guid, string> People, Guid? OwnerEmployeeId, string? CustomerName,
+    IReadOnlyList<CaseAttachmentDto> Attachments, IReadOnlyList<Guid> RequesterActivityIds, bool PortalSubmitted, string? PortalContactName)
+    : IVersionedDto
 {
     public string RowVersion => Case.RowVersion;
 }
+
+/// <summary>Tiếp nhận: hồ sơ khách hàng gửi qua cổng có thể được bên xử lý chỉnh loại, ưu tiên, bảo mật ngay khi tiếp nhận (trước khi tính SLA).</summary>
+public sealed record ReceiveCaseRequest(string? Type, string? Priority, string? Classification);
+
+// ---- Cổng EXT (chốt 2026-11-14): hồ sơ của chính tổ chức, chỉ phần công khai ----
+
+public sealed record CreatePortalCaseRequest(string Type, string Content);
+
+public sealed record PortalFeedbackRequest(int? Satisfaction, string? Note);
+
+public sealed record PortalCaseOptionsDto(IReadOnlyList<string> Types);
+
+/// <summary><paramref name="SubmittedByMe"/>: chính người liên hệ này gửi qua cổng.</summary>
+public sealed record PortalCaseListItemDto(Guid Id, string Number, string Type, string Status, DateTimeOffset CreatedAt, bool SubmittedByMe,
+    string RowVersion) : IVersionedDto;
+
+/// <summary><paramref name="FromCustomer"/>: phía khách hàng viết; <paramref name="AuthorName"/> = tên người liên hệ (bên xử lý không hiện tên).</summary>
+public sealed record PortalActivityDto(Guid Id, string Type, string Content, DateTimeOffset OccurredAt, bool FromCustomer, string? AuthorName);
+
+public sealed record PortalAttachmentDto(Guid Id, string FileName, DateTimeOffset CreatedAt, bool FromCustomer, string? AuthorName);
+
+public sealed record PortalFeedbackDto(int? Satisfaction, string? Note, DateTimeOffset CreatedAt);
+
+/// <summary>
+/// Chi tiết trên cổng: chỉ trao đổi và tệp công khai, không có ghi chú nội bộ, người xử lý, SLA, liên kết, sự cố. <paramref name="WaitingForInfo"/>: đơn vị đang
+/// chờ bổ sung; <paramref name="CanAddInfo"/>: gửi trao đổi/tệp được (hồ sơ chưa đóng); <paramref name="CanFeedback"/>: đánh giá được (đã đóng).
+/// </summary>
+public sealed record PortalCaseDetailDto(Guid Id, string Number, string Type, string Status, DateTimeOffset CreatedAt, bool SubmittedByMe,
+    IReadOnlyList<PortalActivityDto> Activities, IReadOnlyList<PortalAttachmentDto> Attachments, bool WaitingForInfo, bool CanAddInfo, bool CanFeedback,
+    PortalFeedbackDto? LatestFeedback, string RowVersion) : IVersionedDto;
 
 public sealed record CaseActionView(Guid Id, string Title, string Status, DateOnly DueDate, Guid OwnerUserId, bool Overdue);
 

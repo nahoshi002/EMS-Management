@@ -89,18 +89,19 @@
         "Project_Baseline", "Project_Task_Dependency", "Project_Task_Update", "Project_Labor_Rate" ]
     },
     {
-      // CRM – khách hàng (chốt 2026-11-12): 4 bảng sổ 06 + bảng mở rộng Customer_Care_Task. Partner dùng chung ở PUR.
+      // CRM – khách hàng (chốt 2026-11-12): 4 bảng sổ 06 + bảng mở rộng Customer_Care_Task, Contact_Portal_Account (cổng EXT 2026-11-14). Partner dùng chung ở PUR.
       // Thư mục/namespace "Customers" vì Ems.Modules.Customer trùng tên lớp Customer; schema SQL vẫn là Customer.
       "module": "Customers",
       "schema": "Customer",
-      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task" ]
+      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task", "Contact_Portal_Account" ]
     },
     {
-      // CASE – yêu cầu, khiếu nại, SLA (chốt 2026-11-12): 4 bảng sổ 06 + 4 bảng mở rộng.
+      // CASE – yêu cầu, khiếu nại, SLA (chốt 2026-11-12): 4 bảng sổ 06 + 5 bảng mở rộng (Case_Attachment – cổng EXT 2026-11-14).
       // Thư mục/namespace "Cases" vì Ems.Modules.Case trùng tên lớp Case; schema SQL là Service.
       "module": "Cases",
       "schema": "Service",
-      "entities": [ "Case", "Case_Activity", "SLA_Policy", "SLA_Event", "Case_Participant", "Case_Link", "Case_Feedback", "SLA_Policy_State" ]
+      "entities": [ "Case", "Case_Activity", "SLA_Policy", "SLA_Event", "Case_Participant", "Case_Link", "Case_Feedback", "SLA_Policy_State",
+        "Case_Attachment" ]
     },
     {
       // RSK – rủi ro, sự cố, khắc phục (chốt 2026-11-12): 4 bảng sổ 06 (Risk_Assessment chỉ thêm) + 4 bảng mở rộng.
@@ -448,6 +449,29 @@
         { "name": "Training_Repayment_Collected_On", "type": "date", "required": false, "meaning": "Ngày đã thu" },
         { "name": "Evidence_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Chứng từ thu" },
         { "name": "Training_Repayment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái khoản hoàn trả" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Contact_Portal_Account",
+      "purpose": "Tài khoản cổng bên ngoài (EXT) của người liên hệ khách hàng: phạm vi xem hồ sơ của chính tổ chức",
+      "decision": "Vai trò EXT (sổ 06 Phan_quyen: CRM/CASE/DOC xem, gửi bổ sung, hồ sơ của chính đối tác) – chốt 2026-11-14: tài khoản Partner gắn một người liên hệ",
+      "fields": [
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ được xác thực" },
+        { "name": "User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Tài khoản loại đối tác" },
+        { "name": "Contact_Portal_Account_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc đã thu hồi (không xóa cứng)" },
+        { "name": "Contact_Portal_Account_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do thu hồi" }
+      ]
+    },
+    {
+      "module": "CASE", "schema": "Service", "name": "Case_Attachment",
+      "purpose": "Tệp của hồ sơ (văn bản DOC tạo thay người gửi hoặc bên xử lý) và mức hiển thị với người gửi",
+      "decision": "FR-CASE-001/005 (bằng chứng, yêu cầu tài liệu, thông tin công khai/nội bộ), EXT DOC chỉ tệp của hồ sơ – chốt 2026-11-14",
+      "fields": [
+        { "name": "Case_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Case", "meaning": "Tham chiếu Case" },
+        { "name": "Document_Version_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document_Version", "meaning": "Phiên bản tệp DOC" },
+        { "name": "Case_Attachment_File_Name", "type": "nvarchar(260)", "required": true, "meaning": "Tên tệp" },
+        { "name": "Case_Attachment_Visibility", "type": "nvarchar(30)", "required": true, "meaning": "Công khai với người gửi hoặc nội bộ" },
+        { "name": "Case_Attachment_Origin", "type": "nvarchar(30)", "required": true, "meaning": "Người gửi hay bên xử lý tải lên" }
       ]
     }
   ],
@@ -877,6 +901,18 @@
     "Training_Repayment.Training_Repayment_Status": {
       "values": [ "Draft", "Pending_Approval", "Approved", "Collected", "Cancelled" ],
       "note": "FR-TRN-006, UAT-092 (chốt 2026-11-13): nháp (tính theo tỷ lệ, nhân sự điều chỉnh có lý do) → SYS → Approved = phải thu → Collected (ngày thu, chứng từ); Cancelled = miễn."
+    },
+    "Contact_Portal_Account.Contact_Portal_Account_Status": {
+      "values": [ "Active", "Revoked" ],
+      "note": "EXT (chốt 2026-11-14): Revoked thay cho xóa; một tài khoản/một người liên hệ chỉ một liên kết đang dùng."
+    },
+    "Case_Attachment.Case_Attachment_Visibility": {
+      "values": [ "Public", "Internal" ],
+      "note": "FR-CASE-005: tệp nội bộ không trả cho người gửi; tệp người gửi tải lên luôn Public."
+    },
+    "Case_Attachment.Case_Attachment_Origin": {
+      "values": [ "Requester", "Handler" ],
+      "note": "Người gửi (nội bộ hoặc cổng EXT) hay bên xử lý tải lên."
     },
     "Workflow_Task.Workflow_Task_Decision": {
       "values": [ "Approved", "Rejected", "Returned" ],

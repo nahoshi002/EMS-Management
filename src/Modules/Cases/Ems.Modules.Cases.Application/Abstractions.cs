@@ -26,11 +26,12 @@ public interface ICasesDbContext : IUnitOfWork
     DbSet<SLAPolicy> SLAPolicies { get; }
     DbSet<SLAPolicyState> SLAPolicyStates { get; }
     DbSet<SLAEvent> SLAEvents { get; }
+    DbSet<CaseAttachment> CaseAttachments { get; }
 }
 
 /// <summary>
 /// Mã quyền CASE (ma trận sổ 06: CASE "Xem tạo sửa trình" phạm vi được giao; EMP xem, gửi yêu cầu – bản thân; MAN xem, tạo đề nghị – đơn vị; APP xem
-/// phục vụ duyệt; LEAD báo cáo; AUD chỉ xem; ADMIN không). EXT (cổng đối tác) chưa làm – chốt 2026-11-12.
+/// phục vụ duyệt; LEAD báo cáo; AUD chỉ xem; ADMIN không). EXT: cổng đối tác (<see cref="PortalUse"/>) – chốt 2026-11-14.
 /// </summary>
 public static class CasePermissions
 {
@@ -62,6 +63,12 @@ public static class CasePermissions
 
     /// <summary>API-CASE-06, FR-CASE-008.</summary>
     public const string ReportRead = "CASE.Report.Read";
+
+    /// <summary>
+    /// Vai trò EXT (chốt 2026-11-14): gửi hồ sơ, xem phần công khai, gửi bổ sung/tệp, đánh giá hài lòng hồ sơ của chính tổ chức. Phạm vi = khách hàng của
+    /// người liên hệ gắn tài khoản (CRM Contact_Portal_Account), không theo phạm vi quyền.
+    /// </summary>
+    public const string PortalUse = "CASE.Portal.Use";
 }
 
 internal sealed class CasePermissionProvider : IPermissionDefinitionProvider
@@ -84,6 +91,9 @@ public sealed class CaseOptions
 
     /// <summary>Tiền tố số hồ sơ tự sinh: {Prefix}-{yyyyMMdd}-{số thứ tự trong ngày}.</summary>
     public string NumberPrefix { get; set; } = "HS";
+
+    /// <summary>Cổng EXT: mức ưu tiên gán cho hồ sơ khách hàng tự gửi (bên xử lý đổi khi tiếp nhận); trống = mức đầu tiên trong danh mục.</summary>
+    public string? PortalDefaultPriority { get; set; }
 }
 
 public sealed class CasePriorityOption

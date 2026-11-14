@@ -26,6 +26,7 @@ public interface ICustomersDbContext : IUnitOfWork
     DbSet<Opportunity> Opportunities { get; }
     DbSet<Interaction> Interactions { get; }
     DbSet<CustomerCareTask> CustomerCareTasks { get; }
+    DbSet<ContactPortalAccount> ContactPortalAccounts { get; }
 
     /// <summary>Đọc Audit_Log của công ty hiện hành theo loại tài nguyên, thao tác, danh sách mã.</summary>
     Task<IReadOnlyList<AuditTrailEntry>> ReadAuditAsync(string resourceType, string action, IReadOnlyCollection<Guid> resourceIds,
@@ -34,7 +35,7 @@ public interface ICustomersDbContext : IUnitOfWork
 
 /// <summary>
 /// Mã quyền CRM (ma trận sổ 06: CRM "Xem tạo sửa trình" phạm vi được giao, xuất theo quyền riêng; APP xem phục vụ duyệt; LEAD báo cáo; AUD chỉ xem;
-/// ADMIN và các vai trò khác không). EXT (cổng đối tác) chưa làm – chốt 2026-11-12.
+/// ADMIN và các vai trò khác không). EXT: cổng đối tác qua Contact_Portal_Account – chốt 2026-11-14.
 /// </summary>
 public static class CustomerPermissions
 {
@@ -55,6 +56,12 @@ public static class CustomerPermissions
 
     /// <summary>API-CRM-06, FR-CRM-008.</summary>
     public const string ReportRead = "CRM.Report.Read";
+
+    /// <summary>Cổng EXT: cấp/thu hồi tài khoản cổng cho người liên hệ của khách hàng trong phạm vi (chốt 2026-11-14).</summary>
+    public const string PortalAccountManage = "CRM.PortalAccount.Manage";
+
+    /// <summary>Vai trò EXT: xem thông tin tổ chức của chính mình trên cổng (phạm vi = liên kết người liên hệ, không theo phạm vi quyền).</summary>
+    public const string PortalRead = "CRM.Portal.Read";
 }
 
 internal sealed class CustomerPermissionProvider : IPermissionDefinitionProvider

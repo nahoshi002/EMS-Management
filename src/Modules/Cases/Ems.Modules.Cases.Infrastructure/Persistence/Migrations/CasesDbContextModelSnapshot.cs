@@ -321,6 +321,75 @@ namespace Ems.Modules.Cases.Infrastructure.Persistence.Migrations
                     b.ToTable("Case_Activity", "Service");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Cases.Domain.CaseAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Case_Attachment_ID");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Case_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Case_Attachment_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Case_Attachment_Created_By_User_ID");
+
+                    b.Property<Guid>("DocumentVersionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Document_Version_ID");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)")
+                        .HasColumnName("Case_Attachment_File_Name");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Case_Attachment_Origin");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Case_Attachment_Row_Version");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Case_Attachment_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Case_Attachment_Updated_By_User_ID");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Case_Attachment_Visibility");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentVersionId");
+
+                    b.HasIndex("CompanyId", "CaseId");
+
+                    b.ToTable("Case_Attachment", "Service");
+                });
+
             modelBuilder.Entity("Ems.Modules.Cases.Domain.CaseFeedback", b =>
                 {
                     b.Property<Guid>("Id")
@@ -699,6 +768,16 @@ namespace Ems.Modules.Cases.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Ems.Modules.Cases.Domain.CaseActivity", b =>
+                {
+                    b.HasOne("Ems.Modules.Cases.Domain.Case", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CaseId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.Cases.Domain.CaseAttachment", b =>
                 {
                     b.HasOne("Ems.Modules.Cases.Domain.Case", null)
                         .WithMany()

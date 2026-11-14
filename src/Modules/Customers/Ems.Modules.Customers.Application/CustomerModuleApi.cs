@@ -28,6 +28,32 @@ internal sealed class CustomerModuleApi(ICustomersDbContext db, CustomerAccess a
         return items.ToDictionary(c => c.Id, c => new CustomerInfo(c.Id, profiles.GetValueOrDefault(c.PartnerId)?.Name ?? "", c.Status.ToString()));
     }
 
+    public async Task<PortalIdentity?> GetPortalIdentityAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var found = await (from a in db.ContactPortalAccounts.AsNoTracking()
+                           join c in db.Contacts.AsNoTracking() on a.ContactId equals c.Id
+                           join k in db.Customers.AsNoTracking() on c.PartnerId equals k.PartnerId
+                           where a.UserId == userId && a.Status == ContactPortalAccountStatus.Active && c.Status == ContactStatus.Active
+                                 && k.Status == CustomerStatus.Active
+                           select new { Contact = c, Customer = k }).FirstOrDefaultAsync(cancellationToken);
+        if (found is null) return null;
+        var partner = (await partners.GetPartnerProfilesAsync([found.Customer.PartnerId], cancellationToken)).GetValueOrDefault(found.Customer.PartnerId);
+        return new PortalIdentity(userId, found.Contact.Id, found.Contact.Name, found.Customer.Id, partner?.Name ?? "");
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetPortalContactNamesAsync(IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = userIds.Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<Guid, string>();
+        var rows = await (from a in db.ContactPortalAccounts.AsNoTracking()
+                          join c in db.Contacts.AsNoTracking() on a.ContactId equals c.Id
+                          where ids.Contains(a.UserId)
+                          orderby a.CreatedAt descending
+                          select new { a.UserId, c.Name }).ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.UserId).ToDictionary(g => g.Key, g => g.First().Name);
+    }
+
     public async Task<Result<IReadOnlyList<ContactRecipient>>> GetContactRecipientsAsync(IReadOnlyCollection<Guid> contactIds,
         IReadOnlyCollection<Guid> customerIds, string? segment, CancellationToken cancellationToken = default)
     {

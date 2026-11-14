@@ -54,7 +54,7 @@ internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider cloc
 
     public async Task<IReadOnlyList<UserSummary>> GetUserSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
         await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
-            .Select(u => new UserSummary(u.Id, u.LoginName, u.EmployeeId, u.Status == UserStatus.Active)).ToListAsync(cancellationToken);
+            .Select(u => new UserSummary(u.Id, u.LoginName, u.EmployeeId, u.Status == UserStatus.Active, u.Type.ToString())).ToListAsync(cancellationToken);
 
     public Task<Guid?> FindActiveUserIdByEmployeeAsync(Guid employeeId, CancellationToken cancellationToken = default) =>
         db.Users.AsNoTracking().Where(u => u.EmployeeId == employeeId && u.Status == UserStatus.Active)

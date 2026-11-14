@@ -331,3 +331,55 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Service].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114000042_CaseAttachments'
+)
+BEGIN
+    CREATE TABLE [Service].[Case_Attachment] (
+        [Case_Attachment_ID] uniqueidentifier NOT NULL,
+        [Case_ID] uniqueidentifier NOT NULL,
+        [Document_Version_ID] uniqueidentifier NOT NULL,
+        [Case_Attachment_File_Name] nvarchar(260) NOT NULL,
+        [Case_Attachment_Visibility] nvarchar(30) NOT NULL,
+        [Case_Attachment_Origin] nvarchar(30) NOT NULL,
+        [Case_Attachment_Created_At] datetimeoffset NOT NULL,
+        [Case_Attachment_Created_By_User_ID] uniqueidentifier NULL,
+        [Case_Attachment_Updated_At] datetimeoffset NULL,
+        [Case_Attachment_Updated_By_User_ID] uniqueidentifier NULL,
+        [Case_Attachment_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Case_Attachment] PRIMARY KEY ([Case_Attachment_ID]),
+        CONSTRAINT [FK_Case_Attachment_Case_Company_ID_Case_ID] FOREIGN KEY ([Company_ID], [Case_ID]) REFERENCES [Service].[Case] ([Company_ID], [Case_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Service].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114000042_CaseAttachments'
+)
+BEGIN
+    CREATE INDEX [IX_Case_Attachment_Company_ID_Case_ID] ON [Service].[Case_Attachment] ([Company_ID], [Case_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Service].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114000042_CaseAttachments'
+)
+BEGIN
+    CREATE INDEX [IX_Case_Attachment_Document_Version_ID] ON [Service].[Case_Attachment] ([Document_Version_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Service].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114000042_CaseAttachments'
+)
+BEGIN
+    INSERT INTO [Service].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114000042_CaseAttachments', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

@@ -11,6 +11,7 @@ using Ems.Modules.Cases.Contracts;
 using Ems.Modules.Cases.Domain;
 using Ems.Modules.Communication.Contracts;
 using Ems.Modules.Customers.Contracts;
+using Ems.Modules.Documents.Contracts;
 using Ems.Modules.Platform.Contracts;
 using Ems.Modules.Risks.Contracts;
 using Ems.SharedKernel.Results;
@@ -40,7 +41,8 @@ public sealed record UpdateCaseDraftCommand(Guid Id, byte[] RowVersion, string T
 
 /// <summary>Gửi/tiếp nhận hồ sơ nháp: bắt đầu tính SLA theo chính sách của mức ưu tiên.</summary>
 [RequirePermission(CasePermissions.CaseRead)]
-public sealed record ReceiveCaseCommand(Guid Id, byte[] RowVersion) : ICommand<CaseDetailDto>;
+public sealed record ReceiveCaseCommand(Guid Id, byte[] RowVersion, string? Type = null, string? Priority = null, string? Classification = null)
+    : ICommand<CaseDetailDto>;
 
 [RequirePermission(CasePermissions.CaseProcess)]
 public sealed record ClassifyCaseCommand(Guid Id, byte[] RowVersion, string Type, string Priority, string Classification, string? Reason)
@@ -93,6 +95,14 @@ public sealed record RemoveCaseLinkCommand(Guid Id) : ICommand<CaseDetailDto>;
 [RequirePermission(CasePermissions.CaseRead)]
 public sealed record RecordCaseFeedbackCommand(Guid CaseId, string? CauseCategory, int? Satisfaction, string? Note) : ICommand<CaseDetailDto>;
 
+/// <summary>Tải tệp vào hồ sơ chưa đóng: người gửi (luôn công khai) hoặc bên xử lý (công khai hoặc nội bộ). DOC tạo văn bản chứng từ liên kết hồ sơ.</summary>
+[RequirePermission(CasePermissions.CaseRead)]
+public sealed record UploadCaseAttachmentCommand(Guid CaseId, string FileName, Stream Content, string? Visibility) : ICommand<CaseDetailDto>;
+
+/// <summary>Tải tệp của hồ sơ: người xem được hồ sơ; tệp nội bộ cần quyền xem ghi chú nội bộ, người gửi không thấy.</summary>
+[RequirePermission(CasePermissions.CaseRead)]
+public sealed record GetCaseAttachmentFileQuery(Guid Id) : IQuery<DocumentFileContent>;
+
 internal sealed class CreateCaseValidator : AbstractValidator<CreateCaseCommand>
 {
     public CreateCaseValidator()
@@ -101,6 +111,26 @@ internal sealed class CreateCaseValidator : AbstractValidator<CreateCaseCommand>
         RuleFor(x => x.Priority).RequiredText(30);
         RuleFor(x => x.Classification).IsEnumName(typeof(CaseClassification), caseSensitive: true).When(x => x.Classification is not null);
         RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung hồ sơ.");
+    }
+}
+
+internal sealed class ReceiveCaseValidator : AbstractValidator<ReceiveCaseCommand>
+{
+    public ReceiveCaseValidator()
+    {
+        RuleFor(x => x.Type).MaximumLength(50);
+        RuleFor(x => x.Priority).MaximumLength(30);
+        RuleFor(x => x.Classification).IsEnumName(typeof(CaseClassification), caseSensitive: true).When(x => x.Classification is not null);
+    }
+}
+
+internal sealed class UploadAttachmentValidator : AbstractValidator<UploadCaseAttachmentCommand>
+{
+    public UploadAttachmentValidator()
+    {
+        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage("Thiếu tên tệp.");
+        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage("Nội dung tệp không đọc được.");
+        RuleFor(x => x.Visibility).IsEnumName(typeof(CaseAttachmentVisibility), caseSensitive: true).When(x => x.Visibility is not null);
     }
 }
 
@@ -176,6 +206,7 @@ internal sealed class CaseHandlers(
     IEmailDraftFactory emails,
     IEnumerable<IResourceAccessProvider> sources,
     IRiskModuleApi risks,
+    IDocumentsModuleApi documents,
     TimeProvider clock) :
     IQueryHandler<ListCasesQuery, PagedResult<CaseListItemDto>>,
     IQueryHandler<GetCaseQuery, CaseDetailDto>,
@@ -195,7 +226,9 @@ internal sealed class CaseHandlers(
     ICommandHandler<ReopenCaseCommand, CaseDetailDto>,
     ICommandHandler<AddCaseLinkCommand, CaseDetailDto>,
     ICommandHandler<RemoveCaseLinkCommand, CaseDetailDto>,
-    ICommandHandler<RecordCaseFeedbackCommand, CaseDetailDto>
+    ICommandHandler<RecordCaseFeedbackCommand, CaseDetailDto>,
+    ICommandHandler<UploadCaseAttachmentCommand, CaseDetailDto>,
+    IQueryHandler<GetCaseAttachmentFileQuery, DocumentFileContent>
 {
     private static readonly SortMap<Case> Sort = new SortMap<Case>().Add("number", c => c.Number).Add("priority", c => c.Priority)
         .Add("createdAt", c => c.CreatedAt).Default("-createdAt");
@@ -271,9 +304,25 @@ internal sealed class CaseHandlers(
 
     public async Task<Result<CaseDetailDto>> Handle(ReceiveCaseCommand command, CancellationToken cancellationToken)
     {
-        var loaded = await CreatorDraftAsync(command.Id, command.RowVersion, cancellationToken);
-        if (loaded.IsFailure) return loaded.Error;
-        var item = loaded.Value;
+        var item = await access.FindAsync(db, CasePermissions.CaseRead, command.Id, true, cancellationToken);
+        if (item is null) return CommonErrors.NotFound(nameof(Case));
+        // Người lập gửi hồ sơ nháp của mình; hồ sơ khách hàng tự gửi qua cổng EXT do người có quyền ghi nhận hồ sơ bên ngoài tiếp nhận (chốt 2026-11-14).
+        if (item.CreatedByUserId != currentUser.UserId
+            && !(item.CustomerId is not null && await access.HasAsync(CasePermissions.CaseReceive, cancellationToken)
+                 && await PortalContactNameAsync(item.CreatedByUserId, cancellationToken) is not null))
+            return CaseErrors.NotReceivable;
+        var version = db.CheckAndTrackVersion(item, command.RowVersion);
+        if (version.IsFailure) return version.Error;
+        if (!item.IsDraft) return CaseErrors.CaseNotDraft;
+        if (command.Type is not null || command.Priority is not null || command.Classification is not null)
+        {
+            var type = command.Type ?? item.Type;
+            var priority = command.Priority ?? item.Priority;
+            var catalog = CheckCatalog(type, priority);
+            if (catalog.IsFailure) return catalog.Error;
+            item.Classify(type.Trim(), priority.Trim(),
+                command.Classification is null ? item.Classification : Enum.Parse<CaseClassification>(command.Classification));
+        }
         var policy = await sla.PolicyForPriorityAsync(item.Priority, cancellationToken);
         item.Receive(policy?.Id);
         sla.Record(item, SLAEventType.Started, null);
@@ -548,6 +597,57 @@ internal sealed class CaseHandlers(
         return await DetailAsync(item, cancellationToken);
     }
 
+    public async Task<Result<CaseDetailDto>> Handle(UploadCaseAttachmentCommand command, CancellationToken cancellationToken)
+    {
+        var item = await access.FindAsync(db, CasePermissions.CaseRead, command.CaseId, false, cancellationToken);
+        if (item is null) return CommonErrors.NotFound(nameof(Case));
+        if (item.Status == CaseStatus.Closed) return CaseErrors.CaseClosed;
+        var involvement = await access.InvolvementAsync(db, item, cancellationToken);
+        CaseAttachmentOrigin origin;
+        CaseAttachmentVisibility visibility;
+        if (involvement.IsRequester)
+        {
+            if (command.Visibility is not null && command.Visibility != nameof(CaseAttachmentVisibility.Public)) return CaseErrors.RequesterFileInternal;
+            (origin, visibility) = (CaseAttachmentOrigin.Requester, CaseAttachmentVisibility.Public);
+        }
+        else
+        {
+            // Bên xử lý (hồ sơ trong phạm vi xử lý); người lập ghi nhận thay khách hàng được tải tệp vào hồ sơ nháp của mình.
+            var handler = await access.FindAsync(db, CasePermissions.CaseProcess, item.Id, false, cancellationToken) is not null
+                          || (item.IsDraft && involvement.IsCreator);
+            if (!handler) return CaseErrors.NotRequester;
+            origin = CaseAttachmentOrigin.Handler;
+            visibility = command.Visibility is null ? CaseAttachmentVisibility.Public : Enum.Parse<CaseAttachmentVisibility>(command.Visibility);
+        }
+        var fileName = Path.GetFileName(command.FileName.Trim());
+        var created = await documents.CreateSystemEvidenceAsync($"Tệp hồ sơ {item.Number}", fileName, command.Content, CaseWorkflow.Type, item.Id,
+            cancellationToken);
+        if (created.IsFailure) return created.Error;
+        db.CaseAttachments.Add(CaseAttachment.Create(item.CompanyId, item.Id, created.Value.Id, fileName, visibility, origin));
+        await db.SaveChangesAsync(cancellationToken);
+        return await DetailAsync(item, cancellationToken);
+    }
+
+    public async Task<Result<DocumentFileContent>> Handle(GetCaseAttachmentFileQuery query, CancellationToken cancellationToken)
+    {
+        var attachment = await db.CaseAttachments.AsNoTracking().FirstOrDefaultAsync(a => a.Id == query.Id, cancellationToken);
+        var item = attachment is null ? null : await access.FindAsync(db, CasePermissions.CaseRead, attachment.CaseId, false, cancellationToken);
+        if (attachment is null || item is null) return CommonErrors.NotFound(nameof(CaseAttachment));
+        if (!attachment.IsPublic)
+        {
+            // FR-CASE-005: tệp nội bộ như ghi chú nội bộ – người gửi không thấy, bên xử lý cần quyền riêng.
+            if ((await access.InvolvementAsync(db, item, cancellationToken)).IsRequester || !await access.CanReadInternalAsync(cancellationToken))
+                return CommonErrors.NotFound(nameof(CaseAttachment));
+        }
+        // Đọc thay người dùng sau khi CASE kiểm tra quyền xem hồ sơ; DOC ghi Audit_Log lượt đọc.
+        var file = await documents.ReadVersionForSystemAsync(attachment.DocumentVersionId, $"CASE tải tệp hồ sơ {item.Number}", cancellationToken);
+        return file is null ? CommonErrors.NotFound(nameof(CaseAttachment)) : file;
+    }
+
+    /// <summary>Tên người liên hệ nếu tài khoản là tài khoản cổng EXT (hồ sơ khách hàng tự gửi).</summary>
+    private async Task<string?> PortalContactNameAsync(Guid? userId, CancellationToken cancellationToken) =>
+        userId is { } id ? (await customers.GetPortalContactNamesAsync([id], cancellationToken)).GetValueOrDefault(id) : null;
+
     private async Task ContinueAsync(Case item, string reason, CancellationToken cancellationToken)
     {
         item.ContinueWork();
@@ -586,9 +686,12 @@ internal sealed class CaseHandlers(
         return item.IsWorking ? item : CaseErrors.CaseNotWorking;
     }
 
-    private async Task<string> NextNumberAsync(CancellationToken cancellationToken)
+    private Task<string> NextNumberAsync(CancellationToken cancellationToken) => NextNumberAsync(db, options.Value, Now, cancellationToken);
+
+    /// <summary>Số hồ sơ tự sinh {Prefix}-{yyyyMMdd}-{nnnn} (trùng khi lập song song → chỉ mục duy nhất trả 409).</summary>
+    internal static async Task<string> NextNumberAsync(ICasesDbContext db, CaseOptions options, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var prefix = $"{options.Value.NumberPrefix}-{EmsTime.ToLocalDate(Now):yyyyMMdd}-";
+        var prefix = $"{options.NumberPrefix}-{EmsTime.ToLocalDate(now):yyyyMMdd}-";
         var count = await db.Cases.CountAsync(c => c.Number.StartsWith(prefix), cancellationToken);
         return $"{prefix}{count + 1:0000}";
     }
@@ -623,10 +726,32 @@ internal sealed class CaseHandlers(
                 i.Actions.Select(a => new CaseActionView(a.Id, a.Title, a.Status, a.DueDate, a.OwnerUserId, a.Overdue)).ToList())).ToList();
         var people = await access.NamesAsync(participants.Select(p => p.UserId).Concat(incidents.SelectMany(i => i.Actions).Select(a => a.OwnerUserId))
             .Append(item.OwnerUserId ?? Guid.Empty), cancellationToken);
+        var attachments = await db.CaseAttachments.AsNoTracking().Where(a => a.CaseId == item.Id)
+            .Where(a => internalAllowed || a.Visibility == CaseAttachmentVisibility.Public)
+            .OrderBy(a => a.CreatedAt).Select(CaseAttachmentMappings.Projection).ToListAsync(cancellationToken);
+
+        // Trao đổi do người gửi viết: nhân viên tự gửi (tài khoản của nhân viên) hoặc người liên hệ qua cổng EXT.
+        var authors = await db.CaseActivities.AsNoTracking().Where(a => a.CaseId == item.Id && a.Visibility == CaseActivityVisibility.Public)
+            .Select(a => new { a.Id, a.CreatedByUserId }).ToListAsync(cancellationToken);
+        var requesterUsers = new HashSet<Guid>();
+        IReadOnlyDictionary<Guid, string> portalNames = new Dictionary<Guid, string>();
+        if (item.EmployeeId is { } requesterEmployee && await access.UserOfEmployeeAsync(requesterEmployee, cancellationToken) is { } requesterUser)
+            requesterUsers.Add(requesterUser);
+        if (item.CustomerId is not null)
+        {
+            portalNames = await customers.GetPortalContactNamesAsync(
+                authors.Where(a => a.CreatedByUserId != null).Select(a => a.CreatedByUserId!.Value).Append(item.CreatedByUserId ?? Guid.Empty).ToList(),
+                cancellationToken);
+            requesterUsers.UnionWith(portalNames.Keys);
+        }
+        var portalContact = item.CreatedByUserId is { } creator ? portalNames.GetValueOrDefault(creator) : null;
+
         return new CaseDetailDto(item.ToDto(), requesterView, await access.LeadDepartmentAsync(item.OwnerUserId, cancellationToken), activities,
             participants, links, slaDto, feedback, incidents, people.ToDictionary(p => p.Key, p => p.Value.Name),
             item.OwnerUserId is { } ownerId ? people.GetValueOrDefault(ownerId)?.EmployeeId : null,
-            item.CustomerId is { } customerId ? (await customers.GetCustomerAsync(customerId, cancellationToken))?.Name : null);
+            item.CustomerId is { } customerId ? (await customers.GetCustomerAsync(customerId, cancellationToken))?.Name : null,
+            attachments, authors.Where(a => a.CreatedByUserId is { } u && requesterUsers.Contains(u)).Select(a => a.Id).ToList(),
+            portalContact is not null, portalContact);
     }
 }
 

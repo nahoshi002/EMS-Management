@@ -22,7 +22,36 @@ public interface ICustomerModuleApi
 
     /// <summary>Như <see cref="GetCustomerAsync"/> theo lô – để phân hệ khác hiển thị tên khách hàng (vd danh sách hồ sơ CASE).</summary>
     Task<IReadOnlyDictionary<Guid, CustomerInfo>> GetCustomersAsync(IReadOnlyCollection<Guid> customerIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cổng EXT (chốt 2026-11-14): người liên hệ và khách hàng của tài khoản – chỉ khi liên kết đang dùng, người liên hệ đang dùng và khách hàng Active;
+    /// ngược lại null (không được dùng cổng).
+    /// </summary>
+    Task<PortalIdentity?> GetPortalIdentityAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Tên người liên hệ của các tài khoản cổng (kể cả liên kết đã thu hồi) – hiển thị người gửi trao đổi/tệp.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetPortalContactNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Tài khoản cổng EXT: người liên hệ được xác thực và khách hàng (tên đối tác) của họ.</summary>
+public sealed record PortalIdentity(Guid UserId, Guid ContactId, string ContactName, Guid CustomerId, string CustomerName);
+
+// ---- Cổng EXT (chốt 2026-11-14) ----
+
+/// <summary>Cấp tài khoản cổng: tài khoản loại Partner đang hoạt động (IAM tạo trước) theo tên đăng nhập.</summary>
+public sealed record GrantPortalAccountRequest(Guid ContactId, string LoginName);
+
+public sealed record PortalAccountViewDto(ContactPortalAccountDto Account, string ContactName, string? ContactEmail, string LoginName, bool UserActive)
+    : IVersionedDto
+{
+    public string RowVersion => Account.RowVersion;
+}
+
+public sealed record PortalContactDto(Guid Id, string Name, string? Email, string? Phone, bool IsMe);
+
+/// <summary>Thông tin tổ chức trên cổng (chỉ đọc): đối tác và người liên hệ đang dùng; không có cơ hội, công nợ, người phụ trách nội bộ.</summary>
+public sealed record PortalProfileDto(Guid CustomerId, string PartnerCode, string PartnerName, string? TaxNumber, string? Email, Guid ContactId,
+    string ContactName, IReadOnlyList<PortalContactDto> Contacts);
 
 /// <summary><paramref name="Status"/>: Draft, Active, Inactive, Merged; <paramref name="Name"/> = tên đối tác.</summary>
 public sealed record CustomerInfo(Guid Id, string Name, string Status)
