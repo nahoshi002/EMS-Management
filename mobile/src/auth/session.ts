@@ -1,4 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
+import { secureStorage } from '@/lib/secureStorage';
 
 /**
  * Phiên đăng nhập lưu trong kho khóa an toàn của hệ điều hành (Keychain/Keystore) – không dùng AsyncStorage cho token (NFR-SEC-003).
@@ -23,7 +23,7 @@ export const isValidSession = (s: StoredSession | null, now = Date.now()): s is 
 
 async function readJson<T>(key: string): Promise<T | null> {
   try {
-    const raw = await SecureStore.getItemAsync(key);
+    const raw = await secureStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -34,11 +34,11 @@ export const sessionStore = {
   async load(): Promise<StoredSession | null> {
     const s = await readJson<StoredSession>(TOKEN);
     if (isValidSession(s)) return s;
-    if (s) await SecureStore.deleteItemAsync(TOKEN);
+    if (s) await secureStorage.deleteItem(TOKEN);
     return null;
   },
-  save: (s: StoredSession) => SecureStore.setItemAsync(TOKEN, JSON.stringify(s)),
-  clear: () => SecureStore.deleteItemAsync(TOKEN),
+  save: (s: StoredSession) => secureStorage.setItem(TOKEN, JSON.stringify(s)),
+  clear: () => secureStorage.deleteItem(TOKEN),
   loadPrefs: () => readJson<LoginPrefs>(PREFS),
-  savePrefs: (p: LoginPrefs) => SecureStore.setItemAsync(PREFS, JSON.stringify(p)),
+  savePrefs: (p: LoginPrefs) => secureStorage.setItem(PREFS, JSON.stringify(p)),
 };

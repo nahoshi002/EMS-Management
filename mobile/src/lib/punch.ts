@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import * as Device from 'expo-device';
 import * as Location from 'expo-location';
-import * as SecureStore from 'expo-secure-store';
+import { secureStorage } from '@/lib/secureStorage';
 import { Platform } from 'react-native';
 import { api, unwrap, type Schemas } from '@/api/client';
 
@@ -62,10 +62,10 @@ export function deviceInfo(): string {
 export async function sendPunch(request: PunchRequest): Promise<PunchResult> {
   try {
     const result = await unwrap(api.POST('/api/v1/Mobile_Punch', { body: request }));
-    await SecureStore.deleteItemAsync(PENDING_KEY);
+    await secureStorage.deleteItem(PENDING_KEY);
     return result;
   } catch (error) {
-    if (error instanceof TypeError) await SecureStore.setItemAsync(PENDING_KEY, JSON.stringify(request));
+    if (error instanceof TypeError) await secureStorage.setItem(PENDING_KEY, JSON.stringify(request));
     throw error;
   }
 }
@@ -79,7 +79,7 @@ export async function punchNow(): Promise<{ result: PunchResult; reading: Locati
 /** Lượt đang chờ gửi lại (mất mạng lần trước). */
 export async function pendingPunch(): Promise<PunchRequest | null> {
   try {
-    const raw = await SecureStore.getItemAsync(PENDING_KEY);
+    const raw = await secureStorage.getItem(PENDING_KEY);
     return raw ? (JSON.parse(raw) as PunchRequest) : null;
   } catch {
     return null;

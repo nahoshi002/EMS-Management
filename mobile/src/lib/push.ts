@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import * as SecureStore from 'expo-secure-store';
+import { secureStorage } from '@/lib/secureStorage';
 import { Platform } from 'react-native';
 import { api, unwrap } from '@/api/client';
 
@@ -32,7 +32,7 @@ export async function registerForPush(): Promise<PushRegistration> {
     await unwrap(api.POST('/api/v1/Mobile_Device/Register', {
       body: { pushToken: token, platform: Platform.OS === 'ios' ? 'Ios' : 'Android', deviceName: Device.modelName ?? null },
     }));
-    await SecureStore.setItemAsync(TOKEN_KEY, token);
+    await secureStorage.setItem(TOKEN_KEY, token);
     return 'registered';
   } catch {
     return 'unsupported';
@@ -42,10 +42,10 @@ export async function registerForPush(): Promise<PushRegistration> {
 /** Đăng xuất: báo máy chủ ngừng đẩy tới máy này. */
 export async function unregisterPush(): Promise<void> {
   try {
-    const token = await SecureStore.getItemAsync(TOKEN_KEY);
+    const token = await secureStorage.getItem(TOKEN_KEY);
     if (!token) return;
     await unwrap(api.POST('/api/v1/Mobile_Device/Unregister', { body: { pushToken: token } }));
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    await secureStorage.deleteItem(TOKEN_KEY);
   } catch {
     /* mất mạng: máy chủ sẽ ngừng khi Expo báo token hết hiệu lực */
   }

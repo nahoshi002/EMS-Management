@@ -7,7 +7,10 @@ import { sessionStore } from '@/auth/session';
 import { Button, colors, ErrorText, Field, Notice } from '@/components/ui';
 import { vi } from '@/i18n/vi';
 
-const defaultServer = (Constants.expoConfig?.extra?.defaultApiUrl as string | undefined) ?? '';
+// Bản web (xem thử) mặc định cùng địa chỉ với trang; điện thoại/emulator dùng giá trị trong app.json.
+const defaultServer = Platform.OS === 'web' && typeof window !== 'undefined'
+  ? window.location.origin
+  : (Constants.expoConfig?.extra?.defaultApiUrl as string | undefined) ?? '';
 
 /** Đăng nhập (Dev-Token như web – KT-01 chưa chốt; lớp xác thực thay được khi có OIDC). */
 export default function LoginScreen() {
