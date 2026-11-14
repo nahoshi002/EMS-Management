@@ -7326,6 +7326,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Channel_Message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tin SMS / Zalo OA (500 tin mới nhất) – theo dõi gửi, lỗi */
+        get: {
+            parameters: {
+                query?: {
+                    Channel?: components["schemas"]["ChannelMessageChannel"];
+                    Status?: components["schemas"]["ChannelMessageStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChannelMessageDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Channel_Message/{id}/Retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi lại tin đã thất bại (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChannelMessageDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Email_Template": {
         parameters: {
             query?: never;
@@ -17240,6 +17317,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Customer/{id}/Message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chăm sóc · Tin SMS / Zalo đã gửi tới người liên hệ của khách hàng */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerMessageDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Chăm sóc · Gửi tin SMS / Zalo OA tới người liên hệ đã đồng ý ({{Contact_Name}}, {{Customer_Name}}) – kết quả từng người */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SendCareMessageRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareMessageOutcomeDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Contact_Portal_Account": {
         parameters: {
             query?: never;
@@ -17352,6 +17493,128 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Contact/{id}/Care": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chăm sóc · Ngày sinh, Zalo, đồng ý nhận tin theo kênh (hiện hành + lịch sử) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContactCareDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Contact/{id}/Care_Detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Chăm sóc · Ngày sinh, Zalo user id */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveContactDetailRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContactCareDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Contact/{id}/Consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chăm sóc · Ghi nhận đồng ý / từ chối nhận tin theo kênh (giữ lịch sử) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecordConsentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContactCareDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -21781,6 +22044,13 @@ export interface components {
         CancelPaymentRequest: {
             reason: string;
         };
+        CareMessageOutcomeDto: {
+            /** Format: uuid */
+            contactId: string;
+            outcome: string;
+            /** Format: uuid */
+            messageId: null | string;
+        };
         CaseActionView: {
             /** Format: uuid */
             id: string;
@@ -22040,6 +22310,36 @@ export interface components {
         ChangeStatusRequest: {
             status: string;
         };
+        /** @enum {unknown} */
+        ChannelMessageChannel: "Sms" | "Zalo" | null;
+        ChannelMessageDto: {
+            /** Format: uuid */
+            id: string;
+            channel: string;
+            address: string;
+            /** Format: uuid */
+            contactId: null | string;
+            body: string;
+            sourceType: string;
+            /** Format: uuid */
+            sourceId: null | string;
+            status: string;
+            /** Format: int32 */
+            attemptCount: number;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            providerMessageId: null | string;
+            lastError: null | string;
+            /** Format: date-time */
+            sentAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        /** @enum {unknown} */
+        ChannelMessageStatus: "Queued" | "Sent" | "Failed" | "Cancelled" | null;
         ClassifyCaseRequest: {
             type: string;
             priority: string;
@@ -22115,6 +22415,22 @@ export interface components {
             decisionId: string;
             /** Format: uuid */
             evaluationId: null | string;
+        };
+        ConsentStateDto: {
+            channel: string;
+            status: string;
+            source: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        ContactCareDto: {
+            /** Format: uuid */
+            contactId: string;
+            /** Format: date */
+            birthDate: null | string;
+            zaloUserId: null | string;
+            current: components["schemas"]["ConsentStateDto"][];
+            history: components["schemas"]["ConsentStateDto"][];
         };
         ContactDto: {
             /** Format: uuid */
@@ -22761,6 +23077,22 @@ export interface components {
             partnerName: string;
             ownerName: null | string;
             rowVersion?: null | string;
+        };
+        CustomerMessageDto: {
+            /** Format: uuid */
+            id: string;
+            channel: string;
+            address: string;
+            body: string;
+            status: string;
+            /** Format: uuid */
+            contactId: null | string;
+            contactName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            sentAt: null | string;
+            lastError: null | string;
         };
         CustomerReasonRequest: {
             reason: string;
@@ -25517,6 +25849,11 @@ export interface components {
             unpaidEmployeeIds: null | string[];
             note: null | string;
         };
+        RecordConsentRequest: {
+            channel: string;
+            granted: boolean;
+            source: string;
+        };
         RecordCredentialRequest: {
             number: string;
             issuer: string;
@@ -25965,6 +26302,11 @@ export interface components {
             };
             reason: string;
         };
+        SaveContactDetailRequest: {
+            /** Format: date */
+            birthDate: null | string;
+            zaloUserId: null | string;
+        };
         SaveContactRequest: {
             name: string;
             email: null | string;
@@ -26221,6 +26563,11 @@ export interface components {
         };
         SelectQuotationRequest: {
             reason: string;
+        };
+        SendCareMessageRequest: {
+            channel: string;
+            contactIds: string[];
+            body: string;
         };
         ServiceAcceptanceDto: {
             /** Format: uuid */

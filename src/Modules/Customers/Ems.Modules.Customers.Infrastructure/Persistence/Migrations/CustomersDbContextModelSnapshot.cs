@@ -243,6 +243,128 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
                     b.ToTable("Contact", "Customer");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.ContactConsent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_Consent_ID");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Contact_Consent_Channel");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<Guid>("ContactId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Contact_Consent_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_Consent_Created_By_User_ID");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Contact_Consent_Recorded_At");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Contact_Consent_Row_Version");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("Contact_Consent_Source");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Contact_Consent_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Contact_Consent_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_Consent_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "ContactId", "Channel", "RecordedAt");
+
+                    b.ToTable("Contact_Consent", "Customer");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.ContactDetail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_Detail_ID");
+
+                    b.Property<DateOnly?>("BirthDate")
+                        .HasColumnType("date")
+                        .HasColumnName("Contact_Detail_Birth_Date");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<Guid>("ContactId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Contact_Detail_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_Detail_Created_By_User_ID");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Contact_Detail_Row_Version");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Contact_Detail_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_Detail_Updated_By_User_ID");
+
+                    b.Property<string>("ZaloUserId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Contact_Detail_Zalo_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "ContactId")
+                        .IsUnique();
+
+                    b.ToTable("Contact_Detail", "Customer");
+                });
+
             modelBuilder.Entity("Ems.Modules.Customers.Domain.ContactPortalAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -606,6 +728,26 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId", "CustomerId");
 
                     b.ToTable("Opportunity", "Customer");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.ContactConsent", b =>
+                {
+                    b.HasOne("Ems.Modules.Customers.Domain.Contact", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ContactId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.ContactDetail", b =>
+                {
+                    b.HasOne("Ems.Modules.Customers.Domain.Contact", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ContactId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Ems.Modules.Customers.Domain.ContactPortalAccount", b =>

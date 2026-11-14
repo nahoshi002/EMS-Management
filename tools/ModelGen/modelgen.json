@@ -44,7 +44,7 @@
       "module": "Communication",
       "schema": "Communication",
       "entities": [ "Email_Template", "Email_Template_Version", "Email_Campaign", "Email_Recipient", "Email_Message",
-        "Email_Attempt", "Notification" ]
+        "Email_Attempt", "Notification", "Channel_Message" ]
     },
     {
       // TIME – chấm công và nghỉ phép. Thư mục/namespace "TimeAttendance" vì Ems.Modules.Attendance trùng tên lớp Attendance; schema SQL vẫn là Attendance.
@@ -95,7 +95,7 @@
       // Thư mục/namespace "Customers" vì Ems.Modules.Customer trùng tên lớp Customer; schema SQL vẫn là Customer.
       "module": "Customers",
       "schema": "Customer",
-      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task", "Contact_Portal_Account" ]
+      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task", "Contact_Portal_Account", "Contact_Consent", "Contact_Detail" ]
     },
     {
       // CASE – yêu cầu, khiếu nại, SLA (chốt 2026-11-12): 4 bảng sổ 06 + 5 bảng mở rộng (Case_Attachment – cổng EXT 2026-11-14).
@@ -569,6 +569,47 @@
         { "name": "Shift_Swap_Request_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do" },
         { "name": "Shift_Swap_Request_Responded_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm đồng nghiệp trả lời" },
         { "name": "Shift_Swap_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đề nghị" }
+      ]
+    },
+    {
+      "module": "EML", "schema": "Communication", "name": "Channel_Message",
+      "purpose": "Tin nhắn SMS / Zalo OA gửi một người: hàng đợi, số lần thử, kết quả nhà cung cấp (như thư email)",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14: khung kênh chung SMS + Zalo OA, nhà cung cấp cấu hình sau, Zalo tắt tới khi có OA",
+      "fields": [
+        { "name": "Channel_Message_Channel", "type": "nvarchar(30)", "required": true, "meaning": "Kênh SMS hoặc Zalo" },
+        { "name": "Channel_Message_Address", "type": "nvarchar(200)", "required": true, "meaning": "Số điện thoại hoặc Zalo user id" },
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ CRM nhận tin" },
+        { "name": "Channel_Message_Body", "type": "nvarchar(2000)", "required": true, "meaning": "Nội dung" },
+        { "name": "Channel_Message_Source_Type", "type": "nvarchar(80)", "required": true, "meaning": "Loại hồ sơ phát sinh (liên kết đa loại)" },
+        { "name": "Channel_Message_Source_ID", "type": "uniqueidentifier", "required": false, "meaning": "Hồ sơ phát sinh" },
+        { "name": "Channel_Message_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái gửi" },
+        { "name": "Channel_Message_Attempt_Count", "type": "int", "required": true, "meaning": "Số lần đã thử gửi" },
+        { "name": "Channel_Message_Next_Attempt_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần thử tiếp theo" },
+        { "name": "Channel_Message_Provider_Message_ID", "type": "nvarchar(200)", "required": false, "meaning": "Mã tin của nhà cung cấp" },
+        { "name": "Channel_Message_Last_Error", "type": "nvarchar(1000)", "required": false, "meaning": "Lỗi gần nhất" },
+        { "name": "Channel_Message_Sent_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm nhà cung cấp nhận" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Contact_Consent",
+      "purpose": "Đồng ý / từ chối nhận tin chăm sóc theo kênh của người liên hệ, nguồn ghi nhận",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14: tin chăm sóc chỉ gửi người đã đồng ý theo kênh (NĐ 13/2023, NĐ 91/2020); thông báo giao dịch vẫn gửi",
+      "fields": [
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ" },
+        { "name": "Contact_Consent_Channel", "type": "nvarchar(30)", "required": true, "meaning": "Email, SMS hoặc Zalo" },
+        { "name": "Contact_Consent_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đồng ý hoặc từ chối" },
+        { "name": "Contact_Consent_Source", "type": "nvarchar(300)", "required": true, "meaning": "Nguồn/căn cứ ghi nhận (phiếu, cuộc gọi, cổng…)" },
+        { "name": "Contact_Consent_Recorded_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm ghi nhận" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Contact_Detail",
+      "purpose": "Thông tin chăm sóc của người liên hệ: ngày sinh, Zalo user id (không lưu dữ liệu khám chữa bệnh)",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14: khách hàng cá nhân và tổ chức, chúc mừng sinh nhật, kênh Zalo OA",
+      "fields": [
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ" },
+        { "name": "Contact_Detail_Birth_Date", "type": "date", "required": false, "meaning": "Ngày sinh" },
+        { "name": "Contact_Detail_Zalo_User_ID", "type": "nvarchar(100)", "required": false, "meaning": "Zalo user id (người quan tâm OA)" }
       ]
     },
     {
@@ -1047,6 +1088,13 @@
       "values": [ "Pending_Counterpart", "Declined", "Pending_Approval", "Approved", "Rejected", "Cancelled" ],
       "note": "Chốt 2026-11-14: đồng nghiệp đồng ý → SYS (trưởng khoa) → Approved đổi phân ca; từ chối/trả → Rejected."
     },
+    "Channel_Message.Channel_Message_Channel": { "values": [ "Sms", "Zalo" ], "note": "Email vẫn dùng đợt email (FR-EML)." },
+    "Channel_Message.Channel_Message_Status": {
+      "values": [ "Queued", "Sent", "Failed", "Cancelled" ],
+      "note": "Chốt 2026-11-14: Queued → Sent (nhà cung cấp nhận) / Failed (hết lượt thử); lỗi tạm thời thử lại theo lịch."
+    },
+    "Contact_Consent.Contact_Consent_Channel": { "values": [ "Email", "Sms", "Zalo" ], "note": "Kênh nhận tin chăm sóc." },
+    "Contact_Consent.Contact_Consent_Status": { "values": [ "Granted", "Revoked" ], "note": "Ghi nhận mới thay bản cũ của cùng kênh (giữ lịch sử)." },
     "Contact_Portal_Account.Contact_Portal_Account_Status": {
       "values": [ "Active", "Revoked" ],
       "note": "EXT (chốt 2026-11-14): Revoked thay cho xóa; một tài khoản/một người liên hệ chỉ một liên kết đang dùng."

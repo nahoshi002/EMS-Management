@@ -23,6 +23,7 @@ public sealed class CommunicationDbContext(DbContextOptions<CommunicationDbConte
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
     public DbSet<EmailAttempt> EmailAttempts => Set<EmailAttempt>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<ChannelMessage> ChannelMessages => Set<ChannelMessage>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CommunicationDbContext).Assembly);
@@ -51,4 +52,14 @@ internal sealed partial class NotificationConfiguration
 {
     partial void ConfigureCustom(EntityTypeBuilder<Notification> builder) =>
         builder.HasIndex(x => new { x.CompanyId, x.UserId, x.ReadAt });
+}
+
+internal sealed partial class ChannelMessageConfiguration
+{
+    // Worker lấy tin đến hạn theo trạng thái + lần thử tiếp; CRM tra tin theo người liên hệ.
+    partial void ConfigureCustom(EntityTypeBuilder<ChannelMessage> builder)
+    {
+        builder.HasIndex(x => new { x.CompanyId, x.Status, x.NextAttemptAt });
+        builder.HasIndex(x => new { x.CompanyId, x.ContactId });
+    }
 }

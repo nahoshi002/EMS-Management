@@ -125,3 +125,25 @@ public sealed record ScheduleCampaignRequest(DateTimeOffset? ScheduledAt);
 
 /// <summary><paramref name="Outcome"/>: Queued (gửi lại), Accepted_By_Provider, Delivered, Bounced, Failed.</summary>
 public sealed record ReconcileMessageRequest(string Outcome, string Reason);
+
+// ---- Kênh SMS / Zalo OA (chốt 2026-11-14) ----
+
+/// <summary><paramref name="Channel"/>: Sms hoặc Zalo; <paramref name="Address"/>: số điện thoại hoặc Zalo user id.</summary>
+public sealed record ChannelMessageRequest(string Channel, string Address, string Body, Guid? ContactId, string SourceType, Guid? SourceId);
+
+public sealed record ChannelMessageInfo(Guid Id, string Channel, string Address, string Body, string Status, Guid? ContactId, string SourceType,
+    DateTimeOffset CreatedAt, DateTimeOffset? SentAt, string? LastError);
+
+/// <summary>
+/// Gửi tin SMS / Zalo OA (chốt 2026-11-14): xếp hàng, Worker gửi qua nhà cung cấp cấu hình ở "Channels:{Sms|Zalo}". Kênh chưa cấu hình → lỗi
+/// EML_CHANNEL_DISABLED. KHÔNG kiểm đồng ý nhận tin – phân hệ gọi (CRM) chịu trách nhiệm với tin chăm sóc.
+/// </summary>
+public interface IChannelMessageSender
+{
+    bool IsEnabled(string channel);
+
+    Task<Ems.SharedKernel.Results.Result<Guid>> QueueAsync(ChannelMessageRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Tin đã gửi tới các người liên hệ (mới nhất trước, tối đa 500).</summary>
+    Task<IReadOnlyList<ChannelMessageInfo>> GetForContactsAsync(IReadOnlyCollection<Guid> contactIds, CancellationToken cancellationToken = default);
+}

@@ -170,3 +170,25 @@ public sealed record CustomerReportDto(DateOnly From, DateOnly To, DateTimeOffse
     int WonOpportunities, decimal WonExpectedAmount, int LostOpportunities, IReadOnlyDictionary<string, int> OpportunitiesByStage,
     int Interactions, IReadOnlyDictionary<string, int> InteractionsByType, int CareTasksDue, int CareTasksDoneOnTime, int CareTasksOverdue,
     IReadOnlyList<CurrencyAmountDto>? CollectedFromFinance, string AmountNote);
+
+// ---- Chăm sóc khách hàng: kênh, đồng ý nhận tin (chốt 2026-11-14) ----
+
+/// <summary><paramref name="Channel"/>: Email, Sms, Zalo; <paramref name="Granted"/>: đồng ý hay từ chối; <paramref name="Source"/>: căn cứ ghi nhận.</summary>
+public sealed record RecordConsentRequest(string Channel, bool Granted, string Source);
+
+public sealed record SaveContactDetailRequest(DateOnly? BirthDate, string? ZaloUserId);
+
+public sealed record ConsentStateDto(string Channel, string Status, string Source, DateTimeOffset RecordedAt);
+
+/// <summary>Thông tin chăm sóc của người liên hệ: ngày sinh, Zalo, đồng ý hiện hành theo kênh và lịch sử ghi nhận.</summary>
+public sealed record ContactCareDto(Guid ContactId, DateOnly? BirthDate, string? ZaloUserId, IReadOnlyList<ConsentStateDto> Current,
+    IReadOnlyList<ConsentStateDto> History);
+
+/// <summary><paramref name="Channel"/>: Sms hoặc Zalo; nội dung dùng được {{Contact_Name}}, {{Customer_Name}}.</summary>
+public sealed record SendCareMessageRequest(string Channel, IReadOnlyList<Guid> ContactIds, string Body);
+
+/// <summary><paramref name="Outcome"/>: Queued, No_Consent, No_Address, Channel_Disabled, Invalid_Address.</summary>
+public sealed record CareMessageOutcomeDto(Guid ContactId, string Outcome, Guid? MessageId);
+
+public sealed record CustomerMessageDto(Guid Id, string Channel, string Address, string Body, string Status, Guid? ContactId, string? ContactName,
+    DateTimeOffset CreatedAt, DateTimeOffset? SentAt, string? LastError);

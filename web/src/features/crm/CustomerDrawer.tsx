@@ -16,6 +16,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { CareTasksTab, InteractionsTab, OpportunitiesTab } from './CustomerTabs';
 import { PortalAccountsTab } from './PortalAccountsTab';
+import { ContactCareDrawer, CustomerMessagesTab } from './CareChannels';
 
 type Contact = Schemas['ContactDto'];
 type Modal = 'edit' | 'activate' | 'deactivate' | 'merge' | null;
@@ -69,6 +70,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
             { key: 'interactions', label: vi.crm.interactions, children: <InteractionsTab customerId={c.id} contacts={d.contacts} /> },
             { key: 'opportunities', label: vi.crm.opportunities, children: <OpportunitiesTab customerId={c.id} /> },
             { key: 'care', label: vi.crm.careTasks, children: <CareTasksTab customerId={c.id} /> },
+            { key: 'messages', label: vi.crm.care.messages, children: <CustomerMessagesTab customerId={c.id} contacts={d.contacts} /> },
             ...(can(P.portalAccount.manage)
               ? [{ key: 'portal', label: vi.portal.accounts, children: <PortalAccountsTab customerId={c.id} contacts={d.contacts} active={c.status === 'Active'} /> }]
               : []),
@@ -122,6 +124,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
 function ContactsTab({ customerId, contacts }: { customerId: string; contacts: Contact[] }) {
   const { can } = useAuth();
   const [editing, setEditing] = useState<Contact | 'new' | null>(null);
+  const [careOf, setCareOf] = useState<Contact | null>(null);
   const toggle = useApiMutation(
     (ct: Contact) => ct.status === 'Active'
       ? unwrap(api.POST('/api/v1/Contact/{id}/Deactivate', { params: { path: { id: ct.id } }, headers: ifMatch(ct.rowVersion) }))
@@ -139,10 +142,11 @@ function ContactsTab({ customerId, contacts }: { customerId: string; contacts: C
         { title: vi.crm.phone, dataIndex: 'phone', width: 140 },
         { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
         {
-          title: '', width: 190, render: (_, ct) => manage && (
+          title: '', width: 260, render: (_, ct) => (
             <Space>
-              <Button size="small" onClick={() => setEditing(ct)}>{vi.common.edit}</Button>
-              <ConfirmButton title="?" onConfirm={() => toggle.mutate(ct)}>{ct.status === 'Active' ? vi.common.deactivate : vi.common.activate}</ConfirmButton>
+              <Button size="small" onClick={() => setCareOf(ct)}>{vi.crm.care.title}</Button>
+              {manage && <Button size="small" onClick={() => setEditing(ct)}>{vi.common.edit}</Button>}
+              {manage && <ConfirmButton title="?" onConfirm={() => toggle.mutate(ct)}>{ct.status === 'Active' ? vi.common.deactivate : vi.common.activate}</ConfirmButton>}
             </Space>
           ),
         },
@@ -161,6 +165,7 @@ function ContactsTab({ customerId, contacts }: { customerId: string; contacts: C
         <Form.Item name="phone" label={vi.crm.phone}><Input /></Form.Item>
         <Form.Item name="confirmDuplicate" valuePropName="checked"><Checkbox>{vi.crm.confirmDuplicate}</Checkbox></Form.Item>
       </FormModal>
+      <ContactCareDrawer contact={careOf} onClose={() => setCareOf(null)} />
     </>
   );
 }

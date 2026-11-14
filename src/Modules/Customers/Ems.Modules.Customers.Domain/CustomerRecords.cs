@@ -292,3 +292,34 @@ public sealed partial class ContactPortalAccount
         Status = ContactPortalAccountStatus.Revoked;
     }
 }
+
+/// <summary>
+/// Đồng ý / từ chối nhận tin chăm sóc theo kênh (bảng mở rộng – chốt 2026-11-14, NĐ 13/2023, NĐ 91/2020): mỗi lần ghi nhận là một dòng mới (giữ lịch
+/// sử); trạng thái hiện hành = dòng mới nhất của kênh.
+/// </summary>
+public sealed partial class ContactConsent
+{
+    public static ContactConsent Create(Guid companyId, Guid contactId, ContactConsentChannel channel, bool granted, string source, DateTimeOffset at) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            ContactId = Guard.Required(contactId, "contactId"),
+            Channel = channel,
+            Status = granted ? ContactConsentStatus.Granted : ContactConsentStatus.Revoked,
+            Source = Guard.Required(source, "source", 300),
+            RecordedAt = at,
+        };
+}
+
+/// <summary>Thông tin chăm sóc của người liên hệ (một dòng mỗi người liên hệ): ngày sinh, Zalo user id.</summary>
+public sealed partial class ContactDetail
+{
+    public static ContactDetail Create(Guid companyId, Guid contactId) =>
+        new() { CompanyId = Guard.Required(companyId, "companyId"), ContactId = Guard.Required(contactId, "contactId") };
+
+    public void Update(DateOnly? birthDate, string? zaloUserId)
+    {
+        BirthDate = birthDate;
+        ZaloUserId = Guard.Optional(zaloUserId, "zaloUserId", 100)?.Trim();
+    }
+}

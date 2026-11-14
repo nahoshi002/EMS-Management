@@ -324,3 +324,76 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030718_CareConsents'
+)
+BEGIN
+    CREATE TABLE [Customer].[Contact_Consent] (
+        [Contact_Consent_ID] uniqueidentifier NOT NULL,
+        [Contact_ID] uniqueidentifier NOT NULL,
+        [Contact_Consent_Channel] nvarchar(30) NOT NULL,
+        [Contact_Consent_Status] nvarchar(30) NOT NULL,
+        [Contact_Consent_Source] nvarchar(300) NOT NULL,
+        [Contact_Consent_Recorded_At] datetimeoffset NOT NULL,
+        [Contact_Consent_Created_At] datetimeoffset NOT NULL,
+        [Contact_Consent_Created_By_User_ID] uniqueidentifier NULL,
+        [Contact_Consent_Updated_At] datetimeoffset NULL,
+        [Contact_Consent_Updated_By_User_ID] uniqueidentifier NULL,
+        [Contact_Consent_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Contact_Consent] PRIMARY KEY ([Contact_Consent_ID]),
+        CONSTRAINT [FK_Contact_Consent_Contact_Company_ID_Contact_ID] FOREIGN KEY ([Company_ID], [Contact_ID]) REFERENCES [Customer].[Contact] ([Company_ID], [Contact_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030718_CareConsents'
+)
+BEGIN
+    CREATE TABLE [Customer].[Contact_Detail] (
+        [Contact_Detail_ID] uniqueidentifier NOT NULL,
+        [Contact_ID] uniqueidentifier NOT NULL,
+        [Contact_Detail_Birth_Date] date NULL,
+        [Contact_Detail_Zalo_User_ID] nvarchar(100) NULL,
+        [Contact_Detail_Created_At] datetimeoffset NOT NULL,
+        [Contact_Detail_Created_By_User_ID] uniqueidentifier NULL,
+        [Contact_Detail_Updated_At] datetimeoffset NULL,
+        [Contact_Detail_Updated_By_User_ID] uniqueidentifier NULL,
+        [Contact_Detail_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Contact_Detail] PRIMARY KEY ([Contact_Detail_ID]),
+        CONSTRAINT [FK_Contact_Detail_Contact_Company_ID_Contact_ID] FOREIGN KEY ([Company_ID], [Contact_ID]) REFERENCES [Customer].[Contact] ([Company_ID], [Contact_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030718_CareConsents'
+)
+BEGIN
+    CREATE INDEX [IX_Contact_Consent_Company_ID_Contact_ID_Contact_Consent_Channel_Contact_Consent_Recorded_At] ON [Customer].[Contact_Consent] ([Company_ID], [Contact_ID], [Contact_Consent_Channel], [Contact_Consent_Recorded_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030718_CareConsents'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Contact_Detail_Company_ID_Contact_ID] ON [Customer].[Contact_Detail] ([Company_ID], [Contact_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030718_CareConsents'
+)
+BEGIN
+    INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114030718_CareConsents', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

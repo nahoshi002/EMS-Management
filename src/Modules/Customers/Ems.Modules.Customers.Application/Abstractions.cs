@@ -27,6 +27,8 @@ public interface ICustomersDbContext : IUnitOfWork
     DbSet<Interaction> Interactions { get; }
     DbSet<CustomerCareTask> CustomerCareTasks { get; }
     DbSet<ContactPortalAccount> ContactPortalAccounts { get; }
+    DbSet<ContactConsent> ContactConsents { get; }
+    DbSet<ContactDetail> ContactDetails { get; }
 
     /// <summary>Đọc Audit_Log của công ty hiện hành theo loại tài nguyên, thao tác, danh sách mã.</summary>
     Task<IReadOnlyList<AuditTrailEntry>> ReadAuditAsync(string resourceType, string action, IReadOnlyCollection<Guid> resourceIds,
@@ -62,6 +64,9 @@ public static class CustomerPermissions
 
     /// <summary>Vai trò EXT: xem thông tin tổ chức của chính mình trên cổng (phạm vi = liên kết người liên hệ, không theo phạm vi quyền).</summary>
     public const string PortalRead = "CRM.Portal.Read";
+
+    /// <summary>Gửi tin chăm sóc SMS / Zalo OA tới người liên hệ đã đồng ý (chốt 2026-11-14).</summary>
+    public const string MessageSend = "CRM.Message.Send";
 }
 
 internal sealed class CustomerPermissionProvider : IPermissionDefinitionProvider
@@ -165,6 +170,7 @@ public static class DependencyInjection
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddOptions<CrmOptions>();
         services.AddScoped<CustomerAccess>();
+        services.AddScoped<Care.CareMessaging>();
         services.AddScoped<ICustomerModuleApi, CustomerModuleApi>();
         services.AddScoped<IContactEmailListener, ContactEmailListener>();
         services.AddScoped<CustomerWorkflow>();

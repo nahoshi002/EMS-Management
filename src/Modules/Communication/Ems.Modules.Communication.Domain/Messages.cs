@@ -158,3 +158,60 @@ public sealed partial class Notification
 
     public void MarkRead(DateTimeOffset at) => ReadAt ??= at;
 }
+
+/// <summary>
+/// Tin SMS / Zalo OA tới một người (bảng mở rộng – chốt 2026-11-14): hàng đợi như thư email; lỗi tạm thời thử lại theo lịch (1, 5, 30 phút…) tới số lần tối
+/// đa thì Failed. Không xóa.
+/// </summary>
+public sealed partial class ChannelMessage
+{
+    public static ChannelMessage Create(Guid companyId, ChannelMessageChannel channel, string address, Guid? contactId, string body, string sourceType,
+        Guid? sourceId, DateTimeOffset now) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            Channel = channel,
+            Address = Guard.Required(address, "address", 200),
+            ContactId = contactId,
+            Body = Guard.Required(body, "body", 2000),
+            SourceType = Guard.Required(sourceType, "sourceType", 80),
+            SourceId = sourceId,
+            Status = ChannelMessageStatus.Queued,
+            NextAttemptAt = now,
+        };
+
+    public bool IsDue(DateTimeOffset now) => Status == ChannelMessageStatus.Queued && (NextAttemptAt is null || NextAttemptAt <= now);
+
+    public void Sent(string? providerMessageId, DateTimeOffset at)
+    {
+        AttemptCount++;
+        Status = ChannelMessageStatus.Sent;
+        ProviderMessageId = providerMessageId is { Length: > 200 } ? providerMessageId[..200] : providerMessageId;
+        SentAt = at;
+        NextAttemptAt = null;
+        LastError = null;
+    }
+
+    /// <summary>Lỗi một lần gửi: còn lượt thì hẹn lần sau (lùi dần), hết lượt hoặc lỗi vĩnh viễn thì Failed.</summary>
+    public void AttemptFailed(string error, DateTimeOffset now, int maxAttempts, bool permanent)
+    {
+        AttemptCount++;
+        LastError = error.Length > 1000 ? error[..1000] : error;
+        if (permanent || AttemptCount >= maxAttempts)
+        {
+            Status = ChannelMessageStatus.Failed;
+            NextAttemptAt = null;
+            return;
+        }
+        NextAttemptAt = now + TimeSpan.FromMinutes(AttemptCount switch { 1 => 1, 2 => 5, _ => 30 });
+    }
+
+    /// <summary>Gửi lại tin đã Failed (người có quyền, sau khi sửa cấu hình/địa chỉ).</summary>
+    public void Retry(DateTimeOffset now)
+    {
+        Guard.Against(Status != ChannelMessageStatus.Failed, CommunicationErrors.ChannelMessageNotFailed);
+        Status = ChannelMessageStatus.Queued;
+        AttemptCount = 0;
+        NextAttemptAt = now;
+    }
+}

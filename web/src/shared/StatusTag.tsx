@@ -44,6 +44,7 @@ const COLORS: Record<string, string> = {
   Frozen: 'blue',
   Scheduled: 'cyan',
   Queued: 'default',
+  Sent: 'green',
   Sending: 'cyan',
   Retry_Scheduled: 'orange',
   Accepted_By_Provider: 'blue',

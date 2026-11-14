@@ -302,3 +302,77 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030714_ChannelMessages'
+)
+BEGIN
+    CREATE TABLE [Communication].[Channel_Message] (
+        [Channel_Message_ID] uniqueidentifier NOT NULL,
+        [Channel_Message_Channel] nvarchar(30) NOT NULL,
+        [Channel_Message_Address] nvarchar(200) NOT NULL,
+        [Contact_ID] uniqueidentifier NULL,
+        [Channel_Message_Body] nvarchar(2000) NOT NULL,
+        [Channel_Message_Source_Type] nvarchar(80) NOT NULL,
+        [Channel_Message_Source_ID] uniqueidentifier NULL,
+        [Channel_Message_Status] nvarchar(30) NOT NULL,
+        [Channel_Message_Attempt_Count] int NOT NULL,
+        [Channel_Message_Next_Attempt_At] datetimeoffset NULL,
+        [Channel_Message_Provider_Message_ID] nvarchar(200) NULL,
+        [Channel_Message_Last_Error] nvarchar(1000) NULL,
+        [Channel_Message_Sent_At] datetimeoffset NULL,
+        [Channel_Message_Created_At] datetimeoffset NOT NULL,
+        [Channel_Message_Created_By_User_ID] uniqueidentifier NULL,
+        [Channel_Message_Updated_At] datetimeoffset NULL,
+        [Channel_Message_Updated_By_User_ID] uniqueidentifier NULL,
+        [Channel_Message_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Channel_Message] PRIMARY KEY ([Channel_Message_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030714_ChannelMessages'
+)
+BEGIN
+    CREATE INDEX [IX_Channel_Message_Channel_Message_Source_Type_Channel_Message_Source_ID] ON [Communication].[Channel_Message] ([Channel_Message_Source_Type], [Channel_Message_Source_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030714_ChannelMessages'
+)
+BEGIN
+    CREATE INDEX [IX_Channel_Message_Company_ID_Channel_Message_Status_Channel_Message_Next_Attempt_At] ON [Communication].[Channel_Message] ([Company_ID], [Channel_Message_Status], [Channel_Message_Next_Attempt_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030714_ChannelMessages'
+)
+BEGIN
+    CREATE INDEX [IX_Channel_Message_Company_ID_Contact_ID] ON [Communication].[Channel_Message] ([Company_ID], [Contact_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030714_ChannelMessages'
+)
+BEGIN
+    CREATE INDEX [IX_Channel_Message_Contact_ID] ON [Communication].[Channel_Message] ([Contact_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114030714_ChannelMessages'
+)
+BEGIN
+    INSERT INTO [Communication].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114030714_ChannelMessages', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

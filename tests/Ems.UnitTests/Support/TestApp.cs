@@ -150,6 +150,10 @@ public sealed class TestApp : IDisposable
         services.AddDbContext<CommunicationDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<ICommunicationDbContext>(sp => sp.GetRequiredService<CommunicationDbContext>());
         services.AddCommunicationApplication();
+        // Kênh SMS / Zalo (chốt 2026-11-14): bật cả hai kênh với nhà cung cấp giả lập ghi nhớ tin đã gửi.
+        services.Configure<Ems.Modules.Communication.Application.Channels.ChannelOptions>(o => { o.Sms.Mode = "Fake"; o.Zalo.Mode = "Fake"; });
+        services.AddSingleton<Ems.Modules.Communication.Application.Channels.IChannelProvider>(new FakeChannelProvider(Ems.Modules.Communication.Domain.ChannelMessageChannel.Sms));
+        services.AddSingleton<Ems.Modules.Communication.Application.Channels.IChannelProvider>(new FakeChannelProvider(Ems.Modules.Communication.Domain.ChannelMessageChannel.Zalo));
         services.AddDbContext<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.TimeAttendance.Application.ITimeDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>());

@@ -116,7 +116,23 @@ namespace Ems.Modules.Customers.Infrastructure
                     (await sender.Send(new GetPortalProfileQuery(), ct)).ToOk(http))
                 .WithSummary("Cổng EXT · Thông tin tổ chức và người liên hệ của chính mình (chỉ đọc)");
 
+            customers.MapPost("/{id:guid}/Message", async (Guid id, SendCareMessageRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new SendCareMessageCommand(id, b.Channel, b.ContactIds ?? [], b.Body), ct)).ToOk(http))
+                .WithSummary("Chăm sóc · Gửi tin SMS / Zalo OA tới người liên hệ đã đồng ý ({{Contact_Name}}, {{Customer_Name}}) – kết quả từng người");
+            customers.MapGet("/{id:guid}/Message", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new ListCustomerMessagesQuery(id), ct)).ToOk(http))
+                .WithSummary("Chăm sóc · Tin SMS / Zalo đã gửi tới người liên hệ của khách hàng");
+
             var contacts = api.MapResource("Contact", "CRM");
+            contacts.MapGet("/{id:guid}/Care", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new GetContactCareQuery(id), ct)).ToOk(http))
+                .WithSummary("Chăm sóc · Ngày sinh, Zalo, đồng ý nhận tin theo kênh (hiện hành + lịch sử)");
+            contacts.MapPut("/{id:guid}/Care_Detail", async (Guid id, SaveContactDetailRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new SaveContactDetailCommand(id, b.BirthDate, b.ZaloUserId), ct)).ToOk(http))
+                .WithSummary("Chăm sóc · Ngày sinh, Zalo user id");
+            contacts.MapPost("/{id:guid}/Consent", async (Guid id, RecordConsentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new RecordConsentCommand(id, b.Channel, b.Granted, b.Source), ct)).ToOk(http))
+                .WithSummary("Chăm sóc · Ghi nhận đồng ý / từ chối nhận tin theo kênh (giữ lịch sử)");
             contacts.MapPatch("/{id:guid}", (Guid id, SaveContactRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new UpdateContactCommand(id, v, b.Name, b.Email, b.Phone, b.ConfirmDuplicate), ct))
                 .WithSummary("Sửa người liên hệ (If-Match)");
@@ -189,6 +205,8 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence
         public DbSet<Interaction> Interactions => Set<Interaction>();
         public DbSet<CustomerCareTask> CustomerCareTasks => Set<CustomerCareTask>();
         public DbSet<ContactPortalAccount> ContactPortalAccounts => Set<ContactPortalAccount>();
+        public DbSet<ContactConsent> ContactConsents => Set<ContactConsent>();
+        public DbSet<ContactDetail> ContactDetails => Set<ContactDetail>();
 
         public async Task<IReadOnlyList<AuditTrailEntry>> ReadAuditAsync(string resourceType, string action, IReadOnlyCollection<Guid> resourceIds,
             CancellationToken cancellationToken)
@@ -237,5 +255,18 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence
     {
         // FR-CRM-001: tra trùng theo email người liên hệ.
         partial void ConfigureCustom(EntityTypeBuilder<Contact> builder) => builder.HasIndex(x => x.Email);
+    }
+}
+
+namespace Ems.Modules.Customers.Infrastructure.Persistence
+{
+    internal sealed partial class ContactDetailConfiguration
+    {
+        partial void ConfigureCustom(EntityTypeBuilder<ContactDetail> builder) => builder.HasCompanyUniqueIndex(nameof(ContactDetail.ContactId));
+    }
+
+    internal sealed partial class ContactConsentConfiguration
+    {
+        partial void ConfigureCustom(EntityTypeBuilder<ContactConsent> builder) => builder.HasIndex(x => new { x.CompanyId, x.ContactId, x.Channel, x.RecordedAt });
     }
 }

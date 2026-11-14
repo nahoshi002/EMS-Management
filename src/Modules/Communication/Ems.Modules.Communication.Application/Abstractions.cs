@@ -15,6 +15,7 @@ public interface ICommunicationDbContext : IUnitOfWork
     DbSet<EmailMessage> EmailMessages { get; }
     DbSet<EmailAttempt> EmailAttempts { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<ChannelMessage> ChannelMessages { get; }
 }
 
 /// <summary>
@@ -50,6 +51,12 @@ public static class CommunicationPermissions
 
     /// <summary>FR-EML-011, SQ08: đối soát thư kết quả chưa rõ, ghi nhận phát/trả lại.</summary>
     public const string MessageReconcile = "EML.EmailMessage.Reconcile";
+
+    /// <summary>Kênh SMS / Zalo OA (chốt 2026-11-14): theo dõi tin đã xếp hàng/gửi.</summary>
+    public const string ChannelMessageRead = "EML.ChannelMessage.Read";
+
+    /// <summary>Gửi lại tin thất bại.</summary>
+    public const string ChannelMessageManage = "EML.ChannelMessage.Manage";
 }
 
 internal sealed class CommunicationPermissionProvider : IPermissionDefinitionProvider

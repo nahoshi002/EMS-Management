@@ -37,6 +37,14 @@ public sealed class CommunicationModule : IModule
         services.AddCommunicationApplication();
         services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName));
         services.AddOptions<SmtpOptions>().Bind(configuration.GetSection(SmtpOptions.SectionName));
+        // Kênh SMS / Zalo OA (chốt 2026-11-14).
+        services.AddOptions<Application.Channels.ChannelOptions>().Bind(configuration.GetSection(Application.Channels.ChannelOptions.SectionName));
+        services.AddHttpClient("channels", c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<Application.Channels.IChannelProvider>(_ => new Sending.FileChannelProvider(Domain.ChannelMessageChannel.Sms));
+        services.AddScoped<Application.Channels.IChannelProvider>(_ => new Sending.FileChannelProvider(Domain.ChannelMessageChannel.Zalo));
+        services.AddScoped<Application.Channels.IChannelProvider, Sending.HttpSmsProvider>();
+        services.AddScoped<Application.Channels.IChannelProvider, Sending.ZaloOaProvider>();
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, Sending.ChannelDispatchJob>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IOutboxMessageHandler, EmailMessageQueuedHandler>();
         services.AddScoped<IOutboxMessageHandler, EmailContactMessageAcceptedHandler>();
@@ -44,6 +52,15 @@ public sealed class CommunicationModule : IModule
 
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
+        var channels = api.MapResource("Channel_Message", "EML");
+        channels.MapGet("/", async ([Microsoft.AspNetCore.Mvc.FromQuery(Name = "Channel")] ChannelMessageChannel? channel,
+                [Microsoft.AspNetCore.Mvc.FromQuery(Name = "Status")] ChannelMessageStatus? status, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Channels.ListChannelMessagesQuery(channel, status), ct)).ToOk(http))
+            .WithSummary("Tin SMS / Zalo OA (500 tin mới nhất) – theo dõi gửi, lỗi");
+        channels.MapPost("/{id:guid}/Retry", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new Application.Channels.RetryChannelMessageCommand(id, v), ct))
+            .WithSummary("Gửi lại tin đã thất bại (If-Match)");
+
         MapTemplates(api);
         MapCampaigns(api);
         MapMessages(api);

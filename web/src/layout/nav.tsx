@@ -239,6 +239,7 @@ export const NAV: NavItem[] = [
     children: [
       { path: '/eml/campaigns', label: vi.nav2.campaigns, icon: <MailOutlined />, anyOf: [P.campaign.read] },
       { path: '/eml/templates', label: vi.nav2.templates, icon: <FileTextOutlined />, anyOf: [P.emailTemplate.read] },
+      { path: '/eml/channel-messages', label: vi.crm.care.monitor, icon: <MailOutlined />, anyOf: [P.channelMessage.read] },
     ],
   },
   { path: '/notifications', label: vi.nav2.notifications, icon: <BellOutlined />, anyOf: [] },
