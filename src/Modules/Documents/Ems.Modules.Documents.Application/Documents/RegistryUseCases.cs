@@ -139,7 +139,7 @@ internal sealed class DetailValidator : AbstractValidator<SaveDocumentDetailRequ
     }
 }
 
-internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser currentUser, IPermissionService permissions, DocumentAccess access,
+internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser currentUser, ISerialNumberLock serial, IPermissionService permissions, DocumentAccess access,
     DocumentPeople people, IFileStore files, IOptions<DocumentOptions> options) :
     IQueryHandler<ListRegistryQuery, PagedResult<RegistryEntryDto>>, IQueryHandler<GetRegistryCountsQuery, RegistryCountsDto>,
     IQueryHandler<GetRegistryEntryQuery, RegistryEntryDto>, ICommandHandler<CreateRegisteredDocumentCommand, RegistryEntryDto>,
@@ -212,20 +212,27 @@ internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser curr
         var check = await CheckDetailAsync(null, command.Detail, DocumentPermissions.Create, cancellationToken);
         if (check.IsFailure) return check.Error;
 
-        var code = string.IsNullOrWhiteSpace(command.Code) ? await NextCodeAsync(cancellationToken) : command.Code.Trim();
-        if (await db.Documents.AnyAsync(d => d.Code == code, cancellationToken)) return Error.Conflict("DOC_CODE_EXISTS", "Mã văn bản đã tồn tại.");
+        var autoCode = string.IsNullOrWhiteSpace(command.Code);
+        if (!autoCode && await db.Documents.AnyAsync(d => d.Code == command.Code!.Trim(), cancellationToken)) return Error.Conflict("DOC_CODE_EXISTS", "Mã văn bản đã tồn tại.");
 
         command.Content.Position = 0;
         var stored = await files.PutAsync(currentUser.CompanyId, command.Content, cancellationToken); // ghi tệp trước transaction (quy tắc 8)
-        var document = Document.Create(currentUser.CompanyId, code, command.Name, check.Value.Code, command.Classification);
-        db.Documents.Add(document);
-        var detail = DocumentDetail.Create(currentUser.CompanyId, document.Id);
-        Apply(detail, check.Value, command.Detail);
-        db.DocumentDetails.Add(detail);
-        db.DocumentVersions.Add(DocumentVersion.Create(currentUser.CompanyId, document.Id, 1, stored.StorageKey, Path.GetFileName(command.FileName), mime,
-            stored.SizeBytes, stored.Sha256, command.EffectiveFrom, command.EffectiveTo));
-        await db.SaveChangesAsync(cancellationToken);
-        return (await EnrichAsync([(document, detail)], cancellationToken))[0];
+        // Mã tự sinh: các yêu cầu đồng thời từng lấy cùng số (phát hiện khi kiểm thử tải NFR-PERF-001) → "tìm số + lưu" chạy độc quyền theo công ty.
+        async Task<RegistryEntryDto> InsertAsync()
+        {
+            var code = autoCode ? await NextCodeAsync(cancellationToken) : command.Code!.Trim();
+            var document = Document.Create(currentUser.CompanyId, code, command.Name, check.Value.Code, command.Classification);
+            db.Documents.Add(document); // Id gán khi Add – thêm trước khi tạo chi tiết/phiên bản
+            var detail = DocumentDetail.Create(currentUser.CompanyId, document.Id);
+            Apply(detail, check.Value, command.Detail);
+            var version = DocumentVersion.Create(currentUser.CompanyId, document.Id, 1, stored.StorageKey, Path.GetFileName(command.FileName), mime,
+                stored.SizeBytes, stored.Sha256, command.EffectiveFrom, command.EffectiveTo);
+            db.DocumentDetails.Add(detail);
+            db.DocumentVersions.Add(version);
+            await db.SaveChangesAsync(cancellationToken);
+            return (await EnrichAsync([(document, detail)], cancellationToken))[0];
+        }
+        return autoCode ? await serial.RunExclusiveAsync(db, $"DOC-CODE:{currentUser.CompanyId:N}", InsertAsync, cancellationToken) : await InsertAsync();
     }
 
     public async Task<Result<RegistryEntryDto>> Handle(SaveDocumentDetailCommand command, CancellationToken cancellationToken)
@@ -280,11 +287,12 @@ internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser curr
         return (await people.MeAsync(cancellationToken)).Department == departmentId;
     }
 
+    /// <summary>Mã tự sinh VB-yyyyMMdd-NNN: số kế tiếp sau số lớn nhất trong ngày (không dùng đếm – văn bản có mã tự đặt cùng tiền tố làm lệch số).</summary>
     private async Task<string> NextCodeAsync(CancellationToken cancellationToken)
     {
         var prefix = $"VB-{people.Today:yyyyMMdd}-";
-        var count = await db.Documents.CountAsync(d => d.Code.StartsWith(prefix), cancellationToken);
-        return $"{prefix}{count + 1:000}";
+        var codes = await db.Documents.AsNoTracking().Where(d => d.Code.StartsWith(prefix)).Select(d => d.Code).ToListAsync(cancellationToken);
+        return $"{prefix}{SequenceNumbers.Next(codes, prefix):000}";
     }
 
     private async Task<IReadOnlyList<RegistryEntryDto>> EnrichAsync(IReadOnlyList<(Document Document, DocumentDetail? Detail)> rows, CancellationToken cancellationToken)

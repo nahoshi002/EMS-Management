@@ -135,6 +135,8 @@ public sealed class TestApp : IDisposable
 
         // Kho tệp thật (ADR-0005) trên thư mục tạm riêng của mỗi TestApp.
         services.AddSingleton<IFileStore>(new LocalFileStore(Options.Create(new LocalFileStoreOptions { RootPath = FileRoot })));
+        // Khóa cấp số tự sinh (NFR-PERF-001): CSDL InMemory → chạy thẳng; tranh chấp thật kiểm ở Ems.IntegrationTests (SQL Server).
+        services.AddSingleton<Ems.BuildingBlocks.Application.Persistence.ISerialNumberLock, Ems.BuildingBlocks.Infrastructure.Persistence.SqlServerSerialNumberLock>();
 
         services.AddEmsApplicationCore();
         services.AddOrganizationApplication();

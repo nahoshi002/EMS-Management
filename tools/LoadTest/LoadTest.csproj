@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Kiểm thử tải NFR-PERF-001 (chốt 2026-11-15): sinh dữ liệu chuẩn qua API và chạy người dùng ảo. Không phụ thuộc gói ngoài. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Ems.Tools.LoadTest</RootNamespace>
+    <AssemblyName>LoadTest</AssemblyName>
+  </PropertyGroup>
+</Project>

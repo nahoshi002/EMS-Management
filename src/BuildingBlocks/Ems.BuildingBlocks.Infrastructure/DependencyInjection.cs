@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddEmsDbContext<SharedDbContext>(configuration, SharedDbContext.SchemaName);
         services.TryAddScoped<IAccessDeniedRecorder, AccessDeniedRecorder>();
         services.TryAddScoped<OutboxStore>();
+        services.TryAddSingleton<Application.Persistence.ISerialNumberLock, Persistence.SqlServerSerialNumberLock>(); // số tự sinh không trùng khi đồng thời (NFR-PERF-001)
         services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.SectionName));
 
         // ADR-0005: kho tệp sau IFileStore; Dev dùng thư mục cục bộ, production chọn khi chốt KT-04.

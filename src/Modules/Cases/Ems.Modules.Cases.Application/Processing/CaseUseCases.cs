@@ -197,6 +197,7 @@ internal sealed class AddLinkValidator : AbstractValidator<AddCaseLinkCommand>
 internal sealed class CaseHandlers(
     ICasesDbContext db,
     ICurrentUser currentUser,
+    ISerialNumberLock serial,
     CaseAccess access,
     SlaService sla,
     IOptions<CaseOptions> options,
@@ -280,12 +281,16 @@ internal sealed class CaseHandlers(
             employee = await access.MyEmployeeAsync(cancellationToken);
             if (employee is null) return CaseErrors.NoLinkedEmployee;
         }
-        var number = await NextNumberAsync(cancellationToken);
-        var item = Case.Create(currentUser.CompanyId, command.CustomerId, employee, number, command.Type, command.Priority,
-            command.Classification is null ? CaseClassification.Normal : Enum.Parse<CaseClassification>(command.Classification));
-        db.Cases.Add(item);
-        db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Submission, CaseActivityVisibility.Public, command.Content, Now));
-        await db.SaveChangesAsync(cancellationToken);
+        // Số tự sinh: lập song song từng trùng số (phát hiện khi kiểm thử tải NFR-PERF-001) → "tìm số + lưu" chạy độc quyền theo công ty.
+        var item = await serial.RunExclusiveAsync(db, CaseHandlers.NumberLock(currentUser.CompanyId), async () =>
+        {
+            var created = Case.Create(currentUser.CompanyId, command.CustomerId, employee, await NextNumberAsync(cancellationToken), command.Type, command.Priority,
+                command.Classification is null ? CaseClassification.Normal : Enum.Parse<CaseClassification>(command.Classification));
+            db.Cases.Add(created);
+            db.CaseActivities.Add(CaseActivity.Create(created.CompanyId, created.Id, CaseActivityType.Submission, CaseActivityVisibility.Public, command.Content, Now));
+            await db.SaveChangesAsync(cancellationToken);
+            return created;
+        }, cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }
 
@@ -696,12 +701,14 @@ internal sealed class CaseHandlers(
 
     private Task<string> NextNumberAsync(CancellationToken cancellationToken) => NextNumberAsync(db, options.Value, Now, cancellationToken);
 
-    /// <summary>Số hồ sơ tự sinh {Prefix}-{yyyyMMdd}-{nnnn} (trùng khi lập song song → chỉ mục duy nhất trả 409).</summary>
+    internal static string NumberLock(Guid companyId) => $"CASE-NUMBER:{companyId:N}";
+
+    /// <summary>Số hồ sơ tự sinh {Prefix}-{yyyyMMdd}-{nnnn}: sau số lớn nhất trong ngày; nơi gọi chạy trong ISerialNumberLock để không trùng khi lập song song.</summary>
     internal static async Task<string> NextNumberAsync(ICasesDbContext db, CaseOptions options, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var prefix = $"{options.NumberPrefix}-{EmsTime.ToLocalDate(now):yyyyMMdd}-";
-        var count = await db.Cases.CountAsync(c => c.Number.StartsWith(prefix), cancellationToken);
-        return $"{prefix}{count + 1:0000}";
+        var numbers = await db.Cases.AsNoTracking().Where(c => c.Number.StartsWith(prefix)).Select(c => c.Number).ToListAsync(cancellationToken);
+        return $"{prefix}{SequenceNumbers.Next(numbers, prefix):0000}";
     }
 
     private async Task<CaseDetailDto> DetailAsync(Case item, CancellationToken cancellationToken)

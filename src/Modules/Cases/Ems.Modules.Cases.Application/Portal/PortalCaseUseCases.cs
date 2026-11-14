@@ -80,6 +80,7 @@ internal sealed class RecordPortalFeedbackValidator : AbstractValidator<RecordPo
 internal sealed class PortalCaseHandlers(
     ICasesDbContext db,
     ICurrentUser currentUser,
+    ISerialNumberLock serial,
     ICustomerModuleApi customers,
     IDocumentsModuleApi documents,
     INotificationPublisher notifications,
@@ -131,11 +132,16 @@ internal sealed class PortalCaseHandlers(
             ? configured
             : options.Value.Priorities.FirstOrDefault()?.Code;
         if (priority is null) return CaseErrors.PortalPriorityMissing;
-        var number = await CaseHandlers.NextNumberAsync(db, options.Value, Now, cancellationToken);
-        var item = Case.Create(currentUser.CompanyId, me.CustomerId, null, number, type, priority, CaseClassification.Normal);
-        db.Cases.Add(item);
-        db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Submission, CaseActivityVisibility.Public, command.Content, Now));
-        await db.SaveChangesAsync(cancellationToken);
+        // Số tự sinh: gửi song song từng trùng số (NFR-PERF-001) → "tìm số + lưu" chạy độc quyền theo công ty.
+        var item = await serial.RunExclusiveAsync(db, CaseHandlers.NumberLock(currentUser.CompanyId), async () =>
+        {
+            var created = Case.Create(currentUser.CompanyId, me.CustomerId, null, await CaseHandlers.NextNumberAsync(db, options.Value, Now, cancellationToken), type, priority,
+                CaseClassification.Normal);
+            db.Cases.Add(created);
+            db.CaseActivities.Add(CaseActivity.Create(created.CompanyId, created.Id, CaseActivityType.Submission, CaseActivityVisibility.Public, command.Content, Now));
+            await db.SaveChangesAsync(cancellationToken);
+            return created;
+        }, cancellationToken);
         await notifier.NotifyOwnerOfNewCaseAsync(item, me, cancellationToken); // chốt 2026-11-14: báo người phụ trách khách hàng
         return await DetailAsync(item, me, cancellationToken);
     }

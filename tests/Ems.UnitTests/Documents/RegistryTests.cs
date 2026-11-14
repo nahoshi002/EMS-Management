@@ -73,6 +73,21 @@ public sealed class RegistryTests : IDisposable
     }
 
     [Fact]
+    public async Task Auto_code_continues_after_the_highest_number_of_the_day()
+    {
+        await SeedAsync();
+        // Mã tự đặt cùng tiền tố (vd nhập tay VB-…-002) làm phép "đếm + 1" sinh trùng; mã tự sinh phải đi sau số lớn nhất.
+        var manual = await _app.Send(new CreateRegisteredDocumentCommand($"VB-{Today:yyyyMMdd}-002", "Văn bản tự đặt mã", "Thường", Detail(_kcc, _decision),
+            "vb.pdf", new MemoryStream(Pdf("a")), null, null));
+        Assert.True(manual.IsSuccess, manual.IsFailure ? manual.Error.Code : null);
+        var auto = await Create("Văn bản mã tự sinh", Detail(_kcc, _decision));
+        Assert.True(auto.IsSuccess, auto.IsFailure ? auto.Error.Code : null);
+        Assert.Equal($"VB-{Today:yyyyMMdd}-003", auto.Value.Document.Code);
+        Assert.Equal("DOC_CODE_EXISTS", (await _app.Send(new CreateRegisteredDocumentCommand($"VB-{Today:yyyyMMdd}-003", "Trùng", "Thường",
+            Detail(_kcc, _decision), "vb.pdf", new MemoryStream(Pdf("b")), null, null))).Error.Code);
+    }
+
+    [Fact]
     public async Task Create_with_file_numbering_books_and_retention()
     {
         await SeedAsync();
