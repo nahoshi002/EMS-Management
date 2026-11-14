@@ -877,6 +877,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Me/Dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trang tổng quan: ô thống kê theo quyền và phạm vi của người dùng hiện tại */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DashboardDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/User": {
         parameters: {
             query?: never;
@@ -23707,6 +23743,29 @@ export interface components {
         };
         /** @enum {unknown} */
         CustomerStatus: "Draft" | "Active" | "Inactive" | "Merged" | null;
+        DashboardDto: {
+            /** Format: date-time */
+            generatedAt: string;
+            widgets: components["schemas"]["DashboardWidgetDto"][];
+            failedModules: string[];
+        };
+        DashboardPointDto: {
+            label: string;
+            /** Format: double */
+            value: number;
+        };
+        DashboardWidgetDto: {
+            key: string;
+            group: string;
+            /** Format: double */
+            value: null | number;
+            severity: string;
+            link: null | string;
+            /** Format: double */
+            total?: null | number;
+            series?: null | components["schemas"]["DashboardPointDto"][];
+            unit?: null | string;
+        };
         DebtAgingDto: {
             /** Format: date */
             asOf: string;

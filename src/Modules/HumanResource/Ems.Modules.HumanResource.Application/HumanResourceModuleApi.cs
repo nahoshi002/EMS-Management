@@ -85,6 +85,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddHumanResourceApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, HumanResourceDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<EmployeeAccess>();
         services.AddScoped<Reports.HeadcountCalculator>();

@@ -1,40 +1,185 @@
+import { CheckCircleOutlined, ExclamationCircleOutlined, ReloadOutlined, WarningOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Space, Typography } from 'antd';
+import { Alert, Button, Card, Col, Empty, Row, Space, Spin, Tooltip, Typography, theme } from 'antd';
 import { useNavigate } from 'react-router-dom';
-import { api, unwrap } from '@/api/client';
+import { api, unwrap, type Schemas } from '@/api/client';
+import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
-import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
+import { formatDateTime } from '@/shared/dates';
+import { formatAmount } from '@/shared/format';
 
-export function HomePage() {
-  const { me, can } = useAuth();
+type Widget = Schemas['DashboardWidgetDto'];
+type Point = Schemas['DashboardPointDto'];
+
+const d = vi.home.dashboard;
+const GROUP_ORDER = ['Me', 'Workforce', 'HR', 'Payroll', 'Training', 'Equipment', 'Supply', 'Finance', 'Customer', 'Risk', 'Project', 'Document', 'Leadership', 'System'];
+// Một màu cho mọi thanh (đại lượng, không phải danh tính) – đã kiểm tra tương phản với nền trắng.
+const BAR = '#1677ff';
+
+function pointLabel(label: string): string {
+  if (/^\d{4}-\d{2}$/.test(label)) return `${label.slice(5)}/${label.slice(0, 4)}`;
+  if (/^[1-5]$/.test(label)) return d.score(label);
+  return d.points[label] ?? (vi.status as Record<string, string>)[label] ?? label;
+}
+
+function formatValue(w: Widget): string {
+  if (w.value === null || w.value === undefined) return '—';
+  if (w.key === 'CRM.Satisfaction_30d') return `${w.value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}/5`;
+  if (w.unit === 'h') return `${w.value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ`;
+  if (w.unit) return formatAmount(w.value, w.unit);
+  if (w.key === 'PAY.Latest_Gross') return formatAmount(w.value);
+  return w.value.toLocaleString('vi-VN');
+}
+
+/** Mức độ: biểu tượng + chữ (không chỉ dựa vào màu). Info không gắn nhãn. */
+function SeverityTag({ severity }: { severity: string }) {
+  const { token } = theme.useToken();
+  if (severity === 'Info') return null;
+  const [icon, color] =
+    severity === 'Danger' ? [<ExclamationCircleOutlined key="i" />, token.colorError]
+    : severity === 'Warning' ? [<WarningOutlined key="i" />, token.colorWarning]
+    : [<CheckCircleOutlined key="i" />, token.colorSuccess];
+  return (
+    <Typography.Text style={{ fontSize: 12 }} type="secondary">
+      <span style={{ color, marginRight: 4 }}>{icon}</span>
+      {d.severity[severity] ?? severity}
+    </Typography.Text>
+  );
+}
+
+/** Danh sách thanh ngang (một màu): tên – thanh – số, các thanh chung mốc 0. */
+function MeterList({ points }: { points: Point[] }) {
+  const { token } = theme.useToken();
+  const max = Math.max(1, ...points.map((p) => p.value));
+  return (
+    <div style={{ marginTop: 8 }}>
+      {points.map((p) => (
+        <Tooltip key={p.label} title={`${pointLabel(p.label)}: ${p.value.toLocaleString('vi-VN')}`}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 2fr 40px', gap: 8, alignItems: 'center', padding: '2px 0' }}>
+            <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>{pointLabel(p.label)}</Typography.Text>
+            <div style={{ height: 8, background: token.colorFillSecondary, borderRadius: 4 }}>
+              <div style={{ width: `${(p.value / max) * 100}%`, minWidth: p.value > 0 ? 4 : 0, height: 8, background: BAR, borderRadius: 4 }} />
+            </div>
+            <Typography.Text style={{ fontSize: 12, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.value.toLocaleString('vi-VN')}</Typography.Text>
+          </div>
+        </Tooltip>
+      ))}
+    </div>
+  );
+}
+
+/** Cột theo tháng (một màu, mốc 0 chung, đầu cột bo 4px); rê chuột xem số. */
+function MonthColumns({ points, title }: { points: Point[]; title: string }) {
+  const { token } = theme.useToken();
+  const max = Math.max(1, ...points.map((p) => p.value));
+  return (
+    <div style={{ marginTop: 8 }} role="img" aria-label={`${title}: ${points.map((p) => `${pointLabel(p.label)} ${p.value}`).join(', ')}`}>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>{title}</Typography.Text>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 56, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
+        {points.map((p) => (
+          <Tooltip key={p.label} title={`${pointLabel(p.label)}: ${p.value.toLocaleString('vi-VN')}`}>
+            <div style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+              <div style={{ width: '100%', maxWidth: 24, height: `${(p.value / max) * 100}%`, minHeight: p.value > 0 ? 2 : 0, background: BAR, borderRadius: '4px 4px 0 0' }} />
+            </div>
+          </Tooltip>
+        ))}
+      </div>
+      <div style={{ display: 'flex', gap: 2 }}>
+        {points.map((p) => (
+          <Typography.Text key={p.label} type="secondary" style={{ flex: 1, textAlign: 'center', fontSize: 11 }}>{pointLabel(p.label).slice(0, 2)}</Typography.Text>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Thước tỉ lệ (đã dùng / tổng): phần đã dùng mang mức độ. */
+function Meter({ value, total, severity }: { value: number; total: number; severity: string }) {
+  const { token } = theme.useToken();
+  const ratio = Math.min(1, value / total);
+  const color = severity === 'Danger' ? token.colorError : severity === 'Warning' ? token.colorWarning : BAR;
+  return (
+    <div style={{ marginTop: 8 }}>
+      <div style={{ height: 8, background: token.colorFillSecondary, borderRadius: 4 }}>
+        <div style={{ width: `${ratio * 100}%`, height: 8, background: color, borderRadius: 4 }} />
+      </div>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>{`${Math.round((value / total) * 100)}% · ${d.outOf(formatAmount(total, null))}`}</Typography.Text>
+    </div>
+  );
+}
+
+function WidgetTile({ w }: { w: Widget }) {
   const navigate = useNavigate();
-  const canDecide = can(P.workflowTask.decide);
-  const tasks = useQuery({
-    queryKey: ['workflowTask', 'Pending'],
-    queryFn: () => unwrap(api.GET('/api/v1/Workflow_Task', { params: { query: { Status: 'Pending' } } })),
-    enabled: canDecide,
-  });
+  const label = d.widgets[w.key] ?? w.key;
+  const series = w.series ?? [];
+  const byMonth = series.length > 0 && series.every((p) => /^\d{4}-\d{2}$/.test(p.label));
+  // Biểu đồ theo tháng toàn 0 thì ẩn (không vẽ khung trống).
+  const monthly = byMonth && series.some((p) => p.value > 0);
+  const monthlyEmpty = byMonth && !monthly;
+  const isMeter = w.key === 'FIN.Budget_Used' && w.total;
+  return (
+    <Card size="small" hoverable={!!w.link} onClick={() => w.link && navigate(w.link)} style={{ height: '100%' }} data-widget={w.key}
+      role={w.link ? 'link' : undefined} aria-label={`${label}: ${formatValue(w)}`}>
+      <Space direction="vertical" size={0} style={{ width: '100%' }}>
+        <Typography.Text type="secondary">{label}</Typography.Text>
+        <Space align="baseline" wrap>
+          <Typography.Text strong style={{ fontSize: 28, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>{formatValue(w)}</Typography.Text>
+          {!isMeter && !!w.total && w.key !== 'CRM.Satisfaction_30d' && (
+            <Typography.Text type="secondary">{d.outOf(w.total.toLocaleString('vi-VN'))}</Typography.Text>
+          )}
+        </Space>
+        <SeverityTag severity={w.severity} />
+        {isMeter && <Meter value={w.value ?? 0} total={w.total!} severity={w.severity} />}
+        {monthly && <MonthColumns points={series} title={d.hiresTitle} />}
+        {!monthly && !monthlyEmpty && series.length > 0 && <MeterList points={series} />}
+      </Space>
+    </Card>
+  );
+}
+
+/** Trang chủ = trang tổng quan theo quyền (chốt 2026-11-14). */
+export function HomePage() {
+  const { me } = useAuth();
+  const q = useQuery({ queryKey: ['dashboard'], queryFn: () => unwrap(api.GET('/api/v1/Me/Dashboard')) });
+  const widgets = q.data?.widgets ?? [];
+  // Trong nhóm: ô cần xử lý ngay, cần chú ý lên trước; còn lại giữ thứ tự máy chủ (theo phân hệ).
+  const rank = (w: Widget) => ({ Danger: 0, Warning: 1 } as Record<string, number>)[w.severity] ?? 2;
+  const sorted = [...widgets].sort((a, b) => rank(a) - rank(b));
+  const groups = GROUP_ORDER.map((g) => ({ key: g, items: sorted.filter((w) => w.group === g) }))
+    .concat([{ key: 'Other', items: sorted.filter((w) => !GROUP_ORDER.includes(w.group)) }])
+    .filter((g) => g.items.length > 0);
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
       <Card>
-        <Typography.Title level={3} style={{ marginTop: 0 }}>
-          {vi.home.welcome(me?.loginName ?? '')}
-        </Typography.Title>
-        <Typography.Paragraph>{vi.home.intro}</Typography.Paragraph>
-        <Typography.Text type="secondary">{vi.home.permissions(me?.permissions.length ?? 0)}</Typography.Text>
-      </Card>
-      {canDecide && (
-        <Card>
+        <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
+          <div>
+            <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>{vi.home.welcome(me?.loginName ?? '')}</Typography.Title>
+            <Typography.Text type="secondary">{d.scopeHint}</Typography.Text>
+          </div>
           <Space>
-            <Typography.Text strong>{vi.home.pendingTasks(tasks.data?.length ?? 0)}</Typography.Text>
-            <Button type="primary" onClick={() => navigate('/approvals')}>
-              {vi.home.openInbox}
-            </Button>
+            {q.data && <Typography.Text type="secondary">{d.updatedAt(formatDateTime(q.data.generatedAt))}</Typography.Text>}
+            <Button icon={<ReloadOutlined />} loading={q.isFetching} onClick={() => q.refetch()}>{d.reload}</Button>
           </Space>
-        </Card>
-      )}
+        </Space>
+      </Card>
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+      {q.data && q.data.failedModules.length > 0 && <Alert type="warning" showIcon message={d.failed(q.data.failedModules.join(', '))} />}
+      {q.isLoading && <Spin size="large" style={{ display: 'block', marginTop: 48 }} />}
+      {q.data && widgets.length === 0 && <Empty description={d.empty} />}
+      {groups.map((g) => (
+        <section key={g.key} aria-label={d.groups[g.key] ?? g.key}>
+          <Typography.Title level={5} style={{ marginTop: 0 }}>{d.groups[g.key] ?? g.key}</Typography.Title>
+          <Row gutter={[16, 16]}>
+            {g.items.map((w) => (
+              <Col key={w.key} xs={24} sm={12} lg={8} xxl={6}>
+                <WidgetTile w={w} />
+              </Col>
+            ))}
+          </Row>
+        </section>
+      ))}
     </Space>
   );
 }

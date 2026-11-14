@@ -230,6 +230,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInventoryApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, InventoryDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<InvAccess>();
         services.AddScoped<StockLedger>();

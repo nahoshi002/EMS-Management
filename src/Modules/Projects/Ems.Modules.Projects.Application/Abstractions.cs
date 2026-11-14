@@ -183,6 +183,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddProjectsApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, ProjectsDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<ProjectAccess>();
         services.AddScoped<IProjectModuleApi, ProjectModuleApi>();

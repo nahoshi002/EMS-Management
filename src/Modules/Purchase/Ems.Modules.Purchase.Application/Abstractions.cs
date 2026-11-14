@@ -147,6 +147,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddPurchaseApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, PurchaseDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddOptions<PurchaseOptions>();
         services.AddScoped<IPurchaseModuleApi, PurchaseModuleApi>();

@@ -106,6 +106,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddTimeAttendanceApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, TimeDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<TimeAccess>();
         services.AddScoped<AttendanceEngine>();

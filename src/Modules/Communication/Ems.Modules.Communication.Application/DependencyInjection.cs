@@ -13,6 +13,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddCommunicationApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, CommunicationDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<CampaignAccess>();
         services.AddScoped<CampaignRenderer>();

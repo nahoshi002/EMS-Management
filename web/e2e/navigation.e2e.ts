@@ -79,3 +79,24 @@ test('menu trái và nội dung chính cuộn độc lập; logo và thanh tiêu
   await expect(page.getByText('EMS · NAH Management')).toBeInViewport();
   await expect(page.locator('header.ant-layout-header')).toBeInViewport();
 });
+
+test('trang tổng quan: ô theo quyền, không phân hệ lỗi, bấm ô mở danh sách', async ({ page }) => {
+  const errors = collectErrors(page);
+  await loginAs(page, process.env.E2E_FULL_USER ?? 'toanquyen');
+  await page.goto('/');
+  await expect(page.locator('[data-widget="SYS.My_Pending_Tasks"]')).toBeVisible();
+  await expect(page.getByText('Chưa tính được số liệu của')).toHaveCount(0);
+  expect(await page.locator('[data-widget]').count()).toBeGreaterThan(30);
+  await page.locator('[data-widget="CASE.Open"]').click();
+  await expect(page).toHaveURL(/\/case\/cases$/);
+  expect(errors).toEqual([]);
+});
+
+test('trang tổng quan: người dùng PRJ/RSK chỉ thấy ô thuộc quyền của mình', async ({ page }) => {
+  await loginAs(page, users.prjRsk);
+  await page.goto('/');
+  await expect(page.locator('[data-widget="EML.My_Unread_Notifications"]')).toBeVisible();
+  await expect(page.locator('[data-widget="RSK.Actions_Overdue"]')).toBeVisible();
+  await expect(page.locator('[data-widget="PAY.Latest_Gross"]')).toHaveCount(0);
+  await expect(page.locator('[data-widget="IAM.Users_Locked"]')).toHaveCount(0);
+});

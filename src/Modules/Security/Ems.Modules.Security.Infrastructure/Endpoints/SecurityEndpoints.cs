@@ -43,11 +43,16 @@ internal static class SecurityEndpoints
             .WithSummary("FR-IAM-006 · Thu hồi ủy quyền trước hạn (If-Match) – không xóa");
     }
 
-    private static void MapMe(IEndpointRouteBuilder api) =>
-        api.MapResource("Me", "IAM")
-            .MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+    private static void MapMe(IEndpointRouteBuilder api)
+    {
+        var me = api.MapResource("Me", "IAM");
+        me.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetCurrentUserQuery(), ct)).ToOk(http))
             .WithSummary("Người dùng hiện tại và danh sách quyền");
+        me.MapGet("/Dashboard", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetMyDashboardQuery(), ct)).ToOk(http))
+            .WithSummary("Trang tổng quan: ô thống kê theo quyền và phạm vi của người dùng hiện tại");
+    }
 
     private static void MapUsers(IEndpointRouteBuilder api)
     {

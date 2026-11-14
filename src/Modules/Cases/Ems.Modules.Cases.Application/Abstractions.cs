@@ -304,6 +304,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddCasesApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, CasesDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<ICaseModuleApi, CaseModuleApi>();
         services.AddOptions<CaseOptions>();

@@ -177,6 +177,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddCustomersApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, CustomersDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddOptions<CrmOptions>();
         services.AddScoped<CustomerAccess>();

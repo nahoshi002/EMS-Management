@@ -103,6 +103,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddPayrollApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, PayrollDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<PayAccess>();
         services.AddScoped<PayrollEngine>();

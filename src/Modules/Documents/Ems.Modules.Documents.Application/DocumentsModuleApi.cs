@@ -119,6 +119,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddDocumentsApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, DocumentsDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<DocumentAccess>();
         services.AddScoped<IDocumentsModuleApi, DocumentsModuleApi>();

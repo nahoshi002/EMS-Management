@@ -97,6 +97,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddTrainingApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, TrainingDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddOptions<TrainingOptions>();
         services.AddScoped<CourseViews>();

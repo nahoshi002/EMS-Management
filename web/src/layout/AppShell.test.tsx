@@ -16,6 +16,13 @@ vitest.hoisted(() => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
+    // Trang chủ = trang tổng quan (chốt 2026-11-14): đúng hình dạng DashboardDto.
+    if (url.pathname === '/api/v1/Me/Dashboard') {
+      return new Response(JSON.stringify({ generatedAt: '2026-11-14T07:00:00Z', widgets: [], failedModules: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     return new Response(JSON.stringify({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }) as unknown as typeof fetch;
 });

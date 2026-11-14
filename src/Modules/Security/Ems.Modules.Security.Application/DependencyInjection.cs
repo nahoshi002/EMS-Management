@@ -10,6 +10,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddSecurityApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, SecurityDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<ISecurityModuleApi, SecurityModuleApi>();

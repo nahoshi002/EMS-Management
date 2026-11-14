@@ -70,6 +70,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddPlatformApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, PlatformDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<WorkflowSubmission>();
         services.AddScoped<Instances.InstanceAccess>();

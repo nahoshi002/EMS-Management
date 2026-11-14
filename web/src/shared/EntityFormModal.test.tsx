@@ -53,7 +53,8 @@ function setup(update: (e: Branch, v: { code: string; name: string }, rv: string
 
 const conflict = () => new ApiError(412, { title: 'Phiên bản hồ sơ đã thay đổi', errorCode: 'VERSION_MISMATCH' });
 
-describe('EntityFormModal – xung đột phiên bản (412)', () => {
+// Gõ phím bằng userEvent chậm khi cả bộ test chạy song song (vượt 5 giây mặc định) – chỉ nới thời gian chờ, không đổi điều kiện kiểm tra.
+describe('EntityFormModal – xung đột phiên bản (412)', { timeout: 15_000 }, () => {
   it('gửi If-Match theo Row_Version của bản đang mở', async () => {
     const update = vitest.fn(async () => ({}));
     const { onClose } = setup(update);

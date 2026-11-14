@@ -13,6 +13,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddAssetApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, AssetDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<AssetAccess>();
         services.AddScoped<Ems.Modules.Asset.Contracts.IAssetModuleApi, AssetModuleApi>();

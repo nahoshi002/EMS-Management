@@ -24,6 +24,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddFinanceApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, FinanceDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<FinAccess>();
         services.AddScoped<BudgetLedger>();

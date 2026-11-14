@@ -267,6 +267,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddRisksApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, RisksDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddOptions<RiskOptions>();
         services.AddScoped<RiskAccess>();
