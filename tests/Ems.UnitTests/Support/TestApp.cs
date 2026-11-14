@@ -183,6 +183,7 @@ public sealed class TestApp : IDisposable
             sp.GetRequiredService<Ems.Modules.Customers.Infrastructure.Persistence.CustomersDbContext>());
         Ems.Modules.Customers.Application.DependencyInjection.AddCustomersApplication(services);
         services.Configure<Ems.Modules.Customers.Application.CrmOptions>(o => o.OpportunityStages = ["Tiep_Can", "Bao_Gia", "Dam_Phan"]);
+        services.Configure<Ems.Modules.Customers.Application.Care.CareSurveyOptions>(o => o.PublicBaseUrl = "https://ems.test/survey");
         services.AddDbContext<Ems.Modules.Cases.Infrastructure.Persistence.CasesDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.Cases.Application.ICasesDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Cases.Infrastructure.Persistence.CasesDbContext>());

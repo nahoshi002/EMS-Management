@@ -172,7 +172,10 @@ public sealed record CustomerReportDto(DateOnly From, DateOnly To, DateTimeOffse
     int NewCustomers, int ActiveCustomers, int RetainedCustomers, int OpenOpportunities, decimal OpenExpectedAmount, decimal WeightedExpectedAmount,
     int WonOpportunities, decimal WonExpectedAmount, int LostOpportunities, IReadOnlyDictionary<string, int> OpportunitiesByStage,
     int Interactions, IReadOnlyDictionary<string, int> InteractionsByType, int CareTasksDue, int CareTasksDoneOnTime, int CareTasksOverdue,
-    IReadOnlyList<CurrencyAmountDto>? CollectedFromFinance, string AmountNote);
+    IReadOnlyList<CurrencyAmountDto>? CollectedFromFinance, string AmountNote, SurveyStatsDto Surveys);
+
+/// <summary>Khảo sát hài lòng (chốt 2026-11-14): lời mời tạo trong kỳ, số đã trả lời, điểm trung bình, phân bố điểm 1–5.</summary>
+public sealed record SurveyStatsDto(int Invited, int Answered, decimal? AverageScore, IReadOnlyDictionary<string, int> ByScore);
 
 // ---- Chăm sóc khách hàng: kênh, đồng ý nhận tin (chốt 2026-11-14) ----
 
@@ -218,3 +221,14 @@ public sealed record SaveCareProgramRequest(string Code, string Name, string Tri
     int OffsetDays, int? IntervalDays);
 
 public sealed record CareProgramRunViewDto(CareProgramRunDto Run, string ContactName, string CustomerName);
+
+// ---- Khảo sát hài lòng qua đường dẫn công khai (chốt 2026-11-14) ----
+
+/// <summary>Trang khảo sát công khai. <paramref name="State"/>: Open, Answered, Expired.</summary>
+public sealed record SurveyPublicDto(string OrganisationName, string ContactName, string Question, string State, int? Score, DateTimeOffset ExpiresAt);
+
+public sealed record AnswerSurveyRequest(int Score, string? Comment);
+
+/// <summary>Kết quả khảo sát cho CRM. <paramref name="Status"/>: Open, Answered, Expired.</summary>
+public sealed record SurveyResponseViewDto(Guid Id, Guid CustomerId, string CustomerName, Guid ContactId, string ContactName, string Status, int? Score,
+    string? Comment, DateTimeOffset SentAt, DateTimeOffset ExpiresAt, DateTimeOffset? AnsweredAt, string? ProgramName);

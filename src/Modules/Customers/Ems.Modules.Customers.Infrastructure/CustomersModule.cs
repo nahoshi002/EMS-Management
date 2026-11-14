@@ -38,8 +38,11 @@ namespace Ems.Modules.Customers.Infrastructure
             services.AddCustomersApplication();
             services.AddOptions<CrmOptions>().Bind(configuration.GetSection(CrmOptions.SectionName));
             services.AddOptions<CareProgramOptions>().Bind(configuration.GetSection("Crm:CareProgram"));
+            services.AddOptions<CareSurveyOptions>().Bind(configuration.GetSection("Crm:Survey"));
             services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, CareProgramJob>();
         }
+
+        public void MapPublicEndpoints(IEndpointRouteBuilder app) => CareProgramEndpoints.MapPublic(app);
 
         public void MapEndpoints(IEndpointRouteBuilder api)
         {
@@ -214,6 +217,7 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence
         public DbSet<CustomerSegmentRule> CustomerSegmentRules => Set<CustomerSegmentRule>();
         public DbSet<CareProgram> CarePrograms => Set<CareProgram>();
         public DbSet<CareProgramRun> CareProgramRuns => Set<CareProgramRun>();
+        public DbSet<SurveyInvitation> SurveyInvitations => Set<SurveyInvitation>();
 
         public async Task<IReadOnlyList<AuditTrailEntry>> ReadAuditAsync(string resourceType, string action, IReadOnlyCollection<Guid> resourceIds,
             CancellationToken cancellationToken)

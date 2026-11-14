@@ -95,7 +95,7 @@
       // Thư mục/namespace "Customers" vì Ems.Modules.Customer trùng tên lớp Customer; schema SQL vẫn là Customer.
       "module": "Customers",
       "schema": "Customer",
-      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task", "Contact_Portal_Account", "Contact_Consent", "Contact_Detail", "Customer_Segment_Rule", "Care_Program", "Care_Program_Run" ]
+      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task", "Contact_Portal_Account", "Contact_Consent", "Contact_Detail", "Customer_Segment_Rule", "Care_Program", "Care_Program_Run", "Survey_Invitation" ]
     },
     {
       // CASE – yêu cầu, khiếu nại, SLA (chốt 2026-11-12): 4 bảng sổ 06 + 5 bảng mở rộng (Case_Attachment – cổng EXT 2026-11-14).
@@ -654,6 +654,23 @@
       ]
     },
     {
+      "module": "CRM", "schema": "Customer", "name": "Survey_Invitation",
+      "purpose": "Lời mời khảo sát hài lòng qua đường dẫn công khai (mã ngẫu nhiên, lưu băm) gửi cho người liên hệ; điểm 1–5 và góp ý khi trả lời",
+      "decision": "Chăm sóc khách hàng – khảo sát qua đường dẫn, chốt 2026-11-14 (FR-CRM-003: khảo sát = tương tác Survey)",
+      "fields": [
+        { "name": "Customer_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Customer", "meaning": "Khách hàng" },
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ được mời" },
+        { "name": "Care_Program_Run_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Care_Program_Run", "meaning": "Lần chạy chương trình đã gửi lời mời" },
+        { "name": "Survey_Invitation_Token_Hash", "type": "nvarchar(64)", "required": true, "meaning": "SHA-256 của mã trong đường dẫn (không lưu mã gốc)" },
+        { "name": "Survey_Invitation_Expires_At", "type": "datetimeoffset", "required": true, "meaning": "Hết hạn trả lời" },
+        { "name": "Survey_Invitation_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đã gửi / đã trả lời" },
+        { "name": "Survey_Invitation_Score", "type": "int", "required": false, "meaning": "Điểm hài lòng 1–5" },
+        { "name": "Survey_Invitation_Comment", "type": "nvarchar(2000)", "required": false, "meaning": "Góp ý" },
+        { "name": "Survey_Invitation_Answered_At", "type": "datetimeoffset", "required": false, "meaning": "Thời điểm trả lời" },
+        { "name": "Interaction_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Interaction", "meaning": "Tương tác Survey ghi nhận câu trả lời" }
+      ]
+    },
+    {
       "module": "CRM", "schema": "Customer", "name": "Contact_Portal_Account",
       "purpose": "Tài khoản cổng bên ngoài (EXT) của người liên hệ khách hàng: phạm vi xem hồ sơ của chính tổ chức",
       "decision": "Vai trò EXT (sổ 06 Phan_quyen: CRM/CASE/DOC xem, gửi bổ sung, hồ sơ của chính đối tác) – chốt 2026-11-14: tài khoản Partner gắn một người liên hệ",
@@ -1139,6 +1156,7 @@
     "Customer_Segment_Rule.Customer_Segment_Rule_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
     "Care_Program.Care_Program_Trigger": { "values": [ "Birthday", "Segment_Periodic", "Case_Closed" ], "note": "Chốt 2026-11-14." },
     "Care_Program.Care_Program_Channel": { "values": [ "Email", "Sms", "Zalo", "Care_Task" ], "note": "Care_Task = tạo việc chăm sóc cho người phụ trách." },
+    "Survey_Invitation.Survey_Invitation_Status": { "values": [ "Sent", "Answered" ], "note": "Hết hạn tính theo Expires_At khi đọc." },
     "Care_Program.Care_Program_Status": {
       "values": [ "Draft", "Pending_Approval", "Active", "Paused" ],
       "note": "Draft → SYS → Active ⇄ Paused; sửa nội dung → Draft (duyệt lại)."

@@ -4,6 +4,7 @@ using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Infrastructure.Security;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
+using Ems.BuildingBlocks.Web.Security;
 using Ems.Modules.Customers.Application.Care;
 using Ems.Modules.Customers.Contracts;
 using Ems.Modules.Customers.Domain;
@@ -65,6 +66,41 @@ namespace Ems.Modules.Customers.Infrastructure
             programs.MapGet("/{id:guid}/Run", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ListCareProgramRunsQuery(id), ct)).ToOk(http))
                 .WithSummary("Các lần chạy (500 gần nhất): lịch, kết quả từng người liên hệ");
+
+            var surveys = api.MapResource("Survey_Invitation", "CRM");
+            surveys.MapGet("/", async ([Microsoft.AspNetCore.Mvc.FromQuery(Name = "From")] DateOnly from, [Microsoft.AspNetCore.Mvc.FromQuery(Name = "To")] DateOnly to,
+                    ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListSurveyResponsesQuery(from, to), ct)).ToOk(http))
+                .WithSummary("Khảo sát hài lòng gửi trong kỳ (1000 gần nhất): trạng thái, điểm, góp ý – quyền báo cáo CRM");
+        }
+
+        /// <summary>
+        /// Trang khảo sát công khai (không đăng nhập): mã trong đường dẫn là bằng chứng; nhận diện lời mời rồi đặt phiên công ty của lời mời (người thao tác =
+        /// mã lời mời) cho lệnh ghi. Mã sai → 404.
+        /// </summary>
+        public static void MapPublic(IEndpointRouteBuilder app)
+        {
+            var group = app.MapGroup($"{ModuleExtensions.ApiPrefix}/Public/Survey").AllowAnonymous().WithTags("CRM");
+            group.MapGet("/{token}", async (string token, HttpContext http, SurveyResponder responder, CancellationToken ct) =>
+                    await AuthorizeAsync(http, responder, token, ct) is { } id ? Results.Ok(await responder.GetAsync(id, ct)) : Results.NotFound())
+                .Produces<SurveyPublicDto>()
+                .WithSummary("Khảo sát hài lòng công khai: tên tổ chức, người được mời, câu hỏi, trạng thái (Open/Answered/Expired)");
+            group.MapPost("/{token}", async (string token, AnswerSurveyRequest b, HttpContext http, SurveyResponder responder, CancellationToken ct) =>
+                    await AuthorizeAsync(http, responder, token, ct) is { } id ? (await responder.AnswerAsync(id, b, ct)).ToOk(http) : Results.NotFound())
+                .Produces<SurveyPublicDto>()
+                .WithSummary("Trả lời khảo sát (điểm 1–5, góp ý) – một lần, trước hạn; CRM ghi tương tác Survey");
+        }
+
+        private static async Task<Guid?> AuthorizeAsync(HttpContext http, SurveyResponder responder, string token, CancellationToken ct)
+        {
+            var found = await responder.IdentifyAsync(token, ct);
+            if (found is not { } invitation) return null;
+            http.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [
+                new System.Security.Claims.Claim(EmsClaimTypes.Subject, invitation.Id.ToString()),
+                new System.Security.Claims.Claim(EmsClaimTypes.CompanyId, invitation.CompanyId.ToString()),
+                new System.Security.Claims.Claim(EmsClaimTypes.LoginName, "survey"),
+            ], "Survey"));
+            return invitation.Id;
         }
     }
 
@@ -109,6 +145,16 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence
         {
             builder.HasIndex(x => new { x.CompanyId, x.CareProgramId, x.ContactId, x.Key }).IsUnique();
             builder.HasIndex(x => new { x.CompanyId, x.Outcome, x.DueOn });
+        }
+    }
+
+    internal sealed partial class SurveyInvitationConfiguration
+    {
+        // Mã đường dẫn tra trên mọi công ty (trang công khai chưa biết công ty) → băm duy nhất toàn hệ thống.
+        partial void ConfigureCustom(EntityTypeBuilder<SurveyInvitation> builder)
+        {
+            builder.HasIndex(x => x.TokenHash).IsUnique();
+            builder.HasIndex(x => new { x.CompanyId, x.CreatedAt });
         }
     }
 }

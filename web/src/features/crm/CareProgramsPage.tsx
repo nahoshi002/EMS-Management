@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag } from 'antd';
+import { Alert, Button, Card, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag } from 'antd';
+import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
-import { formatDate } from '@/shared/dates';
+import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -30,11 +31,13 @@ const yesNo = [{ value: true, label: vi.common.yes }, { value: false, label: vi.
 
 /** CRM: chương trình chăm sóc tự động + nhóm khách hàng động (chốt 2026-11-14). */
 export function CareProgramsPage() {
+  const { can } = useAuth();
   return (
     <Card title={t.title}>
       <Tabs items={[
         { key: 'programs', label: t.programsTab, children: <ProgramsTab /> },
         { key: 'segments', label: t.segmentsTab, children: <SegmentsTab /> },
+        ...(can(P.crmReport.read) ? [{ key: 'surveys', label: t.surveysTab, children: <SurveysTab /> }] : []),
       ]} />
     </Card>
   );
@@ -113,7 +116,7 @@ function ProgramsTab() {
           <Form.Item name="intervalDays" label={t.interval} extra={t.intervalHint}><InputNumber min={1} max={366} /></Form.Item>
         </Space>
         <Form.Item name="subject" label={t.subject} extra={t.subjectHint}><Input maxLength={300} /></Form.Item>
-        <Form.Item name="messageTemplate" label={t.template} rules={required} extra={vi.crm.care.variables}><Input.TextArea rows={4} maxLength={2000} showCount /></Form.Item>
+        <Form.Item name="messageTemplate" label={t.template} rules={required} extra={t.templateVariables}><Input.TextArea rows={4} maxLength={2000} showCount /></Form.Item>
       </FormModal>
       <RunsDrawer program={runsOf} onClose={() => setRunsOf(null)} />
     </Space>
@@ -230,5 +233,33 @@ function MembersDrawer({ segment, onClose }: { segment: Segment | null; onClose:
           { title: vi.employee.phone, dataIndex: 'phone' },
         ]} />
     </Drawer>
+  );
+}
+
+/** Kết quả khảo sát hài lòng qua đường dẫn (quyền báo cáo CRM). */
+function SurveysTab() {
+  const s = t.survey;
+  const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().subtract(30, 'day'), dayjs()]);
+  const q = useQuery({
+    queryKey: ['careProgram', 'surveys', toDateOnly(range[0]), toDateOnly(range[1])],
+    queryFn: () => unwrap(api.GET('/api/v1/Survey_Invitation', { params: { query: { From: toDateOnly(range[0])!, To: toDateOnly(range[1])! } } })),
+  });
+  return (
+    <Space direction="vertical" style={{ width: '100%' }}>
+      <Alert type="info" showIcon message={t.surveyHint} />
+      <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+      <Table<Schemas['SurveyResponseViewDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        columns={[
+          { title: s.sentAt, dataIndex: 'sentAt', render: (v: string) => formatDateTime(v) },
+          { title: t.customer, dataIndex: 'customerName' },
+          { title: t.contact, dataIndex: 'contactName' },
+          { title: s.program, dataIndex: 'programName' },
+          { title: vi.common.status, dataIndex: 'status', render: (v: string) => <Tag color={v === 'Answered' ? 'green' : v === 'Expired' ? 'default' : 'blue'}>{s.states[v] ?? v}</Tag> },
+          { title: s.score, dataIndex: 'score', render: (v: number | null) => (v ? `${v}/5` : '') },
+          { title: s.comment, dataIndex: 'comment', ellipsis: true },
+          { title: s.answeredAt, dataIndex: 'answeredAt', render: (v: string | null) => formatDateTime(v) },
+        ]} />
+    </Space>
   );
 }

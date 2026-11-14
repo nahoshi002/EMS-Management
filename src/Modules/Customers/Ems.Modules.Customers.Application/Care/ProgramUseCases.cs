@@ -275,7 +275,7 @@ internal sealed class CareProgramResourceAccess(ICustomersDbContext db, IPermiss
 /// Bộ chạy chương trình chăm sóc (Worker, từng công ty): lên lịch lần chạy theo sự kiện (sinh nhật trước N ngày, định kỳ theo nhóm), rồi thực hiện các lần
 /// chạy đến hạn của chương trình đang chạy – gửi tin (chỉ người đã đồng ý) hoặc tạo việc chăm sóc cho người phụ trách. Khóa lần chạy chống gửi trùng.
 /// </summary>
-public sealed class CareProgramEngine(ICustomersDbContext db, ICurrentUser currentUser, SegmentEvaluator segments, CareMessaging messaging,
+public sealed class CareProgramEngine(ICustomersDbContext db, ICurrentUser currentUser, SegmentEvaluator segments, CareMessaging messaging, SurveyLinks surveys,
     IPurchaseModuleApi partners, TimeProvider clock, ILogger<CareProgramEngine> logger)
 {
     public async Task<int> RunAsync(CancellationToken cancellationToken)
@@ -376,9 +376,22 @@ public sealed class CareProgramEngine(ICustomersDbContext db, ICurrentUser curre
                     run.Complete(CareProgramRunOutcome.Task_Created, $"Việc chăm sóc {task.Id}");
                     continue;
                 }
+                // Khảo sát hài lòng: mỗi người nhận một đường dẫn riêng; chỉ lưu lời mời khi tin đã xếp hàng gửi.
+                SurveyInvitation? invitation = null;
+                if (body.Contains(SurveyLinks.Placeholder, StringComparison.Ordinal))
+                {
+                    if (!surveys.Configured)
+                    {
+                        run.Complete(CareProgramRunOutcome.Failed, "Chưa cấu hình Crm:Survey:PublicBaseUrl cho biến {{Survey_Link}}.");
+                        continue;
+                    }
+                    (invitation, var url) = surveys.Create(currentUser.CompanyId, customer.Id, contact.Id, run.Id);
+                    body = body.Replace(SurveyLinks.Placeholder, url, StringComparison.Ordinal);
+                }
                 var channel = Enum.Parse<ContactConsentChannel>(program.Channel.ToString());
                 var (outcome, messageId) = await messaging.SendAsync(contact, channel, CareMessaging.Fill(program.Subject ?? program.Name, contact.Name, customerName),
                     body, consents, CareProgramWorkflow.Type, program.Id, cancellationToken);
+                if (invitation is not null && outcome == "Queued") db.SurveyInvitations.Add(invitation);
                 run.Complete(outcome switch
                 {
                     "Queued" => CareProgramRunOutcome.Sent,

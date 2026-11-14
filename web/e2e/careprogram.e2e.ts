@@ -52,3 +52,11 @@ test('chương trình chăm sóc: nhóm động, xem thành viên, chương trì
   await expect(drawer(page)).toContainText(`Chúc mừng sinh nhật ${run}`);
   expect(errors).toEqual([]);
 });
+
+test('khảo sát công khai: mở không cần đăng nhập, mã sai báo không hợp lệ', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/survey/ma-khong-ton-tai');
+  await expect(page.getByText('Đường dẫn khảo sát không đúng hoặc không còn hiệu lực.')).toBeVisible();
+  await expect(page).toHaveURL(/\/survey\/ma-khong-ton-tai$/); // không chuyển sang đăng nhập
+  expect(errors.filter((e) => !e.includes('404'))).toEqual([]);
+});

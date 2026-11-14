@@ -439,4 +439,40 @@ public static class CareErrors
     public static readonly Error OffsetInvalid = Error.Validation("offsetDays", "Số ngày trước/sau từ 0 đến 60.");
     public static readonly Error SubjectRequired = Error.Validation("subject", "Email và việc chăm sóc cần tiêu đề.");
     public static readonly Error ProgramNotDraft = Error.Conflict("CRM_PROGRAM_NOT_DRAFT", "Chỉ trình chương trình nháp.");
+    public static readonly Error SurveyAnswered = Error.Conflict("CRM_SURVEY_ANSWERED", "Khảo sát này đã được trả lời. Cảm ơn anh/chị!");
+    public static readonly Error SurveyExpired = Error.Conflict("CRM_SURVEY_EXPIRED", "Khảo sát đã hết hạn trả lời.");
+    public static readonly Error SurveyScore = Error.Validation("score", "Điểm hài lòng từ 1 đến 5.");
+}
+
+/// <summary>
+/// Lời mời khảo sát hài lòng qua đường dẫn công khai (chốt 2026-11-14): mã ngẫu nhiên chỉ có trong đường dẫn, lưu SHA-256; trả lời một lần, trước hạn.
+/// </summary>
+public sealed partial class SurveyInvitation
+{
+    public static SurveyInvitation Create(Guid companyId, Guid customerId, Guid contactId, Guid? runId, string tokenHash, DateTimeOffset expiresAt) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            CustomerId = Guard.Required(customerId, "customerId"),
+            ContactId = Guard.Required(contactId, "contactId"),
+            CareProgramRunId = runId,
+            TokenHash = Guard.Required(tokenHash, "tokenHash", 64),
+            ExpiresAt = expiresAt,
+            Status = SurveyInvitationStatus.Sent,
+        };
+
+    public bool IsOpen(DateTimeOffset now) => Status == SurveyInvitationStatus.Sent && now < ExpiresAt;
+
+    public void Answer(int score, string? comment, DateTimeOffset now)
+    {
+        Guard.Against(Status == SurveyInvitationStatus.Answered, CareErrors.SurveyAnswered);
+        Guard.Against(now >= ExpiresAt, CareErrors.SurveyExpired);
+        Guard.Against(score is < 1 or > 5, CareErrors.SurveyScore);
+        Score = score;
+        Comment = Guard.Optional(comment, "comment", 2000);
+        AnsweredAt = now;
+        Status = SurveyInvitationStatus.Answered;
+    }
+
+    public void LinkInteraction(Guid interactionId) => InteractionId = interactionId;
 }

@@ -89,6 +89,9 @@ export function CrmReportPage() {
               columns={[{ title: vi.crm.stage, dataIndex: 'name' }, { title: 'Số lượng', dataIndex: 'value', width: 100 }]} />
             <Table size="small" pagination={false} title={() => vi.crm.interactionType} dataSource={dict(r.interactionsByType, vi.crm.interactionTypes)}
               columns={[{ title: vi.crm.interactionType, dataIndex: 'name' }, { title: 'Số lượng', dataIndex: 'value', width: 100 }]} />
+            <Table size="small" pagination={false} dataSource={dict(r.surveys.byScore)}
+              title={() => `${vi.crm.programs.survey.invited}: ${r.surveys.invited} · ${vi.crm.programs.survey.answered}: ${r.surveys.answered} · ${vi.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}
+              columns={[{ title: vi.crm.programs.survey.score, dataIndex: 'name' }, { title: 'Số lượng', dataIndex: 'value', width: 100 }]} />
           </Space>
           <div style={{ color: '#888' }}>Lập lúc {formatDateTime(r.generatedAt)}</div>
         </Space>

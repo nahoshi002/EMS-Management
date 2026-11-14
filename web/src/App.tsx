@@ -35,6 +35,7 @@ import { DebtsPage, FinanceRequestsPage, PaymentsPage } from '@/features/fin/Req
 import { CaseReportPage, SlaPoliciesPage } from '@/features/case/CasePages';
 import { CasesPage } from '@/features/case/CasesPage';
 import { CareProgramsPage } from '@/features/crm/CareProgramsPage';
+import { PublicSurveyPage } from '@/features/crm/PublicSurveyPage';
 import { CareTasksPage, CrmReportPage } from '@/features/crm/CrmPages';
 import { CustomersPage } from '@/features/crm/CustomersPage';
 import { ProjectsPage } from '@/features/prj/ProjectsPage';
@@ -83,6 +84,8 @@ const guard = (anyOf: readonly string[], page: ReactNode) => <RequirePermission 
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  // Khảo sát hài lòng công khai (chốt 2026-11-14): không đăng nhập.
+  { path: '/survey/:token', element: <PublicSurveyPage /> },
   {
     // Cổng EXT (chốt 2026-11-14): tài khoản đối tác chỉ dùng khu này.
     path: '/portal',

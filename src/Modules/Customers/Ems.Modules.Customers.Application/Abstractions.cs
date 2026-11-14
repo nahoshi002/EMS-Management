@@ -32,6 +32,7 @@ public interface ICustomersDbContext : IUnitOfWork
     DbSet<CustomerSegmentRule> CustomerSegmentRules { get; }
     DbSet<CareProgram> CarePrograms { get; }
     DbSet<CareProgramRun> CareProgramRuns { get; }
+    DbSet<SurveyInvitation> SurveyInvitations { get; }
 
     /// <summary>Đọc Audit_Log của công ty hiện hành theo loại tài nguyên, thao tác, danh sách mã.</summary>
     Task<IReadOnlyList<AuditTrailEntry>> ReadAuditAsync(string resourceType, string action, IReadOnlyCollection<Guid> resourceIds,
@@ -182,6 +183,8 @@ public static class DependencyInjection
         services.AddScoped<Care.CareMessaging>();
         services.AddScoped<Care.SegmentEvaluator>();
         services.AddScoped<Care.CareProgramEngine>();
+        services.AddScoped<Care.SurveyLinks>();
+        services.AddScoped<Care.SurveyResponder>();
         services.AddScoped<Care.CareProgramWorkflow>();
         services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<Care.CareProgramWorkflow>());
         services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<Care.CareProgramWorkflow>());

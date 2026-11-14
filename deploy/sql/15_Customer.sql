@@ -534,3 +534,103 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114052552_SurveyInvitations'
+)
+BEGIN
+    ALTER TABLE [Customer].[Care_Program_Run] ADD CONSTRAINT [AK_Care_Program_Run_Company_ID_Care_Program_Run_ID] UNIQUE ([Company_ID], [Care_Program_Run_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114052552_SurveyInvitations'
+)
+BEGIN
+    CREATE TABLE [Customer].[Survey_Invitation] (
+        [Survey_Invitation_ID] uniqueidentifier NOT NULL,
+        [Customer_ID] uniqueidentifier NOT NULL,
+        [Contact_ID] uniqueidentifier NOT NULL,
+        [Care_Program_Run_ID] uniqueidentifier NULL,
+        [Survey_Invitation_Token_Hash] nvarchar(64) NOT NULL,
+        [Survey_Invitation_Expires_At] datetimeoffset NOT NULL,
+        [Survey_Invitation_Status] nvarchar(30) NOT NULL,
+        [Survey_Invitation_Score] int NULL,
+        [Survey_Invitation_Comment] nvarchar(2000) NULL,
+        [Survey_Invitation_Answered_At] datetimeoffset NULL,
+        [Interaction_ID] uniqueidentifier NULL,
+        [Survey_Invitation_Created_At] datetimeoffset NOT NULL,
+        [Survey_Invitation_Created_By_User_ID] uniqueidentifier NULL,
+        [Survey_Invitation_Updated_At] datetimeoffset NULL,
+        [Survey_Invitation_Updated_By_User_ID] uniqueidentifier NULL,
+        [Survey_Invitation_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Survey_Invitation] PRIMARY KEY ([Survey_Invitation_ID]),
+        CONSTRAINT [FK_Survey_Invitation_Care_Program_Run_Company_ID_Care_Program_Run_ID] FOREIGN KEY ([Company_ID], [Care_Program_Run_ID]) REFERENCES [Customer].[Care_Program_Run] ([Company_ID], [Care_Program_Run_ID]),
+        CONSTRAINT [FK_Survey_Invitation_Contact_Company_ID_Contact_ID] FOREIGN KEY ([Company_ID], [Contact_ID]) REFERENCES [Customer].[Contact] ([Company_ID], [Contact_ID]),
+        CONSTRAINT [FK_Survey_Invitation_Customer_Company_ID_Customer_ID] FOREIGN KEY ([Company_ID], [Customer_ID]) REFERENCES [Customer].[Customer] ([Company_ID], [Customer_ID]),
+        CONSTRAINT [FK_Survey_Invitation_Interaction_Company_ID_Interaction_ID] FOREIGN KEY ([Company_ID], [Interaction_ID]) REFERENCES [Customer].[Interaction] ([Company_ID], [Interaction_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114052552_SurveyInvitations'
+)
+BEGIN
+    CREATE INDEX [IX_Survey_Invitation_Company_ID_Care_Program_Run_ID] ON [Customer].[Survey_Invitation] ([Company_ID], [Care_Program_Run_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114052552_SurveyInvitations'
+)
+BEGIN
+    CREATE INDEX [IX_Survey_Invitation_Company_ID_Contact_ID] ON [Customer].[Survey_Invitation] ([Company_ID], [Contact_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114052552_SurveyInvitations'
+)
+BEGIN
+    CREATE INDEX [IX_Survey_Invitation_Company_ID_Customer_ID] ON [Customer].[Survey_Invitation] ([Company_ID], [Customer_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114052552_SurveyInvitations'
+)
+BEGIN
+    CREATE INDEX [IX_Survey_Invitation_Company_ID_Interaction_ID] ON [Customer].[Survey_Invitation] ([Company_ID], [Interaction_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114052552_SurveyInvitations'
+)
+BEGIN
+    CREATE INDEX [IX_Survey_Invitation_Company_ID_Survey_Invitation_Created_At] ON [Customer].[Survey_Invitation] ([Company_ID], [Survey_Invitation_Created_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114052552_SurveyInvitations'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Survey_Invitation_Survey_Invitation_Token_Hash] ON [Customer].[Survey_Invitation] ([Survey_Invitation_Token_Hash]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114052552_SurveyInvitations'
+)
+BEGIN
+    INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114052552_SurveyInvitations', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

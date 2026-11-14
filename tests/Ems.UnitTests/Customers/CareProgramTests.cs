@@ -116,6 +116,62 @@ public sealed class CareProgramTests : IDisposable
         Assert.Equal(2, runs.Count(r => r.CareProgramId == forVip.Value.Id));
     }
 
+    [Fact]
+    public async Task Survey_link_is_unique_per_recipient_answered_once_and_reported()
+    {
+        await SeedAsync();
+        var created = await _app.Send(new SaveCareProgramCommand(null, null, "KS", "Khảo sát sau khiếu nại", "Case_Closed", null, "Sms", null,
+            "Mời {{Contact_Name}} đánh giá: {{Survey_Link}}", 0, null));
+        await Crm(async db => { (await db.CarePrograms.SingleAsync(p => p.Id == created.Value.Id)).Submit(); return await db.SaveChangesAsync(); });
+        await _app.ApproveAsync("Care_Program", created.Value.Id);
+        await Engine(async e => { await e.CaseClosedAsync(_customer, Guid.NewGuid(), default); return 0; });
+        await Engine(e => e.RunAsync(default));
+
+        // Chỉ người đã đồng ý SMS nhận tin → một lời mời; mã gốc chỉ có trong tin, CSDL lưu băm.
+        var invitation = Assert.Single(await Crm(db => db.SurveyInvitations.ToListAsync()));
+        var body = Assert.Single(await _app.WithScope(sp =>
+            sp.GetRequiredService<Ems.Modules.Communication.Infrastructure.Persistence.CommunicationDbContext>().ChannelMessages.ToListAsync())).Body;
+        Assert.StartsWith("Mời Nguyễn Văn Khách đánh giá: https://ems.test/survey/", body);
+        var token = body[(body.LastIndexOf('/') + 1)..];
+        Assert.Equal(SurveyLinks.Hash(token), invitation.TokenHash);
+        Assert.DoesNotContain(token, invitation.TokenHash);
+
+        await _app.WithScope(async sp =>
+        {
+            var responder = sp.GetRequiredService<SurveyResponder>();
+            Assert.Null(await responder.IdentifyAsync("ma-sai", default));
+            var id = (await responder.IdentifyAsync(token, default))!.Value.Id;
+            var page = await responder.GetAsync(id, default);
+            Assert.Equal(("Open", "Nguyễn Văn Khách", "Nguyễn Văn Khách"), (page.State, page.ContactName, page.OrganisationName));
+            Assert.Equal("VALIDATION_FAILED", (await responder.AnswerAsync(id, new AnswerSurveyRequest(6, null), default)).Error.Code);
+            var answered = await responder.AnswerAsync(id, new AnswerSurveyRequest(4, "Nhân viên nhiệt tình"), default);
+            Assert.Equal(("Answered", 4), (answered.Value.State, answered.Value.Score));
+            Assert.Equal("CRM_SURVEY_ANSWERED", (await responder.AnswerAsync(id, new AnswerSurveyRequest(5, null), default)).Error.Code);
+            return 0;
+        });
+        var interaction = await Crm(db => db.Interactions.SingleAsync(i => i.Type == InteractionType.Survey));
+        Assert.Equal((_agreed, "Khảo sát hài lòng: 4/5. Góp ý: Nhân viên nhiệt tình"), (interaction.ContactId!.Value, interaction.Result));
+
+        var today = DateOnly.FromDateTime(_app.Clock.Now.UtcDateTime);
+        var report = (await _app.Send(new Ems.Modules.Customers.Application.Reports.GetCustomerReportQuery(today.AddDays(-1), today, null, null))).Value;
+        Assert.Equal((1, 1, 4m), (report.Surveys.Invited, report.Surveys.Answered, report.Surveys.AverageScore));
+        var row = Assert.Single((await _app.Send(new ListSurveyResponsesQuery(today.AddDays(-1), today))).Value);
+        Assert.Equal(("Answered", "Khảo sát sau khiếu nại", "Nhân viên nhiệt tình"), (row.Status, row.ProgramName, row.Comment));
+
+        // Hết hạn (mặc định 14 ngày): lời mời mới không trả lời được nữa.
+        var (expiring, url) = await _app.WithScope(sp => Task.FromResult(sp.GetRequiredService<SurveyLinks>().Create(invitation.CompanyId, _customer, _other, null)));
+        await Crm(db => { db.SurveyInvitations.Add(expiring); return db.SaveChangesAsync(); });
+        _app.Clock.Now = _app.Clock.Now.AddDays(15);
+        await _app.WithScope(async sp =>
+        {
+            var responder = sp.GetRequiredService<SurveyResponder>();
+            var id = (await responder.IdentifyAsync(url[(url.LastIndexOf('/') + 1)..], default))!.Value.Id;
+            Assert.Equal("Expired", (await responder.GetAsync(id, default)).State);
+            Assert.Equal("CRM_SURVEY_EXPIRED", (await responder.AnswerAsync(id, new AnswerSurveyRequest(5, null), default)).Error.Code);
+            return 0;
+        });
+    }
+
     private Task<T> Crm<T>(Func<CustomersDbContext, Task<T>> action) => _app.WithScope(sp => action(sp.GetRequiredService<CustomersDbContext>()));
 
     private Task<int> Engine(Func<CareProgramEngine, Task<int>> action) => _app.WithScope(sp => action(sp.GetRequiredService<CareProgramEngine>()));

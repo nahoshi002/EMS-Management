@@ -91,6 +91,6 @@ internal sealed class CustomerReportHandler(ICustomersDbContext db, CustomerAcce
             won.Count, won.Sum(o => o.ExpectedAmount ?? 0), lost,
             open.GroupBy(o => o.Stage).OrderBy(g => g.Key).ToDictionary(g => g.Key, g => g.Count()),
             interactions.Count, interactions.GroupBy(i => i.Type.ToString()).OrderBy(g => g.Key).ToDictionary(g => g.Key, g => g.Count()),
-            due.Count, doneOnTime, overdue, collected, AmountNote);
+            due.Count, doneOnTime, overdue, collected, AmountNote, await Care.SurveyStats.ComputeAsync(db, ids, from, to, cancellationToken));
     }
 }

@@ -93,7 +93,7 @@ public class ModelGenTests
         Assert.Equal(["Care_Program", "Care_Program_Run", "Case_Attachment", "Case_Feedback", "Case_Link", "Case_Participant", "Channel_Message", "Contact_Consent", "Contact_Detail", "Contact_Portal_Account", "Corrective_Action_Detail", "Customer_Care_Task", "Customer_Segment_Rule",
             "Employee_Change_Request", "Employee_Credential_Renewal", "Employee_Credential_Verification", "Employee_Probation", "Item_Unit_Conversion", "Item_Warehouse_Setting",
             "Onboarding_Task", "Project_Baseline", "Project_Labor_Rate", "Project_Task_Dependency", "Project_Task_Update", "Risk_Incident", "Risk_Link", "Risk_Review", "Roster", "Roster_Entry", "Rotation_Pattern", "Shift_Swap_Request", "SLA_Policy_State", "Staffing_Requirement",
-            "Stock_Count_Line", "Time_Clock_Batch", "Time_Clock_Device", "Time_Clock_Enrollment", "Training_Commitment", "Training_Course_Detail",
+            "Stock_Count_Line", "Survey_Invitation", "Time_Clock_Batch", "Time_Clock_Device", "Time_Clock_Enrollment", "Training_Commitment", "Training_Course_Detail",
             "Training_Enrollment_State", "Training_Need",
             "Training_Repayment", "Work_Shift_Setting"], extensions.Select(e => e.Name).Order());
         Assert.All(extensions, e => Assert.False(string.IsNullOrWhiteSpace(e.Extension)));
