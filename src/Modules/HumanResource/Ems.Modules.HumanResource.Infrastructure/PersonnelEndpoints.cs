@@ -1,4 +1,4 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Jobs;
 using Ems.BuildingBlocks.Infrastructure.Security;
@@ -28,6 +28,17 @@ internal static class PersonnelEndpoints
 
     private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
         result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
+
+    /// <summary>Trả ảnh (không lưu đệm dùng chung – ảnh là dữ liệu cá nhân); ETag = mã ảnh để web làm mới khi đổi ảnh.</summary>
+    private static IResult PhotoResult(HttpContext http, Result<EmployeePhotoFile> result)
+    {
+        // Chưa có ảnh là trạng thái bình thường (thanh tiêu đề hỏi ở mọi trang) → 204, không phải lỗi 404.
+        if (result.IsFailure && result.Error.Code == PhotoErrors.NoPhoto.Code) return Results.NoContent();
+        if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+        http.Response.Headers.CacheControl = "private, no-cache";
+        http.Response.Headers.ETag = $"\"{result.Value.PhotoId:N}\"";
+        return Results.File(result.Value.Content, result.Value.ContentType);
+    }
 
     public static void Map(IEndpointRouteBuilder api)
     {
@@ -133,6 +144,37 @@ internal static class PersonnelEndpoints
         myProfile.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetMyProfileQuery(), ct)).ToOk(http))
             .WithSummary("FR-HR-008 · Hồ sơ của tôi (theo tài khoản gắn nhân viên, không cần quyền HR)");
+
+        // Ảnh đại diện (chốt 2026-11-14): tự tải áp dụng ngay, giữ lịch sử; Nhân sự thay/gỡ trong phạm vi HR.Employee.Update.
+        myProfile.MapGet("/Photo", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                PhotoResult(http, await sender.Send(new GetMyPhotoQuery(), ct)))
+            .WithSummary("Ảnh đại diện của tôi (204 nếu chưa có)");
+        myProfile.MapPost("/Photo", async (IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new UploadMyPhotoCommand(content), ct)).ToOk(http);
+                })
+            .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
+            .WithMetadata(new RequestSizeLimitAttribute(3L * 1024 * 1024))
+            .WithSummary("Tải ảnh đại diện của tôi (multipart: file; JPEG/PNG/WebP ≤ 2 MB) – áp dụng ngay, ảnh cũ giữ lịch sử");
+        myProfile.MapPost("/Photo/Remove", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new RemoveMyPhotoCommand(), ct)).ToOk(http))
+            .WithSummary("Gỡ ảnh đại diện của tôi");
+        var employeePhoto = api.MapResource("Employee", "HR");
+        employeePhoto.MapGet("/{id:guid}/Photo", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                PhotoResult(http, await sender.Send(new GetEmployeePhotoQuery(id), ct)))
+            .WithSummary("Ảnh đại diện nhân viên (chính nhân viên hoặc HR.Employee.Read trong phạm vi; 204 nếu chưa có)");
+        employeePhoto.MapPost("/{id:guid}/Photo", async (Guid id, IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new UploadEmployeePhotoCommand(id, content), ct)).ToOk(http);
+                })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(3L * 1024 * 1024))
+            .WithSummary("Nhân sự thay ảnh đại diện của nhân viên (HR.Employee.Update trong phạm vi)");
+        employeePhoto.MapPost("/{id:guid}/Photo/Remove", async (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new RemoveEmployeePhotoCommand(id, b.Reason), ct)).ToOk(http))
+            .WithSummary("Nhân sự gỡ ảnh không phù hợp (bắt buộc lý do)");
 
         var changes = api.MapResource("Employee_Change_Request", "HR");
         changes.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Status")] EmployeeChangeRequestStatus? status,

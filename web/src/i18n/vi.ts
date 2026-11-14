@@ -704,6 +704,22 @@ export const vi = {
     pickByEmployee: 'Chọn theo nhân viên – hệ thống dùng tài khoản đang hoạt động của nhân viên đó.',
     credentials: 'Bằng cấp',
   },
+  // Ảnh đại diện nhân viên (chốt 2026-11-14): áp dụng ngay, ảnh cũ giữ làm lịch sử.
+  photo: {
+    title: 'Ảnh đại diện',
+    alt: 'Ảnh đại diện',
+    upload: 'Tải ảnh lên',
+    change: 'Đổi ảnh',
+    remove: 'Gỡ ảnh',
+    removeTitle: 'Gỡ ảnh đại diện',
+    removeConfirm: 'Gỡ ảnh đại diện hiện tại? Ảnh cũ vẫn được lưu trong lịch sử hồ sơ.',
+    reason: 'Lý do gỡ ảnh (bắt buộc)',
+    hint: 'JPEG, PNG hoặc WebP. Ảnh được cắt vuông và thu nhỏ trước khi gửi; đổi là hiện ngay.',
+    badType: 'Chỉ nhận ảnh JPEG, PNG hoặc WebP.',
+    unsupported: 'Trình duyệt không xử lý được ảnh này.',
+    uploaded: 'Đã cập nhật ảnh đại diện.',
+    removed: 'Đã gỡ ảnh đại diện.',
+  },
   self: {
     myProfile: 'Hồ sơ của tôi',
     noEmployee: 'Tài khoản chưa gắn hồ sơ nhân viên.',

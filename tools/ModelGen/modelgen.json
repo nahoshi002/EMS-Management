@@ -15,7 +15,7 @@
       // HR + CER cùng schema Human_Resource (sổ 06). GĐ 3 (chốt 2026-11-12): hợp đồng, quyết định, đánh giá, bàn giao; CER + 2 bảng mở rộng.
       "entities": [ "Employee", "Employee_Assignment", "Employee_Contract", "Employee_Decision", "Employee_Evaluation", "Offboarding_Task",
         "Credential_Type", "Employee_Credential", "Position_Requirement", "Employee_Credential_Verification", "Employee_Credential_Renewal",
-        "Employee_Probation", "Onboarding_Task", "Employee_Change_Request" ],
+        "Employee_Probation", "Onboarding_Task", "Employee_Change_Request", "Employee_Photo" ],
       // FR-CER-004: mỗi phiên bản yêu cầu của vị trí gồm nhiều loại chứng chỉ.
       "versionScope": { "Position_Requirement": [ "Position_ID", "Credential_Type_ID" ] }
     },
@@ -369,6 +369,19 @@
         { "name": "Employee_Change_Request_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do đề nghị" },
         { "name": "Evidence_Document_Version_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document_Version", "meaning": "Chứng từ đề nghị (bắt buộc khi sửa họ tên, ngày sinh, CCCD)" },
         { "name": "Employee_Change_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đề nghị" }
+      ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Employee_Photo",
+      "purpose": "Ảnh đại diện của nhân viên: tệp trong kho tệp (chỉ ghi thêm), ảnh đang dùng và lịch sử ảnh đã thay / đã gỡ",
+      "decision": "Chốt 2026-11-14: nhân viên tự tải ảnh, áp dụng ngay (không qua duyệt), giữ lịch sử, không xóa cứng; Nhân sự có quyền sửa hồ sơ thay/gỡ ảnh",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Employee_Photo_Storage_Key", "type": "nvarchar(200)", "required": true, "meaning": "Khóa tệp trong kho tệp" },
+        { "name": "Employee_Photo_Content_Type", "type": "nvarchar(50)", "required": true, "meaning": "Kiểu ảnh (image/jpeg, image/png, image/webp)" },
+        { "name": "Employee_Photo_Size_Bytes", "type": "int", "required": true, "meaning": "Kích thước tệp" },
+        { "name": "Employee_Photo_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / đã thay / đã gỡ" },
+        { "name": "Employee_Photo_Note", "type": "nvarchar(500)", "required": false, "meaning": "Lý do gỡ ảnh" }
       ]
     },
     {
@@ -1081,6 +1094,7 @@
       "values": [ "Ongoing", "Passed", "Failed", "Cancelled" ],
       "note": "FR-HR-002 (chốt 2026-11-13): Ongoing → Passed (đánh giá + quyết định chính thức đã duyệt, tới ngày hiệu lực) / Failed (quyết định nghỉ việc đã duyệt, tới ngày hiệu lực) / Cancelled (lý do)."
     },
+    "Employee_Photo.Employee_Photo_Status": { "values": [ "Active", "Replaced", "Removed" ], "note": "Mỗi nhân viên tối đa một ảnh Active; ảnh cũ giữ lại làm lịch sử." },
     "Employee_Change_Request.Employee_Change_Request_Status": {
       "values": [ "Draft", "Pending_Approval", "Approved", "Cancelled" ],
       "note": "FR-HR-008 (chốt 2026-11-13): nhân viên lập nháp → trình SYS → Approved (áp vào hồ sơ gốc, lưu giá trị cũ) / trả về Draft; hủy nháp."

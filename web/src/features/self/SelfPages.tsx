@@ -9,6 +9,7 @@ import { useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
 import { useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { ChangeRequestModal, ChangeRequestTable, type ChangeRequestView } from './ChangeRequests';
+import { PhotoEditor } from '@/shared/EmployeePhoto';
 
 /** FR-HR-008 (chốt 2026-11-13): hồ sơ của tôi – theo tài khoản gắn nhân viên, không cần quyền HR; đề nghị sửa thông tin duyệt qua SYS. */
 export function MyProfilePage() {
@@ -25,6 +26,8 @@ export function MyProfilePage() {
         : <Alert type="error" showIcon message={errorMessage(q.error)} />)}
       {p && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          {/* Ảnh đại diện (chốt 2026-11-14): tự đổi, áp dụng ngay – không qua đề nghị sửa thông tin. */}
+          <PhotoEditor photoPath="/api/v1/My_Profile/Photo" uploadPath="/api/v1/My_Profile/Photo" removePath="/api/v1/My_Profile/Photo/Remove" />
           <Descriptions size="small" bordered column={2} title={vi.self.personal}>
             <Descriptions.Item label={vi.common.code}>{p.employee.code}</Descriptions.Item>
             <Descriptions.Item label={vi.self.fields.Name}>{p.employee.name}</Descriptions.Item>

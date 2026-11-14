@@ -6,6 +6,7 @@ import { vi } from '@/i18n/vi';
 import { CredentialsPanel } from '@/features/cer/CredentialsPanel';
 import { AssignmentsPanel } from './AssignmentsPanel';
 import { ContractsPanel, DecisionsPanel, OffboardingPanel } from './PersonnelPanels';
+import { PhotoEditor } from '@/shared/EmployeePhoto';
 
 type Employee = Schemas['EmployeeDto'];
 export type EmployeeTab = 'assignments' | 'contracts' | 'decisions' | 'credentials' | 'offboarding';
@@ -23,6 +24,11 @@ export function EmployeeDrawer({ employee, tab, onClose }: { employee: Employee 
   ];
   return (
     <Drawer open onClose={onClose} width={1040} destroyOnHidden title={`${vi.hr.detail} · ${employee.code} ${employee.name}`}>
+      {/* Ảnh đại diện (chốt 2026-11-14): Nhân sự có quyền sửa hồ sơ thay/gỡ ảnh không phù hợp (gỡ cần lý do). */}
+      <div style={{ marginBottom: 16 }}>
+        <PhotoEditor photoPath={`/api/v1/Employee/${employee.id}/Photo`} uploadPath={`/api/v1/Employee/${employee.id}/Photo`}
+          removePath={`/api/v1/Employee/${employee.id}/Photo/Remove`} removeNeedsReason canEdit={can(P.employee.update)} />
+      </div>
       <Tabs defaultActiveKey={tab ?? 'assignments'} items={items} destroyOnHidden />
     </Drawer>
   );

@@ -731,3 +731,48 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114085344_EmployeePhotos'
+)
+BEGIN
+    CREATE TABLE [Human_Resource].[Employee_Photo] (
+        [Employee_Photo_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Employee_Photo_Storage_Key] nvarchar(200) NOT NULL,
+        [Employee_Photo_Content_Type] nvarchar(50) NOT NULL,
+        [Employee_Photo_Size_Bytes] int NOT NULL,
+        [Employee_Photo_Status] nvarchar(30) NOT NULL,
+        [Employee_Photo_Note] nvarchar(500) NULL,
+        [Employee_Photo_Created_At] datetimeoffset NOT NULL,
+        [Employee_Photo_Created_By_User_ID] uniqueidentifier NULL,
+        [Employee_Photo_Updated_At] datetimeoffset NULL,
+        [Employee_Photo_Updated_By_User_ID] uniqueidentifier NULL,
+        [Employee_Photo_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Employee_Photo] PRIMARY KEY ([Employee_Photo_ID]),
+        CONSTRAINT [FK_Employee_Photo_Employee_Company_ID_Employee_ID] FOREIGN KEY ([Company_ID], [Employee_ID]) REFERENCES [Human_Resource].[Employee] ([Company_ID], [Employee_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114085344_EmployeePhotos'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Employee_Photo_Company_ID_Employee_ID] ON [Human_Resource].[Employee_Photo] ([Company_ID], [Employee_ID]) WHERE [Employee_Photo_Status] = N''Active''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114085344_EmployeePhotos'
+)
+BEGIN
+    INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114085344_EmployeePhotos', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

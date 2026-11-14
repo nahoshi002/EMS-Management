@@ -7,6 +7,7 @@ import { NotificationBell } from '@/features/eml/NotificationsPage';
 import { vi } from '@/i18n/vi';
 import { isGroup, visibleNav } from './nav';
 import { isPortalUser } from './PortalLayout';
+import { EmployeeAvatar } from '@/shared/EmployeePhoto';
 
 const { Header, Sider, Content } = Layout;
 
@@ -109,7 +110,7 @@ export function AppLayout() {
             }}
           >
             <span style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <Avatar size="small" icon={<UserOutlined />} />
+              {me?.employeeId ? <EmployeeAvatar size="small" path="/api/v1/My_Profile/Photo" alt={me.loginName} /> : <Avatar size="small" icon={<UserOutlined />} />}
               <Typography.Text>{me?.loginName ?? '…'}</Typography.Text>
             </span>
           </Dropdown>
