@@ -44,34 +44,44 @@ export function AppLayout() {
   if (me && isPortalUser(me.type)) return <Navigate to="/portal" replace />;
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} breakpoint="lg" width={232}>
-        <div
-          style={{
-            height: 56,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            fontWeight: 600,
-            fontSize: collapsed ? 16 : 18,
-            letterSpacing: 0.5,
-          }}
-        >
-          {collapsed ? vi.app.shortName : vi.app.name}
+    // Khung cố định theo chiều cao màn hình: menu trái và nội dung chính cuộn độc lập (logo, thanh tiêu đề luôn hiển thị).
+    <Layout style={{ height: '100vh', overflow: 'hidden' }}>
+      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} breakpoint="lg" width={232} style={{ height: '100vh' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+          <div
+            style={{
+              height: 56,
+              flex: '0 0 auto',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#fff',
+              fontWeight: 600,
+              fontSize: collapsed ? 16 : 18,
+              letterSpacing: 0.5,
+            }}
+          >
+            {collapsed ? vi.app.shortName : vi.app.name}
+          </div>
+          <nav
+            aria-label={vi.app.name}
+            style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.35) transparent' }}
+          >
+            <Menu
+              theme="dark"
+              mode="inline"
+              selectedKeys={selected}
+              defaultOpenKeys={openKeys}
+              items={menuItems}
+              onClick={(e) => navigate(e.key)}
+            />
+          </nav>
         </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={selected}
-          defaultOpenKeys={openKeys}
-          items={menuItems}
-          onClick={(e) => navigate(e.key)}
-        />
       </Sider>
-      <Layout>
+      <Layout style={{ height: '100vh', overflow: 'hidden' }}>
         <Header
           style={{
+            flex: '0 0 auto',
             background: token.colorBgContainer,
             padding: '0 24px',
             display: 'flex',
@@ -105,7 +115,7 @@ export function AppLayout() {
           </Dropdown>
           </Space>
         </Header>
-        <Content style={{ margin: 24 }}>
+        <Content style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: 24 }}>
           {meLoading ? <Spin size="large" style={{ display: 'block', marginTop: 120 }} /> : <Outlet />}
         </Content>
       </Layout>

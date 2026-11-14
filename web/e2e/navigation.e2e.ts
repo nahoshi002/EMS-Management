@@ -60,3 +60,22 @@ test('vào thẳng trang không có quyền → trang báo không có quyền', 
   await page.evaluate(() => { window.history.pushState({}, '', '/sys/workflows'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByText(/không có quyền/i).first()).toBeVisible();
 });
+
+test('menu trái và nội dung chính cuộn độc lập; logo và thanh tiêu đề luôn hiển thị', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 480 }); // menu toàn quyền dài hơn màn hình
+  await loginAs(page, process.env.E2E_FULL_USER ?? 'toanquyen');
+  await page.goto('/crm/customers');
+  const nav = page.locator('.ant-layout-sider nav');
+  const content = page.locator('main.ant-layout-content');
+  await expect(nav.locator('.ant-menu-item').first()).toBeVisible();
+  const size = await nav.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+  expect(size.scroll).toBeGreaterThan(size.client);
+  // Trang không cuộn cả cửa sổ; cuộn menu không làm nội dung (và ngược lại) dịch chuyển.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBe(true);
+  const contentTop = await content.evaluate((el) => el.scrollTop);
+  await nav.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  expect(await nav.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await content.evaluate((el) => el.scrollTop)).toBe(contentTop);
+  await expect(page.getByText('EMS · NAH Management')).toBeInViewport();
+  await expect(page.locator('header.ant-layout-header')).toBeInViewport();
+});
