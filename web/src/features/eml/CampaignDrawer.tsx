@@ -11,7 +11,7 @@ import { formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions, useEmployeeOptions } from '@/shared/lookups';
 import { ConfirmButton } from '@/shared/PageParts';
-import { DocumentVersionSelect } from '@/shared/pickers';
+import { DocumentVersionSelect, EmployeeMultiSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -239,7 +239,7 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
         onClose={() => setAdding(false)}
       >
         <Form.Item name="employeeIds" label={vi.eml.employees}>
-          <Select mode="multiple" showSearch filterOption={filterOption} options={employees.options} />
+          <EmployeeMultiSelect />
         </Form.Item>
         <Form.Item name="departmentId" label={vi.eml.departmentAll}>
           <Select allowClear showSearch filterOption={filterOption} options={departments.options} />

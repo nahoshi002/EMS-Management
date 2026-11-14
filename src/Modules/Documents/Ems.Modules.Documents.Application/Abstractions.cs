@@ -62,6 +62,10 @@ public static class DocumentPermissions
 
     [PermissionInfo("Yêu cầu xác nhận đã đọc", "Yêu cầu nhân viên hoặc đơn vị xác nhận đã đọc văn bản đã phát hành, theo dõi tiến độ.")]
     public const string ReadRequirementManage = "DOC.ReadRequirement.Manage";
+
+    /// <summary>API-DOC-06.</summary>
+    [PermissionInfo("Xem báo cáo văn bản", "Báo cáo văn bản theo kỳ: theo đơn vị, loại, hướng, trạng thái; tiến độ giao xử lý, xác nhận đã đọc, hạn lưu.")]
+    public const string ReportRead = "DOC.Report.Read";
 }
 
 internal sealed class DocumentPermissionProvider : IPermissionDefinitionProvider
@@ -80,6 +84,7 @@ internal sealed class DocumentPermissionProvider : IPermissionDefinitionProvider
         PermissionDefinition.FromCode(DocumentPermissions.TypeManage),
         PermissionDefinition.FromCode(DocumentPermissions.AssignmentManage),
         PermissionDefinition.FromCode(DocumentPermissions.ReadRequirementManage),
+        PermissionDefinition.FromCode(DocumentPermissions.ReportRead),
     ];
 }
 

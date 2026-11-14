@@ -47,3 +47,16 @@ public sealed record ReadRequirementViewDto(DocumentReadRequirementDto Requireme
 /// <summary>Văn bản tôi phải xác nhận đã đọc (chưa xác nhận phiên bản được yêu cầu).</summary>
 public sealed record MyReadDto(Guid RequirementId, Guid DocumentId, string DocumentCode, string DocumentName, Guid DocumentVersionId, int VersionNumber,
     DateOnly? DueDate);
+
+// ---------- Báo cáo văn bản (API-DOC-06) ----------
+
+public sealed record DocumentReportCountDto(string Name, int Count);
+
+/// <summary>
+/// Báo cáo văn bản trong kỳ (theo ngày văn bản) và phạm vi quyền báo cáo: tổng, chưa phân loại, theo đơn vị/loại/hướng/trạng thái/độ khẩn; giao xử lý (tổng, hoàn
+/// thành, đúng hạn, đang quá hạn); yêu cầu đọc (số yêu cầu, số người phải đọc, đã đọc); đến hạn lưu chưa lưu trữ.
+/// </summary>
+public sealed record DocumentReportDto(DateOnly From, DateOnly To, DateTimeOffset GeneratedAt, string Basis, int Total, int Unclassified,
+    IReadOnlyList<DocumentReportCountDto> ByDepartment, IReadOnlyList<DocumentReportCountDto> ByType, IReadOnlyList<DocumentReportCountDto> ByDirection,
+    IReadOnlyList<DocumentReportCountDto> ByStatus, IReadOnlyList<DocumentReportCountDto> ByUrgency, int Assignments, int AssignmentsDone,
+    int AssignmentsDoneOnTime, int AssignmentsOverdue, int ReadRequirements, int ReadersRequired, int ReadersConfirmed, int RetentionDue);

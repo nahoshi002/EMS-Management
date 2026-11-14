@@ -5135,6 +5135,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Document/Report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** API-DOC-06 · Báo cáo văn bản theo kỳ (ngày văn bản) và phạm vi quyền: đơn vị, loại, hướng, trạng thái, giao xử lý, xác nhận đọc, hạn lưu */
+        get: {
+            parameters: {
+                query: {
+                    From: string;
+                    To: string;
+                    Department_ID?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentReportDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Document/{id}/Detail": {
         parameters: {
             query?: never;
@@ -25010,6 +25050,45 @@ export interface components {
         };
         DocumentReasonRequest: {
             reason: string;
+        };
+        DocumentReportCountDto: {
+            name: string;
+            /** Format: int32 */
+            count: number;
+        };
+        DocumentReportDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            generatedAt: string;
+            basis: string;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            unclassified: number;
+            byDepartment: components["schemas"]["DocumentReportCountDto"][];
+            byType: components["schemas"]["DocumentReportCountDto"][];
+            byDirection: components["schemas"]["DocumentReportCountDto"][];
+            byStatus: components["schemas"]["DocumentReportCountDto"][];
+            byUrgency: components["schemas"]["DocumentReportCountDto"][];
+            /** Format: int32 */
+            assignments: number;
+            /** Format: int32 */
+            assignmentsDone: number;
+            /** Format: int32 */
+            assignmentsDoneOnTime: number;
+            /** Format: int32 */
+            assignmentsOverdue: number;
+            /** Format: int32 */
+            readRequirements: number;
+            /** Format: int32 */
+            readersRequired: number;
+            /** Format: int32 */
+            readersConfirmed: number;
+            /** Format: int32 */
+            retentionDue: number;
         };
         /** @enum {unknown} */
         DocumentStatus: "Draft" | "Reviewed" | "Signed" | "Published" | "Superseded" | "Archived" | null;

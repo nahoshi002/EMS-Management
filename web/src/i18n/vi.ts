@@ -512,6 +512,15 @@ export const vi = {
     confirmed: 'Đã xác nhận đã đọc.',
     open: 'Mở văn bản',
     nothing: 'Không có việc nào.',
+    report: 'Báo cáo văn bản',
+    reportTotal: 'Tổng văn bản',
+    reportAssignments: 'Giao xử lý',
+    reportDone: (done: number, onTime: number) => `${done} hoàn thành (${onTime} đúng hạn)`,
+    reportReads: 'Xác nhận đã đọc',
+    reportReadsValue: (read: number, required: number, n: number) => `${read}/${required} người (${n} yêu cầu)`,
+    statusLabel: 'Trạng thái',
+    count: 'Số lượng',
+    autoArchiveHint: 'Văn bản đến hạn lưu được Worker tự chuyển lưu trữ và báo cho đơn vị quản lý. Loại lưu vĩnh viễn còn hiệu lực tới khi được đánh dấu hết hiệu lực.',
   },
   approval: {
     title: 'Việc cần duyệt',
@@ -593,6 +602,7 @@ export const vi = {
     notifications: 'Thông báo',
   },
   shared: {
+    searchEmployee: 'Gõ mã hoặc tên nhân viên để tìm',
     reason: 'Lý do',
     note: 'Ghi chú',
     document: 'Văn bản đính kèm',

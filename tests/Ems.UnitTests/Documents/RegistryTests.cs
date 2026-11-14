@@ -185,5 +185,31 @@ public sealed class RegistryTests : IDisposable
         Assert.Equal(0, progress.Single(r => r.Requirement.EmployeeId == _nurse2).Read);
     }
 
+    [Fact]
+    public async Task Worker_archives_documents_past_retention_notifies_department_and_report_counts()
+    {
+        await SeedAsync();
+        // Quyết định (10 năm) ngày 2010 → hạn lưu 2020 đã qua; Công văn (vĩnh viễn) không bao giờ tự lưu trữ.
+        var due = (await Create("QĐ cũ 2010", Detail(_kcc, _decision, number: "01/QĐ-KCC", date: new DateOnly(2010, 1, 5)))).Value;
+        var permanent = (await Create("CV vĩnh viễn", Detail(_kcc, _letter, number: "02/CV-KCC", date: new DateOnly(2010, 1, 5)))).Value;
+        var fresh = (await Create("QĐ mới", Detail(_knoi, _decision, number: "03/QĐ-KNOI", date: Today))).Value;
+        Assert.Equal(new DateOnly(2020, 1, 5), due.Detail!.RetentionUntil);
+
+        var report = (await _app.Send(new GetDocumentReportQuery(new DateOnly(2010, 1, 1), Today, null))).Value;
+        Assert.Equal((3, 1), (report.Total, report.RetentionDue));
+        Assert.Equal(2, report.ByDepartment.Single(d => d.Name.StartsWith("KCC")).Count);
+
+        var archived = await _app.WithScope(sp => sp.GetRequiredService<RetentionArchiver>().RunAsync(default));
+        Assert.Equal(1, archived);
+        Assert.Equal("Archived", (await _app.Send(new GetDocumentQuery(due.Document.Id))).Value.Status); // nháp cũng được lưu trữ khi hết hạn
+        Assert.Equal("Draft", (await _app.Send(new GetDocumentQuery(permanent.Document.Id))).Value.Status);
+        Assert.Equal("Draft", (await _app.Send(new GetDocumentQuery(fresh.Document.Id))).Value.Status);
+        var notified = await _app.WithScope(sp => sp.GetRequiredService<Ems.Modules.Communication.Infrastructure.Persistence.CommunicationDbContext>()
+            .Notifications.Where(n => n.SourceId == due.Document.Id).Select(n => n.UserId).ToListAsync());
+        Assert.Equal([_user1], notified); // người có phân công chính tại đơn vị quản lý
+        Assert.Equal(0, await _app.WithScope(sp => sp.GetRequiredService<RetentionArchiver>().RunAsync(default))); // chạy lại không làm gì
+        Assert.Equal(0, (await _app.Send(new GetDocumentReportQuery(new DateOnly(2010, 1, 1), Today, null))).Value.RetentionDue);
+    }
+
     public void Dispose() => _app.Dispose();
 }

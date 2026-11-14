@@ -28,6 +28,8 @@ public sealed class DocumentsModule : IModule
         services.AddScoped<IDocumentsDbContext>(sp => sp.GetRequiredService<DocumentsDbContext>());
         services.AddDocumentsApplication();
         services.AddOptions<DocumentOptions>().Bind(configuration.GetSection(DocumentOptions.SectionName));
+        services.AddOptions<DocumentRetentionOptions>().Bind(configuration.GetSection("Documents:Retention"));
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Jobs.IScheduledJob, DocumentRetentionJob>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)

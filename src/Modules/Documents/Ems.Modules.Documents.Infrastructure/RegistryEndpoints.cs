@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Ems.Modules.Documents.Infrastructure;
 
@@ -59,6 +60,10 @@ internal static class RegistryEndpoints
             .WithSummary("Tạo văn bản kèm tệp một bước (multipart: file + thông tin); mã trống → tự sinh VB-yyyyMMdd-NNN");
 
         var documents = api.MapResource("Document", "DOC");
+        documents.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
+                [FromQuery(Name = "Department_ID")] Guid? departmentId, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetDocumentReportQuery(from, to, departmentId), ct)).ToOk(http))
+            .WithSummary("API-DOC-06 · Báo cáo văn bản theo kỳ (ngày văn bản) và phạm vi quyền: đơn vị, loại, hướng, trạng thái, giao xử lý, xác nhận đọc, hạn lưu");
         documents.MapPut("/{id:guid}/Detail", async (Guid id, SaveDocumentDetailRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new SaveDocumentDetailCommand(id, b), ct)).ToOk(http))
             .WithSummary("Ghi thông tin đến/đi (đơn vị, loại, số, ngày, độ khẩn…) – trước khi phát hành; dùng để phân loại văn bản cũ");
@@ -126,4 +131,27 @@ internal sealed class RegistryCreateForm
     [FromForm(Name = "summary")] public string? Summary { get; init; }
     [FromForm(Name = "effectiveFrom")] public DateOnly? EffectiveFrom { get; init; }
     [FromForm(Name = "effectiveTo")] public DateOnly? EffectiveTo { get; init; }
+}
+
+/// <summary>Worker: chuyển lưu trữ văn bản hết hạn lưu (từng công ty một scope) – FR-DOC-007, chốt 2026-11-14.</summary>
+internal sealed class DocumentRetentionJob(Ems.Modules.Organization.Contracts.IOrganizationModuleApi organization,
+    Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes, Microsoft.Extensions.Options.IOptions<DocumentRetentionOptions> options)
+    : Ems.BuildingBlocks.Infrastructure.Jobs.IScheduledJob
+{
+    public string Name => "DOC.RetentionArchive";
+
+    public TimeSpan Interval => TimeSpan.FromMinutes(Math.Max(1, options.Value.IntervalMinutes));
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        if (!options.Value.Enabled) return;
+        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        {
+            using var scope = scopes.CreateScope();
+            (scope.ServiceProvider.GetService(typeof(Ems.BuildingBlocks.Infrastructure.Security.BackgroundCurrentUser))
+                as Ems.BuildingBlocks.Infrastructure.Security.BackgroundCurrentUser)?.RunAs(companyId, null);
+            var archiver = (RetentionArchiver)scope.ServiceProvider.GetService(typeof(RetentionArchiver))!;
+            await archiver.RunAsync(cancellationToken);
+        }
+    }
 }

@@ -6,13 +6,14 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { EntityFormModal } from '@/shared/EntityFormModal';
-import { filterOption, useEmployeeOptions } from '@/shared/lookups';
+import { useEmployeeOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { UserRolesDrawer } from './UserRolesDrawer';
+import { EmployeeSelect } from '@/shared/pickers';
 
 type User = Schemas['UserDto'];
 type Values = Schemas['SaveUserRequest'];
@@ -165,7 +166,7 @@ export function UsersPage() {
               <Select options={typeOptions} />
             </Form.Item>
             <Form.Item name="employeeId" label={vi.user.employee}>
-              <Select allowClear showSearch filterOption={filterOption} options={employees.options} disabled={!can(P.employee.read)} />
+              <EmployeeSelect disabled={!can(P.employee.read)} />
             </Form.Item>
             <Form.Item name="identitySubject" label={vi.user.identitySubject}>
               <Input />

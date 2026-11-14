@@ -240,6 +240,7 @@ export const NAV: NavItem[] = [
       { path: '/doc/documents', label: vi.document.registry, icon: <FileTextOutlined />, anyOf: [P.document.read] },
       { path: '/doc/my', label: vi.document.my, icon: <FileTextOutlined />, anyOf: [P.document.read] },
       { path: '/doc/types', label: vi.document.types, icon: <FileTextOutlined />, anyOf: [P.document.read] },
+      { path: '/doc/report', label: vi.document.report, icon: <FileTextOutlined />, anyOf: [P.document.report] },
     ],
   },
   {

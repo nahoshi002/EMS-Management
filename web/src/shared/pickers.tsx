@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Input, Select, Space } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
-import { filterOption, useEmployeeOptions, useUserOptions } from './lookups';
+import { filterOption, useUserOptions } from './lookups';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const uuidRule = { pattern: UUID, message: 'UUID' };
@@ -28,20 +28,89 @@ function UuidInput({ value, onChange, disabled }: ValueProps) {
   );
 }
 
-/** Chọn nhân viên (cần HR.Employee.Read để tra cứu; không có thì nhập ID). */
-export function EmployeeSelect(props: ValueProps & { allowClear?: boolean }) {
+function useDebounced<T>(value: T, ms = 300): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return debounced;
+}
+
+const employeeLabel = (e: { code: string; name: string }) => `${e.code} · ${e.name}`;
+
+/**
+ * Tìm nhân viên phía máy chủ (theo mã/tên, 20 kết quả) – không giới hạn 200 người đầu như danh mục tải sẵn. Nhãn của giá trị đang chọn lấy riêng nếu chưa có trong
+ * kết quả tìm.
+ */
+function useEmployeeSearch(selected: string[]) {
   const { can } = useAuth();
-  const employees = useEmployeeOptions();
-  if (!can(P.employee.read)) return <UuidInput {...props} />;
+  const [search, setSearch] = useState('');
+  const term = useDebounced(search.trim());
+  const enabled = can(P.employee.read);
+  const results = useQuery({
+    queryKey: ['employee', 'search', term],
+    queryFn: () => unwrap(api.GET('/api/v1/Employee', { params: { query: { Page_Size: 20, Sort_By: 'code', ...(term ? { Search: term } : {}) } } })),
+    enabled,
+    staleTime: 30_000,
+  });
+  const [known, setKnown] = useState<Record<string, string>>({});
+  const missing = selected.filter((id) => UUID.test(id) && !known[id] && !results.data?.items.some((e) => e.id === id));
+  useQuery({
+    queryKey: ['employee', 'labels', missing],
+    queryFn: async () => {
+      const found = await Promise.all(missing.map((id) => unwrap(api.GET('/api/v1/Employee/{id}', { params: { path: { id } } })).catch(() => null)));
+      setKnown((prev) => ({ ...prev, ...Object.fromEntries(found.filter((e) => e).map((e) => [e!.id, employeeLabel(e!)])) }));
+      return found.length;
+    },
+    enabled: enabled && missing.length > 0,
+  });
+  const options = [
+    ...(results.data?.items ?? []).map((e) => ({ value: e.id, label: employeeLabel(e) })),
+    ...selected.filter((id) => known[id] && !results.data?.items.some((e) => e.id === id)).map((id) => ({ value: id, label: known[id] })),
+  ];
+  const remember = (ids: string[]) =>
+    setKnown((prev) => ({ ...prev, ...Object.fromEntries(options.filter((o) => ids.includes(o.value)).map((o) => [o.value, o.label])) }));
+  return { enabled, options, loading: results.isFetching, setSearch, remember };
+}
+
+/** Chọn nhân viên – tìm phía máy chủ (cần HR.Employee.Read; không có thì nhập ID). */
+export function EmployeeSelect(props: ValueProps & { allowClear?: boolean; placeholder?: string; style?: React.CSSProperties }) {
+  const s = useEmployeeSearch(props.value ? [props.value] : []);
+  if (!s.enabled) return <UuidInput {...props} />;
   return (
     <Select
       showSearch
       allowClear={props.allowClear ?? true}
-      filterOption={filterOption}
-      options={employees.options}
+      filterOption={false}
+      onSearch={s.setSearch}
+      loading={s.loading}
+      options={s.options}
+      placeholder={props.placeholder ?? vi.shared.searchEmployee}
+      style={props.style}
       value={props.value ?? undefined}
       disabled={props.disabled}
-      onChange={(v) => props.onChange?.(v ?? null)}
+      onChange={(v: string | undefined) => { if (v) s.remember([v]); props.onChange?.(v ?? null); s.setSearch(''); }}
+    />
+  );
+}
+
+/** Chọn nhiều nhân viên – tìm phía máy chủ. */
+export function EmployeeMultiSelect({ value, onChange, disabled }: { value?: string[]; onChange?: (value: string[]) => void; disabled?: boolean }) {
+  const s = useEmployeeSearch(value ?? []);
+  if (!s.enabled) return <Select mode="tags" value={value} onChange={onChange} disabled={disabled} placeholder={vi.shared.uuidHint} />;
+  return (
+    <Select
+      mode="multiple"
+      showSearch
+      filterOption={false}
+      onSearch={s.setSearch}
+      loading={s.loading}
+      options={s.options}
+      placeholder={vi.shared.searchEmployee}
+      value={value}
+      disabled={disabled}
+      onChange={(v: string[]) => { s.remember(v); onChange?.(v); }}
     />
   );
 }

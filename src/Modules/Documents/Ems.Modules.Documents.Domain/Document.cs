@@ -64,6 +64,17 @@ public sealed partial class Document
 
     public void Archive() => Status = Transitions.Move(Status, DocumentStatus.Archived);
 
+    /// <summary>
+    /// Hết hạn lưu (FR-DOC-007, chốt 2026-11-14): Worker chuyển Lưu trữ từ mọi trạng thái chưa lưu trữ – kể cả văn bản đến chỉ được ghi nhận, chưa từng phát hành.
+    /// Trả false nếu đã lưu trữ.
+    /// </summary>
+    public bool ArchiveForRetention()
+    {
+        if (Status == DocumentStatus.Archived) return false;
+        Status = DocumentStatus.Archived;
+        return true;
+    }
+
     private void SetMetadata(string code, string name, string type, string classification)
     {
         Code = Guard.Required(code, "code", 80);

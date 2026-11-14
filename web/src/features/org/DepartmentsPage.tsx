@@ -13,6 +13,7 @@ import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { EmployeeSelect } from '@/shared/pickers';
 
 type Department = Schemas['DepartmentDto'];
 type TreeNode = Schemas['DepartmentTreeNode'];
@@ -281,7 +282,7 @@ export function DepartmentsPage() {
               </Col>
             </Row>
             <Form.Item name="managerEmployeeId" label={vi.department.manager} extra={canPickManager ? undefined : vi.department.managerHint}>
-              <Select allowClear showSearch filterOption={filterOption} options={employees.options} disabled={!canPickManager} />
+              <EmployeeSelect disabled={!canPickManager} />
             </Form.Item>
           </>
         )}

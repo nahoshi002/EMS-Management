@@ -3,11 +3,10 @@ import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode } from './
 
 /**
  * Sổ văn bản (chốt 2026-11-14): thêm văn bản kèm tệp một bước, lọc theo cây Loại, thông tin đến/đi trong chi tiết, giao xử lý, báo kết quả ở "Việc văn bản của tôi".
- * Dùng tài khoản thử toàn quyền `toanquyen`; người được giao là NV58450 (tài khoản an58450).
+ * Dùng tài khoản thử toàn quyền `toanquyen` (nhân viên TQ0001 – nằm ngoài 200 nhân viên đầu, kiểm tra ô chọn tìm phía máy chủ).
  */
 const fullUser = process.env.E2E_FULL_USER ?? 'toanquyen';
-const assigneeEmployee = process.env.E2E_EMPLOYEE_WITH_ACCOUNT ?? 'NV58450'; // nằm trong 200 nhân viên đầu của ô chọn
-const assigneeUser = process.env.E2E_EMPLOYEE_USER ?? 'an58450';
+const assigneeEmployee = process.env.E2E_FULL_EMPLOYEE ?? 'TQ0001'; // ngoài 200 nhân viên đầu – kiểm tra ô chọn tìm phía máy chủ
 const modal = (page: Page) => page.locator('.ant-modal-wrap:visible .ant-modal-content').last();
 const drawer = (page: Page) => page.locator('.ant-drawer-open .ant-drawer-content').last();
 
@@ -67,14 +66,15 @@ test('sổ văn bản: thêm kèm tệp, lọc theo loại, giao xử lý và b�
   await expect(rows.first()).toContainText('1 việc đang xử lý');
 
   // Người được giao: Việc văn bản của tôi → báo kết quả.
-  await page.evaluate(() => { sessionStorage.clear(); localStorage.clear(); });
-  await loginAs(page, assigneeUser);
   await page.goto('/doc/my');
   const mine = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: `Quyết định E2E ${run}` });
   await mine.getByRole('button', { name: 'Báo kết quả' }).click();
   await modal(page).getByLabel('Kết quả').fill('Đã phổ biến');
   await modal(page).getByRole('button', { name: 'Lưu' }).click();
   await expect(mine).toContainText('Hoàn thành');
+  // Báo cáo văn bản (API-DOC-06).
+  await page.goto('/doc/report');
+  await expect(page.getByText('Tổng văn bản')).toBeVisible();
   expect(type.id).toBeTruthy();
   expect(errors).toEqual([]);
 });

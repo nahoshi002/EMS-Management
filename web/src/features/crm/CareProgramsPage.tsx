@@ -52,6 +52,8 @@ function ProgramsTab() {
   const manage = can(P.careProgram.manage);
   const [editing, setEditing] = useState<Program | 'new' | null>(null);
   const [runsOf, setRunsOf] = useState<Program | null>(null);
+  const [filter, setFilter] = useState('');
+  const matches = <T,>(rows: T[], text: (x: T) => string) => rows.filter((x) => !filter.trim() || text(x).toLowerCase().includes(filter.trim().toLowerCase()));
   const q = useQuery({ queryKey: ['careProgram', 'list'], queryFn: () => unwrap(api.GET('/api/v1/Care_Program')) });
   const segments = useSegments();
   const segmentName = (id: string | null) => segments.data?.find((s) => s.rule.id === id)?.rule.name ?? '';
@@ -66,8 +68,11 @@ function ProgramsTab() {
     <Space direction="vertical" style={{ width: '100%' }}>
       <Alert type="info" showIcon message={t.hint} />
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.add}</Button>}
-      <Table<Program> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+      <Space wrap>
+        {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.add}</Button>}
+        <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onChange={(e) => setFilter(e.target.value)} aria-label={vi.common.search} />
+      </Space>
+      <Table<Program> rowKey="id" size="small" loading={q.isFetching} dataSource={matches(q.data ?? [], (p) => `${p.code} ${p.name}`)} pagination={{ pageSize: 20, hideOnSinglePage: true }}
         columns={[
           { title: t.code, dataIndex: 'code' },
           { title: t.name, dataIndex: 'name' },
@@ -149,6 +154,8 @@ function SegmentsTab() {
   const manage = can(P.careProgram.manage);
   const [editing, setEditing] = useState<Segment | 'new' | null>(null);
   const [membersOf, setMembersOf] = useState<Segment | null>(null);
+  const [filter, setFilter] = useState('');
+  const matches = <T,>(rows: T[], text: (x: T) => string) => rows.filter((x) => !filter.trim() || text(x).toLowerCase().includes(filter.trim().toLowerCase()));
   const q = useSegments();
   const toggle = useApiMutation((s: Segment) => unwrap(api.PATCH('/api/v1/Customer_Segment_Rule/{id}', {
     params: { path: { id: s.rule.id }, query: { Active: s.rule.status !== 'Active' } },
@@ -165,8 +172,11 @@ function SegmentsTab() {
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.segAdd}</Button>}
-      <Table<Segment> rowKey={(s) => s.rule.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+      <Space wrap>
+        {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.segAdd}</Button>}
+        <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onChange={(e) => setFilter(e.target.value)} aria-label={vi.common.search} />
+      </Space>
+      <Table<Segment> rowKey={(s) => s.rule.id} size="small" loading={q.isFetching} dataSource={matches(q.data ?? [], (s) => `${s.rule.code} ${s.rule.name}`)} pagination={{ pageSize: 20, hideOnSinglePage: true }}
         columns={[
           { title: t.code, render: (_, s) => s.rule.code },
           { title: t.name, render: (_, s) => s.rule.name },

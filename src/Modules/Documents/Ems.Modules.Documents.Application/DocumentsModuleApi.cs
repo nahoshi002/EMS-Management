@@ -123,6 +123,7 @@ public static class DependencyInjection
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<DocumentAccess>();
         services.AddScoped<DocumentPeople>();
+        services.AddScoped<Documents.RetentionArchiver>();
         services.AddScoped<IDocumentsModuleApi, DocumentsModuleApi>();
         services.AddScoped<IWorkflowResourceProvider, DocumentWorkflowResource>();
         services.AddScoped<IWorkflowOutcomeHandler, DocumentWorkflowOutcome>();

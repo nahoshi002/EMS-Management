@@ -22,6 +22,8 @@ test('chương trình chăm sóc: nhóm động, xem thành viên, chương trì
   await s.getByLabel('Tên', { exact: true }).fill(`Nhóm E2E ${run}`);
   await s.getByLabel('Không tương tác (ngày)').fill('3650');
   await s.getByRole('button', { name: 'Lưu' }).click();
+  // Dữ liệu thử tích lũy (> 20 nhóm): tìm theo mã trước khi kiểm tra dòng.
+  await page.locator('.ant-tabs-tabpane-active').getByRole('searchbox').fill(`NE${run}`);
   const segRow = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: `NE${run}` });
   await expect(segRow).toContainText('Không tương tác (ngày): 3650');
   await segRow.getByRole('button', { name: 'Thành viên hiện tại' }).click();
@@ -40,6 +42,7 @@ test('chương trình chăm sóc: nhóm động, xem thành viên, chương trì
   await p.getByLabel('Số ngày').fill('3');
   await p.getByLabel('Nội dung mẫu').fill('Chúc {{Contact_Name}} sinh nhật vui vẻ!');
   await p.getByRole('button', { name: 'Lưu' }).click();
+  await page.locator('.ant-tabs-tabpane-active').getByRole('searchbox').fill(`CT${run}`);
   const row = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: `CT${run}` });
   await expect(row).toContainText('Sinh nhật');
   await expect(row).toContainText(`Nhóm E2E ${run}`);

@@ -35,6 +35,7 @@ export const P = {
     assignmentManage: 'DOC.DocumentAssignment.Manage',
     readRequirementManage: 'DOC.ReadRequirement.Manage',
     trackRead: 'DOC.DocumentRead.Read',
+    report: 'DOC.Report.Read',
   },
   contract: { read: 'HR.EmployeeContract.Read', manage: 'HR.EmployeeContract.Manage', submit: 'HR.EmployeeContract.Submit' },
   decision: { read: 'HR.EmployeeDecision.Read', manage: 'HR.EmployeeDecision.Manage', submit: 'HR.EmployeeDecision.Submit' },

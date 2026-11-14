@@ -10,12 +10,13 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
-import { filterOption, useEmployeeOptions } from '@/shared/lookups';
+import { filterOption } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ComponentsTable } from './PolicyPages';
+import { EmployeeSelect } from '@/shared/pickers';
 
 type Period = Schemas['PayrollPeriodDto'];
 type Line = Schemas['PayrollLineDetailDto'];
@@ -257,7 +258,6 @@ interface ItemRow {
 
 /** FR-PAY-003: khoản phát sinh của kỳ (thay toàn bộ khoản của nhân viên trong danh sách). */
 function ItemsTab({ periodId }: { periodId: string }) {
-  const employees = useEmployeeOptions();
   const [form] = Form.useForm<{ items: ItemRow[] }>();
   const save = useApiMutation(
     (items: ItemRow[]) =>
@@ -277,7 +277,7 @@ function ItemsTab({ periodId }: { periodId: string }) {
               {fields.map((field) => (
                 <Space key={field.key} align="start" wrap>
                   <Form.Item name={[field.name, 'employeeId']} rules={required}>
-                    <Select showSearch filterOption={filterOption} options={employees.options} placeholder={vi.cer.employee} style={{ width: 260 }} />
+                    <EmployeeSelect allowClear={false} placeholder={vi.cer.employee} style={{ width: 260 }} />
                   </Form.Item>
                   <Form.Item name={[field.name, 'code']} rules={required}><Input placeholder={vi.pay.itemCode} style={{ width: 140 }} /></Form.Item>
                   <Form.Item name={[field.name, 'amount']} rules={required}><InputNumber placeholder={vi.pay.amount} style={{ width: 160 }} /></Form.Item>

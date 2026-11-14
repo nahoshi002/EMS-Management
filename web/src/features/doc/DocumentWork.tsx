@@ -8,8 +8,8 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
-import { filterOption, useDepartmentOptions, useEmployeeOptions } from '@/shared/lookups';
-import { DepartmentSelect, EmployeeSelect } from '@/shared/pickers';
+import { filterOption, useDepartmentOptions } from '@/shared/lookups';
+import { DepartmentSelect, EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { DetailFields, DirectionTag, fromDetail, toDetailRequest, UrgencyTag, type DetailValues } from './RegistryParts';
 
 const t = vi.document;
@@ -160,7 +160,6 @@ export function CloseAssignmentModal({ target, onClose }: { target: { a: Assignm
 export function ReadRequirementsTab({ documentId, status }: { documentId: string; status: string }) {
   const { can } = useAuth();
   const [requiring, setRequiring] = useState(false);
-  const employees = useEmployeeOptions();
   const departments = useDepartmentOptions();
   const q = useQuery({
     queryKey: ['document', 'reads', documentId],
@@ -199,7 +198,7 @@ export function ReadRequirementsTab({ documentId, status }: { documentId: string
         }))}
         invalidate={[['document']]} onClose={() => setRequiring(false)}>
         <Form.Item name="employeeIds" label={t.employees}>
-          <Select mode="multiple" showSearch filterOption={filterOption} options={employees.options} />
+          <EmployeeMultiSelect />
         </Form.Item>
         <Form.Item name="departmentIds" label={t.departments}>
           <Select mode="multiple" showSearch filterOption={filterOption} options={departments.options} />

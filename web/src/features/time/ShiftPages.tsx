@@ -11,7 +11,7 @@ import { EntityFormModal } from '@/shared/EntityFormModal';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useEmployeeOptions, useWorkShiftOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
-import { EmployeeSelect } from '@/shared/pickers';
+import { EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -169,7 +169,7 @@ export function SchedulePage() {
         onClose={() => setAssigning(false)}
       >
         <Form.Item name="employeeIds" label={vi.time.employees} rules={required}>
-          <Select mode="multiple" showSearch filterOption={filterOption} options={employees.options} />
+          <EmployeeMultiSelect />
         </Form.Item>
         <Form.Item name="workShiftId" label={vi.time.shift} rules={required}>
           <Select showSearch filterOption={filterOption} options={shifts.options} />

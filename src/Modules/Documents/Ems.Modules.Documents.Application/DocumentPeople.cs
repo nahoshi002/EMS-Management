@@ -11,7 +11,7 @@ namespace Ems.Modules.Documents.Application;
 /// Người và đơn vị cho DOC (chốt 2026-11-14): nhân viên / đơn vị chính hôm nay của người gọi, tài khoản của nhân viên hoặc của đơn vị (người có phân công chính),
 /// tên hiển thị. Lấy dịch vụ HR/IAM/ORG khi cần (tránh vòng phụ thuộc lúc khởi tạo: HR cũng gọi DOC).
 /// </summary>
-internal sealed class DocumentPeople(ICurrentUser currentUser, IServiceProvider services, TimeProvider clock)
+public sealed class DocumentPeople(ICurrentUser currentUser, IServiceProvider services, TimeProvider clock)
 {
     private (Guid? Employee, Guid? Department)? _me;
 
