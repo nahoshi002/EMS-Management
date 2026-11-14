@@ -16,7 +16,7 @@ internal static class Mappings
         r.Id, r.Code, r.Name, r.Status.ToString(), r.CreatedAt, r.UpdatedAt, Convert.ToBase64String(r.RowVersion));
 
     public static readonly Expression<Func<Permission, PermissionDto>> PermissionProjection = p => new PermissionDto(
-        p.Id, p.Code, p.Resource, p.Action, p.SensitiveField);
+        p.Id, p.Code, p.Resource, p.Action, p.SensitiveField, "", "", "", false, false, false);
 
     private static readonly Func<User, UserDto> UserCompiled = UserProjection.Compile();
     private static readonly Func<Role, RoleDto> RoleCompiled = RoleProjection.Compile();

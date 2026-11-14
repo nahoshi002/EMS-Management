@@ -12,6 +12,7 @@ import { filterOption, useDepartmentOptions, useRoleOptions } from '@/shared/loo
 import { ConfirmButton } from '@/shared/PageParts';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { EffectivePermissionsDrawer } from './EffectivePermissionsDrawer';
 
 type User = Schemas['UserDto'];
 type UserRole = Schemas['UserRoleDto'];
@@ -35,6 +36,7 @@ export function UserRolesDrawer({ user, onClose }: { user: User | null; onClose:
   const departments = useDepartmentOptions();
   const [includeEnded, setIncludeEnded] = useState(false);
   const [assigning, setAssigning] = useState(false);
+  const [effectiveOpen, setEffectiveOpen] = useState(false);
   const [form] = Form.useForm<AssignValues>();
 
   const q = useQuery({
@@ -79,11 +81,14 @@ export function UserRolesDrawer({ user, onClose }: { user: User | null; onClose:
       width={860}
       title={user ? `${vi.user.roles} · ${user.loginName}` : ''}
       extra={
-        canAssign && (
-          <Button type="primary" onClick={() => setAssigning(true)}>
-            {vi.user.assignRole}
-          </Button>
-        )
+        <Space>
+          <Button onClick={() => setEffectiveOpen(true)}>{vi.role.effective}</Button>
+          {canAssign && (
+            <Button type="primary" onClick={() => setAssigning(true)}>
+              {vi.user.assignRole}
+            </Button>
+          )}
+        </Space>
       }
     >
       <Space style={{ marginBottom: 12 }}>
@@ -163,6 +168,7 @@ export function UserRolesDrawer({ user, onClose }: { user: User | null; onClose:
           </Space>
         </Form>
       </Modal>
+      <EffectivePermissionsDrawer user={effectiveOpen ? user : null} onClose={() => setEffectiveOpen(false)} />
     </Drawer>
   );
 }

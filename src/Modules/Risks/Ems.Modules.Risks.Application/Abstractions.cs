@@ -33,40 +33,53 @@ public interface IRisksDbContext : IUnitOfWork
 /// </summary>
 public static class RiskPermissions
 {
+    [PermissionInfo("Xem rủi ro", "Xem sổ rủi ro trong phạm vi.")]
     public const string RiskRead = "RSK.Risk.Read";
 
     /// <summary>Lập, sửa, đánh giá, liên kết, kết luận theo dõi, đóng rủi ro.</summary>
+    [PermissionInfo("Quản lý rủi ro", "Ghi nhận, đánh giá, theo dõi, liên kết, đóng rủi ro.")]
     public const string RiskManage = "RSK.Risk.Manage";
 
     /// <summary>API-RSK-05: trình quyết định chấp nhận/xử lý qua SYS.</summary>
+    [PermissionInfo("Trình quyết định xử lý rủi ro", "Trình phương án xử lý/kết luận rủi ro vào quy trình duyệt.")]
     public const string RiskSubmit = "RSK.Risk.Submit";
 
+    [PermissionInfo("Xem sự cố", "Xem sự cố trong phạm vi và bổ sung thông tin sự cố.")]
     public const string IncidentRead = "RSK.Incident.Read";
 
     /// <summary>FR-RSK-004: ghi nhận sự cố.</summary>
+    [PermissionInfo("Báo cáo sự cố", "Ghi nhận (báo) sự cố mới.")]
     public const string IncidentReport = "RSK.Incident.Report";
 
     /// <summary>Điều tra, phân tích nguyên nhân, đóng, hủy sự cố.</summary>
+    [PermissionInfo("Điều tra sự cố", "Điều tra, trình phân tích nguyên nhân, đóng, hủy sự cố.")]
     public const string IncidentManage = "RSK.Incident.Manage";
 
     /// <summary>FR-RSK-005: xác nhận phân tích nguyên nhân (khác người phân tích).</summary>
+    [PermissionInfo("Xác nhận phân tích sự cố", "Xác nhận hoặc trả lại phân tích nguyên nhân sự cố.")]
     public const string IncidentConfirm = "RSK.Incident.Confirm";
 
     /// <summary>Xem sự cố lập từ hồ sơ khiếu nại hạn chế mà mình không xem được hồ sơ (FR-CASE-002).</summary>
+    [PermissionInfo("Xem sự cố hạn chế", "Xem sự cố mức hạn chế dù không tham gia.", Sensitive = true)]
     public const string IncidentReadRestricted = "RSK.Incident.ReadRestricted";
 
+    [PermissionInfo("Xem hành động khắc phục", "Xem hành động khắc phục và thực hiện hành động được giao.")]
     public const string ActionRead = "RSK.CorrectiveAction.Read";
 
     /// <summary>Lập/sửa hành động nháp, đổi hạn, hủy.</summary>
+    [PermissionInfo("Quản lý hành động khắc phục", "Tạo, sửa, đổi hạn, hủy hành động khắc phục.")]
     public const string ActionManage = "RSK.CorrectiveAction.Manage";
 
     /// <summary>Trình SYS hành động của sự cố không gắn rủi ro.</summary>
+    [PermissionInfo("Trình duyệt hành động khắc phục", "Trình hành động khắc phục vào quy trình duyệt.")]
     public const string ActionSubmit = "RSK.CorrectiveAction.Submit";
 
     /// <summary>FR-RSK-006: kiểm tra hiệu quả (khác chủ trì).</summary>
+    [PermissionInfo("Đánh giá hiệu quả khắc phục", "Kiểm tra và kết luận hiệu quả hành động khắc phục.")]
     public const string ActionVerify = "RSK.CorrectiveAction.Verify";
 
     /// <summary>API-RSK-06.</summary>
+    [PermissionInfo("Xem báo cáo rủi ro", "Báo cáo rủi ro, sự cố, hành động khắc phục.")]
     public const string ReportRead = "RSK.Report.Read";
 }
 

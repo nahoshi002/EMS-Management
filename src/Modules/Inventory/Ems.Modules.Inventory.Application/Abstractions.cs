@@ -33,37 +33,51 @@ public interface IInventoryDbContext : IUnitOfWork
 /// </summary>
 public static class InventoryPermissions
 {
+    [PermissionInfo("Xem vật tư", "Xem danh mục vật tư, quy đổi đơn vị, cài đặt theo kho và lô hàng.")]
     public const string ItemRead = "INV.Item.Read";
 
     /// <summary>Danh mục vật tư, quy đổi, ngưỡng cảnh báo (FR-INV-001, 007).</summary>
+    [PermissionInfo("Quản lý vật tư", "Tạo, sửa, ngừng vật tư; quy đổi đơn vị; tồn tối thiểu theo kho.")]
     public const string ItemManage = "INV.Item.Manage";
 
+    [PermissionInfo("Xem kho", "Xem danh sách và chi tiết kho.")]
     public const string WarehouseRead = "INV.Warehouse.Read";
+    [PermissionInfo("Quản lý kho", "Tạo, sửa, ngừng kho.")]
     public const string WarehouseManage = "INV.Warehouse.Manage";
 
+    [PermissionInfo("Xem nhập xuất tồn", "Xem phiếu nhập/xuất, tồn khả dụng và phiếu kiểm kê trong phạm vi kho.")]
     public const string MovementRead = "INV.StockMovement.Read";
 
     /// <summary>Lập/sửa/hủy phiếu nháp.</summary>
+    [PermissionInfo("Lập phiếu nhập xuất", "Tạo, sửa, hủy phiếu nhập/xuất kho nháp.")]
     public const string MovementCreate = "INV.StockMovement.Create";
 
     /// <summary>API-INV-05: ghi sổ phiếu (cập nhật tồn).</summary>
+    [PermissionInfo("Ghi sổ phiếu nhập xuất", "Trình/ghi sổ phiếu nhập xuất kho.")]
     public const string MovementSubmit = "INV.StockMovement.Submit";
 
     /// <summary>Đảo chứng từ đã ghi sổ bằng chứng từ đối ứng (quyền riêng).</summary>
+    [PermissionInfo("Đảo phiếu nhập xuất", "Lập phiếu đảo cho phiếu đã ghi sổ.", Sensitive = true)]
     public const string MovementReverse = "INV.StockMovement.Reverse";
 
     /// <summary>Đổi trạng thái chất lượng/cách ly lô (FR-INV-004, quyền riêng).</summary>
+    [PermissionInfo("Đổi chất lượng lô hàng", "Chuyển lô hàng sang khả dụng, cách ly hoặc loại bỏ.")]
     public const string LotQuality = "INV.StockLot.Quality";
 
+    [PermissionInfo("Xem giữ hàng", "Xem các phiếu giữ hàng trong phạm vi kho.")]
     public const string ReservationRead = "INV.StockReservation.Read";
 
     /// <summary>Giữ chỗ/trả giữ chỗ cho đơn vị (MAN "tạo đề nghị" theo phạm vi đơn vị).</summary>
+    [PermissionInfo("Giữ / nhả hàng", "Tạo và nhả phiếu giữ hàng.")]
     public const string ReservationManage = "INV.StockReservation.Manage";
 
+    [PermissionInfo("Kiểm kê kho", "Tạo, ghi số đếm, hủy đợt kiểm kê.")]
     public const string CountManage = "INV.StockCount.Manage";
+    [PermissionInfo("Trình kết quả kiểm kê", "Trình kết quả kiểm kê để ghi sổ chênh lệch.")]
     public const string CountSubmit = "INV.StockCount.Submit";
 
     /// <summary>API-INV-06, FR-INV-007/008: nhập xuất tồn, tiêu hao, cảnh báo.</summary>
+    [PermissionInfo("Xem báo cáo kho", "Báo cáo tồn kho và cảnh báo (hết hạn, sắp hết hạn, dưới tồn tối thiểu) trong phạm vi kho.")]
     public const string ReportRead = "INV.Report.Read";
 }
 

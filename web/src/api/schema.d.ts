@@ -1190,6 +1190,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/User/{id}/Effective_Permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quyền hiệu lực: người dùng làm được gì, phạm vi thực (sau chính sách giới hạn), từ vai trò nào */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectivePermissionDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/User/{id}/Roles/{userRoleId}/End": {
         parameters: {
             query?: never;
@@ -1484,7 +1522,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Danh mục quyền */
+        /** Danh mục quyền: tên, mô tả tiếng Việt, nhãn nhạy cảm / chỉ toàn công ty / không còn dùng */
         get: {
             parameters: {
                 query?: {
@@ -1503,6 +1541,42 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PermissionDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Role_Template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu vai trò theo ma trận sổ 06 (gợi ý – cần chủ nghiệp vụ xác nhận) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleTemplateDto"][];
                     };
                 };
             };
@@ -23972,6 +24046,27 @@ export interface components {
             customerId: null | string;
             reason: string;
         };
+        EffectivePermissionDto: {
+            code: string;
+            module: string;
+            name: string;
+            description: string;
+            sensitive: boolean;
+            companyWideOnly: boolean;
+            sources: components["schemas"]["EffectivePermissionSourceDto"][];
+        };
+        EffectivePermissionSourceDto: {
+            roleCode: string;
+            roleName: string;
+            assignedScope: string;
+            /** Format: uuid */
+            assignedScopeId: null | string;
+            policy: string;
+            scope: string;
+            /** Format: uuid */
+            scopeId: null | string;
+            scopeName: null | string;
+        };
         EligibilityReasonDto: {
             code: string;
             message: string;
@@ -25803,6 +25898,18 @@ export interface components {
             resource: string;
             action: string;
             sensitiveField: null | string;
+            /** @default  */
+            module: string;
+            /** @default  */
+            name: string;
+            /** @default  */
+            description: string;
+            /** @default false */
+            sensitive: boolean;
+            /** @default false */
+            companyWideOnly: boolean;
+            /** @default false */
+            obsolete: boolean;
         };
         PersonnelReasonRequest: {
             reason: string;
@@ -26771,6 +26878,22 @@ export interface components {
         };
         /** @enum {unknown} */
         RoleStatus: "Active" | "Inactive" | null;
+        RoleTemplateDto: {
+            code: string;
+            name: string;
+            modules: components["schemas"]["RoleTemplateModuleDto"][];
+            extraPermissionCodes: string[];
+        };
+        RoleTemplateModuleDto: {
+            module: string;
+            actions: string;
+            scope: string;
+            approval: string;
+            export: string;
+            sensitiveFields: string;
+            policy: string;
+            permissionCodes: string[];
+        };
         RosterCellRequest: {
             /** Format: uuid */
             employeeId: string;

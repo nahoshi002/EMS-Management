@@ -14,7 +14,7 @@ namespace Ems.Modules.Security.Infrastructure;
 /// </summary>
 public sealed class SecurityBootstrapper(SecurityDbContext db, IEnumerable<IPermissionDefinitionProvider> providers, TimeProvider clock)
 {
-    public const string CompanyScopePolicy = "Company";
+    public const string CompanyScopePolicy = Domain.RoleScopePolicies.Assignment;
 
     /// <summary>Đồng bộ định nghĩa quyền của mọi phân hệ vào [Security].[Permission].</summary>
     public async Task SyncPermissionsAsync(Guid companyId, CancellationToken cancellationToken)

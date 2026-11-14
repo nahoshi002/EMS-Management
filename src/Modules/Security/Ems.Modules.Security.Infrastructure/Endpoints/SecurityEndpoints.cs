@@ -89,6 +89,10 @@ internal static class SecurityEndpoints
                 (await sender.Send(new ListUserRolesQuery(id, includeEnded ?? false), ct)).ToOk(http))
             .WithSummary("Vai trò của tài khoản");
 
+        group.MapGet("/{id:guid}/Effective_Permissions", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetEffectivePermissionsQuery(id), ct)).ToOk(http))
+            .WithSummary("Quyền hiệu lực: người dùng làm được gì, phạm vi thực (sau chính sách giới hạn), từ vai trò nào");
+
         group.MapPost("/{id:guid}/Roles", async (Guid id, AssignUserRoleRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new AssignUserRoleCommand(id, body.RoleId, body.ScopeType, body.ScopeId, body.EffectiveFrom,
                     body.EffectiveTo), ct))
@@ -134,11 +138,16 @@ internal static class SecurityEndpoints
             .WithSummary("Thay danh sách quyền của vai trò");
     }
 
-    private static void MapPermissions(IEndpointRouteBuilder api) =>
+    private static void MapPermissions(IEndpointRouteBuilder api)
+    {
         api.MapResource("Permission", "IAM")
             .MapGet("/", async ([FromQuery(Name = "Resource")] string? resource, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListPermissionsQuery(resource), ct)).ToOk(http))
-            .WithSummary("Danh mục quyền");
+            .WithSummary("Danh mục quyền: tên, mô tả tiếng Việt, nhãn nhạy cảm / chỉ toàn công ty / không còn dùng");
+        api.MapResource("Role_Template", "IAM")
+            .MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListRoleTemplatesQuery(), ct)).ToOk(http))
+            .WithSummary("Mẫu vai trò theo ma trận sổ 06 (gợi ý – cần chủ nghiệp vụ xác nhận)");
+    }
 }
 
 internal sealed class UserListParameters : PageQueryParameters

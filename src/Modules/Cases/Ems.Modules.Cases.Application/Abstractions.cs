@@ -35,39 +35,51 @@ public interface ICasesDbContext : IUnitOfWork
 /// </summary>
 public static class CasePermissions
 {
+    [PermissionInfo("Xem hồ sơ khiếu nại", "Mở danh sách, chi tiết, tệp và lịch sử hồ sơ khiếu nại/yêu cầu trong phạm vi; cần cho mọi thao tác khác trên hồ sơ.")]
     public const string CaseRead = "CASE.Case.Read";
 
     /// <summary>Nhân viên tự gửi hồ sơ nội bộ, gửi bổ sung, đánh giá hài lòng hồ sơ của mình.</summary>
+    [PermissionInfo("Gửi hồ sơ nội bộ", "Nhân viên tự lập hồ sơ của mình, gửi bổ sung và đánh giá hài lòng khi hồ sơ đóng.")]
     public const string CaseCreate = "CASE.Case.Create";
 
     /// <summary>Ghi nhận hồ sơ bên ngoài thay khách hàng (FR-CASE-001).</summary>
+    [PermissionInfo("Tiếp nhận hồ sơ", "Ghi nhận hồ sơ thay khách hàng bên ngoài và tiếp nhận hồ sơ (bắt đầu tính SLA), kể cả hồ sơ gửi từ cổng khách hàng.")]
     public const string CaseReceive = "CASE.Case.Receive";
 
     /// <summary>Phân loại, giao chủ trì, phối hợp, trao đổi, yêu cầu bổ sung, liên kết nguồn.</summary>
+    [PermissionInfo("Xử lý hồ sơ", "Phân loại, giao người chủ trì, thêm người phối hợp, trao đổi, yêu cầu bổ sung, liên kết hồ sơ nguồn.")]
     public const string CaseProcess = "CASE.Case.Process";
 
     /// <summary>API-CASE-05: trình kết quả xử lý qua SYS.</summary>
+    [PermissionInfo("Trình kết quả xử lý", "Trình kết quả xử lý hồ sơ vào quy trình duyệt.")]
     public const string CaseSubmit = "CASE.Case.Submit";
 
     /// <summary>API-CASE-07/08: đóng theo kết quả đã duyệt, mở lại có lý do.</summary>
+    [PermissionInfo("Đóng / mở lại hồ sơ", "Đóng hồ sơ theo kết quả đã duyệt (gửi phản hồi cho người gửi) và mở lại có lý do.")]
     public const string CaseClose = "CASE.Case.Close";
 
     /// <summary>FR-CASE-002: xem hồ sơ hạn chế không tham gia – quyền riêng.</summary>
+    [PermissionInfo("Xem hồ sơ khiếu nại hạn chế", "Xem hồ sơ mức Hạn chế dù không tham gia xử lý.", Sensitive = true)]
     public const string CaseReadRestricted = "CASE.Case.ReadRestricted";
 
     /// <summary>FR-CASE-005: xem ghi chú nội bộ – quyền riêng.</summary>
+    [PermissionInfo("Xem ghi chú nội bộ của hồ sơ", "Xem các trao đổi, ghi chú và tệp đánh dấu nội bộ (không bao giờ hiện cho người gửi).", Sensitive = true)]
     public const string ActivityReadInternal = "CASE.CaseActivity.ReadInternal";
 
+    [PermissionInfo("Quản lý chính sách SLA", "Xem, tạo và sửa chính sách thời hạn phản hồi/giải quyết theo mức ưu tiên.")]
     public const string SlaPolicyManage = "CASE.SlaPolicy.Manage";
+    [PermissionInfo("Trình chính sách SLA", "Trình chính sách SLA vào quy trình duyệt trước khi áp dụng.")]
     public const string SlaPolicySubmit = "CASE.SlaPolicy.Submit";
 
     /// <summary>API-CASE-06, FR-CASE-008.</summary>
+    [PermissionInfo("Xem báo cáo khiếu nại", "Báo cáo tiếp nhận, đóng, mở lại, vi phạm SLA, nguyên nhân và mức hài lòng trong phạm vi.")]
     public const string ReportRead = "CASE.Report.Read";
 
     /// <summary>
     /// Vai trò EXT (chốt 2026-11-14): gửi hồ sơ, xem phần công khai, gửi bổ sung/tệp, đánh giá hài lòng hồ sơ của chính tổ chức. Phạm vi = khách hàng của
     /// người liên hệ gắn tài khoản (CRM Contact_Portal_Account), không theo phạm vi quyền.
     /// </summary>
+    [PermissionInfo("Dùng cổng khách hàng – hồ sơ", "Dành cho tài khoản khách hàng/đối tác: gửi hồ sơ, xem hồ sơ của tổ chức mình, trao đổi, gửi tệp, đánh giá hài lòng.")]
     public const string PortalUse = "CASE.Portal.Use";
 }
 

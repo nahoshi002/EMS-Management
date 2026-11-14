@@ -12,6 +12,8 @@ public static class DependencyInjection
     {
         services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, SecurityDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
+        services.AddSingleton<Services.PermissionDirectory>();
+        services.AddScoped<Services.GrantResolver>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<ISecurityModuleApi, SecurityModuleApi>();
         return services;

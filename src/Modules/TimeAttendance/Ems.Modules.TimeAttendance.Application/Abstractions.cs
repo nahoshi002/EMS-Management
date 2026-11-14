@@ -35,63 +35,91 @@ public interface ITimeDbContext : IUnitOfWork
 /// </summary>
 public static class TimePermissions
 {
+    [PermissionInfo("Xem danh mục ca làm việc", "Xem danh sách ca làm việc (giờ vào/ra, nghỉ giữa ca).")]
     public const string WorkShiftRead = "TIME.WorkShift.Read";
+    [PermissionInfo("Quản lý ca làm việc", "Tạo và sửa ca làm việc.")]
     public const string WorkShiftManage = "TIME.WorkShift.Manage";
+    [PermissionInfo("Xem lịch phân ca", "Xem ca đã phân cho nhân viên trong phạm vi.")]
     public const string ShiftAssignmentRead = "TIME.ShiftAssignment.Read";
+    [PermissionInfo("Phân ca trực tiếp", "Phân ca và hủy ca của nhân viên (ngoài bảng phân ca tháng).")]
     public const string ShiftAssignmentManage = "TIME.ShiftAssignment.Manage";
+    [PermissionInfo("Xem dữ liệu chấm công gốc", "Xem các lượt chấm công gốc từ máy chấm công/tệp nhập.")]
     public const string RawRead = "TIME.AttendanceRaw.Read";
 
     /// <summary>API-TIME-09 nhận lô lượt chấm công (máy, tệp, ứng dụng).</summary>
+    [PermissionInfo("Nhập dữ liệu chấm công", "Nhập tệp lượt chấm công gốc.")]
     public const string RawImport = "TIME.AttendanceRaw.Import";
 
+    [PermissionInfo("Xem bảng công", "Xem bảng công ngày của nhân viên trong phạm vi.")]
     public const string AttendanceRead = "TIME.Attendance.Read";
 
     /// <summary>API-TIME-02 công nhập tay (vd công tác, không có máy).</summary>
+    [PermissionInfo("Ghi công thủ công", "Ghi công cho ngày không có dữ liệu máy chấm công.")]
     public const string AttendanceCreate = "TIME.Attendance.Create";
 
+    [PermissionInfo("Sửa công thủ công", "Sửa bản ghi công thủ công còn nháp.")]
     public const string AttendanceUpdate = "TIME.Attendance.Update";
+    [PermissionInfo("Trình duyệt công thủ công", "Trình bản ghi công thủ công vào quy trình duyệt.")]
     public const string AttendanceSubmit = "TIME.Attendance.Submit";
+    [PermissionInfo("Xem báo cáo chấm công", "Báo cáo công theo kỳ (đi muộn, về sớm, vắng, nghỉ) trong phạm vi; xuất tệp.")]
     public const string AttendanceReport = "TIME.Attendance.Report";
 
     /// <summary>FR-TIME-006 giải trình – nhân viên (bản thân) hoặc quản lý tạo đề nghị.</summary>
+    [PermissionInfo("Đề nghị điều chỉnh công", "Lập đề nghị điều chỉnh bản ghi công.")]
     public const string AdjustmentCreate = "TIME.AttendanceAdjustment.Create";
 
+    [PermissionInfo("Trình điều chỉnh công", "Trình đề nghị điều chỉnh công vào quy trình duyệt.")]
     public const string AdjustmentSubmit = "TIME.AttendanceAdjustment.Submit";
+    [PermissionInfo("Xem kỳ công", "Xem danh sách kỳ công và trạng thái.")]
     public const string PeriodRead = "TIME.AttendancePeriod.Read";
 
     /// <summary>Tạo kỳ, tính công (CL03 Attendance_Recalculate).</summary>
+    [PermissionInfo("Quản lý kỳ công", "Tạo kỳ công và tính công cho kỳ.")]
     public const string PeriodManage = "TIME.AttendancePeriod.Manage";
 
     /// <summary>API-TIME-07 khóa kỳ.</summary>
+    [PermissionInfo("Chốt kỳ công", "Khóa kỳ công để chuyển tính lương.")]
     public const string PeriodClose = "TIME.AttendancePeriod.Close";
 
     /// <summary>FR-TIME-007 mở khóa có quyền (tạo phiên bản mới).</summary>
+    [PermissionInfo("Mở khóa kỳ công", "Mở lại kỳ công đã khóa (có lý do).", Sensitive = true)]
     public const string PeriodUnlock = "TIME.AttendancePeriod.Unlock";
 
+    [PermissionInfo("Xem đơn nghỉ phép", "Xem đơn nghỉ và số ngày phép trong phạm vi.")]
     public const string LeaveRead = "TIME.LeaveRequest.Read";
+    [PermissionInfo("Lập đơn nghỉ phép", "Tạo và sửa đơn nghỉ phép nháp.")]
     public const string LeaveCreate = "TIME.LeaveRequest.Create";
+    [PermissionInfo("Trình đơn nghỉ phép", "Trình đơn nghỉ phép vào quy trình duyệt.")]
     public const string LeaveSubmit = "TIME.LeaveRequest.Submit";
+    [PermissionInfo("Hủy đơn nghỉ phép", "Hủy đơn nghỉ phép.")]
     public const string LeaveCancel = "TIME.LeaveRequest.Cancel";
 
     /// <summary>Máy chấm công LAN (chốt 2026-11-14): xem danh mục máy, nhật ký đồng bộ, mã chấm công.</summary>
+    [PermissionInfo("Xem máy chấm công", "Xem máy chấm công, nhật ký đồng bộ và mã chấm công của nhân viên.")]
     public const string TimeClockRead = "TIME.TimeClock.Read";
 
     /// <summary>Đăng ký/ngừng máy, gán mã chấm công, xử lý lại lô lỗi.</summary>
+    [PermissionInfo("Quản lý máy chấm công", "Đăng ký/ngừng máy, gán hoặc thu hồi mã chấm công, xử lý lại lô dữ liệu lỗi.")]
     public const string TimeClockManage = "TIME.TimeClock.Manage";
 
     /// <summary>Phân ca bệnh viện (chốt 2026-11-14): xem bảng phân ca, định biên, mẫu xoay ca – phạm vi theo khoa.</summary>
+    [PermissionInfo("Xem bảng phân ca", "Xem bảng phân ca tháng, mẫu xoay ca, cài đặt ca và định biên trong phạm vi đơn vị.")]
     public const string RosterRead = "TIME.Roster.Read";
 
     /// <summary>Lập/sửa bảng nháp, xếp tự động, trải mẫu, khai báo định biên, mẫu xoay ca, thuộc tính ca.</summary>
+    [PermissionInfo("Lập bảng phân ca", "Lập/sửa bảng phân ca, xếp tự động, trải mẫu xoay ca, khai báo định biên và cài đặt ca.")]
     public const string RosterManage = "TIME.Roster.Manage";
 
     /// <summary>Trình bảng phân ca qua SYS.</summary>
+    [PermissionInfo("Trình duyệt bảng phân ca", "Trình bảng phân ca vào quy trình duyệt để công bố.")]
     public const string RosterSubmit = "TIME.Roster.Submit";
 
     /// <summary>Nhân viên đề nghị/trả lời đổi ca, nhờ làm thay (ca của chính mình).</summary>
+    [PermissionInfo("Đổi ca / nhờ làm thay", "Gửi, trả lời và hủy yêu cầu đổi ca hoặc nhờ đồng nghiệp làm thay.")]
     public const string SwapCreate = "TIME.ShiftSwap.Create";
 
     /// <summary>Xem đề nghị đổi ca trong phạm vi khoa (quản lý).</summary>
+    [PermissionInfo("Xem yêu cầu đổi ca", "Xem yêu cầu đổi ca của nhân viên trong phạm vi đơn vị.")]
     public const string SwapRead = "TIME.ShiftSwap.Read";
 }
 

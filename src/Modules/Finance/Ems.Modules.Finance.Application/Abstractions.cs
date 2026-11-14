@@ -25,29 +25,42 @@ public interface IFinanceDbContext : IUnitOfWork
 /// <summary>Mã quyền FIN (vai trò FIN trong ma trận sổ 06; ADMIN không mặc nhiên có – BR-IAM-02).</summary>
 public static class FinancePermissions
 {
+    [PermissionInfo("Xem ngân sách", "Xem ngân sách trong phạm vi đơn vị.")]
     public const string BudgetRead = "FIN.Budget.Read";
+    [PermissionInfo("Quản lý ngân sách", "Tạo, sửa, điều chỉnh (phiên bản mới), đóng ngân sách.")]
     public const string BudgetManage = "FIN.Budget.Manage";
+    [PermissionInfo("Trình duyệt ngân sách", "Trình ngân sách vào quy trình duyệt.")]
     public const string BudgetSubmit = "FIN.Budget.Submit";
+    [PermissionInfo("Xem báo cáo ngân sách", "Báo cáo ngân sách: đã cam kết, đã chi, còn khả dụng.")]
     public const string BudgetReport = "FIN.Budget.Report";
 
+    [PermissionInfo("Xem đề nghị thu chi", "Xem đề nghị thanh toán, thu, tạm ứng, quyết toán tạm ứng trong phạm vi.")]
     public const string RequestRead = "FIN.FinanceRequest.Read";
+    [PermissionInfo("Lập đề nghị thu chi", "Tạo, sửa, hủy đề nghị thanh toán/thu/tạm ứng.")]
     public const string RequestCreate = "FIN.FinanceRequest.Create";
+    [PermissionInfo("Trình duyệt đề nghị thu chi", "Trình đề nghị thu chi vào quy trình duyệt.")]
     public const string RequestSubmit = "FIN.FinanceRequest.Submit";
 
+    [PermissionInfo("Xem chứng từ thu chi", "Xem các khoản đã thu, đã chi.")]
     public const string PaymentRead = "FIN.Payment.Read";
 
     /// <summary>Ghi thanh toán thực tế, đối soát, hủy thanh toán chưa đối soát (API-FIN-08).</summary>
+    [PermissionInfo("Ghi nhận thu chi", "Ghi nhận, đối soát, hủy khoản thu/chi.")]
     public const string PaymentManage = "FIN.Payment.Manage";
 
     /// <summary>FR-FIN-007 xuất chứng từ cho phần mềm kế toán.</summary>
+    [PermissionInfo("Xuất dữ liệu kế toán", "Xuất tệp chứng từ cho phần mềm kế toán.", CompanyWideOnly = true)]
     public const string AccountingExport = "FIN.Payment.Export";
 
+    [PermissionInfo("Xem công nợ", "Xem công nợ phải thu, phải trả và các lần thanh toán công nợ.", CompanyWideOnly = true)]
     public const string DebtRead = "FIN.Debt.Read";
 
     /// <summary>FR-FIN-006: bỏ qua cảnh báo trùng kèm lý do.</summary>
+    [PermissionInfo("Vượt cảnh báo trùng chứng từ", "Cho phép vẫn ghi khi hệ thống cảnh báo chứng từ có thể trùng.", Sensitive = true)]
     public const string DuplicateOverride = "FIN.Duplicate.Override";
 
     /// <summary>FR-FIN-008 dòng tiền, tuổi nợ, số dư tạm ứng.</summary>
+    [PermissionInfo("Xem báo cáo tài chính", "Báo cáo dòng tiền và tuổi nợ.", CompanyWideOnly = true)]
     public const string ReportRead = "FIN.Report.Read";
 }
 

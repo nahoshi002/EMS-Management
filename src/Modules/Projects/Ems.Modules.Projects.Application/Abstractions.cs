@@ -35,35 +35,46 @@ public interface IProjectsDbContext : IUnitOfWork
 /// </summary>
 public static class ProjectPermissions
 {
+    [PermissionInfo("Xem dự án", "Xem dự án, công việc, mốc, đường cơ sở và rủi ro liên quan trong phạm vi.")]
     public const string ProjectRead = "PRJ.Project.Read";
 
     /// <summary>Lập và sửa đề xuất (MAN "tạo đề nghị", PM).</summary>
+    [PermissionInfo("Lập dự án", "Tạo, sửa, hủy dự án và đường cơ sở.")]
     public const string ProjectCreate = "PRJ.Project.Create";
 
     /// <summary>Lập kế hoạch công việc, phụ thuộc, bản thay đổi kế hoạch (PM).</summary>
+    [PermissionInfo("Điều hành dự án", "Tạo/sửa/hủy công việc, phụ thuộc và đề nghị thay đổi đường cơ sở.")]
     public const string ProjectManage = "PRJ.Project.Manage";
 
     /// <summary>API-PRJ-05: trình kế hoạch/thay đổi, trình nghiệm thu mốc, trình đóng dự án.</summary>
+    [PermissionInfo("Trình duyệt dự án", "Trình dự án, mốc nghiệm thu, đóng dự án vào quy trình duyệt.")]
     public const string ProjectSubmit = "PRJ.Project.Submit";
 
     /// <summary>API-PRJ-06, FR-PRJ-008.</summary>
+    [PermissionInfo("Xem báo cáo dự án", "Báo cáo tiến độ dự án.")]
     public const string ProjectReport = "PRJ.Project.Report";
 
     /// <summary>FR-PRJ-003: người phối hợp cập nhật tiến độ, trao đổi, vướng mắc của công việc mình phụ trách.</summary>
+    [PermissionInfo("Cập nhật tiến độ công việc", "Ghi tiến độ và hoàn thành công việc được giao.")]
     public const string TaskUpdate = "PRJ.ProjectTask.Update";
 
+    [PermissionInfo("Xem chấm công dự án", "Xem giờ công dự án trong phạm vi.")]
     public const string TimesheetRead = "PRJ.Timesheet.Read";
 
     /// <summary>FR-PRJ-004: nhân viên ghi thời gian của chính mình.</summary>
+    [PermissionInfo("Ghi giờ công dự án", "Ghi, sửa, trình, hủy giờ công dự án của mình.")]
     public const string TimesheetRecord = "PRJ.Timesheet.Record";
 
     /// <summary>Duyệt/trả timesheet – chỉ người phụ trách công việc hoặc chủ dự án (chốt 2026-11-12).</summary>
+    [PermissionInfo("Duyệt giờ công dự án", "Duyệt hoặc trả lại giờ công dự án.")]
     public const string TimesheetApprove = "PRJ.Timesheet.Approve";
 
     /// <summary>FR-PRJ-006: chi phí dự án (gồm tiền nhân công) – quyền riêng.</summary>
+    [PermissionInfo("Xem chi phí dự án", "Xem chi phí nhân công và chi phí khác của dự án.")]
     public const string CostRead = "PRJ.Cost.Read";
 
     /// <summary>Đơn giá nhân công theo chức danh – quyền riêng, không cấp ADMIN (chốt 2026-11-12).</summary>
+    [PermissionInfo("Quản lý đơn giá nhân công", "Xem, tạo, kết thúc đơn giá nhân công dùng tính chi phí dự án.")]
     public const string LaborRateManage = "PRJ.LaborRate.Manage";
 }
 

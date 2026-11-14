@@ -24,31 +24,44 @@ public interface IPayrollDbContext : IUnitOfWork
 /// </summary>
 public static class PayrollPermissions
 {
+    [PermissionInfo("Xem chính sách lương", "Xem chính sách lương và công thức tính.")]
     public const string PolicyRead = "PAY.SalaryPolicy.Read";
+    [PermissionInfo("Quản lý chính sách lương", "Tạo, sửa và chạy thử chính sách lương.")]
     public const string PolicyManage = "PAY.SalaryPolicy.Manage";
+    [PermissionInfo("Trình duyệt chính sách lương", "Trình chính sách lương vào quy trình duyệt.")]
     public const string PolicySubmit = "PAY.SalaryPolicy.Submit";
+    [PermissionInfo("Xem kỳ lương", "Xem danh sách và trạng thái kỳ lương (không gồm số tiền từng người).")]
     public const string PeriodRead = "PAY.PayrollPeriod.Read";
 
     /// <summary>Tạo kỳ, đổi chính sách, nhập khoản phát sinh, tính lương.</summary>
+    [PermissionInfo("Tính lương", "Tạo kỳ lương, nhập khoản mục và tính lương.", Sensitive = true, CompanyWideOnly = true)]
     public const string PeriodManage = "PAY.PayrollPeriod.Manage";
 
+    [PermissionInfo("Trình duyệt kỳ lương", "Trình kỳ lương đã tính vào quy trình duyệt.")]
     public const string PeriodSubmit = "PAY.PayrollPeriod.Submit";
 
     /// <summary>API-PAY-07 khóa kỳ.</summary>
+    [PermissionInfo("Đóng kỳ lương", "Đóng kỳ lương đã chi trả xong.")]
     public const string PeriodClose = "PAY.PayrollPeriod.Close";
 
+    [PermissionInfo("Xem báo cáo lương", "Báo cáo tổng hợp quỹ lương theo đơn vị.", Sensitive = true)]
     public const string PeriodReport = "PAY.PayrollPeriod.Report";
 
     /// <summary>Xem lương từng người (thu nhập trong phạm vi).</summary>
+    [PermissionInfo("Xem bảng lương chi tiết", "Xem số tiền lương, khấu trừ, thực lĩnh của từng người và khoản điều chỉnh trong phạm vi.", Sensitive = true)]
     public const string LineRead = "PAY.PayrollLine.Read";
 
+    [PermissionInfo("Lập điều chỉnh lương", "Lập khoản điều chỉnh lương cho nhân viên.", Sensitive = true)]
     public const string AdjustmentCreate = "PAY.PayrollAdjustment.Create";
+    [PermissionInfo("Trình điều chỉnh lương", "Trình khoản điều chỉnh lương vào quy trình duyệt.")]
     public const string AdjustmentSubmit = "PAY.PayrollAdjustment.Submit";
 
     /// <summary>FR-PAY-007 lập lô, xuất danh sách chi, ghi kết quả.</summary>
+    [PermissionInfo("Quản lý lô chi lương", "Lập, xuất tệp ngân hàng, đối soát và hủy lô chi lương.", Sensitive = true, CompanyWideOnly = true)]
     public const string PaymentManage = "PAY.PaymentBatch.Manage";
 
     /// <summary>FR-PAY-006 phiếu lương của chính mình.</summary>
+    [PermissionInfo("Xem phiếu lương của tôi", "Nhân viên xem phiếu lương của chính mình.")]
     public const string PayslipRead = "PAY.Payslip.Read";
 }
 

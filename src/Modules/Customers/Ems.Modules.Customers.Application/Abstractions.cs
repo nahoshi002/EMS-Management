@@ -45,37 +45,52 @@ public interface ICustomersDbContext : IUnitOfWork
 /// </summary>
 public static class CustomerPermissions
 {
+    [PermissionInfo("Xem khách hàng", "Mở danh sách, chi tiết khách hàng, người liên hệ, cơ hội, tương tác, lịch chăm sóc, tin nhắn và chương trình chăm sóc trong phạm vi.")]
     public const string CustomerRead = "CRM.Customer.Read";
+    [PermissionInfo("Tạo khách hàng", "Tạo hồ sơ khách hàng nháp trên đối tác có sẵn hoặc đối tác mới (có kiểm tra trùng).")]
     public const string CustomerCreate = "CRM.Customer.Create";
+    [PermissionInfo("Sửa khách hàng", "Đổi người phụ trách, nhóm khách hàng, ngừng/kích hoạt lại hồ sơ khách hàng.")]
     public const string CustomerUpdate = "CRM.Customer.Update";
 
     /// <summary>API-CRM-05: trình hồ sơ khách hàng qua SYS.</summary>
+    [PermissionInfo("Trình duyệt khách hàng", "Trình hồ sơ khách hàng nháp vào quy trình duyệt.")]
     public const string CustomerSubmit = "CRM.Customer.Submit";
 
     /// <summary>FR-CRM-001: hợp nhất hồ sơ trùng – quyền riêng.</summary>
+    [PermissionInfo("Hợp nhất khách hàng trùng", "Gộp hai hồ sơ khách hàng trùng: chuyển cơ hội, tương tác, lịch chăm sóc, người liên hệ sang hồ sơ giữ lại.")]
     public const string CustomerMerge = "CRM.Customer.Merge";
 
+    [PermissionInfo("Quản lý người liên hệ", "Thêm, sửa, ngừng người liên hệ; ghi ngày sinh, Zalo và việc đồng ý nhận tin theo kênh.")]
     public const string ContactManage = "CRM.Contact.Manage";
+    [PermissionInfo("Quản lý cơ hội", "Tạo, sửa, đổi giai đoạn và kết thúc cơ hội bán hàng.")]
     public const string OpportunityManage = "CRM.Opportunity.Manage";
+    [PermissionInfo("Ghi tương tác", "Ghi cuộc gọi, gặp mặt, email, khảo sát với khách hàng và hoàn thành việc chăm sóc.")]
     public const string InteractionRecord = "CRM.Interaction.Record";
+    [PermissionInfo("Quản lý lịch chăm sóc", "Tạo, sửa, đổi hạn, hủy việc chăm sóc khách hàng.")]
     public const string CareTaskManage = "CRM.CareTask.Manage";
 
     /// <summary>API-CRM-06, FR-CRM-008.</summary>
+    [PermissionInfo("Xem báo cáo khách hàng", "Báo cáo khách hàng mới, duy trì, cơ hội, chất lượng chăm sóc và kết quả khảo sát hài lòng.")]
     public const string ReportRead = "CRM.Report.Read";
 
     /// <summary>Cổng EXT: cấp/thu hồi tài khoản cổng cho người liên hệ của khách hàng trong phạm vi (chốt 2026-11-14).</summary>
+    [PermissionInfo("Cấp tài khoản cổng khách hàng", "Gắn hoặc thu hồi tài khoản cổng cho người liên hệ của khách hàng.")]
     public const string PortalAccountManage = "CRM.PortalAccount.Manage";
 
     /// <summary>Vai trò EXT: xem thông tin tổ chức của chính mình trên cổng (phạm vi = liên kết người liên hệ, không theo phạm vi quyền).</summary>
+    [PermissionInfo("Dùng cổng khách hàng – thông tin tổ chức", "Dành cho tài khoản khách hàng/đối tác: xem thông tin tổ chức và người liên hệ của mình.")]
     public const string PortalRead = "CRM.Portal.Read";
 
     /// <summary>Gửi tin chăm sóc SMS / Zalo OA tới người liên hệ đã đồng ý (chốt 2026-11-14).</summary>
+    [PermissionInfo("Gửi tin chăm sóc SMS/Zalo", "Gửi tin cho người liên hệ của khách hàng (chỉ người đã đồng ý kênh).")]
     public const string MessageSend = "CRM.Message.Send";
 
     /// <summary>Nhóm khách hàng động, chương trình chăm sóc tự động (soạn, tạm dừng).</summary>
+    [PermissionInfo("Quản lý chương trình chăm sóc", "Tạo, sửa nhóm khách hàng động và chương trình chăm sóc tự động; tạm dừng/chạy lại.")]
     public const string CareProgramManage = "CRM.CareProgram.Manage";
 
     /// <summary>Trình duyệt nội dung chương trình chăm sóc qua SYS.</summary>
+    [PermissionInfo("Trình duyệt chương trình chăm sóc", "Trình nội dung chương trình chăm sóc vào quy trình duyệt trước khi chạy.")]
     public const string CareProgramSubmit = "CRM.CareProgram.Submit";
 }
 

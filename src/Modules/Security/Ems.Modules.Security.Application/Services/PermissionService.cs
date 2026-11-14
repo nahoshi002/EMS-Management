@@ -13,7 +13,7 @@ namespace Ems.Modules.Security.Application.Services;
 /// Lọc hồ sơ theo phạm vi Department/Self/Assigned_Record (FR-IAM-004) do từng use case áp dụng qua
 /// <see cref="GetScopesAsync"/> – cần dữ liệu phân công của HR. Ủy quyền (Delegation, FR-IAM-006) chờ chốt NV-02.
 /// </remarks>
-internal sealed class PermissionService(ISecurityDbContext db, ICurrentUser currentUser, TimeProvider clock) : IPermissionService
+internal sealed class PermissionService(GrantResolver resolver, ICurrentUser currentUser) : IPermissionService
 {
     private List<Grant>? _grants;
 
@@ -35,21 +35,7 @@ internal sealed class PermissionService(ISecurityDbContext db, ICurrentUser curr
         if (_grants is not null) return _grants;
         if (!currentUser.IsAuthenticated) return _grants = [];
 
-        var now = clock.GetUtcNow();
-        var userId = currentUser.UserId;
-        _grants = await (from u in db.Users
-                         join ur in db.UserRoles on u.Id equals ur.UserId
-                         join r in db.Roles on ur.RoleId equals r.Id
-                         join rp in db.RolePermissions on r.Id equals rp.RoleId
-                         join p in db.Permissions on rp.PermissionId equals p.Id
-                         where u.Id == userId
-                               && u.Status == UserStatus.Active
-                               && r.Status == RoleStatus.Active
-                               && ur.EffectiveFrom <= now
-                               && (ur.EffectiveTo == null || ur.EffectiveTo > now)
-                         select new Grant(p.Code, ur.ScopeType, ur.ScopeId))
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
+        _grants = (await resolver.ResolveAsync(currentUser.UserId, cancellationToken)).Select(g => new Grant(g.Code, g.ScopeType, g.ScopeId)).ToList();
         return _grants;
     }
 

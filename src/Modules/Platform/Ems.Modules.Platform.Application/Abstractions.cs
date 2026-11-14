@@ -23,41 +23,54 @@ public static class PlatformPermissions
 {
     public static class Definition
     {
+        [PermissionInfo("Xem quy trình duyệt", "Xem định nghĩa và phiên bản quy trình duyệt.")]
         public const string Read = "SYS.WorkflowDefinition.Read";
+        [PermissionInfo("Cấu hình quy trình duyệt", "Tạo, sửa, kích hoạt, ngừng quy trình và bước duyệt.", Sensitive = true)]
         public const string Manage = "SYS.WorkflowDefinition.Manage";
     }
 
     public static class Instance
     {
+        [PermissionInfo("Xem hồ sơ trình duyệt", "Xem các hồ sơ đang/đã trình duyệt trong phạm vi.")]
         public const string Read = "SYS.WorkflowInstance.Read";
+        [PermissionInfo("Trình / rút hồ sơ duyệt", "Tạo, trình và rút hồ sơ trình duyệt.")]
         public const string Create = "SYS.WorkflowInstance.Create";
+        [PermissionInfo("Hủy hồ sơ trình duyệt", "Hủy hồ sơ trình duyệt đang chạy.")]
         public const string Cancel = "SYS.WorkflowInstance.Cancel";
 
         /// <summary>Xác định lại người duyệt cho quy trình đang giữ chờ (FR-SYS-004).</summary>
+        [PermissionInfo("Điều chỉnh người duyệt", "Xác định lại người duyệt cho hồ sơ đang chạy.", Sensitive = true)]
         public const string Manage = "SYS.WorkflowInstance.Manage";
 
         /// <summary>API-SYS-06 báo cáo quy trình (FR-SYS-008) – số liệu theo phạm vi SYS.WorkflowInstance.Read.</summary>
+        [PermissionInfo("Xem báo cáo duyệt", "Báo cáo thời gian duyệt, hồ sơ quá hạn.")]
         public const string Report = "SYS.WorkflowInstance.Report";
     }
 
     public static class Task
     {
         /// <summary>Xem hàng đợi và quyết định bước được giao (hoặc được ủy quyền).</summary>
+        [PermissionInfo("Duyệt hồ sơ được giao", "Xem hộp việc duyệt và quyết định (duyệt, trả lại, từ chối) các bước được giao cho mình.")]
         public const string Decide = "SYS.WorkflowTask.Decide";
     }
 
     /// <summary>FR-SYS-006. Ngoài quyền này, người nhập cần quyền nghiệp vụ của loại lô (vd HR.Employee.Create).</summary>
     public static class Import
     {
+        [PermissionInfo("Xem lô nhập dữ liệu", "Xem lô nhập, mẫu nhập và tải danh sách lỗi.")]
         public const string Read = "SYS.ImportBatch.Read";
+        [PermissionInfo("Nhập dữ liệu hàng loạt", "Kiểm tra, ghi, hủy lô nhập dữ liệu từ tệp.", Sensitive = true)]
         public const string Create = "SYS.ImportBatch.Create";
     }
 
     /// <summary>BR-INT-01, NFR-INT-001. Receive chỉ cấp cho tài khoản dịch vụ của hệ thống ngoài.</summary>
     public static class Integration
     {
+        [PermissionInfo("Xem tin tích hợp", "Xem nhật ký tin trao đổi với hệ thống ngoài.")]
         public const string Read = "SYS.IntegrationMessage.Read";
+        [PermissionInfo("Nhận tin tích hợp", "Dành cho tài khoản kỹ thuật của hệ thống ngoài gửi dữ liệu vào.")]
         public const string Receive = "SYS.IntegrationMessage.Receive";
+        [PermissionInfo("Đối soát tin tích hợp", "Ghi kết quả đối soát tin tích hợp cần xử lý.")]
         public const string Reconcile = "SYS.IntegrationMessage.Reconcile";
     }
 }

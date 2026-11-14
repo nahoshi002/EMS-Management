@@ -16,7 +16,13 @@ public sealed record RoleDetailDto(
     Guid Id, string Code, string Name, string Status, IReadOnlyList<RolePermissionDto> Permissions,
     DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion) : IVersionedDto;
 
-public sealed record PermissionDto(Guid Id, string Code, string Resource, string Action, string? SensitiveField);
+/// <summary>
+/// Quyền trong danh mục. <paramref name="Module"/>: mã phân hệ (HR, CRM…); <paramref name="Name"/>, <paramref name="Description"/>: tiếng Việt khai báo cạnh mã quyền
+/// (chốt 2026-11-14); <paramref name="Sensitive"/>: mở dữ liệu nhạy cảm / tác động lớn; <paramref name="CompanyWideOnly"/>: chỉ có tác dụng ở phạm vi toàn công ty;
+/// <paramref name="Obsolete"/>: còn trong cơ sở dữ liệu nhưng mã nguồn không còn khai báo (không nên cấp).
+/// </summary>
+public sealed record PermissionDto(Guid Id, string Code, string Resource, string Action, string? SensitiveField, string Module = "", string Name = "",
+    string Description = "", bool Sensitive = false, bool CompanyWideOnly = false, bool Obsolete = false);
 
 public sealed record UserRoleDto(
     Guid Id, Guid UserId, Guid RoleId, string RoleCode, string ScopeType, Guid? ScopeId,

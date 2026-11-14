@@ -25,32 +25,42 @@ public interface ITrainingDbContext : IUnitOfWork
 /// <summary>Mã quyền TRN (vai trò "Đào tạo" theo sổ 06; ADMIN không) – chốt 2026-11-12.</summary>
 public static class TrainingPermissions
 {
+    [PermissionInfo("Xem khóa đào tạo", "Xem danh sách và chi tiết khóa đào tạo.")]
     public const string CourseRead = "TRN.TrainingCourse.Read";
 
     /// <summary>Lập/sửa kế hoạch, bắt đầu, kết thúc, hủy khóa học.</summary>
+    [PermissionInfo("Quản lý khóa đào tạo", "Tạo, sửa, bắt đầu, hoàn thành, hủy khóa đào tạo.")]
     public const string CourseManage = "TRN.TrainingCourse.Manage";
 
     /// <summary>API-TRN-05: trình khóa học + danh sách (hoặc học viên thêm sau) qua SYS.</summary>
+    [PermissionInfo("Trình duyệt đào tạo", "Trình khóa đào tạo và danh sách đăng ký học vào quy trình duyệt.")]
     public const string CourseSubmit = "TRN.TrainingCourse.Submit";
 
     /// <summary>API-TRN-07: ghi danh, kết quả, ghi nhận chứng chỉ.</summary>
+    [PermissionInfo("Quản lý học viên", "Ghi danh, rút tên, ghi kết quả và chứng chỉ của học viên.")]
     public const string EnrollmentManage = "TRN.TrainingEnrollment.Manage";
 
+    [PermissionInfo("Xem nhu cầu đào tạo", "Xem danh sách nhu cầu đào tạo.")]
     public const string NeedRead = "TRN.TrainingNeed.Read";
 
     /// <summary>FR-TRN-001: gửi đề nghị.</summary>
+    [PermissionInfo("Đề xuất nhu cầu đào tạo", "Lập nhu cầu đào tạo mới.")]
     public const string NeedCreate = "TRN.TrainingNeed.Create";
 
     /// <summary>Gắn khóa học, đóng/từ chối đề nghị.</summary>
+    [PermissionInfo("Xử lý nhu cầu đào tạo", "Đưa nhu cầu vào kế hoạch hoặc đóng nhu cầu.")]
     public const string NeedManage = "TRN.TrainingNeed.Manage";
 
     /// <summary>API-TRN-06.</summary>
+    [PermissionInfo("Xem báo cáo đào tạo", "Báo cáo khóa học, học viên, chi phí đào tạo.")]
     public const string ReportRead = "TRN.Report.Read";
 
     /// <summary>FR-TRN-006: xem cam kết đào tạo và khoản hoàn trả.</summary>
+    [PermissionInfo("Xem cam kết đào tạo", "Xem cam kết phục vụ sau đào tạo và khoản bồi hoàn.")]
     public const string CommitmentRead = "TRN.TrainingCommitment.Read";
 
     /// <summary>FR-TRN-006: lập/hiệu lực/miễn cam kết; điều chỉnh, trình, hủy, ghi nhận thu khoản hoàn trả.</summary>
+    [PermissionInfo("Quản lý cam kết đào tạo", "Lập, kích hoạt cam kết; điều chỉnh, thu, hủy khoản bồi hoàn.")]
     public const string CommitmentManage = "TRN.TrainingCommitment.Manage";
 }
 

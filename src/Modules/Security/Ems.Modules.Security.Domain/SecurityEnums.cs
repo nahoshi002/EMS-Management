@@ -39,3 +39,25 @@ public enum RoleScopeType
     Self,
     Assigned_Record,
 }
+
+/// <summary>
+/// Role_Permission_Scope_Policy – chính sách GIỚI HẠN phạm vi của một quyền trong vai trò (chốt 2026-11-14). Phạm vi thực = hẹp hơn giữa phạm vi gán vai trò cho
+/// người dùng (User_Role) và chính sách: Assignment = theo phân công (không giới hạn); Department = tối đa trong đơn vị (gán toàn công ty → đơn vị chính của
+/// người dùng hôm nay); Self = chỉ bản thân. "Company" là giá trị cũ, nghĩa như Assignment.
+/// </summary>
+public static class RoleScopePolicies
+{
+    public const string Assignment = "Assignment";
+    public const string Department = "Department";
+    public const string Self = "Self";
+    public const string LegacyCompany = "Company";
+
+    public static readonly IReadOnlyList<string> Accepted = [Assignment, Department, Self, LegacyCompany];
+
+    public static string Normalize(string? policy) => policy switch
+    {
+        Department => Department,
+        Self => Self,
+        _ => Assignment,
+    };
+}

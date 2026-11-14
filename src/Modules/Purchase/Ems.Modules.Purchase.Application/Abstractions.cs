@@ -33,34 +33,49 @@ public interface IPurchaseDbContext : IUnitOfWork
 /// </summary>
 public static class PurchasePermissions
 {
+    [PermissionInfo("Xem đối tác", "Xem danh sách và chi tiết đối tác dùng chung (nhà cung cấp, khách hàng).")]
     public const string PartnerRead = "PUR.Partner.Read";
+    [PermissionInfo("Quản lý đối tác", "Tạo, sửa, ngừng giao dịch đối tác.")]
     public const string PartnerManage = "PUR.Partner.Manage";
 
+    [PermissionInfo("Xem nhà cung cấp", "Xem danh sách nhà cung cấp và đánh giá.")]
     public const string SupplierRead = "PUR.Supplier.Read";
 
     /// <summary>Tạo vai trò nhà cung cấp, ngừng/cho giao dịch, đánh giá (FR-PUR-007).</summary>
+    [PermissionInfo("Quản lý nhà cung cấp", "Thêm, đánh giá, ngừng nhà cung cấp.")]
     public const string SupplierManage = "PUR.Supplier.Manage";
 
+    [PermissionInfo("Xem đề nghị mua", "Xem đề nghị mua trong phạm vi đơn vị.")]
     public const string RequestRead = "PUR.PurchaseRequest.Read";
+    [PermissionInfo("Lập đề nghị mua", "Tạo, sửa, hủy, đóng đề nghị mua.")]
     public const string RequestCreate = "PUR.PurchaseRequest.Create";
+    [PermissionInfo("Trình duyệt đề nghị mua", "Trình đề nghị mua vào quy trình duyệt.")]
     public const string RequestSubmit = "PUR.PurchaseRequest.Submit";
 
     /// <summary>Ghi báo giá, chọn báo giá kèm căn cứ (FR-PUR-003).</summary>
+    [PermissionInfo("Quản lý báo giá", "Ghi báo giá nhà cung cấp và chọn báo giá.")]
     public const string QuotationManage = "PUR.SupplierQuotation.Manage";
 
+    [PermissionInfo("Xem đơn mua", "Xem đơn mua, phiếu nhận hàng và nghiệm thu dịch vụ trong phạm vi.")]
     public const string OrderRead = "PUR.PurchaseOrder.Read";
+    [PermissionInfo("Quản lý đơn mua", "Tạo, sửa, điều chỉnh, đóng, hủy đơn mua.")]
     public const string OrderManage = "PUR.PurchaseOrder.Manage";
+    [PermissionInfo("Trình duyệt đơn mua", "Trình đơn mua vào quy trình duyệt.")]
     public const string OrderSubmit = "PUR.PurchaseOrder.Submit";
 
     /// <summary>Nhận hàng và nghiệm thu dịch vụ (FR-PUR-005).</summary>
+    [PermissionInfo("Nhận hàng / nghiệm thu", "Ghi nhận hàng (kèm nhập kho) và nghiệm thu dịch vụ, hủy phiếu nhận.")]
     public const string ReceiptManage = "PUR.GoodsReceipt.Manage";
 
     /// <summary>Ghi và đối chiếu hóa đơn (FR-PUR-006).</summary>
+    [PermissionInfo("Quản lý hóa đơn nhà cung cấp", "Xem, nhập, đối chiếu, hủy hóa đơn nhà cung cấp.")]
     public const string InvoiceManage = "PUR.SupplierInvoice.Manage";
 
     /// <summary>Trình ngoại lệ hóa đơn ngoài dung sai.</summary>
+    [PermissionInfo("Trình ngoại lệ hóa đơn", "Trình hóa đơn lệch đơn mua/nhận hàng vào quy trình duyệt.")]
     public const string InvoiceSubmit = "PUR.SupplierInvoice.Submit";
 
+    [PermissionInfo("Xem báo cáo mua sắm", "Báo cáo mua sắm theo nhà cung cấp, đơn vị, trạng thái.")]
     public const string ReportRead = "PUR.PurchaseOrder.Report";
 }
 
