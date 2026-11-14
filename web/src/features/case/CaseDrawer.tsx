@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Descriptions, Drawer, Form, Input, InputNumber, Space, Tabs, Tag, Timeline } from 'antd';
+import { CaseAttachmentsTab } from './CaseAttachments';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -17,7 +18,7 @@ import { CaseClassFields } from './CasesPage';
 import { CaseLinksTab, CaseParticipantsTab, CaseSlaTab } from './CaseTabs';
 
 type TextAction = 'Request_Info' | 'Supplement' | 'Continue' | 'Submit' | 'Close' | 'Reopen';
-type Modal = TextAction | 'edit' | 'classify' | 'assign' | 'Message' | 'Note' | 'feedback' | null;
+type Modal = TextAction | 'edit' | 'receivePortal' | 'classify' | 'assign' | 'Message' | 'Note' | 'feedback' | null;
 const required = [{ required: true, message: vi.common.required }];
 const textTitles: Record<TextAction, string> = {
   Request_Info: vi.cs.requestInfo, Supplement: vi.cs.supplement, Continue: vi.cs.continueWork,
@@ -73,6 +74,9 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
             <Descriptions.Item label={vi.crm.customers}>{c.customerId ? (d.customerName ?? customers.name(c.customerId)) : 'Nội bộ'}</Descriptions.Item>
             <Descriptions.Item label={vi.cs.owner}>{c.ownerUserId ? (d.people[c.ownerUserId] ?? users.name(c.ownerUserId)) : ''}</Descriptions.Item>
             <Descriptions.Item label={vi.cs.classification}>{vi.cs.classifications[c.classification] ?? c.classification}</Descriptions.Item>
+            {d.portalSubmitted && (
+              <Descriptions.Item label={vi.cs.portalSubmitted} span={3}><Tag color="purple">{d.portalContactName}</Tag></Descriptions.Item>
+            )}
             {d.latestFeedback && (
               <Descriptions.Item label={vi.cs.feedback} span={3}>
                 {[d.latestFeedback.causeCategory, d.latestFeedback.satisfaction !== null ? `${d.latestFeedback.satisfaction}/5` : null, d.latestFeedback.note].filter(Boolean).join(' · ')}
@@ -80,8 +84,9 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
             )}
           </Descriptions>
           <Space wrap>
-            {c.status === 'Draft' && <Button size="small" onClick={() => setModal('edit')}>{vi.common.edit}</Button>}
-            {c.status === 'Draft' && <ConfirmButton title={`${vi.cs.receive}?`} onConfirm={() => receive.mutate()}>{vi.cs.receive}</ConfirmButton>}
+            {c.status === 'Draft' && !d.portalSubmitted && <Button size="small" onClick={() => setModal('edit')}>{vi.common.edit}</Button>}
+            {c.status === 'Draft' && !d.portalSubmitted && <ConfirmButton title={`${vi.cs.receive}?`} onConfirm={() => receive.mutate()}>{vi.cs.receive}</ConfirmButton>}
+            {c.status === 'Draft' && d.portalSubmitted && can(P.caseFile.receive) && <Button size="small" type="primary" onClick={() => setModal('receivePortal')}>{vi.cs.receivePortal}</Button>}
             {process && working && <Button size="small" onClick={() => setModal('assign')}>{vi.cs.assign}</Button>}
             {process && working && <Button size="small" onClick={() => setModal('classify')}>{vi.cs.classify}</Button>}
             {process && c.status !== 'Draft' && <Button size="small" onClick={() => setModal('Message')}>{vi.cs.message}</Button>}
@@ -104,6 +109,7 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
                       <div style={{ color: '#888', fontSize: 12 }}>
                         {formatDateTime(a.occurredAt)} · {activityLabels[a.type] ?? a.type}
                         {a.visibility === 'Internal' && <Tag style={{ marginLeft: 8 }}>Nội bộ</Tag>}
+                        {d.requesterActivityIds.includes(a.id) && <Tag color="green" style={{ marginLeft: 8 }}>{d.portalContactName ?? vi.cs.fromRequester}</Tag>}
                       </div>
                       <div style={{ whiteSpace: 'pre-wrap' }}>{a.content}</div>
                     </>
@@ -111,11 +117,19 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
                 }))} />
               ),
             },
+            { key: 'files', label: `${vi.cs.attachments} (${d.attachments.length})`, children: <CaseAttachmentsTab caseId={c.id} rows={d.attachments} canUpload={c.status !== 'Closed' && (process || d.requesterView || c.status === 'Draft')} requester={d.requesterView} /> },
             { key: 'sla', label: vi.cs.sla, children: <CaseSlaTab sla={d.sla} incidents={d.incidents} /> },
             { key: 'participants', label: `${vi.cs.participants} (${d.participants.filter((p) => p.status === 'Active').length})`, children: <CaseParticipantsTab caseId={c.id} rows={d.participants} people={d.people} canEdit={process && c.status !== 'Closed'} /> },
             { key: 'links', label: vi.cs.links, children: <CaseLinksTab caseId={c.id} rows={d.links} canEdit={process && c.status !== 'Closed'} /> },
           ]} />
 
+          <FormModal<Schemas['ReceiveCaseRequest']> open={modal === 'receivePortal'} width={680} title={vi.cs.receivePortal} okText={vi.cs.receive}
+            extra={<Alert type="info" showIcon message={vi.cs.receivePortalHint} style={{ marginBottom: 16 }} />}
+            initialValues={{ type: c.type, priority: c.priority, classification: c.classification }}
+            onSubmit={(v) => unwrap(api.POST('/api/v1/Case/{id}/Receive_Portal', { params: { path: { id: c.id } }, body: { type: v.type ?? null, priority: v.priority ?? null, classification: v.classification ?? null }, headers: tag }))}
+            invalidate={[['case']]} onClose={close}>
+            <CaseClassFields />
+          </FormModal>
           <FormModal<Schemas['UpdateCaseDraftRequest']> open={modal === 'edit'} width={680} title={vi.common.edit}
             initialValues={{ type: c.type, priority: c.priority, classification: c.classification }}
             onSubmit={(v) => unwrap(api.PATCH('/api/v1/Case/{id}', { params: { path: { id: c.id } }, body: { type: v.type, priority: v.priority, classification: v.classification ?? null, content: v.content || null }, headers: tag }))}

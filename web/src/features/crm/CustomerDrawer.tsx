@@ -15,6 +15,7 @@ import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { CareTasksTab, InteractionsTab, OpportunitiesTab } from './CustomerTabs';
+import { PortalAccountsTab } from './PortalAccountsTab';
 
 type Contact = Schemas['ContactDto'];
 type Modal = 'edit' | 'activate' | 'deactivate' | 'merge' | null;
@@ -68,6 +69,9 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
             { key: 'interactions', label: vi.crm.interactions, children: <InteractionsTab customerId={c.id} contacts={d.contacts} /> },
             { key: 'opportunities', label: vi.crm.opportunities, children: <OpportunitiesTab customerId={c.id} /> },
             { key: 'care', label: vi.crm.careTasks, children: <CareTasksTab customerId={c.id} /> },
+            ...(can(P.portalAccount.manage)
+              ? [{ key: 'portal', label: vi.portal.accounts, children: <PortalAccountsTab customerId={c.id} contacts={d.contacts} active={c.status === 'Active'} /> }]
+              : []),
             {
               key: 'contracts', label: vi.crm.contracts, children: (
                 <Table rowKey="documentId" size="small" pagination={false} dataSource={d.contracts} columns={[

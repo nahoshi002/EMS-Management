@@ -55,6 +55,8 @@ import { InstancesPage, WorkflowReportPage } from '@/features/sys/InstancesPage'
 import { DelegationsPage, IntegrationPage } from '@/features/sys/SysPages';
 import { WorkflowsPage } from '@/features/sys/WorkflowsPage';
 import { AppLayout } from '@/layout/AppLayout';
+import { PortalLayout } from '@/layout/PortalLayout';
+import { PortalCaseDetailPage, PortalCasesPage, PortalProfilePage } from '@/features/portal/PortalPages';
 import { NotFound, RequireAuth, RequirePermission } from '@/layout/guards';
 import { HomePage } from '@/pages/HomePage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -76,6 +78,21 @@ const guard = (anyOf: readonly string[], page: ReactNode) => <RequirePermission 
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  {
+    // Cổng EXT (chốt 2026-11-14): tài khoản đối tác chỉ dùng khu này.
+    path: '/portal',
+    element: (
+      <RequireAuth>
+        <PortalLayout />
+      </RequireAuth>
+    ),
+    children: [
+      { index: true, element: guard([P.portal.cases], <PortalCasesPage />) },
+      { path: 'cases/:id', element: guard([P.portal.cases], <PortalCaseDetailPage />) },
+      { path: 'profile', element: guard([P.portal.profile], <PortalProfilePage />) },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
   {
     path: '/',
     element: (

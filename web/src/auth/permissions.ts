@@ -144,6 +144,9 @@ export const P = {
   rskReport: { read: 'RSK.Report.Read' },
   customer: { read: 'CRM.Customer.Read', create: 'CRM.Customer.Create', update: 'CRM.Customer.Update', submit: 'CRM.Customer.Submit', merge: 'CRM.Customer.Merge' },
   contact: { manage: 'CRM.Contact.Manage' },
+  portalAccount: { manage: 'CRM.PortalAccount.Manage' },
+  // Vai trò EXT (cổng đối tác – chốt 2026-11-14): phạm vi theo người liên hệ gắn tài khoản.
+  portal: { profile: 'CRM.Portal.Read', cases: 'CASE.Portal.Use' },
   interaction: { record: 'CRM.Interaction.Record' },
   opportunity: { manage: 'CRM.Opportunity.Manage' },
   careTask: { manage: 'CRM.CareTask.Manage' },

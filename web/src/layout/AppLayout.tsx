@@ -1,11 +1,12 @@
 import { IdcardOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Dropdown, Layout, Menu, Space, Spin, Typography, theme, type MenuProps } from 'antd';
 import { useMemo, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { NotificationBell } from '@/features/eml/NotificationsPage';
 import { vi } from '@/i18n/vi';
 import { isGroup, visibleNav } from './nav';
+import { isPortalUser } from './PortalLayout';
 
 const { Header, Sider, Content } = Layout;
 
@@ -38,6 +39,9 @@ export function AppLayout() {
   }, [items, location.pathname]);
 
   const openKeys = items.filter(isGroup).filter((g) => g.children.some((c) => selected.includes(c.path))).map((g) => g.key);
+
+  // Tài khoản đối tác (cổng EXT) không dùng giao diện nội bộ.
+  if (me && isPortalUser(me.type)) return <Navigate to="/portal" replace />;
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
