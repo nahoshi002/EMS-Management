@@ -511,6 +511,8 @@ internal sealed class CaseHandlers(
         // Phản hồi kết quả (SQ10 "thông báo kết quả"): nội bộ → thông báo cho người gửi; bên ngoài → đợt email nháp EML (chốt, duyệt, gửi theo FR-EML).
         Guid? campaign = null;
         string? note = null;
+        // Chương trình chăm sóc "hỏi thăm sau khi đóng hồ sơ" (chốt 2026-11-14).
+        if (item.CustomerId is { } closedCustomer) await customers.CaseClosedAsync(closedCustomer, item.Id, cancellationToken);
         if (item.EmployeeId is { } employee && await access.UserOfEmployeeAsync(employee, cancellationToken) is { } requester)
         {
             await notifications.PublishAsync(new NotificationRequest([requester], CaseWorkflow.Type, item.Id, $"Hồ sơ {item.Number} đã có kết quả xử lý",

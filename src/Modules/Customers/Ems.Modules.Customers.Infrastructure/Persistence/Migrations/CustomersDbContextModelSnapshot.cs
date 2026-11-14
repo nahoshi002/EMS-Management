@@ -174,6 +174,178 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.CareProgram", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Care_Program_ID");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Care_Program_Channel");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Care_Program_Code");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Care_Program_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Care_Program_Created_By_User_ID");
+
+                    b.Property<Guid?>("CustomerSegmentRuleId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Customer_Segment_Rule_ID");
+
+                    b.Property<int?>("IntervalDays")
+                        .HasColumnType("int")
+                        .HasColumnName("Care_Program_Interval_Days");
+
+                    b.Property<string>("MessageTemplate")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("Care_Program_Message_Template");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Care_Program_Name");
+
+                    b.Property<int>("OffsetDays")
+                        .HasColumnType("int")
+                        .HasColumnName("Care_Program_Offset_Days");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Care_Program_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Care_Program_Status");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("Care_Program_Subject");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Care_Program_Trigger");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Care_Program_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Care_Program_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "CustomerSegmentRuleId");
+
+                    b.ToTable("Care_Program", "Customer");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.CareProgramRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Care_Program_Run_ID");
+
+                    b.Property<Guid>("CareProgramId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Care_Program_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<Guid>("ContactId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Contact_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Care_Program_Run_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Care_Program_Run_Created_By_User_ID");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("Care_Program_Run_Detail");
+
+                    b.Property<DateOnly>("DueOn")
+                        .HasColumnType("date")
+                        .HasColumnName("Care_Program_Run_Due_On");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Care_Program_Run_Key");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Care_Program_Run_Outcome");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Care_Program_Run_Row_Version");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Care_Program_Run_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Care_Program_Run_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "ContactId");
+
+                    b.HasIndex("CompanyId", "Outcome", "DueOn");
+
+                    b.HasIndex("CompanyId", "CareProgramId", "ContactId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("Care_Program_Run", "Customer");
+                });
+
             modelBuilder.Entity("Ems.Modules.Customers.Domain.Contact", b =>
                 {
                     b.Property<Guid>("Id")
@@ -578,6 +750,71 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
                     b.ToTable("Customer_Care_Task", "Customer");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.CustomerSegmentRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Customer_Segment_Rule_ID");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Customer_Segment_Rule_Code");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Customer_Segment_Rule_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Customer_Segment_Rule_Created_By_User_ID");
+
+                    b.Property<string>("Definition")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Customer_Segment_Rule_Definition");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Customer_Segment_Rule_Name");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Customer_Segment_Rule_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Customer_Segment_Rule_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Customer_Segment_Rule_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Customer_Segment_Rule_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("Customer_Segment_Rule", "Customer");
+                });
+
             modelBuilder.Entity("Ems.Modules.Customers.Domain.Interaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -728,6 +965,32 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId", "CustomerId");
 
                     b.ToTable("Opportunity", "Customer");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.CareProgram", b =>
+                {
+                    b.HasOne("Ems.Modules.Customers.Domain.CustomerSegmentRule", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CustomerSegmentRuleId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("Ems.Modules.Customers.Domain.CareProgramRun", b =>
+                {
+                    b.HasOne("Ems.Modules.Customers.Domain.CareProgram", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "CareProgramId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Ems.Modules.Customers.Domain.Contact", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ContactId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Ems.Modules.Customers.Domain.ContactConsent", b =>

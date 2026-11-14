@@ -71,7 +71,7 @@ describe('khung ứng dụng sau đăng nhập (mọi trang GĐ 4–6 hiển th�
     '/inv/stock', '/inv/movements', '/inv/reservations', '/inv/counts', '/inv/items', '/inv/warehouses',
     '/prj/projects', '/prj/timesheets', '/prj/report', '/rsk/risks', '/rsk/incidents', '/rsk/actions', '/rsk/report',
     '/crm/customers', '/crm/care', '/crm/report', '/case/cases', '/case/sla', '/case/report',
-    '/sys/workflows', '/sys/instances', '/sys/report', '/sys/delegations', '/sys/imports', '/sys/integration', '/hr/probations', '/hr/change-requests', '/me/profile', '/trn/commitments', '/time/clocks', '/time/rosters', '/time/swaps', '/eml/channel-messages'])(
+    '/sys/workflows', '/sys/instances', '/sys/report', '/sys/delegations', '/sys/imports', '/sys/integration', '/hr/probations', '/hr/change-requests', '/me/profile', '/trn/commitments', '/time/clocks', '/time/rosters', '/time/swaps', '/eml/channel-messages', '/crm/care-programs'])(
     '%s hiển thị được',
     async (path) => {
       renderAt(path, TIME_PAY);

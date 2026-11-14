@@ -31,6 +31,9 @@ public interface ICustomerModuleApi
 
     /// <summary>Tên người liên hệ của các tài khoản cổng (kể cả liên kết đã thu hồi) – hiển thị người gửi trao đổi/tệp.</summary>
     Task<IReadOnlyDictionary<Guid, string>> GetPortalContactNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Chương trình chăm sóc "hỏi thăm sau khi đóng hồ sơ" (chốt 2026-11-14): CASE báo khi đóng hồ sơ của khách hàng; CRM lên lịch các lần chạy.</summary>
+    Task CaseClosedAsync(Guid customerId, Guid caseId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Tài khoản cổng EXT: người liên hệ được xác thực và khách hàng (tên đối tác) của họ.</summary>
@@ -192,3 +195,26 @@ public sealed record CareMessageOutcomeDto(Guid ContactId, string Outcome, Guid?
 
 public sealed record CustomerMessageDto(Guid Id, string Channel, string Address, string Body, string Status, Guid? ContactId, string? ContactName,
     DateTimeOffset CreatedAt, DateTimeOffset? SentAt, string? LastError);
+
+// ---- Phân nhóm động, chương trình chăm sóc tự động (chốt 2026-11-14) ----
+
+/// <summary>Điều kiện (AND): nhóm khách hàng, chưa tương tác N ngày, sinh nhật trong tháng hiện tại, có việc chăm sóc đang mở.</summary>
+public sealed record SaveSegmentRuleRequest(string Code, string Name, string? Segment, int? NoInteractionDays, bool? BirthdayThisMonth, bool? HasOpenCareTask);
+
+public sealed record SegmentRuleViewDto(CustomerSegmentRuleDto Rule, string? Segment, int? NoInteractionDays, bool? BirthdayThisMonth, bool? HasOpenCareTask)
+    : IVersionedDto
+{
+    public string RowVersion => Rule.RowVersion;
+}
+
+public sealed record SegmentMemberDto(Guid CustomerId, string CustomerName, Guid ContactId, string ContactName, string? Email, string? Phone);
+
+/// <summary>
+/// <paramref name="Trigger"/>: Birthday (trước <paramref name="OffsetDays"/> ngày), Segment_Periodic (nhóm + chu kỳ <paramref name="IntervalDays"/>), Case_Closed
+/// (sau <paramref name="OffsetDays"/> ngày khi đóng hồ sơ khiếu nại). <paramref name="Channel"/>: Email, Sms, Zalo, Care_Task. Mẫu dùng {{Contact_Name}},
+/// {{Customer_Name}}.
+/// </summary>
+public sealed record SaveCareProgramRequest(string Code, string Name, string Trigger, Guid? SegmentRuleId, string Channel, string? Subject, string MessageTemplate,
+    int OffsetDays, int? IntervalDays);
+
+public sealed record CareProgramRunViewDto(CareProgramRunDto Run, string ContactName, string CustomerName);

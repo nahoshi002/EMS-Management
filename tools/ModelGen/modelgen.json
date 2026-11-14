@@ -95,7 +95,7 @@
       // Thư mục/namespace "Customers" vì Ems.Modules.Customer trùng tên lớp Customer; schema SQL vẫn là Customer.
       "module": "Customers",
       "schema": "Customer",
-      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task", "Contact_Portal_Account", "Contact_Consent", "Contact_Detail" ]
+      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task", "Contact_Portal_Account", "Contact_Consent", "Contact_Detail", "Customer_Segment_Rule", "Care_Program", "Care_Program_Run" ]
     },
     {
       // CASE – yêu cầu, khiếu nại, SLA (chốt 2026-11-12): 4 bảng sổ 06 + 5 bảng mở rộng (Case_Attachment – cổng EXT 2026-11-14).
@@ -613,6 +613,47 @@
       ]
     },
     {
+      "module": "CRM", "schema": "Customer", "name": "Customer_Segment_Rule",
+      "purpose": "Nhóm khách hàng động theo điều kiện (chưa tương tác N ngày, sinh nhật trong tháng, nhóm khách hàng, việc chăm sóc đang mở)",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14: phân nhóm khách hàng động để chăm sóc/gửi tin hàng loạt",
+      "fields": [
+        { "name": "Customer_Segment_Rule_Code", "type": "nvarchar(30)", "required": true, "meaning": "Mã nhóm" },
+        { "name": "Customer_Segment_Rule_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên nhóm" },
+        { "name": "Customer_Segment_Rule_Definition", "type": "nvarchar(max)", "required": true, "meaning": "JSON điều kiện" },
+        { "name": "Customer_Segment_Rule_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Care_Program",
+      "purpose": "Chương trình chăm sóc tự động: sinh nhật, định kỳ theo nhóm, hỏi thăm sau khi đóng hồ sơ khiếu nại → gửi tin theo mẫu hoặc tạo việc chăm sóc",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14; nội dung gửi ra ngoài duyệt qua SYS trước khi chạy (FR-EML-007), sửa nội dung phải duyệt lại",
+      "fields": [
+        { "name": "Care_Program_Code", "type": "nvarchar(30)", "required": true, "meaning": "Mã chương trình" },
+        { "name": "Care_Program_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên chương trình" },
+        { "name": "Care_Program_Trigger", "type": "nvarchar(30)", "required": true, "meaning": "Sự kiện kích hoạt" },
+        { "name": "Customer_Segment_Rule_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Customer_Segment_Rule", "meaning": "Nhóm áp dụng (định kỳ)" },
+        { "name": "Care_Program_Channel", "type": "nvarchar(30)", "required": true, "meaning": "Email, SMS, Zalo hoặc tạo việc chăm sóc" },
+        { "name": "Care_Program_Subject", "type": "nvarchar(300)", "required": false, "meaning": "Tiêu đề (email, việc chăm sóc)" },
+        { "name": "Care_Program_Message_Template", "type": "nvarchar(2000)", "required": true, "meaning": "Mẫu nội dung có biến" },
+        { "name": "Care_Program_Offset_Days", "type": "int", "required": true, "meaning": "Số ngày trước (sinh nhật) / sau (đóng hồ sơ)" },
+        { "name": "Care_Program_Interval_Days", "type": "int", "required": false, "meaning": "Chu kỳ ngày (định kỳ)" },
+        { "name": "Care_Program_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái chương trình" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Care_Program_Run",
+      "purpose": "Mỗi lần chương trình chăm sóc chạy cho một người liên hệ: khóa chống trùng, hạn chạy, kết quả (gửi, tạo việc, bỏ qua vì chưa đồng ý/thiếu địa chỉ)",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14",
+      "fields": [
+        { "name": "Care_Program_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Care_Program", "meaning": "Chương trình" },
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ" },
+        { "name": "Care_Program_Run_Key", "type": "nvarchar(100)", "required": true, "meaning": "Khóa lần chạy (năm sinh nhật, chu kỳ, mã hồ sơ)" },
+        { "name": "Care_Program_Run_Due_On", "type": "date", "required": true, "meaning": "Ngày cần chạy" },
+        { "name": "Care_Program_Run_Outcome", "type": "nvarchar(30)", "required": true, "meaning": "Kết quả" },
+        { "name": "Care_Program_Run_Detail", "type": "nvarchar(500)", "required": false, "meaning": "Chi tiết, mã tin/việc tạo ra" }
+      ]
+    },
+    {
       "module": "CRM", "schema": "Customer", "name": "Contact_Portal_Account",
       "purpose": "Tài khoản cổng bên ngoài (EXT) của người liên hệ khách hàng: phạm vi xem hồ sơ của chính tổ chức",
       "decision": "Vai trò EXT (sổ 06 Phan_quyen: CRM/CASE/DOC xem, gửi bổ sung, hồ sơ của chính đối tác) – chốt 2026-11-14: tài khoản Partner gắn một người liên hệ",
@@ -1095,6 +1136,17 @@
     },
     "Contact_Consent.Contact_Consent_Channel": { "values": [ "Email", "Sms", "Zalo" ], "note": "Kênh nhận tin chăm sóc." },
     "Contact_Consent.Contact_Consent_Status": { "values": [ "Granted", "Revoked" ], "note": "Ghi nhận mới thay bản cũ của cùng kênh (giữ lịch sử)." },
+    "Customer_Segment_Rule.Customer_Segment_Rule_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Care_Program.Care_Program_Trigger": { "values": [ "Birthday", "Segment_Periodic", "Case_Closed" ], "note": "Chốt 2026-11-14." },
+    "Care_Program.Care_Program_Channel": { "values": [ "Email", "Sms", "Zalo", "Care_Task" ], "note": "Care_Task = tạo việc chăm sóc cho người phụ trách." },
+    "Care_Program.Care_Program_Status": {
+      "values": [ "Draft", "Pending_Approval", "Active", "Paused" ],
+      "note": "Draft → SYS → Active ⇄ Paused; sửa nội dung → Draft (duyệt lại)."
+    },
+    "Care_Program_Run.Care_Program_Run_Outcome": {
+      "values": [ "Scheduled", "Sent", "Task_Created", "No_Consent", "No_Address", "Channel_Disabled", "Failed" ],
+      "note": "Scheduled = chờ tới ngày chạy (vd hỏi thăm N ngày sau đóng hồ sơ)."
+    },
     "Contact_Portal_Account.Contact_Portal_Account_Status": {
       "values": [ "Active", "Revoked" ],
       "note": "EXT (chốt 2026-11-14): Revoked thay cho xóa; một tài khoản/một người liên hệ chỉ một liên kết đang dùng."

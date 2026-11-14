@@ -37,6 +37,8 @@ namespace Ems.Modules.Customers.Infrastructure
             services.AddScoped<ICustomersDbContext>(sp => sp.GetRequiredService<Persistence.CustomersDbContext>());
             services.AddCustomersApplication();
             services.AddOptions<CrmOptions>().Bind(configuration.GetSection(CrmOptions.SectionName));
+            services.AddOptions<CareProgramOptions>().Bind(configuration.GetSection("Crm:CareProgram"));
+            services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, CareProgramJob>();
         }
 
         public void MapEndpoints(IEndpointRouteBuilder api)
@@ -123,6 +125,8 @@ namespace Ems.Modules.Customers.Infrastructure
                     (await sender.Send(new ListCustomerMessagesQuery(id), ct)).ToOk(http))
                 .WithSummary("Chăm sóc · Tin SMS / Zalo đã gửi tới người liên hệ của khách hàng");
 
+            CareProgramEndpoints.Map(api);
+
             var contacts = api.MapResource("Contact", "CRM");
             contacts.MapGet("/{id:guid}/Care", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetContactCareQuery(id), ct)).ToOk(http))
@@ -207,6 +211,9 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence
         public DbSet<ContactPortalAccount> ContactPortalAccounts => Set<ContactPortalAccount>();
         public DbSet<ContactConsent> ContactConsents => Set<ContactConsent>();
         public DbSet<ContactDetail> ContactDetails => Set<ContactDetail>();
+        public DbSet<CustomerSegmentRule> CustomerSegmentRules => Set<CustomerSegmentRule>();
+        public DbSet<CareProgram> CarePrograms => Set<CareProgram>();
+        public DbSet<CareProgramRun> CareProgramRuns => Set<CareProgramRun>();
 
         public async Task<IReadOnlyList<AuditTrailEntry>> ReadAuditAsync(string resourceType, string action, IReadOnlyCollection<Guid> resourceIds,
             CancellationToken cancellationToken)

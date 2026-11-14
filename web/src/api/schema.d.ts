@@ -17499,6 +17499,402 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Customer_Segment_Rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhóm khách hàng động */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SegmentRuleViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Tạo nhóm động (điều kiện AND) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveSegmentRuleRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SegmentRuleViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Customer_Segment_Rule/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa nhóm (If-Match); Active=false để ngừng */
+        patch: {
+            parameters: {
+                query?: {
+                    Active?: boolean;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveSegmentRuleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SegmentRuleViewDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Customer_Segment_Rule/{id}/Members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem trước thành viên (khách hàng, người liên hệ) hiện thỏa điều kiện */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SegmentMemberDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Care_Program": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chương trình chăm sóc tự động */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareProgramDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Tạo chương trình (nháp) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveCareProgramRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareProgramDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Care_Program/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa chương trình (If-Match) – về nháp, phải duyệt lại */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveCareProgramRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareProgramDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Care_Program/{id}/Submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trình duyệt nội dung qua SYS (202) – duyệt xong chương trình chạy */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowInstanceDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Care_Program/{id}/Pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạm dừng (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareProgramDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Care_Program/{id}/Resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy lại (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareProgramDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Care_Program/{id}/Run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các lần chạy (500 gần nhất): lịch, kết quả từng người liên hệ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CareProgramRunViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Contact/{id}/Care": {
         parameters: {
             query?: never;
@@ -22051,6 +22447,51 @@ export interface components {
             /** Format: uuid */
             messageId: null | string;
         };
+        CareProgramDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            trigger: string;
+            /** Format: uuid */
+            customerSegmentRuleId: null | string;
+            channel: string;
+            subject: null | string;
+            messageTemplate: string;
+            /** Format: int32 */
+            offsetDays: number;
+            /** Format: int32 */
+            intervalDays: null | number;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        CareProgramRunDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            careProgramId: string;
+            /** Format: uuid */
+            contactId: string;
+            key: string;
+            /** Format: date */
+            dueOn: string;
+            outcome: string;
+            detail: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        CareProgramRunViewDto: {
+            run: components["schemas"]["CareProgramRunDto"];
+            contactName: string;
+            customerName: string;
+        };
         CaseActionView: {
             /** Format: uuid */
             id: string;
@@ -23141,6 +23582,19 @@ export interface components {
             careTasksOverdue: number;
             collectedFromFinance: null | components["schemas"]["CurrencyAmountDto"][];
             amountNote: string;
+        };
+        CustomerSegmentRuleDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            definition: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
         };
         /** @enum {unknown} */
         CustomerStatus: "Draft" | "Active" | "Inactive" | "Merged" | null;
@@ -26290,6 +26744,20 @@ export interface components {
             name: string;
             address: null | string;
         };
+        SaveCareProgramRequest: {
+            code: string;
+            name: string;
+            trigger: string;
+            /** Format: uuid */
+            segmentRuleId: null | string;
+            channel: string;
+            subject: null | string;
+            messageTemplate: string;
+            /** Format: int32 */
+            offsetDays: number;
+            /** Format: int32 */
+            intervalDays: null | number;
+        };
         SaveCertificateScopeRequest: {
             parameter: string;
             range: null | string;
@@ -26471,6 +26939,15 @@ export interface components {
             effectiveFrom: string;
             formulaDefinition: components["schemas"]["JsonElement"];
         };
+        SaveSegmentRuleRequest: {
+            code: string;
+            name: string;
+            segment: null | string;
+            /** Format: int32 */
+            noInteractionDays: null | number;
+            birthdayThisMonth: null | boolean;
+            hasOpenCareTask: null | boolean;
+        };
         SaveShiftSettingRequest: {
             /** Format: uuid */
             workShiftId: string;
@@ -26560,6 +27037,25 @@ export interface components {
         ScheduleCampaignRequest: {
             /** Format: date-time */
             scheduledAt: null | string;
+        };
+        SegmentMemberDto: {
+            /** Format: uuid */
+            customerId: string;
+            customerName: string;
+            /** Format: uuid */
+            contactId: string;
+            contactName: string;
+            email: null | string;
+            phone: null | string;
+        };
+        SegmentRuleViewDto: {
+            rule: components["schemas"]["CustomerSegmentRuleDto"];
+            segment: null | string;
+            /** Format: int32 */
+            noInteractionDays: null | number;
+            birthdayThisMonth: null | boolean;
+            hasOpenCareTask: null | boolean;
+            rowVersion?: null | string;
         };
         SelectQuotationRequest: {
             reason: string;

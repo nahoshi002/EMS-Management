@@ -29,6 +29,9 @@ public interface ICustomersDbContext : IUnitOfWork
     DbSet<ContactPortalAccount> ContactPortalAccounts { get; }
     DbSet<ContactConsent> ContactConsents { get; }
     DbSet<ContactDetail> ContactDetails { get; }
+    DbSet<CustomerSegmentRule> CustomerSegmentRules { get; }
+    DbSet<CareProgram> CarePrograms { get; }
+    DbSet<CareProgramRun> CareProgramRuns { get; }
 
     /// <summary>Đọc Audit_Log của công ty hiện hành theo loại tài nguyên, thao tác, danh sách mã.</summary>
     Task<IReadOnlyList<AuditTrailEntry>> ReadAuditAsync(string resourceType, string action, IReadOnlyCollection<Guid> resourceIds,
@@ -67,6 +70,12 @@ public static class CustomerPermissions
 
     /// <summary>Gửi tin chăm sóc SMS / Zalo OA tới người liên hệ đã đồng ý (chốt 2026-11-14).</summary>
     public const string MessageSend = "CRM.Message.Send";
+
+    /// <summary>Nhóm khách hàng động, chương trình chăm sóc tự động (soạn, tạm dừng).</summary>
+    public const string CareProgramManage = "CRM.CareProgram.Manage";
+
+    /// <summary>Trình duyệt nội dung chương trình chăm sóc qua SYS.</summary>
+    public const string CareProgramSubmit = "CRM.CareProgram.Submit";
 }
 
 internal sealed class CustomerPermissionProvider : IPermissionDefinitionProvider
@@ -171,6 +180,12 @@ public static class DependencyInjection
         services.AddOptions<CrmOptions>();
         services.AddScoped<CustomerAccess>();
         services.AddScoped<Care.CareMessaging>();
+        services.AddScoped<Care.SegmentEvaluator>();
+        services.AddScoped<Care.CareProgramEngine>();
+        services.AddScoped<Care.CareProgramWorkflow>();
+        services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<Care.CareProgramWorkflow>());
+        services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<Care.CareProgramWorkflow>());
+        services.AddScoped<IResourceAccessProvider, Care.CareProgramResourceAccess>();
         services.AddScoped<ICustomerModuleApi, CustomerModuleApi>();
         services.AddScoped<IContactEmailListener, ContactEmailListener>();
         services.AddScoped<CustomerWorkflow>();

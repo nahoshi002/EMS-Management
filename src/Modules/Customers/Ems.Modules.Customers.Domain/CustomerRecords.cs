@@ -323,3 +323,120 @@ public sealed partial class ContactDetail
         ZaloUserId = Guard.Optional(zaloUserId, "zaloUserId", 100)?.Trim();
     }
 }
+
+/// <summary>Điều kiện nhóm khách hàng động (JSON). Mọi điều kiện có giá trị đều phải thỏa (AND); khách hàng luôn là hồ sơ Active.</summary>
+public sealed record SegmentDefinition(string? Segment, int? NoInteractionDays, bool? BirthdayThisMonth, bool? HasOpenCareTask)
+{
+    private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    public string ToJson() => System.Text.Json.JsonSerializer.Serialize(this, Json);
+
+    public static SegmentDefinition FromJson(string json) => System.Text.Json.JsonSerializer.Deserialize<SegmentDefinition>(json, Json) ?? new(null, null, null, null);
+}
+
+/// <summary>Nhóm khách hàng động (bảng mở rộng – chốt 2026-11-14).</summary>
+public sealed partial class CustomerSegmentRule
+{
+    public static CustomerSegmentRule Create(Guid companyId, string code, string name, SegmentDefinition definition)
+    {
+        var rule = new CustomerSegmentRule { CompanyId = Guard.Required(companyId, "companyId"), Code = Guard.Required(code, "code", 30).Trim(),
+            Status = CustomerSegmentRuleStatus.Active };
+        rule.Update(name, definition);
+        return rule;
+    }
+
+    public void Update(string name, SegmentDefinition definition)
+    {
+        Guard.Against(definition.NoInteractionDays is < 1 or > 3650, CareErrors.SegmentInvalid);
+        Guard.Against(definition is { Segment: null, NoInteractionDays: null, BirthdayThisMonth: null or false, HasOpenCareTask: null }, CareErrors.SegmentEmpty);
+        Name = Guard.Required(name, "name", 200);
+        Definition = definition.ToJson();
+    }
+
+    public SegmentDefinition Parsed => SegmentDefinition.FromJson(Definition);
+
+    public void SetActive(bool active) => Status = active ? CustomerSegmentRuleStatus.Active : CustomerSegmentRuleStatus.Inactive;
+}
+
+/// <summary>
+/// Chương trình chăm sóc tự động (bảng mở rộng – chốt 2026-11-14). <code>Draft ─trình→ Pending_Approval ─SYS duyệt→ Active ⇄ Paused ; từ chối/trả → Draft</code>
+/// Sửa nội dung/điều kiện đưa về Draft (FR-EML-007: nội dung gửi ra ngoài phải được duyệt).
+/// </summary>
+public sealed partial class CareProgram
+{
+    private static readonly StateMachine<CareProgramStatus> Transitions = new StateMachine<CareProgramStatus>("CRM_CARE_PROGRAM")
+        .Allow(CareProgramStatus.Draft, CareProgramStatus.Pending_Approval)
+        .Allow(CareProgramStatus.Pending_Approval, CareProgramStatus.Active, CareProgramStatus.Draft)
+        .Allow(CareProgramStatus.Active, CareProgramStatus.Paused, CareProgramStatus.Draft)
+        .Allow(CareProgramStatus.Paused, CareProgramStatus.Active, CareProgramStatus.Draft);
+
+    public static CareProgram Create(Guid companyId, string code, string name, CareProgramTrigger trigger, Guid? segmentRuleId, CareProgramChannel channel,
+        string? subject, string template, int offsetDays, int? intervalDays)
+    {
+        var program = new CareProgram { CompanyId = Guard.Required(companyId, "companyId"), Code = Guard.Required(code, "code", 30).Trim(),
+            Status = CareProgramStatus.Draft };
+        program.Update(name, trigger, segmentRuleId, channel, subject, template, offsetDays, intervalDays);
+        return program;
+    }
+
+    public void Update(string name, CareProgramTrigger trigger, Guid? segmentRuleId, CareProgramChannel channel, string? subject, string template, int offsetDays,
+        int? intervalDays)
+    {
+        Guard.Against(trigger == CareProgramTrigger.Segment_Periodic && (segmentRuleId is null || intervalDays is null or < 1 or > 366), CareErrors.PeriodicNeedsSegment);
+        Guard.Against(offsetDays is < 0 or > 60, CareErrors.OffsetInvalid);
+        Guard.Against(channel is CareProgramChannel.Email or CareProgramChannel.Care_Task && string.IsNullOrWhiteSpace(subject), CareErrors.SubjectRequired);
+        Name = Guard.Required(name, "name", 200);
+        Trigger = trigger;
+        // Định kỳ: nhóm là đối tượng. Sinh nhật / sau đóng hồ sơ: nhóm (nếu có) là bộ lọc – chỉ thành viên hiện tại của nhóm.
+        CustomerSegmentRuleId = segmentRuleId;
+        Channel = channel;
+        Subject = Guard.Optional(subject, "subject", 300);
+        MessageTemplate = Guard.Required(template, "messageTemplate", 2000);
+        OffsetDays = offsetDays;
+        IntervalDays = trigger == CareProgramTrigger.Segment_Periodic ? intervalDays : null;
+        if (Status != CareProgramStatus.Draft) Status = Transitions.Move(Status, CareProgramStatus.Draft);
+    }
+
+    public bool IsActive => Status == CareProgramStatus.Active;
+
+    public void Submit() => Status = Transitions.Move(Status, CareProgramStatus.Pending_Approval);
+
+    public void Approve() => Status = Transitions.Move(Status, CareProgramStatus.Active);
+
+    public void ReturnToDraft() => Status = Transitions.Move(Status, CareProgramStatus.Draft);
+
+    public void Pause() => Status = Transitions.Move(Status, CareProgramStatus.Paused);
+
+    public void Resume() => Status = Transitions.Move(Status, CareProgramStatus.Active);
+}
+
+/// <summary>Một lần chạy chương trình cho một người liên hệ; khóa (chương trình, người liên hệ, khóa lần chạy) duy nhất – không gửi trùng.</summary>
+public sealed partial class CareProgramRun
+{
+    public static CareProgramRun Create(Guid companyId, Guid programId, Guid contactId, string key, DateOnly dueOn) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            CareProgramId = Guard.Required(programId, "programId"),
+            ContactId = Guard.Required(contactId, "contactId"),
+            Key = Guard.Required(key, "key", 100),
+            DueOn = dueOn,
+            Outcome = CareProgramRunOutcome.Scheduled,
+        };
+
+    public void Complete(CareProgramRunOutcome outcome, string? detail)
+    {
+        Outcome = outcome;
+        Detail = detail is { Length: > 500 } ? detail[..500] : detail;
+    }
+}
+
+public static class CareErrors
+{
+    public static readonly Error SegmentInvalid = Error.Validation("noInteractionDays", "Số ngày chưa tương tác từ 1 đến 3650.");
+    public static readonly Error SegmentEmpty = Error.Validation("definition", "Nhóm cần ít nhất một điều kiện.");
+    public static readonly Error PeriodicNeedsSegment = Error.Validation("intervalDays", "Chương trình định kỳ cần chọn nhóm khách hàng và chu kỳ 1–366 ngày.");
+    public static readonly Error OffsetInvalid = Error.Validation("offsetDays", "Số ngày trước/sau từ 0 đến 60.");
+    public static readonly Error SubjectRequired = Error.Validation("subject", "Email và việc chăm sóc cần tiêu đề.");
+    public static readonly Error ProgramNotDraft = Error.Conflict("CRM_PROGRAM_NOT_DRAFT", "Chỉ trình chương trình nháp.");
+}

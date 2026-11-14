@@ -8,8 +8,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Ems.Modules.Customers.Application;
 
 /// <summary>FR-CRM-006: người nhận email từ CRM – chỉ khách hàng đang hoạt động trong phạm vi xem CRM của người soạn (không lộ hồ sơ ngoài phạm vi).</summary>
-internal sealed class CustomerModuleApi(ICustomersDbContext db, CustomerAccess access, IPurchaseModuleApi partners) : ICustomerModuleApi
+internal sealed class CustomerModuleApi(ICustomersDbContext db, CustomerAccess access, IPurchaseModuleApi partners, IServiceProvider services) : ICustomerModuleApi
 {
+    public Task CaseClosedAsync(Guid customerId, Guid caseId, CancellationToken cancellationToken = default) =>
+        ((Care.CareProgramEngine)services.GetService(typeof(Care.CareProgramEngine))!).CaseClosedAsync(customerId, caseId, cancellationToken);
+
     public async Task<CustomerInfo?> GetCustomerAsync(Guid customerId, CancellationToken cancellationToken = default)
     {
         var customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId, cancellationToken);

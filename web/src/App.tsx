@@ -34,6 +34,7 @@ import { BudgetsPage } from '@/features/fin/BudgetsPage';
 import { DebtsPage, FinanceRequestsPage, PaymentsPage } from '@/features/fin/RequestsAndPayments';
 import { CaseReportPage, SlaPoliciesPage } from '@/features/case/CasePages';
 import { CasesPage } from '@/features/case/CasesPage';
+import { CareProgramsPage } from '@/features/crm/CareProgramsPage';
 import { CareTasksPage, CrmReportPage } from '@/features/crm/CrmPages';
 import { CustomersPage } from '@/features/crm/CustomersPage';
 import { ProjectsPage } from '@/features/prj/ProjectsPage';
@@ -169,6 +170,7 @@ export const routes: RouteObject[] = [
       { path: 'rsk/report', element: guard([P.rskReport.read], <RiskReportPage />) },
       { path: 'crm/customers', element: guard([P.customer.read, P.customer.create], <CustomersPage />) },
       { path: 'crm/care', element: guard([P.customer.read], <CareTasksPage />) },
+      { path: 'crm/care-programs', element: guard([P.customer.read], <CareProgramsPage />) },
       { path: 'crm/report', element: guard([P.crmReport.read], <CrmReportPage />) },
       { path: 'case/cases', element: guard([P.caseFile.read], <CasesPage />) },
       { path: 'case/sla', element: guard([P.slaPolicy.manage], <SlaPoliciesPage />) },

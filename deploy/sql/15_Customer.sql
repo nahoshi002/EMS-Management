@@ -397,3 +397,140 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    CREATE TABLE [Customer].[Customer_Segment_Rule] (
+        [Customer_Segment_Rule_ID] uniqueidentifier NOT NULL,
+        [Customer_Segment_Rule_Code] nvarchar(30) NOT NULL,
+        [Customer_Segment_Rule_Name] nvarchar(200) NOT NULL,
+        [Customer_Segment_Rule_Definition] nvarchar(max) NOT NULL,
+        [Customer_Segment_Rule_Status] nvarchar(30) NOT NULL,
+        [Customer_Segment_Rule_Created_At] datetimeoffset NOT NULL,
+        [Customer_Segment_Rule_Created_By_User_ID] uniqueidentifier NULL,
+        [Customer_Segment_Rule_Updated_At] datetimeoffset NULL,
+        [Customer_Segment_Rule_Updated_By_User_ID] uniqueidentifier NULL,
+        [Customer_Segment_Rule_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Customer_Segment_Rule] PRIMARY KEY ([Customer_Segment_Rule_ID]),
+        CONSTRAINT [AK_Customer_Segment_Rule_Company_ID_Customer_Segment_Rule_ID] UNIQUE ([Company_ID], [Customer_Segment_Rule_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    CREATE TABLE [Customer].[Care_Program] (
+        [Care_Program_ID] uniqueidentifier NOT NULL,
+        [Care_Program_Code] nvarchar(30) NOT NULL,
+        [Care_Program_Name] nvarchar(200) NOT NULL,
+        [Care_Program_Trigger] nvarchar(30) NOT NULL,
+        [Customer_Segment_Rule_ID] uniqueidentifier NULL,
+        [Care_Program_Channel] nvarchar(30) NOT NULL,
+        [Care_Program_Subject] nvarchar(300) NULL,
+        [Care_Program_Message_Template] nvarchar(2000) NOT NULL,
+        [Care_Program_Offset_Days] int NOT NULL,
+        [Care_Program_Interval_Days] int NULL,
+        [Care_Program_Status] nvarchar(30) NOT NULL,
+        [Care_Program_Created_At] datetimeoffset NOT NULL,
+        [Care_Program_Created_By_User_ID] uniqueidentifier NULL,
+        [Care_Program_Updated_At] datetimeoffset NULL,
+        [Care_Program_Updated_By_User_ID] uniqueidentifier NULL,
+        [Care_Program_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Care_Program] PRIMARY KEY ([Care_Program_ID]),
+        CONSTRAINT [AK_Care_Program_Company_ID_Care_Program_ID] UNIQUE ([Company_ID], [Care_Program_ID]),
+        CONSTRAINT [FK_Care_Program_Customer_Segment_Rule_Company_ID_Customer_Segment_Rule_ID] FOREIGN KEY ([Company_ID], [Customer_Segment_Rule_ID]) REFERENCES [Customer].[Customer_Segment_Rule] ([Company_ID], [Customer_Segment_Rule_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    CREATE TABLE [Customer].[Care_Program_Run] (
+        [Care_Program_Run_ID] uniqueidentifier NOT NULL,
+        [Care_Program_ID] uniqueidentifier NOT NULL,
+        [Contact_ID] uniqueidentifier NOT NULL,
+        [Care_Program_Run_Key] nvarchar(100) NOT NULL,
+        [Care_Program_Run_Due_On] date NOT NULL,
+        [Care_Program_Run_Outcome] nvarchar(30) NOT NULL,
+        [Care_Program_Run_Detail] nvarchar(500) NULL,
+        [Care_Program_Run_Created_At] datetimeoffset NOT NULL,
+        [Care_Program_Run_Created_By_User_ID] uniqueidentifier NULL,
+        [Care_Program_Run_Updated_At] datetimeoffset NULL,
+        [Care_Program_Run_Updated_By_User_ID] uniqueidentifier NULL,
+        [Care_Program_Run_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Care_Program_Run] PRIMARY KEY ([Care_Program_Run_ID]),
+        CONSTRAINT [FK_Care_Program_Run_Care_Program_Company_ID_Care_Program_ID] FOREIGN KEY ([Company_ID], [Care_Program_ID]) REFERENCES [Customer].[Care_Program] ([Company_ID], [Care_Program_ID]),
+        CONSTRAINT [FK_Care_Program_Run_Contact_Company_ID_Contact_ID] FOREIGN KEY ([Company_ID], [Contact_ID]) REFERENCES [Customer].[Contact] ([Company_ID], [Contact_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Care_Program_Company_ID_Care_Program_Code] ON [Customer].[Care_Program] ([Company_ID], [Care_Program_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    CREATE INDEX [IX_Care_Program_Company_ID_Customer_Segment_Rule_ID] ON [Customer].[Care_Program] ([Company_ID], [Customer_Segment_Rule_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Care_Program_Run_Company_ID_Care_Program_ID_Contact_ID_Care_Program_Run_Key] ON [Customer].[Care_Program_Run] ([Company_ID], [Care_Program_ID], [Contact_ID], [Care_Program_Run_Key]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    CREATE INDEX [IX_Care_Program_Run_Company_ID_Care_Program_Run_Outcome_Care_Program_Run_Due_On] ON [Customer].[Care_Program_Run] ([Company_ID], [Care_Program_Run_Outcome], [Care_Program_Run_Due_On]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    CREATE INDEX [IX_Care_Program_Run_Company_ID_Contact_ID] ON [Customer].[Care_Program_Run] ([Company_ID], [Contact_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Customer_Segment_Rule_Company_ID_Customer_Segment_Rule_Code] ON [Customer].[Customer_Segment_Rule] ([Company_ID], [Customer_Segment_Rule_Code]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261114045312_CarePrograms'
+)
+BEGIN
+    INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261114045312_CarePrograms', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

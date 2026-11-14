@@ -155,6 +155,7 @@ export const P = {
   interaction: { record: 'CRM.Interaction.Record' },
   opportunity: { manage: 'CRM.Opportunity.Manage' },
   careTask: { manage: 'CRM.CareTask.Manage' },
+  careProgram: { manage: 'CRM.CareProgram.Manage', submit: 'CRM.CareProgram.Submit' },
   crmReport: { read: 'CRM.Report.Read' },
   caseFile: { read: 'CASE.Case.Read', create: 'CASE.Case.Create', receive: 'CASE.Case.Receive', process: 'CASE.Case.Process', submit: 'CASE.Case.Submit', close: 'CASE.Case.Close', readInternal: 'CASE.CaseActivity.ReadInternal' },
   slaPolicy: { manage: 'CASE.SlaPolicy.Manage', submit: 'CASE.SlaPolicy.Submit' },
