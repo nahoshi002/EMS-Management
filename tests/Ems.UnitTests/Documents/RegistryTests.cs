@@ -150,6 +150,8 @@ public sealed class RegistryTests : IDisposable
         Assert.True((await _app.Send(new GetRegistryEntryQuery(doc.Document.Id))).IsSuccess);
         var mine = Assert.Single((await _app.Send(new ListMyAssignmentsQuery())).Value);
         Assert.Equal(("Open", false), (mine.Assignment.Status, mine.Overdue));
+        Assert.Equal(("vb.pdf", "application/pdf"), (mine.LatestFileName, mine.LatestMimeType)); // app di động mở tệp mới nhất
+        Assert.NotNull(mine.LatestVersionId);
 
         _app.User.UserId = _user2; // khoa Nội không được giao
         Assert.Equal("DOC_NOT_ASSIGNEE", (await _app.Send(new CompleteAssignmentCommand(mine.Assignment.Id, "Xong"))).Error.Code);
@@ -174,6 +176,8 @@ public sealed class RegistryTests : IDisposable
         _app.Permissions.Scopes[DocumentPermissions.Read] = [new PermissionScope(ScopeTypes.Self, null)];
         _app.User.UserId = _user1;
         var pending = Assert.Single((await _app.Send(new ListMyReadsQuery())).Value);
+        Assert.Equal("vb.pdf", pending.FileName); // app di động tải và mở đúng phiên bản được yêu cầu đọc
+        Assert.True(pending.SizeBytes > 0);
         Assert.True((await _app.Send(new ConfirmDocumentReadCommand(pending.DocumentVersionId))).IsSuccess);
         Assert.Empty((await _app.Send(new ListMyReadsQuery())).Value);
         _app.User.UserId = _user2;

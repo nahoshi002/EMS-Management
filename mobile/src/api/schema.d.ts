@@ -23869,6 +23869,12 @@ export interface components {
             documentName: string;
             overdue: boolean;
             completedByName: null | string;
+            /** Format: uuid */
+            latestVersionId?: null | string;
+            latestFileName?: null | string;
+            latestMimeType?: null | string;
+            /** Format: int64 */
+            latestSizeBytes?: null | number;
         };
         AssignShiftsRequest: {
             employeeIds: string[];
@@ -26832,6 +26838,10 @@ export interface components {
             versionNumber: number;
             /** Format: date */
             dueDate: null | string;
+            fileName: string;
+            mimeType: string;
+            /** Format: int64 */
+            sizeBytes: number;
         };
         NewPartnerRequest: {
             code: string;

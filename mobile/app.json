@@ -39,7 +39,8 @@
         }
       ],
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      "expo-sharing"
     ],
     "scheme": "emsnah",
     "experiments": {

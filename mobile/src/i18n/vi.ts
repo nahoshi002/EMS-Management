@@ -100,6 +100,11 @@ export const vi = {
     noneApprovals: 'Không có việc chờ duyệt.',
     noneReads: 'Không có văn bản cần đọc.',
     noneAssignments: 'Không có văn bản được giao.',
+    openFile: (name: string, size: string) => `Mở tệp: ${name} (${size})`,
+    noFile: 'Văn bản chưa có tệp đính kèm.',
+    fileMissing: 'Không tìm thấy tệp văn bản trên máy chủ.',
+    cannotOpen: 'Máy không có ứng dụng mở được loại tệp này.',
+    readHint: 'Mở tệp để đọc rồi bấm "Xác nhận đã đọc".',
   },
   equipment: {
     title: 'Thiết bị',

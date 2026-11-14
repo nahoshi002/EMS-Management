@@ -402,11 +402,16 @@ internal sealed class AssignmentHandlers(IDocumentsDbContext db, ICurrentUser cu
         var users = await people.UserNamesAsync(rows.Select(a => a.CompletedByUserId).OfType<Guid>().Distinct().ToList(), cancellationToken);
         var docIds = rows.Select(a => a.DocumentId).Distinct().ToList();
         var docs = await db.Documents.AsNoTracking().Where(d => docIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => (d.Code, d.Name), cancellationToken);
+        var latest = (await db.DocumentVersions.AsNoTracking().Where(v => docIds.Contains(v.DocumentId))
+                .Select(v => new { v.DocumentId, v.Id, v.VersionNumber, v.FileName, v.MimeType, v.SizeBytes }).ToListAsync(cancellationToken))
+            .GroupBy(v => v.DocumentId).ToDictionary(g => g.Key, g => g.MaxBy(v => v.VersionNumber)!);
         var today = people.Today;
         return rows.Select(a => new AssignmentViewDto(a.ToDto(),
             a.EmployeeId is { } e ? employees.GetValueOrDefault(e) ?? "" : departments.GetValueOrDefault(a.DepartmentId ?? Guid.Empty) ?? "",
             docs.GetValueOrDefault(a.DocumentId).Code ?? "", docs.GetValueOrDefault(a.DocumentId).Name ?? "", a.IsOverdue(today),
-            a.CompletedByUserId is { } u ? users.GetValueOrDefault(u) : null)).ToList();
+            a.CompletedByUserId is { } u ? users.GetValueOrDefault(u) : null,
+            latest.GetValueOrDefault(a.DocumentId)?.Id, latest.GetValueOrDefault(a.DocumentId)?.FileName, latest.GetValueOrDefault(a.DocumentId)?.MimeType,
+            latest.GetValueOrDefault(a.DocumentId)?.SizeBytes)).ToList();
     }
 }
 
@@ -450,7 +455,7 @@ internal sealed class ReadRequirementHandlers(IDocumentsDbContext db, ICurrentUs
                                    && ((employee != null && r.EmployeeId == employee) || (department != null && r.DepartmentId == department))
                                    && !db.DocumentReads.Any(x => x.DocumentVersionId == r.DocumentVersionId && x.UserId == me)
                              orderby r.DueDate
-                             select new MyReadDto(r.Id, d.Id, d.Code, d.Name, v.Id, v.VersionNumber, r.DueDate)).ToListAsync(cancellationToken);
+                             select new MyReadDto(r.Id, d.Id, d.Code, d.Name, v.Id, v.VersionNumber, r.DueDate, v.FileName, v.MimeType, v.SizeBytes)).ToListAsync(cancellationToken);
         return Result.Success<IReadOnlyList<MyReadDto>>(pending.DistinctBy(p => p.DocumentVersionId).ToList());
     }
 

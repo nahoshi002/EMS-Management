@@ -56,6 +56,11 @@ export function currentServer(): string {
   return baseUrl;
 }
 
+/** Header xác thực cho tải tệp ngoài openapi-fetch (expo-file-system). */
+export function authHeader(): Record<string, string> {
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+}
+
 /** Header If-Match từ Row_Version của DTO. */
 export function ifMatch(rowVersion: string): { 'If-Match': string } {
   return { 'If-Match': `"${rowVersion}"` };

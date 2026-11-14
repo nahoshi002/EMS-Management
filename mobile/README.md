@@ -7,7 +7,7 @@ App cho nhân viên (KT-05, chốt 2026-11-14). Expo SDK 58 + React Native + Typ
 | Trang chủ | Thao tác nhanh, ô "Việc của tôi" từ trang tổng quan | theo từng ô |
 | Chấm công | Chấm công GPS một chạm, lượt 7 ngày, lịch ca 14 ngày | `TIME.MobilePunch.Use`, `TIME.ShiftAssignment.Read` |
 | Đơn nghỉ | Quỹ phép, tạo và trình đơn, đơn của tôi | `TIME.LeaveRequest.*` |
-| Việc của tôi | Duyệt hồ sơ SYS; văn bản cần xác nhận đọc; văn bản được giao, báo kết quả | `SYS.WorkflowTask.Decide`, `DOC.*` |
+| Việc của tôi | Duyệt hồ sơ SYS; văn bản cần xác nhận đọc (mở tệp rồi xác nhận); văn bản được giao (mở tệp mới nhất, báo kết quả) | `SYS.WorkflowTask.Decide`, `DOC.*` |
 | Thiết bị | Lịch đặt của tôi (bắt đầu có kiểm tra điều kiện, kết thúc, hủy), đặt lịch, báo hỏng | `AST.EquipmentBooking.Create`, `AST.MaintenanceRequest.Create` |
 | Thông báo | Thông báo của tôi, đánh dấu đã đọc; số chưa đọc trên tab và biểu tượng app | đăng nhập |
 | Cá nhân | Hồ sơ, phiếu lương, đăng xuất | `PAY.Payslip.Read` |
@@ -20,6 +20,12 @@ App cho nhân viên (KT-05, chốt 2026-11-14). Expo SDK 58 + React Native + Typ
   Người chấm không tự duyệt lượt của mình (BR-WF-01).
 - Thời điểm tính công = lúc máy chủ nhận (không theo giờ điện thoại). Mất mạng: app giữ lượt và gửi lại đúng mã, máy chủ không tạo lượt thứ hai.
 - Không gắn tài khoản với một điện thoại.
+
+## Mở tệp văn bản
+
+App tải phiên bản qua `GET /Document_Version/{id}/Download` (máy chủ kiểm quyền và ghi nhật ký tải như web) vào thư mục tạm của app, rồi mở bằng
+trình xem của hệ điều hành (Quick Look trên iOS, ứng dụng xem tệp trên Android); máy không xem được loại tệp thì hiện bảng chọn ứng dụng.
+Mỗi lần mở đều tải lại; tệp tạm bị xóa khi đăng xuất.
 
 ## Thông báo đẩy
 

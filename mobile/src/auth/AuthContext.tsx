@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, configureApi, onUnauthorized, unwrap, type Schemas } from '@/api/client';
+import { clearDownloadedDocuments } from '@/lib/documents';
 import { registerForPush, unregisterPush } from '@/lib/push';
 import { sessionStore, type LoginPrefs } from './session';
 
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOutLocal = useCallback(async () => {
     await sessionStore.clear();
+    clearDownloadedDocuments();
     configureApi('', null);
     queryClient.clear();
     setMe(null);

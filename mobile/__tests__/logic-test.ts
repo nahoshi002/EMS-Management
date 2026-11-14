@@ -76,3 +76,22 @@ describe('lỗi và phiên', () => {
     expect(isValidSession({ accessToken: 't', expiresAt: '2026-11-14T00:00:00Z' }, Date.parse('2026-11-14T01:00:00Z'))).toBe(false);
   });
 });
+
+describe('mở tệp văn bản', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { downloadErrorMessage, formatSize, safeFileName } = require('@/lib/documents') as typeof import('@/lib/documents');
+
+  it('tên tệp an toàn giữ đuôi, dung lượng dễ đọc', () => {
+    expect(safeFileName('Quyết định: 05/QĐ-KCC.pdf')).toBe('Quyết định_ 05_QĐ-KCC.pdf');
+    expect(safeFileName('   ')).toBe('tep');
+    expect(formatSize(512)).toBe('512 B');
+    expect(formatSize(12_500)).toBe('12 KB');
+    expect(formatSize(3_565_158)).toBe('3,4 MB');
+  });
+
+  it('lỗi tải theo mã HTTP', () => {
+    expect(downloadErrorMessage(new Error('UnableToDownload: server responded 403'))).toBe('Bạn không có quyền thực hiện thao tác này.');
+    expect(downloadErrorMessage(new Error('UnableToDownload: 404'))).toBe('Không tìm thấy tệp văn bản trên máy chủ.');
+    expect(downloadErrorMessage(new Error('timeout'))).toContain('Không kết nối được máy chủ');
+  });
+});

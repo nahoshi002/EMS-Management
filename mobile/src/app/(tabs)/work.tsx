@@ -4,8 +4,9 @@ import { View } from 'react-native';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { Button, Card, Empty, ErrorText, Field, Loading, Notice, Row, Screen, Tag } from '@/components/ui';
+import { Button, Card, Empty, ErrorText, Field, Loading, Muted, Notice, Row, Screen, Tag } from '@/components/ui';
 import { formatDate, formatDateTime } from '@/lib/dates';
+import { DocumentOpenError, formatSize, openDocumentVersion } from '@/lib/documents';
 import { vi } from '@/i18n/vi';
 
 type Task = Schemas['WorkflowTaskQueueItemDto'];
@@ -48,10 +49,12 @@ export default function WorkScreen() {
         {reads.isLoading && <Loading />}
         <ErrorText error={reads.error ?? confirmRead.error} />
         {reads.data?.length === 0 && <Empty text={vi.work.noneReads} />}
+        {(reads.data?.length ?? 0) > 0 && <Muted>{vi.work.readHint}</Muted>}
         {reads.data?.map((r) => (
           <View key={r.requirementId}>
             <Row title={`${r.documentCode} – ${r.documentName}`}
               subtitle={[vi.work.version(r.versionNumber), r.dueDate ? vi.work.due(formatDate(r.dueDate)) : null].filter(Boolean).join(' · ')} />
+            <OpenFileButton versionId={r.documentVersionId} fileName={r.fileName} mimeType={r.mimeType} sizeBytes={r.sizeBytes} />
             <Button title={vi.work.confirmRead} onPress={() => confirmRead.mutate(r.documentVersionId)} loading={confirmRead.isPending && confirmRead.variables === r.documentVersionId} />
           </View>
         ))}
@@ -102,9 +105,35 @@ function AssignmentItem({ item, onDone }: { item: Schemas['AssignmentViewDto']; 
     <View>
       <Row title={`${item.documentCode} – ${item.documentName}`} subtitle={item.assignment.instruction}
         right={item.overdue ? <Tag text={vi.work.overdue} tone="danger" /> : item.assignment.dueDate ? <Tag text={vi.work.due(formatDate(item.assignment.dueDate))} /> : undefined} />
+      {item.latestVersionId
+        ? <OpenFileButton versionId={item.latestVersionId} fileName={item.latestFileName ?? ''} mimeType={item.latestMimeType ?? 'application/octet-stream'} sizeBytes={item.latestSizeBytes ?? 0} />
+        : <Muted>{vi.work.noFile}</Muted>}
       <Field label={vi.work.result} value={result} onChangeText={setResult} multiline />
       <ErrorText error={complete.error} />
       <Button title={vi.work.report} onPress={() => complete.mutate()} disabled={result.trim() === ''} loading={complete.isPending} />
+    </View>
+  );
+}
+
+/** Tải và mở tệp văn bản bằng trình xem của máy (máy chủ kiểm quyền, ghi nhật ký tải). */
+function OpenFileButton({ versionId, fileName, mimeType, sizeBytes }: { versionId: string; fileName: string; mimeType: string; sizeBytes: number }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const open = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await openDocumentVersion(versionId, fileName, mimeType);
+    } catch (e) {
+      setError(e instanceof DocumentOpenError ? e.message : vi.errors.unknown);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ marginBottom: 6 }}>
+      <Button testID={`open-${versionId}`} title={vi.work.openFile(fileName, formatSize(sizeBytes))} onPress={() => void open()} loading={busy} />
+      <Notice tone="danger" text={error} />
     </View>
   );
 }

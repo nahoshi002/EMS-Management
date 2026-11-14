@@ -97,3 +97,24 @@ it('mất mạng: lượt được giữ lại và gửi lại đúng mã cũ', 
   await screen.findByText('Đã chấm công lúc 07:05 tại Cơ sở chính.');
   await waitFor(() => expect(screen.queryByText('Gửi lại')).toBeNull());
 });
+
+it('việc của tôi: mở tệp văn bản cần đọc (tải kèm token, mở trình xem) rồi xác nhận đã đọc', async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { File } = require('expo-file-system') as { File: { downloadFileAsync: jest.Mock; preview: jest.Mock } };
+  routes['GET /api/v1/Document_Read_Requirement/Mine'] = () => [{ requirementId: 'r1', documentId: 'd1', documentCode: 'QT-01', documentName: 'Quy trình rửa tay',
+    documentVersionId: 'abcdef12-0000-0000-0000-000000000001', versionNumber: 2, dueDate: null, fileName: 'quy-trinh.pdf', mimeType: 'application/pdf', sizeBytes: 2048 }];
+  routes['GET /api/v1/Document_Assignment/Mine'] = () => [];
+  routes['POST /api/v1/Document_Version/abcdef12-0000-0000-0000-000000000001/Read'] = () => ({ id: 'x' });
+  await login();
+  await fireEvent.press(screen.getByText('Việc của tôi'));
+  await fireEvent.press(await screen.findByText('Mở tệp: quy-trinh.pdf (2 KB)'));
+  await waitFor(() => expect(File.preview).toHaveBeenCalled());
+  const [url, target, options] = File.downloadFileAsync.mock.calls[0];
+  expect(url).toBe('http://192.168.1.10:5080/api/v1/Document_Version/abcdef12-0000-0000-0000-000000000001/Download');
+  expect(options).toEqual({ headers: { Authorization: 'Bearer tok' }, idempotent: true });
+  expect(target.uri).toBe('file:///cache/ems-documents/abcdef12-quy-trinh.pdf');
+  expect(File.preview.mock.calls[0][1]).toEqual({ title: 'quy-trinh.pdf', mimeType: 'application/pdf' });
+
+  await fireEvent.press(screen.getByText('Xác nhận đã đọc'));
+  await screen.findByText('Đã xác nhận đọc văn bản.');
+});

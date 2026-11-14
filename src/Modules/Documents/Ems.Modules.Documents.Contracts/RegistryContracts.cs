@@ -33,8 +33,9 @@ public sealed record AssignmentResultRequest(string Result);
 public sealed record DocumentReasonRequest(string Reason);
 
 /// <summary>Việc giao xử lý kèm tên người/đơn vị được giao, văn bản và trạng thái quá hạn.</summary>
+/// <summary>Việc được giao kèm tệp mới nhất của văn bản (app di động mở tệp; null = văn bản chưa có tệp).</summary>
 public sealed record AssignmentViewDto(DocumentAssignmentDto Assignment, string TargetName, string DocumentCode, string DocumentName, bool Overdue,
-    string? CompletedByName);
+    string? CompletedByName, Guid? LatestVersionId = null, string? LatestFileName = null, string? LatestMimeType = null, long? LatestSizeBytes = null);
 
 public sealed record RequireReadRequest(IReadOnlyList<Guid>? EmployeeIds, IReadOnlyList<Guid>? DepartmentIds, DateOnly? DueDate);
 
@@ -45,8 +46,9 @@ public sealed record ReadRequirementViewDto(DocumentReadRequirementDto Requireme
     IReadOnlyList<ReadPersonDto> People);
 
 /// <summary>Văn bản tôi phải xác nhận đã đọc (chưa xác nhận phiên bản được yêu cầu).</summary>
+/// <summary>Văn bản tôi cần xác nhận đọc, kèm tên/kiểu/dung lượng tệp của phiên bản để app di động tải và mở.</summary>
 public sealed record MyReadDto(Guid RequirementId, Guid DocumentId, string DocumentCode, string DocumentName, Guid DocumentVersionId, int VersionNumber,
-    DateOnly? DueDate);
+    DateOnly? DueDate, string FileName, string MimeType, long SizeBytes);
 
 // ---------- Báo cáo văn bản (API-DOC-06) ----------
 

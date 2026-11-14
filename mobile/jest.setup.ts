@@ -29,3 +29,22 @@ let mockUuid = 0;
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => `uuid-${++mockUuid}`) }));
 
 beforeEach(() => mockMemory.clear());
+
+// Tải/mở tệp văn bản: ghi lại lời gọi để kiểm tra (không có hệ thống tệp thật).
+jest.mock('expo-file-system', () => {
+  class MockDirectory {
+    uri: string;
+    exists = true;
+    constructor(...parts: unknown[]) { this.uri = parts.map((p) => (typeof p === 'string' ? p : (p as { uri: string }).uri)).join('/'); }
+    create() {}
+    delete() { this.exists = false; }
+  }
+  class MockFile extends MockDirectory {
+    static downloadFileAsync = jest.fn(async (_url: string, destination: MockFile) => destination);
+    static canPreview = jest.fn(async () => true);
+    static preview = jest.fn(async () => undefined);
+  }
+  return { Directory: MockDirectory, File: MockFile, Paths: { cache: { uri: 'file:///cache' } } };
+});
+
+jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(async () => true), shareAsync: jest.fn(async () => undefined) }));
