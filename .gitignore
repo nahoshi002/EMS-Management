@@ -256,6 +256,8 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+# Script sao lưu/khôi phục EMS (NFR-DATA-002) – không phải thư mục backup của Visual Studio.
+!deploy/backup/
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/
