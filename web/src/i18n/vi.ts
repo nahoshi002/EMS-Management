@@ -1647,7 +1647,7 @@ export const vi = {
     addOpportunity: 'Thêm cơ hội',
     stage: 'Giai đoạn',
     expectedAmount: 'Giá trị dự kiến',
-    probability: 'Xác suất (0–1)',
+    probability: 'Xác suất (%)',
     expectedClose: 'Dự kiến chốt',
     closeOpportunity: 'Kết thúc cơ hội',
     outcomes: { Won: 'Thắng', Lost: 'Thua', Cancelled: 'Hủy' } as Record<string, string>,

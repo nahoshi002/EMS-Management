@@ -1,0 +1,185 @@
+# 04. Chấm công (TIME)
+
+> **Dành cho:** Nhân viên (đơn nghỉ, đổi ca), trưởng khoa / điều dưỡng trưởng (phân ca, duyệt), bộ phận chấm công – tiền lương, quản trị thiết bị chấm công. **Menu:** Chấm công. Bạn chỉ thấy các mục mà vai trò của bạn có quyền.
+
+## Phân hệ dùng để làm gì
+
+Phân hệ Chấm công ghi nhận ai làm ca nào và thực tế có mặt bao nhiêu giờ. Dữ liệu đầu vào là **ca làm việc**, **lịch phân ca** (lập tay hoặc qua **bảng phân ca** tháng của khoa), và **lượt chấm công gốc** từ máy chấm công trong mạng LAN, app điện thoại có GPS hoặc tệp nhập. Hệ thống ghép lượt với ca để tính **bảng công** ngày; sai lệch được sửa bằng **giải trình** có duyệt. Nhân viên lập **đơn nghỉ** theo quỹ phép và đề nghị **đổi ca / nhờ làm thay**. Cuối tháng, **kỳ công** được tính lại và khóa để chuyển sang Tiền lương.
+
+## Các màn hình
+
+### Bảng công
+
+![Bảng công](images/time-attendance.jpg)
+
+- **Đường dẫn:** Chấm công → Bảng công
+- **Quyền:** `TIME.Attendance.Read` (Xem bảng công) để xem; `TIME.Attendance.Create` (Ghi công thủ công); `TIME.Attendance.Update` (Sửa công thủ công); `TIME.Attendance.Submit` (Trình duyệt công thủ công); `TIME.AttendanceAdjustment.Create` (Đề nghị điều chỉnh công); `TIME.AttendanceAdjustment.Submit` (Trình điều chỉnh công).
+- **Làm gì được:** lọc theo **Kỳ công**, nhân viên, khoảng ngày, **Trạng thái**; cột **Ngày công**, **Nhân viên**, **Giờ công**, **Làm thêm đã duyệt**, **Kỳ công**, **Trạng thái**. Bấm **Chi tiết** để xem **Bộ quy tắc**, **Ngoài ca (phút)**, **Đi muộn (phút)**, **Về sớm (phút)**, **Lượt đã ghép** và danh sách **Giải trình**.
+- **Các bước ghi công nhập tay** (ngày không có lượt máy, vd đi công tác):
+  1. Bấm **Công nhập tay**, chọn nhân viên, **Ngày công**, nhập **Phút công** (0–1440) → OK. Bản ghi ở trạng thái **Nháp**.
+  2. Mở **Chi tiết** → **Trình duyệt**. Duyệt ở **Việc cần duyệt**.
+- **Các bước giải trình / đề nghị điều chỉnh:**
+  1. Mở **Chi tiết** ngày công → **Giải trình / đề nghị điều chỉnh**.
+  2. Nhập **Lý do** (bắt buộc) và ít nhất một giá trị đề nghị: **Phút công**, **Làm thêm đã duyệt (phút)** hoặc **Trạng thái đề nghị** → OK.
+  3. Ở bảng Giải trình, bấm **Trình duyệt**. Công chỉ đổi sau khi được duyệt.
+- **Trạng thái ngày công:**
+
+| Nhãn | Ý nghĩa |
+| --- | --- |
+| Nháp | Công nhập tay chờ xác nhận |
+| Đủ công | Có đủ lượt vào/ra đúng ca |
+| Muộn/sớm | Đi muộn hoặc về sớm |
+| Thiếu lượt | Thiếu lượt vào hoặc ra |
+| Vắng | Có ca nhưng không có lượt |
+| Nghỉ phép | Ngày nghỉ theo đơn đã duyệt |
+
+Giải trình: **Nháp**, **Đã duyệt**, **Từ chối**, **Đã hủy**.
+
+### Đơn nghỉ
+
+![Đơn nghỉ](images/time-leaves.jpg)
+
+- **Đường dẫn:** Chấm công → Đơn nghỉ
+- **Quyền:** `TIME.LeaveRequest.Read` (Xem đơn nghỉ phép); `TIME.LeaveRequest.Create` (Lập đơn nghỉ phép); `TIME.LeaveRequest.Submit` (Trình đơn nghỉ phép); `TIME.LeaveRequest.Cancel` (Hủy đơn nghỉ phép).
+- **Làm gì được:** thẻ **Đơn nghỉ** (lọc nhân viên, **Trạng thái**) và thẻ **Quỹ phép** (chọn nhân viên, **Năm** → xem **Loại nghỉ**, **Định mức**, **Đã dùng**, **Đang chờ**, **Còn lại**).
+- **Các bước lập đơn:**
+  1. Bấm **Thêm mới**, chọn nhân viên, **Loại nghỉ** (vd Annual = phép năm, Sick = ốm, Unpaid = không lương – theo cấu hình), khoảng **Bắt đầu – Kết thúc** (ngày giờ), **Lý do** → OK.
+  2. Bấm **Trình duyệt** → **Xác nhận**. Người duyệt nhận việc ở **Việc cần duyệt**.
+- **Hủy đơn:** bấm **Hủy**. Đơn nháp hủy ngay; đơn đã duyệt sẽ được trình hủy qua quy trình ("Đã trình hủy đơn – chờ duyệt."), duyệt xong mới hoàn quỹ phép.
+- **Trạng thái:** **Nháp** (kể cả khi đang chờ duyệt), **Đã duyệt**, **Từ chối**, **Đã hủy**.
+
+### Lịch làm việc
+
+![Lịch làm việc](images/time-schedule.jpg)
+
+- **Đường dẫn:** Chấm công → Lịch làm việc
+- **Quyền:** `TIME.ShiftAssignment.Read` (Xem lịch phân ca); `TIME.ShiftAssignment.Manage` (Phân ca trực tiếp – ngoài bảng phân ca tháng).
+- **Làm gì được:** xem ca đã phân theo nhân viên và khoảng ngày (mặc định tuần này).
+- **Các bước phân ca trực tiếp:** bấm **Phân ca** → chọn nhiều **Nhân viên**, **Ca**, **Từ ngày – đến ngày (gồm hai đầu)** → OK. Hủy ca bằng nút **Hủy** ở dòng.
+- **Trạng thái:** **Đã lên kế hoạch**, **Đã hủy**.
+
+### Kỳ công
+
+![Kỳ công](images/time-periods.jpg)
+
+- **Đường dẫn:** Chấm công → Kỳ công
+- **Quyền:** `TIME.AttendancePeriod.Read` (Xem kỳ công); `TIME.AttendancePeriod.Manage` (Quản lý kỳ công – tạo, tính công); `TIME.AttendancePeriod.Close` (Chốt kỳ công); `TIME.AttendancePeriod.Unlock` (Mở khóa kỳ công); `TIME.Attendance.Report` (Xem báo cáo chấm công) để **Tải CSV**.
+- **Các bước:**
+  1. **Thêm mới**: nhập **Mã** (vd 2026-11) và **Từ ngày – đến ngày** → OK.
+  2. **Tính công**: để trống nhân viên để tính lại cả kỳ, hoặc chọn một người. Kết quả báo "Tạo mới x, tính lại y, bỏ qua z."
+  3. **Khóa kỳ** → **Xác nhận**. Máy chủ kiểm tra không còn giải trình, đơn nghỉ, công nhập tay chưa xử lý.
+  4. Nếu cần sửa sau khi khóa: **Mở khóa** (nhập lý do) – hệ thống tạo **phiên bản** kỳ mới, bản cũ giữ để đối chiếu.
+- **Trạng thái:** **Mở**, **Đã khóa**, **Đã thay thế** (phiên bản cũ sau khi mở khóa).
+
+### Ca làm việc
+
+![Ca làm việc](images/time-shifts.jpg)
+
+- **Đường dẫn:** Chấm công → Ca làm việc
+- **Quyền:** `TIME.WorkShift.Read` (Xem danh mục ca làm việc); `TIME.WorkShift.Manage` (Quản lý ca làm việc).
+- **Các bước thêm ca:** **Thêm mới** → **Mã**, **Tên**, **Giờ vào**, **Giờ ra**, **Nghỉ giữa ca (phút)**, tích **Qua đêm** nếu ca kết thúc sáng hôm sau (vd ca đêm 19:00 → 07:00, ca trực 24 giờ 07:00 → 07:00) → **Lưu**.
+- **Lưu ý:** ca đã phân cho nhân viên chỉ đổi được tên; muốn đổi giờ hãy tạo mã ca mới (BR-TIME-01).
+
+### Lượt chấm công gốc
+
+![Lượt chấm công gốc](images/time-raw.jpg)
+
+- **Đường dẫn:** Chấm công → Lượt chấm công gốc
+- **Quyền:** `TIME.AttendanceRaw.Read` (Xem dữ liệu chấm công gốc). Nhập tệp CSV lượt chấm làm ở menu nhập dữ liệu của SYS với quyền `TIME.AttendanceRaw.Import` (Nhập dữ liệu chấm công).
+- **Làm gì được:** chọn nhân viên và khoảng thời gian (mặc định 7 ngày) để xem **Thời điểm**, **Nguồn**, ID sự kiện, **Tạo lúc**. Dữ liệu chỉ xem, không sửa, không xóa.
+
+### Phân ca
+
+![Bảng phân ca](images/time-rosters.jpg)
+
+- **Đường dẫn:** Chấm công → Phân ca
+- **Quyền:** `TIME.Roster.Read` (Xem bảng phân ca); `TIME.Roster.Manage` (Lập bảng phân ca – kể cả định biên, mẫu xoay ca, thuộc tính ca); `TIME.Roster.Submit` (Trình duyệt bảng phân ca).
+- **Thẻ Bảng phân ca – các bước:**
+  1. Bấm **Lập bảng phân ca** → chọn **Khoa / phòng**, **Kỳ** (tối đa 62 ngày, thường một tháng) → OK; bảng mở ra dạng lưới nhân viên × ngày.
+  2. Xếp ca: chọn mã ca trong từng ô, hoặc **Xếp tự động** (theo định biên, giữ ô có sẵn), hoặc **Trải mẫu xoay ca** (chọn **Mẫu**, nhân viên, **Ngày bắt đầu chu kỳ**, **Độ lệch (ngày)**, **So le từng người**, **Ghi đè ô đã có**).
+  3. Xem cảnh báo: khung đỏ "… vi phạm ràng buộc (nghỉ giữa ca, trùng ca, nghỉ phép) – sửa trước khi trình"; khung vàng "… ca thiếu định biên" (ngày tô đỏ ở tiêu đề cột). Ô xám nghiêng là ca phân ngoài bảng; dấu * là xếp tự động; cột **Số ca** đếm ca/đêm/trực.
+  4. Bấm **Trình duyệt**. Duyệt xong bảng được **Đã phát hành** và ghi thành lịch làm việc.
+  5. Sửa bảng đã công bố: dùng đổi ca có duyệt, hoặc **Lập phiên bản mới** (nhập lý do). Bảng nháp có thể **Hủy**.
+- **Thẻ Định biên:** chọn khoa → **Thêm định biên**: **Ca**, **Chức danh** (hoặc Bất kỳ), **Tối thiểu** (1–500 người), **Thứ áp dụng** (1 = thứ Hai … 7 = Chủ nhật, vd 1234567).
+- **Thẻ Mẫu xoay ca:** **Thêm mẫu** → **Mã**, **Tên**, **Chu kỳ** là các mã ca cách nhau dấu phẩy, "-" là nghỉ (vd S,C,D,- hoặc TR,-,-).
+- **Thẻ Thuộc tính ca:** sửa từng ca: **Loại** (Ca làm / Ca trực), **Ca đêm**, **Nghỉ tối thiểu sau ca (phút)** (0 = theo cấu hình chung, mặc định 11 giờ; ca trực 24 giờ thường đặt 1440).
+- **Trạng thái bảng:** **Nháp**, **Chờ duyệt**, **Đã phát hành**, **Đã thay thế**, **Đã hủy**.
+
+### Đổi ca / làm thay
+
+![Đổi ca](images/time-swaps.jpg)
+
+- **Đường dẫn:** Chấm công → Đổi ca / làm thay
+- **Quyền:** `TIME.ShiftSwap.Create` (Đổi ca / nhờ làm thay) – thẻ **Của tôi**; `TIME.ShiftSwap.Read` (Xem yêu cầu đổi ca) – thẻ **Đề nghị trong khoa**.
+- **Các bước:**
+  1. Thẻ **Của tôi** → bảng **Ca sắp tới của tôi** → bấm **Đổi / nhờ làm thay** ở ca cần đổi.
+  2. Chọn **Hình thức**: **Nhờ làm thay** (đồng nghiệp làm ca của bạn) hoặc **Đổi ca** (chọn thêm **Ca của đồng nghiệp**); chọn **Đồng nghiệp**, nhập **Lý do** → OK.
+  3. Đồng nghiệp vào **Đề nghị của tôi** bấm **Đồng ý** hoặc **Từ chối**. Người đề nghị có thể **Hủy** khi đồng nghiệp chưa trả lời.
+  4. Đồng nghiệp đồng ý → trưởng khoa duyệt ở **Việc cần duyệt** → lịch làm việc tự cập nhật.
+- **Trạng thái:** **Chờ đồng nghiệp**, **Đồng nghiệp từ chối**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, **Đã hủy**.
+
+### Máy chấm công
+
+![Máy chấm công](images/time-clocks.jpg)
+
+- **Đường dẫn:** Chấm công → Máy chấm công
+- **Quyền:** `TIME.TimeClock.Read` (Xem máy chấm công); `TIME.TimeClock.Manage` (Quản lý máy chấm công).
+- **Thẻ Máy chấm công:** cột **Số serial (SN)**, **Tên / vị trí đặt**, **Kết nối** (**Đang kết nối** / **Mất kết nối** / **Ngừng nhận**), **Liên lạc gần nhất**, **Lô dữ liệu gần nhất**, **Lô có lỗi**.
+  1. **Đăng ký máy**: nhập đúng **Số serial (SN)** (xem trên máy: Menu → Thông tin hệ thống → Thông tin thiết bị; không đổi được sau này), **Tên / vị trí đặt**, **Khoa / phòng**, **Múi giờ đồng hồ máy (phút)** (Việt Nam = 420), **IP / dải IP được phép gửi** (bỏ trống = không giới hạn).
+  2. Trên máy ZKTeco: Menu → Truyền thông → Cài đặt máy chủ đám mây (ADMS), nhập địa chỉ máy chủ EMS; máy tự đẩy lượt chấm.
+  3. **Nhật ký đồng bộ**: xem từng lô (**Nhận lúc**, **Số dòng**, **Lượt mới**, **Trùng (bỏ qua)**, **Lỗi**); lọc **Chỉ lô có lỗi**; bấm **Xử lý lại** sau khi đã sửa nguyên nhân.
+- **Thẻ Mã chấm công:** **Gán mã chấm công** (chọn nhân viên, nhập **Mã chấm công (PIN)** đúng User ID trên máy); **Thu hồi** khi không dùng. Nhân viên không có mã ở đây thì PIN trên máy được hiểu là mã nhân viên. Trạng thái: **Đang dùng** / **Đã thu hồi**.
+
+### Vùng chấm công
+
+![Vùng chấm công](images/time-geofences.jpg)
+
+- **Đường dẫn:** Chấm công → Vùng chấm công
+- **Quyền:** `TIME.Geofence.Read` (Xem vùng chấm công); `TIME.Geofence.Manage` (Quản lý vùng chấm công).
+- **Các bước thêm vùng:** **Thêm vùng** → **Mã vùng**, **Tên vùng**, **Vĩ độ**, **Kinh độ** (nhấp chuột phải lên vị trí trên Google Maps để lấy tọa độ), **Bán kính (m)** (10–5 000, mặc định 200), **Khoa / phòng (thông tin)** → OK. Bấm **Xem bản đồ** để kiểm tra; **Ngừng sử dụng** / **Kích hoạt** để tắt/bật; tích **Hiện cả vùng đã ngừng**.
+- **Trạng thái:** **Đang dùng** / **Đã ngừng**.
+
+### Chấm công điện thoại
+
+![Chấm công điện thoại](images/time-mobile-punches.jpg)
+
+- **Đường dẫn:** Chấm công → Chấm công điện thoại
+- **Quyền:** `TIME.MobilePunch.Review` (Duyệt chấm công điện thoại). Nhân viên tự chấm trên app di động cần `TIME.MobilePunch.Use` (Chấm công trên điện thoại).
+- **Làm gì được:** thẻ **Chờ duyệt** và **Tất cả lượt** (chọn khoảng ngày); lọc nhân viên. Cột **Thời điểm**, **Nhân viên**, **Vùng gần nhất** + **Khoảng cách**, **Độ chính xác GPS** + **Xem bản đồ**, **Lý do cần duyệt** (**Ngoài vùng**, **Vị trí giả lập**, **Không có vị trí**, **Chưa khai báo vùng**), **Điện thoại**.
+- **Các bước duyệt:** bấm **Chấp nhận** → **Xác nhận** (lượt được tính như lượt chấm gốc), hoặc **Loại** → nhập **Lý do loại**.
+- **Trạng thái:** **Đã nhận** (trong vùng, nhận ngay), **Chờ duyệt**, **Đã loại**.
+
+## Quy tắc cần nhớ
+
+- Ca qua đêm kết thúc vào ngày hôm sau; nghỉ giữa ca nhỏ hơn thời lượng ca (FR-TIME-001). Ca đã phân không đổi giờ – tạo ca mới (BR-TIME-01).
+- Mỗi nhân viên một ca mỗi ngày; muốn đổi phải hủy phân ca cũ. Ngày đã có công thì không hủy phân ca được.
+- Lượt chấm gốc chỉ thêm, không sửa; nhập lại không tạo lượt trùng (FR-TIME-002, BR-INT-01). Giờ máy tính theo múi giờ khai báo của máy (NFR-TIME-001).
+- Công tính từ lượt máy chỉ đổi qua giải trình được duyệt (FR-TIME-006). Giờ ngoài ca không tự thành làm thêm; làm thêm được tính chỉ đến từ giải trình đã duyệt (FR-TIME-005, AC02).
+- Đơn nghỉ không được trùng thời gian với đơn khác (nháp hoặc đã duyệt), phải giao với ca đã phân và đủ quỹ phép; hủy đơn đã duyệt phải qua duyệt mới hoàn quỹ (FR-TIME-004).
+- Kỳ công đã khóa giữ nguyên; sửa phải mở khóa có quyền và lý do, tạo phiên bản mới (FR-TIME-007). Tiền lương chỉ dùng kỳ công đã khóa (FR-TIME-008).
+- Bảng phân ca: Nháp → duyệt → công bố; sửa sau công bố bằng đổi ca hoặc phiên bản mới (chốt 2026-11-14). Mỗi khoa chỉ một bảng cho một kỳ.
+- Đổi ca chỉ cho ca của chính mình từ hôm nay trở đi; đồng nghiệp đồng ý trước, trưởng khoa duyệt sau (chốt 2026-11-14).
+- Chấm công điện thoại: trong vùng thì nhận ngay; ngoài vùng, vị trí giả hoặc không có vị trí vẫn ghi nhưng chờ duyệt; không tự duyệt lượt của mình (KT-05, BR-WF-01).
+
+## Lỗi thường gặp
+
+| Thông báo | Nguyên nhân | Cách xử lý |
+| --- | --- | --- |
+| Nhân viên đã có ca trong ngày này; hủy phân ca cũ trước khi phân ca khác. | Phân trùng ca | Hủy ca cũ ở Lịch làm việc |
+| Ca đã được phân cho nhân viên: không đổi giờ… (BR-TIME-01) | Sửa giờ ca đang dùng | Tạo mã ca mới |
+| Khoảng ngày trùng với kỳ công khác. | Kỳ công chồng ngày | Chỉnh lại khoảng ngày |
+| Kỳ công còn giải trình, đơn phép hoặc công nhập tay chưa xử lý xong (API-TIME-07). | Khóa kỳ khi còn hồ sơ treo | Xử lý hết ở Việc cần duyệt rồi khóa lại |
+| Kỳ công đã khóa: điều chỉnh cần mở khóa có quyền… (FR-TIME-007) | Sửa công kỳ đã khóa | Người có quyền **Mở khóa** |
+| Ngày công không thuộc kỳ công đang mở nào. | Chưa tạo/mở kỳ | Tạo kỳ công trước |
+| Công tính từ lượt chấm công chỉ thay đổi qua giải trình được duyệt (FR-TIME-006). | Sửa trực tiếp công máy | Lập giải trình |
+| Đã có đơn nghỉ khác (nháp hoặc đã duyệt) trùng khoảng thời gian (FR-TIME-004). | Đơn trùng | Sửa/hủy đơn cũ |
+| Không đủ quỹ phép: đề nghị … ngày, còn … ngày (FR-TIME-004). | Hết phép | Xem thẻ Quỹ phép, chọn loại nghỉ khác |
+| Khoảng nghỉ không giao với ca nào đã phân… | Chưa có ca trong ngày nghỉ | Phân ca trước rồi lập đơn |
+| Loại nghỉ '…' chưa được cấu hình. | Gõ sai loại nghỉ | Chọn Annual / Sick / Unpaid hoặc loại đã cấu hình |
+| Vi phạm ràng buộc phân ca: … | Thiếu giờ nghỉ, trùng ca, trùng nghỉ phép | Sửa ô viền đỏ rồi trình lại |
+| Khoa đã có bảng phân ca chồng lên kỳ này (chưa hủy). | Lập trùng bảng | Mở bảng cũ hoặc hủy nó |
+| Chỉ sửa bảng phân ca nháp… | Sửa bảng đã công bố | Dùng đổi ca hoặc **Lập phiên bản mới** |
+| Ca này đang có đề nghị đổi chưa xử lý. / Chỉ đổi ca từ hôm nay trở đi. | Đổi trùng / ca đã qua | Chờ đề nghị cũ xong; chọn ca khác |
+| Số serial máy đã được đăng ký. / Mã chấm công này đang gắn với nhân viên khác. | Trùng máy / trùng PIN | Kiểm tra lại danh sách |
+| Không tự duyệt lượt chấm công của chính mình (BR-WF-01). | Duyệt lượt của mình | Nhờ người duyệt khác |
+| Hồ sơ đã được người khác thay đổi | Dữ liệu đã bị người khác sửa – tải lại rồi sửa lại | **Tải lại** / **Lấy bản mới vào biểu mẫu** rồi làm lại |

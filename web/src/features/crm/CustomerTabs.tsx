@@ -115,7 +115,7 @@ export function OpportunitiesTab({ customerId }: { customerId: string }) {
         { title: vi.common.name, render: (_, r) => r.opportunity.name },
         { title: vi.crm.stage, width: 120, render: (_, r) => r.opportunity.stage },
         { title: vi.crm.expectedAmount, width: 140, render: (_, r) => formatAmount(r.opportunity.expectedAmount) },
-        { title: vi.crm.probability, width: 90, render: (_, r) => r.opportunity.probability },
+        { title: vi.crm.probability, width: 90, render: (_, r) => (r.opportunity.probability == null ? '' : `${r.opportunity.probability} %`) },
         { title: vi.crm.expectedClose, width: 120, render: (_, r) => formatDate(r.opportunity.expectedCloseDate) },
         { title: vi.common.status, width: 110, render: (_, r) => <StatusTag status={r.opportunity.status} /> },
         { title: vi.shared.reason, render: (_, r) => r.closeReason },
@@ -140,7 +140,8 @@ export function OpportunitiesTab({ customerId }: { customerId: string }) {
         <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
         <Form.Item name="stage" label={vi.crm.stage} rules={required} extra="Theo danh mục giai đoạn cấu hình trên máy chủ."><Input /></Form.Item>
         <Form.Item name="expectedAmount" label={vi.crm.expectedAmount}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
-        <Form.Item name="probability" label={vi.crm.probability}><InputNumber min={0} max={1} step={0.1} style={{ width: '100%' }} /></Form.Item>
+        {/* Xác suất tính theo % (0–100) như máy chủ và báo cáo giá trị có trọng số (CustomerReport: giá trị × xác suất / 100). */}
+        <Form.Item name="probability" label={vi.crm.probability}><InputNumber min={0} max={100} step={5} addonAfter="%" style={{ width: '100%' }} /></Form.Item>
         <Form.Item name="expectedCloseDate" label={vi.crm.expectedClose}><DatePicker format="DD/MM/YYYY" /></Form.Item>
       </FormModal>
       <FormModal<Schemas['CloseOpportunityRequest']> open={closing !== null} title={vi.crm.closeOpportunity} initialValues={{ outcome: 'Won' }}
