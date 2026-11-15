@@ -34,6 +34,7 @@ public sealed class Workload(EmsClient api, SeedState seed, WorkloadOptions opti
         public string Token { get; } = token;
         public bool Manager { get; } = manager;
         public int Iteration { get; set; }
+        public int Leaves { get; set; }
         public Random Random { get; } = new(index * 7919 + 17);
     }
 
@@ -128,7 +129,7 @@ public sealed class Workload(EmsClient api, SeedState seed, WorkloadOptions opti
         }))),
         new("Đơn nghỉ: tạo + trình", 3, true, false, async u =>
         {
-            var day = Today.AddDays(70 + u.Iteration % 300); // trong lịch ca 12 tháng tới của người dùng ảo
+            var day = Today.AddDays(70 + u.Leaves++ % 330); // mỗi đơn một ngày khác (không chồng ngày nghỉ), trong lịch ca 12 tháng tới của người dùng ảo
             var created = await Call("POST /Leave_Request", OpKind.Write, () => api.PostAsync("/Leave_Request", u.Token, new
             {
                 employeeId = u.EmployeeId, type = "Unpaid", startAt = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(7)),
