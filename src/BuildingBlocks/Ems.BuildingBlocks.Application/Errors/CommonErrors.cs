@@ -26,10 +26,12 @@ public static class CommonErrors
     public static Error DuplicateCode(string resource, string code) =>
         Error.Conflict($"{ToCode(resource)}_DUPLICATE_CODE", $"Mã '{code}' đã tồn tại trong công ty.");
 
+    /// <summary>
+    /// 409 trùng chỉ mục duy nhất. Tên ràng buộc (schema/bảng) KHÔNG đưa vào thông điệp trả về (rà soát bảo mật 2026-11-15 – lộ cấu trúc CSDL);
+    /// nơi bắt lỗi ghi tên ràng buộc vào log kèm mã tương quan.
+    /// </summary>
     public static Error DuplicateKey(string? constraint) =>
-        Error.Conflict("DUPLICATE_KEY", constraint is null
-            ? "Dữ liệu trùng khóa duy nhất."
-            : $"Dữ liệu trùng khóa duy nhất ({constraint}).");
+        Error.Conflict("DUPLICATE_KEY", "Dữ liệu trùng với bản ghi đã có (vd trùng mã hoặc số). Kiểm tra lại rồi thử lại.");
 
     /// <summary>422: tham chiếu tới bản ghi không tồn tại trong cùng công ty (BR-DATA-01).</summary>
     public static Error ReferenceNotFound(string resource, string field) =>

@@ -19,7 +19,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         {
             DomainException domain => domain.Error,
             DbUpdateConcurrencyException => CommonErrors.VersionMismatch,
-            UniqueConstraintViolationException unique => CommonErrors.DuplicateKey(unique.ConstraintName),
+            UniqueConstraintViolationException unique => LogDuplicate(unique),
             BadHttpRequestException => Error.Validation("BAD_REQUEST", "Yêu cầu không đúng định dạng."),
             _ => null,
         };
@@ -34,5 +34,11 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         httpContext.Response.StatusCode = problem.Status ?? StatusCodes.Status500InternalServerError;
         await httpContext.Response.WriteAsJsonAsync(problem, (System.Text.Json.JsonSerializerOptions?)null, "application/problem+json", cancellationToken);
         return true;
+    }
+
+    private Error LogDuplicate(UniqueConstraintViolationException exception)
+    {
+        logger.LogInformation("Trùng khóa duy nhất {Constraint}", exception.ConstraintName);
+        return CommonErrors.DuplicateKey(exception.ConstraintName);
     }
 }

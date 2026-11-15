@@ -1,0 +1,59 @@
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { apiUrl, bearer, devToken } from './helpers';
+
+/**
+ * Rà soát bảo mật 2026-11-15 (NFR-SEC-001, UAT-157): quét MỌI thao tác trong OpenAPI của API.
+ * - Không token → 401 (trừ /api/v1/Public/* có chủ đích).
+ * - Tài khoản kỹ thuật không có vai trò nào → không bao giờ 5xx; 2xx chỉ ở các API "của tôi" đã liệt kê (dữ liệu của chính người gọi).
+ */
+const SELF_SERVICE = new Set([
+  'GET /api/v1/Me', 'GET /api/v1/Me/Dashboard', 'GET /api/v1/Company/Current', 'GET /api/v1/Notification', 'GET /api/v1/Export/Types',
+  'GET /api/v1/Document_Assignment/Mine', 'GET /api/v1/Document_Read_Requirement/Mine', 'GET /api/v1/My_Profile/Photo',
+]);
+const FAKE_ID = '00000000-0000-4000-8000-000000000001';
+
+async function noPermissionToken(request: APIRequestContext): Promise<string> {
+  const login = 'sec_noperm';
+  const existing = await request.post(`${apiUrl}/api/v1/Auth/Dev-Token`, { data: { companyCode: 'NAH', loginName: login } });
+  if (existing.ok()) return (await existing.json()).accessToken;
+  const admin = await devToken(request, 'admin');
+  expect((await request.post(`${apiUrl}/api/v1/User`, { headers: bearer(admin), data: { loginName: login, type: 'Service' } })).ok()).toBeTruthy();
+  return devToken(request, login);
+}
+
+test('mọi API: không token → 401, không quyền → không lộ dữ liệu, không 5xx', async ({ request }) => {
+  test.setTimeout(300_000);
+  const spec = await (await request.get(`${apiUrl}/openapi/v1.json`)).json();
+  const token = await noPermissionToken(request);
+  const problems: string[] = [];
+  let count = 0;
+  for (const [path, ops] of Object.entries<Record<string, { parameters?: { in: string; required?: boolean; name: string; schema?: { format?: string; type?: string } }[] }>>(spec.paths)) {
+    for (const [method, op] of Object.entries(ops)) {
+      if (!['get', 'post', 'put', 'patch', 'delete'].includes(method) || path.endsWith('/Auth/Dev-Token')) continue;
+      const query = (op.parameters ?? []).filter((p) => p.in === 'query' && p.required)
+        .map((p) => `${p.name}=${p.schema?.format === 'uuid' ? FAKE_ID : p.schema?.type === 'integer' ? 1 : '2026-01-01'}`).join('&');
+      const url = `${apiUrl}${path.replace(/\{[^}]+\}/g, (m) => (/token/i.test(m) ? 'khong-ton-tai' : FAKE_ID))}${query ? `?${query}` : ''}`;
+      const key = `${method.toUpperCase()} ${path}`;
+      const send = (auth: Record<string, string>) => request.fetch(url, {
+        method: method.toUpperCase(), headers: { ...auth, 'If-Match': '"AAAAAAAAAAA="' }, data: ['post', 'put', 'patch'].includes(method) ? {} : undefined,
+      });
+      count++;
+      const anon = await send({});
+      if (!path.startsWith('/api/v1/Public/') && anon.status() !== 401) problems.push(`${key}: không token → ${anon.status()}`);
+      const np = await send(bearer(token));
+      if (np.status() >= 500) problems.push(`${key}: không quyền → ${np.status()}`);
+      if (np.status() >= 200 && np.status() < 300 && !SELF_SERVICE.has(key)) problems.push(`${key}: không quyền → ${np.status()} (chưa nằm trong danh sách API "của tôi")`);
+    }
+  }
+  expect(count).toBeGreaterThan(500);
+  expect(problems).toEqual([]);
+});
+
+test('token giả mạo hoặc hết hạn → 401', async ({ request }) => {
+  const token = await devToken(request, 'admin');
+  const forged = `${token.slice(0, -4)}AAAA`;
+  expect((await request.get(`${apiUrl}/api/v1/Me`, { headers: bearer(forged) })).status()).toBe(401);
+  const [h, , s] = token.split('.');
+  const expired = Buffer.from(JSON.stringify({ sub: FAKE_ID, exp: 1 })).toString('base64url');
+  expect((await request.get(`${apiUrl}/api/v1/Me`, { headers: bearer(`${h}.${expired}.${s}`) })).status()).toBe(401);
+});

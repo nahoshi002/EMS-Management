@@ -1,6 +1,10 @@
 # Cấu hình nginx của ems-web (biến ${EMS_*} được thay khi container khởi động).
 # 8080: HTTP chỉ chuyển hướng sang HTTPS (và /health cho kiểm tra nội bộ); 8443: HTTPS phục vụ SPA + chuyển tiếp API.
 
+# Rà soát bảo mật 2026-11-15: API công khai không đăng nhập (khảo sát qua đường dẫn) giới hạn 10 yêu cầu/giây mỗi IP (dư 20) – chống dò mã và gửi dồn.
+limit_req_zone $binary_remote_addr zone=ems_public:10m rate=10r/s;
+limit_req_status 429;
+
 server {
     listen 8080;
     server_name ${EMS_SERVER_NAME};
@@ -37,6 +41,15 @@ server {
     gzip_types text/css application/javascript application/json image/svg+xml;
 
     root /usr/share/nginx/html;
+
+    location /api/v1/Public/ {
+        limit_req zone=ems_public burst=20 nodelay;
+        proxy_pass ${EMS_API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
 
     location /api/ {
         proxy_pass ${EMS_API_UPSTREAM};
