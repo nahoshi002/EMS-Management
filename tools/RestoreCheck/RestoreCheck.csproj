@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- NFR-DATA-002: đối soát CSDL + kho tệp sau khi khôi phục. SqlClient lấy qua BuildingBlocks.Infrastructure (không thêm gói). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Ems.Tools.RestoreCheck</RootNamespace>
+    <AssemblyName>RestoreCheck</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\Ems.BuildingBlocks.Infrastructure\Ems.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

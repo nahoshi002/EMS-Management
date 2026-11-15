@@ -80,4 +80,4 @@ Nâng cấp: sao lưu CSDL + thư mục tệp → DBA áp script `deploy/sql` (`
 - **Đăng nhập (KT-01):** chưa có nhà cung cấp OIDC → UAT/production chưa đăng nhập được; điền `Auth__Jwt__Authority/Issuer/Audience` khi chốt.
 - **Kho tệp (KT-04):** chưa chốt NAS/đối tượng lưu trữ – tạm thư mục gắn vào container.
 - **Nhật ký:** API/Worker ghi log ra stdout (docker `json-file`, xoay vòng 10 × 50 MB); chưa tích hợp Seq/ELK.
-- **Sao lưu:** SQL full hằng ngày, log 15 phút, bản sao ngoài máy chủ, thử khôi phục định kỳ – do DBA thiết lập trên máy chủ SQL.
+- **Sao lưu:** SQL full hằng ngày, log 15 phút, đồng bộ kho tệp ngay sau mỗi lần sao lưu log, bản sao ngoài máy chủ, diễn tập khôi phục định kỳ – script `deploy/backup/`, đối soát `tools/RestoreCheck`, sổ tay `docs/plan/backup-restore-runbook.md` (NFR-DATA-002).
