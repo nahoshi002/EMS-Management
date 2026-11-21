@@ -1,7 +1,8 @@
-import { FileTextOutlined, LogoutOutlined, ShopOutlined, UserOutlined } from '@ant-design/icons';
+import { FileTextOutlined, KeyOutlined, LogoutOutlined, ShopOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Dropdown, Layout, Menu, Spin, Typography, theme } from 'antd';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { changePasswordUrl } from '@/auth/oidc';
 import { NotificationBell } from '@/features/eml/NotificationsPage';
 import { vi } from '@/i18n/vi';
 
@@ -12,7 +13,7 @@ export const isPortalUser = (type: string | null | undefined) => type === 'Partn
 
 /** Bố cục tối giản cho khách hàng/đối tác: hồ sơ của tổ chức và thông tin tổ chức. */
 export function PortalLayout() {
-  const { me, meLoading, logout } = useAuth();
+  const { me, meLoading, logout, isOidcSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { token } = theme.useToken();
@@ -37,9 +38,13 @@ export function PortalLayout() {
         <NotificationBell to="/portal/notifications" />
         <Dropdown
           menu={{
-            items: [{ key: 'logout', icon: <LogoutOutlined />, label: vi.auth.signOut }],
-            onClick: () => {
-              logout();
+            items: [
+              ...(isOidcSession ? [{ key: 'password', icon: <KeyOutlined />, label: vi.auth.changePassword }] : []),
+              { key: 'logout', icon: <LogoutOutlined />, label: vi.auth.signOut },
+            ],
+            onClick: ({ key }) => {
+              if (key === 'password') return window.location.assign(changePasswordUrl());
+              logout({ endSession: true });
               navigate('/login');
             },
           }}

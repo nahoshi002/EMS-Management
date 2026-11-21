@@ -1,8 +1,9 @@
-import { IdcardOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import { IdcardOutlined, KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Dropdown, Layout, Menu, Space, Spin, Typography, theme, type MenuProps } from 'antd';
 import { useMemo, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
+import { changePasswordUrl } from '@/auth/oidc';
 import { NotificationBell } from '@/features/eml/NotificationsPage';
 import { vi } from '@/i18n/vi';
 import { isGroup, visibleNav } from './nav';
@@ -12,7 +13,7 @@ import { EmployeeAvatar } from '@/shared/EmployeePhoto';
 const { Header, Sider, Content } = Layout;
 
 export function AppLayout() {
-  const { me, meLoading, canAny, logout } = useAuth();
+  const { me, meLoading, canAny, logout, isOidcSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
@@ -98,12 +99,14 @@ export function AppLayout() {
               items: [
                 // FR-HR-008: "Hồ sơ của tôi" khi tài khoản gắn nhân viên (không cần quyền HR).
                 ...(me?.employeeId ? [{ key: 'profile', icon: <IdcardOutlined />, label: vi.self.myProfile }] : []),
+                ...(isOidcSession ? [{ key: 'password', icon: <KeyOutlined />, label: vi.auth.changePassword }] : []),
                 { key: 'logout', icon: <LogoutOutlined />, label: vi.auth.signOut },
               ],
               onClick: ({ key }) => {
                 if (key === 'profile') navigate('/me/profile');
+                if (key === 'password') window.location.assign(changePasswordUrl());
                 if (key === 'logout') {
-                  logout();
+                  logout({ endSession: true });
                   navigate('/login');
                 }
               },

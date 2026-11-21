@@ -9,7 +9,10 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     port: 5173,
-    proxy: { '/api': { target: process.env.EMS_API_URL ?? 'http://localhost:5080', changeOrigin: true } },
+    // KT-01: máy chủ đăng nhập OIDC (/connect, /account, /.well-known) cũng nằm trong Ems.Api – cùng nguồn với SPA như khi triển khai.
+    proxy: Object.fromEntries(
+      ['/api', '/connect', '/account', '/.well-known'].map((p) => [p, { target: process.env.EMS_API_URL ?? 'http://localhost:5080', changeOrigin: true }]),
+    ),
   },
   build: {
     // antd ~1 MB đã nén tối thiểu – tách vendor để trình duyệt cache lâu dài.

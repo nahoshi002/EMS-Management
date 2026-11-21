@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, onUnauthorized, unwrap, type Schemas } from '@/api/client';
-import { authProvider, type DevTokenCredentials } from './providers';
-import { tokenStore } from './tokenStore';
+import { endSessionUrl } from './oidc';
+import { devTokenLogin, type DevTokenCredentials } from './providers';
+import { tokenStore, type StoredToken } from './tokenStore';
 
 export type CurrentUser = Schemas['CurrentUserDto'];
 
@@ -13,8 +14,17 @@ interface AuthState {
   meLoading: boolean;
   /** Có thông báo phiên hết hạn cần hiện ở trang đăng nhập. */
   sessionExpired: boolean;
+  /** Phiên đăng nhập qua máy chủ OIDC (có trang đổi mật khẩu, đăng xuất khỏi máy chủ). */
+  isOidcSession: boolean;
+  /** Đăng nhập Dev-Token (chỉ Development). */
   login(credentials: DevTokenCredentials): Promise<void>;
-  logout(): void;
+  /** Nhận token đã có (trang /auth/callback của OIDC). */
+  signIn(token: StoredToken): void;
+  /**
+   * Đăng xuất. Người dùng tự đăng xuất phiên OIDC thì đăng xuất luôn khỏi máy chủ đăng nhập (xóa cookie, rời trang);
+   * phiên hết hạn (401) chỉ xóa token cục bộ.
+   */
+  logout(options?: { endSession?: boolean }): void;
   can(permission: string): boolean;
   canAny(permissions: readonly string[]): boolean;
 }
@@ -34,11 +44,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
   });
 
-  const logout = useCallback(() => {
-    tokenStore.clear();
-    setHasToken(false);
-    queryClient.clear();
-  }, [queryClient]);
+  const logout = useCallback(
+    (options?: { endSession?: boolean }) => {
+      const idToken = tokenStore.get()?.idToken;
+      tokenStore.clear();
+      setHasToken(false);
+      queryClient.clear();
+      // Token có id token = đăng nhập qua OIDC (kể cả nút OIDC ở chế độ dev-token).
+      if (options?.endSession && idToken) window.location.assign(endSessionUrl(idToken));
+    },
+    [queryClient],
+  );
 
   useEffect(
     () =>
@@ -51,9 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [hasToken, logout],
   );
 
-  const login = useCallback(
-    async (credentials: DevTokenCredentials) => {
-      const token = await authProvider.login(credentials);
+  const signIn = useCallback(
+    (token: StoredToken) => {
       queryClient.clear();
       tokenStore.set(token);
       setSessionExpired(false);
@@ -62,6 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
+  const login = useCallback(async (credentials: DevTokenCredentials) => signIn(await devTokenLogin(credentials)), [signIn]);
+
   const value = useMemo<AuthState>(() => {
     const permissions = new Set(meQuery.data?.permissions ?? []);
     return {
@@ -69,12 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       me: meQuery.data ?? null,
       meLoading: hasToken && meQuery.isPending,
       sessionExpired,
+      isOidcSession: hasToken && !!tokenStore.get()?.idToken,
       login,
+      signIn,
       logout,
       can: (p) => permissions.has(p),
       canAny: (ps) => ps.length === 0 || ps.some((p) => permissions.has(p)),
     };
-  }, [hasToken, meQuery.data, meQuery.isPending, sessionExpired, login, logout]);
+  }, [hasToken, meQuery.data, meQuery.isPending, sessionExpired, login, signIn, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

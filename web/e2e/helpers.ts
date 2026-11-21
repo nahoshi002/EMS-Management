@@ -19,7 +19,7 @@ export async function loginAs(page: Page, loginName: string): Promise<void> {
   await page.goto('/login');
   await page.getByLabel('Mã công ty').fill(companyCode);
   await page.getByLabel('Tên đăng nhập').fill(loginName);
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.locator('form').getByRole('button', { name: 'Đăng nhập' }).click(); // nút trong form Dev-Token (ngoài form là nút OIDC)
   await expect(page).not.toHaveURL(/\/login/);
   await expect(page.getByText(loginName).first()).toBeVisible();
 }

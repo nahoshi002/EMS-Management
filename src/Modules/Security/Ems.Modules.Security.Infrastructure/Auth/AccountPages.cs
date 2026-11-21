@@ -82,10 +82,14 @@ internal static class AccountPages
         return Layout(title, body.ToString());
     }
 
+    // Cùng biểu tượng với SPA (web/index.html) – không có thì trình duyệt tự gọi /favicon.ico (404).
+    private const string Favicon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231765ad'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='14' font-weight='bold' fill='white' text-anchor='middle'%3EEMS%3C/text%3E%3C/svg%3E";
+
     private static string Layout(string title, string body) => $"""
         <!doctype html>
         <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
         <meta name="robots" content="noindex"><title>{Encoder.Encode(title)} · EMS</title>
+        <link rel="icon" type="image/svg+xml" href="{Favicon}">
         <link rel="stylesheet" href="{AccountEndpoints.CssPath}"></head>
         <body><main>{body}</main></body></html>
         """;

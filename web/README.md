@@ -18,8 +18,15 @@ npm run dev        # http://localhost:5173 – /api được proxy sang http://l
 
 Đổi địa chỉ API: đặt biến `EMS_API_URL` trước `npm run dev`.
 
-Đăng nhập Dev-Token: mã công ty (vd. `NAH`) + tên đăng nhập. Lớp đăng nhập nằm ở `src/auth/providers.ts`; khi chốt
-KT-01 sẽ thêm OIDC mà không đổi phần còn lại.
+Đăng nhập (KT-01) – biến build `VITE_AUTH_MODE`:
+
+- `dev-token` (mặc định khi `npm run dev`): form mã công ty (vd. `NAH`) + tên đăng nhập, API chỉ bật ở Development. Trang
+  đăng nhập có thêm nút **Đăng nhập bằng tài khoản EMS** để thử luồng OIDC thật.
+- `oidc` (mặc định khi `npm run build`): chuyển sang trang đăng nhập của máy chủ EMS (`/connect/authorize`, mã ủy quyền +
+  PKCE, `src/auth/oidc.ts`), quay về `/auth/callback`; refresh token tự làm mới access token; đăng xuất qua `/connect/endsession`.
+  Client mặc định `ems-web` (đổi bằng `VITE_OIDC_CLIENT_ID`), phải khai báo ở `Auth:Oidc:Clients` của API.
+
+Vite proxy chuyển `/api`, `/connect`, `/account`, `/.well-known` sang API nên SPA và máy chủ đăng nhập cùng nguồn như khi triển khai.
 
 ## Lệnh
 

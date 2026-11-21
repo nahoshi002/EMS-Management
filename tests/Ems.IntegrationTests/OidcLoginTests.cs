@@ -143,7 +143,10 @@ public sealed partial class OidcLoginTests(EmsApiFixture api)
         lockRequest.Headers.IfMatch.Add(current.Headers.ETag!);
         Assert.Equal(HttpStatusCode.OK, (await admin.SendAsync(lockRequest)).StatusCode);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await refreshedClient.GetAsync("/api/v1/Me")).StatusCode);
+        var rejected = await refreshedClient.GetAsync("/api/v1/Me");
+        Assert.Equal(HttpStatusCode.Unauthorized, rejected.StatusCode);
+        // Kestrel thật từ chối header có ký tự ngoài ASCII (thành 500) – TestServer không kiểm nên phải khẳng định ở đây.
+        Assert.All(rejected.Headers.WwwAuthenticate.ToString(), c => Assert.InRange(c, (char)0x20, (char)0x7E));
         var denied = await browser.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
             { ["grant_type"] = "refresh_token", ["refresh_token"] = refreshed.GetProperty("refresh_token").GetString()!, ["client_id"] = ClientId }));
         Assert.Equal(HttpStatusCode.BadRequest, denied.StatusCode);
@@ -224,6 +227,29 @@ public sealed partial class OidcLoginTests(EmsApiFixture api)
         var browser = api.CreateBrowser();
         var loginPage = Location(await browser.GetAsync(AuthorizeUrl(Pkce().Challenge)));
         Assert.StartsWith("/account/change-password", Location(await LoginAsync(browser, loginPage, "oidc_unlock", tempPassword)));
+    }
+
+    [IntegrationFact]
+    public async Task End_session_clears_the_login_cookie_and_returns_to_the_registered_post_logout_uri()
+    {
+        var (_, tempPassword) = await UserWithTemporaryPasswordAsync("oidc_logout");
+        var browser = api.CreateBrowser();
+        var (_, challenge) = Pkce();
+        var loginPage = Location(await browser.GetAsync(AuthorizeUrl(challenge)));
+        Assert.StartsWith("/account/change-password", Location(await LoginAsync(browser, loginPage, "oidc_logout", tempPassword)));
+
+        // Đăng xuất: về post_logout_redirect_uri đã đăng ký của client (không phải 200 rỗng).
+        var loggedOut = await browser.GetAsync(
+            $"/connect/endsession?client_id={ClientId}&post_logout_redirect_uri={Uri.EscapeDataString("http://localhost:5173/login")}");
+        Assert.Equal("http://localhost:5173/login", Location(loggedOut));
+
+        // Cookie đăng nhập đã xóa → authorize lại hỏi đăng nhập từ đầu.
+        Assert.StartsWith("/account/login?returnUrl=", Location(await browser.GetAsync(AuthorizeUrl(challenge))));
+
+        // URI đăng xuất lạ không được dùng để chuyển hướng.
+        var foreign = await browser.GetAsync(
+            $"/connect/endsession?client_id={ClientId}&post_logout_redirect_uri={Uri.EscapeDataString("https://evil.example/")}");
+        Assert.NotEqual("https://evil.example/", foreign.Headers.Location?.ToString());
     }
 
     [IntegrationFact]

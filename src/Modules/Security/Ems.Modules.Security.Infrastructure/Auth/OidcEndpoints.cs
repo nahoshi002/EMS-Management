@@ -88,11 +88,12 @@ public static class OidcEndpoints
         return Results.SignIn(principal, null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
-    private static async Task<IResult> EndSessionAsync(HttpContext http)
+    // Chữ ký (HttpContext) → Task là RequestDelegate: trả IResult ở đây sẽ bị bỏ qua (đã gặp – đăng xuất trả 200 rỗng), nên gọi SignOutAsync trực tiếp.
+    private static async Task EndSessionAsync(HttpContext http)
     {
         await http.SignOutAsync(OidcServerSetup.LoginScheme);
         // OpenIddict chuyển về post_logout_redirect_uri nếu hợp lệ với client; không có thì về "/".
-        return Results.SignOut(new AuthenticationProperties { RedirectUri = "/" }, [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+        await http.SignOutAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme, new AuthenticationProperties { RedirectUri = "/" });
     }
 
     private static IResult Reject(string error, string description) =>

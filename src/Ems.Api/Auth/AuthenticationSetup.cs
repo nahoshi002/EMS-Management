@@ -86,7 +86,8 @@ public static class AuthenticationSetup
                 if (context.AccessTokenPrincipal is not { } principal) return;
                 var http = context.Transaction.GetHttpRequest()?.HttpContext;
                 if (http is not null && !await IsSessionValidAsync(http, principal))
-                    context.Reject(OpenIddictConstants.Errors.InvalidToken, "Tài khoản đã bị khóa hoặc phiên đăng nhập đã bị thu hồi.");
+                    // Mô tả đi vào header WWW-Authenticate: chỉ được ASCII (Kestrel ném lỗi 500 với ký tự tiếng Việt).
+                    context.Reject(OpenIddictConstants.Errors.InvalidToken, "The account is locked or the session has been revoked.");
             })
             .SetOrder(OpenIddictValidationHandlers.ValidateAccessToken.Descriptor.Order + 1_000)
             .SetType(OpenIddictValidationHandlerType.Custom)));

@@ -1,5 +1,5 @@
 import createClient, { type Middleware } from 'openapi-fetch';
-import { tokenStore } from '@/auth/tokenStore';
+import { currentAccessToken } from '@/auth/oidc';
 import { toApiError } from './problem';
 import type { components, paths } from './schema';
 
@@ -17,14 +17,15 @@ export function onUnauthorized(listener: UnauthorizedListener): () => void {
   return () => unauthorizedListeners.delete(listener);
 }
 
-function authHeaders(headers: Headers): void {
-  const token = tokenStore.get();
-  if (token) headers.set('Authorization', `Bearer ${token.accessToken}`);
+/** Gắn access token (OIDC: tự làm mới bằng refresh token khi sắp hết hạn – KT-01). */
+async function authHeaders(headers: Headers): Promise<void> {
+  const token = await currentAccessToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
 }
 
 const authMiddleware: Middleware = {
-  onRequest({ request }) {
-    authHeaders(request.headers);
+  async onRequest({ request }) {
+    await authHeaders(request.headers);
     return request;
   },
   onResponse({ response, request }) {
@@ -59,7 +60,7 @@ export async function unwrap<T>(promise: Promise<FetchResult<T>>): Promise<T> {
 /** fetch thô (multipart, tải tệp) dùng chung token và xử lý lỗi. */
 export async function rawFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  authHeaders(headers);
+  await authHeaders(headers);
   const response = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (response.status === 401) unauthorizedListeners.forEach((l) => l());
   if (!response.ok) throw await toApiError(response);

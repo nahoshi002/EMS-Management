@@ -69,6 +69,7 @@ import { PortalLayout } from '@/layout/PortalLayout';
 import { PortalCaseDetailPage, PortalCasesPage, PortalNotificationsPage, PortalProfilePage } from '@/features/portal/PortalPages';
 import { NotFound, RequireAuth, RequirePermission } from '@/layout/guards';
 import { HomePage } from '@/pages/HomePage';
+import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { LoginPage } from '@/pages/LoginPage';
 
 export function createQueryClient() {
@@ -88,6 +89,8 @@ const guard = (anyOf: readonly string[], page: ReactNode) => <RequirePermission 
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
+  // KT-01: máy chủ OIDC chuyển về kèm mã ủy quyền.
+  { path: '/auth/callback', element: <AuthCallbackPage /> },
   // Khảo sát hài lòng công khai (chốt 2026-11-14): không đăng nhập.
   { path: '/survey/:token', element: <PublicSurveyPage /> },
   {

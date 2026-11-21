@@ -2,27 +2,23 @@ import { api, unwrap } from '@/api/client';
 import type { StoredToken } from './tokenStore';
 
 /**
- * Lớp đăng nhập thay thế được: hiện dùng Dev-Token (chỉ Development); khi chốt KT-01 sẽ thêm OidcAuthProvider
- * (Authorization Code + PKCE) mà không đổi phần còn lại của ứng dụng.
+ * KT-01: cách đăng nhập của bản web.
+ * - 'oidc': máy chủ đăng nhập EMS (Authorization Code + PKCE, xem ./oidc.ts) – mặc định của bản build triển khai.
+ * - 'dev-token': đăng nhập nhanh bằng mã công ty + tên đăng nhập, API chỉ bật ở Development – mặc định khi `vite dev`;
+ *   trang đăng nhập vẫn có nút OIDC để thử luồng thật.
  */
-export interface AuthProvider {
-  readonly kind: 'dev-token' | 'oidc';
-  login(credentials: DevTokenCredentials): Promise<StoredToken>;
-}
+export type AuthMode = 'dev-token' | 'oidc';
+
+export const authMode: AuthMode = import.meta.env.VITE_AUTH_MODE ?? (import.meta.env.DEV ? 'dev-token' : 'oidc');
 
 export interface DevTokenCredentials {
   companyCode: string;
   loginName: string;
 }
 
-export const devTokenProvider: AuthProvider = {
-  kind: 'dev-token',
-  async login({ companyCode, loginName }) {
-    const res = await unwrap(
-      api.POST('/api/v1/Auth/Dev-Token', { body: { companyCode: companyCode.trim(), loginName: loginName.trim() } }),
-    );
-    return { accessToken: res.accessToken, expiresAt: res.expiresAt };
-  },
-};
-
-export const authProvider: AuthProvider = devTokenProvider;
+export async function devTokenLogin({ companyCode, loginName }: DevTokenCredentials): Promise<StoredToken> {
+  const res = await unwrap(
+    api.POST('/api/v1/Auth/Dev-Token', { body: { companyCode: companyCode.trim(), loginName: loginName.trim() } }),
+  );
+  return { accessToken: res.accessToken, expiresAt: res.expiresAt };
+}
