@@ -33,4 +33,11 @@ public static class ModelBuilderExtensions
     public static PropertyBuilder<TEnum> HasStatusColumn<TEnum>(this PropertyBuilder<TEnum> builder, int maxLength = 30)
         where TEnum : struct, Enum =>
         builder.HasConversion<string>().HasMaxLength(maxLength).IsRequired();
+
+    /// <summary>Annotation đánh dấu cột bí mật: Audit_Log chỉ ghi "đã đổi", không ghi giá trị (FR-SYS-007, KT-01 – mã băm mật khẩu).</summary>
+    public const string AuditRedactedAnnotation = "Ems:AuditRedacted";
+
+    /// <summary>Không ghi giá trị cột vào Audit_Log_Before_After (vd mã băm mật khẩu); vẫn ghi nhận cột đã đổi.</summary>
+    public static PropertyBuilder<TProperty> IsAuditRedacted<TProperty>(this PropertyBuilder<TProperty> builder) =>
+        builder.HasAnnotation(AuditRedactedAnnotation, true);
 }

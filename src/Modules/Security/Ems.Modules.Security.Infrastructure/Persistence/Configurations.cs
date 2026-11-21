@@ -114,5 +114,6 @@ internal sealed partial class UserCredentialConfiguration
     {
         builder.HasCompanyScopedReference<UserCredential, User>(nameof(UserCredential.UserId));
         builder.HasCompanyUniqueIndex(nameof(UserCredential.UserId));
+        builder.Property(x => x.PasswordHash).IsAuditRedacted(); // Audit_Log không chứa mã băm mật khẩu
     }
 }

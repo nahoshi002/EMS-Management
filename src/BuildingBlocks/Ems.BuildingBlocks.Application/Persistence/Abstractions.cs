@@ -27,6 +27,9 @@ public interface IUnitOfWork
     /// Gọi <see cref="SaveChangesAsync"/> TRƯỚC khi trả dữ liệu, để không có lượt truy cập nào thiếu dấu vết.
     /// </summary>
     void RecordAccess(string resourceType, Guid? resourceId, string action, object? details = null);
+
+    /// <summary>Như trên nhưng chỉ rõ công ty và người thực hiện – cho thao tác chưa có phiên (vd đăng nhập, KT-01).</summary>
+    void RecordAccess(Guid companyId, Guid? actorUserId, string resourceType, Guid? resourceId, string action, object? details = null);
 }
 
 /// <summary>Vi phạm unique index (trùng mã…), tầng Infrastructure đổi từ lỗi SQL 2601/2627.</summary>

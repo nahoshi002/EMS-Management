@@ -3,8 +3,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <EfVersion>10.0.14</EfVersion>
-    <AspNetVersion>10.0.14</AspNetVersion>
+    <EfVersion>10.0.15</EfVersion>
+    <AspNetVersion>10.0.15</AspNetVersion>
   </PropertyGroup>
   <ItemGroup>
     <!-- Dữ liệu -->
@@ -20,11 +20,14 @@
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(AspNetVersion)" />
     <!-- Giao diện tài liệu API cho Dev (thay Swagger UI không còn đi kèm .NET 9+) -->
     <PackageVersion Include="Scalar.AspNetCore" Version="2.18.6" />
+    <!-- KT-01 (chốt 2026-11-22): máy chủ OIDC trong EMS (mã ủy quyền + PKCE, refresh token) cho web, app, cổng khách hàng; nối AD sau. -->
+    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.9.0" />
+    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.9.0" />
     <!-- Kiểm tra dữ liệu lệnh -->
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
     <!-- Ghim gói bắc cầu có lỗ hổng (qua Microsoft.Data.SqlClient): GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7 -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Kiểm thử -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />

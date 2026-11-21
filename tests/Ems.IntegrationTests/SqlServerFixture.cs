@@ -96,6 +96,10 @@ public sealed class EmsApiFixture : IAsyncLifetime
         return client;
     }
 
+    /// <summary>Client giống trình duyệt cho luồng đăng nhập OIDC (KT-01): giữ cookie, KHÔNG tự theo chuyển hướng để kiểm từng bước.</summary>
+    public HttpClient CreateBrowser() =>
+        _factory!.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+
     public async Task DisposeAsync()
     {
         Client?.Dispose();

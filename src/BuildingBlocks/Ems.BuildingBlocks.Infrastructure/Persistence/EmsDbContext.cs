@@ -46,6 +46,8 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
         [nameof(AuditableEntity.RowVersion), nameof(AuditableEntity.CreatedAt), nameof(AuditableEntity.CreatedByUserId),
          nameof(AuditableEntity.UpdatedAt), nameof(AuditableEntity.UpdatedByUserId)];
 
+    private const string RedactedValue = "***";
+
     private readonly EmsDbContextServices _services;
 
     protected EmsDbContext(DbContextOptions options, EmsDbContextServices services) : base(options) => _services = services;
@@ -95,6 +97,11 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
             details is null ? null : JsonSerializer.Serialize(details, JsonOptions),
             _services.Correlation.CorrelationId, _services.Clock.GetUtcNow()));
     }
+
+    public void RecordAccess(Guid companyId, Guid? actorUserId, string resourceType, Guid? resourceId, string action, object? details = null) =>
+        AuditLogs.Add(AuditLog.Create(companyId, actorUserId, resourceType, resourceId, action,
+            details is null ? null : JsonSerializer.Serialize(details, JsonOptions),
+            _services.Correlation.CorrelationId, _services.Clock.GetUtcNow()));
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -224,18 +231,19 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
         {
             var name = property.Metadata.Name;
             if (NonAuditedProperties.Contains(name) || property.Metadata.ClrType == typeof(byte[])) continue;
+            var redacted = property.Metadata.FindAnnotation(ModelBuilderExtensions.AuditRedactedAnnotation)?.Value is true;
 
             switch (entry.State)
             {
                 case EntityState.Added:
-                    after[name] = property.CurrentValue;
+                    after[name] = redacted ? RedactedValue : property.CurrentValue;
                     break;
                 case EntityState.Deleted:
-                    before[name] = property.OriginalValue;
+                    before[name] = redacted ? RedactedValue : property.OriginalValue;
                     break;
                 case EntityState.Modified when property.IsModified && !Equals(property.OriginalValue, property.CurrentValue):
-                    before[name] = property.OriginalValue;
-                    after[name] = property.CurrentValue;
+                    before[name] = redacted ? RedactedValue : property.OriginalValue;
+                    after[name] = redacted ? RedactedValue : property.CurrentValue;
                     break;
             }
         }

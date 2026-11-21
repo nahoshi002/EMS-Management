@@ -1,4 +1,5 @@
 using Ems.BuildingBlocks.Application.Security;
+using Ems.Modules.Security.Application.Credentials;
 using Ems.Modules.Security.Domain;
 using Ems.Modules.Security.Domain.Permissions;
 using Ems.Modules.Security.Domain.Roles;
@@ -12,7 +13,8 @@ namespace Ems.Modules.Security.Infrastructure;
 /// Khởi tạo quyền và tài khoản hệ thống cho một công ty (roadmap GĐ 1). Chạy lại nhiều lần không tạo trùng.
 /// Chưa có phiên nên bỏ bộ lọc công ty và tự lọc theo <c>companyId</c>.
 /// </summary>
-public sealed class SecurityBootstrapper(SecurityDbContext db, IEnumerable<IPermissionDefinitionProvider> providers, TimeProvider clock)
+public sealed class SecurityBootstrapper(
+    SecurityDbContext db, IEnumerable<IPermissionDefinitionProvider> providers, TimeProvider clock, IPasswordHasher hasher)
 {
     public const string CompanyScopePolicy = Domain.RoleScopePolicies.Assignment;
 
@@ -37,7 +39,7 @@ public sealed class SecurityBootstrapper(SecurityDbContext db, IEnumerable<IPerm
     /// BR-IAM-02: quản trị kỹ thuật không tự có quyền lương, định danh hay khiếu nại hạn chế.
     /// </summary>
     public async Task<Guid> EnsureAdministratorAsync(Guid companyId, string loginName, string roleCode, string roleName,
-        IReadOnlyCollection<string> permissionPrefixes, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> permissionPrefixes, string? initialPassword, CancellationToken cancellationToken)
     {
         var role = await db.Roles.IgnoreQueryFilters()
             .FirstOrDefaultAsync(r => r.CompanyId == companyId && r.Code == roleCode, cancellationToken);
@@ -71,6 +73,15 @@ public sealed class SecurityBootstrapper(SecurityDbContext db, IEnumerable<IPerm
         if (!hasRole)
         {
             db.UserRoles.Add(UserRole.Create(companyId, user.Id, role.Id, RoleScopeType.Company, null, clock.GetUtcNow(), null));
+        }
+
+        // KT-01: mật khẩu ban đầu (từ biến môi trường) chỉ cấp khi chưa có; buộc đổi ở lần đăng nhập đầu.
+        if (!string.IsNullOrEmpty(initialPassword)
+            && !await db.UserCredentials.IgnoreQueryFilters().AnyAsync(c => c.CompanyId == companyId && c.UserId == user.Id, cancellationToken))
+        {
+            if (UserCredential.CheckStrength(initialPassword) is { } weak)
+                throw new InvalidOperationException($"Bootstrap:AdminInitialPassword không đạt chính sách mật khẩu: {weak.Message}");
+            db.UserCredentials.Add(UserCredential.Issue(companyId, user.Id, hasher.Hash(initialPassword), clock.GetUtcNow()));
         }
 
         await db.SaveChangesAsync(cancellationToken);

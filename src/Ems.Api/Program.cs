@@ -13,6 +13,7 @@ using Ems.Modules.HumanResource.Infrastructure;
 using Ems.Modules.Organization.Infrastructure;
 using Ems.Modules.Platform.Infrastructure;
 using Ems.Modules.Security.Infrastructure;
+using Ems.Modules.Security.Infrastructure.Auth;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 
@@ -44,7 +45,7 @@ builder.Services.AddEmsWebCore();                                   // phải tr
 builder.Services.AddEmsApplicationCore();
 builder.Services.AddEmsInfrastructureCore(builder.Configuration);
 builder.Services.AddModules(builder.Configuration, modules);
-builder.Services.AddEmsAuthentication(builder.Configuration);
+builder.Services.AddEmsAuthentication(builder.Configuration, builder.Environment.IsDevelopment()); // KT-01: máy chủ OIDC + kiểm token
 builder.Services.AddEmsOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<SharedDbContext>("sql", tags: ["ready"]);
 builder.Services.AddScoped<SystemBootstrapper>();
@@ -65,6 +66,8 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
 app.MapModules();
+app.MapAccountEndpoints();   // KT-01: /account/login, /account/change-password
+app.MapOidcEndpoints();      // KT-01: /connect/authorize, /connect/token, /connect/endsession
 
 await app.RunStartupTasksAsync();
 await app.RunAsync();

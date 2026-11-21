@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<Services.GrantResolver>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<ISecurityModuleApi, SecurityModuleApi>();
+        services.AddScoped<Credentials.PasswordSignInService>(); // KT-01
         return services;
     }
 }
