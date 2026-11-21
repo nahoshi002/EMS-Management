@@ -48,3 +48,27 @@ jest.mock('expo-file-system', () => {
 });
 
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(async () => true), shareAsync: jest.fn(async () => undefined) }));
+
+// KT-01: đăng nhập OIDC qua trình duyệt hệ thống – giả lập expo-auth-session/expo-web-browser (từng test cấu hình kết quả).
+jest.mock('expo-web-browser', () => ({
+  maybeCompleteAuthSession: jest.fn(() => ({ type: 'failed' })),
+  openAuthSessionAsync: jest.fn(async () => ({ type: 'success', url: 'emsnah://auth/logout' })),
+}));
+
+jest.mock('expo-auth-session', () => {
+  class TokenError extends Error {
+    code: string;
+    constructor(params: { error: string; error_description?: string }) {
+      super(params.error_description ?? params.error);
+      this.code = params.error;
+    }
+  }
+  return {
+    AuthRequest: jest.fn(),
+    ResponseType: { Code: 'code' },
+    TokenError,
+    makeRedirectUri: jest.fn(({ scheme, path }: { scheme: string; path: string }) => `${scheme}://${path}`),
+    exchangeCodeAsync: jest.fn(),
+    refreshAsync: jest.fn(),
+  };
+});

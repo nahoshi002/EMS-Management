@@ -43,7 +43,11 @@ npm test
 npm run gen:api           # khi API chạy ở http://localhost:5080 (dùng openapi-typescript của web)
 ```
 
-Màn hình đăng nhập hỏi **địa chỉ máy chủ** (mặc định `http://10.0.2.2:5080` – API trên máy tính khi chạy bằng Android Emulator), mã công ty, tên đăng nhập
-(Dev-Token như web; KT-01 chưa chốt nên lớp đăng nhập sẽ thay khi có OIDC).
+Màn hình đăng nhập hỏi **địa chỉ máy chủ** (mặc định `http://10.0.2.2:5080` – API trên máy tính khi chạy bằng Android Emulator) rồi bấm
+**Đăng nhập**: trang đăng nhập EMS mở trong trình duyệt hệ thống (KT-01 – OIDC mã ủy quyền + PKCE, `expo-auth-session`; client
+`ems-mobile`, redirect `emsnah://auth/callback`). Mật khẩu chỉ nhập ở trang của máy chủ. Refresh token giữ trong kho khóa (mỗi token
+một khóa), tự làm mới access token; **Đăng xuất** đăng xuất luôn khỏi máy chủ (`/connect/endsession`) để máy dùng chung không tự
+đăng nhập lại. Redirect `emsnah://` cần bản build phát triển/phát hành (Expo Go dùng `exp://` – chưa khai báo ở máy chủ).
+Bản phát triển (`__DEV__`) có thêm **Đăng nhập nhanh (Dev-Token)** bằng mã công ty + tên đăng nhập.
 
 Bản phát hành: `npx eas-cli@latest build` (cần tài khoản Expo của bệnh viện và `projectId`). Chưa cấu hình trong repo.

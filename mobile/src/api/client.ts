@@ -9,7 +9,9 @@ export type Schemas = components['schemas'];
  * địa chỉ. fetch được gọi muộn qua globalThis để kiểm thử thay được.
  */
 let baseUrl = '';
-let accessToken: string | null = null;
+/** Nguồn access token: Dev-Token cố định, hoặc OIDC tự làm mới bằng refresh token khi sắp hết hạn (KT-01). */
+export type TokenSource = () => Promise<string | null>;
+let tokenSource: TokenSource | null = null;
 const unauthorized = new Set<() => void>();
 
 export function onUnauthorized(listener: () => void): () => void {
@@ -18,8 +20,9 @@ export function onUnauthorized(listener: () => void): () => void {
 }
 
 const auth: Middleware = {
-  onRequest({ request }) {
-    if (accessToken) request.headers.set('Authorization', `Bearer ${accessToken}`);
+  async onRequest({ request }) {
+    const token = tokenSource ? await tokenSource() : null;
+    if (token) request.headers.set('Authorization', `Bearer ${token}`);
     return request;
   },
   onResponse({ request, response }) {
@@ -43,13 +46,13 @@ export function normalizeServerUrl(url: string): string {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
 }
 
-export function configureApi(server: string, token: string | null): void {
+export function configureApi(server: string, token: string | TokenSource | null): void {
   const next = normalizeServerUrl(server);
   if (next !== baseUrl) {
     baseUrl = next;
     api = make(baseUrl);
   }
-  accessToken = token;
+  tokenSource = typeof token === 'string' ? async () => token : token;
 }
 
 export function currentServer(): string {
@@ -57,8 +60,9 @@ export function currentServer(): string {
 }
 
 /** Header xác thực cho tải tệp ngoài openapi-fetch (expo-file-system). */
-export function authHeader(): Record<string, string> {
-  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+export async function authHeader(): Promise<Record<string, string>> {
+  const token = tokenSource ? await tokenSource() : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /** Header If-Match từ Row_Version của DTO. */

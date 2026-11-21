@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, configureApi, onUnauthorized, unwrap, type Schemas } from '@/api/client';
 import { clearDownloadedDocuments } from '@/lib/documents';
 import { registerForPush, unregisterPush } from '@/lib/push';
-import { sessionStore, type LoginPrefs } from './session';
+import { createTokenSource, signInWithBrowser, signOutOnServer } from './oidc';
+import { sessionStore, type LoginPrefs, type StoredSession } from './session';
 
 export type CurrentUser = Schemas['CurrentUserDto'];
 
@@ -13,7 +14,9 @@ interface AuthState {
   status: Status;
   me: CurrentUser | null;
   sessionExpired: boolean;
-  /** Đăng nhập Dev-Token (KT-01 chưa chốt – cùng lớp xác thực thay thế được như web). */
+  /** KT-01: đăng nhập bằng tài khoản EMS qua trình duyệt hệ thống. Trả false khi người dùng đóng trình duyệt. */
+  signIn(server: string): Promise<boolean>;
+  /** Đăng nhập nhanh Dev-Token (chỉ bản phát triển; API chỉ bật ở Development). */
   login(prefs: LoginPrefs): Promise<void>;
   logout(): Promise<void>;
   can(permission: string): boolean;
@@ -21,11 +24,20 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** Gắn phiên vào API: OIDC có refresh token thì tự làm mới; Dev-Token dùng token cố định. */
+function attachSession(server: string, session: StoredSession): void {
+  configureApi(
+    server,
+    session.refreshToken ? createTokenSource(server, session, (s) => (s ? sessionStore.save(s) : sessionStore.clear())) : session.accessToken,
+  );
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<Status>('loading');
   const [me, setMe] = useState<CurrentUser | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const serverRef = useRef('');
 
   const signOutLocal = useCallback(async () => {
     await sessionStore.clear();
@@ -36,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
   }, [queryClient]);
 
-  // Mở app: khôi phục phiên còn hạn rồi tải /Me.
+  // Mở app: khôi phục phiên (còn hạn hoặc làm mới được) rồi tải /Me.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -45,7 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setStatus('signedOut');
         return;
       }
-      configureApi(prefs.server, session.accessToken);
+      serverRef.current = prefs.server;
+      attachSession(prefs.server, session);
       try {
         const user = await unwrap(api.GET('/api/v1/Me'));
         if (cancelled) return;
@@ -70,13 +83,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [signOutLocal],
   );
 
-  const login = useCallback(
-    async (prefs: LoginPrefs) => {
-      configureApi(prefs.server, null);
-      const token = await unwrap(api.POST('/api/v1/Auth/Dev-Token', { body: { companyCode: prefs.companyCode.trim(), loginName: prefs.loginName.trim() } }));
-      await sessionStore.save({ accessToken: token.accessToken, expiresAt: token.expiresAt });
+  const start = useCallback(
+    async (server: string, session: StoredSession, prefs: LoginPrefs) => {
+      await sessionStore.save(session);
       await sessionStore.savePrefs(prefs);
-      configureApi(prefs.server, token.accessToken);
+      serverRef.current = server;
+      attachSession(server, session);
       queryClient.clear();
       const user = await unwrap(api.GET('/api/v1/Me'));
       setMe(user);
@@ -87,14 +99,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
+  const signIn = useCallback(
+    async (server: string) => {
+      const session = await signInWithBrowser(server);
+      if (!session) return false;
+      const previous = await sessionStore.loadPrefs();
+      await start(server, session, { server, companyCode: previous?.companyCode ?? '', loginName: previous?.loginName ?? '' });
+      return true;
+    },
+    [start],
+  );
+
+  const login = useCallback(
+    async (prefs: LoginPrefs) => {
+      configureApi(prefs.server, null);
+      const token = await unwrap(api.POST('/api/v1/Auth/Dev-Token', { body: { companyCode: prefs.companyCode.trim(), loginName: prefs.loginName.trim() } }));
+      await start(prefs.server, { accessToken: token.accessToken, expiresAt: token.expiresAt }, prefs);
+    },
+    [start],
+  );
+
   const logout = useCallback(async () => {
+    const session = await sessionStore.load();
     await unregisterPush();
     await signOutLocal();
+    if (session?.idToken) await signOutOnServer(serverRef.current, session.idToken);
   }, [signOutLocal]);
 
   const value = useMemo<AuthState>(
-    () => ({ status, me, sessionExpired, login, logout, can: (p) => me?.permissions.includes(p) ?? false }),
-    [status, me, sessionExpired, login, logout],
+    () => ({ status, me, sessionExpired, signIn, login, logout, can: (p) => me?.permissions.includes(p) ?? false }),
+    [status, me, sessionExpired, signIn, login, logout],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

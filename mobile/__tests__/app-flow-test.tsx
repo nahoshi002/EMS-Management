@@ -48,7 +48,7 @@ async function login() {
   const user = await screen.findByLabelText('Tên đăng nhập');
   await fireEvent.changeText(screen.getByLabelText('Địa chỉ máy chủ'), '192.168.1.10:5080');
   await fireEvent.changeText(user, 'dieuduong');
-  await fireEvent.press(screen.getByRole('button', { name: 'Đăng nhập' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Đăng nhập nhanh (Dev-Token)' })); // nút "Đăng nhập" chính là OIDC (KT-01)
   await waitFor(() => expect(calls.map((c) => c.path)).toContain('/api/v1/Me'), { timeout: 5000 });
   await screen.findByText('Xin chào, dieuduong', {}, { timeout: 5000 });
 }
@@ -117,4 +117,40 @@ it('việc của tôi: mở tệp văn bản cần đọc (tải kèm token, m�
 
   await fireEvent.press(screen.getByText('Xác nhận đã đọc'));
   await screen.findByText('Đã xác nhận đọc văn bản.');
+});
+
+it('KT-01: "Đăng nhập" mở trang đăng nhập EMS (OIDC), vào trang chủ với token OIDC; đăng xuất khỏi cả máy chủ', async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const AuthSession = require('expo-auth-session') as { AuthRequest: jest.Mock; exchangeCodeAsync: jest.Mock };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const WebBrowser = require('expo-web-browser') as { openAuthSessionAsync: jest.Mock };
+  AuthSession.AuthRequest.mockImplementation((config: object) => ({
+    ...config, codeVerifier: 'v', promptAsync: jest.fn(async () => ({ type: 'success', params: { code: 'c' } })),
+  }));
+  AuthSession.exchangeCodeAsync.mockResolvedValue({
+    accessToken: 'oidc-at', refreshToken: 'oidc-rt', idToken: 'oidc-it', expiresIn: 3600, issuedAt: Math.floor(Date.now() / 1000),
+  });
+  const original = globalThis.fetch;
+  const auth: string[] = [];
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+    auth.push((input as Request).headers.get('Authorization') ?? '');
+    return original(input);
+  }) as unknown as typeof fetch;
+
+  await renderRouter('./src/app', { initialUrl: '/' });
+  await fireEvent.changeText(await screen.findByLabelText('Địa chỉ máy chủ'), '192.168.1.10:5080');
+  await fireEvent.press(screen.getByRole('button', { name: 'Đăng nhập' }));
+  await screen.findByText('Xin chào, dieuduong', {}, { timeout: 5000 });
+  expect(calls.map((c) => c.path)).not.toContain('/api/v1/Auth/Dev-Token');
+  expect(auth).toContain('Bearer oidc-at');
+
+  await fireEvent.press(screen.getByText('Cá nhân'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Đăng xuất' }));
+  await waitFor(() => expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled());
+  const [url, redirect] = WebBrowser.openAuthSessionAsync.mock.calls[0] as [string, string];
+  expect(url).toMatch(/^http:\/\/192\.168\.1\.10:5080\/connect\/endsession\?client_id=ems-mobile&/);
+  expect(new URL(url).searchParams.get('id_token_hint')).toBe('oidc-it');
+  expect(redirect).toBe('emsnah://auth/logout');
+  await screen.findByRole('button', { name: 'Đăng nhập' });
+  globalThis.fetch = original;
 });

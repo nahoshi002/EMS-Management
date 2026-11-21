@@ -36,7 +36,7 @@ export async function openDocumentVersion(versionId: string, fileName: string, m
   let file: File;
   try {
     file = await File.downloadFileAsync(`${currentServer()}/api/v1/Document_Version/${versionId}/Download`, target, {
-      headers: authHeader(),
+      headers: await authHeader(),
       idempotent: true,
     });
   } catch (error) {
