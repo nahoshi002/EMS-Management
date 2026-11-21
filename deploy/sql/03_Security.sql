@@ -311,3 +311,59 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261121185918_UserCredentials'
+)
+BEGIN
+    CREATE TABLE [Security].[User_Credential] (
+        [User_Credential_ID] uniqueidentifier NOT NULL,
+        [User_ID] uniqueidentifier NOT NULL,
+        [User_Credential_Password_Hash] nvarchar(500) NOT NULL,
+        [User_Credential_Password_Changed_At] datetimeoffset NOT NULL,
+        [User_Credential_Must_Change] bit NOT NULL,
+        [User_Credential_Failed_Count] int NOT NULL,
+        [User_Credential_Lock_Level] int NOT NULL,
+        [User_Credential_Locked_Until] datetimeoffset NULL,
+        [User_Credential_Last_Failed_At] datetimeoffset NULL,
+        [User_Credential_Last_Login_At] datetimeoffset NULL,
+        [User_Credential_Created_At] datetimeoffset NOT NULL,
+        [User_Credential_Created_By_User_ID] uniqueidentifier NULL,
+        [User_Credential_Updated_At] datetimeoffset NULL,
+        [User_Credential_Updated_By_User_ID] uniqueidentifier NULL,
+        [User_Credential_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_User_Credential] PRIMARY KEY ([User_Credential_ID]),
+        CONSTRAINT [FK_User_Credential_User_Company_ID_User_ID] FOREIGN KEY ([Company_ID], [User_ID]) REFERENCES [Security].[User] ([Company_ID], [User_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261121185918_UserCredentials'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_User_Credential_Company_ID_User_ID] ON [Security].[User_Credential] ([Company_ID], [User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261121185918_UserCredentials'
+)
+BEGIN
+    CREATE INDEX [IX_User_Credential_User_ID] ON [Security].[User_Credential] ([User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261121185918_UserCredentials'
+)
+BEGIN
+    INSERT INTO [Security].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261121185918_UserCredentials', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

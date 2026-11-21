@@ -10,6 +10,12 @@
   // ORG và IAM viết tay ở GĐ 1 và được đối chiếu với sổ 06 bằng ModelConformanceTests.
   "targets": [
     {
+      // IAM viết tay (GĐ 1); chỉ bảng mở rộng User_Credential (chốt 2026-11-22: KT-01) được sinh phần lặp lại.
+      "module": "Security",
+      "schema": "Security",
+      "entities": [ "User_Credential" ]
+    },
+    {
       "module": "HumanResource",
       "schema": "Human_Resource",
       // HR + CER cùng schema Human_Resource (sổ 06). GĐ 3 (chốt 2026-11-12): hợp đồng, quyết định, đánh giá, bàn giao; CER + 2 bảng mở rộng.
@@ -642,6 +648,22 @@
         { "name": "Shift_Swap_Request_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do" },
         { "name": "Shift_Swap_Request_Responded_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm đồng nghiệp trả lời" },
         { "name": "Shift_Swap_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đề nghị" }
+      ]
+    },
+    {
+      "module": "IAM", "schema": "Security", "name": "User_Credential",
+      "purpose": "Mật khẩu tài khoản riêng của EMS (chỉ mã băm), đếm sai, bậc khóa tăng dần, hạn đổi mật khẩu",
+      "decision": "KT-01 – chốt 2026-11-22: tài khoản EMS + OIDC (OpenIddict), nối AD sau; ≥8 ký tự, 1 chữ hoa, 1 ký tự đặc biệt; khóa 5/10/15/30/60 phút rồi vĩnh viễn; đổi lần đầu; hạn 180 ngày, báo trước 15 ngày",
+      "fields": [
+        { "name": "User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Tài khoản (1–1)" },
+        { "name": "User_Credential_Password_Hash", "type": "nvarchar(500)", "required": true, "meaning": "Mã băm mật khẩu (PBKDF2), không lưu mật khẩu" },
+        { "name": "User_Credential_Password_Changed_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Lần đổi/cấp mật khẩu gần nhất (tính hạn 180 ngày)" },
+        { "name": "User_Credential_Must_Change", "type": "bit", "required": true, "meaning": "Buộc đổi ở lần đăng nhập kế tiếp (lần đầu, mật khẩu tạm)" },
+        { "name": "User_Credential_Failed_Count", "type": "int", "required": true, "meaning": "Số lần sai liên tiếp trước lần khóa đầu" },
+        { "name": "User_Credential_Lock_Level", "type": "int", "required": true, "meaning": "Bậc khóa: 0 chưa khóa, 1–5 = 5/10/15/30/60 phút, 6 = đã cảnh báo" },
+        { "name": "User_Credential_Locked_Until", "type": "datetimeoffset(7)", "required": false, "meaning": "Khóa tạm đến thời điểm này" },
+        { "name": "User_Credential_Last_Failed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần sai gần nhất" },
+        { "name": "User_Credential_Last_Login_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần đăng nhập thành công gần nhất" }
       ]
     },
     {
@@ -1328,5 +1350,5 @@
   },
 
   // Trường nội bộ: không có trong DTO. ADR-0005/SQ11: tải tệp chỉ qua API sau kiểm tra quyền, không lộ khóa kho tệp.
-  "internalFields": [ "Document_Version.Document_Version_Storage_Key", "Import_Batch.Import_Batch_Error_File_Key" ]
+  "internalFields": [ "User_Credential.User_Credential_Password_Hash", "Document_Version.Document_Version_Storage_Key", "Import_Batch.Import_Batch_Error_File_Key" ]
 }

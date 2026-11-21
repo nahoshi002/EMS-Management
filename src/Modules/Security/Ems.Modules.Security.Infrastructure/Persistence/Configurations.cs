@@ -1,4 +1,5 @@
 using Ems.BuildingBlocks.Infrastructure.Persistence;
+using Ems.Modules.Security.Domain;
 using Ems.Modules.Security.Domain.Permissions;
 using Ems.Modules.Security.Domain.Roles;
 using Ems.Modules.Security.Domain.Users;
@@ -103,5 +104,15 @@ internal sealed class SessionRevocationConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.Reason).HasMaxLength(500).IsRequired();
         builder.HasCompanyScopedReference<SessionRevocation, User>(nameof(SessionRevocation.UserId));
         builder.HasIndex(x => new { x.UserId, x.RevokedAt });
+    }
+}
+
+/// <summary>KT-01 (chốt 2026-11-22): mật khẩu tài khoản EMS, 1–1 với User (cùng schema Security nên có FK).</summary>
+internal sealed partial class UserCredentialConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<UserCredential> builder)
+    {
+        builder.HasCompanyScopedReference<UserCredential, User>(nameof(UserCredential.UserId));
+        builder.HasCompanyUniqueIndex(nameof(UserCredential.UserId));
     }
 }

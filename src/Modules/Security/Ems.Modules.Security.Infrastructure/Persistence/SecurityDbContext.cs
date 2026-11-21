@@ -1,5 +1,6 @@
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.Modules.Security.Application.Abstractions;
+using Ems.Modules.Security.Domain;
 using Ems.Modules.Security.Domain.Permissions;
 using Ems.Modules.Security.Domain.Roles;
 using Ems.Modules.Security.Domain.Users;
@@ -21,6 +22,7 @@ public sealed class SecurityDbContext(DbContextOptions<SecurityDbContext> option
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<SessionRevocation> SessionRevocations => Set<SessionRevocation>();
     public DbSet<Delegation> Delegations => Set<Delegation>();
+    public DbSet<UserCredential> UserCredentials => Set<UserCredential>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SecurityDbContext).Assembly);
