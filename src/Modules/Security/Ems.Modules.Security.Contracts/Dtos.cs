@@ -37,6 +37,9 @@ public sealed record SaveUserRequest(string LoginName, string Type, Guid? Employ
 
 public sealed record LockUserRequest(string Reason);
 
+/// <summary>KT-01: mật khẩu tạm chỉ trả về MỘT lần cho quản trị; hệ thống chỉ lưu mã băm.</summary>
+public sealed record TemporaryPasswordDto(Guid UserId, string LoginName, string Password);
+
 public sealed record SaveRoleRequest(string Code, string Name);
 
 public sealed record RolePermissionItem(Guid PermissionId, string ScopePolicy);

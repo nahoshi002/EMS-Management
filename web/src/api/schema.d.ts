@@ -1124,6 +1124,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/User/{id}/Temporary_Password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** KT-01 · Cấp mật khẩu tạm (trả về một lần; người dùng buộc đổi ở lần đăng nhập kế tiếp) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TemporaryPasswordDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/User/{id}/Roles": {
         parameters: {
             query?: never;
@@ -29726,6 +29764,12 @@ export interface components {
             fromDueAt: null | string;
             /** Format: date-time */
             toDueAt: null | string;
+        };
+        TemporaryPasswordDto: {
+            /** Format: uuid */
+            userId: string;
+            loginName: string;
+            password: string;
         };
         TestSalaryPolicyRequest: {
             cases: components["schemas"]["PolicyTestCaseRequest"][];

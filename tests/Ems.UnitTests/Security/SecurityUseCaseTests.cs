@@ -7,6 +7,7 @@ using Ems.Modules.Security.Domain;
 using Ems.Modules.Security.Domain.Permissions;
 using Ems.Modules.Security.Domain.Roles;
 using Ems.Modules.Security.Domain.Users;
+using Ems.Modules.Security.Infrastructure.Persistence;
 using Ems.SharedKernel.Results;
 using Ems.UnitTests.Support;
 using Microsoft.EntityFrameworkCore;
@@ -99,6 +100,49 @@ public sealed class SecurityUseCaseTests : IDisposable
         Assert.Equal(SessionValidationResult.SessionRevoked, await ValidateSession(user.Id, issuedBefore));
         Assert.Equal(SessionValidationResult.Valid, await ValidateSession(user.Id, _app.Clock.Now));
         Assert.Equal(SessionValidationResult.UserNotFound, await ValidateSession(Guid.NewGuid(), _app.Clock.Now));
+    }
+
+    [Fact]
+    public void KT01_temporary_passwords_are_12_random_characters_that_always_meet_the_policy()
+    {
+        var generated = Enumerable.Range(0, 500).Select(_ => Ems.Modules.Security.Application.Credentials.TemporaryPasswordGenerator.Generate()).ToList();
+        Assert.All(generated, p =>
+        {
+            Assert.Equal(12, p.Length);
+            Assert.Null(UserCredential.CheckStrength(p));
+            Assert.Contains(p, char.IsLower);
+            Assert.Contains(p, char.IsDigit);
+        });
+        Assert.Equal(generated.Count, generated.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task KT01_issuing_a_temporary_password_forces_a_change_and_clears_the_failure_lock()
+    {
+        var user = await CreateUser("nv01");
+        var first = await _app.Send(new Ems.Modules.Security.Application.Credentials.IssueTemporaryPasswordCommand(user.Id));
+        Assert.True(first.IsSuccess);
+        Assert.Equal("nv01", first.Value.LoginName);
+
+        await _app.WithScope(async sp =>
+        {
+            var db = sp.GetRequiredService<SecurityDbContext>();
+            var credential = await db.UserCredentials.SingleAsync(c => c.UserId == user.Id);
+            Assert.Equal("test-hash:" + first.Value.Password, credential.PasswordHash); // chỉ lưu mã băm
+            for (var i = 0; i < 5; i++) credential.RecordFailure(_app.Clock.Now);
+            await db.SaveChangesAsync();
+            return 0;
+        });
+
+        var second = await _app.Send(new Ems.Modules.Security.Application.Credentials.IssueTemporaryPasswordCommand(user.Id));
+        Assert.NotEqual(first.Value.Password, second.Value.Password);
+        var after = await _app.WithScope(sp => sp.GetRequiredService<SecurityDbContext>().UserCredentials.AsNoTracking().SingleAsync(c => c.UserId == user.Id));
+        Assert.True(after.MustChange);
+        Assert.False(after.IsLocked(_app.Clock.Now));
+        Assert.Equal(0, after.LockLevel);
+
+        Assert.Equal(ErrorType.NotFound,
+            (await _app.Send(new Ems.Modules.Security.Application.Credentials.IssueTemporaryPasswordCommand(Guid.NewGuid()))).Error.Type);
     }
 
     private Task<SessionValidationResult> ValidateSession(Guid userId, DateTimeOffset issuedAt) =>

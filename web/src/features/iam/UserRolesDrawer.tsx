@@ -18,7 +18,8 @@ type User = Schemas['UserDto'];
 type UserRole = Schemas['UserRoleDto'];
 
 /** Giá trị RoleScopeType phía API. */
-const SCOPES = ['Company', 'Department', 'Self', 'Assigned_Record'] as const;
+// KT-01 (chốt 2026-11-22): ẩn "Hồ sơ được giao" (Assigned_Record) – form chưa có ô chọn hồ sơ; vai trò cũ vẫn hiển thị đúng nhãn.
+const SCOPES = ['Company', 'Department', 'Self'] as const;
 
 interface AssignValues {
   roleId: string;

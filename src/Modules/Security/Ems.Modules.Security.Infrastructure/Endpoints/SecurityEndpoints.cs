@@ -1,6 +1,7 @@
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
+using Ems.Modules.Security.Application.Credentials;
 using Ems.Modules.Security.Application.Roles;
 using Ems.Modules.Security.Application.Users;
 using Ems.Modules.Security.Contracts;
@@ -83,6 +84,13 @@ internal static class SecurityEndpoints
         group.MapPost("/{id:guid}/Unlock", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new UnlockUserCommand(id, v), ct))
             .WithSummary("Mở khóa tài khoản (If-Match)");
+
+        group.MapPost("/{id:guid}/Temporary_Password", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store"; // mật khẩu tạm chỉ hiện một lần, không lưu đệm
+                return (await sender.Send(new IssueTemporaryPasswordCommand(id), ct)).ToOk(http);
+            })
+            .WithSummary("KT-01 · Cấp mật khẩu tạm (trả về một lần; người dùng buộc đổi ở lần đăng nhập kế tiếp)");
 
         group.MapGet("/{id:guid}/Roles", async (Guid id, [FromQuery(Name = "Include_Ended")] bool? includeEnded,
                     ISender sender, HttpContext http, CancellationToken ct) =>

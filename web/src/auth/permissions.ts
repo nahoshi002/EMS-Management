@@ -18,7 +18,7 @@ export const P = {
   },
   /** Xem phân công theo HR.Employee.Read; thêm/kết thúc cần HR.EmployeeAssignment.Manage. */
   assignment: { manage: 'HR.EmployeeAssignment.Manage' },
-  user: { read: 'IAM.User.Read', create: 'IAM.User.Create', update: 'IAM.User.Update', lock: 'IAM.User.Lock' },
+  user: { read: 'IAM.User.Read', create: 'IAM.User.Create', update: 'IAM.User.Update', lock: 'IAM.User.Lock', resetPassword: 'IAM.User.ResetPassword' },
   userRole: { read: 'IAM.UserRole.Read', assign: 'IAM.UserRole.Assign' },
   role: { read: 'IAM.Role.Read', create: 'IAM.Role.Create', update: 'IAM.Role.Update' },
   permission: { read: 'IAM.Permission.Read' },

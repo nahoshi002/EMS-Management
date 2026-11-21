@@ -141,6 +141,7 @@ public sealed class TestApp : IDisposable
         services.AddEmsApplicationCore();
         services.AddOrganizationApplication();
         services.AddSecurityApplication();
+        services.AddSingleton<Ems.Modules.Security.Application.Credentials.IPasswordHasher, TestPasswordHasher>(); // KT-01: băm thật (PBKDF2) kiểm ở IntegrationTests
         services.AddHumanResourceApplication();
         services.AddDocumentsApplication();
         services.AddDbContext<PlatformDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
@@ -425,4 +426,12 @@ public sealed class TestApp : IDisposable
             File.SetAttributes(file, FileAttributes.Normal);
         Directory.Delete(FileRoot, recursive: true);
     }
+}
+
+/// <summary>Băm giả cho kiểm thử đơn vị (KT-01) – chỉ cần phân biệt được mật khẩu; PBKDF2 thật chạy trong Ems.IntegrationTests.</summary>
+internal sealed class TestPasswordHasher : Ems.Modules.Security.Application.Credentials.IPasswordHasher
+{
+    public string Hash(string password) => "test-hash:" + password;
+
+    public bool Verify(string hash, string password) => hash == Hash(password);
 }

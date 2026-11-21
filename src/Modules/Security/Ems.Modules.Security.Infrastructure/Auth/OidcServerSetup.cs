@@ -57,7 +57,6 @@ public static class OidcServerSetup
         var options = section.Get<OidcOptions>() ?? new OidcOptions();
 
         services.AddEmsDbContext<AuthDbContext>(configuration, Persistence.SecurityDbContext.SchemaName, AuthDbContext.HistoryTable);
-        services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddScoped<OidcClientSynchronizer>();
         services.AddAntiforgery(o =>
         {

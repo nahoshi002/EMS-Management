@@ -15,6 +15,8 @@ public static class SecurityPermissions
         public const string Update = "IAM.User.Update";
         [PermissionInfo("Khóa / mở khóa tài khoản", "Khóa hoặc mở khóa tài khoản người dùng.", Sensitive = true)]
         public const string Lock = "IAM.User.Lock";
+        [PermissionInfo("Cấp mật khẩu tạm", "Sinh mật khẩu tạm cho tài khoản (người dùng buộc đổi ở lần đăng nhập kế tiếp) – KT-01.", Sensitive = true)]
+        public const string ResetPassword = "IAM.User.ResetPassword";
     }
 
     public static class Role
@@ -57,6 +59,7 @@ internal sealed class SecurityPermissionProvider : IPermissionDefinitionProvider
         new[]
         {
             SecurityPermissions.User.Read, SecurityPermissions.User.Create, SecurityPermissions.User.Update, SecurityPermissions.User.Lock,
+            SecurityPermissions.User.ResetPassword,
             SecurityPermissions.Role.Read, SecurityPermissions.Role.Create, SecurityPermissions.Role.Update,
             SecurityPermissions.UserRole.Read, SecurityPermissions.UserRole.Assign,
             SecurityPermissions.Permission.Read,

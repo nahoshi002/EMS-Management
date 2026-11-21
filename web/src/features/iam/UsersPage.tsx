@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Form, Input, Modal, Select, Space, Table } from 'antd';
+import { Alert, Button, Card, Form, Input, Modal, Select, Space, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
@@ -31,6 +31,7 @@ export function UsersPage() {
   const [editing, setEditing] = useState<User | null | undefined>(undefined);
   const [locking, setLocking] = useState<User | null>(null);
   const [rolesOf, setRolesOf] = useState<User | null>(null);
+  const [issued, setIssued] = useState<Schemas['TemporaryPasswordDto'] | null>(null);
   const [lockForm] = Form.useForm<{ reason: string }>();
   const employees = useEmployeeOptions();
 
@@ -55,6 +56,12 @@ export function UsersPage() {
   const unlock = useApiMutation(
     (u: User) => unwrap(api.POST('/api/v1/User/{id}/Unlock', { params: { path: { id: u.id } }, headers: ifMatch(u.rowVersion) })),
     { invalidate: [['user']] },
+  );
+
+  // KT-01: mật khẩu tạm chỉ trả về một lần – giữ trong state của modal, không lưu cache truy vấn.
+  const issueTempPassword = useApiMutation(
+    (u: User) => unwrap(api.POST('/api/v1/User/{id}/Temporary_Password', { params: { path: { id: u.id } } })),
+    { onSuccess: (r) => setIssued(r) },
   );
 
   return (
@@ -125,6 +132,11 @@ export function UsersPage() {
                       {vi.user.lock}
                     </Button>
                   ))}
+                {can(P.user.resetPassword) && (
+                  <ConfirmButton title={vi.user.tempPasswordConfirm(u.loginName)} onConfirm={() => issueTempPassword.mutate(u)}>
+                    {vi.user.tempPassword}
+                  </ConfirmButton>
+                )}
               </Space>
             ),
           },
@@ -191,6 +203,19 @@ export function UsersPage() {
             <Input.TextArea rows={3} />
           </Form.Item>
         </Form>
+      </Modal>
+
+      <Modal
+        open={issued !== null}
+        title={issued ? vi.user.tempPasswordTitle(issued.loginName) : ''}
+        onCancel={() => setIssued(null)}
+        footer={<Button onClick={() => setIssued(null)}>{vi.common.close}</Button>}
+        destroyOnHidden
+      >
+        <Alert type="warning" showIcon message={vi.user.tempPasswordOnce} style={{ marginBottom: 16 }} />
+        <Typography.Paragraph copyable code style={{ fontSize: 18 }}>
+          {issued?.password}
+        </Typography.Paragraph>
       </Modal>
 
       <UserRolesDrawer user={rolesOf} onClose={() => setRolesOf(null)} />

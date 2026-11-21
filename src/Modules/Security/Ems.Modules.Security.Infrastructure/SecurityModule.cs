@@ -21,6 +21,7 @@ public sealed class SecurityModule : IModule
         services.AddScoped<ISecurityDbContext>(sp => sp.GetRequiredService<SecurityDbContext>());
         services.AddSecurityApplication();
         services.AddScoped<SecurityBootstrapper>();
+        services.AddSingleton<Application.Credentials.IPasswordHasher, Auth.AspNetPasswordHasher>(); // KT-01, cả API và Worker
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api) => SecurityEndpoints.Map(api);

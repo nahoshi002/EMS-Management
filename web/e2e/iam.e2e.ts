@@ -65,3 +65,30 @@ test('người dùng: xem quyền hiệu lực theo phân hệ, phạm vi thực
   await expect(read).toContainText('Từ vai trò TOAN_QUYEN');
   expect(errors).toEqual([]);
 });
+
+test('KT-01: cấp mật khẩu tạm hiện một lần; phạm vi "Hồ sơ được giao" không còn trong form gán vai trò', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const token = await devToken(request, users.admin);
+  const login = uniqueCode('mkt').toLowerCase();
+  await request.post(`${apiUrl}/api/v1/User`, { headers: bearer(token), data: { loginName: login, type: 'Service' } });
+
+  await loginAs(page, users.admin);
+  await page.goto('/iam/users');
+  await page.getByRole('searchbox').first().fill(login);
+  await page.getByRole('searchbox').first().press('Enter');
+  const row = page.locator('.ant-table-tbody tr').filter({ hasText: login });
+  await row.getByRole('button', { name: 'Cấp mật khẩu tạm' }).click();
+  await page.locator('.ant-popconfirm:visible').getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(modal(page)).toContainText(`Mật khẩu tạm của ${login}`);
+  await expect(modal(page)).toContainText('chỉ hiện MỘT lần');
+  const password = (await modal(page).locator('code').innerText()).trim();
+  expect(password).toMatch(/^(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{12}$/);
+  await modal(page).getByRole('button', { name: 'Đóng' }).click();
+
+  await row.getByRole('button', { name: 'Vai trò' }).click();
+  await page.locator('.ant-drawer-extra').getByRole('button', { name: 'Gán vai trò' }).click();
+  await modal(page).locator('.ant-form-item').filter({ hasText: 'Phạm vi' }).locator('.ant-select-selector').click();
+  const options = page.locator('.ant-select-dropdown:visible .ant-select-item-option');
+  await expect(options).toHaveText(['Toàn công ty', 'Theo phòng ban', 'Bản thân']);
+  expect(errors).toEqual([]);
+});

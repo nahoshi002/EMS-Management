@@ -346,6 +346,12 @@ export const vi = {
     lock: 'Khóa',
     unlock: 'Mở khóa',
     lockReason: 'Lý do khóa',
+    tempPassword: 'Cấp mật khẩu tạm',
+    tempPasswordConfirm: (login: string) =>
+      `Cấp mật khẩu tạm cho ${login}? Mật khẩu hiện tại hết hiệu lực, trạng thái tạm khóa do nhập sai được xóa.`,
+    tempPasswordTitle: (login: string) => `Mật khẩu tạm của ${login}`,
+    tempPasswordOnce:
+      'Mật khẩu chỉ hiện MỘT lần – hãy chép và giao trực tiếp cho người dùng. Người dùng phải đổi mật khẩu ở lần đăng nhập kế tiếp.',
     roles: 'Vai trò được gán',
     assignRole: 'Gán vai trò',
     role: 'Vai trò',
