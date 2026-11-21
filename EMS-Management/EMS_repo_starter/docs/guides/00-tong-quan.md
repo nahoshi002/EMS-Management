@@ -12,12 +12,21 @@ và quản trị quy trình. Bạn dùng EMS qua **trình duyệt web** trên m�
 
 ![Trang đăng nhập](images/login.jpg)
 
-1. Mở địa chỉ EMS do phòng CNTT cung cấp.
-2. Nhập **Mã công ty** và **Tên đăng nhập**, bấm **Đăng nhập**.
-3. Phiên đăng nhập hết hạn sau một thời gian không dùng; hệ thống đưa bạn về trang đăng nhập kèm thông báo – chỉ cần đăng nhập lại.
+1. Mở địa chỉ EMS do phòng CNTT cung cấp, bấm **Đăng nhập bằng tài khoản EMS**.
+2. Ở trang **Đăng nhập EMS**: nhập **Mã công ty**, **Tên đăng nhập**, **Mật khẩu**, bấm **Đăng nhập**.
+3. **Lần đầu** (hoặc sau khi quản trị cấp mật khẩu tạm) hệ thống buộc **đổi mật khẩu**: nhập mật khẩu hiện tại, mật khẩu mới hai lần.
+   Mật khẩu mới: tối thiểu 8 ký tự, có ít nhất 1 chữ in hoa và 1 ký tự đặc biệt (vd `! @ # $ %`), khác mật khẩu hiện tại.
+4. Mật khẩu có hạn 6 tháng: từ 15 ngày trước khi hết hạn, sau khi đăng nhập sẽ có lời nhắc **Đổi ngay** / **Để sau**; hết hạn thì buộc đổi.
+   Tự đổi bất cứ lúc nào: menu tên đăng nhập (góc phải trên) → **Đổi mật khẩu**.
+5. Không dùng một lúc lâu, phiên hết hạn và hệ thống đưa bạn về trang đăng nhập kèm thông báo – chỉ cần đăng nhập lại.
 
-> Cách đăng nhập chính thức (tài khoản riêng của EMS hay tài khoản Windows/AD của bệnh viện) phụ thuộc quyết định **KT-01** chưa chốt; khi chốt,
-> chương này sẽ cập nhật. Tài khoản bị khóa hoặc bị thu hồi phiên sẽ không dùng tiếp được ngay ở thao tác kế tiếp.
+**Nhập sai mật khẩu** (chốt KT-01, 2026-11-22): trang báo còn mấy lần thử. Sai 5 lần, tài khoản **tạm khóa 5 phút** (trang ghi giờ được
+thử lại). Sau mỗi lần hết khóa mà vẫn sai, thời gian khóa tăng: 10, 15, 30 rồi 60 phút; sau lần khóa 60 phút, trang **cảnh báo** – sai
+thêm một lần nữa thì tài khoản **bị khóa**, phải nhờ quản trị **Mở khóa**. Đăng nhập đúng thì đếm lại từ đầu.
+Quên mật khẩu: nhờ quản trị **Cấp mật khẩu tạm** (chương [02](02-tai-khoan-phan-quyen.md)); EMS không gửi mật khẩu qua email.
+
+> Đăng nhập bằng tài khoản Windows/AD của bệnh viện sẽ có sau (KT-01 phần 2). Tài khoản bị khóa hoặc bị thu hồi phiên không dùng tiếp
+> được ngay ở thao tác kế tiếp. **Đăng xuất** trên máy dùng chung để người sau phải nhập lại mật khẩu.
 
 ## Giao diện chung
 
@@ -25,7 +34,7 @@ và quản trị quy trình. Bạn dùng EMS qua **trình duyệt web** trên m�
 
 - **Menu bên trái** gồm các nhóm phân hệ; bạn chỉ thấy mục mà vai trò của bạn có quyền. Menu cuộn riêng với phần nội dung. Bấm mũi tên dưới cùng
   để thu gọn menu.
-- **Góc phải trên:** biểu tượng chuông (thông báo, có số chưa đọc) và tên đăng nhập (mở **Hồ sơ của tôi** – khi tài khoản gắn với nhân viên – và **Đăng xuất**).
+- **Góc phải trên:** biểu tượng chuông (thông báo, có số chưa đọc) và tên đăng nhập (mở **Hồ sơ của tôi** – khi tài khoản gắn với nhân viên –, **Đổi mật khẩu** và **Đăng xuất**).
 - **Bảng danh sách:** ô tìm kiếm, bộ lọc, phân trang; bấm tiêu đề cột để sắp xếp nếu cột hỗ trợ; nút **Tải lại** lấy dữ liệu mới nhất.
 - **Biểu mẫu:** ô có dấu sao là bắt buộc; lỗi hiển thị ngay dưới ô sau khi bấm **Lưu**.
 - Mọi ngày giờ hiển thị theo giờ Việt Nam (Asia/Ho_Chi_Minh).

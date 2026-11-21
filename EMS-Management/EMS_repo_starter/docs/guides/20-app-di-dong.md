@@ -8,11 +8,14 @@
 ![Đăng nhập app](images/mobile-01-dang-nhap.jpg)
 
 1. Cài app **EMS NAH** theo hướng dẫn của phòng CNTT (Android/iOS).
-2. Nhập **Địa chỉ máy chủ** (do CNTT cung cấp, vd `https://ems.benhvien.vn`), **Mã công ty**, **Tên đăng nhập**, bấm **Đăng nhập**.
-   App nhớ các ô này cho lần sau; phiên đăng nhập lưu trong kho khóa an toàn của điện thoại.
+2. Nhập **Địa chỉ máy chủ** (do CNTT cung cấp, vd `https://ems.benhvien.vn`), bấm **Đăng nhập**. Trang **Đăng nhập EMS** mở trong trình duyệt
+   của điện thoại: nhập **Mã công ty**, **Tên đăng nhập**, **Mật khẩu** (lần đầu buộc đổi mật khẩu – quy tắc như web, chương [00](00-tong-quan.md)),
+   rồi tự quay về app. App nhớ địa chỉ máy chủ; phiên đăng nhập lưu trong kho khóa an toàn của điện thoại và tự gia hạn (tối đa 14 ngày không mở app).
+   Bấm **Đăng xuất** (tab **Cá nhân**) khi dùng máy chung – app đăng xuất cả trang đăng nhập EMS để người sau phải nhập mật khẩu.
 3. Cho phép **thông báo** khi app hỏi để nhận "Bạn có N thông báo mới". Cho phép **vị trí** khi chấm công lần đầu.
 
-> Cách đăng nhập chính thức phụ thuộc quyết định KT-01 (xem chương [00](00-tong-quan.md)).
+> Trang đăng nhập không mở được: kiểm tra địa chỉ máy chủ và mạng bệnh viện; điện thoại phải tin chứng chỉ HTTPS nội bộ (nhờ CNTT cài).
+> Tài khoản bị khóa thì app tự về màn đăng nhập ở thao tác kế tiếp.
 
 ## Trang chủ
 

@@ -38,11 +38,11 @@ Quyết định 2026-11-13: image trên **GHCR**; **SQL Server ở máy chủ ri
 
 | Thành phần | Ở đâu |
 | --- | --- |
-| `ems-web` | nginx không root: SPA React, TLS (cổng 443), chuyển `/api`, `/health` tới ems-api; HTTP 80 chỉ chuyển hướng HTTPS |
+| `ems-web` | nginx không root: SPA React, TLS (cổng 443), chuyển `/api`, `/health` và đăng nhập (`/connect`, `/account`, `/.well-known`) tới ems-api; HTTP 80 chỉ chuyển hướng HTTPS |
 | `ems-api`, `ems-worker` | `ASPNETCORE_ENVIRONMENT=Production`, không tự migrate, không có Dev-Token/Scalar/OpenAPI |
 | SQL Server | máy chủ riêng (bản quyền Standard, DBA sao lưu) – không chạy trong compose |
 | Tệp (DOC, minh chứng) | `EMS_FILES_DIR` (thư mục cục bộ/NAS – chốt theo KT-04), sao lưu cùng CSDL |
-| Bí mật | `EMS_SECRETS_DIR` (vd `/etc/ems`, quyền 700): `ems.env`, `certs/tls.crt`, `certs/tls.key` |
+| Bí mật | `EMS_SECRETS_DIR` (vd `/etc/ems`, quyền 700): `ems.env`, `certs/tls.crt`, `certs/tls.key`, `oidc/signing.pfx`, `oidc/encryption.pfx` |
 
 ### Phát hành image (CI, job `docker`)
 
@@ -60,9 +60,50 @@ Image: `ghcr.io/<chủ-repo>/ems-api`, `ems-worker`, `ems-web` (private). Không
 1. Cài Docker Engine + compose plugin; mở cổng 80/443 trong mạng nội bộ.
 2. Tạo token GitHub **chỉ đọc** (`read:packages`) cho máy chủ; `docker login ghcr.io -u <tài-khoản> --password-stdin`.
 3. `mkdir -p /etc/ems/certs && chmod 700 /etc/ems`; chép `deploy/prod/ems.env.example` → `/etc/ems/ems.env` (chmod 600) và điền;
-   đặt chứng chỉ TLS nội bộ vào `/etc/ems/certs/` (người dùng nginx uid 101 phải đọc được `tls.key`).
+   đặt chứng chỉ TLS nội bộ vào `/etc/ems/certs/` (người dùng nginx uid 101 phải đọc được `tls.key`); tạo chứng chỉ token OIDC vào
+   `/etc/ems/oidc/` (mục **Đăng nhập** bên dưới).
 4. Chép `deploy/prod/compose.env.example` → `/etc/ems/compose.env`, đặt `EMS_IMAGE_TAG`, `EMS_SERVER_NAME`, `EMS_FILES_DIR`.
 5. DBA tạo CSDL + tài khoản ứng dụng (đọc/ghi dữ liệu, không `db_owner`), chạy `deploy/sql/*.sql` theo thứ tự số.
+
+### Đăng nhập (KT-01)
+
+Chốt 2026-11-22: tài khoản riêng của EMS, máy chủ OIDC **ngay trong ems-api** (OpenIddict, ADR-0006); nối AD bệnh viện (SSO) làm sau.
+nginx chuyển `/connect/`, `/account/`, `/.well-known/` tới ems-api; web, cổng khách hàng và app di động đăng nhập bằng mã ủy quyền + PKCE.
+
+| Hạng mục | Giá trị |
+| --- | --- |
+| Mật khẩu | tối thiểu 8 ký tự, ≥ 1 chữ in hoa, ≥ 1 ký tự đặc biệt; buộc đổi lần đầu; nhắc trước 15 ngày, bắt buộc đổi sau 6 tháng |
+| Nhập sai | 5 lần → khóa 5 phút; sai tiếp sau mỗi lần hết khóa → 10, 15, 30, 60 phút → cảnh báo → khóa vĩnh viễn (quản trị mở khóa) |
+| Thời hạn | access token 60 phút, refresh token 14 ngày (xoay vòng), phiên trang đăng nhập 8 giờ |
+| Cấp lại mật khẩu | quản trị bấm **Cấp mật khẩu tạm** (quyền `IAM.User.ResetPassword`); không có "quên mật khẩu" qua email |
+
+**Chứng chỉ ký và mã hóa token** (một lần; tự ký là đủ – chỉ ems-api dùng, trình duyệt không kiểm):
+
+```bash
+mkdir -p /etc/ems/oidc && cd /etc/ems/oidc
+P='<mật khẩu pfx>'   # = Auth__Oidc__CertificatePassword trong ems.env
+openssl req -x509 -newkey rsa:3072 -sha256 -days 1825 -nodes -subj "/CN=EMS OIDC signing" \
+  -addext "keyUsage=critical,digitalSignature" -keyout signing.key -out signing.crt
+openssl req -x509 -newkey rsa:3072 -sha256 -days 1825 -nodes -subj "/CN=EMS OIDC encryption" \
+  -addext "keyUsage=critical,keyEncipherment" -keyout encryption.key -out encryption.crt
+openssl pkcs12 -export -inkey signing.key -in signing.crt -out signing.pfx -passout "pass:$P"
+openssl pkcs12 -export -inkey encryption.key -in encryption.crt -out encryption.pfx -passout "pass:$P"
+rm signing.key encryption.key && chown 1654 *.pfx && chmod 400 *.pfx   # 1654 = người dùng "app" của image aspnet
+```
+
+Đổi chứng chỉ (hết hạn 5 năm hoặc lộ khóa) làm mọi token và refresh token cũ mất hiệu lực – người dùng đăng nhập lại; sao lưu thư mục
+`oidc/` cùng các bí mật khác. Thiếu `Auth__Oidc__Issuer` hoặc chứng chỉ thì ems-api dừng ngay khi khởi động (báo rõ biến thiếu).
+
+**Tài khoản quản trị đầu tiên** (CSDL trống, sau khi DBA chạy `deploy/sql`): đặt trong `ems.env`
+`Bootstrap__Enabled=true` và `Bootstrap__AdminInitialPassword=<mật khẩu tạm đạt chính sách>` → `up -d` → đăng nhập `admin` tại
+`https://<EMS_SERVER_NAME>/` → hệ thống buộc đổi mật khẩu → **xóa dòng `Bootstrap__AdminInitialPassword`** khỏi `ems.env` và
+`up -d` lại. Các tài khoản khác: quản trị tạo trên màn **Tài khoản** rồi **Cấp mật khẩu tạm** (hiện một lần, người dùng buộc đổi).
+
+**Bảng kỹ thuật:** `Security.OIDC_Application/Authorization/Scope/Token` (script `deploy/sql/03b_SecurityAuth.sql`). Client đồng bộ từ
+`Auth__Oidc__Clients__*` mỗi lần ems-api khởi động; đổi tên miền thì sửa địa chỉ của `ems-web` rồi khởi động lại.
+
+**App di động:** người dùng nhập địa chỉ `https://<EMS_SERVER_NAME>`; điện thoại phải tin chứng chỉ TLS nội bộ của nginx (cài CA nội bộ
+lên máy) – nếu không, trang đăng nhập không mở được.
 
 ### Chạy / nâng cấp / quay lui
 
@@ -77,7 +118,7 @@ Nâng cấp: sao lưu CSDL + thư mục tệp → DBA áp script `deploy/sql` (`
 
 ### Còn mở
 
-- **Đăng nhập (KT-01):** chưa có nhà cung cấp OIDC → UAT/production chưa đăng nhập được; điền `Auth__Jwt__Authority/Issuer/Audience` khi chốt.
+- **Đăng nhập bằng AD bệnh viện (SSO):** làm sau khi CNTT sẵn sàng (KT-01 phần 2) – nút "Đăng nhập bằng tài khoản bệnh viện" ở trang đăng nhập.
 - **Kho tệp (KT-04):** chưa chốt NAS/đối tượng lưu trữ – tạm thư mục gắn vào container.
 - **Nhật ký:** API/Worker ghi log ra stdout (docker `json-file`, xoay vòng 10 × 50 MB); chưa tích hợp Seq/ELK.
 - **Sao lưu:** SQL full hằng ngày, log 15 phút, đồng bộ kho tệp ngay sau mỗi lần sao lưu log, bản sao ngoài máy chủ, diễn tập khôi phục định kỳ – script `deploy/backup/`, đối soát `tools/RestoreCheck`, sổ tay `docs/plan/backup-restore-runbook.md` (NFR-DATA-002).

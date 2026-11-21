@@ -1,7 +1,8 @@
 # UAT / production trên máy chủ Linux nội bộ (quyết định 2026-11-13):
 #   - Image từ GHCR theo tag phiên bản ("develop-<sha>" cho UAT, "X.Y.Z" cho production) – không dùng "latest".
 #   - SQL Server ở máy chủ riêng (không chạy trong compose); lược đồ do DBA áp deploy/sql (--idempotent) đã duyệt, API KHÔNG tự migrate.
-#   - Đăng nhập chỉ qua OIDC (KT-01): bắt buộc Auth__Jwt__Authority; Dev-Token chỉ có ở Development.
+#   - Đăng nhập chỉ qua OIDC (KT-01, chốt 2026-11-22): máy chủ OIDC nằm trong ems-api (OpenIddict), bắt buộc Auth__Oidc__Issuer và
+#     chứng chỉ ký/mã hóa token (${EMS_SECRETS_DIR}/oidc); Dev-Token chỉ có ở Development.
 #   - Bí mật (chuỗi kết nối, SMTP, chứng chỉ TLS) nằm ở thư mục bí mật trên máy chủ, không nằm trong repo.
 #
 # Chạy (xem deploy/README.md):
@@ -41,6 +42,10 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+    volumes:
+      - ${EMS_FILES_DIR}:/data/files
+      # KT-01: chứng chỉ ký/mã hóa token OIDC (signing.pfx, encryption.pfx) – chỉ ems-api cần; người dùng app (uid 1654) phải đọc được.
+      - ${EMS_SECRETS_DIR}/oidc:/run/ems-oidc:ro
 
   ems-worker:
     <<: *ems-app

@@ -55,6 +55,11 @@ Mỗi yêu cầu có **mã tương quan** (correlation id) trả về trong thô
 ## 5. Bảo mật khi vận hành
 
 - Bí mật (chuỗi kết nối, khóa SMTP, token SMS/Zalo/Expo) chỉ ở `EMS_SECRETS_DIR/ems.env` quyền 700 – không đưa vào repo, không gửi qua chat/email.
-- Môi trường UAT/production không có Dev-Token, Scalar, OpenAPI; đăng nhập qua OIDC khi KT-01 chốt.
+- Môi trường UAT/production không có Dev-Token, Scalar, OpenAPI. Đăng nhập (KT-01, chốt 2026-11-22) qua máy chủ OIDC trong ems-api: chứng chỉ
+  ký/mã hóa token ở `EMS_SECRETS_DIR/oidc` (sao lưu cùng bí mật; đổi chứng chỉ làm mọi người phải đăng nhập lại), `Auth__Oidc__Issuer` = địa chỉ
+  HTTPS công khai. Tài khoản quản trị đầu tiên và cách tạo chứng chỉ: `deploy/README.md` mục **Đăng nhập**. Xóa `Bootstrap__AdminInitialPassword`
+  khỏi `ems.env` ngay sau khi admin đổi mật khẩu lần đầu.
+- Người dùng quên mật khẩu hoặc bị khóa vĩnh viễn do nhập sai: quản trị **Mở khóa** / **Cấp mật khẩu tạm** (chương [02](02-tai-khoan-phan-quyen.md));
+  mọi lần đăng nhập đúng/sai, khóa, đổi và cấp mật khẩu đều ghi Nhật ký kiểm toán (không ghi mật khẩu).
 - Định kỳ chạy lại kiểm thử bảo mật tự động (`web/e2e/security.e2e.ts`) trên UAT sau mỗi lần nâng cấp lớn. Kết quả rà soát: [báo cáo 2026-11-15](../plan/security-review-2026-11-15.md).
 - Nhật ký truy cập nginx có thể chứa đường dẫn khảo sát công khai (token dùng một lần) – giới hạn người đọc log.

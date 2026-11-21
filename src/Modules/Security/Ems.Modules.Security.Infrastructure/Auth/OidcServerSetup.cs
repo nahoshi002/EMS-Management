@@ -56,12 +56,20 @@ public static class OidcServerSetup
         services.Configure<OidcOptions>(section);
         var options = section.Get<OidcOptions>() ?? new OidcOptions();
 
+        // Sau nginx (TLS kết thúc ở nginx) API chỉ thấy http://ems-api:8080 – issuer phải khai báo, không suy từ yêu cầu.
+        if (!isDevelopment && string.IsNullOrWhiteSpace(options.Issuer))
+            throw new InvalidOperationException(
+                "Thiếu Auth__Oidc__Issuer: địa chỉ HTTPS công khai của EMS (vd https://ems.nah.local/). Xem deploy/README.md mục Đăng nhập.");
+        // Trình duyệt luôn dùng HTTPS tới nginx → cookie đăng nhập/chống giả mạo luôn Secure ngoài Development.
+        var secure = isDevelopment ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+
         services.AddEmsDbContext<AuthDbContext>(configuration, Persistence.SecurityDbContext.SchemaName, AuthDbContext.HistoryTable);
         services.AddScoped<OidcClientSynchronizer>();
         services.AddAntiforgery(o =>
         {
             o.Cookie.Name = ".ems.af";
             o.FormFieldName = "__af";
+            o.Cookie.SecurePolicy = secure;
         });
 
         services.AddAuthentication().AddCookie(LoginScheme, o =>
@@ -69,7 +77,7 @@ public static class OidcServerSetup
             o.Cookie.Name = ".ems.login";
             o.Cookie.HttpOnly = true;
             o.Cookie.SameSite = SameSiteMode.Lax;
-            o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // nginx kết thúc TLS
+            o.Cookie.SecurePolicy = secure;
             o.Cookie.Path = "/";
             o.LoginPath = AccountEndpoints.LoginPath;
             o.ReturnUrlParameter = "returnUrl";

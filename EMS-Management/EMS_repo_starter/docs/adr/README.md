@@ -10,3 +10,4 @@ Trạng thái: Đề xuất → Đã chấp nhận → (Thay thế bởi NNNN). 
 | [0003](0003-guid-keys.md) | Khóa GUID sinh tuần tự theo cách SQL Server sắp xếp | Đề xuất |
 | [0004](0004-outbox-in-sql-server.md) | Outbox trong SQL Server, không dùng message broker | Đề xuất |
 | [0005](0005-file-store.md) | Kho tệp bằng chứng sau giao diện IFileStore | Đề xuất |
+| [0006](0006-oidc-server-in-api.md) | Máy chủ đăng nhập OIDC trong Ems.Api (OpenIddict), tài khoản riêng của EMS | Đã chấp nhận |

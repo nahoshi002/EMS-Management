@@ -13,15 +13,18 @@ Phân hệ IAM quản lý **tài khoản đăng nhập** và **ai được làm 
 ![Danh sách tài khoản](images/iam-users.jpg)
 
 - **Đường dẫn:** Phân quyền → Tài khoản
-- **Quyền:** `IAM.User.Read` (Xem tài khoản) để xem; `IAM.User.Create` (Tạo tài khoản); `IAM.User.Update` (Sửa tài khoản); `IAM.User.Lock` (Khóa / mở khóa tài khoản – quyền nhạy cảm); `IAM.UserRole.Read` (Xem phân quyền người dùng) để mở **Vai trò được gán**; `IAM.UserRole.Assign` (Gán vai trò cho người dùng – nhạy cảm) để gán/kết thúc vai trò.
+- **Quyền:** `IAM.User.Read` (Xem tài khoản) để xem; `IAM.User.Create` (Tạo tài khoản); `IAM.User.Update` (Sửa tài khoản); `IAM.User.Lock` (Khóa / mở khóa tài khoản – quyền nhạy cảm); `IAM.User.ResetPassword` (Cấp mật khẩu tạm – nhạy cảm); `IAM.UserRole.Read` (Xem phân quyền người dùng) để mở **Vai trò được gán**; `IAM.UserRole.Assign` (Gán vai trò cho người dùng – nhạy cảm) để gán/kết thúc vai trò.
 - **Làm gì được:** tìm, lọc theo **Trạng thái** và **Loại tài khoản** (Nhân viên, Đối tác, Dịch vụ); cột **Tên đăng nhập**, **Loại tài khoản**, **Nhân viên**, **Trạng thái**.
 - **Các bước tạo tài khoản:**
   1. Bấm **Thêm mới**.
   2. Nhập **Tên đăng nhập** (không trùng trong công ty), chọn **Loại tài khoản**.
   3. Chọn **Nhân viên** gắn với tài khoản (cần quyền xem nhân viên). Tài khoản có gắn nhân viên mới dùng được phạm vi "Bản thân", "Hồ sơ của tôi", phiếu lương, đơn nghỉ của mình.
-  4. Nhập **Định danh SSO (subject)** – mã định danh của người dùng bên hệ thống đăng nhập tập trung (do bộ phận CNTT cung cấp).
-  5. Bấm **Lưu**, sau đó gán vai trò (xem dưới).
-- **Các bước khóa tài khoản:** bấm **Khóa** → nhập **Lý do khóa** (bắt buộc) → **Khóa**. Người dùng bị đăng xuất ngay. Mở lại bằng **Mở khóa** → **Xác nhận**.
+  4. **Định danh SSO (subject)** để trống – dùng khi nối đăng nhập AD của bệnh viện (KT-01 phần 2, làm sau).
+  5. Bấm **Lưu**, gán vai trò (xem dưới), rồi **Cấp mật khẩu tạm** để người dùng đăng nhập lần đầu.
+- **Các bước khóa tài khoản:** bấm **Khóa** → nhập **Lý do khóa** (bắt buộc) → **Khóa**. Người dùng bị đăng xuất ngay. Mở lại bằng **Mở khóa** → **Xác nhận**. Mở khóa cũng xóa trạng thái khóa do nhập sai mật khẩu (kể cả khóa vĩnh viễn sau cảnh báo), người dùng thử lại từ đầu.
+- **Cấp mật khẩu tạm** (KT-01, chốt 2026-11-22): bấm **Cấp mật khẩu tạm** → **Xác nhận**. Hệ thống sinh mật khẩu ngẫu nhiên đạt chính sách và
+  **chỉ hiện một lần** (có nút chép) – trao trực tiếp cho người dùng, không gửi qua chat/email công khai. Mật khẩu cũ hết hiệu lực, trạng thái
+  tạm khóa do nhập sai được xóa; người dùng **buộc đổi mật khẩu** ở lần đăng nhập kế tiếp. Dùng khi tạo tài khoản mới hoặc khi người dùng quên mật khẩu.
 - **Trạng thái:**
 
 | Nhãn | Ý nghĩa |
@@ -37,6 +40,8 @@ Phân hệ IAM quản lý **tài khoản đăng nhập** và **ai được làm 
    - **Toàn công ty** – thấy dữ liệu cả bệnh viện;
    - **Theo phòng ban** – chọn thêm **Đối tượng phạm vi** là phòng ban;
    - **Bản thân** – chỉ dữ liệu của chính người đó.
+
+   Phạm vi **Hồ sơ được giao** đã ẩn khỏi danh sách (chốt 2026-11-22); vai trò gán từ trước với phạm vi này vẫn hiện đúng nhãn.
 4. Chọn **Hiệu lực từ** (mặc định bây giờ) và **Hiệu lực đến** nếu là phân quyền tạm thời → **OK**.
 5. Muốn thu hồi: bấm **Kết thúc** ở dòng vai trò → **Xác nhận**. Dòng cũ vẫn được giữ làm lịch sử.
 
@@ -83,7 +88,7 @@ Trong cửa sổ **Vai trò được gán**, bấm **Quyền hiệu lực** đ�
 | Tên đăng nhập đã tồn tại trong công ty. | Trùng tên đăng nhập | Đặt tên khác |
 | Nhân viên đã có một tài khoản đang hoạt động (FR-IAM-001). | Gắn nhân viên đã có tài khoản, hoặc mở khóa tài khoản cũ khi nhân viên đã có tài khoản mới | Khóa tài khoản kia trước hoặc dùng tài khoản hiện có |
 | Vai trò đã ngừng sử dụng, không thể gán. | Chọn vai trò Ngừng sử dụng | Kích hoạt vai trò hoặc chọn vai trò khác |
-| Phạm vi Department hoặc Assigned_Record cần mã đối tượng phạm vi. | Chọn phạm vi **Hồ sơ được giao** (ô này hiện chưa cho chọn đối tượng) | Dùng **Theo phòng ban** hoặc **Bản thân**; báo quản trị nếu cần phạm vi hồ sơ được giao |
+| Phạm vi Department hoặc Assigned_Record cần mã đối tượng phạm vi. | Chọn **Theo phòng ban** nhưng chưa chọn phòng ban | Chọn **Đối tượng phạm vi** |
 | Không tự gán vai trò cho chính mình hoặc sửa quyền của vai trò mình đang giữ (tách nhiệm vụ, BR-IAM-02). | Tự cấp quyền cho mình | Nhờ một quản trị khác thực hiện |
 | Phân quyền đã hết hiệu lực. | Bấm Kết thúc cho dòng đã kết thúc | Tải lại danh sách |
 | Hồ sơ đã được người khác thay đổi | Dữ liệu đã bị người khác sửa – tải lại rồi sửa lại | Bấm **Lấy bản mới vào biểu mẫu** (hoặc mở lại cửa sổ quyền) rồi làm lại thay đổi |

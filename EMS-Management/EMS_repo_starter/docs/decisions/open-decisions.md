@@ -6,7 +6,7 @@ AI agent: nếu việc phụ thuộc mục “Chưa chốt”, nêu mã và dừ
 
 | Mã | Quyết định | Đề xuất | Chốt trước | Trạng thái |
 | --- | --- | --- | --- | --- |
-| KT-01 | Xác thực: tài khoản riêng của EMS hay đăng nhập AD/LDAP của bệnh viện | Tài khoản EMS cấp token bằng OpenIddict, chừa cổng SSO | GĐ 1 | Chưa chốt |
+| KT-01 | Xác thực: tài khoản riêng của EMS hay đăng nhập AD/LDAP của bệnh viện | Tài khoản EMS cấp token bằng OpenIddict, chừa cổng SSO | GĐ 1 | Đã chốt 2026-11-22 (chủ dự án): cả hai – tài khoản EMS trước (máy chủ OIDC OpenIddict trong API, ADR-0006), AD/SSO sau; mật khẩu ≥ 8 ký tự, ≥ 1 chữ in hoa, ≥ 1 ký tự đặc biệt, buộc đổi lần đầu, nhắc trước 15 ngày, bắt buộc đổi sau 6 tháng; sai 5 lần khóa 5 phút rồi 10/15/30/60 phút, cảnh báo, khóa vĩnh viễn; access token 60 phút, refresh 14 ngày, phiên đăng nhập 8 giờ; ẩn phạm vi "Hồ sơ được giao" – xem `deploy/README.md` mục Đăng nhập |
 | KT-02 | Git, CI và registry container nội bộ | GitLab hoặc GitHub, runner đặt trong mạng bệnh viện | GĐ 1 | Chưa chốt |
 | KT-03 | Tên thuộc tính C#: rút gọn hay giữ nguyên tên sổ 06 | Rút gọn, giữ nguyên tên cột SQL | GĐ 1 | Chưa chốt |
 | NV-01 | Phạm vi 36 khóa duy nhất và lịch sử ngày hiệu lực | Duy nhất trong công ty; bản ghi đang hiệu lực dùng filtered index | GĐ 1 | Chưa chốt |
