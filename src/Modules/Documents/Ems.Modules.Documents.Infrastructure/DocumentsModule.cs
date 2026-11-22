@@ -1,4 +1,5 @@
 ﻿using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
@@ -95,6 +96,7 @@ public sealed class DocumentsModule : IModule
                 })
             .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
             .WithMetadata(new RequestSizeLimitAttribute(maxUpload + 1024 * 1024))
+            .RequirePermissionOf<UploadDocumentVersionCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("FR-DOC-005 · Tải lên phiên bản tệp (multipart: file, effectiveFrom, effectiveTo) – chỉ khi còn nháp");
 
         documents.MapGet("/{id:guid}/Links", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>

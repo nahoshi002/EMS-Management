@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Outbox;
@@ -104,6 +105,7 @@ public sealed class PlatformModule : IModule
                 })
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(maxUpload + 1024 * 1024))
+            .RequirePermissionOf<ValidateImportCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("FR-SYS-006 · Bước 1: tải tệp và kiểm tra trước ghi (multipart: type, file) – chưa ghi dữ liệu");
 
         imports.MapPost("/{id:guid}/Commit", async (Guid id, IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -115,6 +117,7 @@ public sealed class PlatformModule : IModule
                 })
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(maxUpload + 1024 * 1024))
+            .RequirePermissionOf<CommitImportCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("FR-SYS-006 · Bước 2: xác nhận, gửi lại đúng tệp đã kiểm tra, ghi dòng hợp lệ (If-Match)");
 
         imports.MapPost("/{id:guid}/Cancel", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>

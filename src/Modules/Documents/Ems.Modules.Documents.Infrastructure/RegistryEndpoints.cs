@@ -1,3 +1,4 @@
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
@@ -57,6 +58,7 @@ internal static class RegistryEndpoints
                 })
             .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
             .WithMetadata(new RequestSizeLimitAttribute(maxUpload + 1024 * 1024))
+            .RequirePermissionOf<CreateRegisteredDocumentCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("Tạo văn bản kèm tệp một bước (multipart: file + thông tin); mã trống → tự sinh VB-yyyyMMdd-NNN");
 
         var documents = api.MapResource("Document", "DOC");

@@ -89,3 +89,17 @@ test('Person_Name/Search: tìm theo mã NV/họ tên/tên đăng nhập, chỉ t
   expect(await (await search('a')).json()).toEqual([]);
   expect((await request.get(`${apiUrl}/api/v1/Person_Name/Search?Search=${employeeWithAccount}`)).status()).toBe(401);
 });
+
+test('không quyền → 403 trước kiểm định dạng: mã trạng thái sai, tệp đính kèm thiếu (rà soát bảo mật mức Thấp)', async ({ request }) => {
+  const token = await noPermissionToken(request);
+  const headers = { ...bearer(token), 'If-Match': '"AAAAAAAAAAA="' };
+  // Mã trạng thái không hợp lệ: trước đây 400 (đọc mã trước khi kiểm quyền).
+  expect((await request.post(`${apiUrl}/api/v1/Equipment/${FAKE_ID}/Technical_Status`, { headers, data: { status: 'khong-co' } })).status()).toBe(403);
+  expect((await request.post(`${apiUrl}/api/v1/Email_Template/${FAKE_ID}/Status`, { headers, data: { status: 'khong-co' } })).status()).toBe(403);
+  // multipart thiếu tệp: trước đây 400 (đọc tệp trước khi kiểm quyền).
+  for (const path of ['Import_Batch', 'Document_Registry', `Employee/${FAKE_ID}/Photo`, `Case/${FAKE_ID}/Attachment`, `Document/${FAKE_ID}/Versions`])
+    expect((await request.post(`${apiUrl}/api/v1/${path}`, { headers: bearer(token), multipart: { x: '1' } })).status(), path).toBe(403);
+  // Người có quyền vẫn nhận lỗi định dạng như cũ.
+  const full = bearer(await devToken(request, process.env.E2E_FULL_USER ?? 'toanquyen'));
+  expect((await request.post(`${apiUrl}/api/v1/Import_Batch`, { headers: full, multipart: { x: '1' } })).status()).toBe(400);
+});

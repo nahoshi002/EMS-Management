@@ -1,3 +1,4 @@
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Jobs;
@@ -180,6 +181,7 @@ internal static class PersonnelEndpoints
                 })
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(3L * 1024 * 1024))
+            .RequirePermissionOf<UploadEmployeePhotoCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("Nhân sự thay ảnh đại diện của nhân viên (HR.Employee.Update trong phạm vi)");
         employeePhoto.MapPost("/{id:guid}/Photo/Remove", async (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new RemoveEmployeePhotoCommand(id, b.Reason), ct)).ToOk(http))

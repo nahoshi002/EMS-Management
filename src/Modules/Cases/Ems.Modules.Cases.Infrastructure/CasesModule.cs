@@ -1,4 +1,5 @@
 ﻿using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -72,6 +73,7 @@ namespace Ems.Modules.Cases.Infrastructure
                 })
                 .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
                 .WithMetadata(new RequestSizeLimitAttribute(30L * 1024 * 1024))
+                .RequirePermissionOf<UploadCaseAttachmentCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
                 .WithSummary("FR-CASE-001/005 · Tải tệp vào hồ sơ chưa đóng (multipart: file, visibility Public/Internal; người gửi luôn Public)");
             cases.MapPost("/{id:guid}/Classify", (Guid id, ClassifyCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new ClassifyCaseCommand(id, v, b.Type, b.Priority, b.Classification, b.Reason), ct))
@@ -173,6 +175,7 @@ namespace Ems.Modules.Cases.Infrastructure
                 })
                 .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
                 .WithMetadata(new RequestSizeLimitAttribute(30L * 1024 * 1024))
+                .RequirePermissionOf<UploadPortalAttachmentCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
                 .WithSummary("Cổng EXT · Gửi tệp vào hồ sơ chưa đóng (multipart: file)");
             portal.MapGet("/Case_Attachment/{id:guid}/Download", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     File(http, await sender.Send(new GetPortalAttachmentFileQuery(id), ct)))
