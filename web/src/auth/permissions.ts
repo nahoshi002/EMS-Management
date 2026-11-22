@@ -15,6 +15,7 @@ export const P = {
     submit: 'HR.Employee.Submit',
     /** FR-IAM-005: xem/sửa số định danh – không cấp mặc định cho ADMIN (BR-IAM-02). */
     identity: 'HR.Employee.Identity',
+    report: 'HR.Employee.Report',
   },
   /** Xem phân công theo HR.Employee.Read; thêm/kết thúc cần HR.EmployeeAssignment.Manage. */
   assignment: { manage: 'HR.EmployeeAssignment.Manage' },

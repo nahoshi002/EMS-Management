@@ -104,7 +104,7 @@ export function GroupedColumns({ categories, series, format = num, height = 160 
       )}
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
         {categories.map((c, i) => (
-          <Tooltip key={c} title={<>{c}{series.map((s) => <div key={s.name}>{s.name}: {format(s.values[i] ?? 0)}</div>)}</>}>
+          <Tooltip key={`${i}-${c}`} title={<>{c}{series.map((s) => <div key={s.name}>{s.name}: {format(s.values[i] ?? 0)}</div>)}</>}>
             <div style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 2 }}>
               {series.map((s, j) => {
                 const v = Math.max(s.values[i] ?? 0, 0);
@@ -115,8 +115,8 @@ export function GroupedColumns({ categories, series, format = num, height = 160 
         ))}
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        {categories.map((c) => (
-          <Typography.Text key={c} type="secondary" ellipsis style={{ flex: 1, textAlign: 'center', fontSize: 12 }}>{c}</Typography.Text>
+        {categories.map((c, i) => (
+          <Typography.Text key={`${i}-${c}`} type="secondary" ellipsis style={{ flex: 1, textAlign: 'center', fontSize: 12 }}>{c}</Typography.Text>
         ))}
       </div>
     </div>
@@ -139,5 +139,51 @@ export function InlineBar({ value, max, text }: { value: number; max: number; te
       </div>
       <Typography.Text style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>{text}</Typography.Text>
     </div>
+  );
+}
+
+/**
+ * Thanh tỉ lệ hai phần trên cùng một tổng (vd ngân sách: đã chi + đã cam kết / tổng). Hai màu danh tính cố định + chú giải bằng chữ;
+ * khe 2px giữa hai phần; vượt tổng thì thanh đầy và chữ báo vượt.
+ */
+export function StackedMeter({ label, parts, total, format = num }: {
+  label: string; parts: [ColumnSeries['name'], number][]; total: number; format?: (v: number) => string;
+}) {
+  const { token } = theme.useToken();
+  const used = parts.reduce((t, [, v]) => t + Math.max(v, 0), 0);
+  const scale = Math.max(total, used, 1);
+  const over = used > total;
+  const text = `${parts.map(([n, v]) => `${n} ${format(v)}`).join(' · ')} / ${format(total)}`;
+  return (
+    <div style={{ padding: '6px 0' }} role="img" aria-label={`${label}: ${text}`}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <Typography.Text style={{ fontSize: 13 }}>{label}</Typography.Text>
+        <Typography.Text type="secondary" style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+          {text}{total > 0 && ` · ${Math.round((used / total) * 100)}%`}
+          {over && <Typography.Text type="danger" style={{ fontSize: 12, marginLeft: 6 }}>{vi.charts.over}</Typography.Text>}
+        </Typography.Text>
+      </div>
+      <div style={{ display: 'flex', gap: 2, height: 10, background: token.colorFillSecondary, borderRadius: 4, marginTop: 4, overflow: 'hidden' }}>
+        {parts.map(([n, v], i) => (
+          <Tooltip key={n} title={`${n}: ${format(v)}`}>
+            <div style={{ width: `${(Math.max(v, 0) / scale) * 100}%`, background: SERIES[i], minWidth: v > 0 ? 3 : 0 }} />
+          </Tooltip>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Chú giải cho các thanh nhiều phần (đặt một lần trên nhóm thanh). */
+export function SeriesLegend({ names }: { names: string[] }) {
+  return (
+    <Space size="middle" style={{ marginBottom: 4 }}>
+      {names.map((n, i) => (
+        <Space key={n} size={4}>
+          <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: SERIES[i] }} />
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{n}</Typography.Text>
+        </Space>
+      ))}
+    </Space>
   );
 }

@@ -88,6 +88,7 @@ public sealed class HumanResourceModule : IModule
                 return Results.File(Application.Reports.HumanResourceReportCsv.Write(result.Value, incomplete), "text/csv; charset=utf-8",
                     $"bao-cao-nhan-su-{(incomplete ? "ho-so-thieu" : "phong-ban")}-{result.Value.On:yyyyMMdd}.csv");
             })
+            .Produces<HumanResourceReportDto>()
             .WithSummary("API-HR-06 · Báo cáo nhân sự: cơ cấu theo phòng ban, biến động trong kỳ, hồ sơ thiếu (Format=csv, Section=Departments|Incomplete)");
 
         group.MapGet("/{id:guid}/Assignments", async (Guid id, [FromQuery(Name = "Effective_On")] DateOnly? on,

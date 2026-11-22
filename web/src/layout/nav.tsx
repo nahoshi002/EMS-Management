@@ -75,6 +75,7 @@ export const NAV: NavItem[] = [
       { path: '/hr/evaluations', label: vi.nav2.evaluations, icon: <AuditOutlined />, anyOf: [P.evaluation.read, P.evaluation.manage] },
       { path: '/hr/probations', label: vi.nav2.probations, icon: <IdcardOutlined />, anyOf: [P.probation.read, P.probation.manage] },
       { path: '/hr/change-requests', label: vi.nav2.changeRequests, icon: <AuditOutlined />, anyOf: [P.employee.read] },
+      { path: '/hr/report', label: vi.reports.menuHr, icon: <AuditOutlined />, anyOf: [P.employee.report] },
     ],
   },
   {
@@ -113,6 +114,7 @@ export const NAV: NavItem[] = [
       { path: '/fin/requests', label: vi.fin.requests, icon: <AccountBookOutlined />, anyOf: [P.financeRequest.read, P.financeRequest.create] },
       { path: '/fin/payments', label: vi.fin.payments, icon: <DollarOutlined />, anyOf: [P.payment.read] },
       { path: '/fin/budgets', label: vi.fin.budgets, icon: <AuditOutlined />, anyOf: [P.budget.read] },
+      { path: '/fin/budget-report', label: vi.reports.menuBudget, icon: <AuditOutlined />, anyOf: [P.budget.report] },
       { path: '/fin/debts', label: vi.fin.debts, icon: <AuditOutlined />, anyOf: [P.debt.read] },
     ],
   },
@@ -223,6 +225,7 @@ export const NAV: NavItem[] = [
     children: [
       { path: '/ast/equipment', label: vi.nav2.equipment, icon: <ToolOutlined />, anyOf: [P.equipment.read] },
       { path: '/ast/types', label: vi.nav2.equipmentTypes, icon: <ApartmentOutlined />, anyOf: [P.equipmentType.read] },
+      { path: '/ast/report', label: vi.reports.menuEquipment, icon: <AuditOutlined />, anyOf: [P.equipment.report] },
       { path: '/eqc/certificates', label: vi.nav2.certificates, icon: <ExperimentOutlined />, anyOf: [P.certificate.read] },
       { path: '/eqc/requirements', label: vi.nav2.requirements, icon: <SafetyOutlined />, anyOf: [P.requirement.read] },
     ],

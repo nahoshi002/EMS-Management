@@ -11,6 +11,7 @@ import { EquipmentTypesPage } from '@/features/ast/EquipmentTypesPage';
 import { CompetencyPage, CredentialsPage, CredentialTypesPage, PositionRequirementsPage } from '@/features/cer/CerPages';
 import { DocumentsPage } from '@/features/doc/DocumentsPage';
 import { DocumentReportPage } from '@/features/doc/DocumentReportPage';
+import { BudgetReportPage, EquipmentReportPage, HrReportPage } from '@/features/reports/ManagementReports';
 import { DocumentTypesPage } from '@/features/doc/DocumentTypesPage';
 import { MyDocumentsPage } from '@/features/doc/MyDocumentsPage';
 import { CampaignsPage } from '@/features/eml/CampaignsPage';
@@ -123,6 +124,7 @@ export const routes: RouteObject[] = [
       { path: 'org/departments', element: guard([P.department.read], <DepartmentsPage />) },
       { path: 'org/positions', element: guard([P.position.read], <PositionsPage />) },
       { path: 'hr/employees', element: guard([P.employee.read], <EmployeesPage />) },
+      { path: 'hr/report', element: guard([P.employee.report], <HrReportPage />) },
       { path: 'iam/users', element: guard([P.user.read], <UsersPage />) },
       { path: 'iam/roles', element: guard([P.role.read], <RolesPage />) },
       { path: 'doc/documents', element: guard([P.document.read], <DocumentsPage />) },
@@ -142,6 +144,7 @@ export const routes: RouteObject[] = [
       { path: 'trn/report', element: guard([P.trnReport.read], <TrainingReportPage />) },
       { path: 'trn/commitments', element: guard([P.commitment.read], <CommitmentsPage />) },
       { path: 'ast/equipment', element: guard([P.equipment.read], <EquipmentPage />) },
+      { path: 'ast/report', element: guard([P.equipment.report], <EquipmentReportPage />) },
       { path: 'ast/types', element: guard([P.equipmentType.read], <EquipmentTypesPage />) },
       { path: 'eqc/certificates', element: guard([P.certificate.read], <CertificatesPage />) },
       { path: 'eqc/requirements', element: guard([P.requirement.read], <RequirementsPage />) },
@@ -166,6 +169,7 @@ export const routes: RouteObject[] = [
       { path: 'fin/requests', element: guard([P.financeRequest.read, P.financeRequest.create], <FinanceRequestsPage />) },
       { path: 'fin/payments', element: guard([P.payment.read], <PaymentsPage />) },
       { path: 'fin/budgets', element: guard([P.budget.read], <BudgetsPage />) },
+      { path: 'fin/budget-report', element: guard([P.budget.report], <BudgetReportPage />) },
       { path: 'fin/debts', element: guard([P.debt.read], <DebtsPage />) },
       { path: 'pur/requests', element: guard([P.purchaseRequest.read, P.purchaseRequest.create], <PurchaseRequestsPage />) },
       { path: 'pur/orders', element: guard([P.purchaseOrder.read], <PurchaseOrdersPage />) },

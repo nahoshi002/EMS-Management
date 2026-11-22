@@ -125,6 +125,7 @@ public sealed class AssetModule : IModule
                         $"bao-cao-thiet-bi-{(section ?? "Statuses").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv")
                     : Results.Ok(result.Value);
             })
+            .Produces<EquipmentReportDto>()
             .WithSummary("API-AST-06 · Báo cáo thiết bị: theo đơn vị và trạng thái, bảo trì sắp/quá hạn, chi phí (Format=csv, Section=Statuses|Due|Costs)");
 
         equipment.MapGet("/{id:guid}/Assignments", async (Guid id, [FromQuery(Name = "At")] DateTimeOffset? at, ISender sender, HttpContext http,

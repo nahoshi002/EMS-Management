@@ -64,6 +64,7 @@ namespace Ems.Modules.Finance.Infrastructure
                         ? Results.File(BudgetReportCsv.Write(result.Value), "text/csv; charset=utf-8", "ngan-sach-thuc-hien.csv")
                         : Results.Ok(result.Value);
                 })
+                .Produces<BudgetReportDto>()
                 .WithSummary("API-FIN-06 · Ngân sách so với thực hiện (FR-FIN-008), truy về chứng từ gốc (Format=csv)");
             budgets.MapPost("/{id:guid}/Revise", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ReviseBudgetCommand(id), ct)).ToCreated(http, x => $"{Prefix}/Budget/{x.Budget.Id}"))

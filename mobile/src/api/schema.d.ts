@@ -4190,7 +4190,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["HumanResourceReportDto"];
+                    };
                 };
             };
         };
@@ -7317,7 +7319,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["EquipmentReportDto"];
+                    };
                 };
             };
         };
@@ -14934,7 +14938,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["BudgetReportDto"];
+                    };
                 };
             };
         };
@@ -24236,6 +24242,41 @@ export interface components {
             /** Format: double */
             adjustmentAmount: number;
         };
+        BudgetReportDto: {
+            /** Format: date-time */
+            asOf: string;
+            countedStatuses: string[];
+            rows: components["schemas"]["BudgetReportRowDto"][];
+        };
+        BudgetReportRowDto: {
+            /** Format: uuid */
+            budgetId: string;
+            budgetCode: string;
+            /** Format: int32 */
+            versionNumber: number;
+            /** Format: uuid */
+            departmentId: null | string;
+            departmentName: null | string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            currencyCode: string;
+            categoryCode: string;
+            /** Format: double */
+            approvedAmount: number;
+            /** Format: double */
+            adjustmentAmount: number;
+            /** Format: double */
+            totalAmount: number;
+            /** Format: double */
+            committedAmount: number;
+            /** Format: double */
+            actualAmount: number;
+            /** Format: double */
+            availableAmount: number;
+            sources: components["schemas"]["ReservationSourceDto"][];
+        };
         BudgetReservationDto: {
             /** Format: uuid */
             id: string;
@@ -26401,6 +26442,19 @@ export interface components {
         };
         /** @enum {unknown} */
         EquipmentLifecycleStatus: "Draft" | "Active" | "Disposed" | null;
+        EquipmentReportDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            dueBefore: string;
+            /** Format: int32 */
+            totalEquipment: number;
+            statuses: components["schemas"]["EquipmentStatusRowDto"][];
+            maintenanceDue: components["schemas"]["MaintenanceDueRowDto"][];
+            costs: components["schemas"]["MaintenanceCostRowDto"][];
+        };
         EquipmentRequirementDto: {
             /** Format: uuid */
             id: string;
@@ -26427,6 +26481,16 @@ export interface components {
         };
         /** @enum {unknown} */
         EquipmentRequirementKind: "Inspection" | "Calibration" | null;
+        EquipmentStatusRowDto: {
+            /** Format: uuid */
+            departmentId: null | string;
+            departmentCode: null | string;
+            departmentName: null | string;
+            lifecycleStatus: string;
+            technicalStatus: string;
+            /** Format: int32 */
+            count: number;
+        };
         /** @enum {unknown} */
         EquipmentTechnicalStatus: "Operational" | "Faulty" | "Under_Maintenance" | null;
         EquipmentTypeDto: {
@@ -26579,6 +26643,51 @@ export interface components {
             contactId: string;
             loginName: string;
         };
+        HrDepartmentReportRow: {
+            /** Format: uuid */
+            departmentId: string;
+            code: null | string;
+            name: null | string;
+            /** Format: int32 */
+            primaryPeople: number;
+            /** Format: int32 */
+            concurrentPeople: number;
+            /** Format: int32 */
+            newPrimary: number;
+            /** Format: int32 */
+            transfersIn: number;
+            /** Format: int32 */
+            primaryEnded: number;
+            /** Format: int32 */
+            transfersOut: number;
+            /** Format: int32 */
+            concurrentStarted: number;
+            /** Format: int32 */
+            concurrentEnded: number;
+        };
+        HumanResourceReportDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date */
+            on: string;
+            totals: components["schemas"]["HumanResourceReportTotals"];
+            departments: components["schemas"]["HrDepartmentReportRow"][];
+            incompleteProfiles: components["schemas"]["IncompleteProfileRow"][];
+        };
+        HumanResourceReportTotals: {
+            /** Format: int32 */
+            distinctPeople: number;
+            /** Format: int32 */
+            primaryAssignments: number;
+            /** Format: int32 */
+            concurrentAssignments: number;
+            /** Format: int32 */
+            movements: number;
+            /** Format: int32 */
+            incompleteProfiles: number;
+        };
         /** Format: binary */
         IFormFile: string;
         ImportBatchDto: {
@@ -26669,6 +26778,14 @@ export interface components {
         };
         /** @enum {unknown} */
         IncidentStatus: "Reported" | "Investigating" | "Pending_Confirmation" | "Resolved" | "Closed" | "Cancelled" | null;
+        IncompleteProfileRow: {
+            /** Format: uuid */
+            employeeId: string;
+            code: string;
+            name: string;
+            status: string;
+            reasons: string[];
+        };
         /** @enum {unknown} */
         IntegrationMessageDirection: "Inbound" | "Outbound" | null;
         IntegrationMessageDto: {
@@ -26856,6 +26973,32 @@ export interface components {
         };
         LockUserRequest: {
             reason: string;
+        };
+        MaintenanceCostRowDto: {
+            /** Format: uuid */
+            equipmentId: string;
+            equipmentCode: string;
+            equipmentName: string;
+            /** Format: int32 */
+            requests: number;
+            /** Format: double */
+            preventiveCost: number;
+            /** Format: double */
+            breakdownCost: number;
+            /** Format: double */
+            totalCost: number;
+        };
+        MaintenanceDueRowDto: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            equipmentId: string;
+            equipmentCode: string;
+            equipmentName: string;
+            /** Format: date */
+            dueDate: string;
+            status: string;
+            overdue: boolean;
         };
         MaintenanceRequestDto: {
             /** Format: uuid */
@@ -28657,6 +28800,20 @@ export interface components {
             /** Format: date */
             dueDate: string;
             reason: string;
+        };
+        ReservationSourceDto: {
+            /** Format: uuid */
+            reservationId: string;
+            sourceType: string;
+            /** Format: uuid */
+            sourceId: string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            releasedAmount: number;
+            status: string;
+            /** Format: double */
+            paidAmount: number;
         };
         ResourceLoadRowDto: {
             /** Format: uuid */
