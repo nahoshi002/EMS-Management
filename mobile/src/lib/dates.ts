@@ -1,6 +1,8 @@
 // NFR-TIME-001: máy chủ lưu UTC, giao diện hiển thị theo Asia/Ho_Chi_Minh. Việt Nam không có giờ mùa hè (luôn UTC+7) nên tính trực tiếp, không phụ thuộc
 // dữ liệu múi giờ của Intl trên từng máy Android.
 
+import { vi } from '@/i18n/vi';
+
 const OFFSET_MS = 7 * 60 * 60 * 1000;
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -67,4 +69,15 @@ export function parseVnDate(text: string): string | null {
 /** "HH:mm" hợp lệ (00:00–23:59). */
 export function isTime(text: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(text.trim());
+}
+
+/** Thời gian tương đối cho danh sách thông báo: Vừa xong / N phút / N giờ / N ngày trước (dưới 7 ngày), xa hơn thì ngày giờ đầy đủ. */
+export function formatRelative(value: string | null | undefined, now: Date = new Date()): string {
+  if (!value) return '';
+  const minutes = Math.floor((now.getTime() - new Date(value).getTime()) / 60_000);
+  if (minutes < 1) return vi.notifications.justNow;
+  if (minutes < 60) return vi.notifications.minutesAgo(minutes);
+  if (minutes < 24 * 60) return vi.notifications.hoursAgo(Math.floor(minutes / 60));
+  if (minutes < 7 * 24 * 60) return vi.notifications.daysAgo(Math.floor(minutes / (24 * 60)));
+  return formatDateTime(value);
 }

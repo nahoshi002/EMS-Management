@@ -4,7 +4,7 @@ import { isValidSession } from '@/auth/session';
 import { describePunch } from '@/components/PunchCard';
 import { eligibilityMessage } from '@/app/equipment';
 import { leaveRange } from '@/app/leave';
-import { addDays, formatDate, formatDateTime, isTime, parseVnDate, todayVn, vnDateTime } from '@/lib/dates';
+import { addDays, formatDate, formatDateTime, formatRelative, isTime, parseVnDate, todayVn, vnDateTime } from '@/lib/dates';
 import { buildPunchRequest } from '@/lib/punch';
 
 describe('ngày giờ theo Asia/Ho_Chi_Minh (NFR-TIME-001)', () => {
@@ -28,6 +28,16 @@ describe('ngày giờ theo Asia/Ho_Chi_Minh (NFR-TIME-001)', () => {
   it('khoảng nghỉ phép [đầu ngày bắt đầu, đầu ngày sau ngày kết thúc)', () => {
     expect(leaveRange('20/11/2026', '21/11/2026')).toEqual({ startAt: '2026-11-20T00:00:00+07:00', endAt: '2026-11-22T00:00:00+07:00' });
     expect(leaveRange('21/11/2026', '20/11/2026')).toBeNull();
+  });
+
+  it('thời gian tương đối của thông báo: phút / giờ / ngày, quá 7 ngày thì ngày giờ đầy đủ', () => {
+    const now = new Date('2026-11-22T03:00:00Z');
+    const ago = (m: number) => new Date(now.getTime() - m * 60_000).toISOString();
+    expect(formatRelative(ago(0), now)).toBe('Vừa xong');
+    expect(formatRelative(ago(5), now)).toBe('5 phút trước');
+    expect(formatRelative(ago(120), now)).toBe('2 giờ trước');
+    expect(formatRelative(ago(3 * 24 * 60), now)).toBe('3 ngày trước');
+    expect(formatRelative(ago(8 * 24 * 60), now)).toBe('14/11/2026 10:00');
   });
 });
 

@@ -173,3 +173,29 @@ it('đơn nghỉ của tôi: đơn đã trình (máy chủ vẫn để Nháp) hi
     routes['GET /api/v1/Me'] = me;
   }
 });
+
+it('thông báo: nhóm + chưa đọc nổi bật; lọc nhóm gửi Category; chạm để đánh dấu đã đọc; đọc cả nhóm', async () => {
+  const n = (id: string, category: string, readAt: string | null) => ({
+    id, sourceType: category, sourceId: 's', title: `Thông báo ${id}`, createdAt: new Date(Date.now() - 5 * 60_000).toISOString(), readAt, rowVersion: 'AA==', category,
+  });
+  routes['GET /api/v1/Notification/Summary'] = () => ({ unread: 2, unreadByCategory: { Case: 0, Document: 1, Personnel: 0, Schedule: 1, Equipment: 0, Other: 0 } });
+  routes['GET /api/v1/Notification'] = () => page([n('n1', 'Document', null), n('n2', 'Schedule', null), n('n3', 'Document', '2026-11-22T00:00:00Z')]);
+  routes['POST /api/v1/Notification/n1/Read'] = () => n('n1', 'Document', '2026-11-22T01:00:00Z');
+  routes['POST /api/v1/Notification/Read_All'] = () => 1;
+  await login();
+  await fireEvent.press(screen.getAllByText('Thông báo')[0]);
+  await screen.findByText('Thông báo · 2 chưa đọc');
+  expect(screen.getByText('Văn bản · 5 phút trước')).toBeTruthy();
+  expect(screen.getByText('Văn bản · 5 phút trước · Đã đọc')).toBeTruthy(); // đã đọc ghi rõ, không chỉ dựa vào màu
+
+  await fireEvent.press(screen.getByTestId('notification-n1')); // chưa đọc: chạm → đánh dấu đã đọc
+  await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/v1/Notification/n1/Read')).toBe(true));
+
+  await fireEvent.press(screen.getByTestId('notification-category-Document'));
+  await waitFor(() => expect(screen.getByText('Đọc cả nhóm')).toBeTruthy());
+  await fireEvent.press(screen.getByTestId('notification-mark-all'));
+  await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/v1/Notification/Read_All')).toBe(true));
+  const urls = (globalThis.fetch as jest.Mock).mock.calls.map(([r]) => (r as Request).url);
+  expect(urls.some((u) => u.includes('/api/v1/Notification?') && u.includes('Category=Document'))).toBe(true);
+  expect(urls.some((u) => u.includes('/Notification/Read_All?Category=Document'))).toBe(true);
+});
