@@ -125,6 +125,15 @@ Phân hệ Thiết bị lưu hồ sơ từng thiết bị (máy thở, monitor, 
 | Hoàn tất | Đã xong, có kết quả |
 | Đã hủy | Bị hủy |
 
+### Báo cáo thiết bị
+
+![Báo cáo thiết bị](images/ast-report.jpg)
+
+- **Đường dẫn:** Thiết bị → Báo cáo thiết bị.
+- **Quyền:** `AST.Equipment.Report` (Xem báo cáo thiết bị).
+- **Làm gì được:** biểu đồ thiết bị theo đơn vị và theo tình trạng, 8 thiết bị có chi phí bảo trì cao nhất (định kỳ so với sửa chữa),
+  bảng bảo trì đến hạn; **Tải CSV**.
+
 ### Nhóm thiết bị
 
 ![Danh mục nhóm thiết bị](images/ast-types.jpg)

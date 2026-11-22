@@ -54,8 +54,10 @@ Chi tiết: chương [19](19-quan-tri-quy-trinh.md).
 
 ## Thông báo
 
-Biểu tượng chuông và menu **Thông báo** liệt kê thông báo gửi cho bạn (được giao việc, hồ sơ có kết quả, nhắc hạn…). Bấm vào thông báo để mở hồ sơ
-liên quan – hệ thống kiểm tra quyền của bạn ở thời điểm mở. Trên app, thông báo đẩy chỉ báo "Bạn có N thông báo mới", nội dung chi tiết xem trong app.
+Bấm biểu tượng chuông để mở **khung thông báo thu gọn** (10 thông báo mới nhất); menu **Thông báo** mở danh sách đầy đủ. Thông báo được chia
+**nhóm** (Khiếu nại – Khách hàng, Văn bản, Nhân sự – Đào tạo, Ca trực – Chấm công, Thiết bị, Khác). Thông báo **chưa đọc** có nền xanh nhạt,
+chữ đậm và chấm xanh; thông báo **đã đọc** chữ xám, ghi "Đã đọc". Bấm vào thông báo để mở hồ sơ liên quan – hệ thống đánh dấu đã đọc và
+kiểm tra quyền của bạn ở thời điểm mở. Chi tiết: chương [18](18-email-thong-bao.md#thông-báo). Trên app, thông báo đẩy chỉ báo "Bạn có N thông báo mới", nội dung chi tiết xem trong app.
 
 ## Hồ sơ của tôi
 

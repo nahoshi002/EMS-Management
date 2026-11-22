@@ -89,6 +89,13 @@ async function api(method, url, token, body, headers = {}) {
     await shot(s.name);
   }
 
+  // Khung thông báo thu gọn ở chuông (2026-11-22).
+  await page.goto(`${base}/`);
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.getByRole('button', { name: /^Thông báo/ }).click();
+  await page.getByTestId('notification-panel').locator('[data-notification]').first().waitFor().catch(() => {});
+  await shot('notifications-popup');
+
   // Hộp so sánh: mở form sửa loại văn bản, "người khác" sửa qua API, rồi Lưu.
   const token = (await api('POST', '/api/v1/Auth/Dev-Token', null, { companyCode: 'NAH', loginName: login })).accessToken;
   const code = `HD${Date.now().toString(36).toUpperCase()}`.slice(0, 20);
@@ -102,7 +109,7 @@ async function api(method, url, token, body, headers = {}) {
   await modal().getByText('Hồ sơ đã được người khác thay đổi').waitFor();
   await shot('conflict-dialog');
 
-  console.log(`Đã chụp ${pages.length + SCENES.length + 2} màn hình vào ${out}`);
+  console.log(`Đã chụp ${pages.length + SCENES.length + 3} màn hình vào ${out}`);
   await browser.close();
   server.close();
 })().catch((e) => { console.error('LỖI', e.message); server.close(); process.exit(1); });

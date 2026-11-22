@@ -75,7 +75,8 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
 
 ![Thông báo](images/mobile-06-thong-bao.jpg) ![Cá nhân](images/mobile-07-ca-nhan.jpg)
 
-- **Thông báo:** mới nhất trước; chạm vào thông báo chưa đọc để đánh dấu đã đọc.
+- **Thông báo:** mới nhất trước; chọn **Tất cả** / **Chưa đọc** và lọc theo nhóm (giống web); thông báo chưa đọc nền xanh nhạt, chữ đậm,
+  chấm xanh – chạm để đánh dấu đã đọc; **Đọc tất cả** (hoặc **Đọc cả nhóm** khi đang lọc nhóm).
 - **Cá nhân:** mã nhân viên, điện thoại, email; **Phiếu lương** (tổng thu nhập, khấu trừ, thực lĩnh, các khoản) – chỉ kỳ lương đã cho phép xem;
   **Đăng xuất** (điện thoại ngừng nhận thông báo đẩy của tài khoản này).
 

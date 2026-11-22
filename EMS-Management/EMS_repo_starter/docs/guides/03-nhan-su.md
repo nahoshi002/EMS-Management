@@ -89,6 +89,15 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
   4. Bấm **Trình duyệt**. Hồ sơ gốc chỉ thay đổi sau khi được duyệt; nếu bị trả lại, đề nghị quay về Nháp để sửa.
   5. Khi còn Nháp có thể **Sửa** hoặc **Hủy**.
 
+### Báo cáo nhân sự
+
+![Báo cáo nhân sự](images/hr-report.jpg)
+
+- **Đường dẫn:** Nhân sự → Báo cáo nhân sự.
+- **Quyền:** `HR.Employee.Report` (Xem báo cáo nhân sự).
+- **Làm gì được:** xem số liệu chính, biểu đồ nhân sự theo đơn vị (phân công chính), vào/ra theo đơn vị và bảng hồ sơ thiếu thông tin;
+  **Tải CSV**. Đơn vị hiện kèm mã để phân biệt đơn vị trùng tên.
+
 ## Quy tắc cần nhớ
 
 - Mã nhân viên duy nhất trong công ty; hồ sơ nháp chỉ phát hành sau khi duyệt (FR-HR-001, AC01).

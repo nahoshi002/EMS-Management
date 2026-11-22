@@ -82,7 +82,8 @@ test('sổ văn bản: thêm kèm tệp, lọc theo loại, giao xử lý và b�
   await modal(page).getByLabel('Kết quả').fill('Đã phổ biến');
   await modal(page).getByRole('button', { name: 'Lưu' }).click();
   await expect(page.locator('.ant-modal')).toBeHidden();
-  // Lưu xong danh sách tải lại về trang 1 → lật lại tới dòng của lần chạy này (dữ liệu thử tích lũy nhiều trang).
+  // "Việc của tôi" sắp việc đang mở trước (theo trạng thái rồi hạn) → việc vừa hoàn thành chuyển xuống cuối danh sách; dữ liệu thử
+  // tích lũy nhiều trang nên lật lại tới dòng của lần chạy này.
   if ((await mine.count()) === 0) {
     await page.reload();
     await pageToMine();

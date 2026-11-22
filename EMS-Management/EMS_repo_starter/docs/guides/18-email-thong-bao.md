@@ -100,15 +100,33 @@ Menu **Email** gồm: **Đợt gửi email**, **Mẫu email**, **Tin SMS / Zalo 
 
 ### Thông báo
 
-![Danh sách thông báo](images/notifications.jpg)
+![Khung thông báo thu gọn](images/notifications-popup.jpg)
 
-- **Đường dẫn:** Thông báo (cuối menu) hoặc bấm biểu tượng chuông trên thanh tiêu đề.
-- **Quyền:** mọi người dùng đã đăng nhập.
-- **Làm gì được:** xem thông báo của mình (cột **Tên**, **Loại hồ sơ**, **Tạo lúc**), tích **Chỉ chưa đọc**, bấm **Tải lại**.
+- **Đường dẫn:** bấm biểu tượng chuông trên thanh tiêu đề (khung thu gọn); **Xem tất cả thông báo** hoặc menu **Thông báo** (cuối menu) mở
+  danh sách đầy đủ.
+- **Quyền:** mọi người dùng đã đăng nhập; mỗi người chỉ thấy thông báo của mình.
+- **Nhóm thông báo** (theo loại hồ sơ nguồn, mỗi nhóm một biểu tượng):
+
+  | Nhóm | Gồm |
+  | --- | --- |
+  | Khiếu nại – Khách hàng | hồ sơ khiếu nại, hồ sơ gửi từ cổng khách hàng |
+  | Văn bản | được giao xử lý, đề nghị đọc và xác nhận, hết hạn lưu |
+  | Nhân sự – Đào tạo | chứng chỉ sắp hết hạn / thay đổi xác minh, thử việc sắp kết thúc |
+  | Ca trực – Chấm công | công bố bảng phân ca, đổi ca, máy chấm công mất kết nối |
+  | Thiết bị | giấy kiểm định / hiệu chuẩn sắp hết hiệu lực |
+  | Khác | loại hồ sơ chưa xếp nhóm |
+
+- **Chưa đọc / đã đọc:** chưa đọc có nền xanh nhạt, vạch xanh bên trái, chữ đậm và chấm xanh; đã đọc chữ xám, ghi "Đã đọc".
+- **Làm gì được:**
+  - Trong khung thu gọn: chọn **Tất cả** / **Chưa đọc (n)**, bấm nhóm để lọc (số bên cạnh là số chưa đọc của nhóm), nút ✓ để đánh dấu một
+    thông báo đã đọc mà không mở hồ sơ, **Đánh dấu tất cả đã đọc** (khi đang lọc một nhóm: **Đánh dấu nhóm này đã đọc**).
+  - Trên danh sách đầy đủ: tìm theo tiêu đề, lọc **Chưa đọc** và **Nhóm**, nút **Đánh dấu đã đọc** từng dòng, **Đánh dấu tất cả đã đọc**.
+
+![Danh sách thông báo đầy đủ](images/notifications.jpg)
 
 **Các bước**
 
-1. Bấm **Mở** trên một thông báo. Hệ thống đánh dấu đã đọc và mở hồ sơ nguồn (vd văn bản cần đọc, việc cần duyệt).
+1. Bấm vào một thông báo (trong khung hoặc trên danh sách). Hệ thống đánh dấu đã đọc và mở hồ sơ nguồn (vd văn bản cần đọc, việc cần duyệt).
 2. Nếu bạn không còn quyền với hồ sơ đó, hệ thống báo "Bạn không còn quyền mở hồ sơ nguồn."
 
 ### Thông báo đẩy lên app di động
