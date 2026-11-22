@@ -22,6 +22,10 @@ type Task = Schemas['OffboardingTaskDto'];
 
 const required = [{ required: true, message: vi.common.required }];
 
+const contractValues = (c: Schemas['EmployeeContractDto']) => ({
+  parentContractId: c.parentContractId, number: c.number, type: c.type, effectiveFrom: fromDateOnly(c.effectiveFrom), effectiveTo: fromDateOnly(c.effectiveTo), documentId: c.documentId,
+});
+
 interface ContractValues {
   parentContractId: string | null;
   number: string;
@@ -97,12 +101,26 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
         title={editing ? `${vi.common.edit} ${editing.number}` : vi.hr.newContract}
         initialValues={
           editing
-            ? { parentContractId: editing.parentContractId, number: editing.number, type: editing.type, effectiveFrom: fromDateOnly(editing.effectiveFrom), effectiveTo: fromDateOnly(editing.effectiveTo), documentId: editing.documentId }
+            ? contractValues(editing)
             : {}
         }
-        onSubmit={(v) =>
+        versioned={editing ? {
+          rowVersion: editing.rowVersion,
+          reload: async () => {
+            const x = await unwrap(api.GET('/api/v1/Employee_Contract/{id}', { params: { path: { id: editing.id } } }));
+            return { values: contractValues(x), rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'number', label: vi.shared.number },
+            { name: 'type', label: vi.hr.contractType },
+            { name: 'effectiveFrom', label: vi.common.effectiveFrom },
+            { name: 'effectiveTo', label: vi.common.effectiveTo },
+            { name: 'documentId', label: vi.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) =>
           editing
-            ? unwrap(api.PATCH('/api/v1/Employee_Contract/{id}', { params: { path: { id: editing.id } }, body: toBody(v), headers: ifMatch(editing.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Employee_Contract/{id}', { params: { path: { id: editing.id } }, body: toBody(v), headers: ifMatch(rv ?? editing.rowVersion) }))
             : unwrap(api.POST('/api/v1/Employee_Contract', { body: { employeeId, parentContractId: v.parentContractId ?? null, ...toBody(v) } }))
         }
         invalidate={[key]}
@@ -119,7 +137,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
           <Col span={12}><Form.Item name="effectiveFrom" label={vi.common.effectiveFrom} rules={required}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
           <Col span={12}><Form.Item name="effectiveTo" label={vi.common.effectiveTo}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
         </Row>
-        <Form.Item name="documentId" label={vi.shared.document} extra="Trình duyệt cần văn bản hợp đồng đã ký (SQ01)."><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={vi.shared.document} extra={vi.labels.trinhDuyetCanVanBanHop}><DocumentSelect /></Form.Item>
       </FormModal>
       <ReasonModal
         open={terminating !== null}
@@ -133,6 +151,10 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
     </>
   );
 }
+
+const decisionValues = (d: Schemas['EmployeeDecisionViewDto']) => ({
+  type: d.decision.type, number: d.decision.number, effectiveDate: fromDateOnly(d.decision.effectiveDate), documentId: d.decision.documentId,
+});
 
 interface DecisionValues {
   type: string;
@@ -211,12 +233,25 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
         title={editing ? `${vi.common.edit} ${editing.decision.number}` : vi.hr.newDecision}
         initialValues={
           editing
-            ? { type: editing.decision.type, number: editing.decision.number, effectiveDate: fromDateOnly(editing.decision.effectiveDate), documentId: editing.decision.documentId }
+            ? decisionValues(editing)
             : {}
         }
-        onSubmit={(v) =>
+        versioned={editing ? {
+          rowVersion: editing.decision.rowVersion,
+          reload: async () => {
+            const x = await unwrap(api.GET('/api/v1/Employee_Decision/{id}', { params: { path: { id: editing.decision.id } } }));
+            return { values: decisionValues(x), rowVersion: x.decision.rowVersion };
+          },
+          compare: [
+            { name: 'type', label: vi.hr.decisionType },
+            { name: 'number', label: vi.shared.number },
+            { name: 'effectiveDate', label: vi.hr.effectiveDate },
+            { name: 'documentId', label: vi.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) =>
           editing
-            ? unwrap(api.PATCH('/api/v1/Employee_Decision/{id}', { params: { path: { id: editing.decision.id } }, body: toBody(v), headers: ifMatch(editing.decision.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Employee_Decision/{id}', { params: { path: { id: editing.decision.id } }, body: toBody(v), headers: ifMatch(rv ?? editing.decision.rowVersion) }))
             : unwrap(api.POST('/api/v1/Employee_Decision', { body: { employeeId, ...toBody(v) } }))
         }
         invalidate={[key]}

@@ -43,7 +43,7 @@ export function DelegationsPage() {
   return (
     <Card title={vi.sys.delegations} extra={manage && <Button type="primary" onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
       <Space wrap style={{ marginBottom: 12 }}>
-        <Select allowClear showSearch filterOption={filterOption} placeholder="Người dùng" style={{ width: 260 }} options={users.options} value={userId} onChange={setUserId} />
+        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.labels.nguoiDung} style={{ width: 260 }} options={users.options} value={userId} onChange={setUserId} />
         <Checkbox checked={effectiveOnly} onChange={(e) => setEffectiveOnly(e.target.checked)}>{vi.sys.effectiveOnly}</Checkbox>
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
@@ -52,7 +52,7 @@ export function DelegationsPage() {
         { title: vi.sys.to, dataIndex: 'toUserId', render: (id: string) => users.name(id) },
         { title: vi.sys.scope, dataIndex: 'scopeType', render: (s: string) => (s === 'All' ? vi.sys.scopeAll : resourceTypeLabel(s)) },
         { title: vi.sys.effectiveFrom, dataIndex: 'effectiveFrom', width: 150, render: formatDateTime },
-        { title: 'Đến', dataIndex: 'effectiveTo', width: 150, render: formatDateTime },
+        { title: vi.labels.den, dataIndex: 'effectiveTo', width: 150, render: formatDateTime },
         { title: vi.common.status, width: 150, render: (_, d) => <StatusTag status={d.isEffective ? 'Active' : d.status} /> },
         {
           title: '', width: 100, render: (_, d) => manage && d.status === 'Active' && (
@@ -113,7 +113,7 @@ export function IntegrationPage() {
         { title: vi.sys.direction, dataIndex: 'direction', width: 100, render: (d: string) => vi.sys.directions[d] ?? d },
         { title: vi.sys.retryCount, dataIndex: 'retryCount', width: 90 },
         { title: vi.common.status, dataIndex: 'status', width: 160, render: (s: string) => <StatusTag status={s} /> },
-        { title: 'Lúc', dataIndex: 'createdAt', width: 150, render: formatDateTime },
+        { title: vi.labels.luc, dataIndex: 'createdAt', width: 150, render: formatDateTime },
         {
           title: '', width: 100, render: (_, m) => can(P.integrationMessage.reconcile) && m.status === 'Needs_Reconciliation' && (
             <Button size="small" onClick={() => setReconciling(m)}>{vi.sys.reconcile}</Button>

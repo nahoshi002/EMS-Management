@@ -27,6 +27,8 @@ interface TaskValues {
 }
 
 /** FR-PRJ-002/003: công việc (cha/con, người phụ trách, hạn), cập nhật tiến độ, vướng mắc, phụ thuộc (NV-08). */
+const taskValues = (t: Task) => ({ parentTaskId: t.parentTaskId, name: t.name, ownerUserId: t.ownerUserId, dueAt: t.dueAt ? dayjs(t.dueAt) : null });
+
 export function TasksPanel({ projectId }: { projectId: string }) {
   const { can } = useAuth();
   const users = useUserOptions();
@@ -68,11 +70,24 @@ export function TasksPanel({ projectId }: { projectId: string }) {
       <FormModal<TaskValues>
         open={editing !== undefined}
         title={editing ? `${vi.common.edit} ${editing.name}` : `${vi.common.create} ${vi.prj.tasks.toLowerCase()}`}
-        initialValues={editing ? { parentTaskId: editing.parentTaskId, name: editing.name, ownerUserId: editing.ownerUserId, dueAt: editing.dueAt ? dayjs(editing.dueAt) : null } : {}}
-        onSubmit={(v) => {
+        initialValues={editing ? taskValues(editing) : {}}
+        versioned={editing ? {
+          rowVersion: editing.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Project_Task/{id}', { params: { path: { id: editing.id } } }))).task;
+            return { values: taskValues(x), rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'name', label: vi.common.name },
+            { name: 'parentTaskId', label: vi.prj.parentTask, format: (v) => tasks.find((t) => t.id === v)?.name ?? '—' },
+            { name: 'ownerUserId', label: vi.prj.owner, format: (v) => users.name(v as string | null) || '—' },
+            { name: 'dueAt', label: vi.prj.dueAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => {
           const common = { parentTaskId: v.parentTaskId ?? null, name: v.name, ownerUserId: v.ownerUserId, dueAt: toIsoOffset(v.dueAt) };
           return editing
-            ? unwrap(api.PATCH('/api/v1/Project_Task/{id}', { params: { path: { id: editing.id } }, body: { ...common, reason: v.reason || null }, headers: ifMatch(editing.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Project_Task/{id}', { params: { path: { id: editing.id } }, body: { ...common, reason: v.reason || null }, headers: ifMatch(rv ?? editing.rowVersion) }))
             : unwrap(api.POST('/api/v1/Project_Task', { body: { ...common, projectId } }));
         }}
         invalidate={[key, ['project', 'detail', projectId]]}
@@ -126,7 +141,7 @@ function TaskDrawer({ taskId, tasks, onClose, listKey }: { taskId: string | null
             {can(P.projectTask.update) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" type="primary" onClick={() => setUpdating(true)}>{vi.prj.addUpdate}</Button>}
             {can(P.project.manage) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" onClick={() => setDepending(true)}>{vi.prj.addDependency}</Button>}
             {can(P.projectTask.update) && t.status !== 'Completed' && t.status !== 'Cancelled' && (
-              <ConfirmButton title="Hoàn thành công việc? (không đồng nghĩa nghiệm thu – FR-PRJ-007)" onConfirm={() => act.mutate({ action: 'Complete' })}>{vi.shared.complete}</ConfirmButton>
+              <ConfirmButton title={vi.labels.hoanThanhCongViecKhongDong} onConfirm={() => act.mutate({ action: 'Complete' })}>{vi.shared.complete}</ConfirmButton>
             )}
             {can(P.projectTask.update) && t.status === 'Completed' && (
               <ConfirmButton title={`${vi.cs.reopen}?`} onConfirm={() => act.mutate({ action: 'Reopen' })}>{vi.cs.reopen}</ConfirmButton>
@@ -137,7 +152,7 @@ function TaskDrawer({ taskId, tasks, onClose, listKey }: { taskId: string | null
             columns={[
               { title: vi.prj.tasks, dataIndex: 'predecessorTaskId', render: nameOf },
               { title: '', width: 90, render: (_, dep) => can(P.project.manage) && (
-                <ConfirmButton title="Gỡ phụ thuộc?" danger onConfirm={() => act.mutate({ action: 'RemoveDep', depId: dep.id, depVersion: dep.rowVersion })}>{vi.eml.remove}</ConfirmButton>
+                <ConfirmButton title={vi.labels.goPhuThuoc} danger onConfirm={() => act.mutate({ action: 'RemoveDep', depId: dep.id, depVersion: dep.rowVersion })}>{vi.eml.remove}</ConfirmButton>
               ) },
             ]} />
           <Table rowKey="id" size="small" title={() => vi.prj.updates} dataSource={[...d.updates].reverse()} pagination={{ pageSize: 10, hideOnSinglePage: true }}

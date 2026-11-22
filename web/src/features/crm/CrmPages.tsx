@@ -41,7 +41,7 @@ export function CareTasksPage() {
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.crm.customers} style={{ width: 240 }} options={customers.options} value={customerId} onChange={setCustomerId} />
         <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Done', 'Cancelled'])} value={status} onChange={setStatus} />
         <DatePicker placeholder={`${vi.crm.dueAt} ≤`} format="DD/MM/YYYY" value={dueBefore} onChange={setDueBefore} />
-        <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>Của tôi</Checkbox>
+        <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.labels.cuaToi}</Checkbox>
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <CareTasksTable rows={q.data ?? []} loading={q.isFetching} customerName={customers.name} />
@@ -67,31 +67,31 @@ export function CrmReportPage() {
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label="Cơ sở tính">{r.customerBasis} ({r.customersInBasis})</Descriptions.Item>
-            <Descriptions.Item label="Khách hàng mới">{r.newCustomers}</Descriptions.Item>
-            <Descriptions.Item label="Đang hoạt động">{r.activeCustomers}</Descriptions.Item>
-            <Descriptions.Item label="Giữ chân">{r.retainedCustomers}</Descriptions.Item>
-            <Descriptions.Item label="Cơ hội mở">{r.openOpportunities} · {formatAmount(r.openExpectedAmount)}</Descriptions.Item>
-            <Descriptions.Item label="Giá trị có trọng số">{formatAmount(r.weightedExpectedAmount)}</Descriptions.Item>
-            <Descriptions.Item label="Thắng">{r.wonOpportunities} · {formatAmount(r.wonExpectedAmount)}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.coSoTinh}>{r.customerBasis} ({r.customersInBasis})</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.khachHangMoi}>{r.newCustomers}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.dangHoatDong}>{r.activeCustomers}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.giuChan}>{r.retainedCustomers}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.coHoiMo}>{r.openOpportunities} · {formatAmount(r.openExpectedAmount)}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.giaTriCoTrongSo}>{formatAmount(r.weightedExpectedAmount)}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.thang}>{r.wonOpportunities} · {formatAmount(r.wonExpectedAmount)}</Descriptions.Item>
             <Descriptions.Item label="Thua">{r.lostOpportunities}</Descriptions.Item>
             <Descriptions.Item label={vi.crm.interactions}>{r.interactions}</Descriptions.Item>
-            <Descriptions.Item label="Lịch chăm sóc đến hạn">{r.careTasksDue}</Descriptions.Item>
-            <Descriptions.Item label="Hoàn thành đúng hạn">{r.careTasksDoneOnTime}</Descriptions.Item>
-            <Descriptions.Item label="Quá hạn">{r.careTasksOverdue}</Descriptions.Item>
-            <Descriptions.Item label="Đã thu (FIN)" span={3}>
+            <Descriptions.Item label={vi.labels.lichChamSocDenHan}>{r.careTasksDue}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.hoanThanhDungHan}>{r.careTasksDoneOnTime}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.quaHan}>{r.careTasksOverdue}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.daThuFin} span={3}>
               {r.collectedFromFinance === null ? '—' : r.collectedFromFinance.map((a) => formatAmount(a.amount, a.currencyCode)).join('; ')}
             </Descriptions.Item>
           </Descriptions>
           {r.amountNote && <Alert type="info" showIcon message={r.amountNote} />}
           <Space align="start" wrap>
             <Table size="small" pagination={false} title={() => vi.crm.stage} dataSource={dict(r.opportunitiesByStage)}
-              columns={[{ title: vi.crm.stage, dataIndex: 'name' }, { title: 'Số lượng', dataIndex: 'value', width: 100 }]} />
+              columns={[{ title: vi.crm.stage, dataIndex: 'name' }, { title: vi.labels.soLuong, dataIndex: 'value', width: 100 }]} />
             <Table size="small" pagination={false} title={() => vi.crm.interactionType} dataSource={dict(r.interactionsByType, vi.crm.interactionTypes)}
-              columns={[{ title: vi.crm.interactionType, dataIndex: 'name' }, { title: 'Số lượng', dataIndex: 'value', width: 100 }]} />
+              columns={[{ title: vi.crm.interactionType, dataIndex: 'name' }, { title: vi.labels.soLuong, dataIndex: 'value', width: 100 }]} />
             <Table size="small" pagination={false} dataSource={dict(r.surveys.byScore)}
               title={() => `${vi.crm.programs.survey.invited}: ${r.surveys.invited} · ${vi.crm.programs.survey.answered}: ${r.surveys.answered} · ${vi.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}
-              columns={[{ title: vi.crm.programs.survey.score, dataIndex: 'name' }, { title: 'Số lượng', dataIndex: 'value', width: 100 }]} />
+              columns={[{ title: vi.crm.programs.survey.score, dataIndex: 'name' }, { title: vi.labels.soLuong, dataIndex: 'value', width: 100 }]} />
           </Space>
           <div style={{ color: '#888' }}>Lập lúc {formatDateTime(r.generatedAt)}</div>
         </Space>

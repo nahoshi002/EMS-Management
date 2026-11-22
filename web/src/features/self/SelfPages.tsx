@@ -35,7 +35,7 @@ export function MyProfilePage() {
             <Descriptions.Item label={vi.self.fields.IdentityNumber}>{p.employee.identityNumber}</Descriptions.Item>
             <Descriptions.Item label={vi.self.fields.Email}>{p.employee.email}</Descriptions.Item>
             <Descriptions.Item label={vi.self.fields.Phone}>{p.employee.phone}</Descriptions.Item>
-            <Descriptions.Item label="Ngày vào làm">{formatDate(p.employee.hireDate)}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.ngayVaoLam}>{formatDate(p.employee.hireDate)}</Descriptions.Item>
             <Descriptions.Item label={vi.common.status}><StatusTag status={p.employee.status} /></Descriptions.Item>
           </Descriptions>
           <Tabs items={[
@@ -46,20 +46,20 @@ export function MyProfilePage() {
             {
               key: 'assignments', label: vi.self.assignments, children: (
                 <Table size="small" rowKey="id" pagination={false} dataSource={p.assignments} columns={[
-                  { title: 'Đơn vị', dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
-                  { title: 'Vị trí', dataIndex: 'positionId', render: (id: string) => positions.name(id) },
-                  { title: 'Chính', dataIndex: 'isPrimary', width: 80, render: (b: boolean) => (b ? '✓' : '') },
-                  { title: 'Từ', dataIndex: 'effectiveFrom', width: 120, render: formatDate },
-                  { title: 'Đến', dataIndex: 'effectiveTo', width: 120, render: formatDate },
+                  { title: vi.labels.donVi, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
+                  { title: vi.labels.viTri, dataIndex: 'positionId', render: (id: string) => positions.name(id) },
+                  { title: vi.labels.chinh, dataIndex: 'isPrimary', width: 80, render: (b: boolean) => (b ? '✓' : '') },
+                  { title: vi.labels.tu, dataIndex: 'effectiveFrom', width: 120, render: formatDate },
+                  { title: vi.labels.den, dataIndex: 'effectiveTo', width: 120, render: formatDate },
                 ]} />
               ),
             },
             {
               key: 'contracts', label: vi.self.contracts, children: (
                 <Table size="small" rowKey="id" pagination={false} dataSource={p.contracts} columns={[
-                  { title: 'Số', dataIndex: 'number' }, { title: 'Loại', dataIndex: 'type' },
-                  { title: 'Từ', dataIndex: 'effectiveFrom', width: 120, render: formatDate },
-                  { title: 'Đến', dataIndex: 'effectiveTo', width: 120, render: formatDate },
+                  { title: vi.labels.so, dataIndex: 'number' }, { title: vi.labels.loai, dataIndex: 'type' },
+                  { title: vi.labels.tu, dataIndex: 'effectiveFrom', width: 120, render: formatDate },
+                  { title: vi.labels.den, dataIndex: 'effectiveTo', width: 120, render: formatDate },
                   { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
                 ]} />
               ),
@@ -67,26 +67,26 @@ export function MyProfilePage() {
             {
               key: 'decisions', label: vi.self.decisions, children: (
                 <Table size="small" rowKey="id" pagination={false} dataSource={p.decisions} columns={[
-                  { title: 'Số', dataIndex: 'number' }, { title: 'Loại', dataIndex: 'type' },
-                  { title: 'Hiệu lực', dataIndex: 'effectiveDate', width: 120, render: formatDate },
+                  { title: vi.labels.so, dataIndex: 'number' }, { title: vi.labels.loai, dataIndex: 'type' },
+                  { title: vi.labels.hieuLuc, dataIndex: 'effectiveDate', width: 120, render: formatDate },
                 ]} />
               ),
             },
             {
               key: 'credentials', label: vi.self.credentials, children: (
                 <Table size="small" rowKey="id" pagination={false} dataSource={p.credentials} columns={[
-                  { title: 'Số', dataIndex: 'number' }, { title: 'Nơi cấp', dataIndex: 'issuer' },
-                  { title: 'Từ', dataIndex: 'validFrom', width: 120, render: formatDate },
-                  { title: 'Đến', dataIndex: 'validTo', width: 120, render: formatDate },
-                  { title: 'Xác minh', dataIndex: 'verificationStatus', width: 130, render: (s: string) => <StatusTag status={s} /> },
+                  { title: vi.labels.so, dataIndex: 'number' }, { title: vi.labels.noiCap, dataIndex: 'issuer' },
+                  { title: vi.labels.tu, dataIndex: 'validFrom', width: 120, render: formatDate },
+                  { title: vi.labels.den, dataIndex: 'validTo', width: 120, render: formatDate },
+                  { title: vi.labels.xacMinh, dataIndex: 'verificationStatus', width: 130, render: (s: string) => <StatusTag status={s} /> },
                 ]} />
               ),
             },
             {
               key: 'probations', label: vi.self.probations, children: (
                 <Table size="small" rowKey="id" pagination={false} dataSource={p.probations} columns={[
-                  { title: 'Bắt đầu', dataIndex: 'startDate', width: 120, render: formatDate },
-                  { title: 'Dự kiến kết thúc', dataIndex: 'plannedEndDate', width: 140, render: formatDate },
+                  { title: vi.labels.batDau, dataIndex: 'startDate', width: 120, render: formatDate },
+                  { title: vi.labels.duKienKetThuc, dataIndex: 'plannedEndDate', width: 140, render: formatDate },
                   { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
                 ]} />
               ),

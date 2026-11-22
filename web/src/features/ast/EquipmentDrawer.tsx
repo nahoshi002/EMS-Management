@@ -95,7 +95,7 @@ export function EquipmentDrawer({ equipmentId, onClose }: { equipmentId: string 
         onClose={() => setChangingStatus(false)}
       >
         <Form.Item name="status" label={vi.ast.technicalStatus} rules={[{ required: true, message: vi.common.required }]}
-          extra="Khôi phục về Hoạt động tốt bị chặn khi còn yêu cầu báo hỏng chưa xong (CL07).">
+          extra={vi.labels.khoiPhucVeHoatDongTot}>
           <Select options={statusOptions(['Operational', 'Faulty', 'Under_Maintenance'])} />
         </Form.Item>
       </FormModal>

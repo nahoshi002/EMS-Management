@@ -119,7 +119,7 @@ function IncidentDrawer({ incidentId, onClose }: { incidentId: string | null; on
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
             <Descriptions.Item label={vi.common.status}><StatusTag status={i.status} /></Descriptions.Item>
-            <Descriptions.Item label="Người ghi nhận">{users.name(d.reportedByUserId)}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.nguoiGhiNhan}>{users.name(d.reportedByUserId)}</Descriptions.Item>
             <Descriptions.Item label={vi.rsk.description} span={2}>{d.content.description}</Descriptions.Item>
             <Descriptions.Item label={vi.rsk.impact} span={2}>{d.content.impact}</Descriptions.Item>
             <Descriptions.Item label={vi.rsk.initialResponse} span={2}>{d.content.initialResponse}</Descriptions.Item>
@@ -148,7 +148,7 @@ function IncidentDrawer({ incidentId, onClose }: { incidentId: string | null; on
             <IncidentFields create={false} />
           </FormModal>
           <FormModal<Schemas['SubmitAnalysisRequest']> open={modal === 'analysis'} title={vi.rsk.analysis}
-            extra={<Alert type="info" showIcon message="Cần văn bản bằng chứng DOC liên kết với sự cố (FR-RSK-005)." style={{ marginBottom: 12 }} />}
+            extra={<Alert type="info" showIcon message={vi.labels.canVanBanBangChungDoc} style={{ marginBottom: 12 }} />}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Incident/{id}/Submit_Analysis', { params: { path: { id: i.id } }, body: v, headers: tag }))}
             invalidate={[['incident']]} onClose={close}>
             <Form.Item name="rootCause" label={vi.rsk.rootCause} rules={required}><Input.TextArea rows={3} /></Form.Item>

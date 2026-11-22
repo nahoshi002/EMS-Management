@@ -197,7 +197,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string | null; onClose:
           <ActionFormModal open={modal === 'edit'} edit={v} onClose={close} />
           <FormModal<{ note: string; actualCost: number | null; currencyCode: string | null }> open={modal === 'complete'} title={vi.rsk.complete}
             initialValues={{ currencyCode: v.detail.currencyCode }}
-            extra={<Alert type="info" showIcon message="Đính kèm bằng chứng ở văn bản DOC liên kết hồ sơ nguồn (FR-RSK-006)." style={{ marginBottom: 12 }} />}
+            extra={<Alert type="info" showIcon message={vi.labels.dinhKemBangChungOVan} style={{ marginBottom: 12 }} />}
             onSubmit={(x) => unwrap(api.POST('/api/v1/Corrective_Action/{id}/Complete', { params: { path: { id: a.id } }, body: { note: x.note, actualCost: x.actualCost ?? null, currencyCode: x.currencyCode || null }, headers: tag }))}
             invalidate={[['correctiveAction']]} onClose={close}>
             <Form.Item name="note" label={vi.shared.note} rules={required}><Input.TextArea rows={3} /></Form.Item>

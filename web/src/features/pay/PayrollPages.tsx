@@ -80,7 +80,7 @@ export function PayrollPeriodsPage() {
         invalidate={[['payrollPeriod']]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="code" label={vi.common.code} rules={required} extra="Ví dụ: 2026-11"><Input /></Form.Item>
+        <Form.Item name="code" label={vi.common.code} rules={required} extra={vi.labels.viDu202611}><Input /></Form.Item>
         <Form.Item name="attendancePeriodCode" label={vi.pay.attendancePeriodCode} rules={required}><Input /></Form.Item>
         <Form.Item name="salaryPolicyCode" label={vi.pay.salaryPolicyCode} rules={required}><Input /></Form.Item>
       </FormModal>
@@ -446,7 +446,7 @@ function AdjustmentsTab({ period, lines }: { period: Period; lines: Line[] }) {
         <Form.Item name="payrollLineId" label={vi.cer.employee} rules={required}>
           <Select showSearch filterOption={filterOption} options={lines.map((l) => ({ value: l.id, label: lineLabel(l.id) }))} />
         </Form.Item>
-        <Form.Item name="amount" label={vi.pay.amount} rules={required} extra="Số dương = truy lĩnh, số âm = khấu trừ."><InputNumber style={{ width: 220 }} /></Form.Item>
+        <Form.Item name="amount" label={vi.pay.amount} rules={required} extra={vi.labels.soDuongTruyLinhSoAm}><InputNumber style={{ width: 220 }} /></Form.Item>
         <Form.Item name="reason" label={vi.shared.reason} rules={[{ required: true, whitespace: true, message: vi.common.required }]}><Input.TextArea rows={2} /></Form.Item>
       </FormModal>
     </>

@@ -153,7 +153,18 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
             title={vi.common.edit}
             initialValues={{ subject: c.subject, body: c.body }}
             extra={c.status !== 'Draft' ? <Alert type="warning" showIcon message={vi.eml.approveHint} style={{ marginBottom: 12 }} /> : undefined}
-            onSubmit={(v) => unwrap(api.PATCH('/api/v1/Email_Campaign/{id}', { params: { path: { id: c.id } }, body: v, headers: ifMatch(c.rowVersion) }))}
+            versioned={{
+              rowVersion: c.rowVersion,
+              reload: async () => {
+                const x = (await unwrap(api.GET('/api/v1/Email_Campaign/{id}', { params: { path: { id: c.id } } }))).campaign;
+                return { values: { subject: x.subject, body: x.body }, rowVersion: x.rowVersion };
+              },
+              compare: [
+                { name: 'subject', label: vi.eml.subject },
+                { name: 'body', label: vi.eml.body, format: (v) => (v ? `${String(v).slice(0, 120)}${String(v).length > 120 ? '…' : ''}` : '—') },
+              ],
+            }}
+            onSubmit={(v, rv) => unwrap(api.PATCH('/api/v1/Email_Campaign/{id}', { params: { path: { id: c.id } }, body: v, headers: ifMatch(rv ?? c.rowVersion) }))}
             invalidate={[['campaign']]}
             onClose={() => setEditing(false)}
           >
@@ -440,7 +451,7 @@ function Attempts({ messageId }: { messageId: string }) {
         { title: '#', dataIndex: 'attemptNumber', width: 50 },
         { title: vi.eml.attempts, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
         { title: vi.shared.result, dataIndex: 'result', width: 160, render: (s: string) => <StatusTag status={s} /> },
-        { title: 'Mã', dataIndex: 'providerResponseCode', width: 100 },
+        { title: vi.labels.ma, dataIndex: 'providerResponseCode', width: 100 },
         { title: vi.shared.note, dataIndex: 'errorSummary' },
       ]}
     />

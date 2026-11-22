@@ -16,7 +16,7 @@ type Employee = Schemas['EmployeeDto'];
 const FIELDS = ['Name', 'BirthDate', 'Email', 'Phone', 'IdentityNumber'] as const;
 
 function show(field: string, value: string | null | undefined) {
-  if (value === null || value === undefined || value === '') return <i style={{ color: '#999' }}>(trống)</i>;
+  if (value === null || value === undefined || value === '') return <i style={{ color: '#999' }}>{vi.labels.trong}</i>;
   return field === 'BirthDate' ? formatDate(value) : value;
 }
 

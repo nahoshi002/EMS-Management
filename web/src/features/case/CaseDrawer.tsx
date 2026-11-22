@@ -108,7 +108,7 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
                     <>
                       <div style={{ color: '#888', fontSize: 12 }}>
                         {formatDateTime(a.occurredAt)} · {activityLabels[a.type] ?? a.type}
-                        {a.visibility === 'Internal' && <Tag style={{ marginLeft: 8 }}>Nội bộ</Tag>}
+                        {a.visibility === 'Internal' && <Tag style={{ marginLeft: 8 }}>{vi.labels.noiBo}</Tag>}
                         {d.requesterActivityIds.includes(a.id) && <Tag color="green" style={{ marginLeft: 8 }}>{d.portalContactName ?? vi.cs.fromRequester}</Tag>}
                       </div>
                       <div style={{ whiteSpace: 'pre-wrap' }}>{a.content}</div>
@@ -166,7 +166,7 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
             invalidate={[['case']]} onClose={close}>
             {!d.requesterView && can(P.caseFile.close) && <Form.Item name="causeCategory" label={vi.cs.causeCategory} extra={vi.cs.configuredHint}><Input /></Form.Item>}
             <Form.Item name="satisfaction" label={vi.cs.satisfaction}><InputNumber min={1} max={5} /></Form.Item>
-            <Form.Item name="note" label="Ghi chú"><Input.TextArea rows={2} /></Form.Item>
+            <Form.Item name="note" label={vi.labels.ghiChu}><Input.TextArea rows={2} /></Form.Item>
           </FormModal>
         </Space>
       )}

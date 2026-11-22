@@ -141,7 +141,7 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
         invalidate={[key]}
         onClose={() => setReturning(null)}
       >
-        <Form.Item name="endAt" label={vi.ast.endAt} extra="Để trống = thời điểm hiện tại.">
+        <Form.Item name="endAt" label={vi.ast.endAt} extra={vi.labels.deTrongThoiDiemHienTai}>
           <DatePicker showTime={{ format: 'HH:mm' }} format={RANGE_FORMAT} style={{ width: '100%' }} />
         </Form.Item>
       </FormModal>

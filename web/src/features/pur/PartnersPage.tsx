@@ -176,7 +176,7 @@ function SuppliersTab() {
         onClose={() => setEvaluating(null)}
       >
         <Form.Item name="rating" label={vi.pur.rating} rules={required}><Input /></Form.Item>
-        <Form.Item name="period" label={vi.pur.period} rules={required} extra="Ví dụ: 2026"><Input /></Form.Item>
+        <Form.Item name="period" label={vi.pur.period} rules={required} extra={vi.labels.viDu2026}><Input /></Form.Item>
         <Form.Item name="evidenceDocumentId" label={vi.pur.evidence} rules={required}><DocumentSelect /></Form.Item>
       </FormModal>
     </>

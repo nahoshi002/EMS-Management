@@ -99,7 +99,7 @@ export function TemplatesPage() {
       >
         <Form.Item name="code" label={vi.common.code} rules={[...required, { max: 100 }]}><Input /></Form.Item>
         <Form.Item name="name" label={vi.common.name} rules={[...required, { max: 255 }]}><Input /></Form.Item>
-        <Form.Item name="moduleCode" label={vi.eml.moduleCode} rules={[...required, { max: 20 }]} extra="Mã phân hệ dùng mẫu, ví dụ HR, AST, EQC, TRN.">
+        <Form.Item name="moduleCode" label={vi.eml.moduleCode} rules={[...required, { max: 20 }]} extra={vi.labels.maPhanHeDungMauVi}>
           <Input />
         </Form.Item>
       </FormModal>
@@ -171,10 +171,23 @@ function TemplateDrawer({ templateId, onClose }: { templateId: string | null; on
           width={760}
           title={editing ? `${vi.common.edit} v${editing.versionNumber}` : vi.eml.newVersion}
           initialValues={editing ? { subject: editing.subject, body: editing.body, allowedVariables: parseVariables(editing.allowedVariables) } : { allowedVariables: [] }}
-          onSubmit={(v) => {
+          versioned={editing ? {
+            rowVersion: editing.rowVersion,
+            reload: async () => {
+              const x = (await unwrap(api.GET('/api/v1/Email_Template/{id}', { params: { path: { id: templateId } } }))).versions.find((y) => y.id === editing.id);
+              if (!x) throw new Error(vi.common.notFound);
+              return { values: { subject: x.subject, body: x.body, allowedVariables: parseVariables(x.allowedVariables) }, rowVersion: x.rowVersion };
+            },
+            compare: [
+              { name: 'subject', label: vi.eml.subject },
+              { name: 'body', label: vi.eml.body, format: (v) => (v ? `${String(v).slice(0, 120)}${String(v).length > 120 ? '…' : ''}` : '—') },
+              { name: 'allowedVariables', label: vi.eml.allowedVariables, format: (v) => (Array.isArray(v) && v.length ? v.join(', ') : '—') },
+            ],
+          } : undefined}
+          onSubmit={(v, rv) => {
             const body = { emailTemplateId: templateId, subject: v.subject, body: v.body, allowedVariables: v.allowedVariables };
             return editing
-              ? unwrap(api.PATCH('/api/v1/Email_Template_Version/{id}', { params: { path: { id: editing.id } }, body, headers: ifMatch(editing.rowVersion) }))
+              ? unwrap(api.PATCH('/api/v1/Email_Template_Version/{id}', { params: { path: { id: editing.id } }, body, headers: ifMatch(rv ?? editing.rowVersion) }))
               : unwrap(api.POST('/api/v1/Email_Template_Version', { body }));
           }}
           invalidate={[key]}

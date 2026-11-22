@@ -91,7 +91,7 @@ export function RequirementsPage() {
             width: 170,
             render: (_, r) => (
               <Space size={4} wrap>
-                {r.isRequired ? <Tag color="blue">{vi.eqc.isRequired}</Tag> : <Tag color="purple">Miễn</Tag>}
+                {r.isRequired ? <Tag color="blue">{vi.eqc.isRequired}</Tag> : <Tag color="purple">{vi.labels.mien}</Tag>}
                 {r.expiryRequired && <Tag>{vi.eqc.expiryRequired}</Tag>}
               </Space>
             ),

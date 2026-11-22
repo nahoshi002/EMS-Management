@@ -122,6 +122,15 @@ export function SlaCalendarField({ value, onChange }: { value?: string; onChange
   );
 }
 
+/** Tóm tắt lịch để so sánh khi xung đột phiên bản: "Thứ Hai 07:30–11:30, 13:00–17:00; …; nghỉ lễ 2". */
+export function summarizeSlaCalendar(raw: unknown): string {
+  const c = parseSlaCalendar(typeof raw === 'string' ? raw : null);
+  if (!c) return '—';
+  const t = vi.cs.calendarForm;
+  const days = DAYS.filter((d) => (c.days[d] ?? []).length).map((d) => `${t.days[d]} ${(c.days[d] ?? []).map((w) => `${w[0]}–${w[1]}`).join(', ')}`);
+  return [...days, c.holidays.length ? `${t.holidays}: ${c.holidays.length}` : ''].filter(Boolean).join('; ');
+}
+
 /** Trạng thái hồ sơ được dừng SLA – chọn nhiều thay cho mảng JSON. */
 export const PAUSABLE_STATUSES = ['Received', 'In_Progress', 'Waiting_Info', 'Pending_Approval', 'Resolved'] as const;
 export const pauseStatesProps = {

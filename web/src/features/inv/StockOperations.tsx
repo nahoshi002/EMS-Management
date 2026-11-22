@@ -148,7 +148,7 @@ function MovementFormModal({ open, detail, onClose, onSaved }: { open: boolean; 
             }
           : { type: 'Receipt', occurredAt: dayjs(), lines: [{ quantity: 1 } as MovementLine] }
       }
-      extra={<Alert type="info" showIcon message="Số lượng nhập theo đơn vị đã chọn; máy chủ quy đổi về đơn vị cơ sở theo hệ số đang hiệu lực." style={{ marginBottom: 12 }} />}
+      extra={<Alert type="info" showIcon message={vi.labels.soLuongNhapTheoDonVi} style={{ marginBottom: 12 }} />}
       onSubmit={async (v) => {
         const lines = v.lines.map((l) => ({
           itemId: l.itemId, quantity: l.quantity, unit: l.unit || null,

@@ -12,7 +12,7 @@ import { FormModal } from '@/shared/FormModal';
 import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
-import { DEFAULT_SLA_CALENDAR, parseSlaCalendar, PAUSABLE_STATUSES, pauseStatesProps, serializeSlaCalendar, SlaCalendarField, validateSlaCalendar } from './SlaCalendarField';
+import { DEFAULT_SLA_CALENDAR, summarizeSlaCalendar, parseSlaCalendar, PAUSABLE_STATUSES, pauseStatesProps, serializeSlaCalendar, SlaCalendarField, validateSlaCalendar } from './SlaCalendarField';
 
 type PolicyView = Schemas['SlaPolicyViewDto'];
 type Count = Schemas['CaseCountDto'];
@@ -51,7 +51,7 @@ export function SlaPoliciesPage() {
         { title: vi.cs.resolutionMinutes, width: 160, render: (_, r) => r.policy.resolutionMinutes },
         { title: vi.cs.pauseStates, render: (_, r) => <Space size={4} wrap>{pauseList(r.policy.pauseStates).map((s) => <StatusTag key={s} status={s} />)}</Space> },
         { title: vi.common.status, width: 120, render: (_, r) => <StatusTag status={r.status} /> },
-        { title: 'Duyệt lúc', width: 150, render: (_, r) => formatDateTime(r.approvedAt) },
+        { title: vi.labels.duyetLuc, width: 150, render: (_, r) => formatDateTime(r.approvedAt) },
         {
           title: '', width: 170, render: (_, r) => r.status === 'Draft' && (
             <Space>
@@ -62,10 +62,24 @@ export function SlaPoliciesPage() {
         },
       ]} />
       <FormModal<Schemas['SaveSlaPolicyRequest']> open={editing !== null} width={900} title={current ? vi.common.edit : vi.common.create}
-        extra={<Alert type="info" showIcon style={{ marginBottom: 12 }} message="Sửa chính sách đang hiệu lực sẽ tạo phiên bản nháp mới; hồ sơ cũ giữ phiên bản đã áp dụng." />}
+        extra={<Alert type="info" showIcon style={{ marginBottom: 12 }} message={vi.labels.suaChinhSachDangHieuLuc} />}
         initialValues={current ?? { calendarDefinition: serializeSlaCalendar(DEFAULT_SLA_CALENDAR), pauseStates: '["Waiting_Info"]' }}
-        onSubmit={(v) => current
-          ? unwrap(api.PATCH('/api/v1/SLA_Policy/{id}', { params: { path: { id: current.id } }, body: v, headers: ifMatch(current.rowVersion) }))
+        versioned={current ? {
+          rowVersion: current.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/SLA_Policy'))).find((y) => y.policy.id === current.id)?.policy;
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: x, rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'responseMinutes', label: vi.cs.responseMinutes },
+            { name: 'resolutionMinutes', label: vi.cs.resolutionMinutes },
+            { name: 'calendarDefinition', label: vi.cs.calendar, format: summarizeSlaCalendar },
+            { name: 'pauseStates', label: vi.cs.pauseStates, format: (v) => pauseList(String(v ?? '[]')).map((s) => vi.status[s] ?? s).join(', ') || '—' },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => current
+          ? unwrap(api.PATCH('/api/v1/SLA_Policy/{id}', { params: { path: { id: current.id } }, body: v, headers: ifMatch(rv ?? current.rowVersion) }))
           : unwrap(api.POST('/api/v1/SLA_Policy', { body: v }))}
         invalidate={[['slaPolicy']]} onClose={() => setEditing(null)}>
         <Form.Item name="code" label={vi.common.code} rules={required}><Input disabled={current !== undefined} /></Form.Item>
@@ -87,7 +101,7 @@ export function SlaPoliciesPage() {
 function CountTable({ title, rows }: { title: string; rows: Count[] }) {
   return (
     <Table<Count> size="small" rowKey="key" pagination={false} title={() => title} dataSource={rows}
-      columns={[{ title, dataIndex: 'key' }, { title: 'Số lượng', dataIndex: 'count', width: 100 }]} />
+      columns={[{ title, dataIndex: 'key' }, { title: vi.labels.soLuong, dataIndex: 'count', width: 100 }]} />
   );
 }
 
@@ -108,18 +122,18 @@ export function CaseReportPage() {
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label="Cơ sở tính" span={3}>{r.basis}</Descriptions.Item>
-            <Descriptions.Item label="Tiếp nhận">{r.received}</Descriptions.Item>
-            <Descriptions.Item label="Đã đóng">{r.closed}</Descriptions.Item>
-            <Descriptions.Item label="Mở lại">{r.reopened}</Descriptions.Item>
-            <Descriptions.Item label="TB phản hồi">{minutes(r.averageResponseMinutes)}</Descriptions.Item>
-            <Descriptions.Item label="TB giải quyết">{minutes(r.averageResolutionMinutes)}</Descriptions.Item>
-            <Descriptions.Item label="Quá hạn đang mở">{r.openOverdueNow}</Descriptions.Item>
-            <Descriptions.Item label="Vi phạm hạn phản hồi">{r.responseBreached}</Descriptions.Item>
-            <Descriptions.Item label="Vi phạm hạn giải quyết">{r.resolutionBreachedByUnit}</Descriptions.Item>
-            <Descriptions.Item label="Chờ người gửi">{r.casesWithWaiting} hồ sơ · {r.waitingForRequesterMinutes} phút</Descriptions.Item>
-            <Descriptions.Item label="Mức hài lòng TB">{r.averageSatisfaction === null ? '—' : r.averageSatisfaction.toFixed(2)}</Descriptions.Item>
-            <Descriptions.Item label="Không có SLA">{r.withoutSlaPolicy}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.coSoTinh} span={3}>{r.basis}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.tiepNhan}>{r.received}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.daDong}>{r.closed}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.moLai}>{r.reopened}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.tbPhanHoi}>{minutes(r.averageResponseMinutes)}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.tbGiaiQuyet}>{minutes(r.averageResolutionMinutes)}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.quaHanDangMo}>{r.openOverdueNow}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.viPhamHanPhanHoi}>{r.responseBreached}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.viPhamHanGiaiQuyet}>{r.resolutionBreachedByUnit}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.choNguoiGui}>{r.casesWithWaiting} hồ sơ · {r.waitingForRequesterMinutes} phút</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.mucHaiLongTb}>{r.averageSatisfaction === null ? '—' : r.averageSatisfaction.toFixed(2)}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.khongCoSla}>{r.withoutSlaPolicy}</Descriptions.Item>
           </Descriptions>
           <Space align="start" wrap>
             <CountTable title={vi.cs.type} rows={r.byType} />

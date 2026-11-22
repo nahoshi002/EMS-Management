@@ -178,7 +178,7 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
           <ReasonModal
             open={revoking}
             title={vi.eqc.revoke}
-            extra={<Alert type="warning" showIcon message="Thu hồi có hiệu lực ngay ở lần kiểm tra điều kiện kế tiếp (API-EQC-09)." style={{ marginBottom: 12 }} />}
+            extra={<Alert type="warning" showIcon message={vi.labels.thuHoiCoHieuLucNgay} style={{ marginBottom: 12 }} />}
             onSubmit={(reason) =>
               unwrap(api.POST('/api/v1/Equipment_Certificate/{id}/Revoke', { params: { path: { id: c.id } }, body: { reason }, headers: ifMatch(c.rowVersion) }))
             }

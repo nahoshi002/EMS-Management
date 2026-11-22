@@ -114,7 +114,7 @@ export function EvaluationsPage() {
         onClose={() => setOpening(false)}
       >
         <Form.Item name="employeeId" label={vi.cer.employee} rules={required}><EmployeeSelect /></Form.Item>
-        <Form.Item name="period" label={vi.hr.evalPeriod} rules={required} extra="Ví dụ: 2026, 2026-H1, 2026-Q4"><Input /></Form.Item>
+        <Form.Item name="period" label={vi.hr.evalPeriod} rules={required} extra={vi.labels.viDu20262026H12026}><Input /></Form.Item>
         <Form.Item name="evaluatorEmployeeId" label={vi.hr.evaluator} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
       </FormModal>
       <FormModal<{ goals: string; result: string }>

@@ -17,7 +17,7 @@ function CountTable({ title, rows, status }: { title: string; rows: Count[]; sta
   return (
     <Table<Count> size="small" rowKey="key" pagination={false} title={() => title} dataSource={rows} columns={[
       { title, dataIndex: 'key', render: (k: string) => (status ? <StatusTag status={k} /> : k) },
-      { title: 'Số lượng', dataIndex: 'count', width: 100 },
+      { title: vi.labels.soLuong, dataIndex: 'count', width: 100 },
     ]} />
   );
 }
@@ -27,7 +27,7 @@ function RiskList({ title, rows }: { title: string; rows: Summary[] }) {
     <Table<Summary> size="small" rowKey="id" pagination={false} title={() => title} dataSource={rows} columns={[
       { title: vi.common.code, dataIndex: 'code', width: 130, render: (c: string, r) => <Link to={`/rsk/risks?open=${r.id}`}>{c}</Link> },
       { title: vi.common.name, dataIndex: 'name' },
-      { title: 'Mức', dataIndex: 'level', width: 100 },
+      { title: vi.labels.muc, dataIndex: 'level', width: 100 },
       { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
     ]} />
   );
@@ -49,23 +49,23 @@ export function RiskReportPage() {
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label="Cơ sở tính" span={3}>{r.basis}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.coSoTinh} span={3}>{r.basis}</Descriptions.Item>
             <Descriptions.Item label={`${vi.rsk.incidents} trong kỳ`}>{r.incidentsInPeriod}</Descriptions.Item>
-            <Descriptions.Item label="Hành động đang mở">{r.actionsOpen}</Descriptions.Item>
-            <Descriptions.Item label="Hành động quá hạn">{r.actionsOverdue}</Descriptions.Item>
-            <Descriptions.Item label="Chờ xác minh">{r.actionsAwaitingVerification}</Descriptions.Item>
-            <Descriptions.Item label="Đã đóng">{r.actionsClosed}</Descriptions.Item>
-            <Descriptions.Item label="Chi phí (ước tính / thực tế)">
+            <Descriptions.Item label={vi.labels.hanhDongDangMo}>{r.actionsOpen}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.hanhDongQuaHan}>{r.actionsOverdue}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.choXacMinh}>{r.actionsAwaitingVerification}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.daDong}>{r.actionsClosed}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.chiPhiUocTinhThucTe}>
               {r.costs.length === 0 ? '—' : r.costs.map((c) => `${formatAmount(c.estimated, c.currencyCode)} / ${formatAmount(c.actual, c.currencyCode)}`).join('; ')}
             </Descriptions.Item>
           </Descriptions>
           <Space align="start" wrap>
-            <CountTable title="Rủi ro theo trạng thái" rows={r.risksByStatus} status />
-            <CountTable title="Rủi ro theo mức" rows={r.risksByLevel} />
-            <CountTable title="Sự cố theo trạng thái" rows={r.incidentsByStatus} status />
+            <CountTable title={vi.labels.ruiRoTheoTrangThai} rows={r.risksByStatus} status />
+            <CountTable title={vi.labels.ruiRoTheoMuc} rows={r.risksByLevel} />
+            <CountTable title={vi.labels.suCoTheoTrangThai} rows={r.incidentsByStatus} status />
           </Space>
-          <RiskList title="Vượt ngưỡng chưa có quyết định" rows={r.aboveThresholdWithoutDecision} />
-          <RiskList title="Đến hạn rà soát" rows={r.reviewsDue} />
+          <RiskList title={vi.labels.vuotNguongChuaCoQuyetDinh} rows={r.aboveThresholdWithoutDecision} />
+          <RiskList title={vi.labels.denHanRaSoat} rows={r.reviewsDue} />
           <div style={{ color: '#888' }}>Lập lúc {formatDateTime(r.generatedAt)}</div>
         </Space>
       )}

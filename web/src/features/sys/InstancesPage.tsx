@@ -54,7 +54,7 @@ export function InstancesPage() {
         { title: vi.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => resourceTypeLabel(t) },
         { title: vi.sys.resourceId, render: (_, i) => <ResourceLink type={i.resourceType} id={i.resourceId} /> },
         { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
-        { title: 'Tạo lúc', dataIndex: 'createdAt', width: 150, render: formatDateTime },
+        { title: vi.labels.taoLuc, dataIndex: 'createdAt', width: 150, render: formatDateTime },
         { title: '', width: 90, render: (_, i) => <Button size="small" onClick={() => setViewing(i.id)}>{vi.common.detail}</Button> },
       ]} />
       <InstanceDrawer instanceId={viewing} onClose={() => setViewing(null)} />
@@ -154,12 +154,12 @@ export function WorkflowReportPage() {
             ]} />
           </Space>
           <Table size="small" rowKey={(x) => x.departmentId ?? 'none'} pagination={false} title={() => 'Theo đơn vị người trình'} dataSource={r.units} columns={[
-            { title: 'Đơn vị', render: (_, u) => (u.departmentId ? `${u.departmentCode ?? ''} – ${u.departmentName ?? departments.name(u.departmentId)}` : 'Không xác định') },
+            { title: vi.labels.donVi, render: (_, u) => (u.departmentId ? `${u.departmentCode ?? ''} – ${u.departmentName ?? departments.name(u.departmentId)}` : 'Không xác định') },
             { title: vi.sys.total, dataIndex: 'total', width: 80 },
             { title: vi.sys.running, dataIndex: 'running', width: 90 },
-            { title: 'Đã duyệt', dataIndex: 'approved', width: 90 },
+            { title: vi.labels.daDuyet, dataIndex: 'approved', width: 90 },
             { title: vi.sys.rejectedOrReturned, dataIndex: 'rejectedOrReturned', width: 120 },
-            { title: 'Đã hủy', dataIndex: 'cancelled', width: 80 },
+            { title: vi.labels.daHuy, dataIndex: 'cancelled', width: 80 },
           ]} />
           <Table size="small" rowKey={(x) => `${x.resourceType}-${x.stepCode}-${x.assignedUserId}`} pagination={false} title={() => 'Hàng chờ hiện tại'} dataSource={r.queue} columns={[
             { title: vi.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },

@@ -23,7 +23,7 @@ type Modal = 'edit' | 'activate' | 'deactivate' | 'merge' | null;
 const required = [{ required: true, message: vi.common.required }];
 const customerValues = (x: Schemas['CustomerDetailDto']) => ({ ownerEmployeeId: x.ownerEmployeeId ?? undefined, segment: x.customer.segment });
 
-/** UI-CRM-01, FR-CRM-001..004: há»“ sÆ¡ khÃ¡ch hÃ ng, ngÆ°á»i liÃªn há»‡, tÆ°Æ¡ng tÃ¡c, cÆ¡ há»™i, lá»‹ch chÄƒm sÃ³c, há»£p Ä‘á»“ng/cÃ´ng ná»£. */
+/** UI-CRM-01, FR-CRM-001..004: hồ sơ khách hàng, người liên hệ, tương tác, cơ hội, lịch chăm sóc, hợp đồng/công nợ. */
 export function CustomerDrawer({ customerId, onClose }: { customerId: string | null; onClose: () => void }) {
   const { can } = useAuth();
   const users = useUserOptions();
@@ -48,7 +48,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
     unwrap(api.POST(path, { params: { path: { id: c!.id } }, body: { reason }, headers: tag }));
 
   return (
-    <Drawer open={customerId !== null} onClose={onClose} width={1000} destroyOnHidden title={d ? `${d.partner.code} Â· ${d.partner.name}` : vi.common.loading}>
+    <Drawer open={customerId !== null} onClose={onClose} width={1000} destroyOnHidden title={d ? `${d.partner.code} · ${d.partner.name}` : vi.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {c && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -58,7 +58,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
             <Descriptions.Item label={vi.crm.segment}>{c.segment}</Descriptions.Item>
             <Descriptions.Item label={vi.pur.taxNumber}>{d.partner.taxNumber}</Descriptions.Item>
             <Descriptions.Item label={vi.pur.email}>{d.partner.email}</Descriptions.Item>
-            <Descriptions.Item label={vi.crm.opportunities}>{d.openOpportunities} Â· {vi.crm.careTasks}: {d.openCareTasks}</Descriptions.Item>
+            <Descriptions.Item label={vi.crm.opportunities}>{d.openOpportunities} · {vi.crm.careTasks}: {d.openCareTasks}</Descriptions.Item>
           </Descriptions>
           <Space wrap>
             {update && c.status !== 'Merged' && <Button size="small" onClick={() => setModal('edit')}>{vi.common.edit}</Button>}
@@ -82,18 +82,18 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
                   { title: vi.common.code, dataIndex: 'code', width: 140 },
                   { title: vi.common.name, dataIndex: 'name' },
                   { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-                  { title: 'Hiá»‡u lá»±c', render: (_, r) => `${formatDate(r.currentEffectiveFrom)} â€“ ${formatDate(r.currentEffectiveTo)}` },
+                  { title: vi.labels.hieuLuc, render: (_, r) => `${formatDate(r.currentEffectiveFrom)} – ${formatDate(r.currentEffectiveTo)}` },
                 ]} />
               ),
             },
             {
               key: 'receivables', label: vi.crm.receivables, children: d.receivables === null
-                ? <Alert type="info" showIcon message="KhÃ´ng cÃ³ quyá»n xem cÃ´ng ná»£ (FIN)." />
+                ? <Alert type="info" showIcon message={vi.labels.khongCoQuyenXemCongNo} />
                 : (
                   <Table rowKey="debtId" size="small" pagination={false} dataSource={d.receivables} columns={[
-                    { title: 'Nguá»“n', dataIndex: 'sourceType', width: 140 },
-                    { title: 'Sá»‘ tiá»n', render: (_, r) => formatAmount(r.amount, r.currencyCode) },
-                    { title: 'CÃ²n láº¡i', render: (_, r) => formatAmount(r.balance, r.currencyCode) },
+                    { title: vi.labels.nguon, dataIndex: 'sourceType', width: 140 },
+                    { title: vi.labels.soTien, render: (_, r) => formatAmount(r.amount, r.currencyCode) },
+                    { title: vi.labels.conLai, render: (_, r) => formatAmount(r.balance, r.currencyCode) },
                     { title: vi.crm.dueAt, dataIndex: 'dueDate', width: 120, render: formatDate },
                     { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
                   ]} />
@@ -109,7 +109,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
                 return { values: customerValues(x), rowVersion: x.customer.rowVersion };
               },
               compare: [
-                { name: 'ownerEmployeeId', label: vi.crm.owner, format: (v) => employees.name(v as string | null) || 'â€”' },
+                { name: 'ownerEmployeeId', label: vi.crm.owner, format: (v) => employees.name(v as string | null) || '—' },
                 { name: 'segment', label: vi.crm.segment },
               ],
             }}
@@ -166,10 +166,23 @@ function ContactsTab({ customerId, contacts }: { customerId: string; contacts: C
       ]} />
       <FormModal<Schemas['SaveContactRequest']> open={editing !== null} title={current ? vi.common.edit : vi.crm.addContact}
         initialValues={current ? { name: current.name, email: current.email, phone: current.phone, confirmDuplicate: false } : { confirmDuplicate: false }}
-        onSubmit={(v) => {
+        versioned={current ? {
+          rowVersion: current.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Customer/{id}', { params: { path: { id: customerId } } }))).contacts.find((y) => y.id === current.id);
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: { name: x.name, email: x.email, phone: x.phone, confirmDuplicate: false }, rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'name', label: vi.common.name },
+            { name: 'email', label: vi.pur.email },
+            { name: 'phone', label: vi.crm.phone },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => {
           const body = { name: v.name, email: v.email || null, phone: v.phone || null, confirmDuplicate: v.confirmDuplicate ?? false };
           return current
-            ? unwrap(api.PATCH('/api/v1/Contact/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(current.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Contact/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(rv ?? current.rowVersion) }))
             : unwrap(api.POST('/api/v1/Customer/{id}/Contact', { params: { path: { id: customerId } }, body }));
         }}
         invalidate={[['customer']]} onClose={() => setEditing(null)}>

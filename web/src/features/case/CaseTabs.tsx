@@ -32,28 +32,28 @@ function Due({ at, breached, done }: { at: string | null; breached: boolean; don
 export function CaseSlaTab({ sla, incidents }: { sla: Sla | null; incidents: Schemas['CaseIncidentView'][] }) {
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      {sla === null ? <div>Chưa áp dụng chính sách SLA.</div> : (
+      {sla === null ? <div>{vi.labels.chuaApDungChinhSachSla}</div> : (
         <>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label="Chính sách">{sla.policyCode} v{sla.policyVersion}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.chinhSach}>{sla.policyCode} v{sla.policyVersion}</Descriptions.Item>
             <Descriptions.Item label={vi.common.status}>
-              {sla.paused ? <Tag color="orange">{vi.cs.paused}</Tag> : sla.running ? <Tag color="blue">Đang chạy</Tag> : <Tag>Đã dừng</Tag>}
+              {sla.paused ? <Tag color="orange">{vi.cs.paused}</Tag> : sla.running ? <Tag color="blue">{vi.labels.dangChay}</Tag> : <Tag>{vi.labels.daDung}</Tag>}
             </Descriptions.Item>
             <Descriptions.Item label={vi.cs.responseDue}><Due at={sla.responseDueAt} breached={sla.responseBreached} done={sla.responseMinutes} /></Descriptions.Item>
             <Descriptions.Item label={vi.cs.resolutionDue}><Due at={sla.resolutionDueAt} breached={sla.resolutionBreached} done={sla.resolutionMinutes} /></Descriptions.Item>
-            <Descriptions.Item label="Mục tiêu (phút)">{sla.responseTargetMinutes} / {sla.resolutionTargetMinutes}</Descriptions.Item>
+            <Descriptions.Item label={vi.labels.mucTieuPhut}>{sla.responseTargetMinutes} / {sla.resolutionTargetMinutes}</Descriptions.Item>
             <Descriptions.Item label={vi.cs.elapsed}>{sla.elapsedMinutes} (dừng {sla.pausedMinutes})</Descriptions.Item>
           </Descriptions>
           <Table size="small" rowKey="id" pagination={false} dataSource={sla.events} columns={[
-            { title: 'Thời điểm', dataIndex: 'occurredAt', width: 160, render: formatDateTime },
-            { title: 'Sự kiện', dataIndex: 'type', width: 160 },
+            { title: vi.labels.thoiDiem, dataIndex: 'occurredAt', width: 160, render: formatDateTime },
+            { title: vi.labels.suKien, dataIndex: 'type', width: 160 },
             { title: vi.shared.reason, dataIndex: 'reason' },
           ]} />
         </>
       )}
       {incidents.length > 0 && (
         <Table size="small" rowKey="incidentId" pagination={false} title={() => vi.cs.incidents} dataSource={incidents} columns={[
-          { title: 'Thời điểm', dataIndex: 'occurredAt', width: 160, render: (v: string, r) => <Link to={`/rsk/incidents?open=${r.incidentId}`}>{formatDateTime(v)}</Link> },
+          { title: vi.labels.thoiDiem, dataIndex: 'occurredAt', width: 160, render: (v: string, r) => <Link to={`/rsk/incidents?open=${r.incidentId}`}>{formatDateTime(v)}</Link> },
           { title: vi.common.status, dataIndex: 'status', width: 170, render: (s: string) => <StatusTag status={s} /> },
           {
             title: vi.rsk.actions, render: (_, r) => (
@@ -61,7 +61,7 @@ export function CaseSlaTab({ sla, incidents }: { sla: Sla | null; incidents: Sch
                 {r.actions.map((a) => (
                   <span key={a.id}>
                     <Link to={`/rsk/actions?open=${a.id}`}>{a.title}</Link> · <StatusTag status={a.status} /> · {formatDate(a.dueDate)}
-                    {a.overdue && <Tag color="red" style={{ marginLeft: 4 }}>Quá hạn</Tag>}
+                    {a.overdue && <Tag color="red" style={{ marginLeft: 4 }}>{vi.labels.quaHan}</Tag>}
                   </span>
                 ))}
               </Space>
@@ -84,19 +84,19 @@ export function CaseParticipantsTab({ caseId, rows, canEdit, people }: { caseId:
     <>
       {canEdit && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setAdding(true)}>{vi.cs.addParticipant}</Button>}
       <Table<Participant> size="small" rowKey="id" pagination={false} dataSource={rows} columns={[
-        { title: 'Người dùng', dataIndex: 'userId', render: (id: string) => people[id] ?? users.name(id) },
-        { title: 'Vai trò', dataIndex: 'role', width: 140 },
+        { title: vi.labels.nguoiDung, dataIndex: 'userId', render: (id: string) => people[id] ?? users.name(id) },
+        { title: vi.labels.vaiTro, dataIndex: 'role', width: 140 },
         { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
         {
           title: '', width: 100, render: (_, p) => canEdit && p.status === 'Active' && p.role !== 'Owner' && (
-            <ConfirmButton title="Bỏ người phối hợp?" onConfirm={() => remove.mutate(p.id)}>Gỡ</ConfirmButton>
+            <ConfirmButton title={vi.labels.boNguoiPhoiHop} onConfirm={() => remove.mutate(p.id)}>{vi.labels.go}</ConfirmButton>
           ),
         },
       ]} />
       <FormModal<Schemas['AddParticipantRequest']> open={adding} title={vi.cs.addParticipant}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Case/{id}/Participant', { params: { path: { id: caseId } }, body: v }))}
         invalidate={[['case']]} onClose={() => setAdding(false)}>
-        <Form.Item name="employeeId" label="Nhân viên" rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
+        <Form.Item name="employeeId" label={vi.labels.nhanVien} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
       </FormModal>
     </>
   );
@@ -119,11 +119,11 @@ export function CaseLinksTab({ caseId, rows, canEdit }: { caseId: string; rows: 
       <Table<CaseLink> size="small" rowKey="id" pagination={false} dataSource={rows} columns={[
         { title: vi.cs.sourceType, dataIndex: 'sourceType', width: 180 },
         { title: vi.cs.sourceId, render: (_, l) => <ResourceLink type={l.sourceType} id={l.sourceId} /> },
-        { title: 'Vai trò', dataIndex: 'role', width: 110, render: (r: string) => vi.cs.roles[r] ?? r },
+        { title: vi.labels.vaiTro, dataIndex: 'role', width: 110, render: (r: string) => vi.cs.roles[r] ?? r },
         { title: vi.common.status, dataIndex: 'status', width: 110, render: (s: string) => <StatusTag status={s} /> },
         {
           title: '', width: 100, render: (_, l) => canEdit && l.status === 'Active' && (
-            <ConfirmButton title="Gỡ liên kết?" onConfirm={() => remove.mutate(l.id)}>Gỡ</ConfirmButton>
+            <ConfirmButton title={vi.labels.goLienKet} onConfirm={() => remove.mutate(l.id)}>{vi.labels.go}</ConfirmButton>
           ),
         },
       ]} />
@@ -134,7 +134,7 @@ export function CaseLinksTab({ caseId, rows, canEdit }: { caseId: string; rows: 
           <AutoComplete options={sourceTypeOptions} filterOption={(input, o) => String(o?.value ?? '').toLowerCase().includes(input.toLowerCase())} />
         </Form.Item>
         <Form.Item name="sourceId" label={vi.cs.sourceId} rules={[...required, uuidRule]}><ResourceByTypeSelect typeField="sourceType" /></Form.Item>
-        <Form.Item name="role" label="Vai trò" rules={required}>
+        <Form.Item name="role" label={vi.labels.vaiTro} rules={required}>
           <Select options={Object.entries(vi.cs.roles).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
       </FormModal>

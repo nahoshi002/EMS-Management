@@ -65,7 +65,7 @@ export function PurchaseOrdersPage() {
 
   return (
     <Card title={vi.pur.orders}>
-      <Alert type="info" showIcon style={{ marginBottom: 12 }} message="Lập đơn mua từ báo giá đã chọn trong màn hình Nhu cầu mua." />
+      <Alert type="info" showIcon style={{ marginBottom: 12 }} message={vi.labels.lapDonMuaTuBaoGia} />
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}

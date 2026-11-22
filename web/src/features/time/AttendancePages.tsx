@@ -93,7 +93,7 @@ export function AttendancePeriodsPage() {
         invalidate={[['attendancePeriod']]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="code" label={vi.common.code} rules={required} extra="Ví dụ: 2026-11"><Input /></Form.Item>
+        <Form.Item name="code" label={vi.common.code} rules={required} extra={vi.labels.viDu202611}><Input /></Form.Item>
         <Form.Item name="range" label={vi.time.dateRange} rules={required}><DatePicker.RangePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item>
       </FormModal>
       <FormModal<{ employeeId: string | null }>
@@ -355,7 +355,7 @@ export function RawPunchesPage() {
         columns={[
           { title: vi.time.occurredAt, dataIndex: 'occurredAt', width: 170, render: formatDateTime },
           { title: vi.time.source, dataIndex: 'source', width: 140 },
-          { title: 'ID sự kiện', dataIndex: 'sourceEventId' },
+          { title: vi.labels.idSuKien, dataIndex: 'sourceEventId' },
           { title: vi.common.createdAt, dataIndex: 'createdAt', width: 170, render: formatDateTime },
         ]}
       />

@@ -54,12 +54,12 @@ export function ProjectCostPanel({ projectId }: { projectId: string }) {
       <Table rowKey="itemId" size="small" title={() => vi.prj.materials} dataSource={c.materials} pagination={false}
         columns={[
           { title: vi.inv.item, dataIndex: 'itemCode' },
-          { title: 'Xuất', dataIndex: 'issuedQuantity', align: 'right' },
-          { title: 'Hoàn trả', dataIndex: 'returnedQuantity', align: 'right' },
-          { title: 'Ròng', dataIndex: 'netQuantity', align: 'right', render: (n: number, m) => `${formatAmount(n)} ${m.baseUnit}` },
+          { title: vi.labels.xuat, dataIndex: 'issuedQuantity', align: 'right' },
+          { title: vi.labels.hoanTra, dataIndex: 'returnedQuantity', align: 'right' },
+          { title: vi.labels.rong, dataIndex: 'netQuantity', align: 'right', render: (n: number, m) => `${formatAmount(n)} ${m.baseUnit}` },
         ]} />
       <Descriptions size="small" bordered column={2} title={vi.prj.labor}>
-        <Descriptions.Item label="Phút đã duyệt">{c.labor.approvedMinutes}</Descriptions.Item>
+        <Descriptions.Item label={vi.labels.phutDaDuyet}>{c.labor.approvedMinutes}</Descriptions.Item>
         <Descriptions.Item label={vi.prj.minutesWithoutRate}>{c.labor.minutesWithoutRate}</Descriptions.Item>
         <Descriptions.Item label={vi.fin.amount} span={2}>{(c.labor.amounts ?? []).map((a) => formatAmount(a.amount, a.currencyCode)).join('; ')}</Descriptions.Item>
       </Descriptions>

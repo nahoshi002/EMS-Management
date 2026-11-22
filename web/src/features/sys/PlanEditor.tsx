@@ -94,7 +94,7 @@ export function PlanEditor() {
         {(fields, { add, remove }, { errors }) => (
           <Space direction="vertical" style={{ width: '100%' }}>
             {fields.map((f) => (
-              <Card key={f.key} size="small" extra={<Button size="small" danger onClick={() => remove(f.name)}>Xóa bước</Button>}>
+              <Card key={f.key} size="small" extra={<Button size="small" danger onClick={() => remove(f.name)}>{vi.labels.xoaBuoc}</Button>}>
                 <Space wrap align="start">
                   <Form.Item name={[f.name, 'code']} label={vi.sys.stepCode} rules={[...required, { max: 50 }]}><Input style={{ width: 140 }} /></Form.Item>
                   <Form.Item name={[f.name, 'name']} label={vi.sys.stepName}><Input style={{ width: 200 }} /></Form.Item>

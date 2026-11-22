@@ -244,7 +244,7 @@ function CredentialDrawer({ credentialId, onClose, onOpen }: { credentialId: str
           <FormModal<{ conclusion: string; basis: string }>
             open={verifying}
             title={vi.cer.verify}
-            extra={<Alert type="info" showIcon message="Không tự xác minh hồ sơ của chính mình (FR-CER-003)." style={{ marginBottom: 12 }} />}
+            extra={<Alert type="info" showIcon message={vi.labels.khongTuXacMinhHoSo} style={{ marginBottom: 12 }} />}
             initialValues={{ conclusion: 'Verified' }}
             onSubmit={(x) =>
               unwrap(api.POST('/api/v1/Employee_Credential/{id}/Verify', { params: { path: { id: c.id } }, body: x, headers: ifMatch(c.rowVersion) }))

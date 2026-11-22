@@ -126,7 +126,7 @@ export const routes: RouteObject[] = [
       { path: 'iam/users', element: guard([P.user.read], <UsersPage />) },
       { path: 'iam/roles', element: guard([P.role.read], <RolesPage />) },
       { path: 'doc/documents', element: guard([P.document.read], <DocumentsPage />) },
-      { path: 'doc/my', element: <MyDocumentsPage /> },
+      { path: 'doc/my', element: guard([P.document.read], <MyDocumentsPage />) },
       { path: 'doc/types', element: guard([P.document.read], <DocumentTypesPage />) },
       { path: 'doc/report', element: guard([P.document.report], <DocumentReportPage />) },
       { path: 'hr/evaluations', element: guard([P.evaluation.read, P.evaluation.manage], <EvaluationsPage />) },

@@ -47,8 +47,21 @@ export function DocumentTypesPage() {
         ]} />
       <FormModal<Schemas['SaveDocumentTypeRequest']> open={editing !== null} title={current ? t.editType : t.addType}
         initialValues={current ? { code: current.code, name: current.name, symbol: current.symbol, retentionYears: current.retentionYears } : {}}
-        onSubmit={(v) => current
-          ? unwrap(api.PATCH('/api/v1/Document_Type/{id}', { params: { path: { id: current.id } }, body: { ...v, code: current.code, retentionYears: v.retentionYears ?? null }, headers: ifMatch(current.rowVersion) }))
+        versioned={current ? {
+          rowVersion: current.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Document_Type', { params: { query: { Include_Inactive: true } } }))).find((y) => y.id === current.id);
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: { code: x.code, name: x.name, symbol: x.symbol, retentionYears: x.retentionYears }, rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'name', label: t.typeName },
+            { name: 'symbol', label: t.symbol },
+            { name: 'retentionYears', label: t.retentionYears },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => current
+          ? unwrap(api.PATCH('/api/v1/Document_Type/{id}', { params: { path: { id: current.id } }, body: { ...v, code: current.code, retentionYears: v.retentionYears ?? null }, headers: ifMatch(rv ?? current.rowVersion) }))
           : unwrap(api.POST('/api/v1/Document_Type', { body: { ...v, retentionYears: v.retentionYears ?? null } }))}
         invalidate={[['documentType']]} onClose={() => setEditing(null)}>
         <Form.Item name="code" label={t.typeCode} rules={required}><Input maxLength={30} disabled={!!current} /></Form.Item>

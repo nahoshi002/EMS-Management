@@ -159,7 +159,7 @@ function CreateFields({ form }: { form: FormInstance }) {
               onChange={() => form.setFieldValue('emailTemplateVersionId', undefined)} />
           </Form.Item>
           <Form.Item name="emailTemplateVersionId" label={vi.eqc.version} rules={required}
-            extra="Nội dung được sao chép vào đợt gửi – sửa đợt gửi không đổi mẫu gốc (API-EML-02).">
+            extra={vi.labels.noiDungDuocSaoChepVao}>
             <Select disabled={!templateId}
               options={(detail.data?.versions ?? []).filter((v) => v.status === 'Active').map((v) => ({ value: v.id, label: `v${v.versionNumber} · ${v.subject}` }))} />
           </Form.Item>

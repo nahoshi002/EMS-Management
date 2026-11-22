@@ -165,12 +165,12 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
                   columns={[
                     { title: vi.cs.sourceType, dataIndex: 'sourceType', render: (t: string) => vi.rsk.linkTypes[t] ?? t },
                     { title: vi.cs.sourceId, dataIndex: 'sourceId' },
-                    { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title="Gỡ liên kết?" danger onConfirm={() => remove.mutate({ kind: 'link', id: l.id })}>{vi.eml.remove}</ConfirmButton> },
+                    { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title={vi.labels.goLienKet} danger onConfirm={() => remove.mutate({ kind: 'link', id: l.id })}>{vi.eml.remove}</ConfirmButton> },
                   ]} />
                 <Table rowKey="id" size="small" title={() => vi.rsk.incidents} dataSource={d.incidents.filter((l) => l.status === 'Active')} pagination={false}
                   columns={[
                     { title: vi.rsk.incidents, dataIndex: 'incidentId' },
-                    { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title="Gỡ liên kết?" danger onConfirm={() => remove.mutate({ kind: 'incident', id: l.id })}>{vi.eml.remove}</ConfirmButton> },
+                    { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title={vi.labels.goLienKet} danger onConfirm={() => remove.mutate({ kind: 'incident', id: l.id })}>{vi.eml.remove}</ConfirmButton> },
                   ]} />
               </Space>) },
           ]} />

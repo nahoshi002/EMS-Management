@@ -12,8 +12,10 @@ test('đơn nghỉ đã trình hiện "Chờ duyệt", không còn nút Trình; 
   const headers = bearer(await devToken(request, fullUser));
   const me = await (await request.get(`${apiUrl}/api/v1/Me`, { headers })).json();
   expect(me.employeeId, 'tài khoản thử cần gắn nhân viên').toBeTruthy();
-  // Ngày xa trong tương lai, ngẫu nhiên để không trùng đơn khác của cùng nhân viên.
-  const day = new Date(Date.UTC(2029, 0, 1) + Math.floor(Math.random() * 2000) * 86_400_000).toISOString().slice(0, 10);
+  // Ngày xa trong tương lai, tăng dần theo thời điểm chạy: không trùng đơn của lần chạy trước và luôn đứng đầu danh sách (sắp -startAt),
+  // dù LocalDB tích lũy đơn thử chờ duyệt.
+  const minutes = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60_000);
+  const day = new Date(Date.UTC(2030, 0, 1) + minutes * 86_400_000).toISOString().slice(0, 10);
   // Đơn nghỉ phải giao với ca đã phân (TIME_LEAVE_NO_SHIFT) → ca thử 07:00–13:00 phân cho đúng ngày đó.
   const run = Date.now().toString(36).toUpperCase();
   const shift = await (await request.post(`${apiUrl}/api/v1/Work_Shift`, { headers, data: { code: `CD${run}`, name: "Ca E2E chờ duyệt", startTime: "07:00:00", endTime: "13:00:00", crossesMidnight: false, breakMinutes: 0 } })).json();

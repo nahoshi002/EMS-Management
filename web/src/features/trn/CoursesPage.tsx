@@ -114,7 +114,7 @@ function CourseFormModal({ open, view, onClose }: { open: boolean; view?: Course
           { name: 'location', label: vi.trn.location },
         ],
       } : undefined}
-      extra={c && c.status !== 'Draft' ? <Alert type="info" showIcon message="Tăng dự toán quá ngưỡng sẽ phải duyệt lại (API-TRN-04)." style={{ marginBottom: 12 }} /> : undefined}
+      extra={c && c.status !== 'Draft' ? <Alert type="info" showIcon message={vi.labels.tangDuToanQuaNguongSe} style={{ marginBottom: 12 }} /> : undefined}
       onSubmit={(v, rv) => {
         const body = {
           name: v.name,

@@ -271,10 +271,25 @@ function RequirementsTab() {
       />
       <FormModal<Schemas['SaveStaffingRequirementRequest'] & { active?: boolean }> open={editing !== null} title={r.requirements}
         initialValues={current ? { ...current, active: current.status === 'Active' } : { departmentId: department, minCount: 1, daysOfWeek: '1234567', active: true }}
-        onSubmit={(v) => {
+        versioned={current ? {
+          rowVersion: current.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Staffing_Requirement', { params: { query: { Department_ID: current.departmentId } } }))).find((y) => y.id === current.id);
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: { ...x, active: x.status === 'Active' }, rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'workShiftId', label: r.shift, format: (v) => shifts.byId.get(String(v))?.shift.code ?? '—' },
+            { name: 'positionId', label: r.position, format: (v) => (v ? positions.name(String(v)) : r.anyPosition) },
+            { name: 'minCount', label: r.minCount },
+            { name: 'daysOfWeek', label: r.days },
+            { name: 'active', label: r.active },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => {
           const body = { departmentId: v.departmentId, workShiftId: v.workShiftId, positionId: v.positionId ?? null, minCount: v.minCount, daysOfWeek: v.daysOfWeek };
           return current
-            ? unwrap(api.PATCH('/api/v1/Staffing_Requirement/{id}', { params: { path: { id: current.id }, query: { Active: v.active !== false } }, body, headers: ifMatch(current.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Staffing_Requirement/{id}', { params: { path: { id: current.id }, query: { Active: v.active !== false } }, body, headers: ifMatch(rv ?? current.rowVersion) }))
             : unwrap(api.POST('/api/v1/Staffing_Requirement', { body }));
         }}
         invalidate={[['roster']]} onClose={() => setEditing(null)}>
@@ -288,6 +303,10 @@ function RequirementsTab() {
     </Space>
   );
 }
+
+const patternValues = (x: Schemas['RotationPatternViewDto']) => ({
+  code: x.pattern.code, name: x.pattern.name, days: x.days.map((d) => d ?? '-').join(','), active: x.pattern.status === 'Active',
+});
 
 function PatternsTab() {
   const { can } = useAuth();
@@ -309,12 +328,25 @@ function PatternsTab() {
         ]}
       />
       <FormModal<{ code: string; name: string; days: string; active?: boolean }> open={editing !== null} title={r.patterns}
-        initialValues={current ? { code: current.pattern.code, name: current.pattern.name, days: current.days.map((d) => d ?? '-').join(','), active: current.pattern.status === 'Active' } : { active: true }}
-        onSubmit={(v) => {
+        initialValues={current ? patternValues(current) : { active: true }}
+        versioned={current ? {
+          rowVersion: current.pattern.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Rotation_Pattern'))).find((y) => y.pattern.id === current.pattern.id);
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: patternValues(x), rowVersion: x.pattern.rowVersion };
+          },
+          compare: [
+            { name: 'name', label: vi.common.name },
+            { name: 'days', label: r.cycle },
+            { name: 'active', label: r.active },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => {
           // null = ngày nghỉ (API nhận phần tử null; OpenAPI không mô tả được phần tử rỗng trong mảng).
           const days = v.days.split(',').map((x) => x.trim()).map((x) => (x === '' || x === '-' ? null : x));
           return current
-            ? unwrap(api.PATCH('/api/v1/Rotation_Pattern/{id}', { params: { path: { id: current.pattern.id }, query: { Active: v.active !== false } }, body: { code: current.pattern.code, name: v.name, days: days as string[] }, headers: ifMatch(current.pattern.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Rotation_Pattern/{id}', { params: { path: { id: current.pattern.id }, query: { Active: v.active !== false } }, body: { code: current.pattern.code, name: v.name, days: days as string[] }, headers: ifMatch(rv ?? current.pattern.rowVersion) }))
             : unwrap(api.POST('/api/v1/Rotation_Pattern', { body: { code: v.code, name: v.name, days: days as string[] } }));
         }}
         invalidate={[['roster']]} onClose={() => setEditing(null)}>

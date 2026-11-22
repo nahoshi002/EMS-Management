@@ -13,7 +13,7 @@ import { FormModal } from '@/shared/FormModal';
 import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
-import { DEFAULT_FORMULA, FormulaFields, FormulaView, fromFormulaValues, ItemAmountsField, itemsToRecord, toFormulaValues, type FormulaValues } from './FormulaEditor';
+import { DEFAULT_FORMULA, summarizeFormula, FormulaFields, FormulaView, fromFormulaValues, ItemAmountsField, itemsToRecord, toFormulaValues, type FormulaValues } from './FormulaEditor';
 
 type Policy = Schemas['SalaryPolicyDto'];
 type TestRun = Schemas['PolicyTestRunDto'];
@@ -105,10 +105,22 @@ function PolicyFormModal({ open, code, policy, onClose }: { open: boolean; code?
           : { code, effectiveFrom: dayjs().add(1, 'month').startOf('month'), formula: DEFAULT_FORMULA }
       }
       extra={<Alert type="info" showIcon message={vi.pay.formulaHint} style={{ marginBottom: 12 }} />}
-      onSubmit={(v) => {
+      versioned={policy ? {
+        rowVersion: policy.rowVersion,
+        reload: async () => {
+          const x = (await unwrap(api.GET('/api/v1/Salary_Policy'))).find((y) => y.id === policy.id);
+          if (!x) throw new Error(vi.common.notFound);
+          return { values: { code: x.code, effectiveFrom: fromDateOnly(x.effectiveFrom) ?? dayjs(), formula: toFormulaValues(x.formulaDefinition) }, rowVersion: x.rowVersion };
+        },
+        compare: [
+          { name: 'effectiveFrom', label: vi.common.effectiveFrom },
+          { name: 'formula', label: vi.pay.formula, format: summarizeFormula },
+        ],
+      } : undefined}
+      onSubmit={(v, rv) => {
         const body = { code: v.code, effectiveFrom: toDateOnly(v.effectiveFrom) ?? '', formulaDefinition: fromFormulaValues(v.formula) as unknown };
         return policy
-          ? unwrap(api.PATCH('/api/v1/Salary_Policy/{id}', { params: { path: { id: policy.id } }, body, headers: ifMatch(policy.rowVersion) }))
+          ? unwrap(api.PATCH('/api/v1/Salary_Policy/{id}', { params: { path: { id: policy.id } }, body, headers: ifMatch(rv ?? policy.rowVersion) }))
           : unwrap(api.POST('/api/v1/Salary_Policy', { body }));
       }}
       invalidate={[['salaryPolicy']]}

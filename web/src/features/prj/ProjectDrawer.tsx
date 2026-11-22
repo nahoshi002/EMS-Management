@@ -156,7 +156,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
             onClose={() => setEditingProject(false)}
           >
             <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
-            <Form.Item name="ownerUserId" label={vi.prj.owner} rules={required} extra="Đổi chủ trì chỉ khi dự án còn là đề xuất."><UserSelect /></Form.Item>
+            <Form.Item name="ownerUserId" label={vi.prj.owner} rules={required} extra={vi.labels.doiChuTriChiKhiDu}><UserSelect /></Form.Item>
           </FormModal>
           <FormModal<PlanValues>
             open={planForm !== null}

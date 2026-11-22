@@ -31,7 +31,7 @@ function ResultPanel({ result }: { result: Result }) {
       {result.errors.length > 0 && (
         <Table size="small" rowKey="lineNumber" pagination={{ pageSize: 10 }} dataSource={result.errors} columns={[
           { title: vi.sys.line, dataIndex: 'lineNumber', width: 80 },
-          { title: 'Lỗi', dataIndex: 'errors', render: (e: string[]) => e.join('; ') },
+          { title: vi.labels.loi, dataIndex: 'errors', render: (e: string[]) => e.join('; ') },
         ]} />
       )}
     </Space>
@@ -122,7 +122,7 @@ export function ImportsPage() {
           {result && <div style={{ marginTop: 12 }}><ResultPanel result={result} /></div>}
         </Card>
       )}
-      <Card title="Lô nhập">
+      <Card title={vi.labels.loNhap}>
         <ListToolbar onSearch={list.setSearch} onReload={() => void q.refetch()}
           filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
             options={statusOptions(['Validated', 'Importing', 'Completed', 'Cancelled'])} />} />
@@ -132,7 +132,7 @@ export function ImportsPage() {
           { title: vi.sys.rowsTotal, dataIndex: 'rowsTotal', width: 100 },
           { title: vi.sys.rowsAccepted, dataIndex: 'rowsAccepted', width: 110 },
           { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-          { title: 'Lúc', dataIndex: 'createdAt', width: 150, render: formatDateTime },
+          { title: vi.labels.luc, dataIndex: 'createdAt', width: 150, render: formatDateTime },
           {
             title: '', width: 240, render: (_, b) => (
               <Space wrap>

@@ -68,7 +68,7 @@ export function CasesPage() {
           { title: vi.cs.owner, render: (_, r) => r.ownerName ?? users.name(r.case.ownerUserId) },
           { title: vi.cs.classification, width: 100, render: (_, r) => vi.cs.classifications[r.case.classification] ?? r.case.classification },
           { title: vi.common.status, width: 150, render: (_, r) => <StatusTag status={r.case.status} /> },
-          { title: 'Tạo lúc', width: 140, render: (_, r) => formatDateTime(r.case.createdAt) },
+          { title: vi.labels.taoLuc, width: 140, render: (_, r) => formatDateTime(r.case.createdAt) },
           { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.case.id)}>{vi.common.detail}</Button> },
         ]} />
       <FormModal<Schemas['CreateCaseRequest']>

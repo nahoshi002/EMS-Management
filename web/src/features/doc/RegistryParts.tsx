@@ -86,7 +86,7 @@ export function DetailFields({ locked = false }: { locked?: boolean }) {
       </Space>
       <Space wrap align="start">
         <Form.Item name="number" label={t.number} extra={t.numberHint} rules={incoming ? required : []} style={{ width: 260 }}>
-          <Input maxLength={50} placeholder="12/QĐ-BV" />
+          <Input maxLength={50} placeholder={vi.labels.t12QdBv} />
         </Form.Item>
         <Form.Item name="documentDate" label={t.documentDate} rules={incoming || number?.trim() ? required : []}>
           <DatePicker format="DD/MM/YYYY" />

@@ -101,7 +101,7 @@ export function TimesheetsPage() {
         onSubmit={(v) => unwrap(api.POST('/api/v1/Timesheet', { body: { projectTaskId: v.projectTaskId, workDate: toDateOnly(v.workDate) ?? '', minutes: v.minutes } }))}
         invalidate={[['timesheet']]}
         onClose={() => setCreating(false)}
-        extra={!projectId ? <Alert type="warning" showIcon message="Chọn dự án ở bộ lọc để liệt kê công việc." style={{ marginBottom: 12 }} /> : undefined}
+        extra={!projectId ? <Alert type="warning" showIcon message={vi.labels.chonDuAnOBoLoc} style={{ marginBottom: 12 }} /> : undefined}
       >
         <Form.Item name="projectTaskId" label={vi.prj.tasks} rules={required}>
           <Select showSearch optionFilterProp="label" options={(tasks.data ?? []).filter((t) => !['Completed', 'Cancelled'].includes(t.status)).map((t) => ({ value: t.id, label: t.name }))} />
@@ -158,8 +158,8 @@ export function ProjectReportPage() {
               <Table rowKey="employeeId" size="small" title={() => vi.prj.resourceLoad} dataSource={r?.resourceLoad ?? []} pagination={false}
                 columns={[
                   { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
-                  { title: 'Phút đã duyệt', dataIndex: 'approvedMinutes', align: 'right' },
-                  { title: 'Phút đã trình', dataIndex: 'submittedMinutes', align: 'right' },
+                  { title: vi.labels.phutDaDuyet, dataIndex: 'approvedMinutes', align: 'right' },
+                  { title: vi.labels.phutDaTrinh, dataIndex: 'submittedMinutes', align: 'right' },
                   { title: vi.prj.projects, dataIndex: 'projects', align: 'right' },
                 ]} />
               {r && <span style={{ color: '#888' }}>{vi.prj.progressBasis}: {r.progressBasis} · {formatDateTime(r.generatedAt)}</span>}

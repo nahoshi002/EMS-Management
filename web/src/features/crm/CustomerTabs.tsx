@@ -50,7 +50,7 @@ export function InteractionFields({ contacts, resultRequired }: { contacts: Cont
       <Form.Item name="contactId" label={vi.crm.contacts}>
         <Select allowClear options={contacts.filter((c) => c.status === 'Active').map((c) => ({ value: c.id, label: c.name }))} />
       </Form.Item>
-      <Form.Item name="occurredAt" label="Thời điểm" rules={required}><DatePicker {...dateTime} /></Form.Item>
+      <Form.Item name="occurredAt" label={vi.labels.thoiDiem} rules={required}><DatePicker {...dateTime} /></Form.Item>
       <Form.Item name="result" label={vi.crm.result} rules={resultRequired ? required : undefined}><Input.TextArea rows={2} /></Form.Item>
       <Form.Item name="withNext" valuePropName="checked"><Checkbox>{vi.crm.nextAction}</Checkbox></Form.Item>
       <Form.Item noStyle shouldUpdate={(a: InteractionValues, b: InteractionValues) => a.withNext !== b.withNext}>
@@ -79,11 +79,11 @@ export function InteractionsTab({ customerId, contacts }: { customerId: string; 
     <>
       {can(P.interaction.record) && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setRecording(true)}>{vi.crm.recordInteraction}</Button>}
       <Table rowKey={(r) => r.interaction.id} size="small" loading={q.isFetching} pagination={false} dataSource={q.data ?? []} columns={[
-        { title: 'Thời điểm', width: 150, render: (_, r) => formatDateTime(r.interaction.occurredAt) },
+        { title: vi.labels.thoiDiem, width: 150, render: (_, r) => formatDateTime(r.interaction.occurredAt) },
         { title: vi.crm.interactionType, width: 110, render: (_, r) => vi.crm.interactionTypes[r.interaction.type] ?? r.interaction.type },
         { title: vi.crm.contacts, render: (_, r) => contactName(r.interaction.contactId) },
         { title: vi.crm.result, render: (_, r) => r.interaction.result },
-        { title: 'Chủ trì', render: (_, r) => r.hostName ?? users.name(r.hostUserId) },
+        { title: vi.labels.chuTri, render: (_, r) => r.hostName ?? users.name(r.hostUserId) },
       ]} />
       <FormModal<InteractionValues> open={recording} width={640} title={vi.crm.recordInteraction} initialValues={{ type: 'Call', occurredAt: dayjs() }}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Customer/{id}/Interaction', { params: { path: { id: customerId } }, body: interactionBody(v) }))}
@@ -130,15 +130,29 @@ export function OpportunitiesTab({ customerId }: { customerId: string }) {
       ]} />
       <FormModal<OpportunityValues> open={editing !== null} title={current ? vi.common.edit : vi.crm.addOpportunity}
         initialValues={current ? { ...current, expectedCloseDate: fromDateOnly(current.expectedCloseDate) } : {}}
-        onSubmit={(v) => {
+        versioned={current ? {
+          rowVersion: current.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Opportunity/{id}', { params: { path: { id: current.id } } }))).opportunity;
+            return { values: { ...x, expectedCloseDate: fromDateOnly(x.expectedCloseDate) }, rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'name', label: vi.common.name },
+            { name: 'stage', label: vi.crm.stage },
+            { name: 'expectedAmount', label: vi.crm.expectedAmount, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
+            { name: 'probability', label: vi.crm.probability, format: (v) => (v === null || v === undefined ? '—' : `${v as number}%`) },
+            { name: 'expectedCloseDate', label: vi.crm.expectedClose },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => {
           const body = { name: v.name, stage: v.stage, expectedAmount: v.expectedAmount ?? null, probability: v.probability ?? null, expectedCloseDate: toDateOnly(v.expectedCloseDate) };
           return current
-            ? unwrap(api.PATCH('/api/v1/Opportunity/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(current.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Opportunity/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(rv ?? current.rowVersion) }))
             : unwrap(api.POST('/api/v1/Customer/{id}/Opportunity', { params: { path: { id: customerId } }, body }));
         }}
         invalidate={[['customer']]} onClose={() => setEditing(null)}>
         <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
-        <Form.Item name="stage" label={vi.crm.stage} rules={required} extra="Theo danh mục giai đoạn cấu hình trên máy chủ."><Input /></Form.Item>
+        <Form.Item name="stage" label={vi.crm.stage} rules={required} extra={vi.labels.theoDanhMucGiaiDoanCau}><Input /></Form.Item>
         <Form.Item name="expectedAmount" label={vi.crm.expectedAmount}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
         {/* Xác suất tính theo % (0–100) như máy chủ và báo cáo giá trị có trọng số (CustomerReport: giá trị × xác suất / 100). */}
         <Form.Item name="probability" label={vi.crm.probability}><InputNumber min={0} max={100} step={5} suffix="%" style={{ width: "100%" }} /></Form.Item>
@@ -203,10 +217,23 @@ export function CareTasksTable({ rows, loading, createFor, customerName }: { row
       ]} />
       <FormModal<Schemas['CreateCareTaskRequest'] & { due: Dayjs }> open={editing !== null} title={current ? vi.common.edit : vi.crm.addCareTask}
         initialValues={current ? { title: current.task.title, ownerEmployeeId: current.ownerEmployeeId ?? undefined, due: dayjs(current.task.dueAt) } : {}}
-        onSubmit={(v) => {
+        versioned={current ? {
+          rowVersion: current.task.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Customer_Care_Task', { params: { query: { Customer_ID: current.task.customerId } } }))).find((y) => y.task.id === current.task.id);
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: { title: x.task.title, ownerEmployeeId: x.ownerEmployeeId ?? undefined, due: dayjs(x.task.dueAt) }, rowVersion: x.task.rowVersion };
+          },
+          compare: [
+            { name: 'title', label: vi.common.name },
+            { name: 'ownerEmployeeId', label: vi.crm.owner, format: (v) => (v === current.ownerEmployeeId ? (current.ownerName ?? String(v)) : v ? String(v).slice(0, 8) : '—') },
+            { name: 'due', label: vi.crm.dueAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => {
           const body = { title: v.title, ownerEmployeeId: v.ownerEmployeeId, dueAt: toIsoOffset(v.due) ?? '' };
           return current
-            ? unwrap(api.PATCH('/api/v1/Customer_Care_Task/{id}', { params: { path: { id: current.task.id } }, body, headers: ifMatch(current.task.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Customer_Care_Task/{id}', { params: { path: { id: current.task.id } }, body, headers: ifMatch(rv ?? current.task.rowVersion) }))
             : unwrap(api.POST('/api/v1/Customer/{id}/Care_Task', { params: { path: { id: createFor! } }, body }));
         }}
         invalidate={[['careTask'], ['customer']]} onClose={() => setEditing(null)}>

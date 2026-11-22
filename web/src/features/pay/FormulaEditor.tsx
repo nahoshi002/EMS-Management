@@ -177,6 +177,19 @@ export function FormulaFields({ name }: { name: string }) {
   );
 }
 
+/** Tóm tắt công thức để so sánh khi xung đột phiên bản. */
+export function summarizeFormula(v: unknown): string {
+  const f = v as FormulaValues | undefined;
+  if (!f) return '—';
+  const salaries = (f.baseSalaries ?? []).map((b) => `${b.position}=${formatAmount(b.amount)}`).join(', ');
+  const allowances = (f.allowances ?? []).map((a) => `${a.code} ${formatAmount(a.amount)}`).join(', ');
+  const deductions = (f.deductions ?? []).map((d) => `${d.code} ${d.ratePercent}%`).join(', ');
+  return [
+    `${t().standardDays} ${f.standardDays}`, `${t().overtime} ${f.overtimeMultiplier}`,
+    salaries && `${t().baseSalaries}: ${salaries}`, allowances && `${t().allowances}: ${allowances}`, deductions && `${t().deductions}: ${deductions}`,
+  ].filter(Boolean).join(' · ');
+}
+
 /** Xem công thức đã lưu dưới dạng bảng (thay cho JSON). JSON không đọc được → hiện nguyên văn. */
 export function FormulaView({ raw }: { raw: string }) {
   const f = parseFormula(raw);

@@ -25,6 +25,10 @@ type ProgramForm = Omit<Schemas['SaveCareProgramRequest'], 'segmentRuleId' | 'in
   intervalDays?: number;
   subject?: string;
 };
+const programValues = (p: Program): Partial<ProgramForm> => ({
+  code: p.code, name: p.name, trigger: p.trigger, segmentRuleId: p.customerSegmentRuleId ?? undefined, channel: p.channel,
+  subject: p.subject ?? undefined, messageTemplate: p.messageTemplate, offsetDays: p.offsetDays, intervalDays: p.intervalDays ?? undefined,
+});
 type SegmentForm = { code: string; name: string; segment?: string; noInteractionDays?: number; birthdayThisMonth?: boolean; hasOpenCareTask?: boolean };
 
 const yesNo = [{ value: true, label: vi.common.yes }, { value: false, label: vi.common.no }];
@@ -94,13 +98,27 @@ function ProgramsTab() {
           },
         ]} />
       <FormModal<ProgramForm> open={editing !== null} title={current ? t.edit : t.add} width={720}
-        initialValues={current
-          ? { code: current.code, name: current.name, trigger: current.trigger, segmentRuleId: current.customerSegmentRuleId ?? undefined, channel: current.channel,
-              subject: current.subject ?? undefined, messageTemplate: current.messageTemplate, offsetDays: current.offsetDays, intervalDays: current.intervalDays ?? undefined }
-          : { trigger: 'Birthday', channel: 'Sms', offsetDays: 0 }}
-        onSubmit={async (v) => {
+        initialValues={current ? programValues(current) : { trigger: 'Birthday', channel: 'Sms', offsetDays: 0 }}
+        versioned={current ? {
+          rowVersion: current.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Care_Program'))).find((y) => y.id === current.id);
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: programValues(x), rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'name', label: t.name },
+            { name: 'trigger', label: t.trigger },
+            { name: 'channel', label: t.channel },
+            { name: 'offsetDays', label: t.offset },
+            { name: 'intervalDays', label: t.interval },
+            { name: 'subject', label: t.subject },
+            { name: 'messageTemplate', label: t.template, format: (v) => (v ? `${String(v).slice(0, 120)}${String(v).length > 120 ? '…' : ''}` : '—') },
+          ],
+        } : undefined}
+        onSubmit={async (v, rv) => {
           const body = { ...v, segmentRuleId: v.segmentRuleId ?? null, intervalDays: v.intervalDays ?? null, subject: v.subject || null };
-          if (current) await unwrap(api.PATCH('/api/v1/Care_Program/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(current.rowVersion) }));
+          if (current) await unwrap(api.PATCH('/api/v1/Care_Program/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(rv ?? current.rowVersion) }));
           else await unwrap(api.POST('/api/v1/Care_Program', { body }));
           return vi.common.saved;
         }}

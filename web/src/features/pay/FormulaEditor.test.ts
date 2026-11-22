@@ -52,3 +52,19 @@ describe('biến email', () => {
     expect(campaignVariables('Chào {{HoTen}}', '<p>{{ HoTen }} – lịch {{Ngay_Kham}}; {{1sai}}</p>')).toEqual(['HoTen', 'Ngay_Kham']);
   });
 });
+
+describe('tóm tắt để so sánh khi xung đột phiên bản', () => {
+  it('lịch SLA: ngày làm việc + khung giờ + số ngày nghỉ lễ', async () => {
+    const { summarizeSlaCalendar } = await import('@/features/case/SlaCalendarField');
+    const raw = JSON.stringify({ days: { Monday: [['07:30', '11:30']], Sunday: [] }, holidays: ['2026-09-02'] });
+    expect(summarizeSlaCalendar(raw)).toBe('Thứ Hai 07:30–11:30; Ngày nghỉ lễ: 1');
+    expect(summarizeSlaCalendar('x')).toBe('—');
+  });
+
+  it('công thức lương: thông số chính, bậc lương, phụ cấp, khấu trừ', async () => {
+    const { summarizeFormula } = await import('./FormulaEditor');
+    const s = summarizeFormula(toFormulaValues(JSON.stringify({ standardDays: 26, baseSalaryByPosition: { BS: 1000 }, deductions: [{ code: 'BHXH', rate: 0.08 }] })));
+    expect(s).toContain('BS=1.000');
+    expect(s).toContain('BHXH 8%');
+  });
+});
