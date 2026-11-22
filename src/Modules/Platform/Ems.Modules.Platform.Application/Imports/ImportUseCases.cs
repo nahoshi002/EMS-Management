@@ -103,7 +103,8 @@ public sealed record ListImportTypesQuery : IQuery<IReadOnlyList<ImportTypeDto>>
 public sealed record GetImportTemplateQuery(string Type) : IQuery<byte[]>;
 
 [RequirePermission(PlatformPermissions.Import.Read)]
-public sealed record ListImportBatchesQuery(PageRequest Page, string? Type, ImportBatchStatus? Status) : IQuery<PagedResult<ImportBatchDto>>;
+/// <summary>Type: đúng loại; Search: loại dữ liệu chứa từ khóa.</summary>
+public sealed record ListImportBatchesQuery(PageRequest Page, string? Type, ImportBatchStatus? Status, string? Search = null) : IQuery<PagedResult<ImportBatchDto>>;
 
 [RequirePermission(PlatformPermissions.Import.Read)]
 public sealed record GetImportBatchQuery(Guid Id) : IQuery<ImportBatchDto>;
@@ -177,6 +178,7 @@ internal sealed class ImportHandlers(
     public async Task<Result<PagedResult<ImportBatchDto>>> Handle(ListImportBatchesQuery query, CancellationToken cancellationToken) =>
         await (await access.VisibleAsync(PlatformPermissions.Import.Read, cancellationToken)).AsNoTracking()
             .WhereIf(!string.IsNullOrWhiteSpace(query.Type), b => b.Type == query.Type)
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), b => b.Type.Contains(query.Search!.Trim()))
             .WhereIf(query.Status.HasValue, b => b.Status == query.Status)
             .ToPageAsync(query.Page, Sort, ImportBatchMappings.Projection, cancellationToken);
 

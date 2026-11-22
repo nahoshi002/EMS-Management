@@ -149,7 +149,7 @@ public sealed class TimeAttendanceModule : IModule
 
         var leaves = api.MapResource("Leave_Request", "TIME");
         leaves.MapGet("/", async ([AsParameters] LeaveListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListLeaveRequestsQuery(p.ToPageRequest(), p.EmployeeId, p.Status, p.PendingApproval), ct)).ToOk(http))
+                (await sender.Send(new ListLeaveRequestsQuery(p.ToPageRequest(), p.EmployeeId, p.Status, p.PendingApproval, p.Search), ct)).ToOk(http))
             .WithSummary("Đơn nghỉ trong phạm vi quyền");
         leaves.MapPost("/", async (SaveLeaveRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateLeaveRequestCommand(b.EmployeeId, b.Type, b.StartAt, b.EndAt, b.Reason), ct))

@@ -5,8 +5,10 @@ using Ems.BuildingBlocks.Application.Paging;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Validation;
+using Ems.Modules.HumanResource.Contracts;
 using Ems.Modules.Platform.Contracts;
 using Ems.Modules.Platform.Domain;
+using Ems.Modules.Security.Contracts;
 using Ems.SharedKernel.Results;
 using Ems.SharedKernel.Time;
 using FluentValidation;
@@ -44,7 +46,7 @@ internal sealed class InstanceAccess(IPlatformDbContext db, IPermissionService p
 
 [RequirePermission(PlatformPermissions.Instance.Read)]
 public sealed record ListWorkflowInstancesQuery(PageRequest Page, WorkflowInstanceStatus? Status, string? ResourceType, Guid? ResourceId,
-    DateOnly? CreatedFrom = null, DateOnly? CreatedTo = null) : IQuery<PagedResult<WorkflowInstanceDto>>;
+    DateOnly? CreatedFrom = null, DateOnly? CreatedTo = null, string? Search = null) : IQuery<PagedResult<WorkflowInstanceListItemDto>>;
 
 [RequirePermission(PlatformPermissions.Instance.Read)]
 public sealed record GetWorkflowInstanceQuery(Guid Id) : IQuery<WorkflowInstanceDetailDto>;
@@ -83,26 +85,42 @@ internal sealed class CancelWorkflowInstanceValidator : AbstractValidator<Cancel
     public CancelWorkflowInstanceValidator() => RuleFor(x => x.Reason).Reason(1000);
 }
 
-internal sealed class InstanceQueryHandlers(IPlatformDbContext db, InstanceAccess access) :
-    IQueryHandler<ListWorkflowInstancesQuery, PagedResult<WorkflowInstanceDto>>,
+internal sealed class InstanceQueryHandlers(IPlatformDbContext db, InstanceAccess access, ISecurityModuleApi security, IHumanResourceModuleApi humanResource) :
+    IQueryHandler<ListWorkflowInstancesQuery, PagedResult<WorkflowInstanceListItemDto>>,
     IQueryHandler<GetWorkflowInstanceQuery, WorkflowInstanceDetailDto>
 {
     private static readonly SortMap<WorkflowInstance> Sort = new SortMap<WorkflowInstance>()
         .Add("createdAt", i => i.CreatedAt).Add("updatedAt", i => i.UpdatedAt).Add("status", i => i.Status)
         .Default("-createdAt");
 
-    public async Task<Result<PagedResult<WorkflowInstanceDto>>> Handle(ListWorkflowInstancesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<WorkflowInstanceListItemDto>>> Handle(ListWorkflowInstancesQuery query, CancellationToken cancellationToken)
     {
+        // Search: người trình theo mã/họ tên nhân viên hoặc tên đăng nhập (tài khoản nội bộ đang hoạt động) – ui-gaps 2026-11-22.
+        var search = query.Search?.Trim();
+        IReadOnlyList<Guid>? submitters = null;
+        if (!string.IsNullOrEmpty(search))
+        {
+            var employees = await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
+            submitters = (await security.SearchActiveInternalUsersAsync(search, employees, 500, cancellationToken)).Select(u => u.UserId).ToList();
+        }
         // Kỳ theo ngày tạo (giờ Việt Nam) – cùng cách tính với API-SYS-06 để xem chi tiết từ tổng hợp (FR-SYS-008).
         var createdFrom = query.CreatedFrom is { } f ? EmsTime.StartOfLocalDayUtc(f) : (DateTimeOffset?)null;
         var createdTo = query.CreatedTo is { } t ? EmsTime.StartOfLocalDayUtc(t) : (DateTimeOffset?)null;
-        return await (await access.VisibleAsync(PlatformPermissions.Instance.Read, cancellationToken)).AsNoTracking()
+        var paged = await (await access.VisibleAsync(PlatformPermissions.Instance.Read, cancellationToken)).AsNoTracking()
+            .WhereIf(submitters is not null, i => i.CreatedByUserId != null && submitters!.Contains(i.CreatedByUserId.Value))
             .WhereIf(createdFrom.HasValue, i => i.CreatedAt >= createdFrom)
             .WhereIf(createdTo.HasValue, i => i.CreatedAt < createdTo)
             .WhereIf(query.Status.HasValue, i => i.Status == query.Status)
             .WhereIf(!string.IsNullOrWhiteSpace(query.ResourceType), i => i.ResourceType == query.ResourceType)
             .WhereIf(query.ResourceId.HasValue, i => i.ResourceId == query.ResourceId)
             .ToPageAsync(query.Page, Sort, WorkflowInstanceMappings.Projection, cancellationToken);
+        if (paged.IsFailure) return paged.Error;
+        var page = paged.Value;
+        var ids = page.Items.Select(i => i.Id).ToList();
+        var submittedBy = await db.WorkflowInstances.AsNoTracking().Where(i => ids.Contains(i.Id))
+            .Select(i => new { i.Id, i.CreatedByUserId }).ToDictionaryAsync(x => x.Id, x => x.CreatedByUserId, cancellationToken);
+        return new PagedResult<WorkflowInstanceListItemDto>(page.Items.Select(i => WorkflowInstanceListItemDto.From(i, submittedBy.GetValueOrDefault(i.Id))).ToList(),
+            page.PageNumber, page.PageSize, page.TotalCount);
     }
 
     public async Task<Result<WorkflowInstanceDetailDto>> Handle(GetWorkflowInstanceQuery query, CancellationToken cancellationToken)

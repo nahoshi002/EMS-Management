@@ -123,7 +123,7 @@ export function ImportsPage() {
         </Card>
       )}
       <Card title={vi.labels.loNhap}>
-        <ListToolbar onReload={() => void q.refetch()}
+        <ListToolbar onSearch={list.setSearch} searchPlaceholder={vi.common.searchImportType} onReload={() => void q.refetch()}
           filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
             options={statusOptions(['Validated', 'Importing', 'Completed', 'Cancelled'])} />} />
         {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}

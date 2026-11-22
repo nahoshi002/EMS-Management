@@ -17,13 +17,14 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { resourceTypeLabel, resourceTypeOptions } from './WorkflowsPage';
 
-type Instance = Schemas['WorkflowInstanceDto'];
+type Instance = Schemas['WorkflowInstanceListItemDto'];
 type InstanceStatus = 'Draft' | 'Submitted' | 'In_Review' | 'Approved' | 'Rejected' | 'Needs_Revision' | 'Cancelled';
 const running = ['Submitted', 'In_Review'];
 
 /** API-SYS-01/03, FR-SYS-003/004: quy trình trong phạm vi quyền – rút (người trình), hủy, xác định lại người duyệt khi giữ chờ. */
 export function InstancesPage() {
   const list = useListState();
+  const users = useUserOptions();
   const [status, setStatus] = useState<InstanceStatus>();
   const [resourceType, setResourceType] = useState<string>();
   const [viewing, setViewing] = useState<string | null>(null);
@@ -38,7 +39,8 @@ export function InstancesPage() {
   return (
     <Card title={vi.sys.instances}>
       <ListToolbar
-        // Không có ô tìm kiếm: phiên duyệt không có mã/tên riêng – lọc theo loại hồ sơ và trạng thái (ui-gaps 2026-11-22).
+        onSearch={list.setSearch}
+        searchPlaceholder={vi.common.searchSubmitter} // phiên duyệt không có mã/tên – tìm theo người trình (ui-gaps 2026-11-22)
         onReload={() => void q.refetch()}
         filters={(
           <>
@@ -53,6 +55,7 @@ export function InstancesPage() {
       <Table<Instance> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)} columns={[
         { title: vi.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => resourceTypeLabel(t) },
         { title: vi.sys.resourceId, render: (_, i) => <ResourceLink type={i.resourceType} id={i.resourceId} /> },
+        { title: vi.common.submitter, dataIndex: 'submittedByUserId', render: (id: string | null) => users.name(id) },
         { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
         { title: vi.labels.taoLuc, dataIndex: 'createdAt', width: 150, render: formatDateTime },
         { title: '', width: 90, render: (_, i) => <Button size="small" onClick={() => setViewing(i.id)}>{vi.common.detail}</Button> },

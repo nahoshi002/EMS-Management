@@ -1,6 +1,6 @@
 import { BellOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { App, Badge, Button, Card, Checkbox, Space, Table, Typography } from 'antd';
+import { App, Badge, Button, Card, Checkbox, Input, Space, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -43,7 +43,8 @@ export function NotificationsPage() {
   });
   return (
     <Card title={vi.nav2.notifications} extra={<Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>}>
-      <Space style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 12 }}>
+        <Input.Search allowClear placeholder={vi.common.searchTitle} onSearch={list.setSearch} style={{ width: 260 }} />
         <Checkbox checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); list.resetPage(); }}>{vi.eml.unreadOnly}</Checkbox>
       </Space>
       <Table<Notification>

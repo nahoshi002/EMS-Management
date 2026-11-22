@@ -17,7 +17,8 @@ namespace Ems.Modules.Communication.Application.Notifications;
 
 /// <summary>Thông báo của chính người đăng nhập (không cần quyền riêng).</summary>
 [AllowAuthenticated]
-public sealed record ListMyNotificationsQuery(PageRequest Page, bool UnreadOnly) : IQuery<PagedResult<MyNotificationDto>>;
+/// <summary>Search: tiêu đề thông báo chứa từ khóa.</summary>
+public sealed record ListMyNotificationsQuery(PageRequest Page, bool UnreadOnly, string? Search = null) : IQuery<PagedResult<MyNotificationDto>>;
 
 [AllowAuthenticated]
 public sealed record MarkNotificationReadCommand(Guid Id) : ICommand<MyNotificationDto>;
@@ -43,6 +44,7 @@ internal sealed class NotificationHandlers(
     public Task<Result<PagedResult<MyNotificationDto>>> Handle(ListMyNotificationsQuery query, CancellationToken cancellationToken) =>
         db.Notifications.AsNoTracking().Where(n => n.UserId == currentUser.UserId)
             .WhereIf(query.UnreadOnly, n => n.ReadAt == null)
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), n => n.Title.Contains(query.Search!.Trim()))
             .ToPageAsync(query.Page, Sort, n => new MyNotificationDto(n.Id, n.SourceType, n.SourceId, n.Title, n.CreatedAt, n.ReadAt,
                 Convert.ToBase64String(n.RowVersion)), cancellationToken);
 

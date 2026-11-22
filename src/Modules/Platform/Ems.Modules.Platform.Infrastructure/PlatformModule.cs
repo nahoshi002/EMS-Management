@@ -89,7 +89,7 @@ public sealed class PlatformModule : IModule
             .WithSummary("FR-SYS-006 · Tải mẫu nhập CSV (UTF-8)");
 
         imports.MapGet("/", async ([AsParameters] ImportBatchListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListImportBatchesQuery(p.ToPageRequest(), p.Type, p.Status), ct)).ToOk(http))
+                (await sender.Send(new ListImportBatchesQuery(p.ToPageRequest(), p.Type, p.Status, p.Search), ct)).ToOk(http))
             .WithSummary("Danh sách lô nhập");
 
         imports.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -204,7 +204,7 @@ public sealed class PlatformModule : IModule
 
         instances.MapGet("/", async ([AsParameters] WorkflowInstanceListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListWorkflowInstancesQuery(p.ToPageRequest(), p.Status, p.ResourceType, p.ResourceId,
-                    p.CreatedFrom, p.CreatedTo), ct)).ToOk(http))
+                    p.CreatedFrom, p.CreatedTo, p.Search), ct)).ToOk(http))
             .WithSummary("API-SYS-01 · Danh sách quy trình trong phạm vi quyền (Created_From/Created_To để xem chi tiết từ báo cáo)");
 
         instances.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly? from, [FromQuery(Name = "To")] DateOnly? to,

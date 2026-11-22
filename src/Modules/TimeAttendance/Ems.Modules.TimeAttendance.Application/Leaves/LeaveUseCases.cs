@@ -22,7 +22,8 @@ namespace Ems.Modules.TimeAttendance.Application.Leaves;
 
 [RequirePermission(TimePermissions.LeaveRead)]
 /// <param name="PendingApproval">true = chỉ đơn đang chờ duyệt (Nháp đã trình, quy trình chưa kết thúc); false = bỏ các đơn đó.</param>
-public sealed record ListLeaveRequestsQuery(PageRequest Page, Guid? EmployeeId, LeaveRequestStatus? Status, bool? PendingApproval = null)
+/// <summary>Search: theo mã/họ tên nhân viên, mã loại nghỉ hoặc lý do.</summary>
+public sealed record ListLeaveRequestsQuery(PageRequest Page, Guid? EmployeeId, LeaveRequestStatus? Status, bool? PendingApproval = null, string? Search = null)
     : IQuery<PagedResult<LeaveRequestListItemDto>>;
 
 [RequirePermission(TimePermissions.LeaveRead)]
@@ -115,8 +116,11 @@ internal sealed class LeaveHandlers(
         var pendingIds = query.PendingApproval.HasValue
             ? (await workflow.GetPendingResourceIdsAsync(LeaveWorkflow.Type, null, cancellationToken)).ToList()
             : null;
+        var search = query.Search?.Trim();
+        var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
         var page = await db.LeaveRequests.AsNoTracking()
             .WhereIf(allowed is not null, l => allowed!.Contains(l.EmployeeId))
+            .WhereIf(people is not null, l => people!.Contains(l.EmployeeId) || l.Type.Contains(search!) || (l.Reason != null && l.Reason.Contains(search!)))
             .WhereIf(query.EmployeeId.HasValue, l => l.EmployeeId == query.EmployeeId)
             .WhereIf(query.Status.HasValue, l => l.Status == query.Status)
             .WhereIf(query.PendingApproval == true, l => pendingIds!.Contains(l.Id) && l.Status == LeaveRequestStatus.Draft)

@@ -22,6 +22,14 @@ public interface IWorkflowModuleApi
 }
 
 /// <summary>Quy trình kèm các bước đã giao (API-SYS-03).</summary>
+/// <summary>Dòng danh sách phiên duyệt: như <see cref="WorkflowInstanceDto"/> + người trình (Created_By_User_ID) – tìm và hiện người trình (ui-gaps 2026-11-22).</summary>
+public sealed record WorkflowInstanceListItemDto(Guid Id, Guid WorkflowVersionId, string ResourceType, Guid ResourceId, string ResourceVersion, string Status,
+    DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion, Guid? SubmittedByUserId) : IVersionedDto
+{
+    public static WorkflowInstanceListItemDto From(WorkflowInstanceDto d, Guid? submittedBy) =>
+        new(d.Id, d.WorkflowVersionId, d.ResourceType, d.ResourceId, d.ResourceVersion, d.Status, d.CreatedAt, d.UpdatedAt, d.RowVersion, submittedBy);
+}
+
 public sealed record WorkflowInstanceDetailDto(WorkflowInstanceDto Instance, IReadOnlyList<WorkflowTaskDto> Tasks) : IVersionedDto
 {
     public string RowVersion => Instance.RowVersion;

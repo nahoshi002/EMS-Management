@@ -7,11 +7,14 @@ import { vi } from '@/i18n/vi';
 /** Thanh công cụ danh sách: tìm kiếm + bộ lọc + tải lại + thêm mới. */
 export function ListToolbar({
   onSearch,
+  searchPlaceholder,
   onReload,
   onCreate,
   filters,
 }: {
   onSearch?: (value: string) => void;
+  /** Gợi ý riêng khi màn không tìm theo mã/tên (vd người trình, loại dữ liệu). */
+  searchPlaceholder?: string;
   onReload: () => void;
   onCreate?: () => void;
   filters?: ReactNode;
@@ -19,7 +22,7 @@ export function ListToolbar({
   return (
     <Space wrap style={{ marginBottom: 16 }}>
       {onSearch && (
-        <Input.Search allowClear placeholder={vi.common.searchPlaceholder} onSearch={onSearch} style={{ width: 260 }} />
+        <Input.Search allowClear placeholder={searchPlaceholder ?? vi.common.searchPlaceholder} onSearch={onSearch} style={{ width: 260 }} />
       )}
       {filters}
       <Button icon={<ReloadOutlined />} onClick={onReload}>

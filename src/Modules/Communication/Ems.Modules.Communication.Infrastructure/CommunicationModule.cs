@@ -228,7 +228,7 @@ public sealed class CommunicationModule : IModule
         var notifications = api.MapResource("Notification", "EML");
 
         notifications.MapGet("/", async ([AsParameters] NotificationListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListMyNotificationsQuery(p.ToPageRequest(), p.UnreadOnly ?? false), ct)).ToOk(http))
+                (await sender.Send(new ListMyNotificationsQuery(p.ToPageRequest(), p.UnreadOnly ?? false, p.Search), ct)).ToOk(http))
             .WithSummary("FR-EML-012 · Thông báo của tôi");
 
         notifications.MapPost("/{id:guid}/Read", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>

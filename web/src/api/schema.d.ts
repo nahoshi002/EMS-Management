@@ -6006,7 +6006,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PagedResultOfWorkflowInstanceDto"];
+                        "application/json": components["schemas"]["PagedResultOfWorkflowInstanceListItemDto"];
                     };
                 };
             };
@@ -27551,8 +27551,8 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        PagedResultOfWorkflowInstanceDto: {
-            items: components["schemas"]["WorkflowInstanceDto"][];
+        PagedResultOfWorkflowInstanceListItemDto: {
+            items: components["schemas"]["WorkflowInstanceListItemDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */
@@ -30535,6 +30535,24 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        WorkflowInstanceListItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workflowVersionId: string;
+            resourceType: string;
+            /** Format: uuid */
+            resourceId: string;
+            resourceVersion: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+            /** Format: uuid */
+            submittedByUserId: null | string;
         };
         /** @enum {unknown} */
         WorkflowInstanceStatus: "Draft" | "Submitted" | "In_Review" | "Approved" | "Rejected" | "Needs_Revision" | "Cancelled" | null;
