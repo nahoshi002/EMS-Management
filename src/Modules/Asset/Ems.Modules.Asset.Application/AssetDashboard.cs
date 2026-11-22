@@ -33,7 +33,7 @@ internal sealed class AssetDashboard(IAssetDbContext db, IPermissionService perm
                 .Select(m => m.DueDate).ToListAsync(cancellationToken);
             var overdue = open.Count(d => d < today);
             widgets.Add(new("AST.Maintenance_Open", "Equipment", open.Count,
-                overdue > 0 ? DashboardSeverity.Danger : DashboardSeverity.When(open.Count, DashboardSeverity.Info), "/ast/equipment",
+                overdue > 0 ? DashboardSeverity.Danger : DashboardSeverity.When(open.Count, DashboardSeverity.Info), "/ast/maintenance?Open_Only=true",
                 Series: [new("Overdue", overdue), new("On_Time", open.Count - overdue)]));
         }
         if (await permissions.HasPermissionAsync(CertificatePermissions.Read, cancellationToken))

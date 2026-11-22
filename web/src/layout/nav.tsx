@@ -224,6 +224,7 @@ export const NAV: NavItem[] = [
     icon: <ToolOutlined />,
     children: [
       { path: '/ast/equipment', label: vi.nav2.equipment, icon: <ToolOutlined />, anyOf: [P.equipment.read] },
+      { path: '/ast/maintenance', label: vi.ast.maintenanceList, icon: <ToolOutlined />, anyOf: [P.equipment.read] },
       { path: '/ast/types', label: vi.nav2.equipmentTypes, icon: <ApartmentOutlined />, anyOf: [P.equipmentType.read] },
       { path: '/ast/report', label: vi.reports.menuEquipment, icon: <AuditOutlined />, anyOf: [P.equipment.report] },
       { path: '/eqc/certificates', label: vi.nav2.certificates, icon: <ExperimentOutlined />, anyOf: [P.certificate.read] },

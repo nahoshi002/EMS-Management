@@ -7705,6 +7705,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Maintenance_Request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FR-AST-004/005 · Phiếu bảo trì trên thiết bị xem được – Open_Only (đang mở, thiết bị hoạt động), Overdue, Status, Type, Search mã/tên thiết bị */
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["MaintenanceRequestStatus"];
+                    Type?: components["schemas"]["MaintenanceRequestType"];
+                    Open_Only?: boolean;
+                    Overdue?: boolean;
+                    Page_Number?: number;
+                    Page_Size?: number;
+                    Sort_By?: string;
+                    Search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfMaintenanceRequestListItemDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Maintenance_Request/{id}/Start": {
         parameters: {
             query?: never;
@@ -27093,6 +27138,17 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        MaintenanceRequestListItemDto: {
+            request: components["schemas"]["MaintenanceRequestDto"];
+            equipmentCode: string;
+            equipmentName: string;
+            overdue: boolean;
+            rowVersion?: null | string;
+        };
+        /** @enum {unknown} */
+        MaintenanceRequestStatus: "Open" | "In_Progress" | "Completed" | "Cancelled" | null;
+        /** @enum {unknown} */
+        MaintenanceRequestType: "Preventive" | "Breakdown" | null;
         MatrixCellDto: {
             /** Format: uuid */
             credentialTypeId: string;
@@ -27631,6 +27687,17 @@ export interface components {
         };
         PagedResultOfLeaveRequestListItemDto: {
             items: components["schemas"]["LeaveRequestListItemDto"][];
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResultOfMaintenanceRequestListItemDto: {
+            items: components["schemas"]["MaintenanceRequestListItemDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */

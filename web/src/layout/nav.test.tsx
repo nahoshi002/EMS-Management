@@ -31,10 +31,11 @@ describe('menu theo quyền', () => {
     expect(paths(items)).toEqual(['/', '/approvals', '/notifications']);
   });
 
-  it('chỉ có quyền xem thiết bị → nhóm Thiết bị chỉ có mục Thiết bị', () => {
+  it('chỉ có quyền xem thiết bị → nhóm Thiết bị chỉ có Thiết bị và Phiếu bảo trì (cùng quyền xem)', () => {
     const items = visibleNav(canAnyOf(['AST.Equipment.Read']));
     const groups = items.filter(isGroup);
     expect(groups.map((g) => g.key)).toEqual(['ast']);
-    expect(groups[0].children.map((c) => c.path)).toEqual(['/ast/equipment']);
+    // 2026-11-22: màn Phiếu bảo trì (GET /Maintenance_Request) dùng quyền xem thiết bị → hiện cùng mục Thiết bị.
+    expect(groups[0].children.map((c) => c.path)).toEqual(['/ast/equipment', '/ast/maintenance']);
   });
 });

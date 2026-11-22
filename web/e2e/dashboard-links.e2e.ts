@@ -25,6 +25,7 @@ const LIST_API: Record<string, string> = {
   '/notifications': '/api/v1/Notification',
   '/eqc/certificates': '/api/v1/Equipment_Certificate',
   '/rsk/incidents': '/api/v1/Incident',
+  '/ast/maintenance': '/api/v1/Maintenance_Request',
 };
 
 test('số trên thẻ trang chủ = tổng số của danh sách đã lọc mà thẻ mở ra', async ({ request }) => {
@@ -57,5 +58,16 @@ test('bấm thẻ "Hành động quá hạn" → danh sách mở sẵn bộ lọ
   await page.getByText('Đang lọc: Đang mở').locator('..').locator('.anticon-close').click();
   await expect(page.getByText('Đang lọc: Đang mở')).toBeHidden();
   await expect(page).not.toHaveURL(/Open_Only/);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('ô "Yêu cầu bảo trì đang mở" → màn Phiếu bảo trì lọc sẵn Đang mở', async ({ page }) => {
+  const errors = collectErrors(page);
+  await loginAs(page, fullUser);
+  await page.goto('/');
+  await page.locator('[data-widget="AST.Maintenance_Open"]').click();
+  await expect(page).toHaveURL(/\/ast\/maintenance\?Open_Only=true$/);
+  await expect(page.getByText('Đang lọc: Đang mở')).toBeVisible();
+  await expect(page.locator('.ant-card-head-title', { hasText: 'Phiếu bảo trì' })).toBeVisible();
   expect(errors, errors.join('\n')).toEqual([]);
 });

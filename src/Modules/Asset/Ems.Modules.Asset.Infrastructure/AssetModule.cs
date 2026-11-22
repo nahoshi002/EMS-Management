@@ -183,6 +183,10 @@ public sealed class AssetModule : IModule
 
         var requests = api.MapResource("Maintenance_Request", "AST");
 
+        requests.MapGet("/", async ([AsParameters] MaintenanceListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListAllMaintenanceRequestsQuery(p.ToPageRequest(), p.Search, p.Status, p.Type, p.OpenOnly ?? false, p.Overdue ?? false), ct)).ToOk(http))
+            .WithSummary("FR-AST-004/005 · Phiếu bảo trì trên thiết bị xem được – Open_Only (đang mở, thiết bị hoạt động), Overdue, Status, Type, Search mã/tên thiết bị");
+
         requests.MapPost("/{id:guid}/Start", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new StartMaintenanceRequestCommand(id, v), ct))
             .WithSummary("Bắt đầu thực hiện – thiết bị Under_Maintenance (If-Match)");
@@ -371,6 +375,23 @@ internal static class AssetHttp
         problem.Extensions["eligibility"] = eligibility;
         return TypedResults.Problem(problem);
     }
+}
+
+internal sealed class MaintenanceListParameters : PageQueryParameters
+{
+    [FromQuery(Name = "Status")]
+    public MaintenanceRequestStatus? Status { get; set; }
+
+    [FromQuery(Name = "Type")]
+    public MaintenanceRequestType? Type { get; set; }
+
+    /// <summary>Đang mở (Open, In_Progress) trên thiết bị đang hoạt động – đúng điều kiện đếm của ô trang chủ AST.Maintenance_Open.</summary>
+    [FromQuery(Name = "Open_Only")]
+    public bool? OpenOnly { get; set; }
+
+    /// <summary>Đang mở và quá ngày đến hạn.</summary>
+    [FromQuery(Name = "Overdue")]
+    public bool? Overdue { get; set; }
 }
 
 internal sealed class EquipmentTypeListParameters : PageQueryParameters

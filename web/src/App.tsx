@@ -8,6 +8,7 @@ import { emsTheme } from '@/shared/theme';
 import { AuthProvider } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { EquipmentPage } from '@/features/ast/EquipmentPage';
+import { MaintenancePage } from '@/features/ast/MaintenancePage';
 import { EquipmentTypesPage } from '@/features/ast/EquipmentTypesPage';
 import { CompetencyPage, CredentialsPage, CredentialTypesPage, PositionRequirementsPage } from '@/features/cer/CerPages';
 import { DocumentsPage } from '@/features/doc/DocumentsPage';
@@ -145,6 +146,7 @@ export const routes: RouteObject[] = [
       { path: 'trn/report', element: guard([P.trnReport.read], <TrainingReportPage />) },
       { path: 'trn/commitments', element: guard([P.commitment.read], <CommitmentsPage />) },
       { path: 'ast/equipment', element: guard([P.equipment.read], <EquipmentPage />) },
+      { path: 'ast/maintenance', element: guard([P.equipment.read], <MaintenancePage />) },
       { path: 'ast/report', element: guard([P.equipment.report], <EquipmentReportPage />) },
       { path: 'ast/types', element: guard([P.equipmentType.read], <EquipmentTypesPage />) },
       { path: 'eqc/certificates', element: guard([P.certificate.read], <CertificatesPage />) },
