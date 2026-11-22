@@ -4,6 +4,7 @@ import viVN from 'antd/locale/vi_VN';
 import type { ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { ApiError } from '@/api/problem';
+import { emsTheme } from '@/shared/theme';
 import { AuthProvider } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { EquipmentPage } from '@/features/ast/EquipmentPage';
@@ -207,7 +208,7 @@ export const routes: RouteObject[] = [
 
 export function Providers({ client, children }: { client: QueryClient; children: ReactNode }) {
   return (
-    <ConfigProvider locale={viVN} theme={{ token: { colorPrimary: '#1765ad', borderRadius: 6 } }}>
+    <ConfigProvider locale={viVN} theme={emsTheme}>
       <AntApp>
         <QueryClientProvider client={client}>
           <AuthProvider>{children}</AuthProvider>

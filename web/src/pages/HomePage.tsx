@@ -1,4 +1,4 @@
-import { CheckCircleOutlined, ExclamationCircleOutlined, ReloadOutlined, WarningOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, ExclamationCircleOutlined, ReloadOutlined, RightOutlined, WarningOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Col, Empty, Row, Space, Spin, Tooltip, Typography, theme } from 'antd';
 import { useNavigate } from 'react-router-dom';
@@ -118,11 +118,18 @@ function WidgetTile({ w }: { w: Widget }) {
   const monthly = byMonth && series.some((p) => p.value > 0);
   const monthlyEmpty = byMonth && !monthly;
   const isMeter = w.key === 'FIN.Budget_Used' && w.total;
+  const { token } = theme.useToken();
+  // Viền trái theo mức độ (kèm nhãn chữ SeverityTag – không chỉ dựa vào màu); ô thông tin giữ viền trung tính.
+  const accent = w.severity === 'Danger' ? token.colorError : w.severity === 'Warning' ? token.colorWarning : w.severity === 'Ok' ? token.colorSuccess : token.colorBorderSecondary;
   return (
-    <Card size="small" hoverable={!!w.link} onClick={() => w.link && navigate(w.link)} style={{ height: '100%' }} data-widget={w.key}
+    <Card size="small" hoverable={!!w.link} onClick={() => w.link && navigate(w.link)} data-widget={w.key}
+      style={{ height: '100%', borderLeft: `3px solid ${accent}` }}
       role={w.link ? 'link' : undefined} aria-label={`${label}: ${formatValue(w)}`}>
       <Space direction="vertical" size={0} style={{ width: '100%' }}>
-        <Typography.Text type="secondary">{label}</Typography.Text>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <Typography.Text type="secondary">{label}</Typography.Text>
+          {w.link && <RightOutlined style={{ color: token.colorTextQuaternary, fontSize: 12, marginTop: 4 }} aria-hidden />}
+        </div>
         <Space align="baseline" wrap>
           <Typography.Text strong style={{ fontSize: 28, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>{formatValue(w)}</Typography.Text>
           {!isMeter && !!w.total && w.key !== 'CRM.Satisfaction_30d' && (
@@ -152,7 +159,7 @@ export function HomePage() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Card>
+      <Card styles={{ body: { padding: '16px 24px' } }}>
         <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
           <div>
             <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>{vi.home.welcome(me?.loginName ?? '')}</Typography.Title>
@@ -170,7 +177,7 @@ export function HomePage() {
       {q.data && widgets.length === 0 && <Empty description={d.empty} />}
       {groups.map((g) => (
         <section key={g.key} aria-label={d.groups[g.key] ?? g.key}>
-          <Typography.Title level={5} style={{ marginTop: 0 }}>{d.groups[g.key] ?? g.key}</Typography.Title>
+          <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 12, color: 'rgba(0,0,0,0.75)' }}>{d.groups[g.key] ?? g.key}</Typography.Title>
           <Row gutter={[16, 16]}>
             {g.items.map((w) => (
               <Col key={w.key} xs={24} sm={12} lg={8} xxl={6}>

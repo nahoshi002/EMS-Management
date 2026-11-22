@@ -9,6 +9,7 @@ import { vi } from '@/i18n/vi';
 import { isGroup, visibleNav } from './nav';
 import { isPortalUser } from './PortalLayout';
 import { EmployeeAvatar } from '@/shared/EmployeePhoto';
+import { BRAND } from '@/shared/theme';
 
 const { Header, Sider, Content } = Layout;
 
@@ -40,6 +41,17 @@ export function AppLayout() {
     return match ? [match] : [];
   }, [items, location.pathname]);
 
+  // Tên trang hiện tại cho thanh tiêu đề: "Nhóm / Trang" (rà soát giao diện 2026-11-22).
+  const current = useMemo(() => {
+    for (const i of items) {
+      if (isGroup(i)) {
+        const leaf = i.children.find((c) => selected.includes(c.path));
+        if (leaf) return { group: i.label, page: leaf.label };
+      } else if (selected.includes(i.path)) return { group: null, page: i.label };
+    }
+    return null;
+  }, [items, selected]);
+
   const openKeys = items.filter(isGroup).filter((g) => g.children.some((c) => selected.includes(c.path))).map((g) => g.key);
 
   // Tài khoản đối tác (cổng EXT) không dùng giao diện nội bộ.
@@ -48,7 +60,7 @@ export function AppLayout() {
   return (
     // Khung cố định theo chiều cao màn hình: menu trái và nội dung chính cuộn độc lập (logo, thanh tiêu đề luôn hiển thị).
     <Layout style={{ height: '100vh', overflow: 'hidden' }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} breakpoint="lg" width={232} style={{ height: '100vh' }}>
+      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} breakpoint="lg" width={252} style={{ height: '100vh' }}>
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           <div
             style={{
@@ -56,14 +68,24 @@ export function AppLayout() {
               flex: '0 0 auto',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
+              justifyContent: collapsed ? 'center' : 'flex-start',
+              gap: 10,
+              padding: collapsed ? 0 : '0 20px',
               color: '#fff',
-              fontWeight: 600,
-              fontSize: collapsed ? 16 : 18,
-              letterSpacing: 0.5,
+              borderBottom: '1px solid rgba(255,255,255,0.08)',
             }}
+            title={vi.app.name}
           >
-            {collapsed ? vi.app.shortName : vi.app.name}
+            <span style={{
+              width: 32, height: 32, borderRadius: 8, background: BRAND, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              fontWeight: 700, fontSize: 11, letterSpacing: 0.5, flex: '0 0 auto',
+            }}>{vi.app.shortName}</span>
+            {!collapsed && (
+              <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, minWidth: 0 }}>
+                <span style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap' }}>{vi.app.brandTitle}</span>
+                <span style={{ fontSize: 11, opacity: 0.65, whiteSpace: 'nowrap' }}>{vi.app.brandSubtitle}</span>
+              </span>
+            )}
           </div>
           <nav
             aria-label={vi.app.name}
@@ -87,12 +109,17 @@ export function AppLayout() {
             background: token.colorBgContainer,
             padding: '0 24px',
             display: 'flex',
-            justifyContent: 'flex-end',
+            justifyContent: 'space-between',
             alignItems: 'center',
+            gap: 16,
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
           }}
         >
-          <Space size="middle">
+          <div style={{ minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+            {current?.group && <Typography.Text type="secondary">{current.group} <span aria-hidden>/</span> </Typography.Text>}
+            {current && <Typography.Text strong style={{ fontSize: 15 }}>{current.page}</Typography.Text>}
+          </div>
+          <Space size="middle" style={{ flex: '0 0 auto' }}>
           <NotificationBell />
           <Dropdown
             menu={{

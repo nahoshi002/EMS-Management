@@ -117,7 +117,7 @@ export function EmployeeMultiSelect({ value, onChange, disabled }: { value?: str
 }
 
 /** Chọn đơn vị (cần ORG.Department.Read để tra cứu; không có thì nhập ID). */
-export function DepartmentSelect(props: ValueProps & { allowClear?: boolean }) {
+export function DepartmentSelect(props: ValueProps & { allowClear?: boolean; placeholder?: string }) {
   const { can } = useAuth();
   // Chỉ đơn vị đang hoạt động (đơn vị nháp chưa duyệt không dùng làm tham chiếu).
   const q = useQuery({
@@ -133,6 +133,8 @@ export function DepartmentSelect(props: ValueProps & { allowClear?: boolean }) {
       showSearch
       allowClear={props.allowClear ?? true}
       filterOption={filterOption}
+      placeholder={props.placeholder ?? vi.shared.pickDepartment}
+      style={{ width: '100%' }}
       options={options}
       value={props.value ?? undefined}
       disabled={props.disabled}

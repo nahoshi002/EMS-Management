@@ -76,7 +76,8 @@ test('menu trái và nội dung chính cuộn độc lập; logo và thanh tiêu
   await nav.evaluate((el) => { el.scrollTop = el.scrollHeight; });
   expect(await nav.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await content.evaluate((el) => el.scrollTop)).toBe(contentTop);
-  await expect(page.getByText('EMS · NAH Management')).toBeInViewport();
+  // Logo (rà soát giao diện 2026-11-22: biểu tượng EMS + tên, tên đầy đủ ở title) luôn hiển thị.
+  await expect(page.locator('.ant-layout-sider [title="EMS · NAH Management"]')).toBeInViewport();
   await expect(page.locator('header.ant-layout-header')).toBeInViewport();
 });
 

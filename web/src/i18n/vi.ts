@@ -6,6 +6,8 @@ export const vi = {
   app: {
     name: 'EMS · NAH Management',
     shortName: 'EMS',
+    brandTitle: 'NAH Management',
+    brandSubtitle: 'Hệ thống quản trị nội bộ',
   },
   common: {
     filteredBy: (what: string) => `Đang lọc: ${what}`,
@@ -651,6 +653,7 @@ export const vi = {
     searchResource: 'Tìm theo mã hoặc tên…',
     pickTypeFirst: 'Chọn loại hồ sơ trước',
     pickProject: 'Chọn dự án',
+    pickDepartment: 'Chọn đơn vị',
     pickTask: 'Chọn công việc',
     configuredHint: 'Giá trị theo danh mục cấu hình của nghiệp vụ; sai sẽ bị máy chủ từ chối.',
     from: 'Từ',
