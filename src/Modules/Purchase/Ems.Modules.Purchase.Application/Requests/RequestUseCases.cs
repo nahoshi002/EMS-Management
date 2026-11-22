@@ -25,7 +25,9 @@ namespace Ems.Modules.Purchase.Application.Requests;
 // API-PUR-07, UI-PUR-01, UAT-065..067.
 
 [RequirePermission(PurchasePermissions.RequestRead)]
-public sealed record ListPurchaseRequestsQuery(PageRequest Page, PurchaseRequestStatus? Status, Guid? DepartmentId) : IQuery<PagedResult<PurchaseRequestDto>>;
+/// <summary>Search: theo số đề nghị, lý do hoặc mô tả dòng hàng.</summary>
+public sealed record ListPurchaseRequestsQuery(PageRequest Page, PurchaseRequestStatus? Status, Guid? DepartmentId, string? Search = null)
+    : IQuery<PagedResult<PurchaseRequestDto>>;
 
 [RequirePermission(PurchasePermissions.RequestRead)]
 public sealed record GetPurchaseRequestQuery(Guid Id) : IQuery<PurchaseRequestDetailDto>;
@@ -128,6 +130,8 @@ internal sealed class PurchaseRequestHandlers(
         var departments = scope?.Departments.ToList();
         var me = currentUser.UserId;
         return await db.PurchaseRequests.AsNoTracking()
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), r => r.Number.Contains(query.Search!.Trim()) || r.Reason.Contains(query.Search!.Trim())
+                || db.PurchaseRequestLines.Any(l => l.PurchaseRequestId == r.Id && l.Description.Contains(query.Search!.Trim())))
             .WhereIf(scope is not null, r => departments!.Contains(r.DepartmentId) || r.CreatedByUserId == me)
             .WhereIf(query.Status is not null, r => r.Status == query.Status)
             .WhereIf(query.DepartmentId is not null, r => r.DepartmentId == query.DepartmentId)

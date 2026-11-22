@@ -21,7 +21,9 @@ namespace Ems.Modules.Purchase.Application.Orders;
 // API-PUR-01..05, API-PUR-08, SQ04, AC03.
 
 [RequirePermission(PurchasePermissions.OrderRead)]
-public sealed record ListPurchaseOrdersQuery(PageRequest Page, PurchaseOrderStatus? Status, string? Number) : IQuery<PagedResult<PurchaseOrderDto>>;
+/// <summary>Number: đúng số đơn; Search: số đơn hoặc mã/tên nhà cung cấp chứa từ khóa.</summary>
+public sealed record ListPurchaseOrdersQuery(PageRequest Page, PurchaseOrderStatus? Status, string? Number, string? Search = null)
+    : IQuery<PagedResult<PurchaseOrderDto>>;
 
 [RequirePermission(PurchasePermissions.OrderRead)]
 public sealed record GetPurchaseOrderQuery(Guid Id) : IQuery<PurchaseOrderDetailDto>;
@@ -145,6 +147,9 @@ internal sealed class PurchaseOrderHandlers(
         var me = currentUser.UserId;
         var number = query.Number?.Trim();
         return await db.PurchaseOrders.AsNoTracking()
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), o => o.Number.Contains(query.Search!.Trim())
+                || db.Suppliers.Any(s => s.Id == o.SupplierId
+                    && db.Partners.Any(p => p.Id == s.PartnerId && (p.Code.Contains(query.Search!.Trim()) || p.Name.Contains(query.Search!.Trim())))))
             .WhereIf(scope is not null, o => o.CreatedByUserId == me
                 || db.PurchaseRequests.Any(r => r.Id == o.PurchaseRequestId && departments!.Contains(r.DepartmentId)))
             .WhereIf(query.Status is not null, o => o.Status == query.Status)

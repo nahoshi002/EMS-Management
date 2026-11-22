@@ -48,7 +48,7 @@ namespace Ems.Modules.Customers.Infrastructure
         {
             var customers = api.MapResource("Customer", "CRM");
             customers.MapGet("/", async ([AsParameters] CustomerListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListCustomersQuery(p.ToPageRequest(), p.Status, p.Segment, p.OwnerUserId), ct)).ToOk(http))
+                    (await sender.Send(new ListCustomersQuery(p.ToPageRequest(), p.Status, p.Segment, p.OwnerUserId, p.Search), ct)).ToOk(http))
                 .WithSummary("API-CRM-01 · Khách hàng trong phạm vi quyền (mặc định không gồm hồ sơ đã hợp nhất)");
             customers.MapPost("/", async (CreateCustomerRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateCustomerCommand(b.PartnerId, b.NewPartner, b.OwnerEmployeeId, b.Segment, b.ConfirmDuplicate), ct))

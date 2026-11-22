@@ -45,7 +45,9 @@ public sealed record SaveItemWarehouseSettingCommand(Guid ItemId, Guid Warehouse
     : ICommand<ItemWarehouseSettingDto>;
 
 [RequirePermission(InventoryPermissions.WarehouseRead)]
-public sealed record ListWarehousesQuery(PageRequest Page, WarehouseStatus? Status, Guid? DepartmentId) : IQuery<PagedResult<WarehouseDto>>;
+/// <summary>Search: theo mã hoặc tên kho.</summary>
+public sealed record ListWarehousesQuery(PageRequest Page, WarehouseStatus? Status, Guid? DepartmentId, string? Search = null)
+    : IQuery<PagedResult<WarehouseDto>>;
 
 [RequirePermission(InventoryPermissions.WarehouseRead)]
 public sealed record GetWarehouseQuery(Guid Id) : IQuery<WarehouseDto>;
@@ -241,6 +243,7 @@ internal sealed class CatalogHandlers(IInventoryDbContext db, ICurrentUser curre
         await db.Warehouses.AsNoTracking()
             .WhereIf(query.Status is not null, w => w.Status == query.Status)
             .WhereIf(query.DepartmentId is not null, w => w.DepartmentId == query.DepartmentId)
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), w => w.Code.Contains(query.Search!.Trim()) || w.Name.Contains(query.Search!.Trim()))
             .ToPageAsync(query.Page, WarehouseSort, WarehouseMappings.Projection, cancellationToken);
 
     public async Task<Result<WarehouseDto>> Handle(GetWarehouseQuery query, CancellationToken cancellationToken) =>

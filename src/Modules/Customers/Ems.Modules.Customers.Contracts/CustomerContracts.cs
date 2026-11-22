@@ -23,6 +23,9 @@ public interface ICustomerModuleApi
     /// <summary>Như <see cref="GetCustomerAsync"/> theo lô – để phân hệ khác hiển thị tên khách hàng (vd danh sách hồ sơ CASE).</summary>
     Task<IReadOnlyDictionary<Guid, CustomerInfo>> GetCustomersAsync(IReadOnlyCollection<Guid> customerIds, CancellationToken cancellationToken = default);
 
+    /// <summary>Khách hàng có mã/tên đối tác chứa <paramref name="search"/> (không theo phạm vi CRM – danh sách gọi tự giới hạn phạm vi), tối đa <paramref name="take"/>.</summary>
+    Task<IReadOnlyList<Guid>> FindCustomerIdsAsync(string search, int take = 500, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Cổng EXT (chốt 2026-11-14): người liên hệ và khách hàng của tài khoản – chỉ khi liên kết đang dùng, người liên hệ đang dùng và khách hàng Active;
     /// ngược lại null (không được dùng cổng).

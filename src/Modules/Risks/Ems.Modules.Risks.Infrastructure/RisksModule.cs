@@ -42,7 +42,7 @@ namespace Ems.Modules.Risks.Infrastructure
         {
             var risks = api.MapResource("Risk", "RSK");
             risks.MapGet("/", async ([AsParameters] RiskListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListRisksQuery(p.ToPageRequest(), p.Status, p.OwnerUserId, p.ReviewDue == true), ct)).ToOk(http))
+                    (await sender.Send(new ListRisksQuery(p.ToPageRequest(), p.Status, p.OwnerUserId, p.ReviewDue == true, p.Search), ct)).ToOk(http))
                 .WithSummary("API-RSK-01 · Sổ rủi ro trong phạm vi quyền (ReviewDue=true: đến hạn xem lại)");
             risks.MapPost("/", async (CreateRiskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateRiskCommand(b.Code, b.Name, b.OwnerUserId, b.Context, b.Cause, b.Consequence), ct))
@@ -87,7 +87,7 @@ namespace Ems.Modules.Risks.Infrastructure
 
             var incidents = api.MapResource("Incident", "RSK");
             incidents.MapGet("/", async ([AsParameters] IncidentListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListIncidentsQuery(p.ToPageRequest(), p.Status, p.CaseId, p.EquipmentId), ct)).ToOk(http))
+                    (await sender.Send(new ListIncidentsQuery(p.ToPageRequest(), p.Status, p.CaseId, p.EquipmentId, p.Search), ct)).ToOk(http))
                 .WithSummary("UI-RSK-02 · Sự cố trong phạm vi quyền (sự cố từ hồ sơ khiếu nại hạn chế chỉ người xem được hồ sơ)");
             incidents.MapPost("/", async (CreateIncidentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateIncidentCommand(b.EquipmentId, b.CaseId, b.OccurredAt, b.Description, b.Impact, b.InitialResponse), ct))
@@ -121,7 +121,7 @@ namespace Ems.Modules.Risks.Infrastructure
             var actions = api.MapResource("Corrective_Action", "RSK");
             actions.MapGet("/", async ([AsParameters] ActionListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ListCorrectiveActionsQuery(p.ToPageRequest(), p.Status, p.RiskId, p.IncidentId, p.Mine == true,
-                        p.Overdue == true), ct)).ToOk(http))
+                        p.Overdue == true, p.Search), ct)).ToOk(http))
                 .WithSummary("UI-RSK-03 · Hành động khắc phục (Mine=true: của tôi; Overdue=true: quá hạn)");
             actions.MapPost("/", async (CreateCorrectiveActionRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateCorrectiveActionCommand(b.RiskId, b.IncidentId, b.ProjectTaskId, b.OwnerUserId, b.DueDate, b.Title,

@@ -25,7 +25,9 @@ namespace Ems.Modules.Customers.Application.Profiles;
 // tách vai trò – UAT-108), FR-CRM-005 (hợp đồng, công nợ theo quyền – UAT-111), API-CRM-01..05, CL11, UI-CRM-01.
 
 [RequirePermission(CustomerPermissions.CustomerRead)]
-public sealed record ListCustomersQuery(PageRequest Page, CustomerStatus? Status, string? Segment, Guid? OwnerUserId) : IQuery<PagedResult<CustomerListItemDto>>;
+/// <summary>Search: theo mã/tên/mã số thuế đối tác hoặc nhóm khách hàng.</summary>
+public sealed record ListCustomersQuery(PageRequest Page, CustomerStatus? Status, string? Segment, Guid? OwnerUserId, string? Search = null)
+    : IQuery<PagedResult<CustomerListItemDto>>;
 
 [RequirePermission(CustomerPermissions.CustomerRead)]
 public sealed record GetCustomerQuery(Guid Id) : IQuery<CustomerDetailDto>;
@@ -151,8 +153,11 @@ internal sealed class CustomerHandlers(
     {
         var ids = (await access.CustomerIdsAsync(db, CustomerPermissions.CustomerRead, cancellationToken))?.ToList();
         var segment = query.Segment?.Trim();
+        var search = query.Search?.Trim();
+        var matchedPartners = string.IsNullOrEmpty(search) ? null : await partners.FindPartnerIdsAsync(search, 500, cancellationToken);
         var page = await db.Customers.AsNoTracking()
             .WhereIf(ids is not null, c => ids!.Contains(c.Id))
+            .WhereIf(matchedPartners is not null, c => matchedPartners!.Contains(c.PartnerId) || (c.Segment != null && c.Segment.Contains(search!)))
             .WhereIf(query.Status is not null, c => c.Status == query.Status)
             .WhereIf(query.Status is null, c => c.Status != CustomerStatus.Merged)
             .WhereIf(!string.IsNullOrEmpty(segment), c => c.Segment == segment)

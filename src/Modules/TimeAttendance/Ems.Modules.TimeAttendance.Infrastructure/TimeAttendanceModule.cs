@@ -101,7 +101,7 @@ public sealed class TimeAttendanceModule : IModule
 
         var attendance = api.MapResource("Attendance", "TIME");
         attendance.MapGet("/", async ([AsParameters] AttendanceListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListAttendancesQuery(p.ToPageRequest(), p.PeriodId, p.EmployeeId, p.From, p.To, p.Status), ct)).ToOk(http))
+                (await sender.Send(new ListAttendancesQuery(p.ToPageRequest(), p.PeriodId, p.EmployeeId, p.From, p.To, p.Status, p.Search), ct)).ToOk(http))
             .WithSummary("API-TIME-01 · Công ngày trong phạm vi quyền");
         attendance.MapPost("/", async (CreateManualAttendanceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateManualAttendanceCommand(b.EmployeeId, b.WorkDate, b.WorkedMinutes), ct))

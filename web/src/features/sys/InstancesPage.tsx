@@ -38,7 +38,7 @@ export function InstancesPage() {
   return (
     <Card title={vi.sys.instances}>
       <ListToolbar
-        onSearch={list.setSearch}
+        // Không có ô tìm kiếm: phiên duyệt không có mã/tên riêng – lọc theo loại hồ sơ và trạng thái (ui-gaps 2026-11-22).
         onReload={() => void q.refetch()}
         filters={(
           <>

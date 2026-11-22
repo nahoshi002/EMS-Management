@@ -24,7 +24,8 @@ namespace Ems.Modules.Finance.Application.Payments;
 // FR-FIN-008 (dòng tiền, tuổi nợ), BR-FIN-01, BR-FIN-02, API-FIN-08, API-FIN-09.
 
 [RequirePermission(FinancePermissions.PaymentRead)]
-public sealed record ListPaymentsQuery(PageRequest Page, Guid? FinanceRequestId, PaymentStatus? Status) : IQuery<PagedResult<PaymentDto>>;
+/// <summary>Search: theo số tham chiếu chứng từ thanh toán.</summary>
+public sealed record ListPaymentsQuery(PageRequest Page, Guid? FinanceRequestId, PaymentStatus? Status, string? Search = null) : IQuery<PagedResult<PaymentDto>>;
 
 [RequirePermission(FinancePermissions.PaymentRead)]
 public sealed record GetPaymentQuery(Guid Id) : IQuery<PaymentDetailDto>;
@@ -49,7 +50,8 @@ public sealed record AccountingExportFile(byte[] Content, int Exported, int Skip
 
 /// <summary>API-FIN-09.</summary>
 [RequirePermission(FinancePermissions.DebtRead)]
-public sealed record ListDebtsQuery(PageRequest Page, Guid? PartnerId, DebtType? Type, DebtStatus? Status) : IQuery<PagedResult<DebtBalanceDto>>;
+/// <summary>Search: theo mã/tên/mã số thuế đối tác.</summary>
+public sealed record ListDebtsQuery(PageRequest Page, Guid? PartnerId, DebtType? Type, DebtStatus? Status, string? Search = null) : IQuery<PagedResult<DebtBalanceDto>>;
 
 [RequirePermission(FinancePermissions.DebtRead)]
 public sealed record ListDebtSettlementsQuery(Guid DebtId) : IQuery<IReadOnlyList<DebtSettlementDto>>;
@@ -119,6 +121,7 @@ internal sealed class PaymentHandlers(
         var ids = scope?.EmployeeIds.ToList();
         var me = currentUser.UserId;
         return await db.Payments.AsNoTracking()
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), p => p.Reference.Contains(query.Search!.Trim()))
             .WhereIf(scope is not null, p => db.FinanceRequests.Any(r => r.Id == p.FinanceRequestId
                 && (r.CreatedByUserId == me || (r.EmployeeId != null && ids!.Contains(r.EmployeeId.Value)))))
             .WhereIf(query.FinanceRequestId is not null, p => p.FinanceRequestId == query.FinanceRequestId)
@@ -267,7 +270,9 @@ internal sealed class PaymentHandlers(
     public async Task<Result<PagedResult<DebtBalanceDto>>> Handle(ListDebtsQuery query, CancellationToken cancellationToken)
     {
         if (!await access.IsCompanyWideAsync(FinancePermissions.DebtRead, cancellationToken)) return FinAccess.CompanyScopeRequired;
+        var partners = string.IsNullOrWhiteSpace(query.Search) ? null : await purchase.FindPartnerIdsAsync(query.Search, 500, cancellationToken);
         var page = await db.Debts.AsNoTracking()
+            .WhereIf(partners is not null, d => partners!.Contains(d.PartnerId))
             .WhereIf(query.PartnerId is not null, d => d.PartnerId == query.PartnerId)
             .WhereIf(query.Type is not null, d => d.Type == query.Type)
             .WhereIf(query.Status is not null, d => d.Status == query.Status)

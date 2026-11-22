@@ -79,7 +79,7 @@ namespace Ems.Modules.Purchase.Infrastructure
 
             var requests = api.MapResource("Purchase_Request", "PUR");
             requests.MapGet("/", async ([AsParameters] RequestListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListPurchaseRequestsQuery(p.ToPageRequest(), p.Status, p.DepartmentId), ct)).ToOk(http))
+                    (await sender.Send(new ListPurchaseRequestsQuery(p.ToPageRequest(), p.Status, p.DepartmentId, p.Search), ct)).ToOk(http))
                 .WithSummary("UI-PUR-01 · Nhu cầu mua trong phạm vi đơn vị");
             requests.MapPost("/", async (CreatePurchaseRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreatePurchaseRequestCommand(b.DepartmentId, b.ProjectId, b.Number, b.Reason, b.Lines), ct))
@@ -112,7 +112,7 @@ namespace Ems.Modules.Purchase.Infrastructure
 
             var orders = api.MapResource("Purchase_Order", "PUR");
             orders.MapGet("/", async ([AsParameters] OrderListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListPurchaseOrdersQuery(p.ToPageRequest(), p.Status, p.Number), ct)).ToOk(http))
+                    (await sender.Send(new ListPurchaseOrdersQuery(p.ToPageRequest(), p.Status, p.Number, p.Search), ct)).ToOk(http))
                 .WithSummary("API-PUR-01 · Danh sách đơn mua (mọi phiên bản)");
             orders.MapPost("/", async (CreatePurchaseOrderRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreatePurchaseOrderCommand(b.Number, b.SupplierId, b.PurchaseRequestId, b.CurrencyCode, b.ContractDocumentId,

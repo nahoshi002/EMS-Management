@@ -63,6 +63,14 @@ internal sealed class HumanResourceModuleApi(
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>> FindEmployeeIdsAsync(string search, int take = 500, CancellationToken cancellationToken = default)
+    {
+        var s = search.Trim();
+        if (s.Length == 0) return [];
+        return await db.Employees.AsNoTracking().Where(e => e.Code.Contains(s) || e.Name.Contains(s))
+            .OrderBy(e => e.Code).Select(e => e.Id).Take(take).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<string, Guid>> FindEmployeeIdsByCodesAsync(IReadOnlyCollection<string> codes,
         CancellationToken cancellationToken = default)
     {

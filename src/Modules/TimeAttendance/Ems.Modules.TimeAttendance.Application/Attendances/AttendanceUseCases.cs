@@ -21,7 +21,9 @@ namespace Ems.Modules.TimeAttendance.Application.Attendances;
 // API-TIME-01..06 · FR-TIME-003 (tính công), FR-TIME-005 (làm thêm chỉ qua duyệt), FR-TIME-006 (giải trình duyệt trước khi cập nhật).
 
 [RequirePermission(TimePermissions.AttendanceRead)]
-public sealed record ListAttendancesQuery(PageRequest Page, Guid? PeriodId, Guid? EmployeeId, DateOnly? From, DateOnly? To, AttendanceStatus? Status)
+/// <summary>Search: theo mã/họ tên nhân viên hoặc mã kỳ công.</summary>
+public sealed record ListAttendancesQuery(PageRequest Page, Guid? PeriodId, Guid? EmployeeId, DateOnly? From, DateOnly? To, AttendanceStatus? Status,
+    string? Search = null)
     : IQuery<PagedResult<AttendanceListItemDto>>;
 
 [RequirePermission(TimePermissions.AttendanceRead)]
@@ -76,7 +78,10 @@ internal sealed class AttendanceHandlers(
     public async Task<Result<PagedResult<AttendanceListItemDto>>> Handle(ListAttendancesQuery query, CancellationToken cancellationToken)
     {
         var allowed = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
+        var search = query.Search?.Trim();
+        var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
         var page = await db.Attendances.AsNoTracking()
+            .WhereIf(people is not null, a => people!.Contains(a.EmployeeId) || db.AttendancePeriods.Any(p => p.Id == a.PeriodId && p.Code.Contains(search!)))
             .WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId))
             .WhereIf(query.PeriodId.HasValue, a => a.PeriodId == query.PeriodId)
             .WhereIf(query.EmployeeId.HasValue, a => a.EmployeeId == query.EmployeeId)

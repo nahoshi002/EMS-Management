@@ -21,6 +21,13 @@ internal sealed class CustomerModuleApi(ICustomersDbContext db, CustomerAccess a
         return new CustomerInfo(customer.Id, partner?.Name ?? "", customer.Status.ToString());
     }
 
+    public async Task<IReadOnlyList<Guid>> FindCustomerIdsAsync(string search, int take = 500, CancellationToken cancellationToken = default)
+    {
+        var partnerIds = await partners.FindPartnerIdsAsync(search, take, cancellationToken);
+        if (partnerIds.Count == 0) return [];
+        return await db.Customers.AsNoTracking().Where(c => partnerIds.Contains(c.PartnerId)).Select(c => c.Id).Take(take).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, CustomerInfo>> GetCustomersAsync(IReadOnlyCollection<Guid> customerIds,
         CancellationToken cancellationToken = default)
     {

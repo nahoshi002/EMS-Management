@@ -29,6 +29,12 @@ public interface IHumanResourceModuleApi
     /// <summary>Nhân viên đang hoạt động có phân công chính tại đơn vị vào ngày <paramref name="on"/> (chốt danh sách theo đơn vị – FR-EML-004).</summary>
     Task<IReadOnlyList<Guid>> GetPrimaryEmployeeIdsAsync(Guid departmentId, DateOnly on, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Nhân viên có mã hoặc họ tên chứa <paramref name="search"/> (tối đa <paramref name="take"/>) – để danh sách ở phân hệ khác (chấm công, đề nghị tài
+    /// chính) tìm theo người (ô tìm kiếm, ui-gaps 2026-11-22). Chỉ trả mã nhân viên; danh sách gọi vẫn giới hạn theo phạm vi quyền của mình.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> FindEmployeeIdsAsync(string search, int take = 500, CancellationToken cancellationToken = default);
+
     /// <summary>Mã nhân viên → Employee_ID (không phân biệt hoa thường) trong công ty của phiên – nhận dữ liệu từ máy/tệp (FR-TIME-002).</summary>
     Task<IReadOnlyDictionary<string, Guid>> FindEmployeeIdsByCodesAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default);
 

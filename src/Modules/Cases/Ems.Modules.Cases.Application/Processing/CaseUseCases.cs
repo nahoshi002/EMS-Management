@@ -26,7 +26,9 @@ namespace Ems.Modules.Cases.Application.Processing;
 // FR-CASE-001..007 (UAT-115..121), SQ10, AC07, WF07, API-CASE-01..05, 07, 08 – chốt 2026-11-12.
 
 [RequirePermission(CasePermissions.CaseRead)]
-public sealed record ListCasesQuery(PageRequest Page, CaseStatus? Status, string? Type, string? Priority, bool Mine) : IQuery<PagedResult<CaseListItemDto>>;
+/// <summary>Search: theo số hồ sơ hoặc mã/tên khách hàng.</summary>
+public sealed record ListCasesQuery(PageRequest Page, CaseStatus? Status, string? Type, string? Priority, bool Mine, string? Search = null)
+    : IQuery<PagedResult<CaseListItemDto>>;
 
 [RequirePermission(CasePermissions.CaseRead)]
 public sealed record GetCaseQuery(Guid Id) : IQuery<CaseDetailDto>;
@@ -240,7 +242,11 @@ internal sealed class CaseHandlers(
     public async Task<Result<PagedResult<CaseListItemDto>>> Handle(ListCasesQuery query, CancellationToken cancellationToken)
     {
         var me = currentUser.UserId;
+        var search = query.Search?.Trim();
+        var matchedCustomers = string.IsNullOrEmpty(search) ? null : await customers.FindCustomerIdsAsync(search, 500, cancellationToken);
         var page = await (await access.VisibleAsync(db, CasePermissions.CaseRead, cancellationToken)).AsNoTracking()
+            .WhereIf(matchedCustomers is not null,
+                c => c.Number.Contains(search!) || (c.CustomerId != null && matchedCustomers!.Contains(c.CustomerId.Value)))
             .WhereIf(query.Status is not null, c => c.Status == query.Status)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Type), c => c.Type == query.Type)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Priority), c => c.Priority == query.Priority)

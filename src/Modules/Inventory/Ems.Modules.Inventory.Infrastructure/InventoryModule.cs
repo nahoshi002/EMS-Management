@@ -82,7 +82,7 @@ namespace Ems.Modules.Inventory.Infrastructure
 
             var warehouses = api.MapResource("Warehouse", "INV");
             warehouses.MapGet("/", async ([AsParameters] WarehouseListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListWarehousesQuery(p.ToPageRequest(), p.Status, p.DepartmentId), ct)).ToOk(http))
+                    (await sender.Send(new ListWarehousesQuery(p.ToPageRequest(), p.Status, p.DepartmentId, p.Search), ct)).ToOk(http))
                 .WithSummary("FR-INV-002 · Danh sách kho");
             warehouses.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetWarehouseQuery(id), ct)).ToOkWithETag(http))
@@ -107,7 +107,7 @@ namespace Ems.Modules.Inventory.Infrastructure
 
             var movements = api.MapResource("Stock_Movement", "INV");
             movements.MapGet("/", async ([AsParameters] MovementListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListStockMovementsQuery(p.ToPageRequest(), p.Type, p.Status, p.WarehouseId), ct)).ToOk(http))
+                    (await sender.Send(new ListStockMovementsQuery(p.ToPageRequest(), p.Type, p.Status, p.WarehouseId, p.Search), ct)).ToOk(http))
                 .WithSummary("API-INV-01 · Chứng từ kho trong phạm vi kho được giao");
             movements.MapPost("/", async (CreateStockMovementRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateStockMovementCommand(b.Type, b.WarehouseId, b.DestinationWarehouseId, b.Number, b.OccurredAt, b.Lines), ct))

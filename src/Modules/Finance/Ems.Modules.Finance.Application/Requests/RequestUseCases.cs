@@ -22,7 +22,9 @@ namespace Ems.Modules.Finance.Application.Requests;
 // FR-FIN-002 (giữ ngân sách khi lập khoản chi), API-FIN-07.
 
 [RequirePermission(FinancePermissions.RequestRead)]
-public sealed record ListFinanceRequestsQuery(PageRequest Page, FinanceRequestType? Type, FinanceRequestStatus? Status, Guid? EmployeeId, Guid? PartnerId)
+/// <summary>Search: theo mã/họ tên nhân viên hoặc mã/tên đối tác của đề nghị.</summary>
+public sealed record ListFinanceRequestsQuery(PageRequest Page, FinanceRequestType? Type, FinanceRequestStatus? Status, Guid? EmployeeId, Guid? PartnerId,
+    string? Search = null)
     : IQuery<PagedResult<FinanceRequestDto>>;
 
 [RequirePermission(FinancePermissions.RequestRead)]
@@ -84,7 +86,12 @@ internal sealed class FinanceRequestHandlers(
         var scope = await access.RequestsAsync(FinancePermissions.RequestRead, cancellationToken);
         var ids = scope?.EmployeeIds.ToList();
         var me = currentUser.UserId;
+        var search = query.Search?.Trim();
+        var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
+        var partners = string.IsNullOrEmpty(search) ? null : await purchase.FindPartnerIdsAsync(search, 500, cancellationToken);
         return await db.FinanceRequests.AsNoTracking()
+            .WhereIf(people is not null, r => (r.EmployeeId != null && people!.Contains(r.EmployeeId.Value))
+                || (r.PartnerId != null && partners!.Contains(r.PartnerId.Value)))
             .WhereIf(scope is not null, r => r.CreatedByUserId == me || (r.EmployeeId != null && ids!.Contains(r.EmployeeId.Value)))
             .WhereIf(query.Type is not null, r => r.Type == query.Type)
             .WhereIf(query.Status is not null, r => r.Status == query.Status)

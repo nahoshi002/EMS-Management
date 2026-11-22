@@ -42,7 +42,7 @@ namespace Ems.Modules.Cases.Infrastructure
         {
             var cases = api.MapResource("Case", "CASE");
             cases.MapGet("/", async ([AsParameters] CaseListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListCasesQuery(p.ToPageRequest(), p.Status, p.Type, p.Priority, p.Mine == true), ct)).ToOk(http))
+                    (await sender.Send(new ListCasesQuery(p.ToPageRequest(), p.Status, p.Type, p.Priority, p.Mine == true, p.Search), ct)).ToOk(http))
                 .WithSummary("API-CASE-01 · Hồ sơ trong phạm vi quyền (Mine=true: hàng đợi của tôi – UI-CASE-02); hồ sơ hạn chế chỉ người tham gia/quyền riêng");
             cases.MapPost("/", async (CreateCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateCaseCommand(b.CustomerId, b.Type, b.Priority, b.Classification, b.Content), ct))

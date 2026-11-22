@@ -25,7 +25,8 @@ namespace Ems.Modules.Payroll.Application.Periods;
 // FR-PAY-008 (quỹ lương theo đơn vị), BR-PAY-01 (bảng đã duyệt không sửa trực tiếp).
 
 [RequirePermission(PayrollPermissions.PeriodRead)]
-public sealed record ListPayrollPeriodsQuery(PageRequest Page, PayrollPeriodStatus? Status) : IQuery<PagedResult<PayrollPeriodViewDto>>;
+/// <summary>Search: theo mã bảng lương.</summary>
+public sealed record ListPayrollPeriodsQuery(PageRequest Page, PayrollPeriodStatus? Status, string? Search = null) : IQuery<PagedResult<PayrollPeriodViewDto>>;
 
 [RequirePermission(PayrollPermissions.PeriodRead)]
 public sealed record GetPayrollPeriodQuery(Guid Id) : IQuery<PayrollPeriodViewDto>;
@@ -115,6 +116,7 @@ internal sealed class PeriodHandlers(
     public async Task<Result<PagedResult<PayrollPeriodViewDto>>> Handle(ListPayrollPeriodsQuery query, CancellationToken cancellationToken)
     {
         var page = await db.PayrollPeriods.AsNoTracking().WhereIf(query.Status.HasValue, p => p.Status == query.Status)
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), p => p.Code.Contains(query.Search!.Trim()))
             .ToPageAsync(query.Page, Sort, PayrollPeriodMappings.Projection, cancellationToken);
         if (page.IsFailure) return page.Error;
         var pending = await workflow.GetPendingResourceIdsAsync(PeriodWorkflow.Type, page.Value.Items.Select(p => p.Id).ToList(), cancellationToken);

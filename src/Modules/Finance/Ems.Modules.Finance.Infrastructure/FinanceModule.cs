@@ -40,7 +40,7 @@ namespace Ems.Modules.Finance.Infrastructure
         {
             var budgets = api.MapResource("Budget", "FIN");
             budgets.MapGet("/", async ([AsParameters] BudgetListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListBudgetsQuery(p.ToPageRequest(), p.Code, p.Status), ct)).ToOk(http))
+                    (await sender.Send(new ListBudgetsQuery(p.ToPageRequest(), p.Code, p.Status, p.Search), ct)).ToOk(http))
                 .WithSummary("API-FIN-01 · Danh sách ngân sách (theo phạm vi đơn vị)");
             budgets.MapPost("/", async (CreateBudgetRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateBudgetCommand(b.Code, b.DepartmentId, b.ProjectId, b.StartDate, b.EndDate, b.CurrencyCode, b.Lines), ct))
@@ -74,7 +74,7 @@ namespace Ems.Modules.Finance.Infrastructure
 
             var requests = api.MapResource("Finance_Request", "FIN");
             requests.MapGet("/", async ([AsParameters] RequestListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListFinanceRequestsQuery(p.ToPageRequest(), p.Type, p.Status, p.EmployeeId, p.PartnerId), ct)).ToOk(http))
+                    (await sender.Send(new ListFinanceRequestsQuery(p.ToPageRequest(), p.Type, p.Status, p.EmployeeId, p.PartnerId, p.Search), ct)).ToOk(http))
                 .WithSummary("Đề nghị thu chi, tạm ứng trong phạm vi");
             requests.MapPost("/", async (CreateFinanceRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateFinanceRequestCommand(b.Type, b.EmployeeId, b.PartnerId, b.Amount, b.CurrencyCode, b.DueDate,
@@ -99,7 +99,7 @@ namespace Ems.Modules.Finance.Infrastructure
 
             var payments = api.MapResource("Payment", "FIN");
             payments.MapGet("/", async ([AsParameters] PaymentListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListPaymentsQuery(p.ToPageRequest(), p.FinanceRequestId, p.Status), ct)).ToOk(http))
+                    (await sender.Send(new ListPaymentsQuery(p.ToPageRequest(), p.FinanceRequestId, p.Status, p.Search), ct)).ToOk(http))
                 .WithSummary("Thanh toán thực tế");
             payments.MapPost("/", async (RecordPaymentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new RecordPaymentCommand(b.FinanceRequestId, b.Reference, b.Amount, b.CurrencyCode, b.OccurredAt,
@@ -126,7 +126,7 @@ namespace Ems.Modules.Finance.Infrastructure
 
             var debts = api.MapResource("Debt", "FIN");
             debts.MapGet("/", async ([AsParameters] DebtListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListDebtsQuery(p.ToPageRequest(), p.PartnerId, p.Type, p.Status), ct)).ToOk(http))
+                    (await sender.Send(new ListDebtsQuery(p.ToPageRequest(), p.PartnerId, p.Type, p.Status, p.Search), ct)).ToOk(http))
                 .WithSummary("API-FIN-09 · Công nợ phải thu/phải trả và số dư");
             debts.MapGet("/{id:guid}/Settlements", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ListDebtSettlementsQuery(id), ct)).ToOk(http))
