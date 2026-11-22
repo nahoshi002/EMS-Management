@@ -20,7 +20,7 @@ internal sealed class InventoryDashboard(IPermissionService permissions, ISender
         var value = urgent + byKind.GetValueOrDefault("Near_Expiry");
         return
         [
-            new("INV.Stock_Alerts", "Supply", value, urgent > 0 ? DashboardSeverity.Danger : DashboardSeverity.When(value), "/inv/stock",
+            new("INV.Stock_Alerts", "Supply", value, urgent > 0 ? DashboardSeverity.Danger : DashboardSeverity.When(value), "/inv/stock?tab=alerts",
                 Series: byKind.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => new DashboardPointDto(k.Key, k.Value)).ToList()),
         ];
     }

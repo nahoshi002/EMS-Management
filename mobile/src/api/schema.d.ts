@@ -3540,6 +3540,7 @@ export interface paths {
                 query?: {
                     Employee_ID?: string;
                     Status?: components["schemas"]["EmployeeCredentialVerificationStatus"];
+                    Expired_Only?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -3927,6 +3928,7 @@ export interface paths {
                     Status?: components["schemas"]["EmployeeStatus"];
                     Department_ID?: string;
                     Effective_On?: string;
+                    Contract_Expiring_Days?: number;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -5119,6 +5121,8 @@ export interface paths {
                     To?: string;
                     Retention_Due?: boolean;
                     Unclassified?: boolean;
+                    Unpublished?: boolean;
+                    Assignments_Overdue?: boolean;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -8117,6 +8121,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    Expiry?: string;
                     Equipment_ID?: string;
                     Kind?: components["schemas"]["EquipmentCertificateKind"];
                     Lifecycle_Status?: components["schemas"]["EquipmentCertificateLifecycleStatus"];
@@ -12107,6 +12112,7 @@ export interface paths {
                     Employee_ID?: string;
                     Status?: components["schemas"]["LeaveRequestStatus"];
                     Pending_Approval?: boolean;
+                    On_Date?: string;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -21967,6 +21973,7 @@ export interface paths {
                     Status?: components["schemas"]["IncidentStatus"];
                     Case_ID?: string;
                     Equipment_ID?: string;
+                    Occurred_From?: string;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -22863,6 +22870,7 @@ export interface paths {
             parameters: {
                 query?: {
                     Status?: components["schemas"]["TrainingCourseStatus"];
+                    Starting_Within_Days?: number;
                 };
                 header?: never;
                 path?: never;

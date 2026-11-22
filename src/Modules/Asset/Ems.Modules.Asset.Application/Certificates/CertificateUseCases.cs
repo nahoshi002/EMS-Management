@@ -9,6 +9,7 @@ using Ems.Modules.Asset.Domain;
 using Ems.Modules.Documents.Contracts;
 using Ems.Modules.Platform.Contracts;
 using Ems.SharedKernel.Results;
+using Ems.SharedKernel.Time;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,7 @@ namespace Ems.Modules.Asset.Application.Certificates;
 
 [RequirePermission(CertificatePermissions.Read)]
 public sealed record ListEquipmentCertificatesQuery(PageRequest Page, string? Search, Guid? EquipmentId, EquipmentCertificateKind? Kind,
-    EquipmentCertificateLifecycleStatus? LifecycleStatus, EquipmentCertificateVerificationStatus? VerificationStatus)
+    EquipmentCertificateLifecycleStatus? LifecycleStatus, EquipmentCertificateVerificationStatus? VerificationStatus, string? Expiry = null)
     : IQuery<PagedResult<EquipmentCertificateDto>>;
 
 [RequirePermission(CertificatePermissions.Read)]
@@ -70,7 +71,7 @@ internal sealed class VerifyEquipmentCertificateValidator : AbstractValidator<Ve
     public VerifyEquipmentCertificateValidator() => RuleFor(x => x.Note).OptionalText(1000);
 }
 
-internal sealed class CertificateQueryHandlers(IAssetDbContext db, AssetAccess access) :
+internal sealed class CertificateQueryHandlers(IAssetDbContext db, AssetAccess access, TimeProvider clock) :
     IQueryHandler<ListEquipmentCertificatesQuery, PagedResult<EquipmentCertificateDto>>,
     IQueryHandler<GetEquipmentCertificateQuery, EquipmentCertificateDetailDto>
 {
@@ -81,7 +82,17 @@ internal sealed class CertificateQueryHandlers(IAssetDbContext db, AssetAccess a
     public async Task<Result<PagedResult<EquipmentCertificateDto>>> Handle(ListEquipmentCertificatesQuery query, CancellationToken cancellationToken)
     {
         var search = query.Search?.Trim();
-        return await (await access.VisibleCertificatesAsync(CertificatePermissions.Read, cancellationToken)).AsNoTracking()
+        var visible = await access.VisibleCertificatesAsync(CertificatePermissions.Read, cancellationToken);
+        // Expiry=Expired|Expiring: giấy mới nhất của từng thiết bị theo loại (như thẻ trang chủ – CertificateExpiry).
+        List<Guid>? expiryIds = null;
+        if (query.Expiry is { } expiry)
+        {
+            var today = clock.GetLocalToday();
+            expiryIds = (await CertificateExpiry.LatestAsync(visible, db, cancellationToken)).Where(x => CertificateExpiry.Matches(expiry, x.End, today))
+                .Select(x => x.Id).ToList();
+        }
+        return await visible.AsNoTracking()
+            .WhereIf(expiryIds is not null, c => expiryIds!.Contains(c.Id))
             .WhereIf(!string.IsNullOrEmpty(search), c => c.Number.Contains(search!) || c.Issuer.Contains(search!))
             .WhereIf(query.EquipmentId.HasValue, c => c.EquipmentId == query.EquipmentId)
             .WhereIf(query.Kind.HasValue, c => c.Kind == query.Kind)

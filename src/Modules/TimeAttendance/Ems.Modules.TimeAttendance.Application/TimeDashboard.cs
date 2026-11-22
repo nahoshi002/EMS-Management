@@ -69,7 +69,7 @@ internal sealed class TimeDashboard(ITimeDbContext db, IPermissionService permis
                 var onLeave = await db.LeaveRequests.AsNoTracking()
                     .Where(l => l.Status == LeaveRequestStatus.Approved && l.StartAt < end && l.EndAt > start && (scope == null || scope.Contains(l.EmployeeId)))
                     .Select(l => l.EmployeeId).Distinct().CountAsync(cancellationToken);
-                widgets.Add(new("TIME.Leave_Today", "Workforce", onLeave, DashboardSeverity.Info, "/time/leaves"));
+                widgets.Add(new("TIME.Leave_Today", "Workforce", onLeave, DashboardSeverity.Info, $"/time/leaves?On_Date={today:yyyy-MM-dd}"));
             }
         }
 

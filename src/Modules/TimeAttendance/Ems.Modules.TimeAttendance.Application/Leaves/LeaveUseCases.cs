@@ -23,7 +23,9 @@ namespace Ems.Modules.TimeAttendance.Application.Leaves;
 [RequirePermission(TimePermissions.LeaveRead)]
 /// <param name="PendingApproval">true = chỉ đơn đang chờ duyệt (Nháp đã trình, quy trình chưa kết thúc); false = bỏ các đơn đó.</param>
 /// <summary>Search: theo mã/họ tên nhân viên, mã loại nghỉ hoặc lý do.</summary>
-public sealed record ListLeaveRequestsQuery(PageRequest Page, Guid? EmployeeId, LeaveRequestStatus? Status, bool? PendingApproval = null, string? Search = null)
+/// <param name="OnDate">Đơn đã duyệt có nghỉ trong ngày này (giờ Việt Nam) – thẻ trang chủ TIME.Leave_Today.</param>
+public sealed record ListLeaveRequestsQuery(PageRequest Page, Guid? EmployeeId, LeaveRequestStatus? Status, bool? PendingApproval = null, string? Search = null,
+    DateOnly? OnDate = null)
     : IQuery<PagedResult<LeaveRequestListItemDto>>;
 
 [RequirePermission(TimePermissions.LeaveRead)]
@@ -118,8 +120,11 @@ internal sealed class LeaveHandlers(
             : null;
         var search = query.Search?.Trim();
         var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
+        var dayStart = query.OnDate is { } d ? EmsTime.StartOfLocalDayUtc(d) : (DateTimeOffset?)null;
+        var dayEnd = query.OnDate is { } d2 ? EmsTime.StartOfLocalDayUtc(d2.AddDays(1)) : (DateTimeOffset?)null;
         var page = await db.LeaveRequests.AsNoTracking()
             .WhereIf(allowed is not null, l => allowed!.Contains(l.EmployeeId))
+            .WhereIf(dayStart is not null, l => l.Status == LeaveRequestStatus.Approved && l.StartAt < dayEnd && l.EndAt > dayStart)
             .WhereIf(people is not null, l => people!.Contains(l.EmployeeId) || l.Type.Contains(search!) || (l.Reason != null && l.Reason.Contains(search!)))
             .WhereIf(query.EmployeeId.HasValue, l => l.EmployeeId == query.EmployeeId)
             .WhereIf(query.Status.HasValue, l => l.Status == query.Status)

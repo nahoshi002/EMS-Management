@@ -33,20 +33,20 @@ internal sealed class DocumentsDashboard(IDocumentsDbContext db, IPermissionServ
         if (!await permissions.HasPermissionAsync(DocumentPermissions.Read, cancellationToken)) return widgets;
         var visible = (await access.VisibleAsync(DocumentPermissions.Read, cancellationToken)).AsNoTracking();
         var waiting = await visible.CountAsync(d => d.Status == DocumentStatus.Reviewed || d.Status == DocumentStatus.Signed, cancellationToken);
-        widgets.Add(new("DOC.Documents_Unpublished", "Document", waiting, DashboardSeverity.When(waiting, DashboardSeverity.Info), "/doc/documents"));
+        widgets.Add(new("DOC.Documents_Unpublished", "Document", waiting, DashboardSeverity.When(waiting, DashboardSeverity.Info), "/doc/documents?scope=unpublished"));
 
         var today = people.Today;
         var ids = visible.Where(d => d.Status != DocumentStatus.Archived).Select(d => d.Id);
         var retention = await db.DocumentDetails.AsNoTracking()
             .CountAsync(x => x.RetentionUntil != null && x.RetentionUntil <= today && ids.Contains(x.DocumentId), cancellationToken);
-        widgets.Add(new("DOC.Retention_Due", "Document", retention, DashboardSeverity.When(retention, DashboardSeverity.Info), "/doc/documents"));
+        widgets.Add(new("DOC.Retention_Due", "Document", retention, DashboardSeverity.When(retention, DashboardSeverity.Info), "/doc/documents?scope=retention"));
 
         if (await permissions.HasPermissionAsync(DocumentPermissions.AssignmentManage, cancellationToken))
         {
             var all = visible.Select(d => d.Id);
             var overdue = await db.DocumentAssignments.AsNoTracking()
                 .CountAsync(a => a.Status == DocumentAssignmentStatus.Open && a.DueDate != null && a.DueDate < today && all.Contains(a.DocumentId), cancellationToken);
-            widgets.Add(new("DOC.Assignments_Overdue", "Document", overdue, DashboardSeverity.When(overdue, DashboardSeverity.Danger), "/doc/documents"));
+            widgets.Add(new("DOC.Assignments_Overdue", "Document", overdue, DashboardSeverity.When(overdue, DashboardSeverity.Danger), "/doc/documents?scope=assignmentsOverdue"));
         }
         return widgets;
     }

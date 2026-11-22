@@ -16,7 +16,7 @@ import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
-import { useUrlFilters } from '@/shared/urlFilters';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 
 type Course = Schemas['TrainingCourseDto'];
 type CourseView = Schemas['TrainingCourseViewDto'];
@@ -41,6 +41,7 @@ export function CoursesPage() {
   const { can } = useAuth();
   const url = useUrlFilters();
   const [status, setStatus] = useState<CourseStatus | undefined>(() => url.get('Status') as CourseStatus | undefined);
+  const [startingWithin, setStartingWithin] = useState(() => (url.get('Starting_Within_Days') ? Number(url.get('Starting_Within_Days')) : undefined));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
@@ -53,13 +54,16 @@ export function CoursesPage() {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['course', 'list', status],
-    queryFn: () => unwrap(api.GET('/api/v1/Training_Course', { params: { query: status ? { Status: status } : {} } })),
+    queryKey: ['course', 'list', status, startingWithin],
+    queryFn: () => unwrap(api.GET('/api/v1/Training_Course', {
+      params: { query: { ...(status ? { Status: status } : {}), ...(startingWithin ? { Starting_Within_Days: startingWithin } : {}) } },
+    })),
   });
 
   return (
     <Card title={vi.nav2.courses} extra={can(P.course.manage) && <Button type="primary" onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <Space style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 12 }}>
+        <ViewFilterTag view={startingWithin ? 'Upcoming' : undefined} onClear={() => { setStartingWithin(undefined); url.clear('Starting_Within_Days'); }} />
         <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
           options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'In_Progress', 'Completed', 'Cancelled'])} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>

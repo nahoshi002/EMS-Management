@@ -15,6 +15,7 @@ import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 
 type Leave = Schemas['LeaveRequestListItemDto'];
 type LeaveStatus = 'Draft' | 'Pending_Approval' | 'Approved' | 'Rejected' | 'Cancelled';
@@ -39,6 +40,8 @@ export function LeavesPage() {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const list = useListState();
+  const url = useUrlFilters();
+  const [onDate, setOnDate] = useState(() => url.get('On_Date'));
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [status, setStatus] = useState<LeaveStatus>();
   const [editing, setEditing] = useState<Leave | null | undefined>(undefined);
@@ -53,10 +56,10 @@ export function LeavesPage() {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['leave', 'list', list.query, employeeId, status],
+    queryKey: ['leave', 'list', list.query, employeeId, status, onDate],
     queryFn: () =>
       unwrap(api.GET('/api/v1/Leave_Request', {
-        params: { query: { ...list.query, ...(employeeId ? { Employee_ID: employeeId } : {}), ...statusQuery(status) } },
+        params: { query: { ...list.query, ...(employeeId ? { Employee_ID: employeeId } : {}), ...statusQuery(status), ...(onDate ? { On_Date: onDate } : {}) } },
       })),
   });
 
@@ -99,6 +102,7 @@ export function LeavesPage() {
             children: (
               <>
                 <Space wrap style={{ marginBottom: 12 }}>
+                  <ViewFilterTag view={onDate ? 'Today' : undefined} onClear={() => { setOnDate(undefined); url.clear('On_Date'); list.resetPage(); }} />
                   <Input.Search allowClear placeholder={vi.common.searchLeave} onSearch={list.setSearch} style={{ width: 260 }} />
                   <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
                   <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}

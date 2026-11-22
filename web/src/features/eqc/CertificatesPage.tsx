@@ -11,6 +11,7 @@ import { filterOption, useEquipmentOptions } from '@/shared/lookups';
 import { ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { CertificateDrawer } from './CertificateDrawer';
 import { CertificateFormModal } from './CertificateForm';
 import { CertificateTable } from './CertificatesTab';
@@ -29,6 +30,8 @@ export function CertificatesPage() {
   const [kind, setKind] = useState<Kind>();
   const [lifecycle, setLifecycle] = useState<Lifecycle>();
   const [verification, setVerification] = useState<Verification>();
+  const url = useUrlFilters();
+  const [expiry, setExpiry] = useState(() => url.get('Expiry'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
@@ -41,7 +44,7 @@ export function CertificatesPage() {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['certificate', 'list', list.query, equipmentId, kind, lifecycle, verification],
+    queryKey: ['certificate', 'list', list.query, equipmentId, kind, lifecycle, verification, expiry],
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/Equipment_Certificate', {
@@ -52,6 +55,7 @@ export function CertificatesPage() {
               ...(kind ? { Kind: kind } : {}),
               ...(lifecycle ? { Lifecycle_Status: lifecycle } : {}),
               ...(verification ? { Verification_Status: verification } : {}),
+              ...(expiry ? { Expiry: expiry } : {}),
             },
           },
         }),
@@ -81,6 +85,7 @@ export function CertificatesPage() {
         )
       }
     >
+      <ViewFilterTag view={expiry} onClear={() => { setExpiry(undefined); url.clear('Expiry'); list.resetPage(); }} />
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}

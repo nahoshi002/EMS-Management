@@ -11,7 +11,7 @@ import { formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
-import { useUrlFilters } from '@/shared/urlFilters';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -36,6 +36,7 @@ export function EmployeesPage() {
   const url = useUrlFilters();
   const [status, setStatus] = useState<'Draft' | 'Active' | 'Inactive' | undefined>(() => url.get('Status') as 'Draft' | 'Active' | 'Inactive' | undefined);
   const [departmentId, setDepartmentId] = useState<string>();
+  const [contractDays, setContractDays] = useState(() => (url.get('Contract_Expiring_Days') ? Number(url.get('Contract_Expiring_Days')) : undefined));
   const [editing, setEditing] = useState<Employee | null | undefined>(undefined);
   const [profile, setProfile] = useState<{ employee: Employee; tab?: EmployeeTab } | null>(null);
   const [openId, clearOpen] = useOpenParam();
@@ -55,11 +56,12 @@ export function EmployeesPage() {
   });
 
   const q = useQuery({
-    queryKey: ['employee', 'list', list.query, status, departmentId],
+    queryKey: ['employee', 'list', list.query, status, departmentId, contractDays],
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/Employee', {
-          params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(departmentId ? { Department_ID: departmentId } : {}) } },
+          params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(departmentId ? { Department_ID: departmentId } : {}),
+            ...(contractDays ? { Contract_Expiring_Days: contractDays } : {}) } },
         }),
       ),
   });
@@ -103,6 +105,7 @@ export function EmployeesPage() {
 
   return (
     <Card title={vi.employee.title}>
+      <ViewFilterTag view={contractDays ? 'Contract_Expiring' : undefined} onClear={() => { setContractDays(undefined); url.clear('Contract_Expiring_Days'); list.resetPage(); }} />
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}

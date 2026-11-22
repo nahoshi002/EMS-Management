@@ -87,7 +87,7 @@ namespace Ems.Modules.Risks.Infrastructure
 
             var incidents = api.MapResource("Incident", "RSK");
             incidents.MapGet("/", async ([AsParameters] IncidentListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListIncidentsQuery(p.ToPageRequest(), p.Status, p.CaseId, p.EquipmentId, p.Search), ct)).ToOk(http))
+                    (await sender.Send(new ListIncidentsQuery(p.ToPageRequest(), p.Status, p.CaseId, p.EquipmentId, p.Search, p.OccurredFrom), ct)).ToOk(http))
                 .WithSummary("UI-RSK-02 · Sự cố trong phạm vi quyền (sự cố từ hồ sơ khiếu nại hạn chế chỉ người xem được hồ sơ)");
             incidents.MapPost("/", async (CreateIncidentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateIncidentCommand(b.EquipmentId, b.CaseId, b.OccurredAt, b.Description, b.Impact, b.InitialResponse), ct))
@@ -170,6 +170,7 @@ namespace Ems.Modules.Risks.Infrastructure
         [FromQuery(Name = "Status")] public IncidentStatus? Status { get; set; }
         [FromQuery(Name = "Case_ID")] public Guid? CaseId { get; set; }
         [FromQuery(Name = "Equipment_ID")] public Guid? EquipmentId { get; set; }
+        [FromQuery(Name = "Occurred_From")] public DateOnly? OccurredFrom { get; set; }
     }
 
     internal sealed class ActionListParameters : PageQueryParameters

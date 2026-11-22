@@ -16,6 +16,7 @@ import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { ActionFormModal, ActionsTable } from './ActionsPage';
 
 type Incident = Schemas['IncidentDto'];
@@ -44,16 +45,21 @@ export function IncidentsPage() {
   const list = useListState();
   const equipment = useEquipmentOptions();
   const [status, setStatus] = useState<IncStatus>();
+  const url = useUrlFilters();
+  const [occurredFrom, setOccurredFrom] = useState(() => url.get('Occurred_From'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
   useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
   const q = useQuery({
-    queryKey: ['incident', 'list', list.query, status],
-    queryFn: () => unwrap(api.GET('/api/v1/Incident', { params: { query: { ...list.query, ...(status ? { Status: status } : {}) } } })),
+    queryKey: ['incident', 'list', list.query, status, occurredFrom],
+    queryFn: () => unwrap(api.GET('/api/v1/Incident', {
+      params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(occurredFrom ? { Occurred_From: occurredFrom } : {}) } },
+    })),
   });
   return (
     <Card title={vi.rsk.incidents}>
+      <ViewFilterTag view={occurredFrom ? 'This_Month' : undefined} onClear={() => { setOccurredFrom(undefined); url.clear('Occurred_From'); list.resetPage(); }} />
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}

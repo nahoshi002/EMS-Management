@@ -26,7 +26,7 @@ internal sealed class ProjectsDashboard(IProjectsDbContext db, IPermissionServic
             var late = await db.ProjectTasks.AsNoTracking()
                 .CountAsync(t => (t.Status == ProjectTaskStatus.Not_Started || t.Status == ProjectTaskStatus.In_Progress) && t.DueAt != null && t.DueAt < now
                                  && (ids == null || (t.ProjectId != null && ids.Contains(t.ProjectId.Value)) || t.OwnerUserId == me), cancellationToken);
-            widgets.Add(new("PRJ.Tasks_Overdue", "Project", late, DashboardSeverity.When(late, DashboardSeverity.Danger), "/prj/projects"));
+            widgets.Add(new("PRJ.Tasks_Overdue", "Project", late, DashboardSeverity.When(late, DashboardSeverity.Danger), "/prj/report"));
         }
         if (await permissions.HasPermissionAsync(ProjectPermissions.TimesheetRead, cancellationToken)
             && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } employee)

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag } from 'antd';
+import { Alert, Button, Card, Checkbox, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -16,6 +16,7 @@ import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 type Item = Schemas['ItemDto'];
 type ItemValues = Schemas['SaveItemRequest'];
@@ -283,6 +284,9 @@ export function StockPage() {
   const [itemId, setItemId] = useState<string>();
   const [refDate, setRefDate] = useState<Dayjs>(dayjs());
   const [setting, setSetting] = useState(false);
+  const url = useUrlFilters();
+  // Thẻ trang chủ INV.Stock_Alerts đếm cảnh báo của mọi kho → mở tab cảnh báo với "Tất cả kho".
+  const [allAlerts, setAllAlerts] = useState(() => url.get('tab') === 'alerts');
   const balance = useQuery({
     queryKey: ['stock', 'balance', warehouseId, itemId],
     queryFn: () => unwrap(api.GET('/api/v1/Stock_Balance', { params: { query: { Warehouse_ID: warehouseId!, ...(itemId ? { Item_ID: itemId } : {}) } } })),
@@ -293,9 +297,11 @@ export function StockPage() {
     if (!warehouseId && warehouses.options.length > 0) setWarehouseId(warehouses.options[0].value);
   }, [warehouseId, warehouses.options]);
   const alerts = useQuery({
-    queryKey: ['stock', 'alerts', warehouseId, toDateOnly(refDate)],
-    queryFn: () => unwrap(api.GET('/api/v1/Stock_Balance/Alerts', { params: { query: { Reference_Date: toDateOnly(refDate) ?? '', Warehouse_ID: warehouseId! } } })),
-    enabled: !!warehouseId,
+    queryKey: ['stock', 'alerts', allAlerts ? null : warehouseId, toDateOnly(refDate)],
+    queryFn: () => unwrap(api.GET('/api/v1/Stock_Balance/Alerts', {
+      params: { query: { Reference_Date: toDateOnly(refDate) ?? '', ...(allAlerts ? {} : { Warehouse_ID: warehouseId! }) } },
+    })),
+    enabled: allAlerts || !!warehouseId,
   });
   const settings = useQuery({
     queryKey: ['stock', 'settings', warehouseId, itemId],
@@ -310,6 +316,7 @@ export function StockPage() {
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.item} style={{ width: 260 }} options={items.options} value={itemId} onChange={setItemId} />
       </Space>
       <Tabs
+        defaultActiveKey={url.get('tab') ?? 'balance'}
         items={[
           {
             key: 'balance',
@@ -353,8 +360,10 @@ export function StockPage() {
             label: `${vi.inv.alerts} (${alerts.data?.alerts.length ?? 0})`,
             children: (
               <>
-                {!warehouseId && <Alert type="info" showIcon message={vi.inv.warehouse + ': ' + vi.common.required} style={{ marginBottom: 12 }} />}
-                <Space style={{ marginBottom: 12 }}>{vi.inv.referenceDate}<DatePicker format="DD/MM/YYYY" value={refDate} allowClear={false} onChange={(d) => d && setRefDate(d)} /></Space>
+                {!warehouseId && !allAlerts && <Alert type="info" showIcon message={vi.inv.warehouse + ': ' + vi.common.required} style={{ marginBottom: 12 }} />}
+                <Space style={{ marginBottom: 12 }}>
+                  <Checkbox checked={allAlerts} onChange={(e) => setAllAlerts(e.target.checked)}>{vi.inv.allWarehouses}</Checkbox>
+                  {vi.inv.referenceDate}<DatePicker format="DD/MM/YYYY" value={refDate} allowClear={false} onChange={(d) => d && setRefDate(d)} /></Space>
                 <Table rowKey={(a, i) => `${a.kind}-${a.itemId}-${a.stockLotId ?? ''}-${i}`} size="small" loading={alerts.isFetching} dataSource={alerts.data?.alerts ?? []} pagination={{ pageSize: 50, hideOnSinglePage: true }}
                   columns={[
                     { title: vi.shared.type, dataIndex: 'kind', width: 140, render: (k: string) => <Tag color="orange">{vi.home.dashboard.points[k] ?? k}</Tag> },

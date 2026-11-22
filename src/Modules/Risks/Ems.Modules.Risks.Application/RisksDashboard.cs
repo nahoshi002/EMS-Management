@@ -38,7 +38,7 @@ internal sealed class RisksDashboard(IRisksDbContext db, RiskAccess access) : ID
             var incidents = await (await access.IncidentsAsync(db, RiskPermissions.IncidentRead, cancellationToken)).AsNoTracking()
                 .Where(i => i.OccurredAt >= monthStart && i.Status != IncidentStatus.Cancelled)
                 .GroupBy(i => i.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
-            widgets.Add(new("RSK.Incidents_Month", "Risk", incidents.Sum(x => x.Count), DashboardSeverity.Info, "/rsk/incidents",
+            widgets.Add(new("RSK.Incidents_Month", "Risk", incidents.Sum(x => x.Count), DashboardSeverity.Info, $"/rsk/incidents?Occurred_From={today:yyyy-MM}-01",
                 Series: incidents.OrderBy(x => x.Key).Select(x => new DashboardPointDto(x.Key.ToString(), x.Count)).ToList()));
         }
         return widgets;

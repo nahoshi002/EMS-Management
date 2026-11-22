@@ -19,7 +19,7 @@ internal sealed class TrainingDashboard(ITrainingDbContext db, IPermissionServic
             var soon = now.AddDays(30);
             var upcoming = await db.TrainingCourses.AsNoTracking()
                 .CountAsync(c => c.Status == TrainingCourseStatus.Approved && c.StartAt >= now && c.StartAt <= soon, cancellationToken);
-            widgets.Add(new("TRN.Courses_Upcoming", "Training", upcoming, DashboardSeverity.Info, "/trn/courses"));
+            widgets.Add(new("TRN.Courses_Upcoming", "Training", upcoming, DashboardSeverity.Info, "/trn/courses?Starting_Within_Days=30"));
         }
         if (await permissions.HasPermissionAsync(TrainingPermissions.NeedRead, cancellationToken))
         {

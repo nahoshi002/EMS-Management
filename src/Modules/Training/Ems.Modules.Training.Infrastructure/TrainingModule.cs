@@ -60,8 +60,9 @@ namespace Ems.Modules.Training.Infrastructure
                 .WithSummary("Đóng/từ chối đề nghị có lý do (If-Match)");
 
             var courses = api.MapResource("Training_Course", "TRN");
-            courses.MapGet("/", async ([FromQuery(Name = "Status")] TrainingCourseStatus? status, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListTrainingCoursesQuery(status), ct)).ToOk(http))
+            courses.MapGet("/", async ([FromQuery(Name = "Status")] TrainingCourseStatus? status,
+                    [FromQuery(Name = "Starting_Within_Days")] int? startingWithinDays, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new ListTrainingCoursesQuery(status, startingWithinDays), ct)).ToOk(http))
                 .WithSummary("API-TRN-01 · Khóa học");
             courses.MapPost("/", async (SaveTrainingCourseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateTrainingCourseCommand(b.Code, b.Name, b.StartAt, b.EndAt, b.BudgetAmount, b.CurrencyCode, b.Instructor, b.Location,

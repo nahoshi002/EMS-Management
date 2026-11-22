@@ -86,7 +86,8 @@ internal sealed class DocumentTypeHandlers(IDocumentsDbContext db, ICurrentUser 
 /// đến hạn lưu, chưa phân loại.</summary>
 [RequirePermission(DocumentPermissions.Read)]
 public sealed record ListRegistryQuery(PageRequest Page, string? Search, Guid? DepartmentId, Guid? DocumentTypeId, DocumentDetailDirection? Direction,
-    DocumentDetailUrgency? Urgency, DocumentStatus? Status, DateOnly? From, DateOnly? To, bool RetentionDue, bool Unclassified)
+    DocumentDetailUrgency? Urgency, DocumentStatus? Status, DateOnly? From, DateOnly? To, bool RetentionDue, bool Unclassified,
+    bool Unpublished = false, bool AssignmentsOverdue = false)
     : IQuery<PagedResult<RegistryEntryDto>>;
 
 [RequirePermission(DocumentPermissions.Read)]
@@ -165,7 +166,11 @@ internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser curr
             .WhereIf(query.From is not null, r => r.x != null && r.x.DocumentDate >= query.From)
             .WhereIf(query.To is not null, r => r.x != null && r.x.DocumentDate <= query.To)
             .WhereIf(query.RetentionDue, r => r.x != null && r.x.RetentionUntil != null && r.x.RetentionUntil <= today && r.d.Status != DocumentStatus.Archived)
-            .WhereIf(query.Unclassified, r => r.x == null);
+            .WhereIf(query.Unclassified, r => r.x == null)
+            // Thẻ trang chủ DOC.Documents_Unpublished / DOC.Assignments_Overdue (ui-gaps 2026-11-22).
+            .WhereIf(query.Unpublished, r => r.d.Status == DocumentStatus.Reviewed || r.d.Status == DocumentStatus.Signed)
+            .WhereIf(query.AssignmentsOverdue, r => db.DocumentAssignments.Any(a => a.DocumentId == r.d.Id && a.Status == DocumentAssignmentStatus.Open
+                && a.DueDate != null && a.DueDate < today));
         var total = await rows.CountAsync(cancellationToken);
         var page = await rows.OrderByDescending(r => r.x != null ? r.x.DocumentDate : null).ThenByDescending(r => r.d.CreatedAt)
             .Skip(query.Page.Skip).Take(query.Page.PageSize).Select(r => new { r.d, r.x }).AsNoTracking().ToListAsync(cancellationToken);

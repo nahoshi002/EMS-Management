@@ -29,7 +29,12 @@ public sealed record CreateCredentialTypeCommand(string Code, string Name, bool 
 public sealed record UpdateCredentialTypeCommand(Guid Id, byte[] RowVersion, string Name, bool ExpiryRequired, bool Active) : ICommand<CredentialTypeDto>;
 
 [RequirePermission(HumanResourcePermissions.Credential.Read)]
-public sealed record ListCredentialsQuery(Guid? EmployeeId, EmployeeCredentialVerificationStatus? Status) : IQuery<IReadOnlyList<EmployeeCredentialDto>>;
+/// <param name="ExpiredOnly">
+/// Thẻ trang chủ CER.Credentials_Expired: mỗi (nhân viên đang làm, loại bằng cấp) lấy hồ sơ (không bị từ chối) có hạn muộn nhất; nhóm có hồ sơ không thời hạn
+/// thì bỏ qua; giữ hồ sơ đã hết hạn trước hôm nay – cùng cách đếm của thẻ.
+/// </param>
+public sealed record ListCredentialsQuery(Guid? EmployeeId, EmployeeCredentialVerificationStatus? Status, bool ExpiredOnly = false)
+    : IQuery<IReadOnlyList<EmployeeCredentialDto>>;
 
 [RequirePermission(HumanResourcePermissions.Credential.Read)]
 public sealed record GetCredentialQuery(Guid Id) : IQuery<EmployeeCredentialViewDto>;
@@ -165,11 +170,28 @@ internal sealed class CredentialHandlers(
         return db.EmployeeCredentials.Where(c => employees.Contains(c.EmployeeId) || c.CreatedByUserId == me);
     }
 
-    public async Task<Result<IReadOnlyList<EmployeeCredentialDto>>> Handle(ListCredentialsQuery query, CancellationToken cancellationToken) =>
-        await (await VisibleAsync(HumanResourcePermissions.Credential.Read, cancellationToken)).AsNoTracking()
+    public async Task<Result<IReadOnlyList<EmployeeCredentialDto>>> Handle(ListCredentialsQuery query, CancellationToken cancellationToken)
+    {
+        var visible = await VisibleAsync(HumanResourcePermissions.Credential.Read, cancellationToken);
+        List<Guid>? expiredIds = null;
+        if (query.ExpiredOnly)
+        {
+            var today = access.Today;
+            var activeEmployees = db.Employees.Where(e => e.Status == EmployeeStatus.Active).Select(e => e.Id);
+            var rows = await visible.AsNoTracking()
+                .Where(c => activeEmployees.Contains(c.EmployeeId) && c.VerificationStatus != EmployeeCredentialVerificationStatus.Rejected)
+                .Select(c => new { c.Id, c.EmployeeId, c.CredentialTypeId, c.NoExpiry, c.ValidTo }).ToListAsync(cancellationToken);
+            expiredIds = rows.GroupBy(r => (r.EmployeeId, r.CredentialTypeId))
+                .Where(g => !g.Any(r => r.NoExpiry || r.ValidTo == null))
+                .Select(g => g.OrderByDescending(r => r.ValidTo).First())
+                .Where(r => r.ValidTo < today).Select(r => r.Id).ToList();
+        }
+        return await visible.AsNoTracking()
+            .Where(c => expiredIds == null || expiredIds.Contains(c.Id))
             .Where(c => query.EmployeeId == null || c.EmployeeId == query.EmployeeId)
             .Where(c => query.Status == null || c.VerificationStatus == query.Status)
             .OrderBy(c => c.EmployeeId).ThenBy(c => c.ValidFrom).Select(EmployeeCredentialMappings.Projection).ToListAsync(cancellationToken);
+    }
 
     public async Task<Result<EmployeeCredentialViewDto>> Handle(GetCredentialQuery query, CancellationToken cancellationToken)
     {

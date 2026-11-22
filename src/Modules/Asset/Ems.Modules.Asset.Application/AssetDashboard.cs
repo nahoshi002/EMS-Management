@@ -38,21 +38,12 @@ internal sealed class AssetDashboard(IAssetDbContext db, IPermissionService perm
         }
         if (await permissions.HasPermissionAsync(CertificatePermissions.Read, cancellationToken))
         {
-            var activeEquipment = db.Equipment.Where(e => e.LifecycleStatus == EquipmentLifecycleStatus.Active).Select(e => e.Id);
-            var rows = await (await access.VisibleCertificatesAsync(CertificatePermissions.Read, cancellationToken)).AsNoTracking()
-                .Where(c => c.LifecycleStatus == EquipmentCertificateLifecycleStatus.Active && c.VerificationStatus != EquipmentCertificateVerificationStatus.Rejected
-                            && c.AcceptanceResult != EquipmentCertificateAcceptanceResult.Not_Accepted && activeEquipment.Contains(c.EquipmentId))
-                .Select(c => new { c.EquipmentId, c.Kind, c.NoExpiry, c.TimeBasis, c.ValidTo, c.ValidUntilAt }).ToListAsync(cancellationToken);
-            var latest = rows.GroupBy(r => (r.EquipmentId, r.Kind))
-                .Select(g => g.Select(r => r.NoExpiry ? null
-                        : r.TimeBasis == EquipmentCertificateTimeBasis.Exact_Time ? (r.ValidUntilAt is { } at ? EmsTime.ToLocalDate(at) : (DateOnly?)null) : r.ValidTo)
-                    .ToList())
-                .Where(ends => ends.All(e => e is not null)).Select(ends => ends.Max()!.Value).ToList();
-            var soon = today.AddDays(30);
-            var expired = latest.Count(d => d < today);
-            var expiring = latest.Count(d => d >= today && d <= soon);
-            widgets.Add(new("EQC.Certificates_Expired", "Equipment", expired, DashboardSeverity.When(expired, DashboardSeverity.Danger), "/eqc/certificates"));
-            widgets.Add(new("EQC.Certificates_Expiring", "Equipment", expiring, DashboardSeverity.When(expiring), "/eqc/certificates"));
+            var latest = await Certificates.CertificateExpiry.LatestAsync(
+                await access.VisibleCertificatesAsync(CertificatePermissions.Read, cancellationToken), db, cancellationToken);
+            var expired = latest.Count(x => Certificates.CertificateExpiry.Matches("Expired", x.End, today));
+            var expiring = latest.Count(x => Certificates.CertificateExpiry.Matches("Expiring", x.End, today));
+            widgets.Add(new("EQC.Certificates_Expired", "Equipment", expired, DashboardSeverity.When(expired, DashboardSeverity.Danger), "/eqc/certificates?Expiry=Expired"));
+            widgets.Add(new("EQC.Certificates_Expiring", "Equipment", expiring, DashboardSeverity.When(expiring), "/eqc/certificates?Expiry=Expiring"));
         }
         return widgets;
     }

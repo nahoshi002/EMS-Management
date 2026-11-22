@@ -53,7 +53,7 @@ internal sealed class HumanResourceDashboard(IHumanResourceDbContext db, IPermis
             var expiring = await db.EmployeeContracts.AsNoTracking()
                 .CountAsync(c => c.Status == EmployeeContractStatus.Active && c.EffectiveTo != null && c.EffectiveTo >= today && c.EffectiveTo <= soon
                                  && ids.Contains(c.EmployeeId), cancellationToken);
-            widgets.Add(new("HR.Contracts_Expiring", "HR", expiring, DashboardSeverity.When(expiring), "/hr/employees"));
+            widgets.Add(new("HR.Contracts_Expiring", "HR", expiring, DashboardSeverity.When(expiring), $"/hr/employees?Contract_Expiring_Days={SoonDays}"));
         }
 
         if (await permissions.HasPermissionAsync(HumanResourcePermissions.Credential.Read, cancellationToken))
@@ -70,7 +70,7 @@ internal sealed class HumanResourceDashboard(IHumanResourceDbContext db, IPermis
                 .Select(g => g.Any(r => r.NoExpiry || r.ValidTo == null) ? (DateOnly?)null : g.Max(r => r.ValidTo)).Where(v => v is not null).Select(v => v!.Value).ToList();
             var expired = latest.Count(v => v < today);
             var expiring = latest.Count(v => v >= today && v <= soon);
-            widgets.Add(new("CER.Credentials_Expired", "HR", expired, DashboardSeverity.When(expired, DashboardSeverity.Danger), "/cer/credentials"));
+            widgets.Add(new("CER.Credentials_Expired", "HR", expired, DashboardSeverity.When(expired, DashboardSeverity.Danger), "/cer/credentials?Expired_Only=true"));
             widgets.Add(new("CER.Credentials_Expiring", "HR", expiring, DashboardSeverity.When(expiring), $"/cer/credentials?tab=expiring&Days={SoonDays}"));
         }
         return widgets;

@@ -39,7 +39,7 @@ internal static class RegistryEndpoints
         var registry = api.MapResource("Document_Registry", "DOC");
         registry.MapGet("/", async ([AsParameters] RegistryParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListRegistryQuery(p.ToPageRequest(), p.Search, p.DepartmentId, p.DocumentTypeId, p.Direction, p.Urgency, p.Status, p.From,
-                    p.To, p.RetentionDue ?? false, p.Unclassified ?? false), ct)).ToOk(http))
+                    p.To, p.RetentionDue ?? false, p.Unclassified ?? false, p.Unpublished ?? false, p.AssignmentsOverdue ?? false), ct)).ToOk(http))
             .WithSummary("FR-DOC-001/007 · Sổ văn bản trong phạm vi: tìm theo mã, số, tên, trích yếu, nơi gửi/nhận; lọc đơn vị, loại, hướng, độ khẩn, ngày, hạn lưu");
         registry.MapGet("/Counts", async (ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetRegistryCountsQuery(), ct)).ToOk(http))
@@ -112,6 +112,10 @@ internal sealed class RegistryParameters : PageQueryParameters
     [FromQuery(Name = "To")] public DateOnly? To { get; init; }
     [FromQuery(Name = "Retention_Due")] public bool? RetentionDue { get; init; }
     [FromQuery(Name = "Unclassified")] public bool? Unclassified { get; init; }
+    /// <summary>Đã soát xét hoặc đã ký, chưa phát hành.</summary>
+    [FromQuery(Name = "Unpublished")] public bool? Unpublished { get; init; }
+    /// <summary>Có việc giao đang mở đã quá hạn.</summary>
+    [FromQuery(Name = "Assignments_Overdue")] public bool? AssignmentsOverdue { get; init; }
 }
 
 /// <summary>Trường biểu mẫu của lệnh tạo văn bản kèm tệp.</summary>

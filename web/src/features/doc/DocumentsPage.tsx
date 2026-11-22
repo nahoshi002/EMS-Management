@@ -14,6 +14,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { DocumentDrawer } from './DocumentDrawer';
 import { DetailFields, DIRECTIONS, DirectionTag, toDetailRequest, URGENCIES, UrgencyTag, useDocumentTypes, type DetailValues } from './RegistryParts';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 type Entry = Schemas['RegistryEntryDto'];
 type DocStatus = 'Draft' | 'Reviewed' | 'Signed' | 'Published' | 'Superseded' | 'Archived';
@@ -21,7 +22,9 @@ const STATUSES: DocStatus[] = ['Draft', 'Reviewed', 'Signed', 'Published', 'Supe
 const t = vi.document;
 
 /** Bộ lọc từ cây bên trái: tất cả, theo đơn vị, theo loại, chưa phân loại, đến hạn lưu. */
-type Scope = { kind: 'all' } | { kind: 'department'; id: string } | { kind: 'type'; id: string } | { kind: 'unclassified' } | { kind: 'retention' };
+type Scope = { kind: 'all' } | { kind: 'department'; id: string } | { kind: 'type'; id: string } | { kind: 'unclassified' } | { kind: 'retention' }
+  | { kind: 'unpublished' } | { kind: 'assignmentsOverdue' };
+const URL_SCOPES = ['unclassified', 'retention', 'unpublished', 'assignmentsOverdue'];
 
 /**
  * Sổ văn bản (chốt 2026-11-14): nhóm theo đơn vị quản lý hoặc loại (cây bên trái, có số lượng trong phạm vi quyền), tìm theo mã/số/tên/trích yếu/nơi gửi-nhận,
@@ -30,7 +33,9 @@ type Scope = { kind: 'all' } | { kind: 'department'; id: string } | { kind: 'typ
 export function DocumentsPage() {
   const { can } = useAuth();
   const list = useListState();
-  const [scope, setScope] = useState<Scope>({ kind: 'all' });
+  const url = useUrlFilters();
+  // Thẻ trang chủ mở sổ văn bản theo phạm vi (?scope=retention|unpublished|assignmentsOverdue).
+  const [scope, setScope] = useState<Scope>(() => (URL_SCOPES.includes(url.get('scope') ?? '') ? { kind: url.get('scope') } as Scope : { kind: 'all' }));
   const [direction, setDirection] = useState<string>();
   const [urgency, setUrgency] = useState<string>();
   const [status, setStatus] = useState<DocStatus>();
@@ -52,6 +57,8 @@ export function DocumentsPage() {
     ...(scope.kind === 'type' ? { Document_Type_ID: scope.id } : {}),
     ...(scope.kind === 'unclassified' ? { Unclassified: true } : {}),
     ...(scope.kind === 'retention' ? { Retention_Due: true } : {}),
+    ...(scope.kind === 'unpublished' ? { Unpublished: true } : {}),
+    ...(scope.kind === 'assignmentsOverdue' ? { Assignments_Overdue: true } : {}),
     ...(direction ? { Direction: direction as 'Incoming' } : {}),
     ...(urgency ? { Urgency: urgency as 'Normal' } : {}),
     ...(status ? { Status: status } : {}),
@@ -85,9 +92,11 @@ export function DocumentsPage() {
     { key: 'all', label: t.all },
     ...(c && c.unclassified > 0 ? [{ key: 'unclassified', label: countLabel(t.unclassified, c.unclassified) }] : []),
     ...(c && c.retentionDue > 0 ? [{ key: 'retention', label: countLabel(t.retentionDue, c.retentionDue) }] : []),
+    ...(scope.kind === 'unpublished' ? [{ key: 'unpublished', label: vi.views.Unpublished }] : []),
+    ...(scope.kind === 'assignmentsOverdue' ? [{ key: 'assignmentsOverdue', label: vi.views.Assignments_Overdue }] : []),
   ];
   const onMenu = ({ key }: { key: string }) => {
-    if (key === 'all' || key === 'unclassified' || key === 'retention') return choose({ kind: key } as Scope);
+    if (key === 'all' || URL_SCOPES.includes(key)) return choose({ kind: key } as Scope);
     const [kind, id] = key.split(':');
     choose({ kind: kind as 'department' | 'type', id });
   };

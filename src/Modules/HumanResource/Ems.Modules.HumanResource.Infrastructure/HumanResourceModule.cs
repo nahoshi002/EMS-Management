@@ -43,7 +43,7 @@ public sealed class HumanResourceModule : IModule
         var group = api.MapResource("Employee", "HR");
 
         group.MapGet("/", async ([AsParameters] EmployeeListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListEmployeesQuery(p.ToPageRequest(), p.Search, p.Status, p.DepartmentId, p.EffectiveOn), ct)).ToOk(http))
+                (await sender.Send(new ListEmployeesQuery(p.ToPageRequest(), p.Search, p.Status, p.DepartmentId, p.EffectiveOn, p.ContractExpiringDays), ct)).ToOk(http))
             .WithSummary("API-HR-01 · Danh sách nhân viên trong phạm vi quyền");
 
         group.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -118,4 +118,8 @@ internal sealed class EmployeeListParameters : PageQueryParameters
 
     [FromQuery(Name = "Effective_On")]
     public DateOnly? EffectiveOn { get; set; }
+
+    /// <summary>Có hợp đồng đang hiệu lực hết hạn trong N ngày tới (thẻ trang chủ).</summary>
+    [FromQuery(Name = "Contract_Expiring_Days")]
+    public int? ContractExpiringDays { get; set; }
 }

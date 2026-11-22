@@ -16,6 +16,7 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 
 type Credential = Schemas['EmployeeCredentialDto'];
 type CredStatus = 'Draft' | 'Pending' | 'Verified' | 'Rejected';
@@ -48,6 +49,9 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
   const types = useCredentialTypeOptions();
   const [status, setStatus] = useState<CredStatus>();
   const [filterEmployee, setFilterEmployee] = useState<string | null>(null);
+  const url = useUrlFilters();
+  // Thẻ trang chủ CER.Credentials_Expired (chỉ ở trang danh sách chung, không ở hồ sơ một nhân viên).
+  const [expiredOnly, setExpiredOnly] = useState(() => showEmployee && url.flag('Expired_Only'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const effectiveEmployee = employeeId ?? filterEmployee ?? undefined;
@@ -57,16 +61,17 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['credential', 'list', effectiveEmployee, status],
+    queryKey: ['credential', 'list', effectiveEmployee, status, expiredOnly],
     queryFn: () =>
       unwrap(api.GET('/api/v1/Employee_Credential', {
-        params: { query: { ...(effectiveEmployee ? { Employee_ID: effectiveEmployee } : {}), ...(status ? { Status: status } : {}) } },
+        params: { query: { ...(effectiveEmployee ? { Employee_ID: effectiveEmployee } : {}), ...(status ? { Status: status } : {}), ...(expiredOnly ? { Expired_Only: true } : {}) } },
       })),
   });
 
   return (
     <>
       <Space wrap style={{ marginBottom: 12 }}>
+        <ViewFilterTag view={expiredOnly ? 'Expired' : undefined} onClear={() => { setExpiredOnly(false); url.clear('Expired_Only'); }} />
         {!employeeId && (
           <div style={{ width: 260 }}>
             <EmployeeSelect value={filterEmployee} onChange={setFilterEmployee} />

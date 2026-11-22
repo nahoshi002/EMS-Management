@@ -264,7 +264,7 @@ public sealed class AssetModule : IModule
 
         certificates.MapGet("/", async ([AsParameters] CertificateListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListEquipmentCertificatesQuery(p.ToPageRequest(), p.Search, p.EquipmentId, p.Kind, p.LifecycleStatus,
-                    p.VerificationStatus), ct)).ToOk(http))
+                    p.VerificationStatus, p.Expiry), ct)).ToOk(http))
             .WithSummary("API-EQC-01 · Danh sách giấy kiểm định/hiệu chuẩn trong phạm vi quyền");
 
         certificates.MapPost("/", async (SaveEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -399,6 +399,10 @@ internal sealed class EquipmentListParameters : PageQueryParameters
 
 internal sealed class CertificateListParameters : PageQueryParameters
 {
+    /// <summary>Expired | Expiring (30 ngày) – giấy mới nhất của từng thiết bị theo loại, như thẻ trang chủ.</summary>
+    [FromQuery(Name = "Expiry")]
+    public string? Expiry { get; set; }
+
     [FromQuery(Name = "Equipment_ID")]
     public Guid? EquipmentId { get; set; }
 

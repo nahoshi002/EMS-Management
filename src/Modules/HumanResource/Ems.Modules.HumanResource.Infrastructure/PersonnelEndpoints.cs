@@ -240,7 +240,8 @@ internal static class PersonnelEndpoints
 
         var credentials = api.MapResource("Employee_Credential", "CER");
         credentials.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Status")] EmployeeCredentialVerificationStatus? status,
-                ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListCredentialsQuery(employeeId, status), ct)).ToOk(http))
+                [FromQuery(Name = "Expired_Only")] bool? expiredOnly, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListCredentialsQuery(employeeId, status, expiredOnly == true), ct)).ToOk(http))
             .WithSummary("API-CER-01 · Hồ sơ bằng cấp trong phạm vi quyền");
         credentials.MapPost("/", async (CreateCredentialRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateCredentialCommand(b.EmployeeId, b.CredentialTypeId, b.Number, b.Issuer, b.ValidFrom, b.ValidTo, b.NoExpiry,

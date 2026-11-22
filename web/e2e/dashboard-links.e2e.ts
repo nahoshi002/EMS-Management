@@ -23,6 +23,8 @@ const LIST_API: Record<string, string> = {
   '/crm/customers': '/api/v1/Customer',
   '/hr/employees': '/api/v1/Employee',
   '/notifications': '/api/v1/Notification',
+  '/eqc/certificates': '/api/v1/Equipment_Certificate',
+  '/rsk/incidents': '/api/v1/Incident',
 };
 
 test('số trên thẻ trang chủ = tổng số của danh sách đã lọc mà thẻ mở ra', async ({ request }) => {
