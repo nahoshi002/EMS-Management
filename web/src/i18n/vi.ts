@@ -311,6 +311,7 @@ export const vi = {
     conflictUseMine: 'Lưu đè bằng nội dung của tôi',
     conflictUseServer: 'Lấy bản mới vào biểu mẫu',
     field: 'Trường',
+    items: (n: number) => `${n} dòng`,
     serverValue: 'Giá trị mới trên máy chủ',
     myValue: 'Giá trị bạn nhập',
     trace: 'Mã truy vết',

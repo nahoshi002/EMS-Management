@@ -83,6 +83,11 @@ export function CoursesPage() {
   );
 }
 
+const courseValues = (x: CourseView): Partial<CourseValues> => ({
+  code: x.course.code, name: x.course.name, range: [dayjs(x.course.startAt), dayjs(x.course.endAt)], budgetAmount: x.course.budgetAmount,
+  currencyCode: x.detail.currencyCode, instructor: x.detail.instructor, location: x.detail.location, credentialTypeId: x.detail.credentialTypeId,
+});
+
 function CourseFormModal({ open, view, onClose }: { open: boolean; view?: CourseView; onClose: () => void }) {
   const types = useCredentialTypeOptions();
   const c = view?.course;
@@ -93,15 +98,24 @@ function CourseFormModal({ open, view, onClose }: { open: boolean; view?: Course
       width={720}
       title={c ? `${vi.common.edit} ${c.code}` : `${vi.common.create} ${vi.trn.course.toLowerCase()}`}
       initialValues={
-        c && d
-          ? {
-              code: c.code, name: c.name, range: [dayjs(c.startAt), dayjs(c.endAt)], budgetAmount: c.budgetAmount,
-              currencyCode: d.currencyCode, instructor: d.instructor, location: d.location, credentialTypeId: d.credentialTypeId,
-            }
-          : { currencyCode: 'VND' }
+        view && d ? courseValues(view) : { currencyCode: 'VND' }
       }
+      versioned={c ? {
+        rowVersion: c.rowVersion,
+        reload: async () => {
+          const x = await unwrap(api.GET('/api/v1/Training_Course/{id}', { params: { path: { id: c.id } } }));
+          return { values: courseValues(x), rowVersion: x.course.rowVersion };
+        },
+        compare: [
+          { name: 'name', label: vi.common.name },
+          { name: 'range', label: `${vi.trn.startAt} – ${vi.trn.endAt}`, format: (v) => (Array.isArray(v) ? v.map((d: Dayjs) => d.format('DD/MM/YYYY HH:mm')).join(' – ') : '—') },
+          { name: 'budgetAmount', label: vi.trn.budget, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
+          { name: 'instructor', label: vi.trn.instructor },
+          { name: 'location', label: vi.trn.location },
+        ],
+      } : undefined}
       extra={c && c.status !== 'Draft' ? <Alert type="info" showIcon message="Tăng dự toán quá ngưỡng sẽ phải duyệt lại (API-TRN-04)." style={{ marginBottom: 12 }} /> : undefined}
-      onSubmit={(v) => {
+      onSubmit={(v, rv) => {
         const body = {
           name: v.name,
           startAt: toIsoOffset(v.range?.[0]) ?? '',
@@ -113,7 +127,7 @@ function CourseFormModal({ open, view, onClose }: { open: boolean; view?: Course
           credentialTypeId: v.credentialTypeId ?? null,
         };
         return c
-          ? unwrap(api.PATCH('/api/v1/Training_Course/{id}', { params: { path: { id: c.id } }, body, headers: ifMatch(c.rowVersion) }))
+          ? unwrap(api.PATCH('/api/v1/Training_Course/{id}', { params: { path: { id: c.id } }, body, headers: ifMatch(rv ?? c.rowVersion) }))
           : unwrap(api.POST('/api/v1/Training_Course', { body: { code: v.code, ...body } }));
       }}
       invalidate={[['course']]}

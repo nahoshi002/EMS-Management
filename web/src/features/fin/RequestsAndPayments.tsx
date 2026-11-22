@@ -111,6 +111,10 @@ export function FinanceRequestsPage() {
   );
 }
 
+const requestValues = (r: FinanceRequestDetail['request']): Partial<RequestValues> => ({
+  type: r.type as RequestType, employeeId: r.employeeId, partnerId: r.partnerId, amount: r.amount, currencyCode: r.currencyCode, dueDate: fromDateOnly(r.dueDate),
+});
+
 function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; detail?: FinanceRequestDetail; onClose: () => void; onSaved?: (id: string) => void }) {
   const { can } = useAuth();
   const partners = usePartnerOptions();
@@ -122,13 +126,26 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
       title={r ? `${vi.common.edit} · ${vi.fin.requestTypes[r.type] ?? r.type}` : `${vi.common.create} ${vi.fin.requests.toLowerCase()}`}
       initialValues={
         r
-          ? { type: r.type as RequestType, employeeId: r.employeeId, partnerId: r.partnerId, amount: r.amount, currencyCode: r.currencyCode, dueDate: fromDateOnly(r.dueDate) }
+          ? requestValues(r)
           : { type: 'Payment_Request', currencyCode: 'VND' }
       }
-      onSubmit={async (v) => {
+      versioned={r ? {
+        rowVersion: r.rowVersion,
+        reload: async () => {
+          const x = await unwrap(api.GET('/api/v1/Finance_Request/{id}', { params: { path: { id: r.id } } }));
+          return { values: requestValues(x.request), rowVersion: x.request.rowVersion };
+        },
+        compare: [
+          { name: 'partnerId', label: vi.fin.partner, format: (v) => partners.name(v as string | null) || '—' },
+          { name: 'amount', label: vi.fin.amount, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
+          { name: 'currencyCode', label: vi.fin.currency },
+          { name: 'dueDate', label: vi.fin.dueDate },
+        ],
+      } : undefined}
+      onSubmit={async (v, rv) => {
         const common = { employeeId: v.employeeId ?? null, partnerId: v.partnerId ?? null, amount: v.amount, currencyCode: v.currencyCode.trim().toUpperCase(), dueDate: toDateOnly(v.dueDate) };
         const saved = r
-          ? await unwrap(api.PATCH('/api/v1/Finance_Request/{id}', { params: { path: { id: r.id } }, body: common, headers: ifMatch(r.rowVersion) }))
+          ? await unwrap(api.PATCH('/api/v1/Finance_Request/{id}', { params: { path: { id: r.id } }, body: common, headers: ifMatch(rv ?? r.rowVersion) }))
           : await unwrap(api.POST('/api/v1/Finance_Request', {
               body: { ...common, type: v.type, budgetLineId: v.budgetLineId ?? null, duplicateOverrideReason: v.duplicateOverrideReason || null },
             }));

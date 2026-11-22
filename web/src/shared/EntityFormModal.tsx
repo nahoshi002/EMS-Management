@@ -1,19 +1,16 @@
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { Alert, App, Button, Form, Modal, Space, Table, type FormInstance } from 'antd';
+import { Alert, App, Button, Form, Modal, type FormInstance } from 'antd';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, errorMessage, toFormFieldErrors } from '@/api/problem';
 import { vi } from '@/i18n/vi';
+import { ConflictPanel, type CompareField } from './ConflictPanel';
 
 export interface Versioned {
   id: string;
   rowVersion: string;
 }
 
-export interface CompareField<TValues> {
-  name: keyof TValues & string;
-  label: string;
-  format?: (value: unknown) => string;
-}
+export type { CompareField } from './ConflictPanel';
 
 interface Props<TEntity extends Versioned, TValues extends object> {
   open: boolean;
@@ -32,16 +29,6 @@ interface Props<TEntity extends Versioned, TValues extends object> {
   onClose: () => void;
   children: (form: FormInstance<TValues>) => ReactNode;
   width?: number;
-}
-
-function show(field: { format?: (v: unknown) => string }, value: unknown): string {
-  if (field.format) return field.format(value);
-  if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? vi.common.yes : vi.common.no;
-  if (typeof value === 'object' && 'format' in value && typeof (value as { format: unknown }).format === 'function') {
-    return (value as { format: (f: string) => string }).format('DD/MM/YYYY');
-  }
-  return String(value);
 }
 
 /**
@@ -140,43 +127,7 @@ export function EntityFormModal<TEntity extends Versioned, TValues extends objec
     >
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
       {latest && server && (
-        <Alert
-          type="warning"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message={vi.errors.conflictTitle}
-          description={
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <span>{vi.errors.conflictBody}</span>
-              <Table
-                size="small"
-                pagination={false}
-                rowKey="name"
-                dataSource={compare.map((f) => ({
-                  name: f.name,
-                  label: f.label,
-                  server: show(f, server[f.name]),
-                  mine: show(f, mine[f.name]),
-                }))}
-                columns={[
-                  { title: vi.errors.field, dataIndex: 'label' },
-                  { title: vi.errors.serverValue, dataIndex: 'server' },
-                  {
-                    title: vi.errors.myValue,
-                    dataIndex: 'mine',
-                    render: (v: string, row) => (v !== row.server ? <strong>{v}</strong> : v),
-                  },
-                ]}
-              />
-              <Space wrap>
-                <Button danger onClick={overwrite} loading={saving}>
-                  {vi.errors.conflictUseMine}
-                </Button>
-                <Button onClick={takeServer}>{vi.errors.conflictUseServer}</Button>
-              </Space>
-            </Space>
-          }
-        />
+        <ConflictPanel compare={compare} server={server} mine={mine} saving={saving} onUseMine={overwrite} onUseServer={takeServer} />
       )}
       <Form form={form} layout="vertical" preserve={false} initialValues={initialValues as Parameters<typeof form.setFieldsValue>[0]}>
         {children(form)}

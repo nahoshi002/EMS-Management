@@ -95,6 +95,11 @@ export function PurchaseRequestsPage() {
   );
 }
 
+const purchaseRequestValues = (x: RequestDetail): Partial<RequestValues> => ({
+  departmentId: x.request.departmentId, number: x.request.number, reason: x.request.reason,
+  lines: x.lines.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity, estimatedAmount: l.estimatedAmount, budgetLineId: l.budgetLineId ?? '' })),
+});
+
 function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; detail?: RequestDetail; onClose: () => void; onSaved?: (id: string) => void }) {
   const departments = useDepartmentOptions();
   const r = detail?.request;
@@ -105,16 +110,25 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
       title={r ? `${vi.common.edit} ${r.number}` : `${vi.common.create} ${vi.pur.requests.toLowerCase()}`}
       initialValues={
         r && detail
-          ? {
-              departmentId: r.departmentId, number: r.number, reason: r.reason,
-              lines: detail.lines.map((l) => ({ id: l.id, description: l.description, quantity: l.quantity, estimatedAmount: l.estimatedAmount, budgetLineId: l.budgetLineId ?? '' })),
-            }
+          ? purchaseRequestValues(detail)
           : { lines: [{ description: '', quantity: 1, estimatedAmount: 0, budgetLineId: '' }] }
       }
-      onSubmit={async (v) => {
+      versioned={r ? {
+        rowVersion: r.rowVersion,
+        reload: async () => {
+          const x = await unwrap(api.GET('/api/v1/Purchase_Request/{id}', { params: { path: { id: r.id } } }));
+          return { values: purchaseRequestValues(x), rowVersion: x.request.rowVersion };
+        },
+        compare: [
+          { name: 'departmentId', label: vi.pur.department, format: (v) => departments.name(v as string | null) || '—' },
+          { name: 'reason', label: vi.pur.reason },
+          { name: 'lines', label: vi.pur.lines },
+        ],
+      } : undefined}
+      onSubmit={async (v, rv) => {
         const lines = v.lines.map((l) => ({ id: l.id ?? null, description: l.description, quantity: l.quantity, estimatedAmount: l.estimatedAmount, budgetLineId: l.budgetLineId }));
         const saved = r
-          ? await unwrap(api.PATCH('/api/v1/Purchase_Request/{id}', { params: { path: { id: r.id } }, body: { departmentId: v.departmentId, reason: v.reason, lines }, headers: ifMatch(r.rowVersion) }))
+          ? await unwrap(api.PATCH('/api/v1/Purchase_Request/{id}', { params: { path: { id: r.id } }, body: { departmentId: v.departmentId, reason: v.reason, lines }, headers: ifMatch(rv ?? r.rowVersion) }))
           : await unwrap(api.POST('/api/v1/Purchase_Request', { body: { departmentId: v.departmentId, projectId: v.projectId || null, number: v.number, reason: v.reason, lines } }));
         onSaved?.(saved.request.id);
       }}

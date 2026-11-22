@@ -140,7 +140,18 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
             open={editingProject}
             title={vi.common.edit}
             initialValues={{ name: p.name, ownerUserId: p.ownerUserId }}
-            onSubmit={(v) => unwrap(api.PATCH('/api/v1/Project/{id}', { params: { path: { id: p.id } }, body: v, headers: ifMatch(p.rowVersion) }))}
+            versioned={{
+              rowVersion: p.rowVersion,
+              reload: async () => {
+                const x = (await unwrap(api.GET('/api/v1/Project/{id}', { params: { path: { id: p.id } } }))).project;
+                return { values: { name: x.name, ownerUserId: x.ownerUserId }, rowVersion: x.rowVersion };
+              },
+              compare: [
+                { name: 'name', label: vi.common.name },
+                { name: 'ownerUserId', label: vi.prj.owner, format: (v) => users.name(v as string | null) || '—' },
+              ],
+            }}
+            onSubmit={(v, rv) => unwrap(api.PATCH('/api/v1/Project/{id}', { params: { path: { id: p.id } }, body: v, headers: ifMatch(rv ?? p.rowVersion) }))}
             invalidate={[['project']]}
             onClose={() => setEditingProject(false)}
           >

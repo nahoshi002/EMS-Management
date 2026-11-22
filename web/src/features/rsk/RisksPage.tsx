@@ -91,6 +91,10 @@ function RiskFields({ withCode }: { withCode: boolean }) {
 
 type Modal = 'edit' | 'assess' | 'decide' | 'follow' | 'close' | 'link' | 'incident' | null;
 
+const riskValues = (x: Schemas['RiskDetailDto']) => ({
+  name: x.risk.name, ownerUserId: x.risk.ownerUserId, context: x.content.context, cause: x.content.cause, consequence: x.content.consequence,
+});
+
 function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () => void }) {
   const { can } = useAuth();
   const users = useUserOptions();
@@ -171,8 +175,22 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
               </Space>) },
           ]} />
           <FormModal<RiskValues> open={modal === 'edit'} width={720} title={vi.common.edit}
-            initialValues={{ name: r.name, ownerUserId: r.ownerUserId, context: d.content.context, cause: d.content.cause, consequence: d.content.consequence }}
-            onSubmit={(v) => unwrap(api.PATCH('/api/v1/Risk/{id}', { params: { path: { id: r.id } }, body: v, headers: tag }))} invalidate={[['risk']]} onClose={close}>
+            initialValues={riskValues(d)}
+            versioned={{
+              rowVersion: r.rowVersion,
+              reload: async () => {
+                const x = await unwrap(api.GET('/api/v1/Risk/{id}', { params: { path: { id: r.id } } }));
+                return { values: riskValues(x), rowVersion: x.risk.rowVersion };
+              },
+              compare: [
+                { name: 'name', label: vi.common.name },
+                { name: 'ownerUserId', label: vi.rsk.owner, format: (v) => users.name(v as string | null) || '—' },
+                { name: 'context', label: vi.rsk.context },
+                { name: 'cause', label: vi.rsk.cause },
+                { name: 'consequence', label: vi.rsk.consequence },
+              ],
+            }}
+            onSubmit={(v, rv) => unwrap(api.PATCH('/api/v1/Risk/{id}', { params: { path: { id: r.id } }, body: v, headers: ifMatch(rv ?? r.rowVersion) }))} invalidate={[['risk']]} onClose={close}>
             <RiskFields withCode={false} />
           </FormModal>
           <FormModal<{ likelihood: number; impact: number }> open={modal === 'assess'} title={vi.rsk.assess}

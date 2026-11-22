@@ -85,9 +85,15 @@ export function ActionsPage() {
   );
 }
 
+const actionValues = (x: Schemas['CorrectiveActionDetailViewDto']): Partial<ActionValues> => ({
+  projectTaskId: x.action.projectTaskId, ownerUserId: x.action.ownerUserId, dueDate: fromDateOnly(x.action.dueDate) ?? dayjs(), title: x.detail.title,
+  description: x.detail.description, estimatedCost: x.detail.estimatedCost, currencyCode: x.detail.currencyCode,
+});
+
 export function ActionFormModal({ open, defaults, edit, onClose, onSaved }: {
   open: boolean; defaults?: Partial<ActionValues>; edit?: Schemas['CorrectiveActionDetailViewDto']; onClose: () => void; onSaved?: (id: string) => void;
 }) {
+  const users = useUserOptions();
   const a = edit?.action;
   const dt = edit?.detail;
   return (
@@ -95,16 +101,28 @@ export function ActionFormModal({ open, defaults, edit, onClose, onSaved }: {
       open={open}
       width={720}
       title={a ? vi.common.edit : `${vi.common.create} ${vi.rsk.actions.toLowerCase()}`}
-      initialValues={a && dt
-        ? { projectTaskId: a.projectTaskId, ownerUserId: a.ownerUserId, dueDate: fromDateOnly(a.dueDate) ?? dayjs(), title: dt.title, description: dt.description, estimatedCost: dt.estimatedCost, currencyCode: dt.currencyCode }
-        : { currencyCode: 'VND', dueDate: dayjs().add(1, 'month'), ...defaults }}
-      onSubmit={async (v) => {
+      initialValues={edit && dt ? actionValues(edit) : { currencyCode: 'VND', dueDate: dayjs().add(1, 'month'), ...defaults }}
+      versioned={a ? {
+        rowVersion: a.rowVersion,
+        reload: async () => {
+          const x = await unwrap(api.GET('/api/v1/Corrective_Action/{id}', { params: { path: { id: a.id } } }));
+          return { values: actionValues(x), rowVersion: x.action.rowVersion };
+        },
+        compare: [
+          { name: 'title', label: vi.rsk.title },
+          { name: 'description', label: vi.pur.description },
+          { name: 'ownerUserId', label: vi.rsk.owner, format: (v) => users.name(v as string | null) || '—' },
+          { name: 'dueDate', label: vi.rsk.dueDate },
+          { name: 'estimatedCost', label: vi.rsk.estimatedCost, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
+        ],
+      } : undefined}
+      onSubmit={async (v, rv) => {
         const common = {
           projectTaskId: v.projectTaskId || null, ownerUserId: v.ownerUserId, dueDate: toDateOnly(v.dueDate) ?? '', title: v.title,
           description: v.description, estimatedCost: v.estimatedCost ?? null, currencyCode: v.currencyCode || null,
         };
         const saved = a
-          ? await unwrap(api.PATCH('/api/v1/Corrective_Action/{id}', { params: { path: { id: a.id } }, body: common, headers: ifMatch(a.rowVersion) }))
+          ? await unwrap(api.PATCH('/api/v1/Corrective_Action/{id}', { params: { path: { id: a.id } }, body: common, headers: ifMatch(rv ?? a.rowVersion) }))
           : await unwrap(api.POST('/api/v1/Corrective_Action', { body: { ...common, riskId: v.riskId || null, incidentId: v.incidentId || null } }));
         onSaved?.(saved.action.id);
       }}

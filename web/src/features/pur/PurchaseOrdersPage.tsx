@@ -108,10 +108,7 @@ export function OrderFormModal({
   const suppliers = useSupplierOptions();
   const o = detail?.order;
   const initial: Partial<OrderValues> = o && detail
-    ? {
-        number: o.number, currencyCode: o.currencyCode, contractDocumentId: o.contractDocumentId,
-        lines: detail.lines.map((l) => ({ description: l.line.description, quantity: l.line.quantity, unitPrice: l.line.unitPrice, budgetLineId: l.line.budgetLineId ?? '', itemId: l.line.itemId })),
-      }
+    ? orderValues(detail)
     : {
         currencyCode: fromRequest?.quotation.currencyCode ?? 'VND',
         lines: (fromRequest?.request.lines ?? []).map((l) => ({
@@ -124,10 +121,21 @@ export function OrderFormModal({
       width={1040}
       title={o ? `${vi.common.edit} ${o.number} v${o.versionNumber}` : `${vi.common.create} ${vi.pur.orders.toLowerCase()} · ${fromRequest ? suppliers.name(fromRequest.quotation.supplierId) : ''}`}
       initialValues={initial}
-      onSubmit={(v) => {
+      versioned={o ? {
+        rowVersion: o.rowVersion,
+        reload: async () => {
+          const x = await unwrap(api.GET('/api/v1/Purchase_Order/{id}', { params: { path: { id: o.id } } }));
+          return { values: orderValues(x), rowVersion: x.order.rowVersion };
+        },
+        compare: [
+          { name: 'contractDocumentId', label: vi.pur.contract, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+          { name: 'lines', label: vi.pur.lines },
+        ],
+      } : undefined}
+      onSubmit={(v, rv) => {
         const lines = v.lines.map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice, budgetLineId: l.budgetLineId, itemId: l.itemId ?? null }));
         return o
-          ? unwrap(api.PATCH('/api/v1/Purchase_Order/{id}', { params: { path: { id: o.id } }, body: { contractDocumentId: v.contractDocumentId ?? null, lines }, headers: ifMatch(o.rowVersion) }))
+          ? unwrap(api.PATCH('/api/v1/Purchase_Order/{id}', { params: { path: { id: o.id } }, body: { contractDocumentId: v.contractDocumentId ?? null, lines }, headers: ifMatch(rv ?? o.rowVersion) }))
           : unwrap(api.POST('/api/v1/Purchase_Order', {
               body: {
                 number: v.number, supplierId: fromRequest!.quotation.supplierId, purchaseRequestId: fromRequest!.request.request.id,
@@ -534,3 +542,8 @@ function InvoiceDetail({ id, currency }: { id: string; currency: string }) {
     </Space>
   );
 }
+const orderValues = (x: OrderDetail): Partial<OrderValues> => ({
+  number: x.order.number, currencyCode: x.order.currencyCode, contractDocumentId: x.order.contractDocumentId,
+  lines: x.lines.map((l) => ({ description: l.line.description, quantity: l.line.quantity, unitPrice: l.line.unitPrice, budgetLineId: l.line.budgetLineId ?? '', itemId: l.line.itemId })),
+});
+

@@ -88,6 +88,12 @@ export function BudgetsPage() {
   );
 }
 
+const budgetValues = (x: BudgetDetail): Partial<BudgetValues> => ({
+  code: x.budget.code, departmentId: x.budget.departmentId, projectId: x.budget.projectId, currencyCode: x.budget.currencyCode,
+  range: [fromDateOnly(x.budget.startDate) ?? dayjs(), fromDateOnly(x.budget.endDate) ?? dayjs()],
+  lines: x.lines.map((l) => ({ categoryCode: l.categoryCode, approvedAmount: l.approvedAmount, adjustmentAmount: l.adjustmentAmount })),
+});
+
 function BudgetFormModal({ open, detail, onClose, onSaved }: { open: boolean; detail?: BudgetDetail; onClose: () => void; onSaved?: (id: string) => void }) {
   const departments = useDepartmentOptions();
   const b = detail?.budget;
@@ -99,15 +105,24 @@ function BudgetFormModal({ open, detail, onClose, onSaved }: { open: boolean; de
       title={b ? `${vi.common.edit} ${b.code} v${b.versionNumber}` : `${vi.common.create} ${vi.fin.budgets.toLowerCase()}`}
       initialValues={
         b && detail
-          ? {
-              code: b.code, departmentId: b.departmentId, projectId: b.projectId, currencyCode: b.currencyCode,
-              range: [fromDateOnly(b.startDate) ?? dayjs(), fromDateOnly(b.endDate) ?? dayjs()],
-              lines: detail.lines.map((l) => ({ categoryCode: l.categoryCode, approvedAmount: l.approvedAmount, adjustmentAmount: l.adjustmentAmount })),
-            }
+          ? budgetValues(detail)
           : { currencyCode: 'VND', range: [dayjs().startOf('year'), dayjs().endOf('year')], lines: [{ categoryCode: '', approvedAmount: 0, adjustmentAmount: 0 }] }
       }
       extra={isRevision ? <Alert type="info" showIcon message={vi.fin.reviseHint} style={{ marginBottom: 12 }} /> : undefined}
-      onSubmit={async (v) => {
+      versioned={b ? {
+        rowVersion: b.rowVersion,
+        reload: async () => {
+          const x = await unwrap(api.GET('/api/v1/Budget/{id}', { params: { path: { id: b.id } } }));
+          return { values: budgetValues(x), rowVersion: x.budget.rowVersion };
+        },
+        compare: [
+          { name: 'departmentId', label: vi.pur.department, format: (v) => departments.name(v as string | null) || '—' },
+          { name: 'range', label: vi.time.dateRange, format: (v) => (Array.isArray(v) ? v.map((d: Dayjs) => d.format('DD/MM/YYYY')).join(' – ') : '—') },
+          { name: 'currencyCode', label: vi.fin.currency },
+          { name: 'lines', label: vi.pur.lines },
+        ],
+      } : undefined}
+      onSubmit={async (v, rv) => {
         const common = {
           departmentId: v.departmentId ?? null,
           startDate: toDateOnly(v.range[0]) ?? '',
@@ -116,7 +131,7 @@ function BudgetFormModal({ open, detail, onClose, onSaved }: { open: boolean; de
           lines: v.lines.map((l) => ({ categoryCode: l.categoryCode, approvedAmount: l.approvedAmount ?? 0, adjustmentAmount: l.adjustmentAmount ?? 0 })),
         };
         const saved = b
-          ? await unwrap(api.PATCH('/api/v1/Budget/{id}', { params: { path: { id: b.id } }, body: common, headers: ifMatch(b.rowVersion) }))
+          ? await unwrap(api.PATCH('/api/v1/Budget/{id}', { params: { path: { id: b.id } }, body: common, headers: ifMatch(rv ?? b.rowVersion) }))
           : await unwrap(api.POST('/api/v1/Budget', { body: { ...common, code: v.code, projectId: v.projectId || null } }));
         onSaved?.(saved.budget.id);
       }}

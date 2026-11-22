@@ -9,7 +9,7 @@ import { vi } from '@/i18n/vi';
 import { formatDate } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { filterOption, useCustomerOptions, useUserOptions } from '@/shared/lookups';
+import { filterOption, useCustomerOptions, useEmployeeOptions, useUserOptions } from '@/shared/lookups';
 import { ConfirmButton } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
@@ -21,12 +21,14 @@ import { ContactCareDrawer, CustomerMessagesTab } from './CareChannels';
 type Contact = Schemas['ContactDto'];
 type Modal = 'edit' | 'activate' | 'deactivate' | 'merge' | null;
 const required = [{ required: true, message: vi.common.required }];
+const customerValues = (x: Schemas['CustomerDetailDto']) => ({ ownerEmployeeId: x.ownerEmployeeId ?? undefined, segment: x.customer.segment });
 
-/** UI-CRM-01, FR-CRM-001..004: hồ sơ khách hàng, người liên hệ, tương tác, cơ hội, lịch chăm sóc, hợp đồng/công nợ. */
+/** UI-CRM-01, FR-CRM-001..004: há»“ sÆ¡ khÃ¡ch hÃ ng, ngÆ°á»i liÃªn há»‡, tÆ°Æ¡ng tÃ¡c, cÆ¡ há»™i, lá»‹ch chÄƒm sÃ³c, há»£p Ä‘á»“ng/cÃ´ng ná»£. */
 export function CustomerDrawer({ customerId, onClose }: { customerId: string | null; onClose: () => void }) {
   const { can } = useAuth();
   const users = useUserOptions();
   const customers = useCustomerOptions();
+  const employees = useEmployeeOptions();
   const [modal, setModal] = useState<Modal>(null);
   const q = useQuery({
     queryKey: ['customer', 'detail', customerId],
@@ -46,7 +48,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
     unwrap(api.POST(path, { params: { path: { id: c!.id } }, body: { reason }, headers: tag }));
 
   return (
-    <Drawer open={customerId !== null} onClose={onClose} width={1000} destroyOnHidden title={d ? `${d.partner.code} · ${d.partner.name}` : vi.common.loading}>
+    <Drawer open={customerId !== null} onClose={onClose} width={1000} destroyOnHidden title={d ? `${d.partner.code} Â· ${d.partner.name}` : vi.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {c && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -56,7 +58,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
             <Descriptions.Item label={vi.crm.segment}>{c.segment}</Descriptions.Item>
             <Descriptions.Item label={vi.pur.taxNumber}>{d.partner.taxNumber}</Descriptions.Item>
             <Descriptions.Item label={vi.pur.email}>{d.partner.email}</Descriptions.Item>
-            <Descriptions.Item label={vi.crm.opportunities}>{d.openOpportunities} · {vi.crm.careTasks}: {d.openCareTasks}</Descriptions.Item>
+            <Descriptions.Item label={vi.crm.opportunities}>{d.openOpportunities} Â· {vi.crm.careTasks}: {d.openCareTasks}</Descriptions.Item>
           </Descriptions>
           <Space wrap>
             {update && c.status !== 'Merged' && <Button size="small" onClick={() => setModal('edit')}>{vi.common.edit}</Button>}
@@ -80,18 +82,18 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
                   { title: vi.common.code, dataIndex: 'code', width: 140 },
                   { title: vi.common.name, dataIndex: 'name' },
                   { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-                  { title: 'Hiệu lực', render: (_, r) => `${formatDate(r.currentEffectiveFrom)} – ${formatDate(r.currentEffectiveTo)}` },
+                  { title: 'Hiá»‡u lá»±c', render: (_, r) => `${formatDate(r.currentEffectiveFrom)} â€“ ${formatDate(r.currentEffectiveTo)}` },
                 ]} />
               ),
             },
             {
               key: 'receivables', label: vi.crm.receivables, children: d.receivables === null
-                ? <Alert type="info" showIcon message="Không có quyền xem công nợ (FIN)." />
+                ? <Alert type="info" showIcon message="KhÃ´ng cÃ³ quyá»n xem cÃ´ng ná»£ (FIN)." />
                 : (
                   <Table rowKey="debtId" size="small" pagination={false} dataSource={d.receivables} columns={[
-                    { title: 'Nguồn', dataIndex: 'sourceType', width: 140 },
-                    { title: 'Số tiền', render: (_, r) => formatAmount(r.amount, r.currencyCode) },
-                    { title: 'Còn lại', render: (_, r) => formatAmount(r.balance, r.currencyCode) },
+                    { title: 'Nguá»“n', dataIndex: 'sourceType', width: 140 },
+                    { title: 'Sá»‘ tiá»n', render: (_, r) => formatAmount(r.amount, r.currencyCode) },
+                    { title: 'CÃ²n láº¡i', render: (_, r) => formatAmount(r.balance, r.currencyCode) },
                     { title: vi.crm.dueAt, dataIndex: 'dueDate', width: 120, render: formatDate },
                     { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
                   ]} />
@@ -99,8 +101,19 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
             },
           ]} />
           <FormModal<Schemas['UpdateCustomerRequest']> open={modal === 'edit'} title={vi.common.edit}
-            initialValues={{ ownerEmployeeId: d.ownerEmployeeId ?? undefined, segment: c.segment }}
-            onSubmit={(v) => unwrap(api.PATCH('/api/v1/Customer/{id}', { params: { path: { id: c.id } }, body: { ownerEmployeeId: v.ownerEmployeeId, segment: v.segment || null }, headers: tag }))}
+            initialValues={customerValues(d)}
+            versioned={{
+              rowVersion: c.rowVersion,
+              reload: async () => {
+                const x = await unwrap(api.GET('/api/v1/Customer/{id}', { params: { path: { id: c.id } } }));
+                return { values: customerValues(x), rowVersion: x.customer.rowVersion };
+              },
+              compare: [
+                { name: 'ownerEmployeeId', label: vi.crm.owner, format: (v) => employees.name(v as string | null) || 'â€”' },
+                { name: 'segment', label: vi.crm.segment },
+              ],
+            }}
+            onSubmit={(v, rv) => unwrap(api.PATCH('/api/v1/Customer/{id}', { params: { path: { id: c.id } }, body: { ownerEmployeeId: v.ownerEmployeeId, segment: v.segment || null }, headers: ifMatch(rv ?? c.rowVersion) }))}
             invalidate={[['customer']]} onClose={close}>
             <Form.Item name="ownerEmployeeId" label={vi.crm.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
             <Form.Item name="segment" label={vi.crm.segment}><Input /></Form.Item>
