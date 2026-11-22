@@ -116,7 +116,7 @@ Lưu ý quan trọng: **được duyệt chưa phải là đã chuyển tiền**
 **Các bước lập ngân sách:**
 
 1. Bấm **Thêm mới**.
-2. Nhập **Mã**, chọn **Đơn vị** (nếu ngân sách của khoa/phòng) hoặc nhập **Dự án (ID)** (nếu ngân sách dự án), chọn **Từ ngày – đến ngày (gồm hai đầu)**, **Tiền tệ**.
+2. Nhập **Mã**, chọn **Đơn vị** (nếu ngân sách của khoa/phòng) hoặc chọn **Dự án** (gõ mã hoặc tên để tìm rồi chọn; nếu ngân sách dự án), chọn **Từ ngày – đến ngày (gồm hai đầu)**, **Tiền tệ**.
 3. Mỗi khoản mục nhập **Khoản mục**, **Được duyệt**, **Điều chỉnh**. Bấm **Thêm dòng** để thêm khoản mục; mã khoản mục không được trùng.
 4. Bấm **Lưu** (trạng thái **Nháp**), kiểm tra lại, rồi **Trình duyệt** → **Xác nhận**. Người duyệt xử lý ở **Việc cần duyệt**.
 

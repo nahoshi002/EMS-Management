@@ -1,6 +1,7 @@
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, DatePicker, Descriptions, Drawer, Form, Input, Modal, Space, Table, Tabs, Typography, Upload } from 'antd';
+import { Alert, App, AutoComplete, Button, DatePicker, Descriptions, Drawer, Form, Input, Modal, Space, Table, Tabs, Typography, Upload } from 'antd';
+import { ResourceByTypeSelect } from '@/shared/ResourceSelect';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, downloadFile, ifMatch, rawFetch, unwrap, type Schemas } from '@/api/client';
@@ -284,7 +285,11 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
       >
         <Form form={linkForm} layout="vertical" preserve={false}>
           <Form.Item name="sourceType" label={vi.document.sourceType} rules={[{ required: true, message: vi.common.required }, { max: 100 }]}>
-            <Input placeholder="Employee, Department, Equipment…" />
+            <AutoComplete
+              placeholder="Employee, Department, Equipment…"
+              options={Object.entries(vi.approval.resourceTypes).map(([value, label]) => ({ value, label: `${value} – ${label}` }))}
+              filterOption={(input, o) => String(o?.label ?? "").toLowerCase().includes(input.toLowerCase())}
+            />
           </Form.Item>
           <Form.Item
             name="sourceId"
@@ -294,7 +299,7 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
               { pattern: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, message: 'UUID' },
             ]}
           >
-            <Input />
+            <ResourceByTypeSelect typeField="sourceType" />
           </Form.Item>
           <Form.Item name="accessPolicy" label={vi.document.accessPolicy} rules={[{ required: true, message: vi.common.required }, { max: 100 }]}>
             <Input />

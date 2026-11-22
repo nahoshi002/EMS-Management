@@ -13,44 +13,13 @@ import { FormModal } from '@/shared/FormModal';
 import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { DEFAULT_FORMULA, FormulaFields, FormulaView, fromFormulaValues, ItemAmountsField, itemsToRecord, toFormulaValues, type FormulaValues } from './FormulaEditor';
 
 type Policy = Schemas['SalaryPolicyDto'];
 type TestRun = Schemas['PolicyTestRunDto'];
 type Component = Schemas['PayComponentDto'];
 const required = [{ required: true, message: vi.common.required }];
 
-/** Khung công thức theo các thành phần khai báo của PayrollFormula (giá trị mặc định của máy chủ); bậc lương phải tự khai. */
-const FORMULA_TEMPLATE = JSON.stringify(
-  {
-    standardDays: 26,
-    standardHoursPerDay: 8,
-    baseSalaryByPosition: {},
-    paidLeaveTypes: ['Annual', 'Sick'],
-    allowances: [],
-    overtimeMultiplier: 1.5,
-    deductions: [],
-    anomalyChangeRatio: 0.2,
-  },
-  null,
-  2,
-);
-
-const pretty = (raw: string) => {
-  try {
-    return JSON.stringify(JSON.parse(raw), null, 2);
-  } catch {
-    return raw;
-  }
-};
-
-const jsonRule = {
-  validator: async (_: unknown, value: string | undefined) => {
-    if (!value) return;
-    const parsed: unknown = JSON.parse(value);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
-  },
-  message: 'JSON object',
-};
 
 export function ComponentsTable({ rows }: { rows: Component[] }) {
   return (
@@ -126,18 +95,18 @@ export function SalaryPoliciesPage() {
 
 function PolicyFormModal({ open, code, policy, onClose }: { open: boolean; code?: string; policy?: Policy; onClose: () => void }) {
   return (
-    <FormModal<{ code: string; effectiveFrom: Dayjs; formula: string }>
+    <FormModal<{ code: string; effectiveFrom: Dayjs; formula: FormulaValues }>
       open={open}
-      width={760}
+      width={980}
       title={policy ? `${vi.common.edit} ${policy.code} v${policy.versionNumber}` : code ? `${vi.pay.newVersion} ${code}` : `${vi.common.create} ${vi.pay.policies.toLowerCase()}`}
       initialValues={
         policy
-          ? { code: policy.code, effectiveFrom: fromDateOnly(policy.effectiveFrom) ?? dayjs(), formula: pretty(policy.formulaDefinition) }
-          : { code, effectiveFrom: dayjs().add(1, 'month').startOf('month'), formula: FORMULA_TEMPLATE }
+          ? { code: policy.code, effectiveFrom: fromDateOnly(policy.effectiveFrom) ?? dayjs(), formula: toFormulaValues(policy.formulaDefinition) }
+          : { code, effectiveFrom: dayjs().add(1, 'month').startOf('month'), formula: DEFAULT_FORMULA }
       }
       extra={<Alert type="info" showIcon message={vi.pay.formulaHint} style={{ marginBottom: 12 }} />}
       onSubmit={(v) => {
-        const body = { code: v.code, effectiveFrom: toDateOnly(v.effectiveFrom) ?? '', formulaDefinition: JSON.parse(v.formula) as unknown };
+        const body = { code: v.code, effectiveFrom: toDateOnly(v.effectiveFrom) ?? '', formulaDefinition: fromFormulaValues(v.formula) as unknown };
         return policy
           ? unwrap(api.PATCH('/api/v1/Salary_Policy/{id}', { params: { path: { id: policy.id } }, body, headers: ifMatch(policy.rowVersion) }))
           : unwrap(api.POST('/api/v1/Salary_Policy', { body }));
@@ -149,9 +118,7 @@ function PolicyFormModal({ open, code, policy, onClose }: { open: boolean; code?
         <Form.Item name="code" label={vi.common.code} rules={required}><Input disabled={!!policy || !!code} /></Form.Item>
         <Form.Item name="effectiveFrom" label={vi.common.effectiveFrom} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
       </Space>
-      <Form.Item name="formula" label={vi.pay.formula} rules={[...required, jsonRule]}>
-        <Input.TextArea rows={18} style={{ fontFamily: 'monospace', fontSize: 12 }} />
-      </Form.Item>
+      <FormulaFields name="formula" />
     </FormModal>
   );
 }
@@ -162,7 +129,7 @@ interface CaseValues {
   paidLeaveDays: number;
   unpaidLeaveDays: number;
   approvedOvertimeMinutes: number;
-  items: string;
+  items?: { code: string; amount: number }[];
 }
 
 function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null; policies: Policy[]; onClose: () => void }) {
@@ -196,7 +163,7 @@ function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null
               <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(p.id)}>{vi.common.submit}</ConfirmButton>
             )}
           </Space>
-          <pre style={{ background: '#fafafa', padding: 12, maxHeight: 360, overflow: 'auto', margin: 0 }}>{pretty(p.formulaDefinition)}</pre>
+          <FormulaView raw={p.formulaDefinition} />
           {run && (
             <Space direction="vertical" style={{ width: '100%' }}>
               <Alert type={run.passed ? 'success' : 'error'} showIcon message={run.passed ? vi.pay.passed : vi.pay.failed} />
@@ -223,7 +190,7 @@ function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null
             width={900}
             title={`${vi.pay.test} ${p.code} v${p.versionNumber}`}
             okText={vi.pay.test}
-            initialValues={{ cases: [{ positionCode: '', presentDays: 26, paidLeaveDays: 0, unpaidLeaveDays: 0, approvedOvertimeMinutes: 0, items: '' }] }}
+            initialValues={{ cases: [{ positionCode: '', presentDays: 26, paidLeaveDays: 0, unpaidLeaveDays: 0, approvedOvertimeMinutes: 0, items: [] }] }}
             extra={<Alert type="info" showIcon message={vi.pay.testHint} style={{ marginBottom: 12 }} />}
             onSubmit={async (v) => {
               const result = await unwrap(api.POST('/api/v1/Salary_Policy/{id}/Test', {
@@ -235,7 +202,7 @@ function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null
                     paidLeaveDays: c.paidLeaveDays,
                     unpaidLeaveDays: c.unpaidLeaveDays,
                     approvedOvertimeMinutes: c.approvedOvertimeMinutes,
-                    items: c.items ? (JSON.parse(c.items) as Record<string, number>) : null,
+                    items: itemsToRecord(c.items),
                   })),
                 },
                 headers: ifMatch(p.rowVersion),
@@ -256,11 +223,11 @@ function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null
                       <Form.Item name={[field.name, 'paidLeaveDays']} label={vi.pay.paidLeaveDays}><InputNumber min={0} max={31} /></Form.Item>
                       <Form.Item name={[field.name, 'unpaidLeaveDays']} label={vi.pay.unpaidLeaveDays}><InputNumber min={0} max={31} /></Form.Item>
                       <Form.Item name={[field.name, 'approvedOvertimeMinutes']} label={vi.time.overtime}><InputNumber min={0} /></Form.Item>
-                      <Form.Item name={[field.name, 'items']} label={vi.pay.items} rules={[jsonRule]} extra='{"THUONG": 500000}'><Input style={{ width: 180 }} /></Form.Item>
+                      <Form.Item label={vi.pay.items}><ItemAmountsField name={[field.name, 'items']} /></Form.Item>
                       <Button style={{ marginTop: 30 }} danger onClick={() => remove(field.name)} disabled={fields.length === 1}>−</Button>
                     </Space>
                   ))}
-                  <Button onClick={() => add({ positionCode: '', presentDays: 26, paidLeaveDays: 0, unpaidLeaveDays: 0, approvedOvertimeMinutes: 0, items: '' })}>
+                  <Button onClick={() => add({ positionCode: '', presentDays: 26, paidLeaveDays: 0, unpaidLeaveDays: 0, approvedOvertimeMinutes: 0, items: [] })}>
                     {vi.pay.addCase}
                   </Button>
                 </>

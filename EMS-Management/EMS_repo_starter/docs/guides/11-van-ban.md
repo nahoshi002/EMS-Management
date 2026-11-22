@@ -43,7 +43,7 @@ Khung chi tiết gồm phần thông tin sổ văn bản (số, ngày, loại, �
 | Thẻ | Nội dung |
 | --- | --- |
 | **Phiên bản tệp** | Danh sách phiên bản: Phiên bản, Tên tệp, Dung lượng, Hiệu lực từ/đến, SHA-256, nút **Tải về**. Khi văn bản còn **Nháp** có thêm ô chọn tệp + **Tải lên phiên bản**. |
-| **Liên kết hồ sơ** | Gắn văn bản với hồ sơ nghiệp vụ khác (Loại hồ sơ nguồn, ID hồ sơ nguồn, Chính sách truy cập). Chỉ thêm được khi còn **Nháp**. |
+| **Liên kết hồ sơ** | Gắn văn bản với hồ sơ nghiệp vụ khác (chọn **Loại hồ sơ nguồn**, rồi tìm và chọn hồ sơ theo mã/tên; nhập **Chính sách truy cập**). Chỉ thêm được khi còn **Nháp**. |
 | **Giao xử lý** | Giao văn bản cho nhân viên hoặc đơn vị, theo dõi hạn và kết quả. |
 | **Yêu cầu đọc** | Yêu cầu nhân viên/đơn vị xác nhận đã đọc, xem tiến độ từng người. |
 

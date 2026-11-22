@@ -14,6 +14,7 @@ import { FormModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { uuidRule } from '@/shared/pickers';
+import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -125,7 +126,7 @@ function BudgetFormModal({ open, detail, onClose, onSaved }: { open: boolean; de
       <Row gutter={12}>
         <Col span={6}><Form.Item name="code" label={vi.common.code} rules={required}><Input disabled={!!b} /></Form.Item></Col>
         <Col span={10}><Form.Item name="departmentId" label={vi.pur.department}><Select allowClear showSearch filterOption={filterOption} options={departments.options} /></Form.Item></Col>
-        <Col span={8}><Form.Item name="projectId" label={vi.fin.project} rules={[uuidRule]}><Input disabled={!!b} /></Form.Item></Col>
+        <Col span={8}><Form.Item name="projectId" label={vi.fin.project} rules={[uuidRule]}><ResourceSelect type="Project" disabled={!!b} /></Form.Item></Col>
       </Row>
       <Row gutter={12}>
         <Col span={16}><Form.Item name="range" label={vi.time.dateRange} rules={required}><DatePicker.RangePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>

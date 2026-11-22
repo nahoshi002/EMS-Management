@@ -14,6 +14,7 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions, useItemOptions, useWarehouseOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
+import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -412,7 +413,7 @@ export function ReservationsPage() {
           <Form.Item name="unit" label={vi.inv.unit}><Input style={{ width: 100 }} /></Form.Item>
         </Space>
         <Form.Item name="departmentId" label={vi.inv.forDepartment}><Select allowClear showSearch filterOption={filterOption} options={departments.options} /></Form.Item>
-        <Form.Item name="projectId" label={vi.inv.forProject}><Input /></Form.Item>
+        <Form.Item name="projectId" label={vi.inv.forProject}><ResourceSelect type="Project" /></Form.Item>
       </FormModal>
     </Card>
   );

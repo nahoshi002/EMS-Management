@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Space, Table } from 'antd';
+import { Alert, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -10,17 +10,25 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { ConfirmButton } from '@/shared/PageParts';
-import { StatusTag } from '@/shared/StatusTag';
+import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { DEFAULT_SLA_CALENDAR, parseSlaCalendar, PAUSABLE_STATUSES, pauseStatesProps, serializeSlaCalendar, SlaCalendarField, validateSlaCalendar } from './SlaCalendarField';
 
 type PolicyView = Schemas['SlaPolicyViewDto'];
 type Count = Schemas['CaseCountDto'];
 const required = [{ required: true, message: vi.common.required }];
-const jsonRule = {
+const calendarRule = {
   validator: (_: unknown, v?: string) => {
-    if (!v) return Promise.resolve();
-    try { JSON.parse(v); return Promise.resolve(); } catch { return Promise.reject(new Error('JSON không hợp lệ')); }
+    const error = validateSlaCalendar(parseSlaCalendar(v));
+    return error ? Promise.reject(new Error(error)) : Promise.resolve();
   },
+};
+const pauseList = (raw: string) => {
+  try {
+    return JSON.parse(raw) as string[];
+  } catch {
+    return [raw];
+  }
 };
 
 /** UI-CASE-02, FR-CASE-004: chính sách SLA – mỗi mã một phiên bản hiệu lực; sửa bản nháp, trình duyệt. */
@@ -41,7 +49,7 @@ export function SlaPoliciesPage() {
         { title: vi.common.code, render: (_, r) => `${r.policy.code} v${r.policy.versionNumber}` },
         { title: vi.cs.responseMinutes, width: 150, render: (_, r) => r.policy.responseMinutes },
         { title: vi.cs.resolutionMinutes, width: 160, render: (_, r) => r.policy.resolutionMinutes },
-        { title: vi.cs.pauseStates, render: (_, r) => r.policy.pauseStates },
+        { title: vi.cs.pauseStates, render: (_, r) => <Space size={4} wrap>{pauseList(r.policy.pauseStates).map((s) => <StatusTag key={s} status={s} />)}</Space> },
         { title: vi.common.status, width: 120, render: (_, r) => <StatusTag status={r.status} /> },
         { title: 'Duyệt lúc', width: 150, render: (_, r) => formatDateTime(r.approvedAt) },
         {
@@ -53,9 +61,9 @@ export function SlaPoliciesPage() {
           ),
         },
       ]} />
-      <FormModal<Schemas['SaveSlaPolicyRequest']> open={editing !== null} width={720} title={current ? vi.common.edit : vi.common.create}
+      <FormModal<Schemas['SaveSlaPolicyRequest']> open={editing !== null} width={900} title={current ? vi.common.edit : vi.common.create}
         extra={<Alert type="info" showIcon style={{ marginBottom: 12 }} message="Sửa chính sách đang hiệu lực sẽ tạo phiên bản nháp mới; hồ sơ cũ giữ phiên bản đã áp dụng." />}
-        initialValues={current ?? { calendarDefinition: vi.cs.calendarHint, pauseStates: '["Waiting_Info"]' }}
+        initialValues={current ?? { calendarDefinition: serializeSlaCalendar(DEFAULT_SLA_CALENDAR), pauseStates: '["Waiting_Info"]' }}
         onSubmit={(v) => current
           ? unwrap(api.PATCH('/api/v1/SLA_Policy/{id}', { params: { path: { id: current.id } }, body: v, headers: ifMatch(current.rowVersion) }))
           : unwrap(api.POST('/api/v1/SLA_Policy', { body: v }))}
@@ -65,11 +73,11 @@ export function SlaPoliciesPage() {
           <Form.Item name="responseMinutes" label={vi.cs.responseMinutes} rules={required}><InputNumber min={1} /></Form.Item>
           <Form.Item name="resolutionMinutes" label={vi.cs.resolutionMinutes} rules={required}><InputNumber min={1} /></Form.Item>
         </Space>
-        <Form.Item name="calendarDefinition" label={vi.cs.calendar} rules={[...required, jsonRule]} extra={vi.cs.calendarHint}>
-          <Input.TextArea rows={5} style={{ fontFamily: 'monospace' }} />
+        <Form.Item name="calendarDefinition" label={vi.cs.calendar} rules={[...required, calendarRule]} extra={vi.cs.calendarHint}>
+          <SlaCalendarField />
         </Form.Item>
-        <Form.Item name="pauseStates" label={vi.cs.pauseStates} rules={[...required, jsonRule]} extra='Ví dụ: ["Waiting_Info"]'>
-          <Input style={{ fontFamily: 'monospace' }} />
+        <Form.Item name="pauseStates" label={vi.cs.pauseStates} rules={required} extra={vi.cs.pauseStatesHint} {...pauseStatesProps}>
+          <Select mode="multiple" options={statusOptions([...PAUSABLE_STATUSES])} />
         </Form.Item>
       </FormModal>
     </Card>

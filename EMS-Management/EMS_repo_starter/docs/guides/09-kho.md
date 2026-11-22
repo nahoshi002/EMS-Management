@@ -85,7 +85,7 @@ Phân hệ Kho theo dõi vật tư, hóa chất, thuốc… theo từng **kho**,
 - **Giữ hàng cho khoa/dự án:**
   1. Bấm **Giữ chỗ**.
   2. Chọn **Kho**, **Vật tư**, nhập **Số lượng**, **Đơn vị**.
-  3. Chọn **Cho đơn vị** (khoa nhận) hoặc nhập **Cho dự án (ID)** → **Lưu**. Số khả dụng giảm tương ứng.
+  3. Chọn **Cho đơn vị** (khoa nhận) hoặc chọn **Cho dự án** (gõ mã hoặc tên để tìm rồi chọn) → **Lưu**. Số khả dụng giảm tương ứng.
 - **Trả phần chưa xuất:** trên dòng **Mở**, bấm **Trả phần chưa xuất** → **Xác nhận**.
 
 | Trạng thái | Ý nghĩa |

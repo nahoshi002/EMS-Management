@@ -27,7 +27,7 @@ Danh mục **đối tác** (nhà cung cấp, khách hàng) dùng chung cho Mua s
 **Lập nhu cầu mua:**
 
 1. Bấm **Thêm mới**.
-2. Nhập **Số**, chọn **Đơn vị**, (nếu mua cho dự án) nhập **Dự án (ID)**, nhập **Lý do / mục đích**.
+2. Nhập **Số**, chọn **Đơn vị**, (nếu mua cho dự án) chọn **Dự án** (gõ mã hoặc tên để tìm rồi chọn), nhập **Lý do / mục đích**.
 3. Mỗi dòng nhập **Mô tả**, **Số lượng**, **Dự toán** và chọn **Khoản mục ngân sách** (bắt buộc). Bấm **Thêm dòng** để thêm.
 4. Bấm **Lưu** → hồ sơ **Nháp**.
 5. Mở **Chi tiết** → **Trình duyệt** → **Xác nhận**. Người duyệt xử lý ở **Việc cần duyệt**. Nếu bị trả bổ sung, nhu cầu quay về **Nháp** để sửa và trình lại.

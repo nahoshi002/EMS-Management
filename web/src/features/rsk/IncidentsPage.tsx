@@ -12,6 +12,7 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useEquipmentOptions, useUserOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { uuidRule } from '@/shared/pickers';
+import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -28,7 +29,7 @@ function IncidentFields({ create }: { create: boolean }) {
   return (
     <>
       {create && <Form.Item name="equipmentId" label={vi.eqc.equipment}><Select allowClear showSearch filterOption={filterOption} options={equipment.options} /></Form.Item>}
-      {create && <Form.Item name="caseId" label={`${vi.rsk.fromCase} (ID)`} rules={[uuidRule]}><Input /></Form.Item>}
+      {create && <Form.Item name="caseId" label={vi.rsk.fromCase} rules={[uuidRule]}><ResourceSelect type="Case" /></Form.Item>}
       <Form.Item name="occurredAt" label={vi.rsk.occurredAt} rules={required}><DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" /></Form.Item>
       <Form.Item name="description" label={vi.rsk.description} rules={required}><Input.TextArea rows={3} /></Form.Item>
       <Form.Item name="impact" label={vi.rsk.impact} rules={required}><Input.TextArea rows={2} /></Form.Item>

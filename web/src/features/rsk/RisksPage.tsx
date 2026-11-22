@@ -12,6 +12,7 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { UserSelect, uuidRule } from '@/shared/pickers';
+import { ResourceByTypeSelect, ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -198,11 +199,11 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
           <FormModal<Schemas['AddRiskLinkRequest']> open={modal === 'link'} title={vi.rsk.addLink}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Link', { params: { path: { id: r.id } }, body: v }))} invalidate={[key]} onClose={close}>
             <Form.Item name="sourceType" label={vi.cs.sourceType} rules={required}><Select options={Object.entries(vi.rsk.linkTypes).map(([value, label]) => ({ value, label }))} /></Form.Item>
-            <Form.Item name="sourceId" label={vi.cs.sourceId} rules={[...required, uuidRule]}><Input /></Form.Item>
+            <Form.Item name="sourceId" label={vi.cs.sourceId} rules={[...required, uuidRule]}><ResourceByTypeSelect typeField="sourceType" /></Form.Item>
           </FormModal>
           <FormModal<{ incidentId: string }> open={modal === 'incident'} title={vi.rsk.linkIncident}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Incident', { params: { path: { id: r.id } }, body: v }))} invalidate={[key]} onClose={close}>
-            <Form.Item name="incidentId" label={vi.rsk.incidents} rules={[...required, uuidRule]}><Input /></Form.Item>
+            <Form.Item name="incidentId" label={vi.rsk.incidents} rules={[...required, uuidRule]}><ResourceSelect type="Incident" /></Form.Item>
           </FormModal>
           <ReasonModal open={modal === 'close'} title={vi.pur.close}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Risk/{id}/Close', { params: { path: { id: r.id } }, body: { reason }, headers: tag }))} invalidate={[['risk']]} onClose={close} />

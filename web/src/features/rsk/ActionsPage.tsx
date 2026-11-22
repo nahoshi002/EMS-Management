@@ -13,6 +13,7 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { UserSelect, uuidRule } from '@/shared/pickers';
+import { ProjectTaskSelect, ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -112,8 +113,8 @@ export function ActionFormModal({ open, defaults, edit, onClose, onSaved }: {
     >
       {!a && (
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="riskId" label={`${vi.rsk.risks} (ID)`} rules={[uuidRule]}><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item name="incidentId" label={`${vi.rsk.incidents} (ID)`} rules={[uuidRule]}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="riskId" label={vi.rsk.risks} rules={[uuidRule]}><ResourceSelect type="Risk" /></Form.Item></Col>
+          <Col span={12}><Form.Item name="incidentId" label={vi.rsk.incidents} rules={[uuidRule]}><ResourceSelect type="Incident" /></Form.Item></Col>
         </Row>
       )}
       <Form.Item name="title" label={vi.rsk.title} rules={required}><Input /></Form.Item>
@@ -125,7 +126,7 @@ export function ActionFormModal({ open, defaults, edit, onClose, onSaved }: {
       <Row gutter={12}>
         <Col span={12}><Form.Item name="estimatedCost" label={vi.rsk.estimatedCost}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
         <Col span={4}><Form.Item name="currencyCode" label={vi.rsk.currency}><Input maxLength={3} /></Form.Item></Col>
-        <Col span={8}><Form.Item name="projectTaskId" label={`${vi.rsk.projectTask} (ID)`} rules={[uuidRule]}><Input /></Form.Item></Col>
+        <Col span={8}><Form.Item name="projectTaskId" label={vi.rsk.projectTask} rules={[uuidRule]}><ProjectTaskSelect /></Form.Item></Col>
       </Row>
     </FormModal>
   );

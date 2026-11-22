@@ -21,7 +21,7 @@ Menu **Email** gồm: **Đợt gửi email**, **Mẫu email**, **Tin SMS / Zalo 
 **Các bước – Soạn đợt gửi**
 
 1. Bấm **Thêm mới**, chọn **Từ phiên bản mẫu** (chọn mẫu và phiên bản đang phát hành) hoặc **Tự soạn** (nhập **Tiêu đề**, **Nội dung**) → **Lưu**. Đợt mới ở **Nháp**. Sửa nội dung đợt **không** sửa mẫu gốc.
-2. Bấm **Chi tiết**, thẻ **Người nhận** → **Thêm người nhận**: chọn **Nhân viên**, **Cả đơn vị**, và/hoặc nhập **Địa chỉ ngoài (mỗi dòng một địa chỉ)**; có thể nhập **Giá trị biến riêng** dạng JSON, ví dụ `{"HoTen":"Nguyễn Văn A"}`. Hệ thống báo số đã thêm, số địa chỉ lỗi, số trùng.
+2. Bấm **Chi tiết**, thẻ **Người nhận** → **Thêm người nhận**: chọn **Nhân viên**, **Cả đơn vị**, và/hoặc nhập **Địa chỉ ngoài (mỗi dòng một địa chỉ)**; có thể nhập **Giá trị biến riêng**: mỗi biến `{{TenBien}}` có trong tiêu đề/nội dung đợt gửi hiện một ô, để trống nếu không cần. Hệ thống báo số đã thêm, số địa chỉ lỗi, số trùng.
 3. Trên từng người nhận có thể sửa **Giá trị biến riêng** hoặc **Loại** khỏi danh sách.
 4. Bấm **Đính kèm**, chọn **Phiên bản tệp** (văn bản trong phân hệ Văn bản) và **Áp dụng cho** một người nhận hoặc tất cả người nhận.
 5. Thẻ **Xem trước**: bấm **Xem trước** để xem thư của từng người, kiểm tra **Biến thiếu** và tệp đính kèm.

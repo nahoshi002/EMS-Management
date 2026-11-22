@@ -40,19 +40,42 @@ function Counts({ value }: { value: unknown }) {
   );
 }
 
-function parseJson(text: string | undefined): Record<string, string> | null {
-  if (!text || !text.trim()) return null;
-  return JSON.parse(text) as Record<string, string>;
+/** Biến {{TenBien}} trong tiêu đề + nội dung (cùng quy tắc tên với máy chủ, TemplateText). */
+export function campaignVariables(...texts: (string | null | undefined)[]): string[] {
+  const found = new Set<string>();
+  for (const text of texts) for (const m of (text ?? '').matchAll(/\{\{\s*([A-Za-z][A-Za-z0-9_]{0,59})\s*\}\}/g)) found.add(m[1]);
+  return [...found];
 }
 
-const jsonRule = {
-  validator: async (_: unknown, value: string | undefined) => {
-    if (!value || !value.trim()) return;
-    const parsed: unknown = JSON.parse(value);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('JSON object');
-  },
-  message: vi.eml.valuesHint,
-};
+function parseValues(raw: string | null | undefined): Record<string, string> {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Bỏ ô trống; không còn biến nào → null (máy chủ không ghi giá trị riêng). */
+function cleanValues(values: Record<string, string | undefined> | undefined): Record<string, string> | null {
+  const entries = Object.entries(values ?? {}).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '');
+  return entries.length ? Object.fromEntries(entries.map(([k, v]) => [k, String(v)])) : null;
+}
+
+/** Giá trị biến riêng: mỗi biến một ô (thay ô JSON – ui-gaps 2026-11-22). */
+function VariableValueFields({ variables }: { variables: string[] }) {
+  if (variables.length === 0) return <Typography.Text type="secondary">{vi.eml.noVariables}</Typography.Text>;
+  return (
+    <>
+      {variables.map((name) => (
+        <Form.Item key={name} name={['values', name]} label={`{{${name}}}`} style={{ marginBottom: 8 }}>
+          <Input />
+        </Form.Item>
+      ))}
+    </>
+  );
+}
 
 export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | null; onClose: () => void }) {
   const { can } = useAuth();
@@ -166,6 +189,7 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
   const [status, setStatus] = useState<RecipientStatus>();
   const [adding, setAdding] = useState(false);
   const [valuesOf, setValuesOf] = useState<Recipient | null>(null);
+  const variables = campaignVariables(campaign.subject, campaign.body);
   const [attaching, setAttaching] = useState(false);
   const [testing, setTesting] = useState(false);
   const key = ['campaign', 'recipients', campaign.id];
@@ -201,7 +225,10 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
         columns={[
           { title: vi.eml.address, dataIndex: 'address' },
           { title: vi.eml.employees, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
-          { title: vi.eml.values, dataIndex: 'personalizationSnapshot', ellipsis: true },
+          {
+            title: vi.eml.values, dataIndex: 'personalizationSnapshot', ellipsis: true,
+            render: (raw: string | null) => Object.entries(parseValues(raw)).map(([k, v]) => `${k}: ${v}`).join(' · '),
+          },
           { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
           {
             title: '',
@@ -217,7 +244,7 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
         ]}
       />
 
-      <FormModal<{ employeeIds: string[]; departmentId: string | null; addresses: string; values: string }>
+      <FormModal<{ employeeIds: string[]; departmentId: string | null; addresses: string; values?: Record<string, string> }>
         open={adding}
         width={680}
         title={vi.eml.addRecipients}
@@ -229,7 +256,7 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
                 employeeIds: v.employeeIds ?? [],
                 departmentId: v.departmentId ?? null,
                 addresses: (v.addresses ?? '').split(/[\r\n,;]+/).map((s) => s.trim()).filter(Boolean),
-                values: parseJson(v.values),
+                values: cleanValues(v.values),
               },
             }),
           );
@@ -245,22 +272,24 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
           <Select allowClear showSearch filterOption={filterOption} options={departments.options} />
         </Form.Item>
         <Form.Item name="addresses" label={vi.eml.addresses}><Input.TextArea rows={3} /></Form.Item>
-        <Form.Item name="values" label={vi.eml.values} rules={[jsonRule]} extra={vi.eml.valuesHint}><Input.TextArea rows={3} /></Form.Item>
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{vi.eml.values}: {vi.eml.valuesHint}</Typography.Paragraph>
+        <VariableValueFields variables={variables} />
       </FormModal>
 
-      <FormModal<{ values: string }>
+      <FormModal<{ values?: Record<string, string> }>
         open={valuesOf !== null}
         title={`${vi.eml.values} · ${valuesOf?.address ?? ''}`}
-        initialValues={{ values: valuesOf?.personalizationSnapshot ?? '' }}
+        initialValues={{ values: parseValues(valuesOf?.personalizationSnapshot) }}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Email_Campaign/{id}/Recipients/{recipientId}/Values', {
-            params: { path: { id: campaign.id, recipientId: valuesOf!.id } }, body: { values: parseJson(v.values) ?? {} },
+            params: { path: { id: campaign.id, recipientId: valuesOf!.id } }, body: { values: cleanValues(v.values) ?? {} },
           }))
         }
         invalidate={[key]}
         onClose={() => setValuesOf(null)}
       >
-        <Form.Item name="values" label={vi.eml.values} rules={[...required, jsonRule]} extra={vi.eml.valuesHint}><Input.TextArea rows={6} /></Form.Item>
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{vi.eml.valuesHint}</Typography.Paragraph>
+        <VariableValueFields variables={[...new Set([...variables, ...Object.keys(parseValues(valuesOf?.personalizationSnapshot))])]} />
       </FormModal>
 
       <FormModal<{ documentVersionId: string; recipientId: string | null }>

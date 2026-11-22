@@ -141,7 +141,7 @@ export function OpportunitiesTab({ customerId }: { customerId: string }) {
         <Form.Item name="stage" label={vi.crm.stage} rules={required} extra="Theo danh mục giai đoạn cấu hình trên máy chủ."><Input /></Form.Item>
         <Form.Item name="expectedAmount" label={vi.crm.expectedAmount}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
         {/* Xác suất tính theo % (0–100) như máy chủ và báo cáo giá trị có trọng số (CustomerReport: giá trị × xác suất / 100). */}
-        <Form.Item name="probability" label={vi.crm.probability}><InputNumber min={0} max={100} step={5} addonAfter="%" style={{ width: '100%' }} /></Form.Item>
+        <Form.Item name="probability" label={vi.crm.probability}><InputNumber min={0} max={100} step={5} suffix="%" style={{ width: "100%" }} /></Form.Item>
         <Form.Item name="expectedCloseDate" label={vi.crm.expectedClose}><DatePicker format="DD/MM/YYYY" /></Form.Item>
       </FormModal>
       <FormModal<Schemas['CloseOpportunityRequest']> open={closing !== null} title={vi.crm.closeOpportunity} initialValues={{ outcome: 'Won' }}

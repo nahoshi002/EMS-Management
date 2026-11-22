@@ -33,13 +33,13 @@ Phân hệ Rủi ro giúp bệnh viện quản lý rủi ro và sự cố theo v
 
 **Trình quyết định:**
 
-1. Nếu chọn xử lý, trước hết lập ít nhất một **hành động khắc phục nháp** gắn rủi ro (màn hình Hành động khắc phục, ô **Sổ rủi ro (ID)**).
+1. Nếu chọn xử lý, trước hết lập ít nhất một **hành động khắc phục nháp** gắn rủi ro (màn hình Hành động khắc phục, ô **Sổ rủi ro**).
 2. Bấm **Trình quyết định**, chọn **Chấp nhận (có ngày xem lại)** hoặc **Xử lý (kèm hành động nháp)**, nhập **Ngày xem lại** (bắt buộc khi chấp nhận) và **Ghi chú** → **Trình duyệt**.
 3. Người duyệt xử lý ở **Việc cần duyệt**. Duyệt Chấp nhận → **Đang theo dõi**; duyệt Xử lý → **Đang xử lý** và các hành động nháp được duyệt cùng.
 
 **Theo dõi sau xử lý:** khi mọi hành động đã kết thúc và có ít nhất một hành động đạt hiệu quả, đánh giá lại rủi ro còn lại, rồi bấm **Đánh giá còn lại / lịch theo dõi**, nhập **Ngày xem lại**, **Ghi chú** → **Lưu**. Rủi ro thành **Đang theo dõi**.
 
-**Liên kết:** **Thêm liên kết** → chọn loại (Thiết bị, Dự án, Đơn vị, Quy trình) và nhập ID → **Lưu**. **Liên kết sự cố** → nhập ID sự cố. Gỡ bằng nút **Loại**.
+**Liên kết:** **Thêm liên kết** → chọn loại (Thiết bị, Dự án, Đơn vị, Quy trình) rồi gõ mã hoặc tên để tìm rồi chọn hồ sơ → **Lưu**. **Liên kết sự cố** → tìm và chọn sự cố (theo ngày, mô tả). Gỡ bằng nút **Loại**.
 
 **Đóng rủi ro:** bấm **Đóng**, nhập **Lý do** → **Lưu**. Nút chỉ hiện khi rủi ro ở Đã nhận diện, Đã đánh giá hoặc Đang theo dõi (không hiện khi đang chờ quyết định hoặc đang xử lý).
 
@@ -63,7 +63,7 @@ Phân hệ Rủi ro giúp bệnh viện quản lý rủi ro và sự cố theo v
 **Ghi nhận sự cố:**
 
 1. Bấm **Thêm mới**.
-2. Chọn **Thiết bị** (nếu liên quan), nhập **Từ hồ sơ khiếu nại (ID)** nếu sự cố phát sinh từ khiếu nại đang xử lý.
+2. Chọn **Thiết bị** (nếu liên quan), chọn **Từ hồ sơ khiếu nại** (tìm theo số hồ sơ) nếu sự cố phát sinh từ khiếu nại đang xử lý.
 3. Chọn **Xảy ra lúc** (không được ở tương lai), nhập **Sự việc**, **Ảnh hưởng**, **Phản ứng ban đầu** → **Lưu**. Sự cố ở **Mới ghi nhận**.
 
 **Điều tra và phân tích:**
@@ -97,7 +97,7 @@ Phân hệ Rủi ro giúp bệnh viện quản lý rủi ro và sự cố theo v
 **Lập hành động:**
 
 1. Bấm **Thêm mới**.
-2. Nhập **Sổ rủi ro (ID)** hoặc **Sự cố (ID)** (phải có một trong hai), **Tên hành động**, **Mô tả**, chọn **Chủ sở hữu** (người chủ trì), **Hạn**, nhập **Chi phí dự kiến**, **Tiền tệ**, và **Giao thành công việc dự án (ID)** nếu có → **Lưu**. Hành động ở **Nháp**.
+2. Chọn **Sổ rủi ro** hoặc **Sự cố** (phải có một trong hai), **Tên hành động**, **Mô tả**, chọn **Chủ sở hữu** (người chủ trì), **Hạn**, nhập **Chi phí dự kiến**, **Tiền tệ**, và **Giao thành công việc dự án** (chọn dự án rồi chọn công việc) nếu có → **Lưu**. Hành động ở **Nháp**.
 3. Hành động gắn **sự cố**: bấm **Trình duyệt** (người duyệt xử lý ở **Việc cần duyệt**). Hành động gắn **rủi ro** được duyệt cùng quyết định xử lý của rủi ro (xem Sổ rủi ro).
 
 **Thực hiện (người chủ trì):**
@@ -161,8 +161,8 @@ Phân hệ Rủi ro giúp bệnh viện quản lý rủi ro và sự cố theo v
 | Cần ít nhất một văn bản bằng chứng (DOC) liên kết trước khi trình/hoàn thành… | Chưa có bằng chứng | Liên kết văn bản trong phân hệ Văn bản |
 | Người ghi phân tích không tự xác nhận phân tích của mình (FR-RSK-005). | Tự xác nhận | Người khác xác nhận |
 | Chủ trì hành động không tự kiểm tra hiệu quả (chốt 2026-11-12). | Tự kiểm tra | Người khác kiểm tra |
-| Chỉ lập sự cố từ hồ sơ khiếu nại đang xử lý (SQ10). | Hồ sơ khiếu nại không đang xử lý | Kiểm tra ID hồ sơ khiếu nại |
-| Hành động phải gắn với rủi ro hoặc sự cố (FR-RSK-003/006). | Thiếu cả hai ID | Nhập ID rủi ro hoặc sự cố |
+| Chỉ lập sự cố từ hồ sơ khiếu nại đang xử lý (SQ10). | Hồ sơ khiếu nại không đang xử lý | Chọn hồ sơ khiếu nại đang xử lý |
+| Hành động phải gắn với rủi ro hoặc sự cố (FR-RSK-003/006). | Chưa chọn rủi ro hoặc sự cố | Chọn rủi ro hoặc sự cố |
 | Hành động đã trình duyệt: không sửa kế hoạch. | Sửa sau khi trình | Dùng **Đổi hạn** hoặc hủy và lập lại |
 | Hành động gắn rủi ro được duyệt cùng quyết định xử lý của rủi ro… | Trình riêng hành động gắn rủi ro | Trình quyết định ở Sổ rủi ro |
 | Chỉ kiểm tra hiệu quả hành động đã báo hoàn thành; không đóng trực tiếp (FR-RSK-006). | Kiểm tra sớm | Chờ chủ trì báo hoàn thành |

@@ -77,14 +77,14 @@ Menu gồm 3 mục: **Hồ sơ khiếu nại**, **Chính sách SLA**, **Báo cá
 
 - **Đường dẫn:** Khiếu nại → Chính sách SLA
 - **Quyền:** `CASE.SlaPolicy.Manage` (Quản lý chính sách SLA) để xem, tạo, sửa; `CASE.SlaPolicy.Submit` (Trình chính sách SLA).
-- **Làm gì được:** xem cột **Mã** (kèm số phiên bản), **Phản hồi trong (phút)**, **Giải quyết trong (phút)**, **Trạng thái được dừng SLA (JSON)**, **Trạng thái**, **Duyệt lúc**.
+- **Làm gì được:** xem cột **Mã** (kèm số phiên bản), **Phản hồi trong (phút)**, **Giải quyết trong (phút)**, **Trạng thái được dừng SLA**, **Trạng thái**, **Duyệt lúc**.
 
 **Các bước – Tạo/sửa chính sách**
 
 1. Bấm **Thêm mới** (hoặc **Sửa** trên phiên bản nháp).
 2. Nhập **Mã**, **Phản hồi trong (phút)**, **Giải quyết trong (phút)** (giải quyết không ngắn hơn phản hồi).
-3. Nhập **Lịch làm việc (JSON)**, ví dụ `{"days":{"Monday":[["08:00","17:00"]]},"holidays":["2026-01-01"]}` – tên ngày tiếng Anh Monday…Sunday, khung giờ không chồng lấn, ngày nghỉ dạng yyyy-MM-dd.
-4. Nhập **Trạng thái được dừng SLA (JSON)**, ví dụ `["Waiting_Info"]` → **Lưu**.
+3. Ở **Lịch làm việc**, mỗi ngày Thứ Hai…Chủ nhật có các khung giờ (mặc định T2–T6: 7:30–11:30 và 13:00–17:00): bấm **Thêm khung giờ** hoặc nút **−** để bớt; ngày không có khung giờ là ngày nghỉ. Chọn **Ngày nghỉ lễ** trong ô lịch. Khung giờ phải có giờ kết thúc sau giờ bắt đầu và không chồng lấn.
+4. Chọn **Trạng thái được dừng SLA** (thường là **Chờ bổ sung**) → **Lưu**.
 5. Bấm **Trình duyệt**; người duyệt xử lý trong **Việc cần duyệt**. Khi duyệt, phiên bản mới **Đang hoạt động** và phiên bản trước cùng mã chuyển **Ngừng dùng**.
 
 - **Trạng thái:** **Nháp**, **Đang hoạt động**, **Ngừng dùng**.
@@ -144,6 +144,6 @@ Không có ảnh chụp màn hình. Khách hàng/đối tác đăng nhập bằn
 | Khách hàng chưa được duyệt hoặc đã ngừng. | Chọn khách hàng Nháp/Ngừng. | Duyệt hoặc kích hoạt khách hàng ở phân hệ Khách hàng. |
 | Yêu cầu nguồn đã là nguồn phát sinh của hồ sơ … chưa đóng… | Liên kết gốc trùng. | Dùng hồ sơ đang mở hoặc chọn vai trò **Liên quan**. |
 | Mức hài lòng từ 1 đến 5. | Nhập sai điểm. | Nhập 1–5. |
-| Thời hạn phản hồi/giải quyết phải dương, giải quyết không ngắn hơn phản hồi. / Lịch làm việc không hợp lệ: … | Sai số phút hoặc JSON lịch. | Sửa theo ví dụ trong biểu mẫu. |
+| Thời hạn phản hồi/giải quyết phải dương, giải quyết không ngắn hơn phản hồi. / Lịch làm việc không hợp lệ: … | Sai số phút hoặc khung giờ trong lịch. | Sửa theo ví dụ trong biểu mẫu. |
 | Chính sách SLA đã duyệt: không sửa, lập phiên bản mới (BR-CASE-01). / Mã chính sách đã có phiên bản nháp. | Sửa bản đã duyệt hoặc đã có bản nháp. | Sửa phiên bản nháp đang có. |
 | Hồ sơ đã được người khác thay đổi. Hãy tải lại và so sánh trước khi lưu. | Dữ liệu đã bị người khác sửa – tải lại rồi sửa lại. | Đóng chi tiết, mở lại hồ sơ rồi thao tác lại. |

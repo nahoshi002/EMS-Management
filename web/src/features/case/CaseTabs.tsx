@@ -1,4 +1,4 @@
-import { AutoComplete, Button, Descriptions, Form, Input, Select, Space, Table, Tag } from 'antd';
+import { AutoComplete, Button, Descriptions, Form, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, unwrap, type Schemas } from '@/api/client';
@@ -8,6 +8,7 @@ import { FormModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { ConfirmButton } from '@/shared/PageParts';
 import { EmployeeSelect, uuidRule } from '@/shared/pickers';
+import { ResourceByTypeSelect } from '@/shared/ResourceSelect';
 import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -132,7 +133,7 @@ export function CaseLinksTab({ caseId, rows, canEdit }: { caseId: string; rows: 
         <Form.Item name="sourceType" label={vi.cs.sourceType} rules={required}>
           <AutoComplete options={sourceTypeOptions} filterOption={(input, o) => String(o?.value ?? '').toLowerCase().includes(input.toLowerCase())} />
         </Form.Item>
-        <Form.Item name="sourceId" label={vi.cs.sourceId} rules={[...required, uuidRule]}><Input /></Form.Item>
+        <Form.Item name="sourceId" label={vi.cs.sourceId} rules={[...required, uuidRule]}><ResourceByTypeSelect typeField="sourceType" /></Form.Item>
         <Form.Item name="role" label="Vai trò" rules={required}>
           <Select options={Object.entries(vi.cs.roles).map(([value, label]) => ({ value, label }))} />
         </Form.Item>

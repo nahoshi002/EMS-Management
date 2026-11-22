@@ -50,7 +50,7 @@ Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **
 - **Quyền:** `PAY.SalaryPolicy.Read` (Xem chính sách lương); `PAY.SalaryPolicy.Manage` (Quản lý chính sách lương – tạo, sửa, chạy thử); `PAY.SalaryPolicy.Submit` (Trình duyệt chính sách lương).
 - **Làm gì được:** tìm theo **Mã**; cột **Mã**, **Phiên bản**, **Hiệu lực từ**, **Hiệu lực đến**, **Trạng thái**.
 - **Các bước tạo chính sách:**
-  1. Bấm **Thêm mới**: nhập **Mã**, **Hiệu lực từ** và **Công thức (JSON khai báo)**. Biểu mẫu điền sẵn khung công thức; chỉ dùng các thành phần khai báo: số ngày công chuẩn, giờ chuẩn/ngày, lương cơ bản theo vị trí, loại nghỉ hưởng lương, phụ cấp, hệ số làm thêm, khấu trừ, ngưỡng chênh lệch bất thường. Nhờ người phụ trách cấu hình nếu chưa quen JSON.
+  1. Bấm **Thêm mới**: nhập **Mã**, **Hiệu lực từ** rồi điền phần **Công thức lương**: **Ngày công chuẩn / tháng**, **Giờ chuẩn / ngày**, **Hệ số giờ làm thêm**, **Ngưỡng chênh lệch bất thường (%)**; chọn **Loại nghỉ vẫn hưởng lương**; bảng **Lương cơ bản theo vị trí** (chọn mã vị trí, nhập số tiền – cần ít nhất một dòng); bảng **Phụ cấp cố định** (mã, số tiền, vị trí áp dụng – để trống = mọi vị trí, đánh dấu **Chia theo ngày công** nếu phụ cấp tính theo ngày công); bảng **Khấu trừ theo tỷ lệ** (mã, tỷ lệ %, **Tính trên** lương cơ bản hoặc tổng thu nhập – để trống = lương cơ bản). Khung chi tiết chính sách hiện công thức dạng bảng.
   2. Mở **Chi tiết** → **Chạy thử**: mỗi dòng là một **Ca thử** với **Mã vị trí**, **Ngày đi làm**, **Nghỉ hưởng lương**, **Nghỉ không lương**, làm thêm, **Khoản phát sinh** (vd {"THUONG": 500000}); bấm **Thêm ca thử** để thêm dòng → **Chạy thử**.
   3. Kết quả **Đạt** → chính sách chuyển **Đã chạy thử**; **Có lỗi** → sửa công thức và chạy lại.
   4. Bấm **Trình duyệt**. Duyệt xong chính sách chuyển **Đang hoạt động**.
@@ -93,7 +93,7 @@ Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **
 | Bảng lương chưa tính, có dòng lỗi hoặc đầu vào đã đổi sau lần tính: tính lại trước khi trình. | Chưa tính lại | Sửa lỗi, **Tính lương** rồi trình |
 | Bảng lương đã duyệt giữ nguyên: sai sót xử lý bằng điều chỉnh… | Sửa kỳ đã duyệt | Dùng **Lập điều chỉnh** |
 | Công thức chưa được chạy thử thành công trên dữ liệu kiểm thử (FR-PAY-002). | Trình khi chưa đạt | **Chạy thử** đến khi Đạt |
-| Công thức lương không hợp lệ: … | JSON sai | Sửa theo gợi ý |
+| Công thức lương không hợp lệ: … | Thiếu bậc lương, tỷ lệ khấu trừ ngoài 0–100 %, mã phụ cấp/khấu trừ trùng | Sửa theo gợi ý |
 | Chính sách đã kích hoạt: không sửa – tạo phiên bản mới… | Sửa bản đang hoạt động | Bấm **Phiên bản mới** |
 | Phiên bản mới phải hiệu lực sau ngày bắt đầu của phiên bản đang dùng… | Ngày hiệu lực lùi về trước | Chọn ngày sau |
 | Còn lô chi chưa có kết quả: ghi kết quả trước khi lập lô mới. | Lô cũ chưa xong | **Ghi kết quả chi** hoặc **Hủy** lô cũ |

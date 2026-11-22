@@ -10,6 +10,7 @@ import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
+import { ResourceSelect } from '@/shared/ResourceSelect';
 import { filterOption, useDepartmentOptions, useSupplierOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
@@ -125,7 +126,7 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
         <Form.Item name="departmentId" label={vi.pur.department} rules={required}>
           <Select showSearch filterOption={filterOption} options={departments.options} style={{ width: 260 }} />
         </Form.Item>
-        {!r && <Form.Item name="projectId" label={vi.fin.project}><Input style={{ width: 300 }} /></Form.Item>}
+        {!r && <Form.Item name="projectId" label={vi.fin.project}><ResourceSelect type="Project" /></Form.Item>}
       </Space>
       <Form.Item name="reason" label={vi.pur.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
       <Typography.Text strong>{vi.pur.lines}</Typography.Text>
