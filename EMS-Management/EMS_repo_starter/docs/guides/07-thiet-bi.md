@@ -125,6 +125,16 @@ Phân hệ Thiết bị lưu hồ sơ từng thiết bị (máy thở, monitor, 
 | Hoàn tất | Đã xong, có kết quả |
 | Đã hủy | Bị hủy |
 
+### Phiếu bảo trì
+
+![Phiếu bảo trì](images/ast-maintenance.jpg)
+
+- **Đường dẫn:** Thiết bị → Phiếu bảo trì (hoặc bấm ô **Yêu cầu bảo trì đang mở** trên trang chủ – mở sẵn bộ lọc "Đang mở").
+- **Quyền:** `AST.Equipment.Read` (Xem thiết bị); chỉ thấy phiếu của thiết bị trong phạm vi được xem.
+- **Làm gì được:** xem mọi phiếu bảo trì phòng ngừa và báo hỏng: thiết bị, loại, hạn (nhãn **Quá hạn** khi đang mở mà đã qua hạn),
+  trạng thái, kết quả, chi phí; tìm theo mã/tên thiết bị; lọc loại, trạng thái, **Chỉ quá hạn**. Nút **Thiết bị** mở chi tiết thiết bị –
+  bắt đầu, hoàn thành, hủy phiếu làm ở tab **Bảo trì, sửa chữa** như trước.
+
 ### Báo cáo thiết bị
 
 ![Báo cáo thiết bị](images/ast-report.jpg)

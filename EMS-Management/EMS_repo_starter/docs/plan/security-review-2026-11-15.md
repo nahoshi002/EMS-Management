@@ -34,8 +34,8 @@ Phương pháp: đọc mã các điểm rủi ro cao + kiểm tra tự động t
 
 | Mức | Hạng mục | Ghi chú |
 | --- | --- | --- |
-| **Cao – chặn go-live** | **KT-01 chưa chốt**: ngoài Development không có cách đăng nhập (Dev-Token tắt, chưa cấu hình `Auth:Jwt:Authority`). Web và app di động đều cần nhà cung cấp OIDC. | Chốt KT-01 (OpenIddict trong EMS hay AD/LDAP bệnh viện), rồi thay lớp đăng nhập của web/app (đã tách sẵn) |
+| ~~Cao – chặn go-live~~ **Đã xong 2026-11-22** | KT-01: máy chủ OIDC (OpenIddict) trong API, web và app đăng nhập qua `/connect/*` (ADR-0006); Dev-Token chỉ còn ở Development. Còn lại phần 2 (SSO bằng tài khoản bệnh viện) chờ CNTT cho biết Entra ID hay ADFS. | – |
 | Trung bình | Máy chấm công `/iclock` nhận diện bằng số serial; nếu không khai IP/CIDR được phép, ai biết serial trong mạng có thể gửi lượt giả | Quy định vận hành: bắt buộc khai `Allowed_Address` cho mọi máy (hoặc đổi thành bắt buộc trong mã nếu chủ nghiệp vụ đồng ý) |
 | Thấp | Một số endpoint kiểm định dạng (vd mã trạng thái) trước khi kiểm quyền → người không quyền nhận 400 thay vì 403 | Không lộ dữ liệu; có thể sắp lại khi chỉnh các endpoint đó |
-| Thấp | Nhật ký truy cập nginx ghi đường dẫn chứa token khảo sát | Token chỉ dùng một lần, hết hạn theo cấu hình; cân nhắc tắt access_log cho `/api/v1/Public/` |
+| ~~Thấp~~ **Đã xong 2026-11-22** | Nhật ký truy cập nginx ghi đường dẫn chứa token khảo sát | `/api/v1/Public/` và `/survey/` ghi nhật ký bằng định dạng `ems_redacted` (giữ IP, thời điểm, mã trạng thái; không ghi đường dẫn/token) |
 | Thông tin | Chưa có kiểm thử xâm nhập độc lập | Đề xuất thuê đơn vị độc lập kiểm thử trên UAT trước go-live |
