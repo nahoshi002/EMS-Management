@@ -13,6 +13,7 @@ import { ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { EquipmentDrawer } from './EquipmentDrawer';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 
 type Equipment = Schemas['EquipmentDto'];
 type Values = Schemas['SaveEquipmentRequest'];
@@ -28,6 +29,8 @@ export function EquipmentPage() {
   const [departmentId, setDepartmentId] = useState<string>();
   const [lifecycle, setLifecycle] = useState<Lifecycle>();
   const [technical, setTechnical] = useState<Technical>();
+  const url = useUrlFilters();
+  const [notOperational, setNotOperational] = useState(() => url.flag('Not_Operational'));
   const [editing, setEditing] = useState<Equipment | null | undefined>(undefined);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
@@ -42,7 +45,7 @@ export function EquipmentPage() {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['equipment', 'list', list.query, typeId, departmentId, lifecycle, technical],
+    queryKey: ['equipment', 'list', list.query, typeId, departmentId, lifecycle, technical, notOperational],
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/Equipment', {
@@ -52,7 +55,7 @@ export function EquipmentPage() {
               ...(typeId ? { Type_ID: typeId } : {}),
               ...(departmentId ? { Department_ID: departmentId } : {}),
               ...(lifecycle ? { Lifecycle_Status: lifecycle } : {}),
-              ...(technical ? { Technical_Status: technical } : {}),
+              ...(technical ? { Technical_Status: technical } : {}), ...(notOperational ? { Not_Operational: true } : {}),
             },
           },
         }),
@@ -82,7 +85,8 @@ export function EquipmentPage() {
         )
       }
     >
-      <ListToolbar
+      <ViewFilterTag view={notOperational ? 'Not_Operational' : undefined} onClear={() => { setNotOperational(false); url.clear('Not_Operational'); list.resetPage(); }} />
+<ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.equipment.create) ? () => setEditing(null) : undefined}

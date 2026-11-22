@@ -11,6 +11,7 @@ import { formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { useUrlFilters } from '@/shared/urlFilters';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -32,7 +33,8 @@ interface Values {
 export function EmployeesPage() {
   const { can } = useAuth();
   const list = useListState();
-  const [status, setStatus] = useState<'Draft' | 'Active' | 'Inactive'>();
+  const url = useUrlFilters();
+  const [status, setStatus] = useState<'Draft' | 'Active' | 'Inactive' | undefined>(() => url.get('Status') as 'Draft' | 'Active' | 'Inactive' | undefined);
   const [departmentId, setDepartmentId] = useState<string>();
   const [editing, setEditing] = useState<Employee | null | undefined>(undefined);
   const [profile, setProfile] = useState<{ employee: Employee; tab?: EmployeeTab } | null>(null);

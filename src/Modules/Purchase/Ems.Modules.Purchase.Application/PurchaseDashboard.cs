@@ -24,7 +24,7 @@ internal sealed class PurchaseDashboard(IPurchaseDbContext db, IPermissionServic
                 .Where(r => r.Status == PurchaseRequestStatus.Approved && !db.PurchaseOrders.Any(o => o.PurchaseRequestId == r.Id
                     && o.Status != PurchaseOrderStatus.Cancelled && o.Status != PurchaseOrderStatus.Superseded))
                 .CountAsync(cancellationToken);
-            widgets.Add(new("PUR.Requests_Awaiting_Order", "Supply", approved, DashboardSeverity.When(approved, DashboardSeverity.Info), "/pur/requests"));
+            widgets.Add(new("PUR.Requests_Awaiting_Order", "Supply", approved, DashboardSeverity.When(approved, DashboardSeverity.Info), "/pur/requests?Awaiting_Order=true"));
         }
         if (await permissions.HasPermissionAsync(PurchasePermissions.OrderRead, cancellationToken))
         {
@@ -35,7 +35,7 @@ internal sealed class PurchaseDashboard(IPurchaseDbContext db, IPermissionServic
                     || db.PurchaseRequests.Any(r => r.Id == o.PurchaseRequestId && departments!.Contains(r.DepartmentId)))
                 .Where(o => o.Status == PurchaseOrderStatus.Approved || o.Status == PurchaseOrderStatus.Partially_Received)
                 .GroupBy(o => o.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
-            widgets.Add(new("PUR.Orders_Awaiting_Receipt", "Supply", open.Sum(x => x.Count), DashboardSeverity.Info, "/pur/orders",
+            widgets.Add(new("PUR.Orders_Awaiting_Receipt", "Supply", open.Sum(x => x.Count), DashboardSeverity.Info, "/pur/orders?Awaiting_Receipt=true",
                 Series: open.OrderBy(x => x.Key).Select(x => new DashboardPointDto(x.Key.ToString(), x.Count)).ToList()));
         }
         return widgets;

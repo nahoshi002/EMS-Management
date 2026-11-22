@@ -113,7 +113,7 @@ internal sealed class EquipmentTypeHandlers(IAssetDbContext db, ICurrentUser cur
 /// <summary>API-AST-01. <paramref name="DepartmentId"/> = đơn vị đang giữ (bàn giao đã nhận, còn hiệu lực lúc truy vấn).</summary>
 [RequirePermission(AssetPermissions.Equipment.Read)]
 public sealed record ListEquipmentQuery(PageRequest Page, string? Search, Guid? TypeId, EquipmentLifecycleStatus? LifecycleStatus,
-    EquipmentTechnicalStatus? TechnicalStatus, Guid? DepartmentId) : IQuery<PagedResult<EquipmentDto>>;
+    EquipmentTechnicalStatus? TechnicalStatus, Guid? DepartmentId, bool NotOperational = false) : IQuery<PagedResult<EquipmentDto>>;
 
 [RequirePermission(AssetPermissions.Equipment.Read)]
 public sealed record GetEquipmentQuery(Guid Id) : IQuery<EquipmentDto>;
@@ -186,6 +186,8 @@ internal sealed class EquipmentQueryHandlers(IAssetDbContext db, AssetAccess acc
         var visible = await access.VisibleAsync(AssetPermissions.Equipment.Read, cancellationToken);
         return await EquipmentListFilter.Apply(visible.AsNoTracking(), db, clock.GetUtcNow(), query.Search, query.TypeId, query.LifecycleStatus,
                 query.TechnicalStatus, query.DepartmentId)
+            // Thẻ trang chủ AST.Equipment_Not_Operational: thiết bị đang dùng mà tình trạng kỹ thuật khác Operational.
+            .WhereIf(query.NotOperational, e => e.LifecycleStatus == EquipmentLifecycleStatus.Active && e.TechnicalStatus != EquipmentTechnicalStatus.Operational)
             .ToPageAsync(query.Page, Sort, EquipmentMappings.Projection, cancellationToken);
     }
 

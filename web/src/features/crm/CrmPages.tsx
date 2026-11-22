@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, Checkbox, DatePicker, Descriptions, Select, Space, Table } from 'antd';
+import { Alert, Card, Checkbox, Col, DatePicker, Descriptions, Row, Select, Space } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, unwrap } from '@/api/client';
@@ -7,10 +7,12 @@ import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
+import { useUrlFilters } from '@/shared/urlFilters';
 import { formatAmount } from '@/shared/format';
 import { filterOption, useCustomerOptions } from '@/shared/lookups';
 import { statusOptions } from '@/shared/StatusTag';
 import { CareTasksTable } from './CustomerTabs';
+import { BarList, ChartCard, RateMeter } from '@/shared/charts';
 
 type CareStatus = 'Open' | 'Done' | 'Cancelled';
 
@@ -20,8 +22,9 @@ export function CareTasksPage() {
   const customers = useCustomerOptions();
   const [customerId, setCustomerId] = useState<string>();
   const [status, setStatus] = useState<CareStatus | undefined>('Open');
-  const [mine, setMine] = useState(true);
-  const [dueBefore, setDueBefore] = useState<Dayjs | null>(null);
+  const url = useUrlFilters();
+  const [mine, setMine] = useState(() => url.get('Mine') !== 'false');
+  const [dueBefore, setDueBefore] = useState<Dayjs | null>(() => (url.get('Due_Before') ? dayjs(url.get('Due_Before')) : null));
   const q = useQuery({
     queryKey: ['careTask', 'list', customerId, status, mine, dueBefore?.valueOf()],
     queryFn: () => unwrap(api.GET('/api/v1/Customer_Care_Task', {
@@ -84,15 +87,22 @@ export function CrmReportPage() {
             </Descriptions.Item>
           </Descriptions>
           {r.amountNote && <Alert type="info" showIcon message={r.amountNote} />}
-          <Space align="start" wrap>
-            <Table size="small" pagination={false} title={() => vi.crm.stage} dataSource={dict(r.opportunitiesByStage)}
-              columns={[{ title: vi.crm.stage, dataIndex: 'name' }, { title: vi.labels.soLuong, dataIndex: 'value', width: 100 }]} />
-            <Table size="small" pagination={false} title={() => vi.crm.interactionType} dataSource={dict(r.interactionsByType, vi.crm.interactionTypes)}
-              columns={[{ title: vi.crm.interactionType, dataIndex: 'name' }, { title: vi.labels.soLuong, dataIndex: 'value', width: 100 }]} />
-            <Table size="small" pagination={false} dataSource={dict(r.surveys.byScore)}
-              title={() => `${vi.crm.programs.survey.invited}: ${r.surveys.invited} · ${vi.crm.programs.survey.answered}: ${r.surveys.answered} · ${vi.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}
-              columns={[{ title: vi.crm.programs.survey.score, dataIndex: 'name' }, { title: vi.labels.soLuong, dataIndex: 'value', width: 100 }]} />
-          </Space>
+          <Row gutter={[12, 12]}>
+            <Col xs={24} lg={12}>
+              <ChartCard title={vi.charts.rates}>
+                <RateMeter label={vi.charts.careOnTime} part={r.careTasksDoneOnTime} total={r.careTasksDue} warnBelow={0.8} />
+                <RateMeter label={vi.charts.winRate} part={r.wonOpportunities} total={r.wonOpportunities + r.lostOpportunities} />
+                <RateMeter label={vi.charts.surveyResponse} part={r.surveys.answered} total={r.surveys.invited} />
+              </ChartCard>
+            </Col>
+            <Col xs={24} lg={12}><ChartCard title={vi.crm.stage}><BarList items={dict(r.opportunitiesByStage).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={vi.crm.interactionType}><BarList items={dict(r.interactionsByType, vi.crm.interactionTypes).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
+            <Col xs={24} lg={12}>
+              <ChartCard title={`${vi.crm.programs.survey.score} · ${vi.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}>
+                <BarList sort={false} items={dict(r.surveys.byScore).sort((a, b) => a.key.localeCompare(b.key)).map((x) => ({ key: x.key, label: vi.charts.score(x.key), value: x.value }))} />
+              </ChartCard>
+            </Col>
+          </Row>
           <div style={{ color: '#888' }}>{vi.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}

@@ -35,7 +35,7 @@ public sealed record ReceiveIntegrationMessageCommand(string SystemCode, string 
 [RequirePermission(PlatformPermissions.Integration.Read)]
 public sealed record ListIntegrationMessagesQuery(
     PageRequest Page, IntegrationMessageStatus? Status, string? SystemCode, IntegrationMessageDirection? Direction, string? ExternalEventId,
-    string? Search = null)
+    string? Search = null, bool NeedsAttention = false)
     : IQuery<PagedResult<IntegrationMessageDto>>;
 
 [RequirePermission(PlatformPermissions.Integration.Reconcile)]
@@ -146,6 +146,7 @@ internal sealed class IntegrationHandlers(
 
     public async Task<Result<PagedResult<IntegrationMessageDto>>> Handle(ListIntegrationMessagesQuery query, CancellationToken cancellationToken) =>
         await db.IntegrationMessages.AsNoTracking()
+            .WhereIf(query.NeedsAttention, m => m.Status == IntegrationMessageStatus.Needs_Reconciliation || m.Status == IntegrationMessageStatus.Retry_Allowed)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Search), m => m.SystemCode.Contains(query.Search!.Trim()) || m.ExternalEventId.Contains(query.Search!.Trim()))
             .WhereIf(query.Status.HasValue, m => m.Status == query.Status)
             .WhereIf(!string.IsNullOrWhiteSpace(query.SystemCode), m => m.SystemCode == query.SystemCode)

@@ -24,7 +24,7 @@ internal sealed class TrainingDashboard(ITrainingDbContext db, IPermissionServic
         if (await permissions.HasPermissionAsync(TrainingPermissions.NeedRead, cancellationToken))
         {
             var open = await db.TrainingNeeds.AsNoTracking().CountAsync(n => n.Status == TrainingNeedStatus.Open, cancellationToken);
-            widgets.Add(new("TRN.Needs_Open", "Training", open, DashboardSeverity.When(open, DashboardSeverity.Info), "/trn/needs"));
+            widgets.Add(new("TRN.Needs_Open", "Training", open, DashboardSeverity.When(open, DashboardSeverity.Info), "/trn/needs?Status=Open"));
         }
         if (await permissions.HasPermissionAsync(TrainingPermissions.CommitmentRead, cancellationToken))
         {
@@ -32,7 +32,7 @@ internal sealed class TrainingDashboard(ITrainingDbContext db, IPermissionServic
                 .GroupBy(c => c.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
             var breached = rows.Where(x => x.Key == TrainingCommitmentStatus.Breached).Sum(x => x.Count);
             widgets.Add(new("TRN.Commitments", "Training", rows.Where(x => x.Key == TrainingCommitmentStatus.Active).Sum(x => x.Count),
-                DashboardSeverity.When(breached, DashboardSeverity.Warning), "/trn/commitments",
+                DashboardSeverity.When(breached, DashboardSeverity.Warning), "/trn/commitments?Status=Active",
                 Series: rows.OrderBy(x => x.Key).Select(x => new DashboardPointDto(x.Key.ToString(), x.Count)).ToList()));
         }
         return widgets;

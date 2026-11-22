@@ -23,8 +23,9 @@ namespace Ems.Modules.Finance.Application.Requests;
 
 [RequirePermission(FinancePermissions.RequestRead)]
 /// <summary>Search: theo mã/họ tên nhân viên hoặc mã/tên đối tác của đề nghị.</summary>
+/// <param name="Unpaid">Đã duyệt hoặc chi một phần – thẻ trang chủ FIN.Requests_Unpaid.</param>
 public sealed record ListFinanceRequestsQuery(PageRequest Page, FinanceRequestType? Type, FinanceRequestStatus? Status, Guid? EmployeeId, Guid? PartnerId,
-    string? Search = null)
+    string? Search = null, bool Unpaid = false)
     : IQuery<PagedResult<FinanceRequestDto>>;
 
 [RequirePermission(FinancePermissions.RequestRead)]
@@ -90,6 +91,7 @@ internal sealed class FinanceRequestHandlers(
         var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
         var partners = string.IsNullOrEmpty(search) ? null : await purchase.FindPartnerIdsAsync(search, 500, cancellationToken);
         return await db.FinanceRequests.AsNoTracking()
+            .WhereIf(query.Unpaid, r => r.Status == FinanceRequestStatus.Approved || r.Status == FinanceRequestStatus.Partially_Paid)
             .WhereIf(people is not null, r => (r.EmployeeId != null && people!.Contains(r.EmployeeId.Value))
                 || (r.PartnerId != null && partners!.Contains(r.PartnerId.Value)))
             .WhereIf(scope is not null, r => r.CreatedByUserId == me || (r.EmployeeId != null && ids!.Contains(r.EmployeeId.Value)))

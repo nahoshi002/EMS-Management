@@ -59,7 +59,7 @@ public sealed class PayrollModule : IModule
 
         var periods = api.MapResource("Payroll_Period", "PAY");
         periods.MapGet("/", async ([AsParameters] PeriodListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListPayrollPeriodsQuery(p.ToPageRequest(), p.Status, p.Search), ct)).ToOk(http))
+                (await sender.Send(new ListPayrollPeriodsQuery(p.ToPageRequest(), p.Status, p.Search, p.InProgress == true), ct)).ToOk(http))
             .WithSummary("API-PAY-01 · Danh sách kỳ lương");
         periods.MapPost("/", async (CreatePayrollPeriodRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreatePayrollPeriodCommand(b.Code, b.AttendancePeriodCode, b.SalaryPolicyCode), ct))
@@ -144,4 +144,5 @@ public sealed class PayrollModule : IModule
 internal sealed class PeriodListParameters : PageQueryParameters
 {
     [FromQuery(Name = "Status")] public PayrollPeriodStatus? Status { get; set; }
+    [FromQuery(Name = "In_Progress")] public bool? InProgress { get; set; }
 }

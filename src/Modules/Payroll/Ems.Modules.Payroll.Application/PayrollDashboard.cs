@@ -24,7 +24,7 @@ internal sealed class PayrollDashboard(IPayrollDbContext db, IPermissionService 
             var open = await db.PayrollPeriods.AsNoTracking().Where(p => p.Status != PayrollPeriodStatus.Closed && p.Status != PayrollPeriodStatus.Paid)
                 .GroupBy(p => p.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
             var total = open.Sum(x => x.Count);
-            widgets.Add(new("PAY.Periods_In_Progress", "Payroll", total, DashboardSeverity.Info, "/pay/periods",
+            widgets.Add(new("PAY.Periods_In_Progress", "Payroll", total, DashboardSeverity.Info, "/pay/periods?In_Progress=true",
                 Series: open.OrderBy(x => x.Key).Select(x => new DashboardPointDto(x.Key.ToString(), x.Count)).ToList()));
         }
         if (await permissions.HasPermissionAsync(PayrollPermissions.LineRead, cancellationToken)

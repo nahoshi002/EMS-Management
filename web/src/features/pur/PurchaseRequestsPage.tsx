@@ -19,6 +19,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { BudgetLineSelect } from '@/features/fin/BudgetLineSelect';
 import { OrderFormModal } from './PurchaseOrdersPage';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 
 type PurchaseRequest = Schemas['PurchaseRequestDto'];
 type RequestDetail = Schemas['PurchaseRequestDetailDto'];
@@ -40,6 +41,8 @@ export function PurchaseRequestsPage() {
   const list = useListState();
   const departments = useDepartmentOptions();
   const [status, setStatus] = useState<RequestStatus>();
+  const url = useUrlFilters();
+  const [awaitingOrder, setAwaitingOrder] = useState(() => url.flag('Awaiting_Order'));
   const [departmentId, setDepartmentId] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -53,16 +56,17 @@ export function PurchaseRequestsPage() {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['purchaseRequest', 'list', list.query, status, departmentId],
+    queryKey: ['purchaseRequest', 'list', list.query, status, departmentId, awaitingOrder],
     queryFn: () =>
       unwrap(api.GET('/api/v1/Purchase_Request', {
-        params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(departmentId ? { Department_ID: departmentId } : {}) } },
+        params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(awaitingOrder ? { Awaiting_Order: true } : {}), ...(departmentId ? { Department_ID: departmentId } : {}) } },
       })),
   });
 
   return (
     <Card title={vi.pur.requests}>
-      <ListToolbar
+      <ViewFilterTag view={awaitingOrder ? 'Awaiting_Order' : undefined} onClear={() => { setAwaitingOrder(false); url.clear('Awaiting_Order'); list.resetPage(); }} />
+<ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.purchaseRequest.create) ? () => setCreating(true) : undefined}

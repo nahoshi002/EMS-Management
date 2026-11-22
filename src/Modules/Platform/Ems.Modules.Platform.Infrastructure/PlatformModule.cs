@@ -141,7 +141,7 @@ public sealed class PlatformModule : IModule
             .WithSummary("BR-INT-01 · Nhận sự kiện từ hệ thống ngoài (tài khoản dịch vụ); gửi lại cùng mã không tạo giao dịch thứ hai");
 
         messages.MapGet("/", async ([AsParameters] IntegrationMessageListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListIntegrationMessagesQuery(p.ToPageRequest(), p.Status, p.SystemCode, p.Direction, p.ExternalEventId, p.Search), ct))
+                (await sender.Send(new ListIntegrationMessagesQuery(p.ToPageRequest(), p.Status, p.SystemCode, p.Direction, p.ExternalEventId, p.Search, p.NeedsAttention == true), ct))
                 .ToOk(http))
             .WithSummary("NFR-INT-001 · Sổ tích hợp và danh sách cần đối soát (Status=Needs_Reconciliation)");
 
@@ -288,6 +288,10 @@ internal sealed class IntegrationMessageListParameters : PageQueryParameters
 
     [FromQuery(Name = "System_Code")]
     public string? SystemCode { get; set; }
+
+    /// <summary>Cần đối soát hoặc được thử lại – thẻ trang chủ SYS.Integration_Attention.</summary>
+    [FromQuery(Name = "Needs_Attention")]
+    public bool? NeedsAttention { get; set; }
 
     [FromQuery(Name = "Direction")]
     public IntegrationMessageDirection? Direction { get; set; }

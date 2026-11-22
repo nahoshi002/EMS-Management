@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, DatePicker, Descriptions, Space, Table } from 'antd';
+import { Alert, Card, Col, DatePicker, Descriptions, Row, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,16 +9,17 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { StatusTag } from '@/shared/StatusTag';
+import { BarList, ChartCard, countItems } from '@/shared/charts';
 
 type Count = Schemas['RiskCountDto'];
 type Summary = Schemas['RiskSummary'];
 
+/** Phân bố theo nhóm dạng thanh ngang (ui-gaps 2026-11-22); mức rủi ro giữ thứ tự mức, không xếp theo số. */
 function CountTable({ title, rows, status }: { title: string; rows: Count[]; status?: boolean }) {
   return (
-    <Table<Count> size="small" rowKey="key" pagination={false} title={() => title} dataSource={rows} columns={[
-      { title, dataIndex: 'key', render: (k: string) => (status ? <StatusTag status={k} /> : k) },
-      { title: vi.labels.soLuong, dataIndex: 'count', width: 100 },
-    ]} />
+    <ChartCard title={title}>
+      <BarList sort={status} items={status ? countItems(rows) : countItems([...rows].sort((a, b) => a.key.localeCompare(b.key)), (k) => k)} />
+    </ChartCard>
   );
 }
 
@@ -59,11 +60,21 @@ export function RiskReportPage() {
               {r.costs.length === 0 ? '—' : r.costs.map((c) => `${formatAmount(c.estimated, c.currencyCode)} / ${formatAmount(c.actual, c.currencyCode)}`).join('; ')}
             </Descriptions.Item>
           </Descriptions>
-          <Space align="start" wrap>
-            <CountTable title={vi.labels.ruiRoTheoTrangThai} rows={r.risksByStatus} status />
-            <CountTable title={vi.labels.ruiRoTheoMuc} rows={r.risksByLevel} />
-            <CountTable title={vi.labels.suCoTheoTrangThai} rows={r.incidentsByStatus} status />
-          </Space>
+          <Row gutter={[12, 12]}>
+            <Col xs={24} lg={12}>
+              <ChartCard title={vi.charts.actionPipeline}>
+                <BarList sort={false} items={[
+                  { key: 'open', label: vi.labels.hanhDongDangMo, value: r.actionsOpen },
+                  { key: 'overdue', label: vi.labels.hanhDongQuaHan, value: r.actionsOverdue },
+                  { key: 'verify', label: vi.labels.choXacMinh, value: r.actionsAwaitingVerification },
+                  { key: 'closed', label: vi.labels.daDong, value: r.actionsClosed },
+                ]} />
+              </ChartCard>
+            </Col>
+            <Col xs={24} lg={12}><CountTable title={vi.labels.ruiRoTheoMuc} rows={r.risksByLevel} /></Col>
+            <Col xs={24} lg={12}><CountTable title={vi.labels.ruiRoTheoTrangThai} rows={r.risksByStatus} status /></Col>
+            <Col xs={24} lg={12}><CountTable title={vi.labels.suCoTheoTrangThai} rows={r.incidentsByStatus} status /></Col>
+          </Row>
           <RiskList title={vi.labels.vuotNguongChuaCoQuyetDinh} rows={r.aboveThresholdWithoutDecision} />
           <RiskList title={vi.labels.denHanRaSoat} rows={r.reviewsDue} />
           <div style={{ color: '#888' }}>{vi.shared.generatedAt(formatDateTime(r.generatedAt))}</div>

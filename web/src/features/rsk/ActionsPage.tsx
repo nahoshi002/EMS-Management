@@ -17,6 +17,7 @@ import { ProjectTaskSelect, ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 type Summary = Schemas['CorrectiveActionSummary'];
 type ActionStatus = 'Draft' | 'Pending_Approval' | 'Open' | 'In_Progress' | 'Completed' | 'Closed' | 'Cancelled';
@@ -53,8 +54,9 @@ export function ActionsPage() {
   const { can } = useAuth();
   const list = useListState();
   const [status, setStatus] = useState<ActionStatus>();
-  const [mine, setMine] = useState(false);
-  const [overdue, setOverdue] = useState(false);
+  const url = useUrlFilters();
+  const [mine, setMine] = useState(() => url.flag('Mine'));
+  const [overdue, setOverdue] = useState(() => url.flag('Overdue'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();

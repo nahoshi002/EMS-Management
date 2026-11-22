@@ -26,8 +26,9 @@ namespace Ems.Modules.Customers.Application.Profiles;
 
 [RequirePermission(CustomerPermissions.CustomerRead)]
 /// <summary>Search: theo mã/tên/mã số thuế đối tác hoặc nhóm khách hàng.</summary>
-public sealed record ListCustomersQuery(PageRequest Page, CustomerStatus? Status, string? Segment, Guid? OwnerUserId, string? Search = null)
-    : IQuery<PagedResult<CustomerListItemDto>>;
+/// <param name="CreatedFrom">Tạo từ ngày (giờ Việt Nam) – thẻ trang chủ CRM.New_Customers_Month.</param>
+public sealed record ListCustomersQuery(PageRequest Page, CustomerStatus? Status, string? Segment, Guid? OwnerUserId, string? Search = null,
+    DateOnly? CreatedFrom = null) : IQuery<PagedResult<CustomerListItemDto>>;
 
 [RequirePermission(CustomerPermissions.CustomerRead)]
 public sealed record GetCustomerQuery(Guid Id) : IQuery<CustomerDetailDto>;
@@ -155,8 +156,10 @@ internal sealed class CustomerHandlers(
         var segment = query.Segment?.Trim();
         var search = query.Search?.Trim();
         var matchedPartners = string.IsNullOrEmpty(search) ? null : await partners.FindPartnerIdsAsync(search, 500, cancellationToken);
+        var createdFrom = query.CreatedFrom is { } from ? EmsTime.StartOfLocalDayUtc(from) : (DateTimeOffset?)null;
         var page = await db.Customers.AsNoTracking()
             .WhereIf(ids is not null, c => ids!.Contains(c.Id))
+            .WhereIf(createdFrom is not null, c => c.CreatedAt >= createdFrom)
             .WhereIf(matchedPartners is not null, c => matchedPartners!.Contains(c.PartnerId) || (c.Segment != null && c.Segment.Contains(search!)))
             .WhereIf(query.Status is not null, c => c.Status == query.Status)
             .WhereIf(query.Status is null, c => c.Status != CustomerStatus.Merged)

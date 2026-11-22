@@ -21,7 +21,7 @@ internal sealed class ProjectsDashboard(IProjectsDbContext db, IPermissionServic
         {
             var ids = (await access.ProjectIdsAsync(db, ProjectPermissions.ProjectRead, cancellationToken))?.ToList();
             var active = await db.Projects.AsNoTracking().CountAsync(p => p.Status == ProjectStatus.Active && (ids == null || ids.Contains(p.Id)), cancellationToken);
-            widgets.Add(new("PRJ.Projects_Active", "Project", active, DashboardSeverity.Info, "/prj/projects"));
+            widgets.Add(new("PRJ.Projects_Active", "Project", active, DashboardSeverity.Info, "/prj/projects?Status=Active"));
             var me = currentUser.UserId;
             var late = await db.ProjectTasks.AsNoTracking()
                 .CountAsync(t => (t.Status == ProjectTaskStatus.Not_Started || t.Status == ProjectTaskStatus.In_Progress) && t.DueAt != null && t.DueAt < now

@@ -24,7 +24,7 @@ internal sealed class AssetDashboard(IAssetDbContext db, IPermissionService perm
                 .Where(e => e.LifecycleStatus == EquipmentLifecycleStatus.Active);
             var byStatus = await visible.GroupBy(e => e.TechnicalStatus).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
             var notOk = byStatus.Where(x => x.Key != EquipmentTechnicalStatus.Operational).Sum(x => x.Count);
-            widgets.Add(new("AST.Equipment_Not_Operational", "Equipment", notOk, DashboardSeverity.When(notOk), "/ast/equipment", byStatus.Sum(x => x.Count),
+            widgets.Add(new("AST.Equipment_Not_Operational", "Equipment", notOk, DashboardSeverity.When(notOk), "/ast/equipment?Not_Operational=true", byStatus.Sum(x => x.Count),
                 byStatus.OrderBy(x => x.Key).Select(x => new DashboardPointDto(x.Key.ToString(), x.Count)).ToList()));
 
             var ids = visible.Select(e => e.Id);

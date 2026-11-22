@@ -12,6 +12,7 @@ import { ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { CustomerDrawer } from './CustomerDrawer';
 
 type Row = Schemas['CustomerListItemDto'];
@@ -39,6 +40,8 @@ export function CustomersPage() {
   const partners = usePartnerOptions();
   const users = useUserOptions();
   const [status, setStatus] = useState<CustomerStatus>();
+  const url = useUrlFilters();
+  const [createdFrom, setCreatedFrom] = useState(() => url.get('Created_From'));
   const [creating, setCreating] = useState(false);
   const [duplicates, setDuplicates] = useState<Duplicate[]>([]);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -46,12 +49,15 @@ export function CustomersPage() {
   useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
 
   const q = useQuery({
-    queryKey: ['customer', 'list', list.query, status],
-    queryFn: () => unwrap(api.GET('/api/v1/Customer', { params: { query: { ...list.query, ...(status ? { Status: status } : {}) } } })),
+    queryKey: ['customer', 'list', list.query, status, createdFrom],
+    queryFn: () => unwrap(api.GET('/api/v1/Customer', {
+      params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(createdFrom ? { Created_From: createdFrom } : {}) } },
+    })),
   });
 
   return (
     <Card title={vi.crm.customers}>
+      <ViewFilterTag view={createdFrom ? 'This_Month' : undefined} onClear={() => { setCreatedFrom(undefined); url.clear('Created_From'); list.resetPage(); }} />
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}

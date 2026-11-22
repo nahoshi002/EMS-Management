@@ -14,7 +14,7 @@ namespace Ems.Modules.Cases.Application;
 /// </summary>
 internal sealed class CasesDashboard(ICasesDbContext db, IPermissionService permissions, CaseAccess access, ISender sender, TimeProvider clock) : IDashboardContributor
 {
-    private static readonly CaseStatus[] Open = [CaseStatus.Received, CaseStatus.In_Progress, CaseStatus.Waiting_Info, CaseStatus.Pending_Approval];
+    private static readonly CaseStatus[] Open = Processing.ListCasesQuery.OpenStatuses;
 
     public string Module => "CASE";
 
@@ -25,11 +25,11 @@ internal sealed class CasesDashboard(ICasesDbContext db, IPermissionService perm
         {
             var visible = (await access.VisibleAsync(db, CasePermissions.CaseRead, cancellationToken)).AsNoTracking().Where(c => Open.Contains(c.Status));
             var byStatus = await visible.GroupBy(c => c.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
-            widgets.Add(new("CASE.Open", "Customer", byStatus.Sum(x => x.Count), DashboardSeverity.Info, "/case/cases",
+            widgets.Add(new("CASE.Open", "Customer", byStatus.Sum(x => x.Count), DashboardSeverity.Info, "/case/cases?Open_Only=true",
                 Series: byStatus.OrderBy(x => x.Key).Select(x => new DashboardPointDto(x.Key.ToString(), x.Count)).ToList()));
             var me = access.Me;
             var mine = await visible.CountAsync(c => c.OwnerUserId == me, cancellationToken);
-            widgets.Add(new("CASE.My_Open", "Me", mine, DashboardSeverity.When(mine, DashboardSeverity.Info), "/case/cases"));
+            widgets.Add(new("CASE.My_Open", "Me", mine, DashboardSeverity.When(mine, DashboardSeverity.Info), "/case/cases?Mine=true&Open_Only=true"));
         }
         if (await permissions.HasPermissionAsync(CasePermissions.ReportRead, cancellationToken))
         {

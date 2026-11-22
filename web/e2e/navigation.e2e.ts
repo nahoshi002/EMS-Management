@@ -88,7 +88,9 @@ test('trang tổng quan: ô theo quyền, không phân hệ lỗi, bấm ô mở
   await expect(page.getByText('Chưa tính được số liệu của')).toHaveCount(0);
   expect(await page.locator('[data-widget]').count()).toBeGreaterThan(30);
   await page.locator('[data-widget="CASE.Open"]').click();
-  await expect(page).toHaveURL(/\/case\/cases$/);
+  // ui-gaps 2026-11-22: ô mở danh sách ĐÃ LỌC đúng điều kiện đếm (trước đây mở danh sách trơn).
+  await expect(page).toHaveURL(/\/case\/cases\?Open_Only=true$/);
+  await expect(page.getByText('Đang lọc: Đang mở')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

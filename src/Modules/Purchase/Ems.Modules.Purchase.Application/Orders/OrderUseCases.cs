@@ -22,7 +22,8 @@ namespace Ems.Modules.Purchase.Application.Orders;
 
 [RequirePermission(PurchasePermissions.OrderRead)]
 /// <summary>Number: đúng số đơn; Search: số đơn hoặc mã/tên nhà cung cấp chứa từ khóa.</summary>
-public sealed record ListPurchaseOrdersQuery(PageRequest Page, PurchaseOrderStatus? Status, string? Number, string? Search = null)
+/// <param name="AwaitingReceipt">Đã duyệt hoặc nhận một phần – thẻ trang chủ PUR.Orders_Awaiting_Receipt.</param>
+public sealed record ListPurchaseOrdersQuery(PageRequest Page, PurchaseOrderStatus? Status, string? Number, string? Search = null, bool AwaitingReceipt = false)
     : IQuery<PagedResult<PurchaseOrderDto>>;
 
 [RequirePermission(PurchasePermissions.OrderRead)]
@@ -147,6 +148,7 @@ internal sealed class PurchaseOrderHandlers(
         var me = currentUser.UserId;
         var number = query.Number?.Trim();
         return await db.PurchaseOrders.AsNoTracking()
+            .WhereIf(query.AwaitingReceipt, o => o.Status == PurchaseOrderStatus.Approved || o.Status == PurchaseOrderStatus.Partially_Received)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Search), o => o.Number.Contains(query.Search!.Trim())
                 || db.Suppliers.Any(s => s.Id == o.SupplierId
                     && db.Partners.Any(p => p.Id == s.PartnerId && (p.Code.Contains(query.Search!.Trim()) || p.Name.Contains(query.Search!.Trim())))))

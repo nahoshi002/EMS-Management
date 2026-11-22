@@ -16,6 +16,7 @@ import { useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 type View = Schemas['TrainingCommitmentViewDto'];
 type Repayment = Schemas['TrainingRepaymentDto'];
@@ -44,7 +45,8 @@ interface CommitmentForm {
 export function CommitmentsPage() {
   const { can } = useAuth();
   const canManage = can(P.commitment.manage);
-  const [status, setStatus] = useState<Status>();
+  const url = useUrlFilters();
+  const [status, setStatus] = useState<Status | undefined>(() => url.get('Status') as Status | undefined);
   const [employeeId, setEmployeeId] = useState<string>();
   const [highlight, setHighlight] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();

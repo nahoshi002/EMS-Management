@@ -14,11 +14,11 @@ internal sealed class CommunicationDashboard(ICommunicationDbContext db, IPermis
     {
         var me = currentUser.UserId;
         var unread = await db.Notifications.AsNoTracking().CountAsync(n => n.UserId == me && n.ReadAt == null, cancellationToken);
-        var widgets = new List<DashboardWidgetDto> { new("EML.My_Unread_Notifications", "Me", unread, DashboardSeverity.When(unread, DashboardSeverity.Info), "/notifications") };
+        var widgets = new List<DashboardWidgetDto> { new("EML.My_Unread_Notifications", "Me", unread, DashboardSeverity.When(unread, DashboardSeverity.Info), "/notifications?Unread_Only=true") };
         if (await permissions.HasPermissionAsync(CommunicationPermissions.ChannelMessageRead, cancellationToken))
         {
             var failed = await db.ChannelMessages.AsNoTracking().CountAsync(m => m.Status == ChannelMessageStatus.Failed, cancellationToken);
-            widgets.Add(new("EML.Channel_Failed", "Customer", failed, DashboardSeverity.When(failed, DashboardSeverity.Danger), "/eml/channel-messages"));
+            widgets.Add(new("EML.Channel_Failed", "Customer", failed, DashboardSeverity.When(failed, DashboardSeverity.Danger), "/eml/channel-messages?Status=Failed"));
         }
         return widgets;
     }

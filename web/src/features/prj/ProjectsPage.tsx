@@ -14,6 +14,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { PlanFields, planToRequest, type PlanValues } from './PlanFields';
 import { ProjectDrawer } from './ProjectDrawer';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 type Project = Schemas['ProjectDto'];
 type ProjectStatus = 'Draft' | 'Active' | 'Closed' | 'Cancelled';
@@ -24,7 +25,8 @@ export function ProjectsPage() {
   const { can } = useAuth();
   const list = useListState();
   const users = useUserOptions();
-  const [status, setStatus] = useState<ProjectStatus>();
+  const url = useUrlFilters();
+  const [status, setStatus] = useState<ProjectStatus | undefined>(() => url.get('Status') as ProjectStatus | undefined);
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();

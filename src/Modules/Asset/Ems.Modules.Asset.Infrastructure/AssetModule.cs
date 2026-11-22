@@ -80,7 +80,7 @@ public sealed class AssetModule : IModule
         var equipment = api.MapResource("Equipment", "AST");
 
         equipment.MapGet("/", async ([AsParameters] EquipmentListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListEquipmentQuery(p.ToPageRequest(), p.Search, p.TypeId, p.LifecycleStatus, p.TechnicalStatus, p.DepartmentId), ct))
+                (await sender.Send(new ListEquipmentQuery(p.ToPageRequest(), p.Search, p.TypeId, p.LifecycleStatus, p.TechnicalStatus, p.DepartmentId, p.NotOperational == true), ct))
                 .ToOk(http))
             .WithSummary("API-AST-01 · Danh sách thiết bị trong phạm vi quyền");
 
@@ -391,6 +391,10 @@ internal sealed class EquipmentListParameters : PageQueryParameters
 
     [FromQuery(Name = "Department_ID")]
     public Guid? DepartmentId { get; set; }
+
+    /// <summary>Đang dùng nhưng không ở tình trạng Operational – thẻ trang chủ.</summary>
+    [FromQuery(Name = "Not_Operational")]
+    public bool? NotOperational { get; set; }
 }
 
 internal sealed class CertificateListParameters : PageQueryParameters

@@ -15,6 +15,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { UserRolesDrawer } from './UserRolesDrawer';
 import { EmployeeSelect } from '@/shared/pickers';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 type User = Schemas['UserDto'];
 type Values = Schemas['SaveUserRequest'];
@@ -27,7 +28,8 @@ const typeOptions = TYPES.map((t) => ({ value: t, label: vi.user.types[t] }));
 export function UsersPage() {
   const { can } = useAuth();
   const list = useListState();
-  const [status, setStatus] = useState<'Active' | 'Locked'>();
+  const url = useUrlFilters();
+  const [status, setStatus] = useState<'Active' | 'Locked' | undefined>(() => url.get('Status') as 'Active' | 'Locked' | undefined);
   const [type, setType] = useState<UserType>();
   const [editing, setEditing] = useState<User | null | undefined>(undefined);
   const [locking, setLocking] = useState<User | null>(null);

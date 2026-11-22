@@ -31,13 +31,13 @@ internal sealed class CustomersDashboard(ICustomersDbContext db, IPermissionServ
                 .Select(t => t.DueAt).ToListAsync(cancellationToken);
             var overdue = due.Count(d => d < now);
             widgets.Add(new("CRM.Care_Tasks_Due", "Customer", due.Count,
-                overdue > 0 ? DashboardSeverity.Danger : DashboardSeverity.When(due.Count), "/crm/care",
+                overdue > 0 ? DashboardSeverity.Danger : DashboardSeverity.When(due.Count), $"/crm/care?Due_Before={today:yyyy-MM-dd}&Mine=false",
                 Series: [new("Overdue", overdue), new("Due_Today", due.Count - overdue)]));
 
             var monthStart = EmsTime.StartOfLocalDayUtc(new DateOnly(today.Year, today.Month, 1));
             var created = await db.Customers.AsNoTracking()
                 .CountAsync(c => c.CreatedAt >= monthStart && c.Status != CustomerStatus.Merged && (ids == null || ids.Contains(c.Id)), cancellationToken);
-            widgets.Add(new("CRM.New_Customers_Month", "Customer", created, DashboardSeverity.Info, "/crm/customers"));
+            widgets.Add(new("CRM.New_Customers_Month", "Customer", created, DashboardSeverity.Info, $"/crm/customers?Created_From={today:yyyy-MM}-01"));
         }
         if (await permissions.HasPermissionAsync(CustomerPermissions.ReportRead, cancellationToken))
         {

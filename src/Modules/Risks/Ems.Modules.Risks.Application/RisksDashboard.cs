@@ -24,13 +24,13 @@ internal sealed class RisksDashboard(IRisksDbContext db, RiskAccess access) : ID
                 .Where(x => x.Date <= today).Select(x => x.RiskId);
             var reviewDue = await (await access.RisksAsync(db, RiskPermissions.RiskRead, cancellationToken)).AsNoTracking()
                 .CountAsync(r => r.Status == RiskStatus.Monitoring && due.Contains(r.Id), cancellationToken);
-            widgets.Add(new("RSK.Risks_Review_Due", "Risk", reviewDue, DashboardSeverity.When(reviewDue), "/rsk/risks"));
+            widgets.Add(new("RSK.Risks_Review_Due", "Risk", reviewDue, DashboardSeverity.When(reviewDue), "/rsk/risks?ReviewDue=true"));
         }
         if (await access.HasAsync(RiskPermissions.ActionRead, cancellationToken))
         {
             var overdue = await (await access.ActionsAsync(db, RiskPermissions.ActionRead, cancellationToken)).AsNoTracking()
                 .CountAsync(a => (a.Status == CorrectiveActionStatus.Open || a.Status == CorrectiveActionStatus.In_Progress) && a.DueDate < today, cancellationToken);
-            widgets.Add(new("RSK.Actions_Overdue", "Risk", overdue, DashboardSeverity.When(overdue, DashboardSeverity.Danger), "/rsk/actions"));
+            widgets.Add(new("RSK.Actions_Overdue", "Risk", overdue, DashboardSeverity.When(overdue, DashboardSeverity.Danger), "/rsk/actions?Overdue=true"));
         }
         if (await access.HasAsync(RiskPermissions.IncidentRead, cancellationToken))
         {

@@ -16,6 +16,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { resourceTypeLabel, resourceTypeOptions } from './WorkflowsPage';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 
 type Delegation = Schemas['DelegationDto'];
 type Message = Schemas['IntegrationMessageDto'];
@@ -84,18 +85,22 @@ type MsgStatus = 'Processing' | 'Processed' | 'Needs_Reconciliation' | 'Retry_Al
 export function IntegrationPage() {
   const { can } = useAuth();
   const list = useListState();
-  const [status, setStatus] = useState<MsgStatus | undefined>('Needs_Reconciliation');
+  const url = useUrlFilters();
+  const [needsAttention, setNeedsAttention] = useState(() => url.flag('Needs_Attention'));
+  // Từ thẻ trang chủ (cần đối soát + được thử lại) thì bỏ lọc trạng thái mặc định.
+  const [status, setStatus] = useState<MsgStatus | undefined>(() => (url.flag('Needs_Attention') ? undefined : 'Needs_Reconciliation'));
   const [direction, setDirection] = useState<'Inbound' | 'Outbound'>();
   const [reconciling, setReconciling] = useState<Message | null>(null);
   const q = useQuery({
-    queryKey: ['integrationMessage', 'list', list.query, status, direction],
+    queryKey: ['integrationMessage', 'list', list.query, status, direction, needsAttention],
     queryFn: () => unwrap(api.GET('/api/v1/Integration_Message', {
-      params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(direction ? { Direction: direction } : {}) } },
+      params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(needsAttention ? { Needs_Attention: true } : {}), ...(direction ? { Direction: direction } : {}) } },
     })),
   });
   return (
     <Card title={vi.sys.integration}>
-      <ListToolbar
+      <ViewFilterTag view={needsAttention ? 'Attention' : undefined} onClear={() => { setNeedsAttention(false); url.clear('Needs_Attention'); list.resetPage(); }} />
+<ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         filters={(

@@ -44,7 +44,8 @@ internal sealed class TimeDashboard(ITimeDbContext db, IPermissionService permis
                 var mine = await db.Attendances.AsNoTracking().Where(a => a.EmployeeId == myId && a.WorkDate >= monthStart && a.WorkDate <= today)
                     .GroupBy(a => a.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
                 var worked = mine.Where(x => x.Key is AttendanceStatus.Present or AttendanceStatus.Late_Or_Early).Sum(x => x.Count);
-                widgets.Add(new("TIME.My_Attendance_Month", "Me", worked, DashboardSeverity.Info, "/time/attendance",
+                widgets.Add(new("TIME.My_Attendance_Month", "Me", worked, DashboardSeverity.Info,
+                    $"/time/attendance?From={monthStart:yyyy-MM-dd}&To={today:yyyy-MM-dd}&Employee_ID={myId}",
                     Series: mine.OrderBy(x => x.Key).Select(x => new DashboardPointDto(x.Key.ToString(), x.Count)).ToList()));
             }
             var scope = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
@@ -53,7 +54,7 @@ internal sealed class TimeDashboard(ITimeDbContext db, IPermissionService permis
                 var todayRows = await db.Attendances.AsNoTracking().Where(a => a.WorkDate == today && (scope == null || scope.Contains(a.EmployeeId)))
                     .GroupBy(a => a.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
                 var present = todayRows.Where(x => x.Key is AttendanceStatus.Present or AttendanceStatus.Late_Or_Early).Sum(x => x.Count);
-                widgets.Add(new("TIME.Today_Attendance", "Workforce", present, DashboardSeverity.Info, "/time/attendance", todayRows.Sum(x => x.Count),
+                widgets.Add(new("TIME.Today_Attendance", "Workforce", present, DashboardSeverity.Info, $"/time/attendance?From={today:yyyy-MM-dd}&To={today:yyyy-MM-dd}", todayRows.Sum(x => x.Count),
                     todayRows.OrderBy(x => x.Key).Select(x => new DashboardPointDto(x.Key.ToString(), x.Count)).ToList()));
             }
         }

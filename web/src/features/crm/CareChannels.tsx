@@ -10,6 +10,7 @@ import { formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 const c = vi.crm.care;
 const required = [{ required: true, message: vi.common.required }];
@@ -121,7 +122,8 @@ export function CustomerMessagesTab({ customerId, contacts }: { customerId: stri
 /** EML: theo dõi tin SMS / Zalo OA (500 tin mới nhất), gửi lại tin thất bại. */
 export function ChannelMessagesPage() {
   const { can } = useAuth();
-  const [status, setStatus] = useState<string | undefined>();
+  const url = useUrlFilters();
+  const [status, setStatus] = useState<string | undefined>(() => url.get('Status'));
   const q = useQuery({
     queryKey: ['channelMessage', status],
     queryFn: () => unwrap(api.GET('/api/v1/Channel_Message', { params: { query: { Status: status as 'Queued' | 'Sent' | 'Failed' | 'Cancelled' | undefined } } })),

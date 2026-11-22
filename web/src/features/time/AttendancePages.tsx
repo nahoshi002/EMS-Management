@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
+import { useUrlFilters } from '@/shared/urlFilters';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useAttendancePeriodOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
@@ -132,9 +133,14 @@ export function AttendancePage() {
   const list = useListState(50);
   const periods = useAttendancePeriodOptions();
   const [periodId, setPeriodId] = useState<string>();
-  const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const url = useUrlFilters();
+  const [employeeId, setEmployeeId] = useState<string | null>(() => url.get('Employee_ID') ?? null);
   const [status, setStatus] = useState<AttendanceStatus>();
-  const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null);
+  const [range, setRange] = useState<[Dayjs, Dayjs] | null>(() => {
+    const from = url.get('From');
+    const to = url.get('To');
+    return from && to ? [dayjs(from), dayjs(to)] : null;
+  });
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();

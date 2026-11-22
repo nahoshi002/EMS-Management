@@ -17,6 +17,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ComponentsTable } from './PolicyPages';
 import { EmployeeSelect } from '@/shared/pickers';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 
 type Period = Schemas['PayrollPeriodViewDto'];
 type Line = Schemas['PayrollLineDetailDto'];
@@ -32,6 +33,8 @@ export function PayrollPeriodsPage() {
   const { can } = useAuth();
   const list = useListState();
   const [status, setStatus] = useState<PeriodStatus>();
+  const url = useUrlFilters();
+  const [inProgress, setInProgress] = useState(() => url.flag('In_Progress'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
@@ -44,13 +47,14 @@ export function PayrollPeriodsPage() {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['payrollPeriod', 'list', list.query, status],
-    queryFn: () => unwrap(api.GET('/api/v1/Payroll_Period', { params: { query: { ...list.query, ...(status ? { Status: status } : {}) } } })),
+    queryKey: ['payrollPeriod', 'list', list.query, status, inProgress],
+    queryFn: () => unwrap(api.GET('/api/v1/Payroll_Period', { params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(inProgress ? { In_Progress: true } : {}) } } })),
   });
 
   return (
     <Card title={vi.pay.periods}>
-      <ListToolbar
+      <ViewFilterTag view={inProgress ? 'In_Progress' : undefined} onClear={() => { setInProgress(false); url.clear('In_Progress'); list.resetPage(); }} />
+<ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.payrollPeriod.manage) ? () => setCreating(true) : undefined}

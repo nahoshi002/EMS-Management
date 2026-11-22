@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, Col, DatePicker, Descriptions, Row, Space, Table, Typography } from 'antd';
+import { Alert, Card, Col, DatePicker, Descriptions, Row, Space, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
@@ -7,14 +7,17 @@ import { errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { DepartmentSelect } from '@/shared/pickers';
+import { BarList, ChartCard, RateMeter } from '@/shared/charts';
 
 const t = vi.document;
 type Count = Schemas['DocumentReportCountDto'];
 
+/** Phân bố theo nhóm: thanh ngang xếp hạng, số ghi trực tiếp (ui-gaps 2026-11-22: báo cáo dạng biểu đồ). */
 function CountTable({ title, rows, label }: { title: string; rows: Count[]; label?: (name: string) => string }) {
   return (
-    <Table<Count> size="small" pagination={false} title={() => title} rowKey="name" dataSource={rows}
-      columns={[{ title, dataIndex: 'name', render: (v: string) => label?.(v) ?? v }, { title: t.count, dataIndex: 'count', width: 100, align: 'right' }]} />
+    <ChartCard title={title}>
+      <BarList items={rows.map((r) => ({ key: r.name, label: label?.(r.name) ?? r.name, value: r.count }))} />
+    </ChartCard>
   );
 }
 
@@ -46,6 +49,13 @@ export function DocumentReportPage() {
           </Descriptions>
           <Alert type="info" showIcon message={r.basis} description={t.autoArchiveHint} />
           <Row gutter={[16, 16]}>
+            <Col xs={24}>
+              <ChartCard title={vi.charts.completion}>
+                <RateMeter label={vi.charts.assignmentsDone} part={r.assignmentsDone} total={r.assignments} />
+                <RateMeter label={vi.charts.assignmentsOnTime} part={r.assignmentsDoneOnTime} total={r.assignmentsDone} warnBelow={0.9} />
+                <RateMeter label={vi.charts.readsConfirmed} part={r.readersConfirmed} total={r.readersRequired} />
+              </ChartCard>
+            </Col>
             <Col xs={24} lg={12}><CountTable title={t.department} rows={r.byDepartment} /></Col>
             <Col xs={24} lg={12}><CountTable title={t.type} rows={r.byType} /></Col>
             <Col xs={24} md={8}><CountTable title={t.direction} rows={r.byDirection} label={(v) => t.directions[v] ?? v} /></Col>

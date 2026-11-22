@@ -16,6 +16,7 @@ import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 type Course = Schemas['TrainingCourseDto'];
 type CourseView = Schemas['TrainingCourseViewDto'];
@@ -38,7 +39,8 @@ interface CourseValues {
 /** API-TRN-01..05: kế hoạch khóa học (lịch, dự toán, giảng viên, chứng chỉ cấp), trình duyệt, bắt đầu, kết thúc. */
 export function CoursesPage() {
   const { can } = useAuth();
-  const [status, setStatus] = useState<CourseStatus>();
+  const url = useUrlFilters();
+  const [status, setStatus] = useState<CourseStatus | undefined>(() => url.get('Status') as CourseStatus | undefined);
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();

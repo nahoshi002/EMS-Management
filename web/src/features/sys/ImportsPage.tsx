@@ -11,6 +11,7 @@ import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 type Batch = Schemas['ImportBatchDto'];
 type Result = Schemas['ImportBatchResultDto'];
@@ -49,7 +50,8 @@ export function ImportsPage() {
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<BatchStatus>();
+  const url = useUrlFilters();
+  const [status, setStatus] = useState<BatchStatus | undefined>(() => url.get('Status') as BatchStatus | undefined);
   const types = useQuery({ queryKey: ['importBatch', 'types'], queryFn: () => unwrap(api.GET('/api/v1/Import_Batch/Types')) });
   const q = useQuery({
     queryKey: ['importBatch', 'list', list.query, status],

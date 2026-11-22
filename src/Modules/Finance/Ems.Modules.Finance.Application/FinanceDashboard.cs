@@ -33,7 +33,7 @@ internal sealed class FinanceDashboard(IFinanceDbContext db, IPermissionService 
                 .Select(r => r.DueDate).ToListAsync(cancellationToken);
             var overdue = unpaid.Count(d => d < today);
             widgets.Add(new("FIN.Requests_Unpaid", "Finance", unpaid.Count,
-                overdue > 0 ? DashboardSeverity.Danger : DashboardSeverity.When(unpaid.Count, DashboardSeverity.Info), "/fin/requests",
+                overdue > 0 ? DashboardSeverity.Danger : DashboardSeverity.When(unpaid.Count, DashboardSeverity.Info), "/fin/requests?Unpaid=true",
                 Series: [new("Overdue", overdue), new("On_Time", unpaid.Count - overdue)]));
         }
         if (await permissions.HasPermissionAsync(FinancePermissions.DebtRead, cancellationToken)
@@ -43,7 +43,7 @@ internal sealed class FinanceDashboard(IFinanceDbContext db, IPermissionService 
                 .Where(d => (d.Status == DebtStatus.Open || d.Status == DebtStatus.Partially_Settled) && d.DueDate < today)
                 .GroupBy(d => d.Type).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
             var total = overdue.Sum(x => x.Count);
-            widgets.Add(new("FIN.Debts_Overdue", "Finance", total, DashboardSeverity.When(total, DashboardSeverity.Danger), "/fin/debts",
+            widgets.Add(new("FIN.Debts_Overdue", "Finance", total, DashboardSeverity.When(total, DashboardSeverity.Danger), "/fin/debts?Overdue=true",
                 Series: overdue.OrderBy(x => x.Key).Select(x => new DashboardPointDto(x.Key.ToString(), x.Count)).ToList()));
         }
         if (await permissions.HasPermissionAsync(FinancePermissions.BudgetReport, cancellationToken))

@@ -27,8 +27,12 @@ namespace Ems.Modules.Cases.Application.Processing;
 
 [RequirePermission(CasePermissions.CaseRead)]
 /// <summary>Search: theo số hồ sơ hoặc mã/tên khách hàng.</summary>
-public sealed record ListCasesQuery(PageRequest Page, CaseStatus? Status, string? Type, string? Priority, bool Mine, string? Search = null)
-    : IQuery<PagedResult<CaseListItemDto>>;
+public sealed record ListCasesQuery(PageRequest Page, CaseStatus? Status, string? Type, string? Priority, bool Mine, string? Search = null, bool OpenOnly = false)
+    : IQuery<PagedResult<CaseListItemDto>>
+{
+    /// <summary>Hồ sơ đang mở (chưa giải quyết xong) – dùng chung cho thẻ trang chủ CASE.Open và tham số Open_Only của danh sách.</summary>
+    public static readonly CaseStatus[] OpenStatuses = [CaseStatus.Received, CaseStatus.In_Progress, CaseStatus.Waiting_Info, CaseStatus.Pending_Approval];
+}
 
 [RequirePermission(CasePermissions.CaseRead)]
 public sealed record GetCaseQuery(Guid Id) : IQuery<CaseDetailDto>;
@@ -248,6 +252,7 @@ internal sealed class CaseHandlers(
             .WhereIf(matchedCustomers is not null,
                 c => c.Number.Contains(search!) || (c.CustomerId != null && matchedCustomers!.Contains(c.CustomerId.Value)))
             .WhereIf(query.Status is not null, c => c.Status == query.Status)
+            .WhereIf(query.OpenOnly, c => ListCasesQuery.OpenStatuses.Contains(c.Status))
             .WhereIf(!string.IsNullOrWhiteSpace(query.Type), c => c.Type == query.Type)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Priority), c => c.Priority == query.Priority)
             .WhereIf(query.Mine, c => c.OwnerUserId == me) // UI-CASE-02 hàng đợi của tôi

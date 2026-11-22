@@ -11,6 +11,7 @@ import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useCredentialTypeOptions, useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
 import { useOpenParam } from '@/shared/PageParts';
+import { useUrlFilters } from '@/shared/urlFilters';
 import { StatusTag } from '@/shared/StatusTag';
 import { CredentialsPanel } from './CredentialsPanel';
 
@@ -19,9 +20,11 @@ const required = [{ required: true, message: vi.common.required }];
 /** API-CER-01, UI-CER-03: hồ sơ bằng cấp và danh sách sắp hết hạn. */
 export function CredentialsPage() {
   const [openId] = useOpenParam();
+  const url = useUrlFilters();
   return (
     <Card title={vi.nav2.credentials}>
       <Tabs
+        defaultActiveKey={url.get('tab') ?? 'list'}
         items={[
           { key: 'list', label: vi.nav2.credentials, children: <CredentialsPanel showEmployee openId={openId} /> },
           { key: 'expiring', label: vi.cer.expiring, children: <ExpiringPanel /> },
@@ -32,7 +35,8 @@ export function CredentialsPage() {
 }
 
 function ExpiringPanel() {
-  const [days, setDays] = useState(60);
+  const url = useUrlFilters();
+  const [days, setDays] = useState(() => Number(url.get('Days') ?? 60));
   const q = useQuery({
     queryKey: ['credential', 'expiring', days],
     queryFn: () => unwrap(api.GET('/api/v1/Employee_Credential/Expiring', { params: { query: { Days: days } } })),

@@ -15,6 +15,6 @@ internal sealed class SecurityDashboard(ISecurityDbContext db, IPermissionServic
     {
         if (!await permissions.HasPermissionAsync(SecurityPermissions.User.Read, cancellationToken)) return [];
         var locked = await db.Users.AsNoTracking().CountAsync(u => u.Status == UserStatus.Locked, cancellationToken);
-        return [new("IAM.Users_Locked", "System", locked, DashboardSeverity.When(locked, DashboardSeverity.Info), "/iam/users")];
+        return [new("IAM.Users_Locked", "System", locked, DashboardSeverity.When(locked, DashboardSeverity.Info), "/iam/users?Status=Locked")];
     }
 }

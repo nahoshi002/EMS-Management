@@ -51,7 +51,9 @@ public sealed record AccountingExportFile(byte[] Content, int Exported, int Skip
 /// <summary>API-FIN-09.</summary>
 [RequirePermission(FinancePermissions.DebtRead)]
 /// <summary>Search: theo mã/tên/mã số thuế đối tác.</summary>
-public sealed record ListDebtsQuery(PageRequest Page, Guid? PartnerId, DebtType? Type, DebtStatus? Status, string? Search = null) : IQuery<PagedResult<DebtBalanceDto>>;
+/// <param name="Overdue">Còn mở/thanh toán một phần và quá hạn – thẻ trang chủ FIN.Debts_Overdue.</param>
+public sealed record ListDebtsQuery(PageRequest Page, Guid? PartnerId, DebtType? Type, DebtStatus? Status, string? Search = null, bool Overdue = false)
+    : IQuery<PagedResult<DebtBalanceDto>>;
 
 [RequirePermission(FinancePermissions.DebtRead)]
 public sealed record ListDebtSettlementsQuery(Guid DebtId) : IQuery<IReadOnlyList<DebtSettlementDto>>;
@@ -271,7 +273,9 @@ internal sealed class PaymentHandlers(
     {
         if (!await access.IsCompanyWideAsync(FinancePermissions.DebtRead, cancellationToken)) return FinAccess.CompanyScopeRequired;
         var partners = string.IsNullOrWhiteSpace(query.Search) ? null : await purchase.FindPartnerIdsAsync(query.Search, 500, cancellationToken);
+        var today = clock.GetLocalToday();
         var page = await db.Debts.AsNoTracking()
+            .WhereIf(query.Overdue, d => (d.Status == DebtStatus.Open || d.Status == DebtStatus.Partially_Settled) && d.DueDate < today)
             .WhereIf(partners is not null, d => partners!.Contains(d.PartnerId))
             .WhereIf(query.PartnerId is not null, d => d.PartnerId == query.PartnerId)
             .WhereIf(query.Type is not null, d => d.Type == query.Type)
@@ -280,7 +284,6 @@ internal sealed class PaymentHandlers(
         if (page.IsFailure) return page.Error;
         var ids = page.Value.Items.Select(d => d.Id).ToList();
         var settled = await SettledByDebtAsync(ids, cancellationToken);
-        var today = clock.GetLocalToday();
         return new PagedResult<DebtBalanceDto>(page.Value.Items.Select(d =>
             {
                 var s = settled.GetValueOrDefault(d.Id);

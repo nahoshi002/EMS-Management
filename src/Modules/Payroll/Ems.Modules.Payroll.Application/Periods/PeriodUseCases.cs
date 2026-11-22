@@ -26,7 +26,9 @@ namespace Ems.Modules.Payroll.Application.Periods;
 
 [RequirePermission(PayrollPermissions.PeriodRead)]
 /// <summary>Search: theo mã bảng lương.</summary>
-public sealed record ListPayrollPeriodsQuery(PageRequest Page, PayrollPeriodStatus? Status, string? Search = null) : IQuery<PagedResult<PayrollPeriodViewDto>>;
+/// <param name="InProgress">Chưa chi đủ và chưa đóng – thẻ trang chủ PAY.Periods_In_Progress.</param>
+public sealed record ListPayrollPeriodsQuery(PageRequest Page, PayrollPeriodStatus? Status, string? Search = null, bool InProgress = false)
+    : IQuery<PagedResult<PayrollPeriodViewDto>>;
 
 [RequirePermission(PayrollPermissions.PeriodRead)]
 public sealed record GetPayrollPeriodQuery(Guid Id) : IQuery<PayrollPeriodViewDto>;
@@ -117,6 +119,7 @@ internal sealed class PeriodHandlers(
     {
         var page = await db.PayrollPeriods.AsNoTracking().WhereIf(query.Status.HasValue, p => p.Status == query.Status)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Search), p => p.Code.Contains(query.Search!.Trim()))
+            .WhereIf(query.InProgress, p => p.Status != PayrollPeriodStatus.Closed && p.Status != PayrollPeriodStatus.Paid)
             .ToPageAsync(query.Page, Sort, PayrollPeriodMappings.Projection, cancellationToken);
         if (page.IsFailure) return page.Error;
         var pending = await workflow.GetPendingResourceIdsAsync(PeriodWorkflow.Type, page.Value.Items.Select(p => p.Id).ToList(), cancellationToken);

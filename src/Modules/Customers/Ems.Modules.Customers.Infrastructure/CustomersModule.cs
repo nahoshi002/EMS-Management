@@ -48,7 +48,7 @@ namespace Ems.Modules.Customers.Infrastructure
         {
             var customers = api.MapResource("Customer", "CRM");
             customers.MapGet("/", async ([AsParameters] CustomerListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListCustomersQuery(p.ToPageRequest(), p.Status, p.Segment, p.OwnerUserId, p.Search), ct)).ToOk(http))
+                    (await sender.Send(new ListCustomersQuery(p.ToPageRequest(), p.Status, p.Segment, p.OwnerUserId, p.Search, p.CreatedFrom), ct)).ToOk(http))
                 .WithSummary("API-CRM-01 · Khách hàng trong phạm vi quyền (mặc định không gồm hồ sơ đã hợp nhất)");
             customers.MapPost("/", async (CreateCustomerRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateCustomerCommand(b.PartnerId, b.NewPartner, b.OwnerEmployeeId, b.Segment, b.ConfirmDuplicate), ct))
@@ -193,6 +193,7 @@ namespace Ems.Modules.Customers.Infrastructure
         [FromQuery(Name = "Status")] public CustomerStatus? Status { get; set; }
         [FromQuery(Name = "Segment")] public string? Segment { get; set; }
         [FromQuery(Name = "Owner_User_ID")] public Guid? OwnerUserId { get; set; }
+        [FromQuery(Name = "Created_From")] public DateOnly? CreatedFrom { get; set; }
     }
 }
 

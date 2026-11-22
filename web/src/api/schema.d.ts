@@ -6713,6 +6713,7 @@ export interface paths {
                 query?: {
                     Status?: components["schemas"]["IntegrationMessageStatus"];
                     System_Code?: string;
+                    Needs_Attention?: boolean;
                     Direction?: components["schemas"]["IntegrationMessageDirection"];
                     External_Event_ID?: string;
                     Page_Number?: number;
@@ -7046,6 +7047,7 @@ export interface paths {
                     Lifecycle_Status?: components["schemas"]["EquipmentLifecycleStatus"];
                     Technical_Status?: components["schemas"]["EquipmentTechnicalStatus"];
                     Department_ID?: string;
+                    Not_Operational?: boolean;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -12510,6 +12512,7 @@ export interface paths {
             parameters: {
                 query?: {
                     Status?: components["schemas"]["PayrollPeriodStatus"];
+                    In_Progress?: boolean;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -13628,6 +13631,7 @@ export interface paths {
                 query?: {
                     Status?: components["schemas"]["PurchaseRequestStatus"];
                     Department_ID?: string;
+                    Awaiting_Order?: boolean;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -13955,6 +13959,7 @@ export interface paths {
                 query?: {
                     Status?: components["schemas"]["PurchaseOrderStatus"];
                     Number?: string;
+                    Awaiting_Receipt?: boolean;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -15026,6 +15031,7 @@ export interface paths {
                     Status?: components["schemas"]["FinanceRequestStatus"];
                     Employee_ID?: string;
                     Partner_ID?: string;
+                    Unpaid?: boolean;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -15491,6 +15497,7 @@ export interface paths {
                     Partner_ID?: string;
                     Type?: components["schemas"]["DebtType"];
                     Status?: components["schemas"]["DebtStatus"];
+                    Overdue?: boolean;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -18344,6 +18351,7 @@ export interface paths {
                     Status?: components["schemas"]["CustomerStatus"];
                     Segment?: string;
                     Owner_User_ID?: string;
+                    Created_From?: string;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -20105,6 +20113,7 @@ export interface paths {
                     Type?: string;
                     Priority?: string;
                     Mine?: boolean;
+                    Open_Only?: boolean;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;

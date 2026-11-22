@@ -16,6 +16,7 @@ import { ResourceByTypeSelect, ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters } from '@/shared/urlFilters';
 import { ActionsTable } from './ActionsPage';
 
 type Risk = Schemas['RiskDto'];
@@ -30,7 +31,8 @@ export function RisksPage() {
   const list = useListState();
   const users = useUserOptions();
   const [status, setStatus] = useState<RiskStatus>();
-  const [reviewDue, setReviewDue] = useState(false);
+  const url = useUrlFilters();
+  const [reviewDue, setReviewDue] = useState(() => url.flag('ReviewDue'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();

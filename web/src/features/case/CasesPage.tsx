@@ -11,6 +11,7 @@ import { filterOption, useCustomerOptions, useUserOptions } from '@/shared/looku
 import { ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { CaseDrawer } from './CaseDrawer';
 
 type Row = Schemas['CaseListItemDto'];
@@ -36,14 +37,18 @@ export function CasesPage() {
   const customers = useCustomerOptions();
   const users = useUserOptions();
   const [status, setStatus] = useState<CaseStatus>();
-  const [mine, setMine] = useState(false);
+  const url = useUrlFilters();
+  const [mine, setMine] = useState(() => url.flag('Mine'));
+  const [openOnly, setOpenOnly] = useState(() => url.flag('Open_Only'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
   useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
   const q = useQuery({
-    queryKey: ['case', 'list', list.query, status, mine],
-    queryFn: () => unwrap(api.GET('/api/v1/Case', { params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(mine ? { Mine: true } : {}) } } })),
+    queryKey: ['case', 'list', list.query, status, mine, openOnly],
+    queryFn: () => unwrap(api.GET('/api/v1/Case', {
+      params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(mine ? { Mine: true } : {}), ...(openOnly ? { Open_Only: true } : {}) } },
+    })),
   });
   return (
     <Card title={vi.cs.cases}>
@@ -56,6 +61,7 @@ export function CasesPage() {
             <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
               options={statusOptions(['Draft', 'Received', 'In_Progress', 'Waiting_Info', 'Pending_Approval', 'Resolved', 'Closed'])} />
             <Checkbox checked={mine} onChange={(e) => { setMine(e.target.checked); list.resetPage(); }}>{vi.cs.mine}</Checkbox>
+            <ViewFilterTag view={openOnly ? 'Open' : undefined} onClear={() => { setOpenOnly(false); url.clear('Open_Only'); list.resetPage(); }} />
           </>
         )}
       />

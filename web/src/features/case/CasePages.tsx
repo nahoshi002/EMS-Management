@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Select, Space, Table } from 'antd';
+import { Alert, Button, Card, Col, DatePicker, Descriptions, Form, Input, InputNumber, Row, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -13,9 +13,9 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_SLA_CALENDAR, summarizeSlaCalendar, parseSlaCalendar, PAUSABLE_STATUSES, pauseStatesProps, serializeSlaCalendar, SlaCalendarField, validateSlaCalendar } from './SlaCalendarField';
+import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
 
 type PolicyView = Schemas['SlaPolicyViewDto'];
-type Count = Schemas['CaseCountDto'];
 const required = [{ required: true, message: vi.common.required }];
 const calendarRule = {
   validator: (_: unknown, v?: string) => {
@@ -99,13 +99,6 @@ export function SlaPoliciesPage() {
   );
 }
 
-function CountTable({ title, rows }: { title: string; rows: Count[] }) {
-  return (
-    <Table<Count> size="small" rowKey="key" pagination={false} title={() => title} dataSource={rows}
-      columns={[{ title, dataIndex: 'key' }, { title: vi.labels.soLuong, dataIndex: 'count', width: 100 }]} />
-  );
-}
-
 /** API-CASE report, FR-CASE-008: tổng hợp hồ sơ, SLA, nguyên nhân, mức hài lòng theo kỳ. */
 export function CaseReportPage() {
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('month'), dayjs()]);
@@ -136,13 +129,29 @@ export function CaseReportPage() {
             <Descriptions.Item label={vi.labels.mucHaiLongTb}>{r.averageSatisfaction === null ? '—' : r.averageSatisfaction.toFixed(2)}</Descriptions.Item>
             <Descriptions.Item label={vi.labels.khongCoSla}>{r.withoutSlaPolicy}</Descriptions.Item>
           </Descriptions>
-          <Space align="start" wrap>
-            <CountTable title={vi.cs.type} rows={r.byType} />
-            <CountTable title={vi.cs.priority} rows={r.byPriority} />
-            <CountTable title={vi.common.status} rows={r.byStatus} />
-            <CountTable title={vi.cs.causeCategory} rows={r.byCause} />
-            <CountTable title={vi.cs.satisfaction} rows={r.satisfactionDistribution} />
-          </Space>
+          <Row gutter={[12, 12]}>
+            <Col xs={24} lg={12}>
+              <ChartCard title={vi.charts.slaTitle}>
+                {/* Vi phạm phản hồi tính trên hồ sơ tiếp nhận trong kỳ có chính sách SLA (CaseReport: withSla). */}
+                <RateMeter label={vi.charts.responseOnTime} part={r.received - r.withoutSlaPolicy - r.responseBreached} total={r.received - r.withoutSlaPolicy} warnBelow={0.9} />
+                {/* Vi phạm hạn giải quyết tính cả hồ sơ còn mở – không chia cho số đã đóng; hiện số đếm. */}
+                <BarList sort={false} items={[
+                  { key: 'response', label: vi.labels.viPhamHanPhanHoi, value: r.responseBreached },
+                  { key: 'resolution', label: vi.labels.viPhamHanGiaiQuyet, value: r.resolutionBreachedByUnit },
+                  { key: 'overdue', label: vi.labels.quaHanDangMo, value: r.openOverdueNow },
+                ]} />
+              </ChartCard>
+            </Col>
+            <Col xs={24} lg={12}><ChartCard title={vi.cs.causeCategory}><BarList items={countItems(r.byCause)} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={vi.cs.type}><BarList items={countItems(r.byType)} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={vi.cs.priority}><BarList items={countItems(r.byPriority)} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={vi.common.status}><BarList items={countItems(r.byStatus)} /></ChartCard></Col>
+            <Col xs={24} lg={12}>
+              <ChartCard title={vi.cs.satisfaction}>
+                <BarList sort={false} items={countItems([...r.satisfactionDistribution].sort((a, b) => a.key.localeCompare(b.key)), (k) => vi.charts.score(k))} />
+              </ChartCard>
+            </Col>
+          </Row>
           <div style={{ color: '#888' }}>{vi.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}

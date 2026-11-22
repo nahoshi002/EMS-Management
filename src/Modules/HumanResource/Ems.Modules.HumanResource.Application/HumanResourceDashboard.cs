@@ -32,7 +32,7 @@ internal sealed class HumanResourceDashboard(IHumanResourceDbContext db, IPermis
                 .ToListAsync(cancellationToken);
             var series = Enumerable.Range(0, 6).Select(i => firstMonth.AddMonths(i))
                 .Select(m => new DashboardPointDto(m.ToString("yyyy-MM"), hires.Count(h => h.Year == m.Year && h.Month == m.Month))).ToList();
-            widgets.Add(new("HR.Headcount", "HR", active, DashboardSeverity.Info, "/hr/employees", Series: series));
+            widgets.Add(new("HR.Headcount", "HR", active, DashboardSeverity.Info, "/hr/employees?Status=Active", Series: series));
 
             var ids = await access.EmployeeIdsAsync(HumanResourcePermissions.Employee.Read, cancellationToken);
             var changes = await db.EmployeeChangeRequests.AsNoTracking()
@@ -44,7 +44,7 @@ internal sealed class HumanResourceDashboard(IHumanResourceDbContext db, IPermis
         {
             var ending = await (await probations.VisibleAsync(cancellationToken)).AsNoTracking()
                 .CountAsync(p => p.Status == EmployeeProbationStatus.Ongoing && p.PlannedEndDate <= soon, cancellationToken);
-            widgets.Add(new("HR.Probation_Ending", "HR", ending, DashboardSeverity.When(ending), "/hr/probations"));
+            widgets.Add(new("HR.Probation_Ending", "HR", ending, DashboardSeverity.When(ending), $"/hr/probations?Ending_Within_Days={SoonDays}"));
         }
 
         if (await permissions.HasPermissionAsync(HumanResourcePermissions.Contract.Read, cancellationToken))
@@ -71,7 +71,7 @@ internal sealed class HumanResourceDashboard(IHumanResourceDbContext db, IPermis
             var expired = latest.Count(v => v < today);
             var expiring = latest.Count(v => v >= today && v <= soon);
             widgets.Add(new("CER.Credentials_Expired", "HR", expired, DashboardSeverity.When(expired, DashboardSeverity.Danger), "/cer/credentials"));
-            widgets.Add(new("CER.Credentials_Expiring", "HR", expiring, DashboardSeverity.When(expiring), "/cer/credentials"));
+            widgets.Add(new("CER.Credentials_Expiring", "HR", expiring, DashboardSeverity.When(expiring), $"/cer/credentials?tab=expiring&Days={SoonDays}"));
         }
         return widgets;
     }

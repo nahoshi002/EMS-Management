@@ -13,6 +13,8 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCourseOptions, useCredentialTypeOptions, useEmployeeOptions, usePositionOptions } from '@/shared/lookups';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
+import { useUrlFilters } from '@/shared/urlFilters';
+import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
 
 type Need = Schemas['TrainingNeedDto'];
 type NeedStatus = 'Open' | 'Planned' | 'Closed' | 'Rejected';
@@ -26,7 +28,8 @@ export function NeedsPage() {
   const positions = usePositionOptions();
   const types = useCredentialTypeOptions();
   const courses = useCourseOptions();
-  const [status, setStatus] = useState<NeedStatus>();
+  const url = useUrlFilters();
+  const [status, setStatus] = useState<NeedStatus | undefined>(() => url.get('Status') as NeedStatus | undefined);
   const [creating, setCreating] = useState(false);
   const [planning, setPlanning] = useState<Need | null>(null);
   const [closing, setClosing] = useState<{ need: Need; rejected: boolean } | null>(null);
@@ -152,14 +155,24 @@ export function TrainingReportPage() {
             ))}
           </Row>
           <Row gutter={16}>
-            <Col xs={24} md={10}>
-              <Table rowKey="key" size="small" pagination={false} title={() => vi.nav2.courses} dataSource={r.coursesByStatus}
-                columns={[
-                  { title: vi.common.status, dataIndex: 'key', render: (s: string) => <StatusTag status={s} /> },
-                  { title: '#', dataIndex: 'count', width: 80 },
+            <Col xs={24} md={12}>
+              {/* Phễu đào tạo: thứ tự cố định (không sắp xếp) để thấy hao hụt từng bước. */}
+              <ChartCard title={vi.charts.trainingFunnel}>
+                <BarList sort={false} items={[
+                  { key: 'enrolled', label: vi.trn.enrolled, value: r.enrolled },
+                  { key: 'attended', label: vi.trn.attended, value: r.attended },
+                  { key: 'completed', label: vi.trn.completed, value: r.completed },
+                  { key: 'passed', label: vi.trn.passed, value: r.passed },
                 ]} />
+              </ChartCard>
             </Col>
-            <Col xs={24} md={14}>
+            <Col xs={24} md={12}>
+              <ChartCard title={vi.nav2.courses}><BarList items={countItems(r.coursesByStatus)} /></ChartCard>
+            </Col>
+            <Col xs={24}>
+              {r.costs.map((c) => (
+                <RateMeter key={c.currencyCode} label={vi.charts.budgetUsed(c.currencyCode)} part={c.actual} total={c.budget} format={(n) => formatAmount(n)} />
+              ))}
               <Table rowKey="currencyCode" size="small" pagination={false} title={() => vi.trn.costs} dataSource={r.costs}
                 columns={[
                   { title: vi.trn.currency, dataIndex: 'currencyCode', width: 90 },

@@ -74,7 +74,7 @@ namespace Ems.Modules.Finance.Infrastructure
 
             var requests = api.MapResource("Finance_Request", "FIN");
             requests.MapGet("/", async ([AsParameters] RequestListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListFinanceRequestsQuery(p.ToPageRequest(), p.Type, p.Status, p.EmployeeId, p.PartnerId, p.Search), ct)).ToOk(http))
+                    (await sender.Send(new ListFinanceRequestsQuery(p.ToPageRequest(), p.Type, p.Status, p.EmployeeId, p.PartnerId, p.Search, p.Unpaid == true), ct)).ToOk(http))
                 .WithSummary("Đề nghị thu chi, tạm ứng trong phạm vi");
             requests.MapPost("/", async (CreateFinanceRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateFinanceRequestCommand(b.Type, b.EmployeeId, b.PartnerId, b.Amount, b.CurrencyCode, b.DueDate,
@@ -126,7 +126,7 @@ namespace Ems.Modules.Finance.Infrastructure
 
             var debts = api.MapResource("Debt", "FIN");
             debts.MapGet("/", async ([AsParameters] DebtListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListDebtsQuery(p.ToPageRequest(), p.PartnerId, p.Type, p.Status, p.Search), ct)).ToOk(http))
+                    (await sender.Send(new ListDebtsQuery(p.ToPageRequest(), p.PartnerId, p.Type, p.Status, p.Search, p.Overdue == true), ct)).ToOk(http))
                 .WithSummary("API-FIN-09 · Công nợ phải thu/phải trả và số dư");
             debts.MapGet("/{id:guid}/Settlements", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ListDebtSettlementsQuery(id), ct)).ToOk(http))
@@ -157,6 +157,7 @@ namespace Ems.Modules.Finance.Infrastructure
         [FromQuery(Name = "Status")] public FinanceRequestStatus? Status { get; set; }
         [FromQuery(Name = "Employee_ID")] public Guid? EmployeeId { get; set; }
         [FromQuery(Name = "Partner_ID")] public Guid? PartnerId { get; set; }
+        [FromQuery(Name = "Unpaid")] public bool? Unpaid { get; set; }
     }
 
     internal sealed class PaymentListParameters : PageQueryParameters
@@ -170,6 +171,7 @@ namespace Ems.Modules.Finance.Infrastructure
         [FromQuery(Name = "Partner_ID")] public Guid? PartnerId { get; set; }
         [FromQuery(Name = "Type")] public DebtType? Type { get; set; }
         [FromQuery(Name = "Status")] public DebtStatus? Status { get; set; }
+        [FromQuery(Name = "Overdue")] public bool? Overdue { get; set; }
     }
 }
 

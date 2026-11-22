@@ -27,13 +27,13 @@ internal sealed class PlatformDashboard(IPlatformDbContext db, IPermissionServic
         {
             var waiting = await (await imports.VisibleAsync(PlatformPermissions.Import.Read, cancellationToken)).AsNoTracking()
                 .CountAsync(b => b.Status == ImportBatchStatus.Validated, cancellationToken);
-            widgets.Add(new("SYS.Imports_Waiting", "System", waiting, DashboardSeverity.When(waiting, DashboardSeverity.Info), "/sys/imports"));
+            widgets.Add(new("SYS.Imports_Waiting", "System", waiting, DashboardSeverity.When(waiting, DashboardSeverity.Info), "/sys/imports?Status=Validated"));
         }
         if (await permissions.HasPermissionAsync(PlatformPermissions.Integration.Read, cancellationToken))
         {
             var attention = await db.IntegrationMessages.AsNoTracking()
                 .CountAsync(m => m.Status == IntegrationMessageStatus.Needs_Reconciliation || m.Status == IntegrationMessageStatus.Retry_Allowed, cancellationToken);
-            widgets.Add(new("SYS.Integration_Attention", "System", attention, DashboardSeverity.When(attention, DashboardSeverity.Danger), "/sys/integration"));
+            widgets.Add(new("SYS.Integration_Attention", "System", attention, DashboardSeverity.When(attention, DashboardSeverity.Danger), "/sys/integration?Needs_Attention=true"));
         }
         return widgets;
     }

@@ -19,6 +19,8 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { BudgetLineSelect } from './BudgetLineSelect';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
+import { ChartCard, GroupedColumns } from '@/shared/charts';
 
 type FinanceRequest = Schemas['FinanceRequestDto'];
 type FinanceRequestDetail = Schemas['FinanceRequestDetailDto'];
@@ -47,6 +49,8 @@ export function FinanceRequestsPage() {
   const partners = usePartnerOptions();
   const [type, setType] = useState<RequestType>();
   const [status, setStatus] = useState<RequestStatus>();
+  const url = useUrlFilters();
+  const [unpaid, setUnpaid] = useState(() => url.flag('Unpaid'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
@@ -59,8 +63,8 @@ export function FinanceRequestsPage() {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['financeRequest', 'list', list.query, type, status],
-    queryFn: () => unwrap(api.GET('/api/v1/Finance_Request', { params: { query: { ...list.query, ...(type ? { Type: type } : {}), ...(status ? { Status: status } : {}) } } })),
+    queryKey: ['financeRequest', 'list', list.query, type, status, unpaid],
+    queryFn: () => unwrap(api.GET('/api/v1/Finance_Request', { params: { query: { ...list.query, ...(type ? { Type: type } : {}), ...(status ? { Status: status } : {}), ...(unpaid ? { Unpaid: true } : {}) } } })),
   });
 
   return (
@@ -72,7 +76,8 @@ export function FinanceRequestsPage() {
             label: vi.fin.requests,
             children: (
               <>
-                <ListToolbar
+                <ViewFilterTag view={unpaid ? 'Unpaid' : undefined} onClear={() => { setUnpaid(false); url.clear('Unpaid'); list.resetPage(); }} />
+<ListToolbar
                   onSearch={list.setSearch}
                   onReload={() => void q.refetch()}
                   onCreate={can(P.financeRequest.create) ? () => setCreating(true) : undefined}
@@ -425,12 +430,14 @@ export function DebtsPage() {
   const partners = usePartnerOptions();
   const [type, setType] = useState<DebtType>();
   const [status, setStatus] = useState<DebtStatus>();
+  const url = useUrlFilters();
+  const [overdue, setOverdue] = useState(() => url.flag('Overdue'));
   const [partnerId, setPartnerId] = useState<string>();
   const q = useQuery({
-    queryKey: ['debt', 'list', list.query, type, status, partnerId],
+    queryKey: ['debt', 'list', list.query, type, status, partnerId, overdue],
     queryFn: () =>
       unwrap(api.GET('/api/v1/Debt', {
-        params: { query: { ...list.query, ...(type ? { Type: type } : {}), ...(status ? { Status: status } : {}), ...(partnerId ? { Partner_ID: partnerId } : {}) } },
+        params: { query: { ...list.query, ...(type ? { Type: type } : {}), ...(status ? { Status: status } : {}), ...(overdue ? { Overdue: true } : {}), ...(partnerId ? { Partner_ID: partnerId } : {}) } },
       })),
   });
   return (
@@ -442,7 +449,8 @@ export function DebtsPage() {
             label: vi.fin.debts,
             children: (
               <>
-                <ListToolbar
+                <ViewFilterTag view={overdue ? 'Overdue' : undefined} onClear={() => { setOverdue(false); url.clear('Overdue'); list.resetPage(); }} />
+<ListToolbar
                   onSearch={list.setSearch}
                   onReload={() => void q.refetch()}
                   filters={
@@ -534,6 +542,19 @@ function CashFlowPanel() {
     <Space direction="vertical" style={{ width: '100%' }}>
       <Space>{vi.shared.period}<DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} /></Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+      {/* Thu và chi theo tháng – mỗi loại tiền một biểu đồ (không cộng lẫn tiền tệ); bảng bên dưới giữ số chính xác. */}
+      {[...new Set((q.data?.rows ?? []).map((r) => r.currencyCode))].map((currency) => {
+        const rows = (q.data?.rows ?? []).filter((r) => r.currencyCode === currency).sort((x, y) => x.month.localeCompare(y.month));
+        return (
+          <ChartCard key={currency} title={vi.charts.cashFlow(currency)}>
+            <GroupedColumns
+              categories={rows.map((r) => (/^d{4}-d{2}/.test(r.month) ? `${r.month.slice(5, 7)}/${r.month.slice(0, 4)}` : r.month))}
+              series={[{ name: vi.fin.inflow, values: rows.map((r) => r.inflow) }, { name: vi.fin.outflow, values: rows.map((r) => r.outflow) }]}
+              format={m}
+            />
+          </ChartCard>
+        );
+      })}
       <Table rowKey={(r) => `${r.month}-${r.currencyCode}`} size="small" loading={q.isFetching} dataSource={q.data?.rows ?? []} pagination={false}
         columns={[
           { title: vi.fin.month, dataIndex: 'month', width: 100 },

@@ -26,7 +26,8 @@ namespace Ems.Modules.Purchase.Application.Requests;
 
 [RequirePermission(PurchasePermissions.RequestRead)]
 /// <summary>Search: theo số đề nghị, lý do hoặc mô tả dòng hàng.</summary>
-public sealed record ListPurchaseRequestsQuery(PageRequest Page, PurchaseRequestStatus? Status, Guid? DepartmentId, string? Search = null)
+/// <param name="AwaitingOrder">Đã duyệt nhưng chưa có đơn mua còn hiệu lực – thẻ trang chủ PUR.Requests_Awaiting_Order.</param>
+public sealed record ListPurchaseRequestsQuery(PageRequest Page, PurchaseRequestStatus? Status, Guid? DepartmentId, string? Search = null, bool AwaitingOrder = false)
     : IQuery<PagedResult<PurchaseRequestDto>>;
 
 [RequirePermission(PurchasePermissions.RequestRead)]
@@ -130,6 +131,8 @@ internal sealed class PurchaseRequestHandlers(
         var departments = scope?.Departments.ToList();
         var me = currentUser.UserId;
         return await db.PurchaseRequests.AsNoTracking()
+            .WhereIf(query.AwaitingOrder, r => r.Status == PurchaseRequestStatus.Approved && !db.PurchaseOrders.Any(o => o.PurchaseRequestId == r.Id
+                && o.Status != PurchaseOrderStatus.Cancelled && o.Status != PurchaseOrderStatus.Superseded))
             .WhereIf(!string.IsNullOrWhiteSpace(query.Search), r => r.Number.Contains(query.Search!.Trim()) || r.Reason.Contains(query.Search!.Trim())
                 || db.PurchaseRequestLines.Any(l => l.PurchaseRequestId == r.Id && l.Description.Contains(query.Search!.Trim())))
             .WhereIf(scope is not null, r => departments!.Contains(r.DepartmentId) || r.CreatedByUserId == me)

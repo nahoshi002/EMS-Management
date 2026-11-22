@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Select, Space, Table } from 'antd';
+import { Alert, AutoComplete, Button, Card, Col, DatePicker, Descriptions, Drawer, Row, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -16,6 +16,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { resourceTypeLabel, resourceTypeOptions } from './WorkflowsPage';
+import { BarList, ChartCard } from '@/shared/charts';
 
 type Instance = Schemas['WorkflowInstanceListItemDto'];
 type InstanceStatus = 'Draft' | 'Submitted' | 'In_Review' | 'Approved' | 'Rejected' | 'Needs_Revision' | 'Cancelled';
@@ -144,6 +145,25 @@ export function WorkflowReportPage() {
             <Descriptions.Item label={vi.sys.total}>{r.total}</Descriptions.Item>
             <Descriptions.Item label={vi.sys.heldForApprovers}>{r.heldForApprovers.length}</Descriptions.Item>
           </Descriptions>
+          <Row gutter={[12, 12]}>
+            <Col xs={24} lg={8}>
+              <ChartCard title={vi.charts.byResourceType}>
+                <BarList items={Object.entries(r.statuses.reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.resourceType]: (acc[x.resourceType] ?? 0) + x.count }), {}))
+                  .map(([k, v]) => ({ key: k, label: resourceTypeLabel(k), value: v }))} />
+              </ChartCard>
+            </Col>
+            <Col xs={24} lg={8}>
+              <ChartCard title={vi.charts.averageHours}>
+                <BarList format={(h) => `${h.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ`}
+                  items={r.durations.map((x) => ({ key: x.resourceType, label: resourceTypeLabel(x.resourceType), value: x.averageHours }))} />
+              </ChartCard>
+            </Col>
+            <Col xs={24} lg={8}>
+              <ChartCard title={vi.charts.byUnit}>
+                <BarList items={r.units.map((u) => ({ key: u.departmentId ?? 'none', label: u.departmentName ?? (u.departmentId ? departments.name(u.departmentId) : vi.shared.unknown), value: u.total }))} />
+              </ChartCard>
+            </Col>
+          </Row>
           <Space align="start" wrap>
             <Table size="small" rowKey={(x) => `${x.resourceType}-${x.status}`} pagination={false} title={() => `${vi.sys.resourceType} × ${vi.common.status}`} dataSource={r.statuses} columns={[
               { title: vi.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },

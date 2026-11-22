@@ -15,6 +15,7 @@ import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { InlineBar } from '@/shared/charts';
 
 type Timesheet = Schemas['TimesheetDto'];
 type TsStatus = 'Draft' | 'Submitted' | 'Approved' | 'Cancelled';
@@ -148,8 +149,8 @@ export function ProjectReportPage() {
                 columns={[
                   { title: vi.common.code, dataIndex: 'code', width: 120 },
                   { title: vi.common.name, dataIndex: 'name' },
-                  { title: vi.prj.progress, dataIndex: 'progressPercent', width: 100, render: (n: number) => `${Math.round(n)}%` },
-                  { title: vi.prj.tasks, render: (_, p) => `${p.completedTasks}/${p.tasks}` },
+                  { title: vi.prj.progress, dataIndex: 'progressPercent', width: 180, render: (n: number) => <InlineBar value={n} max={100} text={`${Math.round(n)}%`} /> },
+                  { title: vi.prj.tasks, width: 160, render: (_, p) => <InlineBar value={p.completedTasks} max={p.tasks} text={`${p.completedTasks}/${p.tasks}`} /> },
                   { title: vi.prj.overdue, dataIndex: 'overdueTasks', width: 90 },
                   { title: vi.prj.milestones, render: (_, p) => `${p.acceptedMilestones}/${p.milestones}` },
                   { title: vi.prj.openIssues, dataIndex: 'openIssues', width: 110 },
@@ -158,7 +159,8 @@ export function ProjectReportPage() {
               <Table rowKey="employeeId" size="small" title={() => vi.prj.resourceLoad} dataSource={r?.resourceLoad ?? []} pagination={false}
                 columns={[
                   { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
-                  { title: vi.labels.phutDaDuyet, dataIndex: 'approvedMinutes', align: 'right' },
+                  { title: vi.labels.phutDaDuyet, dataIndex: 'approvedMinutes', width: 220,
+                    render: (n: number) => <InlineBar value={n} max={Math.max(...(r?.resourceLoad ?? []).map((x) => x.approvedMinutes), 1)} text={n.toLocaleString('vi-VN')} /> },
                   { title: vi.labels.phutDaTrinh, dataIndex: 'submittedMinutes', align: 'right' },
                   { title: vi.prj.projects, dataIndex: 'projects', align: 'right' },
                 ]} />

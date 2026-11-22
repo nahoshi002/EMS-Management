@@ -9,6 +9,7 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { resourceHref } from '@/shared/resourceLinks';
 import { useListState } from '@/shared/useListState';
+import { useUrlFilters } from '@/shared/urlFilters';
 
 type Notification = Schemas['MyNotificationDto'];
 
@@ -35,7 +36,8 @@ function useOpenNotification() {
 
 export function NotificationsPage() {
   const list = useListState();
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const url = useUrlFilters();
+  const [unreadOnly, setUnreadOnly] = useState(() => url.flag('Unread_Only'));
   const open = useOpenNotification();
   const q = useQuery({
     queryKey: ['notification', 'list', list.query, unreadOnly],

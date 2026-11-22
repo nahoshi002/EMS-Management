@@ -11,6 +11,7 @@ import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { useOpenParam } from '@/shared/PageParts';
+import { useUrlFilters } from '@/shared/urlFilters';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 
@@ -28,7 +29,8 @@ export function ProbationsPage() {
   const manage = can(P.probation.manage);
   const users = useUserOptions();
   const [status, setStatus] = useState<Status | undefined>('Ongoing');
-  const [ending, setEnding] = useState<number | null>(null);
+  const url = useUrlFilters();
+  const [ending, setEnding] = useState<number | null>(() => (url.get('Ending_Within_Days') ? Number(url.get('Ending_Within_Days')) : null));
   const [mine, setMine] = useState(!manage);
   const [opening, setOpening] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);

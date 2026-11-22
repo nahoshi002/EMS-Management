@@ -18,6 +18,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { BudgetLineSelect } from '@/features/fin/BudgetLineSelect';
+import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 
 type Order = Schemas['PurchaseOrderDto'];
 type OrderDetail = Schemas['PurchaseOrderDetailDto'];
@@ -48,6 +49,8 @@ export function PurchaseOrdersPage() {
   const list = useListState();
   const suppliers = useSupplierOptions();
   const [status, setStatus] = useState<OrderStatus>();
+  const url = useUrlFilters();
+  const [awaitingReceipt, setAwaitingReceipt] = useState(() => url.flag('Awaiting_Receipt'));
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
 
@@ -59,14 +62,15 @@ export function PurchaseOrdersPage() {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['purchaseOrder', 'list', list.query, status],
-    queryFn: () => unwrap(api.GET('/api/v1/Purchase_Order', { params: { query: { ...list.query, ...(status ? { Status: status } : {}) } } })),
+    queryKey: ['purchaseOrder', 'list', list.query, status, awaitingReceipt],
+    queryFn: () => unwrap(api.GET('/api/v1/Purchase_Order', { params: { query: { ...list.query, ...(status ? { Status: status } : {}), ...(awaitingReceipt ? { Awaiting_Receipt: true } : {}) } } })),
   });
 
   return (
     <Card title={vi.pur.orders}>
       <Alert type="info" showIcon style={{ marginBottom: 12 }} message={vi.labels.lapDonMuaTuBaoGia} />
-      <ListToolbar
+      <ViewFilterTag view={awaitingReceipt ? 'Awaiting_Receipt' : undefined} onClear={() => { setAwaitingReceipt(false); url.clear('Awaiting_Receipt'); list.resetPage(); }} />
+<ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 180 }} options={statusOptions(STATUSES)} value={status}
