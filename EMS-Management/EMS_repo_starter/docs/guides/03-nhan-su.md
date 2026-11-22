@@ -14,11 +14,11 @@ Phân hệ Nhân sự giữ hồ sơ của từng nhân viên: thông tin cá nh
 
 - **Đường dẫn:** Nhân sự → Nhân viên
 - **Quyền:** `HR.Employee.Read` (Xem hồ sơ nhân viên) để xem; `HR.Employee.Create` (Tạo hồ sơ nhân viên); `HR.Employee.Update` (Sửa hồ sơ nhân viên – sửa, đổi trạng thái, thay/gỡ ảnh); `HR.Employee.Submit` (Trình duyệt hồ sơ nhân viên); `HR.Employee.Identity` (Xem số định danh nhân viên – nhạy cảm); `HR.EmployeeAssignment.Manage` (Quản lý phân công công tác).
-- **Làm gì được:** tìm theo mã/tên, lọc **Trạng thái** và **Phòng ban**; cột **Mã**, **Tên**, **Ngày sinh**, **Email**, **Điện thoại**, **Ngày vào làm**, **Trạng thái**. Nút **Hồ sơ nhân viên** mở chi tiết.
+- **Làm gì được:** tìm theo mã/tên, lọc **Trạng thái** và **Đơn vị**; cột **Mã**, **Tên**, **Ngày sinh**, **Email**, **Điện thoại**, **Ngày vào làm**, **Trạng thái**. Nút **Hồ sơ nhân viên** mở chi tiết.
 - **Các bước tạo nhân viên mới:**
   1. Bấm **Thêm mới**, nhập **Mã**, **Tên**, **Ngày sinh**, **Ngày vào làm**, **Email**, **Điện thoại**. Ô **Số định danh** chỉ hiện khi bạn có quyền xem số định danh.
   2. Bấm **Lưu** – hồ sơ ở trạng thái **Nháp**.
-  3. Bấm **Hồ sơ nhân viên** → thẻ **Phân công công tác** → **Thêm phân công**: chọn **Phòng ban**, **Chức danh**, tích **Chính** cho phân công chính, chọn **Hiệu lực từ** (và **Hiệu lực đến** nếu có) → OK.
+  3. Bấm **Hồ sơ nhân viên** → thẻ **Phân công công tác** → **Thêm phân công**: chọn **Đơn vị**, **Chức danh**, tích **Chính** cho phân công chính, chọn **Hiệu lực từ** (và **Hiệu lực đến** nếu có) → OK.
   4. Quay lại danh sách, bấm **Trình duyệt** → **Xác nhận**. Người duyệt xử lý ở **Việc cần duyệt**; duyệt xong hồ sơ chuyển **Đang hoạt động**.
 - **Hồ sơ nhân viên** (cửa sổ chi tiết) gồm ảnh đại diện và các thẻ hiện theo quyền:
   - **Phân công công tác** – thêm phân công; **Kết thúc phân công** bằng cách nhập **Ngày kết thúc**.

@@ -30,18 +30,18 @@ public static class PayrollPermissions
     public const string PolicyManage = "PAY.SalaryPolicy.Manage";
     [PermissionInfo("Trình duyệt chính sách lương", "Trình chính sách lương vào quy trình duyệt.")]
     public const string PolicySubmit = "PAY.SalaryPolicy.Submit";
-    [PermissionInfo("Xem kỳ lương", "Xem danh sách và trạng thái kỳ lương (không gồm số tiền từng người).")]
+    [PermissionInfo("Xem bảng lương", "Xem danh sách và trạng thái bảng lương (không gồm số tiền từng người).")]
     public const string PeriodRead = "PAY.PayrollPeriod.Read";
 
     /// <summary>Tạo kỳ, đổi chính sách, nhập khoản phát sinh, tính lương.</summary>
-    [PermissionInfo("Tính lương", "Tạo kỳ lương, nhập khoản mục và tính lương.", Sensitive = true, CompanyWideOnly = true)]
+    [PermissionInfo("Tính lương", "Tạo bảng lương, nhập khoản mục và tính lương.", Sensitive = true, CompanyWideOnly = true)]
     public const string PeriodManage = "PAY.PayrollPeriod.Manage";
 
-    [PermissionInfo("Trình duyệt kỳ lương", "Trình kỳ lương đã tính vào quy trình duyệt.")]
+    [PermissionInfo("Trình duyệt bảng lương", "Trình bảng lương đã tính vào quy trình duyệt.")]
     public const string PeriodSubmit = "PAY.PayrollPeriod.Submit";
 
     /// <summary>API-PAY-07 khóa kỳ.</summary>
-    [PermissionInfo("Đóng kỳ lương", "Đóng kỳ lương đã chi trả xong.")]
+    [PermissionInfo("Khóa bảng lương", "Khóa bảng lương đã chi trả xong.")]
     public const string PeriodClose = "PAY.PayrollPeriod.Close";
 
     [PermissionInfo("Xem báo cáo lương", "Báo cáo tổng hợp quỹ lương theo đơn vị.", Sensitive = true)]
@@ -102,5 +102,5 @@ internal sealed class PayAccess(IPermissionService permissions, ICurrentUser cur
             : CompanyScopeRequired;
 
     public static readonly Error CompanyScopeRequired = Error.Forbidden("PAY_COMPANY_SCOPE_REQUIRED",
-        "Tính kỳ lương và lô chi trả gồm thu nhập của toàn công ty: cần quyền phạm vi toàn công ty.");
+        "Tính bảng lương và lô chi trả gồm thu nhập của toàn công ty: cần quyền phạm vi toàn công ty.");
 }

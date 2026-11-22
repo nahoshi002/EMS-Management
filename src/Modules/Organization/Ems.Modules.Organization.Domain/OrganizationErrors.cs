@@ -6,11 +6,11 @@ public static class OrganizationErrors
 {
     /// <summary>BR-ORG-01, FR-ORG-002: chặn quan hệ tự tham chiếu.</summary>
     public static readonly Error DepartmentSelfParent = Error.BusinessRule(
-        "ORG_DEPARTMENT_SELF_PARENT", "Phòng ban không thể là cấp trên của chính nó (BR-ORG-01).");
+        "ORG_DEPARTMENT_SELF_PARENT", "Đơn vị không thể là cấp trên của chính nó (BR-ORG-01).");
 
     /// <summary>BR-ORG-01, FR-ORG-002, AC11: không cho phép vòng lặp phòng ban.</summary>
     public static readonly Error DepartmentCycle = Error.BusinessRule(
-        "ORG_DEPARTMENT_CYCLE", "Thay đổi tạo vòng lặp trong cây phòng ban (BR-ORG-01).");
+        "ORG_DEPARTMENT_CYCLE", "Thay đổi tạo vòng lặp trong cây đơn vị (BR-ORG-01).");
 
     /// <summary>FR-ORG-005: thành lập đơn vị phải được duyệt.</summary>
     public static readonly Error DepartmentRequiresApproval = Error.Conflict(

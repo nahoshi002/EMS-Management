@@ -15,7 +15,7 @@ Phân hệ Thiết bị lưu hồ sơ từng thiết bị (máy thở, monitor, 
 - **Đường dẫn:** Thiết bị → Thiết bị
 - **Quyền:** `AST.Equipment.Read` (Xem thiết bị) để xem; `AST.Equipment.Create` (Tạo hồ sơ thiết bị) để thêm; `AST.Equipment.Update` (Sửa hồ sơ thiết bị) để sửa; `AST.Equipment.Submit` (Trình duyệt thiết bị) để trình duyệt hồ sơ nháp; `AST.Equipment.Dispose` (Đề nghị thanh lý thiết bị) để trình thanh lý; `AST.Equipment.TechnicalStatus` (Cập nhật tình trạng kỹ thuật) để đổi tình trạng; `AST.Equipment.Report` (Xem báo cáo thiết bị) để tải báo cáo.
 - **Làm gì được:**
-  - Lọc theo **Nhóm thiết bị**, **Phòng ban**, **Vòng đời**, **Tình trạng kỹ thuật**; tìm theo mã/tên.
+  - Lọc theo **Nhóm thiết bị**, **Đơn vị**, **Vòng đời**, **Tình trạng kỹ thuật**; tìm theo mã/tên.
   - Các cột: Mã, Tên, Nhóm thiết bị, Model, Số sê-ri, Tình trạng kỹ thuật, Vòng đời, Thao tác (**Chi tiết**, **Sửa**).
   - Người có quyền báo cáo thấy ba nút **Tải CSV · Statuses** (thiết bị theo tình trạng), **Tải CSV · Due** (bảo trì phòng ngừa sắp/đã quá hạn trong 30 ngày tới), **Tải CSV · Costs** (chi phí bảo trì/sửa chữa đã hoàn thành trong tháng).
 

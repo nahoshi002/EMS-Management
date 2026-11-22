@@ -21,8 +21,8 @@ export const widgetLabels: Record<string, string> = {
   'HR.Contracts_Expiring': 'Hợp đồng hết hạn trong 30 ngày',
   'CER.Credentials_Expired': 'Chứng chỉ hành nghề đã hết hạn',
   'CER.Credentials_Expiring': 'Chứng chỉ hết hạn trong 30 ngày',
-  'PAY.Periods_In_Progress': 'Kỳ lương chưa hoàn tất',
-  'PAY.Latest_Gross': 'Tổng thu nhập kỳ lương gần nhất',
+  'PAY.Periods_In_Progress': 'Bảng lương chưa hoàn tất',
+  'PAY.Latest_Gross': 'Tổng thu nhập bảng lương gần nhất',
   'TRN.Courses_Upcoming': 'Khóa học khai giảng trong 30 ngày',
   'TRN.Needs_Open': 'Nhu cầu đào tạo đang mở',
   'TRN.Commitments': 'Cam kết đào tạo đang hiệu lực',
@@ -59,7 +59,7 @@ export const widgetLabels: Record<string, string> = {
 
 export const resourceTypeLabels: Record<string, string> = {
   Employee_Change_Request: 'Đề nghị sửa thông tin',
-  Department: 'Phòng ban',
+  Department: 'Đơn vị',
   Employee: 'Nhân viên',
   Document: 'Văn bản',
   Equipment: 'Thiết bị',

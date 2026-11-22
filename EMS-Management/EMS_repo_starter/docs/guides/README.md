@@ -10,7 +10,7 @@ viết đúng như trên giao diện. Bạn chỉ thấy các mục mà vai trò
 | [02. Tài khoản và phân quyền](02-tai-khoan-phan-quyen.md) | Tài khoản, vai trò, quyền, phạm vi dữ liệu | Quản trị hệ thống |
 | [03. Nhân sự](03-nhan-su.md) | Hồ sơ nhân viên, đánh giá, thử việc, đề nghị sửa thông tin | Phòng nhân sự, nhân viên |
 | [04. Chấm công](04-cham-cong.md) | Bảng công, đơn nghỉ, phân ca, đổi ca, máy chấm công, chấm công điện thoại | Nhân viên, trưởng khoa, nhân sự |
-| [05. Tiền lương](05-tien-luong.md) | Kỳ lương, chính sách lương, phiếu lương | Kế toán lương, nhân viên |
+| [05. Tiền lương](05-tien-luong.md) | Bảng lương, chính sách lương, phiếu lương | Kế toán lương, nhân viên |
 | [06. Tài chính](06-tai-chinh.md) | Đề nghị thu chi, thanh toán, ngân sách, công nợ | Phòng tài chính |
 | [07. Thiết bị](07-thiet-bi.md) | Thiết bị, bàn giao, đặt lịch sử dụng, bảo trì, thanh lý | Phòng vật tư – thiết bị, khoa |
 | [08. Kiểm định thiết bị](08-kiem-dinh-thiet-bi.md) | Giấy kiểm định/hiệu chuẩn, yêu cầu, điều kiện sử dụng | Phòng vật tư – thiết bị |

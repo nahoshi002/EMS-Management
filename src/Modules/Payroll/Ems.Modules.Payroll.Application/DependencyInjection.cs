@@ -30,7 +30,7 @@ internal sealed class PayrollItemImportHandler(IPayrollDbContext db, IHumanResou
 
     public IReadOnlyList<ImportColumn> Columns { get; } =
     [
-        new(Period, true, "Mã kỳ lương (đang nháp)"),
+        new(Period, true, "Mã bảng lương (đang nháp)"),
         new(Employee, true, "Mã nhân viên"),
         new(Code, true, "Mã khoản, vd THUONG, KT_KHAC"),
         new(Amount, true, "Số tiền; âm = khấu trừ (dấu chấm thập phân)"),
@@ -71,8 +71,8 @@ internal sealed class PayrollItemImportHandler(IPayrollDbContext db, IHumanResou
         {
             var errors = new List<string>();
             var period = periods.FirstOrDefault(p => p.Code == row[Period]);
-            if (period is null) errors.Add($"Không có kỳ lương '{row[Period]}'.");
-            else if (!period.IsDraft) errors.Add("Kỳ lương đã duyệt: dùng điều chỉnh (FR-PAY-005).");
+            if (period is null) errors.Add($"Không có bảng lương '{row[Period]}'.");
+            else if (!period.IsDraft) errors.Add("Bảng lương đã duyệt: dùng điều chỉnh (FR-PAY-005).");
             Guid employee = default;
             if (row[Employee] is null || !employees.TryGetValue(row[Employee]!, out employee)) errors.Add($"Không có nhân viên '{row[Employee]}'.");
             else if (allowed is not null && !allowed.Contains(employee)) errors.Add("Nhân viên ngoài phạm vi quyền.");

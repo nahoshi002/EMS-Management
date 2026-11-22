@@ -13,7 +13,7 @@ Phân hệ Tiền lương tính lương hằng tháng từ **kỳ công đã kh�
 ![Danh sách bảng lương](images/pay-periods.jpg)
 
 - **Đường dẫn:** Tiền lương → Bảng lương
-- **Quyền:** `PAY.PayrollPeriod.Read` (Xem kỳ lương – không gồm số tiền từng người) để xem; `PAY.PayrollLine.Read` (Xem bảng lương chi tiết – nhạy cảm) để thấy số tiền từng người; `PAY.PayrollPeriod.Manage` (Tính lương – nhạy cảm, chỉ phạm vi toàn công ty); `PAY.PayrollPeriod.Submit` (Trình duyệt kỳ lương); `PAY.PaymentBatch.Manage` (Quản lý lô chi lương – nhạy cảm, toàn công ty); `PAY.PayrollPeriod.Close` (Đóng kỳ lương); `PAY.PayrollPeriod.Report` (Xem báo cáo lương – nhạy cảm) để **Tải CSV**; `PAY.PayrollAdjustment.Create` (Lập điều chỉnh lương – nhạy cảm), `PAY.PayrollAdjustment.Submit` (Trình điều chỉnh lương).
+- **Quyền:** `PAY.PayrollPeriod.Read` (Xem bảng lương – không gồm số tiền từng người) để xem; `PAY.PayrollLine.Read` (Xem bảng lương chi tiết – nhạy cảm) để thấy số tiền từng người; `PAY.PayrollPeriod.Manage` (Tính lương – nhạy cảm, chỉ phạm vi toàn công ty); `PAY.PayrollPeriod.Submit` (Trình duyệt kỳ lương); `PAY.PaymentBatch.Manage` (Quản lý lô chi lương – nhạy cảm, toàn công ty); `PAY.PayrollPeriod.Close` (Đóng kỳ lương); `PAY.PayrollPeriod.Report` (Xem báo cáo lương – nhạy cảm) để **Tải CSV**; `PAY.PayrollAdjustment.Create` (Lập điều chỉnh lương – nhạy cảm), `PAY.PayrollAdjustment.Submit` (Trình điều chỉnh lương).
 - **Làm gì được:** lọc **Trạng thái**; cột **Mã**, **Phiên bản**, **Trạng thái**, **Cập nhật lúc**. Bấm **Chi tiết** mở bảng lương với tổng **Dòng lương**, **Tổng thu nhập**, **Khấu trừ**, **Thực lĩnh**, số dòng **Lỗi** và các thẻ **Dòng lương**, **Rà soát chênh lệch**, **Khoản phát sinh** (khi còn nháp), **Lô chi**, **Điều chỉnh sau duyệt**.
 - **Các bước lập và tính bảng lương:**
   1. Bấm **Thêm mới**: nhập **Mã** (vd 2026-11), **Mã kỳ công (đã khóa)**, **Mã chính sách (đang áp dụng)** → OK. Kỳ ở trạng thái **Nháp**.
@@ -26,7 +26,7 @@ Phân hệ Tiền lương tính lương hằng tháng từ **kỳ công đã kh�
   1. Thẻ **Lô chi** → **Lập lô đề nghị chi**, nhập **Số lô** → OK.
   2. Bấm **Danh sách chi (CSV)** để tải tệp gửi ngân hàng.
   3. Khi có kết quả: **Ghi kết quả chi** → chọn **Người chưa nhận được tiền** (để trống = chi đủ cho tất cả), **Ghi chú** → OK. Lô chưa có kết quả có thể **Hủy**.
-  4. Khi kỳ ở **Đã chi đủ**: bấm **Khóa kỳ lương** → **Xác nhận**.
+  4. Khi kỳ ở **Đã chi đủ**: bấm **Khóa bảng lương** → **Xác nhận**.
 - **Điều chỉnh sau duyệt:** thẻ **Điều chỉnh sau duyệt** → **Lập điều chỉnh**: chọn nhân viên, **Số tiền** (dương = truy lĩnh, âm = khấu trừ), **Lý do** → OK → **Trình duyệt**. Duyệt xong khoản này được tính vào kỳ lương kế tiếp.
 - **Trạng thái bảng lương:**
 
@@ -38,7 +38,7 @@ Phân hệ Tiền lương tính lương hằng tháng từ **kỳ công đã kh�
 | Đã đề nghị chi | Đã lập lô đề nghị chi |
 | Chi một phần | Có người chưa nhận được tiền |
 | Đã chi đủ | Mọi người đã nhận tiền – có thể khóa |
-| Đã đóng | Kỳ lương đã khóa |
+| Đã đóng | Bảng lương đã khóa |
 
 Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **Đã hủy**. Điều chỉnh: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, **Đã tính vào kỳ**.
 
@@ -70,7 +70,7 @@ Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **
 
 - **Đường dẫn:** Tiền lương → Phiếu lương của tôi
 - **Quyền:** `PAY.Payslip.Read` (Xem phiếu lương của tôi) – chỉ xem phiếu của chính mình.
-- **Làm gì được:** mỗi kỳ lương đã duyệt là một thẻ ghi **Tổng thu nhập**, **Khấu trừ**, **Thực lĩnh**, **Ngày công hưởng lương** và bảng **Thành phần** (**Thu nhập** / **Khấu trừ**, **Số tiền**). Mỗi lần xem được ghi nhật ký.
+- **Làm gì được:** mỗi bảng lương đã duyệt là một thẻ ghi **Tổng thu nhập**, **Khấu trừ**, **Thực lĩnh**, **Ngày công hưởng lương** và bảng **Thành phần** (**Thu nhập** / **Khấu trừ**, **Số tiền**). Mỗi lần xem được ghi nhật ký.
 
 ## Quy tắc cần nhớ
 
@@ -89,7 +89,7 @@ Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **
 | --- | --- | --- |
 | Kỳ công chưa khóa: tính lương chỉ dùng công đã chốt (FR-PAY-003, FR-TIME-008). | Kỳ công còn Mở | Khóa kỳ công trước |
 | Không có phiên bản chính sách đang hiệu lực cho ngày bắt đầu kỳ công. | Mã chính sách sai hoặc chưa kích hoạt | Kiểm tra Chính sách lương |
-| Tính kỳ lương và lô chi trả gồm thu nhập của toàn công ty: cần quyền phạm vi toàn công ty. | Vai trò gán theo phòng ban | Nhờ quản trị gán phạm vi Toàn công ty |
+| Tính bảng lương và lô chi trả gồm thu nhập của toàn công ty: cần quyền phạm vi toàn công ty. | Vai trò gán theo đơn vị | Nhờ quản trị gán phạm vi Toàn công ty |
 | Bảng lương chưa tính, có dòng lỗi hoặc đầu vào đã đổi sau lần tính: tính lại trước khi trình. | Chưa tính lại | Sửa lỗi, **Tính lương** rồi trình |
 | Bảng lương đã duyệt giữ nguyên: sai sót xử lý bằng điều chỉnh… | Sửa kỳ đã duyệt | Dùng **Lập điều chỉnh** |
 | Công thức chưa được chạy thử thành công trên dữ liệu kiểm thử (FR-PAY-002). | Trình khi chưa đạt | **Chạy thử** đến khi Đạt |

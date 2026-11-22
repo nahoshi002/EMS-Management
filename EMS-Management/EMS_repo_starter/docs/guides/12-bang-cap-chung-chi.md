@@ -63,7 +63,7 @@ Phân hệ quản lý bằng cấp, chứng chỉ hành nghề và chứng chỉ
 
 - **Đường dẫn:** Bằng cấp, chứng chỉ → Ma trận năng lực
 - **Quyền:** `CER.Report.Read` (Xem báo cáo năng lực).
-- **Làm gì được:** chọn **Tại ngày** và (tùy chọn) **Phòng ban**. Đầu trang hiện số **Đáp ứng** / **Chưa đáp ứng** và dòng **Căn cứ** giải thích cách tính. Mỗi dòng là một phân công còn hiệu lực: **Mã**, **Nhân viên**, **Vị trí** (ghi "(kiêm nhiệm)" nếu không phải phân công chính), **Đáp ứng** (Có/Không), và một cột cho mỗi loại bằng cấp được yêu cầu. Rê chuột vào ô để xem ngày hết hạn.
+- **Làm gì được:** chọn **Tại ngày** và (tùy chọn) **Đơn vị**. Đầu trang hiện số **Đáp ứng** / **Chưa đáp ứng** và dòng **Căn cứ** giải thích cách tính. Mỗi dòng là một phân công còn hiệu lực: **Mã**, **Nhân viên**, **Vị trí** (ghi "(kiêm nhiệm)" nếu không phải phân công chính), **Đáp ứng** (Có/Không), và một cột cho mỗi loại bằng cấp được yêu cầu. Rê chuột vào ô để xem ngày hết hạn.
 - **Ý nghĩa các ô:** ô hiển thị mã tình trạng: **Met** = đáp ứng (đã xác minh, còn hạn); **Not_Verified** = có hồ sơ còn hạn nhưng chưa xác minh; **Hết hạn** = có hồ sơ đã xác minh nhưng hết hạn tại ngày xem; **Từ chối** = hồ sơ bị từ chối; **Missing** = chưa có hồ sơ.
 
 ## Quy tắc cần nhớ

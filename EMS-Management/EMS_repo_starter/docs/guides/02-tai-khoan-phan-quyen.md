@@ -4,7 +4,7 @@
 
 ## Phân hệ dùng để làm gì
 
-Phân hệ IAM quản lý **tài khoản đăng nhập** và **ai được làm gì, trên dữ liệu nào**. Mỗi tài khoản được gán một hoặc nhiều **vai trò**; mỗi vai trò là một tập **quyền** (xem, tạo, sửa, trình, duyệt…). Khi gán vai trò cho người dùng, bạn chọn thêm **phạm vi dữ liệu** (toàn công ty, theo phòng ban, chỉ bản thân) và thời hạn hiệu lực. Khóa tài khoản sẽ thu hồi phiên đăng nhập ngay nhưng không xóa hồ sơ nhân viên hay lịch sử. Ủy quyền duyệt (khi đi vắng) nằm ở menu **Quy trình & hệ thống → Ủy quyền**, xem chương SYS.
+Phân hệ IAM quản lý **tài khoản đăng nhập** và **ai được làm gì, trên dữ liệu nào**. Mỗi tài khoản được gán một hoặc nhiều **vai trò**; mỗi vai trò là một tập **quyền** (xem, tạo, sửa, trình, duyệt…). Khi gán vai trò cho người dùng, bạn chọn thêm **phạm vi dữ liệu** (toàn công ty, theo đơn vị, chỉ bản thân) và thời hạn hiệu lực. Khóa tài khoản sẽ thu hồi phiên đăng nhập ngay nhưng không xóa hồ sơ nhân viên hay lịch sử. Ủy quyền duyệt (khi đi vắng) nằm ở menu **Quy trình & hệ thống → Ủy quyền**, xem chương SYS.
 
 ## Các màn hình
 
@@ -38,7 +38,7 @@ Phân hệ IAM quản lý **tài khoản đăng nhập** và **ai được làm 
 2. Bấm **Gán vai trò**, chọn **Vai trò** (chỉ vai trò đang hoạt động).
 3. Chọn **Phạm vi**:
    - **Toàn công ty** – thấy dữ liệu cả bệnh viện;
-   - **Theo phòng ban** – chọn thêm **Đối tượng phạm vi** là phòng ban;
+   - **Theo đơn vị** – chọn thêm **Đối tượng phạm vi** là đơn vị;
    - **Bản thân** – chỉ dữ liệu của chính người đó.
 
    Phạm vi **Hồ sơ được giao** đã ẩn khỏi danh sách (chốt 2026-11-22); vai trò gán từ trước với phạm vi này vẫn hiện đúng nhãn.
@@ -75,7 +75,7 @@ Trong cửa sổ **Vai trò được gán**, bấm **Quyền hiệu lực** đ�
 - **Phạm vi thực** = phạm vi hẹp hơn giữa phạm vi lúc gán vai trò và **Giới hạn phạm vi** của từng quyền (FR-IAM-004).
 - **Tách nhiệm vụ:** không tự gán vai trò cho chính mình và không sửa quyền của vai trò mình đang giữ (BR-IAM-02, chốt 2026-11-12).
 - Quyền **Nhạy cảm** mở dữ liệu lương, số định danh, hồ sơ hạn chế, quản trị quyền – chỉ cấp khi thật cần (BR-IAM-02, FR-IAM-005). Quản trị kỹ thuật không mặc nhiên có quyền xem lương (AC12).
-- Quyền gắn nhãn **Chỉ khi phạm vi toàn công ty** (vd tính lương) bị từ chối nếu người dùng chỉ được gán phạm vi phòng ban.
+- Quyền gắn nhãn **Chỉ khi phạm vi toàn công ty** (vd tính lương) bị từ chối nếu người dùng chỉ được gán phạm vi đơn vị.
 - Quyền gắn nhãn **Không còn dùng** đã bị bỏ khỏi hệ thống – nên gỡ khỏi vai trò.
 - Khóa tài khoản thu hồi phiên ngay, không xóa hồ sơ lao động, công nợ hay lịch sử bàn giao (FR-IAM-007, SQ02). Nhân viên nghỉ việc theo quyết định đã duyệt sẽ tự bị khóa tài khoản vào ngày hiệu lực.
 - Lịch sử cấp quyền được giữ: thu hồi bằng **Kết thúc** chứ không xóa (FR-IAM-008).
@@ -88,7 +88,7 @@ Trong cửa sổ **Vai trò được gán**, bấm **Quyền hiệu lực** đ�
 | Tên đăng nhập đã tồn tại trong công ty. | Trùng tên đăng nhập | Đặt tên khác |
 | Nhân viên đã có một tài khoản đang hoạt động (FR-IAM-001). | Gắn nhân viên đã có tài khoản, hoặc mở khóa tài khoản cũ khi nhân viên đã có tài khoản mới | Khóa tài khoản kia trước hoặc dùng tài khoản hiện có |
 | Vai trò đã ngừng sử dụng, không thể gán. | Chọn vai trò Ngừng sử dụng | Kích hoạt vai trò hoặc chọn vai trò khác |
-| Phạm vi Department hoặc Assigned_Record cần mã đối tượng phạm vi. | Chọn **Theo phòng ban** nhưng chưa chọn phòng ban | Chọn **Đối tượng phạm vi** |
+| Phạm vi Department hoặc Assigned_Record cần mã đối tượng phạm vi. | Chọn **Theo đơn vị** nhưng chưa chọn đơn vị | Chọn **Đối tượng phạm vi** |
 | Không tự gán vai trò cho chính mình hoặc sửa quyền của vai trò mình đang giữ (tách nhiệm vụ, BR-IAM-02). | Tự cấp quyền cho mình | Nhờ một quản trị khác thực hiện |
 | Phân quyền đã hết hiệu lực. | Bấm Kết thúc cho dòng đã kết thúc | Tải lại danh sách |
 | Hồ sơ đã được người khác thay đổi | Dữ liệu đã bị người khác sửa – tải lại rồi sửa lại | Bấm **Lấy bản mới vào biểu mẫu** (hoặc mở lại cửa sổ quyền) rồi làm lại thay đổi |

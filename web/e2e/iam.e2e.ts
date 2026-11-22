@@ -89,6 +89,6 @@ test('KT-01: cấp mật khẩu tạm hiện một lần; phạm vi "Hồ sơ đ
   await page.locator('.ant-drawer-extra').getByRole('button', { name: 'Gán vai trò' }).click();
   await modal(page).locator('.ant-form-item').filter({ hasText: 'Phạm vi' }).locator('.ant-select-selector').click();
   const options = page.locator('.ant-select-dropdown:visible .ant-select-item-option');
-  await expect(options).toHaveText(['Toàn công ty', 'Theo phòng ban', 'Bản thân']);
+  await expect(options).toHaveText(['Toàn công ty', 'Theo đơn vị', 'Bản thân']);
   expect(errors).toEqual([]);
 });
