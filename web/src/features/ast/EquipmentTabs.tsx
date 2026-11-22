@@ -9,7 +9,8 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
-import { filterOption, useDepartmentOptions, useEmployeeOptions, useUserOptions } from '@/shared/lookups';
+import { filterOption, useDepartmentOptions, useUserOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
@@ -30,7 +31,6 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
   const { can } = useAuth();
   const canManage = can(P.equipmentAssignment.manage);
   const departments = useDepartmentOptions();
-  const employees = useEmployeeOptions();
   const [creating, setCreating] = useState(false);
   const [returning, setReturning] = useState<Assignment | null>(null);
   const key = ['equipment', 'assignments', equipment.id];
@@ -63,7 +63,7 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
         pagination={false}
         columns={[
           { title: vi.ast.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
-          { title: vi.ast.holder, dataIndex: 'employeeId', render: (id: string | null) => employees.name(id) },
+          { title: vi.ast.holder, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
           { title: vi.ast.startAt, dataIndex: 'startAt', width: 140, render: formatDateTime },
           { title: vi.ast.endAt, dataIndex: 'endAt', width: 140, render: formatDateTime },
           { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },

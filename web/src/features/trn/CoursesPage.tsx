@@ -8,9 +8,10 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
-import { formatAmount, shortId } from '@/shared/format';
+import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { filterOption, useCredentialTypeOptions, useEmployeeOptions } from '@/shared/lookups';
+import { filterOption, useCredentialTypeOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -253,7 +254,6 @@ interface CredentialValues {
 function EnrollmentsTab({ view }: { view: CourseView }) {
   const { can } = useAuth();
   const canManage = can(P.enrollment.manage);
-  const employees = useEmployeeOptions();
   const [enrolling, setEnrolling] = useState(false);
   const [resultOf, setResultOf] = useState<Enrollment | null>(null);
   const [credentialOf, setCredentialOf] = useState<Enrollment | null>(null);
@@ -279,7 +279,7 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
         dataSource={view.enrollments}
         pagination={false}
         columns={[
-          { title: vi.cer.employee, render: (_, e) => employees.name(e.enrollment.employeeId) || shortId(e.enrollment.employeeId) },
+          { title: vi.cer.employee, render: (_, e) => <EmployeeName id={e.enrollment.employeeId} /> },
           {
             title: vi.trn.state,
             width: 160,

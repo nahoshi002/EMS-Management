@@ -41,7 +41,7 @@ Phân hệ Rủi ro giúp bệnh viện quản lý rủi ro và sự cố theo v
 
 **Liên kết:** **Thêm liên kết** → chọn loại (Thiết bị, Dự án, Đơn vị, Quy trình) và nhập ID → **Lưu**. **Liên kết sự cố** → nhập ID sự cố. Gỡ bằng nút **Loại**.
 
-**Đóng rủi ro:** bấm **Đóng**, nhập **Lý do** → **Lưu** (khi rủi ro ở Đã nhận diện, Đã đánh giá hoặc Đang theo dõi).
+**Đóng rủi ro:** bấm **Đóng**, nhập **Lý do** → **Lưu**. Nút chỉ hiện khi rủi ro ở Đã nhận diện, Đã đánh giá hoặc Đang theo dõi (không hiện khi đang chờ quyết định hoặc đang xử lý).
 
 | Trạng thái | Ý nghĩa |
 | --- | --- |
@@ -57,7 +57,7 @@ Phân hệ Rủi ro giúp bệnh viện quản lý rủi ro và sự cố theo v
 ![Danh sách sự cố](images/rsk-incidents.jpg)
 
 - **Đường dẫn:** Rủi ro → Sự cố
-- **Quyền:** `RSK.Incident.Read` (Xem sự cố) để xem; `RSK.Incident.Manage` (Điều tra sự cố) để ghi nhận trên màn hình này, sửa, điều tra, trình phân tích, đóng, hủy; `RSK.Incident.Confirm` (Xác nhận phân tích sự cố) để xác nhận hoặc trả lại phân tích; `RSK.Incident.ReadRestricted` (Xem sự cố hạn chế) để xem sự cố mức hạn chế; `RSK.CorrectiveAction.Manage` để lập hành động khắc phục từ sự cố.
+- **Quyền:** `RSK.Incident.Read` (Xem sự cố) để xem; `RSK.Incident.Report` (Báo cáo sự cố) để ghi nhận sự cố mới (nút **Thêm mới**); `RSK.Incident.Manage` (Điều tra sự cố) để sửa, điều tra, trình phân tích, đóng, hủy; `RSK.Incident.Confirm` (Xác nhận phân tích sự cố) để xác nhận hoặc trả lại phân tích; `RSK.Incident.ReadRestricted` (Xem sự cố hạn chế) để xem sự cố mức hạn chế; `RSK.CorrectiveAction.Manage` để lập hành động khắc phục từ sự cố.
 - **Làm gì được:** lọc theo **Trạng thái**; cột Xảy ra lúc, Sự việc, Thiết bị, Trạng thái.
 
 **Ghi nhận sự cố:**

@@ -10,7 +10,8 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { filterOption, useEmployeeOptions, usePositionOptions, useProjectOptions } from '@/shared/lookups';
+import { filterOption, usePositionOptions, useProjectOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -23,7 +24,6 @@ const required = [{ required: true, message: vi.common.required }];
 export function TimesheetsPage() {
   const { can } = useAuth();
   const projects = useProjectOptions();
-  const employees = useEmployeeOptions();
   const [projectId, setProjectId] = useState<string>();
   const [status, setStatus] = useState<TsStatus>();
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('month'), dayjs().endOf('month')]);
@@ -69,7 +69,7 @@ export function TimesheetsPage() {
         pagination={{ pageSize: 50, hideOnSinglePage: true }}
         columns={[
           { title: vi.prj.workDate, dataIndex: 'workDate', width: 110, render: formatDate },
-          { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => employees.name(id) || id.slice(0, 8) },
+          { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
           { title: vi.prj.tasks, dataIndex: 'projectTaskId', render: taskName },
           { title: vi.prj.minutes, dataIndex: 'minutes', width: 90, align: 'right' },
           { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
@@ -126,7 +126,6 @@ export function TimesheetsPage() {
 export function ProjectReportPage() {
   const { can } = useAuth();
   const positions = usePositionOptions();
-  const employees = useEmployeeOptions();
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('month'), dayjs().endOf('month')]);
   const [adding, setAdding] = useState(false);
   const [ending, setEnding] = useState<Schemas['ProjectLaborRateDto'] | null>(null);
@@ -158,7 +157,7 @@ export function ProjectReportPage() {
                 ]} />
               <Table rowKey="employeeId" size="small" title={() => vi.prj.resourceLoad} dataSource={r?.resourceLoad ?? []} pagination={false}
                 columns={[
-                  { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => employees.name(id) || id.slice(0, 8) },
+                  { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
                   { title: 'Phút đã duyệt', dataIndex: 'approvedMinutes', align: 'right' },
                   { title: 'Phút đã trình', dataIndex: 'submittedMinutes', align: 'right' },
                   { title: vi.prj.projects, dataIndex: 'projects', align: 'right' },

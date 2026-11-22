@@ -146,7 +146,7 @@ Lưu ý quan trọng: **được duyệt chưa phải là đã chuyển tiền**
 - **Làm gì được:**
   - Lọc theo **Loại công nợ** (Phải thu / Phải trả), **Trạng thái**, **Đối tác**.
   - Các cột: Loại công nợ, Đối tác, Chứng từ nguồn, Số tiền, **Số dư**, Hạn thanh toán, **Quá hạn (ngày)** (màu đỏ), Trạng thái. Bấm dấu mở rộng ở đầu dòng để xem các lần thanh toán đã phân bổ.
-  - Thẻ **Tuổi nợ**: chọn **Tại ngày**, xem số dư theo nhóm Chưa đến hạn, 1–30, 31–60, 61–90, > 90 ngày và Tổng, tách theo loại và tiền tệ.
+  - Thẻ **Tuổi nợ** (chỉ hiện khi có `FIN.Report.Read`): chọn **Tại ngày**, xem số dư theo nhóm Chưa đến hạn, 1–30, 31–60, 61–90, > 90 ngày và Tổng, tách theo loại và tiền tệ.
   - Thẻ **Dòng tiền**: chọn khoảng thời gian, xem **Thu**, **Chi**, **Ròng** theo tháng và bảng **Dự kiến** (đề nghị đã duyệt còn phải chi/thu).
 - Công nợ không nhập tay: khi một đề nghị chi/thu gắn **đối tác** được duyệt, hệ thống tự lập khoản phải trả/phải thu; ghi thanh toán sẽ giảm số dư (FR-FIN-005).
 

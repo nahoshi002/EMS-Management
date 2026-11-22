@@ -9,7 +9,8 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
-import { filterOption, useDepartmentOptions, useEmployeeOptions } from '@/shared/lookups';
+import { filterOption, useDepartmentOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton } from '@/shared/PageParts';
 import { DocumentVersionSelect, EmployeeMultiSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -161,7 +162,6 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
 function RecipientsTab({ campaign }: { campaign: Campaign }) {
   const { can } = useAuth();
   const canUpdate = can(P.campaign.update) && campaign.status === 'Draft';
-  const employees = useEmployeeOptions();
   const departments = useDepartmentOptions();
   const [status, setStatus] = useState<RecipientStatus>();
   const [adding, setAdding] = useState(false);
@@ -200,7 +200,7 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
         pagination={{ pageSize: 50, hideOnSinglePage: true }}
         columns={[
           { title: vi.eml.address, dataIndex: 'address' },
-          { title: vi.eml.employees, dataIndex: 'employeeId', render: (id: string | null) => employees.name(id) },
+          { title: vi.eml.employees, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
           { title: vi.eml.values, dataIndex: 'personalizationSnapshot', ellipsis: true },
           { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
           {

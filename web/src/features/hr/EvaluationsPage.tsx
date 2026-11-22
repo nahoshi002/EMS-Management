@@ -9,7 +9,8 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { useEmployeeOptions, useUserOptions } from '@/shared/lookups';
+import { useUserOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
@@ -22,7 +23,6 @@ const required = [{ required: true, message: vi.common.required }];
 export function EvaluationsPage() {
   const { can, me } = useAuth();
   const canManage = can(P.evaluation.manage);
-  const employees = useEmployeeOptions();
   const users = useUserOptions();
   const [mine, setMine] = useState(!canManage);
   const [employeeId, setEmployeeId] = useState<string | null>(null);
@@ -79,7 +79,7 @@ export function EvaluationsPage() {
           ),
         }}
         columns={[
-          { title: vi.cer.employee, render: (_, e) => employees.name(e.evaluation.employeeId) || shortId(e.evaluation.employeeId) },
+          { title: vi.cer.employee, render: (_, e) => <EmployeeName id={e.evaluation.employeeId} /> },
           { title: vi.hr.evalPeriod, render: (_, e) => e.evaluation.period, width: 140 },
           { title: vi.hr.evaluator, render: (_, e) => e.evaluatorName ?? (users.name(e.evaluation.evaluatorUserId) || shortId(e.evaluation.evaluatorUserId)) },
           { title: vi.common.status, width: 130, render: (_, e) => <StatusTag status={e.evaluation.status} /> },

@@ -130,7 +130,7 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
             {manage && ['Treating', 'Monitoring'].includes(r.status) && <Button size="small" onClick={() => setModal('follow')}>{vi.rsk.followUp}</Button>}
             {manage && <Button size="small" onClick={() => setModal('link')}>{vi.rsk.addLink}</Button>}
             {manage && <Button size="small" onClick={() => setModal('incident')}>{vi.rsk.linkIncident}</Button>}
-            {manage && <Button size="small" danger onClick={() => setModal('close')}>{vi.pur.close}</Button>}
+            {manage && ['Identified', 'Assessed', 'Monitoring'].includes(r.status) && <Button size="small" danger onClick={() => setModal('close')}>{vi.pur.close}</Button>}
           </Space>
           <Tabs items={[
             { key: 'assess', label: vi.rsk.assessments, children: (

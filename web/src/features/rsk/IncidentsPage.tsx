@@ -56,7 +56,7 @@ export function IncidentsPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
-        onCreate={can(P.incident.manage) ? () => setCreating(true) : undefined}
+        onCreate={can(P.incident.report) ? () => setCreating(true) : undefined}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
           options={statusOptions(['Reported', 'Investigating', 'Pending_Confirmation', 'Resolved', 'Closed', 'Cancelled'])} />}
       />

@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toIsoOffset } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
-import { useEmployeeOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -36,7 +36,6 @@ export function LeavesPage() {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const list = useListState();
-  const employees = useEmployeeOptions();
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [status, setStatus] = useState<LeaveStatus>();
   const [editing, setEditing] = useState<Leave | null | undefined>(undefined);
@@ -110,7 +109,7 @@ export function LeavesPage() {
                   dataSource={rows}
                   pagination={list.pagination(q.data)}
                   columns={[
-                    { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => employees.name(id) },
+                    { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
                     { title: vi.time.leaveType, dataIndex: 'type', width: 110 },
                     { title: vi.ast.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
                     { title: vi.ast.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },

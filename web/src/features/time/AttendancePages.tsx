@@ -10,7 +10,8 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { filterOption, useAttendancePeriodOptions, useEmployeeOptions } from '@/shared/lookups';
+import { filterOption, useAttendancePeriodOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -129,7 +130,6 @@ export function AttendancePeriodsPage() {
 export function AttendancePage() {
   const { can } = useAuth();
   const list = useListState(50);
-  const employees = useEmployeeOptions();
   const periods = useAttendancePeriodOptions();
   const [periodId, setPeriodId] = useState<string>();
   const [employeeId, setEmployeeId] = useState<string | null>(null);
@@ -181,7 +181,7 @@ export function AttendancePage() {
         pagination={list.pagination(q.data)}
         columns={[
           { title: vi.time.workDate, dataIndex: 'workDate', width: 110, render: formatDate },
-          { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => employees.name(id) },
+          { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
           { title: vi.time.workedTime, dataIndex: 'workedMinutes', width: 100, render: minutes },
           { title: vi.time.overtimeTime, dataIndex: 'approvedOvertimeMinutes', width: 150, render: minutes },
           { title: vi.time.period, dataIndex: 'periodId', width: 130, render: (id: string) => periods.name(id) },
@@ -211,7 +211,6 @@ export function AttendancePage() {
 
 function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | null; onClose: () => void }) {
   const { can } = useAuth();
-  const employees = useEmployeeOptions();
   const periods = useAttendancePeriodOptions();
   const [editing, setEditing] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
@@ -238,7 +237,7 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
 
   return (
     <Drawer open={attendanceId !== null} onClose={onClose} width={900} destroyOnHidden
-      title={a ? `${employees.name(a.employeeId)} · ${formatDate(a.workDate)}` : vi.common.loading}>
+      title={a ? <><EmployeeName id={a.employeeId} /> · {formatDate(a.workDate)}</> : vi.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {a && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>

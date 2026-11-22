@@ -9,7 +9,8 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { FormModal } from '@/shared/FormModal';
-import { filterOption, useEmployeeOptions, useWorkShiftOptions } from '@/shared/lookups';
+import { filterOption, useWorkShiftOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
 import { EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
@@ -111,7 +112,6 @@ export function WorkShiftsPage() {
 export function SchedulePage() {
   const { can } = useAuth();
   const canManage = can(P.shiftAssignment.manage);
-  const employees = useEmployeeOptions();
   const shifts = useWorkShiftOptions();
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('week'), dayjs().endOf('week')]);
@@ -144,7 +144,7 @@ export function SchedulePage() {
         pagination={{ pageSize: 50, hideOnSinglePage: true }}
         columns={[
           { title: vi.time.workDate, dataIndex: 'workDate', width: 120, render: formatDate },
-          { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => employees.name(id) },
+          { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
           { title: vi.time.shift, dataIndex: 'workShiftId', render: (id: string) => shifts.name(id) },
           { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
           {

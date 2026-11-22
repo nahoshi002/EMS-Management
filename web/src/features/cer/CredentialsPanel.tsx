@@ -10,7 +10,8 @@ import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { shortId } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
-import { filterOption, useCredentialTypeOptions, useEmployeeOptions, useUserOptions } from '@/shared/lookups';
+import { filterOption, useCredentialTypeOptions, useUserOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -45,7 +46,6 @@ const details = (v: CredentialValues) => ({
 export function CredentialsPanel({ employeeId, showEmployee = false, openId }: { employeeId?: string; showEmployee?: boolean; openId?: string | null }) {
   const { can } = useAuth();
   const types = useCredentialTypeOptions();
-  const employees = useEmployeeOptions();
   const [status, setStatus] = useState<CredStatus>();
   const [filterEmployee, setFilterEmployee] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -86,7 +86,7 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
         pagination={{ pageSize: 20, hideOnSinglePage: true }}
         scroll={{ x: 900 }}
         columns={[
-          ...(showEmployee || !employeeId ? [{ title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => employees.name(id) }] : []),
+          ...(showEmployee || !employeeId ? [{ title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> }] : []),
           { title: vi.cer.credentialType, dataIndex: 'credentialTypeId', render: (id: string) => types.name(id) },
           { title: vi.shared.number, dataIndex: 'number', width: 130 },
           { title: vi.shared.issuer, dataIndex: 'issuer' },
@@ -177,7 +177,6 @@ function CredentialFields({ form, lockIdentity, typeOptions }: { form: FormInsta
 
 function CredentialDrawer({ credentialId, onClose, onOpen }: { credentialId: string | null; onClose: () => void; onOpen: (id: string) => void }) {
   const { can } = useAuth();
-  const employees = useEmployeeOptions();
   const users = useUserOptions();
   const [editing, setEditing] = useState(false);
   const [renewing, setRenewing] = useState(false);
@@ -202,7 +201,7 @@ function CredentialDrawer({ credentialId, onClose, onOpen }: { credentialId: str
       {c && v && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.cer.employee}>{employees.name(c.employeeId) || shortId(c.employeeId)}</Descriptions.Item>
+            <Descriptions.Item label={vi.cer.employee}><EmployeeName id={c.employeeId} /></Descriptions.Item>
             <Descriptions.Item label={vi.cer.credentialType}>{v.credentialTypeCode}</Descriptions.Item>
             <Descriptions.Item label={vi.shared.issuer}>{c.issuer}</Descriptions.Item>
             <Descriptions.Item label={vi.cer.verification}><StatusTag status={c.verificationStatus} /></Descriptions.Item>

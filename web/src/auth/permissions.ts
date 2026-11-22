@@ -149,7 +149,7 @@ export const P = {
   projectCost: { read: 'PRJ.Cost.Read' },
   laborRate: { manage: 'PRJ.LaborRate.Manage' },
   risk: { read: 'RSK.Risk.Read', manage: 'RSK.Risk.Manage', submit: 'RSK.Risk.Submit' },
-  incident: { read: 'RSK.Incident.Read', manage: 'RSK.Incident.Manage', confirm: 'RSK.Incident.Confirm' },
+  incident: { read: 'RSK.Incident.Read', report: 'RSK.Incident.Report', manage: 'RSK.Incident.Manage', confirm: 'RSK.Incident.Confirm' },
   correctiveAction: { read: 'RSK.CorrectiveAction.Read', manage: 'RSK.CorrectiveAction.Manage', submit: 'RSK.CorrectiveAction.Submit', verify: 'RSK.CorrectiveAction.Verify' },
   rskReport: { read: 'RSK.Report.Read' },
   customer: { read: 'CRM.Customer.Read', create: 'CRM.Customer.Create', update: 'CRM.Customer.Update', submit: 'CRM.Customer.Submit', merge: 'CRM.Customer.Merge' },

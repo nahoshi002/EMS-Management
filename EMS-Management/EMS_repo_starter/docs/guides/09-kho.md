@@ -49,14 +49,16 @@ Phân hệ Kho theo dõi vật tư, hóa chất, thuốc… theo từng **kho**,
 1. Bấm **Thêm mới**.
 2. Chọn **Loại chứng từ**, nhập **Số chứng từ**, chọn **Kho** (và **Kho đến** nếu Chuyển kho), **Ngày chứng từ**.
 3. Ở phần **Dòng**, mỗi dòng chọn **Vật tư**, nhập **Số lượng**, **Đơn vị** (để trống = đơn vị cơ sở; "Số lượng nhập theo đơn vị đã chọn; máy chủ quy đổi về đơn vị cơ sở theo hệ số đang hiệu lực."), số lô, **Hạn dùng**, **Đơn giá**. Bấm **Thêm dòng** để thêm.
-   - Vật tư theo **Lô/Sê-ri** bắt buộc ghi số lô ở ô **Số lô mới**: khi nhập, gõ số lô mới hoặc số lô đã có; khi xuất/chuyển, gõ đúng số lô đang có trong kho (xem thẻ Tồn kho).
+   - Vật tư theo **Lô/Sê-ri** bắt buộc có số lô ở ô **Số lô (chọn hoặc nhập mới)**: ô gợi ý các lô đang có của vật tư kèm **Hạn dùng** – khi xuất/chuyển, chọn một lô trong danh sách; khi nhập/hoàn trả, chọn lô có sẵn hoặc gõ số lô mới.
+   - Phiếu **Xuất**: nếu kho đang **giữ chỗ** vật tư này cho khoa/dự án, ô **Trừ giữ chỗ** hiện các giữ chỗ còn mở (đơn vị nhận · số còn giữ). Chọn một giữ chỗ để lượt xuất trừ vào đó; xuất hết phần còn giữ thì giữ chỗ chuyển **Đã tiêu thụ**. Giữ chỗ theo lô mà chưa chọn số lô thì hệ thống dùng lô của giữ chỗ.
+   - Sửa chứng từ nháp: ô số lô hiện số lô đang lưu (chữ mờ); để trống thì giữ nguyên lô đó.
    - Vật tư theo **Sê-ri**: mỗi dòng đúng 1 đơn vị, số lô là số sê-ri.
 4. Bấm **Lưu**. Chứng từ ở **Nháp**, chưa thay đổi tồn.
 
 **Ghi sổ:**
 
 1. Mở **Chi tiết** chứng từ **Nháp**. Màn hình nhắc: "Ghi sổ cập nhật tồn cùng giao dịch; vượt khả dụng hoặc xung đột → 409 (API-INV-05)."
-2. Bấm **Ghi sổ** → **Xác nhận**. Tồn kho được cập nhật ngay (không qua quy trình duyệt).
+2. Bấm **Ghi sổ** → **Xác nhận**. Tồn kho được cập nhật ngay (không qua quy trình duyệt). Bảng dòng trong chi tiết hiện **số lô** (và cột **Trừ giữ chỗ** với phiếu xuất).
 
 **Đảo chứng từ đã ghi sổ:**
 

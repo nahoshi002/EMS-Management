@@ -11,7 +11,8 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, fromDateOnly, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { filterOption, useEmployeeOptions, usePartnerOptions } from '@/shared/lookups';
+import { filterOption, usePartnerOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -43,7 +44,6 @@ interface RequestValues {
 export function FinanceRequestsPage() {
   const { can } = useAuth();
   const list = useListState();
-  const employees = useEmployeeOptions();
   const partners = usePartnerOptions();
   const [type, setType] = useState<RequestType>();
   const [status, setStatus] = useState<RequestStatus>();
@@ -91,7 +91,7 @@ export function FinanceRequestsPage() {
                   pagination={list.pagination(q.data)}
                   columns={[
                     { title: vi.fin.requestType, dataIndex: 'type', width: 170, render: (t: string) => vi.fin.requestTypes[t] ?? t },
-                    { title: `${vi.fin.employee} / ${vi.fin.partner}`, render: (_, r) => (r.employeeId ? employees.name(r.employeeId) : partners.name(r.partnerId)) },
+                    { title: `${vi.fin.employee} / ${vi.fin.partner}`, render: (_, r) => (r.employeeId ? <EmployeeName id={r.employeeId} /> : partners.name(r.partnerId)) },
                     { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, r) => formatAmount(n, r.currencyCode) },
                     { title: vi.fin.dueDate, dataIndex: 'dueDate', width: 120, render: formatDate },
                     { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
@@ -157,7 +157,6 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
 
 function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClose: () => void }) {
   const { can } = useAuth();
-  const employees = useEmployeeOptions();
   const partners = usePartnerOptions();
   const [editing, setEditing] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -186,7 +185,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
             <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.fin.employee}>{employees.name(r.employeeId)}</Descriptions.Item>
+            <Descriptions.Item label={vi.fin.employee}><EmployeeName id={r.employeeId} /></Descriptions.Item>
             <Descriptions.Item label={vi.fin.partner}>{partners.name(r.partnerId)}</Descriptions.Item>
             <Descriptions.Item label={vi.fin.amount}>{formatAmount(r.amount, r.currencyCode)}</Descriptions.Item>
             <Descriptions.Item label={vi.fin.paid}>{formatAmount(d.paidAmount, r.currencyCode)}</Descriptions.Item>
@@ -274,7 +273,6 @@ function AdvanceBalancePanel() {
     queryFn: () => unwrap(api.GET('/api/v1/Finance_Request/Advance_Balance', { params: { query: { Employee_ID: employeeId! } } })),
     enabled: !!employeeId,
   });
-  const employees = useEmployeeOptions();
   return (
     <>
       <div style={{ width: 280, marginBottom: 12 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
@@ -286,7 +284,7 @@ function AdvanceBalancePanel() {
         dataSource={q.data ?? []}
         pagination={{ pageSize: 50, hideOnSinglePage: true }}
         columns={[
-          { title: vi.fin.employee, dataIndex: 'employeeId', render: (id: string) => employees.name(id) || shortId(id) },
+          { title: vi.fin.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
           { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
           { title: vi.fin.requestTypes.Advance, dataIndex: 'advancesPaid', align: 'right', render: (n: number) => formatAmount(n) },
           { title: vi.fin.requestTypes.Advance_Settlement, dataIndex: 'settlementsApproved', align: 'right', render: (n: number) => formatAmount(n) },
@@ -462,7 +460,7 @@ export function DebtsPage() {
               </>
             ),
           },
-          { key: 'aging', label: vi.fin.aging, children: <AgingPanel /> },
+          ...(can(P.finReport.read) ? [{ key: 'aging', label: vi.fin.aging, children: <AgingPanel /> }] : []),
           ...(can(P.finReport.read) ? [{ key: 'cash', label: vi.fin.cashFlow, children: <CashFlowPanel /> }] : []),
         ]}
       />

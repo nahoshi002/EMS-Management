@@ -60,7 +60,8 @@ export function useEmployeeOptions() {
     enabled: can(P.employee.read),
     staleTime: 60_000,
   });
-  return useOptions(q.data?.items);
+  const options = useOptions(q.data?.items);
+  return useMemo(() => ({ ...options, loaded: q.isSuccess }), [options, q.isSuccess]);
 }
 
 export function useRoleOptions() {

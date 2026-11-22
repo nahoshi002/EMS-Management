@@ -7,6 +7,7 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { useEmployeeOptions } from '@/shared/lookups';
+import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { onValid } from '@/shared/forms';
@@ -105,7 +106,7 @@ export function UsersPage() {
         columns={[
           { title: vi.user.loginName, dataIndex: 'loginName' },
           { title: vi.user.type, dataIndex: 'type', width: 130, render: (t: string) => vi.user.types[t] ?? t },
-          { title: vi.user.employee, dataIndex: 'employeeId', render: (id: string | null) => employees.name(id) },
+          { title: vi.user.employee, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
           { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
           {
             title: vi.common.actions,

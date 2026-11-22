@@ -1406,6 +1406,8 @@ export const vi = {
     unitPrice: 'Đơn giá',
     lot: 'Lô có sẵn',
     newLot: 'Số lô mới',
+    lotNumber: 'Số lô (chọn hoặc nhập mới)',
+    reservationLink: 'Trừ giữ chỗ',
     expiry: 'Hạn dùng',
     post: 'Ghi sổ',
     postHint: 'Ghi sổ cập nhật tồn cùng giao dịch; vượt khả dụng hoặc xung đột → 409 (API-INV-05).',

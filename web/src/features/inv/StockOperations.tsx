@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { Alert, App, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -32,6 +32,10 @@ interface MovementLine {
   quantity: number;
   unit?: string;
   lotNumber?: string;
+  /** Lô đang lưu của dòng nháp (sửa nháp không phải nhập lại số lô). */
+  stockLotId?: string | null;
+  /** Phiếu xuất: giữ chỗ được trừ (Stock_Reservation_ID). */
+  sourceLineId?: string | null;
   expiryDate?: Dayjs | null;
   unitPrice?: number | null;
 }
@@ -139,15 +143,17 @@ function MovementFormModal({ open, detail, onClose, onSaved }: { open: boolean; 
         m && detail
           ? {
               type: m.type as MovementType, warehouseId: m.warehouseId, destinationWarehouseId: m.destinationWarehouseId, number: m.number, occurredAt: dayjs(m.occurredAt),
-              lines: detail.lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity, unitPrice: l.unitPrice })),
+              lines: detail.lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity, unitPrice: l.unitPrice, stockLotId: l.stockLotId, sourceLineId: l.sourceLineId })),
             }
-          : { type: 'Receipt', occurredAt: dayjs(), lines: [{ itemId: '', quantity: 1 } as MovementLine] }
+          : { type: 'Receipt', occurredAt: dayjs(), lines: [{ quantity: 1 } as MovementLine] }
       }
       extra={<Alert type="info" showIcon message="Số lượng nhập theo đơn vị đã chọn; máy chủ quy đổi về đơn vị cơ sở theo hệ số đang hiệu lực." style={{ marginBottom: 12 }} />}
       onSubmit={async (v) => {
         const lines = v.lines.map((l) => ({
-          itemId: l.itemId, quantity: l.quantity, unit: l.unit || null, stockLotId: null, lotNumber: l.lotNumber || null,
-          expiryDate: toDateOnly(l.expiryDate), unitPrice: l.unitPrice ?? null, sourceLineId: null,
+          itemId: l.itemId, quantity: l.quantity, unit: l.unit || null,
+          // Số lô gõ/chọn được ưu tiên (máy chủ tìm lô có sẵn theo số; phiếu nhận/hoàn trả tạo lô mới); không gõ thì giữ lô đang lưu.
+          stockLotId: l.lotNumber?.trim() ? null : (l.stockLotId ?? null), lotNumber: l.lotNumber?.trim() || null,
+          expiryDate: toDateOnly(l.expiryDate), unitPrice: l.unitPrice ?? null, sourceLineId: v.type === 'Issue' ? (l.sourceLineId ?? null) : null,
         }));
         const common = { warehouseId: v.warehouseId, destinationWarehouseId: v.type === 'Transfer' ? v.destinationWarehouseId : null, occurredAt: toIsoOffset(v.occurredAt) ?? '', lines };
         const saved = m
@@ -184,19 +190,91 @@ function MovementFormModal({ open, detail, onClose, onSaved }: { open: boolean; 
                     <Form.Item name={[field.name, 'itemId']} rules={required}><Select showSearch filterOption={filterOption} placeholder={vi.inv.item} options={items.options} style={{ width: 240 }} /></Form.Item>
                     <Form.Item name={[field.name, 'quantity']} rules={required}><InputNumber placeholder={vi.inv.quantity} min={0} style={{ width: 110 }} /></Form.Item>
                     <Form.Item name={[field.name, 'unit']}><Input placeholder={vi.inv.unit} style={{ width: 90 }} /></Form.Item>
-                    <Form.Item name={[field.name, 'lotNumber']}><Input placeholder={vi.inv.newLot} style={{ width: 120 }} /></Form.Item>
+                    <LineLotFields name={field.name} />
                     <Form.Item name={[field.name, 'expiryDate']}><DatePicker placeholder={vi.inv.expiry} format="DD/MM/YYYY" /></Form.Item>
                     <Form.Item name={[field.name, 'unitPrice']}><InputNumber placeholder={vi.inv.unitPrice} min={0} style={{ width: 130 }} /></Form.Item>
                     <Button danger onClick={() => remove(field.name)} disabled={fields.length === 1}>−</Button>
                   </Space>
                 ))}
-                <Button onClick={() => add({ itemId: '', quantity: 1 })}>{vi.fin.addLine}</Button>
+                <Button onClick={() => add({ quantity: 1 })}>{vi.fin.addLine}</Button>
               </>
             )}
           </Form.List>
         </>
       )}
     </FormModal>
+  );
+}
+
+/** Lô của các vật tư (GET /Item/{id}/Stock_Lot, cần INV.Item.Read) – bảng id → số lô. */
+function useLotNumbers(itemIds: string[]) {
+  const { can } = useAuth();
+  const results = useQueries({
+    queries: [...new Set(itemIds)].map((id) => ({
+      queryKey: ['item', 'lots', id],
+      queryFn: () => unwrap(api.GET('/api/v1/Item/{id}/Stock_Lot', { params: { path: { id } } })),
+      enabled: can(P.item.read),
+      staleTime: 30_000,
+    })),
+  });
+  return new Map(results.flatMap((r) => r.data ?? []).map((l) => [l.id, l.number]));
+}
+
+/**
+ * ui-gaps #6: số lô gợi ý từ lô có sẵn của vật tư, vẫn gõ được số mới cho phiếu nhận/hoàn trả; phiếu xuất chọn được giữ chỗ còn mở cùng kho + vật tư để
+ * trừ (FR-INV-005). Chọn giữ chỗ theo lô mà chưa có số lô → dùng lô của giữ chỗ.
+ */
+function LineLotFields({ name }: { name: number }) {
+  const { can } = useAuth();
+  const form = Form.useFormInstance<MovementValues>();
+  const departments = useDepartmentOptions();
+  const itemId = Form.useWatch(['lines', name, 'itemId'], form) as string | undefined;
+  const stockLotId = Form.useWatch(['lines', name, 'stockLotId'], form) as string | null | undefined;
+  const type = Form.useWatch('type', form) as MovementType | undefined;
+  const warehouseId = Form.useWatch('warehouseId', form) as string | undefined;
+  const lots = useQuery({
+    queryKey: ['item', 'lots', itemId],
+    queryFn: () => unwrap(api.GET('/api/v1/Item/{id}/Stock_Lot', { params: { path: { id: itemId! } } })),
+    enabled: !!itemId && can(P.item.read),
+    staleTime: 30_000,
+  });
+  const reservations = useQuery({
+    queryKey: ['stockReservation', warehouseId, 'Open'],
+    queryFn: () => unwrap(api.GET('/api/v1/Stock_Reservation', { params: { query: { Warehouse_ID: warehouseId!, Status: 'Open' } } })),
+    enabled: type === 'Issue' && !!warehouseId && can(P.stockReservation.read),
+  });
+  const lotLabel = (l: Schemas['StockLotDto']) => `${l.number}${l.expiryDate ? ` · ${vi.inv.expiry} ${formatDate(l.expiryDate)}` : ''}`;
+  const current = stockLotId ? lots.data?.find((l) => l.id === stockLotId) : undefined;
+  const open = (reservations.data ?? []).filter((r) => r.reservation.itemId === itemId && r.openQuantity > 0);
+  const source = (r: Schemas['StockReservationDto']) => (r.sourceType === 'Department' ? departments.name(r.sourceId) : `${r.sourceType} ${shortId(r.sourceId)}`);
+  return (
+    <>
+      <Form.Item name={[name, 'stockLotId']} hidden><Input /></Form.Item>
+      <Form.Item name={[name, 'lotNumber']}>
+        <AutoComplete
+          aria-label={vi.inv.lotNumber}
+          placeholder={current ? current.number : vi.inv.lotNumber}
+          options={(lots.data ?? []).map((l) => ({ value: l.number, label: lotLabel(l) }))}
+          filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
+          style={{ width: 190 }}
+        />
+      </Form.Item>
+      {type === 'Issue' && open.length > 0 && (
+        <Form.Item name={[name, 'sourceLineId']}>
+          <Select
+            allowClear
+            aria-label={vi.inv.reservationLink}
+            placeholder={vi.inv.reservationLink}
+            style={{ width: 240 }}
+            options={open.map((r) => ({ value: r.reservation.id, label: `${source(r.reservation)} · ${vi.inv.open} ${formatAmount(r.openQuantity)}` }))}
+            onChange={(id?: string) => {
+              const lot = open.find((r) => r.reservation.id === id)?.reservation.stockLotId;
+              if (lot && !form.getFieldValue(['lines', name, 'lotNumber'])) form.setFieldValue(['lines', name, 'stockLotId'], lot);
+            }}
+          />
+        </Form.Item>
+      )}
+    </>
   );
 }
 
@@ -213,6 +291,7 @@ function MovementDrawer({ movementId, onClose, onOpen }: { movementId: string | 
   });
   const d = q.data;
   const m = d?.movement;
+  const lotNumbers = useLotNumbers(d?.lines.filter((l) => l.stockLotId).map((l) => l.itemId) ?? []);
   const act = useApiMutation(
     async ({ x, action }: { x: Movement; action: 'Submit' | 'Cancel' }): Promise<unknown> =>
       action === 'Submit'
@@ -247,7 +326,8 @@ function MovementDrawer({ movementId, onClose, onOpen }: { movementId: string | 
             columns={[
               { title: vi.inv.item, dataIndex: 'itemId', render: (id: string) => items.name(id) },
               { title: vi.inv.quantity, dataIndex: 'quantity', align: 'right', render: (n: number) => formatAmount(n) },
-              { title: vi.inv.lot, dataIndex: 'stockLotId', render: shortId },
+              { title: vi.inv.lot, dataIndex: 'stockLotId', render: (id: string | null) => (id ? (lotNumbers.get(id) ?? shortId(id)) : '') },
+              ...(m.type === 'Issue' ? [{ title: vi.inv.reservationLink, dataIndex: 'sourceLineId', render: (id: string | null) => (id ? shortId(id) : '') }] : []),
               { title: vi.inv.unitPrice, dataIndex: 'unitPrice', align: 'right', render: (n: number | null) => formatAmount(n) },
             ]} />
           <MovementFormModal open={editing} detail={d} onClose={() => setEditing(false)} />
