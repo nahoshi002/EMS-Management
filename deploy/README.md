@@ -57,6 +57,9 @@ Image: `ghcr.io/<chủ-repo>/ems-api`, `ems-worker`, `ems-web` (private). Không
 
 ### Chuẩn bị máy chủ (một lần)
 
+Dựng UAT: làm theo thứ tự trong `deploy/uat/README.md` (kèm `deploy/uat/preflight.sh` kiểm tra trên máy chủ, `tools/uat/check-remote.mjs`
+kiểm tra từ máy trạm và `tools/uat/accounts.mjs` tạo tài khoản người thử).
+
 1. Cài Docker Engine + compose plugin; mở cổng 80/443 trong mạng nội bộ.
 2. Tạo token GitHub **chỉ đọc** (`read:packages`) cho máy chủ; `docker login ghcr.io -u <tài-khoản> --password-stdin`.
 3. `mkdir -p /etc/ems/certs && chmod 700 /etc/ems`; chép `deploy/prod/ems.env.example` → `/etc/ems/ems.env` (chmod 600) và điền;
