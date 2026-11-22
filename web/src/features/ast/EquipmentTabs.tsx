@@ -28,7 +28,9 @@ const RANGE_FORMAT = 'DD/MM/YYYY HH:mm';
 
 /** FR-AST-002/003: bàn giao, điều chuyển, cho mượn – người nhận xác nhận; thu hồi. */
 export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
-  const { can } = useAuth();
+  const { can, me } = useAuth();
+  // Người nhận xác nhận: nhân viên được giao; bàn giao cho đơn vị thì trưởng đơn vị (web không biết – để máy chủ kiểm).
+  const isReceiver = (a: { employeeId?: string | null }) => !a.employeeId || a.employeeId === me?.employeeId;
   const canManage = can(P.equipmentAssignment.manage);
   const departments = useDepartmentOptions();
   const [creating, setCreating] = useState(false);
@@ -74,9 +76,9 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
               <Space wrap>
                 {a.status === 'Pending_Acceptance' && (
                   <>
-                    <ConfirmButton title={vi.ast.accept} onConfirm={() => act.mutate({ a, action: 'Accept' })}>
+                    {isReceiver(a) && <ConfirmButton title={vi.ast.accept} onConfirm={() => act.mutate({ a, action: 'Accept' })}>
                       {vi.ast.accept}
-                    </ConfirmButton>
+                    </ConfirmButton>}
                     {canManage && (
                       <ConfirmButton title={vi.shared.cancel} danger onConfirm={() => act.mutate({ a, action: 'Cancel' })}>
                         {vi.shared.cancel}
@@ -149,7 +151,9 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
 
 /** API-AST-07/08: đặt lịch và bắt đầu dùng đều kiểm tra điều kiện; bị chặn thì hiện lý do. */
 export function BookingsTab({ equipment }: { equipment: Equipment }) {
-  const { can } = useAuth();
+  const { can, me } = useAuth();
+  // Lịch của mình: AST.EquipmentBooking.Create; lịch của người khác: AST.EquipmentBooking.Manage (máy chủ kiểm như vậy).
+  const canAct = (b: { requestedByUserId: string }) => (b.requestedByUserId === me?.userId ? can(P.booking.create) : can(P.booking.manage));
   const users = useUserOptions();
   const [creating, setCreating] = useState(false);
   const [blocked, setBlocked] = useState<EligibilityResult | null>(null);
@@ -204,7 +208,7 @@ export function BookingsTab({ equipment }: { equipment: Equipment }) {
             width: 260,
             render: (_, b) => (
               <Space wrap>
-                {b.status === 'Booked' && (
+                {b.status === 'Booked' && canAct(b) && (
                   <>
                     <ConfirmButton title={`${vi.shared.start}?`} onConfirm={() => act.mutate({ b, action: 'Start' })}>
                       {vi.shared.start}
@@ -214,7 +218,7 @@ export function BookingsTab({ equipment }: { equipment: Equipment }) {
                     </ConfirmButton>
                   </>
                 )}
-                {b.status === 'In_Use' && (
+                {b.status === 'In_Use' && canAct(b) && (
                   <ConfirmButton title={`${vi.shared.complete}?`} onConfirm={() => act.mutate({ b, action: 'Complete' })}>
                     {vi.shared.complete}
                   </ConfirmButton>

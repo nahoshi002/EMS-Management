@@ -77,7 +77,7 @@ export function TimesheetsPage() {
             title: vi.common.actions, width: 250,
             render: (_, x) => (
               <Space wrap>
-                {x.status === 'Draft' && (
+                {x.status === 'Draft' && can(P.timesheet.record) && (
                   <>
                     <ConfirmButton title={`${vi.common.submit}?`} onConfirm={() => act.mutate({ x, action: 'Submit' })}>{vi.common.submit}</ConfirmButton>
                     <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => act.mutate({ x, action: 'Cancel' })}>{vi.shared.cancel}</ConfirmButton>

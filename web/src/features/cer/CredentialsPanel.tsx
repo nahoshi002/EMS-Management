@@ -216,7 +216,7 @@ function CredentialDrawer({ credentialId, onClose, onOpen }: { credentialId: str
           </Descriptions>
           <Space wrap>
             {c.verificationStatus === 'Draft' && can(P.credential.create) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
-            {c.verificationStatus === 'Draft' && (
+            {c.verificationStatus === 'Draft' && can(P.credential.create) && (
               <ConfirmButton title={`${vi.cer.submitVerify}?`} onConfirm={() => submit.mutate(c)}>{vi.cer.submitVerify}</ConfirmButton>
             )}
             {c.verificationStatus === 'Pending' && can(P.credential.verify) && (
