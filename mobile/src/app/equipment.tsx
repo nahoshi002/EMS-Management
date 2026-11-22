@@ -5,6 +5,7 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
+import { DateField, TimeField } from '@/components/DateTimeField';
 import { Button, ButtonRow, Card, Chip, colors, Empty, ErrorText, Field, IconBubble, Loading, Notice, Screen, Tag, type Tone } from '@/components/ui';
 import { addDays, formatDate, formatDateTime, formatTime, isTime, parseVnDate, todayVn, vnDateTime } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
@@ -173,10 +174,10 @@ function BookingForm({ equipment, onCancel, onDone, onError }: { equipment: Equi
         <Chip label={vi.leave.today} selected={date === formatDate(today)} onPress={() => setDate(formatDate(today))} />
         <Chip label={vi.leave.tomorrow} selected={date === formatDate(addDays(today, 1))} onPress={() => setDate(formatDate(addDays(today, 1)))} />
       </View>
-      <Field label={vi.equipment.date} value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" />
+      <DateField label={vi.equipment.date} value={date} onChange={setDate} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}><Field label={vi.equipment.from} value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" /></View>
-        <View style={{ flex: 1 }}><Field label={vi.equipment.to} value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" /></View>
+        <View style={{ flex: 1 }}><TimeField label={vi.equipment.from} value={from} onChange={setFrom} /></View>
+        <View style={{ flex: 1 }}><TimeField label={vi.equipment.to} value={to} onChange={setTo} /></View>
       </View>
       {invalid && <Notice tone="danger" text={vi.equipment.invalidTime} />}
       <ButtonRow>

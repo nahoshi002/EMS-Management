@@ -1,3 +1,4 @@
+import { dateToVnText, vnTextToDate } from '@/components/DateTimeField';
 import { normalizeServerUrl } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/problem';
 import { isValidSession } from '@/auth/session';
@@ -103,5 +104,15 @@ describe('mở tệp văn bản', () => {
     expect(downloadErrorMessage(new Error('UnableToDownload: server responded 403'))).toBe('Bạn không có quyền thực hiện thao tác này.');
     expect(downloadErrorMessage(new Error('UnableToDownload: 404'))).toBe('Không tìm thấy tệp văn bản trên máy chủ.');
     expect(downloadErrorMessage(new Error('timeout'))).toContain('Không kết nối được máy chủ');
+  });
+});
+
+describe('ô chọn ngày (DateField) – chuyển dd/mm/yyyy ↔ ngày', () => {
+  it('đọc đúng ngày hợp lệ, từ chối ngày không tồn tại hoặc sai định dạng', () => {
+    const d = vnTextToDate('29/02/2028');
+    expect(d && dateToVnText(d)).toBe('29/02/2028');
+    expect(vnTextToDate('30/02/2027')).toBeNull();
+    expect(vnTextToDate('2027-02-01')).toBeNull();
+    expect(dateToVnText(new Date(2026, 0, 5))).toBe('05/01/2026');
   });
 });

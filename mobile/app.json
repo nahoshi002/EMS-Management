@@ -41,7 +41,8 @@
       "expo-font",
       "expo-asset",
       "expo-sharing",
-      "expo-web-browser"
+      "expo-web-browser",
+      "@react-native-community/datetimepicker"
     ],
     "scheme": "emsnah",
     "experiments": {

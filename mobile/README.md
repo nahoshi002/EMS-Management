@@ -50,6 +50,23 @@ một khóa), tự làm mới access token; **Đăng xuất** đăng xuất luô
 đăng nhập lại. Redirect `emsnah://` cần bản build phát triển/phát hành (Expo Go dùng `exp://` – chưa khai báo ở máy chủ).
 Bản phát triển (`__DEV__`) có thêm **Đăng nhập nhanh (Dev-Token)** bằng mã công ty + tên đăng nhập.
 
+### Chạy trên điện thoại Android cắm dây USB (khi chưa có UAT)
+
+Điện thoại không cần chung mạng Wi-Fi: `adb reverse` chuyển `localhost:8081` (Expo) và `localhost:5080` (API Development) của điện thoại
+về máy tính qua dây.
+
+1. Một lần: cài **Android Platform Tools** (adb) từ trang của Google; trên điện thoại bật **Tùy chọn nhà phát triển → Gỡ lỗi USB**; cài
+   **Expo Go** từ CH Play.
+2. Chạy API Development (cổng 5080), cắm dây, chấp nhận "Cho phép gỡ lỗi USB" trên điện thoại.
+3. `powershell -ExecutionPolicy Bypass -File mobile\scripts\usb-android.ps1` – script kiểm tra điện thoại, nối cổng, rồi chạy
+   `npx expo start --localhost --android` (Expo Go tự mở app).
+4. Trong app: **Địa chỉ máy chủ** `http://localhost:5080` → **Đăng nhập nhanh (Dev-Token)**.
+
+Giới hạn của Expo Go: **không có thông báo đẩy** (Expo Go trên Android không nhận push từ SDK 53) và **không đăng nhập OIDC** (Expo Go
+dùng `exp://`, máy chủ chỉ khai báo `emsnah://`) – dùng Dev-Token. Chấm công GPS, mở tệp văn bản, chọn ngày/giờ chạy như bản thật.
+Muốn thử push/OIDC: tạo bản build phát triển (`npx expo run:android`, cần Android SDK) hoặc EAS Build.
+iPhone: Expo Go không chạy qua dây; dùng chung Wi-Fi (`npx expo start`, quét QR) và nhập địa chỉ IP máy tính `http://<IP>:5080`.
+
 ### Xem thử app trên Chrome (khi chưa có UAT / điện thoại)
 
 ```sh

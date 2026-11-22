@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
+import { DateField, vnTextToDate } from '@/components/DateTimeField';
 import { Button, Card, Chip, colors, Empty, ErrorText, Field, IconBubble, Loading, Notice, Screen, StatTile, Tag, type Tone } from '@/components/ui';
 import { addDays, formatDate, formatDateTime, parseVnDate, todayVn, vnDateTime } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
@@ -111,8 +112,8 @@ export default function LeaveScreen() {
               selected={from === vnText(addDays(today, 1)) && to === vnText(addDays(today, 2))} />
           </View>
           <View style={styles.dates}>
-            <View style={{ flex: 1 }}><Field label={vi.leave.from} value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" placeholder="20/11/2026" /></View>
-            <View style={{ flex: 1 }}><Field label={vi.leave.to} value={to} onChangeText={setTo} keyboardType="numbers-and-punctuation" placeholder="21/11/2026" /></View>
+            <View style={{ flex: 1 }}><DateField testID="leave-from" label={vi.leave.from} value={from} onChange={(v) => { setFrom(v); if (!to || (vnTextToDate(to) ?? 0) < (vnTextToDate(v) ?? 0)) setTo(v); }} /></View>
+            <View style={{ flex: 1 }}><DateField testID="leave-to" label={vi.leave.to} value={to} onChange={setTo} /></View>
           </View>
           <Field label={vi.leave.reason} value={reason} onChangeText={setReason} multiline />
           {invalid && <Notice tone="danger" text={vi.leave.invalidDate} />}
