@@ -41,18 +41,46 @@ public sealed class TimeClockOptions
     /// Lấy IP máy từ X-Forwarded-For (giá trị cuối) – CHỈ bật khi API chỉ nhận yêu cầu qua reverse proxy tin cậy (compose production: nginx đặt header).
     /// </summary>
     public bool TrustForwardedFor { get; set; }
+
+    /// <summary>Worker tải lượt từ máy kết nối qua IP (chốt 2026-11-23).</summary>
+    public bool PullEnabled { get; set; } = true;
+
+    public int PullIntervalMinutes { get; set; } = 5;
+
+    public int ConnectTimeoutSeconds { get; set; } = 5;
+
+    /// <summary>Thời gian chờ mỗi lần đọc dữ liệu từ máy (máy nhiều lượt đọc lâu).</summary>
+    public int ReadTimeoutSeconds { get; set; } = 60;
+
+    /// <summary>Lần tải đầu tiên của một máy: chỉ lấy lượt trong số ngày gần nhất.</summary>
+    public int InitialPullDays { get; set; } = 62;
+
+    /// <summary>Các lần sau: lấy lượt từ lần tải thành công trừ số giờ này (lượt chấm muộn, lệch đồng hồ) – lượt đã nhận được bỏ qua.</summary>
+    public int PullLookbackHours { get; set; } = 48;
 }
 
 [RequirePermission(TimePermissions.TimeClockRead)]
 public sealed record ListTimeClockDevicesQuery : IQuery<IReadOnlyList<TimeClockDeviceViewDto>>;
 
+/// <summary>
+/// Khai báo máy. <paramref name="ConnectionMode"/> trống = Pull (chốt 2026-11-23: EMS kết nối máy qua IP tĩnh); Pull mà bỏ trống số serial thì EMS kết
+/// nối máy để đọc. Push = máy tự đẩy ADMS (số serial bắt buộc).
+/// </summary>
 [RequirePermission(TimePermissions.TimeClockManage)]
-public sealed record CreateTimeClockDeviceCommand(string SerialNumber, string Name, Guid? DepartmentId, int? TimeZoneOffsetMinutes, string? AllowedAddress)
-    : ICommand<TimeClockDeviceViewDto>;
+public sealed record CreateTimeClockDeviceCommand(string? SerialNumber, string Name, Guid? DepartmentId, int? TimeZoneOffsetMinutes, string? AllowedAddress,
+    TimeClockDeviceConnectionMode? ConnectionMode = null, string? NetworkAddress = null, int? Port = null, int? CommKey = null)
+    : ICommand<TimeClockDeviceViewDto>
+{
+    /// <summary>Không ghi cách kết nối: có IP = Pull, không có IP = Push (giữ tương thích lời gọi trước 2026-11-23).</summary>
+    public TimeClockDeviceConnectionMode Mode =>
+        ConnectionMode ?? (string.IsNullOrWhiteSpace(NetworkAddress) ? TimeClockDeviceConnectionMode.Push : TimeClockDeviceConnectionMode.Pull);
+}
 
+/// <summary>Sửa máy (không đổi số serial). <paramref name="ConnectionMode"/> trống = giữ; <paramref name="CommKey"/> trống = giữ, ClearCommKey = bỏ.</summary>
 [RequirePermission(TimePermissions.TimeClockManage)]
 public sealed record UpdateTimeClockDeviceCommand(Guid Id, byte[] RowVersion, string Name, Guid? DepartmentId, int? TimeZoneOffsetMinutes,
-    string? AllowedAddress) : ICommand<TimeClockDeviceViewDto>;
+    string? AllowedAddress, TimeClockDeviceConnectionMode? ConnectionMode = null, string? NetworkAddress = null, int? Port = null, int? CommKey = null,
+    bool ClearCommKey = false) : ICommand<TimeClockDeviceViewDto>;
 
 [RequirePermission(TimePermissions.TimeClockManage)]
 public sealed record SetTimeClockDeviceActiveCommand(Guid Id, byte[] RowVersion, bool Active) : ICommand<TimeClockDeviceViewDto>;
@@ -78,7 +106,9 @@ internal sealed class SaveDeviceValidator : AbstractValidator<CreateTimeClockDev
 {
     public SaveDeviceValidator()
     {
-        RuleFor(x => x.SerialNumber).RequiredText(50).Matches("^[A-Za-z0-9_-]+$").WithMessage("Số serial chỉ gồm chữ, số, '-' và '_'.");
+        RuleFor(x => x.SerialNumber).RequiredText(50).When(x => x.Mode == TimeClockDeviceConnectionMode.Push);
+        RuleFor(x => x.SerialNumber).MaximumLength(50).Matches("^[A-Za-z0-9_-]+$").WithMessage("Số serial chỉ gồm chữ, số, '-' và '_'.")
+            .When(x => !string.IsNullOrWhiteSpace(x.SerialNumber));
         RuleFor(x => x.Name).RequiredText(200);
     }
 }
@@ -102,6 +132,7 @@ internal sealed class TimeClockHandlers(
     ICurrentUser currentUser,
     IHumanResourceModuleApi humanResource,
     TimeClockReceiver receiver,
+    ITimeClockConnector connector,
     IOptions<TimeOptions> options,
     TimeProvider clock) :
     IQueryHandler<ListTimeClockDevicesQuery, IReadOnlyList<TimeClockDeviceViewDto>>,
@@ -126,11 +157,28 @@ internal sealed class TimeClockHandlers(
 
     public async Task<Result<TimeClockDeviceViewDto>> Handle(CreateTimeClockDeviceCommand command, CancellationToken cancellationToken)
     {
-        var serial = command.SerialNumber.Trim();
-        // Máy không gửi mã công ty: số serial phải duy nhất trên toàn hệ thống.
+        var mode = command.Mode;
+        var serial = command.SerialNumber?.Trim();
+        if (string.IsNullOrEmpty(serial))
+        {
+            // Pull: EMS kết nối IP tĩnh cài trên máy để đọc số serial (chốt 2026-11-23).
+            if (string.IsNullOrWhiteSpace(command.NetworkAddress) || !IPAddress.TryParse(command.NetworkAddress.Trim(), out _))
+                return TimeClockErrors.IpAddressRequired;
+            try
+            {
+                serial = (await connector.ProbeAsync(command.NetworkAddress.Trim(), command.Port ?? TimeClockDevice.DefaultPort, command.CommKey,
+                    cancellationToken)).SerialNumber;
+            }
+            catch (TimeClockConnectionException ex)
+            {
+                return TimeClockErrors.Unreachable(ex.Message);
+            }
+        }
+        // Số serial phải duy nhất trên toàn hệ thống (máy tự đẩy không gửi mã công ty).
         if (await db.TimeClockDevices.IgnoreQueryFilters().AnyAsync(d => d.SerialNumber == serial, cancellationToken)) return TimeClockErrors.SerialExists;
         var device = TimeClockDevice.Create(currentUser.CompanyId, serial, command.Name, command.DepartmentId, command.TimeZoneOffsetMinutes ?? DefaultOffset,
             Normalize(command.AllowedAddress));
+        device.SetConnection(mode, command.NetworkAddress, command.Port, command.CommKey);
         db.TimeClockDevices.Add(device);
         await db.SaveChangesAsync(cancellationToken);
         return await ViewAsync(device, cancellationToken);
@@ -143,6 +191,10 @@ internal sealed class TimeClockHandlers(
         var version = db.CheckAndTrackVersion(device, command.RowVersion);
         if (version.IsFailure) return version.Error;
         device.Update(command.Name, command.DepartmentId, command.TimeZoneOffsetMinutes ?? device.TimeZoneOffsetMinutes, Normalize(command.AllowedAddress));
+        var mode = command.ConnectionMode ?? device.ConnectionMode;
+        device.SetConnection(mode, command.ConnectionMode is null && command.NetworkAddress is null ? device.NetworkAddress : command.NetworkAddress,
+            command.ConnectionMode is null && command.NetworkAddress is null ? device.Port : command.Port,
+            command.ClearCommKey ? null : command.CommKey ?? device.CommKey);
         await db.SaveChangesAsync(cancellationToken);
         return await ViewAsync(device, cancellationToken);
     }
@@ -213,7 +265,9 @@ internal sealed class TimeClockHandlers(
     {
         var last = await db.TimeClockBatches.AsNoTracking().Where(b => b.TimeClockDeviceId == device.Id).MaxAsync(b => (DateTimeOffset?)b.ReceivedAt, cancellationToken);
         var errors = await db.TimeClockBatches.AsNoTracking().CountAsync(b => b.TimeClockDeviceId == device.Id && b.ErrorCount > 0, cancellationToken);
-        return new TimeClockDeviceViewDto(device.ToDto(), TimeClockStatus.IsOnline(device, clock.GetUtcNow(), options.Value.TimeClock), last, errors);
+        // Mật khẩu kết nối không trả về API.
+        return new TimeClockDeviceViewDto(device.ToDto() with { CommKey = null }, TimeClockStatus.IsOnline(device, clock.GetUtcNow(), options.Value.TimeClock),
+            last, errors, device.CommKey is not null);
     }
 
     private async Task<IReadOnlyDictionary<Guid, EmployeeContact>> PeopleAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken) =>

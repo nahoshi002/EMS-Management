@@ -298,7 +298,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111084512_InitialCreate', N'10.0.14');
+    VALUES (N'20261111084512_InitialCreate', N'10.0.15');
 END;
 
 COMMIT;
@@ -432,7 +432,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114022655_TimeClocks', N'10.0.14');
+    VALUES (N'20261114022655_TimeClocks', N'10.0.15');
 END;
 
 COMMIT;
@@ -726,7 +726,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114024835_Rostering', N'10.0.14');
+    VALUES (N'20261114024835_Rostering', N'10.0.15');
 END;
 
 COMMIT;
@@ -880,7 +880,68 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114160822_MobilePunches', N'10.0.14');
+    VALUES (N'20261114160822_MobilePunches', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122190055_TimeClockPull'
+)
+BEGIN
+    ALTER TABLE [Attendance].[Time_Clock_Device] ADD [Time_Clock_Device_Comm_Key] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122190055_TimeClockPull'
+)
+BEGIN
+    ALTER TABLE [Attendance].[Time_Clock_Device] ADD [Time_Clock_Device_Connection_Mode] nvarchar(30) NOT NULL DEFAULT N'Push';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122190055_TimeClockPull'
+)
+BEGIN
+    ALTER TABLE [Attendance].[Time_Clock_Device] ADD [Time_Clock_Device_Last_Sync_At] datetimeoffset NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122190055_TimeClockPull'
+)
+BEGIN
+    ALTER TABLE [Attendance].[Time_Clock_Device] ADD [Time_Clock_Device_Last_Sync_Error] nvarchar(500) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122190055_TimeClockPull'
+)
+BEGIN
+    ALTER TABLE [Attendance].[Time_Clock_Device] ADD [Time_Clock_Device_Network_Address] nvarchar(64) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122190055_TimeClockPull'
+)
+BEGIN
+    ALTER TABLE [Attendance].[Time_Clock_Device] ADD [Time_Clock_Device_Port] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122190055_TimeClockPull'
+)
+BEGIN
+    INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261122190055_TimeClockPull', N'10.0.15');
 END;
 
 COMMIT;

@@ -11,6 +11,7 @@ using Ems.Modules.Organization.Contracts;
 using Ems.Modules.TimeAttendance.Application;
 using Ems.Modules.TimeAttendance.Application.TimeClocks;
 using Ems.Modules.TimeAttendance.Contracts;
+using Ems.Modules.TimeAttendance.Domain;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -31,12 +32,29 @@ internal static class TimeClockEndpoints
                 (await sender.Send(new ListTimeClockDevicesQuery(), ct)).ToOk(http))
             .WithSummary("Máy chấm công: trạng thái kết nối, lô gần nhất, số lô lỗi");
         devices.MapPost("/", async (SaveTimeClockDeviceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new CreateTimeClockDeviceCommand(b.SerialNumber, b.Name, b.DepartmentId, b.TimeZoneOffsetMinutes, b.AllowedAddress), ct))
-                .ToCreated(http, x => $"{ModuleExtensions.ApiPrefix}/Time_Clock_Device/{x.Device.Id}"))
-            .WithSummary("Đăng ký máy theo số serial (duy nhất toàn hệ thống), múi giờ, IP/CIDR được phép");
-        devices.MapPatch("/{id:guid}", (Guid id, SaveTimeClockDeviceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                sender.SendVersionedAsync(http, v => new UpdateTimeClockDeviceCommand(id, v, b.Name, b.DepartmentId, b.TimeZoneOffsetMinutes, b.AllowedAddress), ct))
-            .WithSummary("Sửa máy (If-Match) – không đổi số serial");
+            {
+                if (!TryMode(b.ConnectionMode, out var mode, out var error)) return ProblemFactory.ToResult(http, error);
+                return (await sender.Send(new CreateTimeClockDeviceCommand(b.SerialNumber, b.Name, b.DepartmentId, b.TimeZoneOffsetMinutes, b.AllowedAddress, mode,
+                        b.NetworkAddress, b.Port, b.CommKey), ct))
+                    .ToCreated(http, x => $"{ModuleExtensions.ApiPrefix}/Time_Clock_Device/{x.Device.Id}");
+            })
+            .WithSummary("Khai báo máy: Pull (EMS kết nối IP tĩnh cài trên máy – bỏ trống serial thì EMS đọc từ máy) hoặc Push (máy tự đẩy, cần serial); "
+                         + "không ghi cách kết nối: có IP = Pull, không IP = Push");
+        devices.MapPatch("/{id:guid}", async (Guid id, SaveTimeClockDeviceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                if (!TryMode(b.ConnectionMode, out var mode, out var error)) return ProblemFactory.ToResult(http, error);
+                return await sender.SendVersionedAsync(http, v => new UpdateTimeClockDeviceCommand(id, v, b.Name, b.DepartmentId, b.TimeZoneOffsetMinutes,
+                    b.AllowedAddress, mode, b.NetworkAddress, b.Port, b.CommKey, b.ClearCommKey == true), ct);
+            })
+            .WithSummary("Sửa máy (If-Match) – không đổi số serial; mật khẩu kết nối trống = giữ nguyên, ClearCommKey = bỏ");
+        devices.MapPost("/Probe", async (ProbeTimeClockRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ProbeTimeClockQuery(b.NetworkAddress, b.Port, b.CommKey), ct)).ToOk(http))
+            .Produces<TimeClockProbeDto>()
+            .WithSummary("Tìm máy qua IP tĩnh cài trên máy (cổng trống = 4370): số serial, model, firmware, giờ máy, số người/lượt; đã đăng ký chưa");
+        devices.MapPost("/{id:guid}/Sync", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SyncTimeClockCommand(id), ct)).ToOk(http))
+            .Produces<TimeClockSyncResultDto>()
+            .WithSummary("Đồng bộ ngay: tải lượt mới từ máy kết nối qua IP (Worker cũng tải định kỳ) – không xóa dữ liệu trên máy");
         devices.MapPost("/{id:guid}/Deactivate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new SetTimeClockDeviceActiveCommand(id, v, false), ct))
             .WithSummary("Ngừng nhận dữ liệu từ máy (If-Match)");
@@ -154,9 +172,47 @@ internal static class TimeClockEndpoints
         return parts.Count == 0 ? null : string.Join(" | ", parts);
     }
 
+    private static bool TryMode(string? value, out TimeClockDeviceConnectionMode? mode, out Ems.SharedKernel.Results.Error error)
+    {
+        mode = null;
+        error = Ems.SharedKernel.Results.Error.None;
+        if (string.IsNullOrWhiteSpace(value)) return true;
+        if (Enum.TryParse<TimeClockDeviceConnectionMode>(value.Trim(), ignoreCase: true, out var parsed) && Enum.IsDefined(parsed))
+        {
+            mode = parsed;
+            return true;
+        }
+        error = Ems.SharedKernel.Results.Error.Validation("connectionMode", "Cách kết nối là Pull (EMS kết nối máy qua IP) hoặc Push (máy tự đẩy).");
+        return false;
+    }
+
     private static IResult Text(string body) => Results.Text(body, "text/plain", Encoding.UTF8);
 
     private static IResult Forbidden() => Results.Text("Device not registered or not allowed", "text/plain", Encoding.UTF8, StatusCodes.Status403Forbidden);
+}
+
+/// <summary>Worker: tải lượt từ các máy kết nối qua IP của từng công ty (chốt 2026-11-23); lỗi một máy ghi vào máy đó, không dừng máy khác.</summary>
+internal sealed class TimeClockPullJob(
+    IOrganizationModuleApi organization,
+    IServiceScopeFactory scopes,
+    IOptions<TimeOptions> options,
+    ILogger<TimeClockPullJob> logger) : IScheduledJob
+{
+    public string Name => "TIME.TimeClockPull";
+
+    public TimeSpan Interval => TimeSpan.FromMinutes(Math.Max(1, options.Value.TimeClock.PullIntervalMinutes));
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        if (!options.Value.TimeClock.PullEnabled) return;
+        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        {
+            using var scope = scopes.CreateScope();
+            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
+            var created = await scope.ServiceProvider.GetRequiredService<TimeClockPuller>().PullAllAsync(cancellationToken);
+            if (created > 0) logger.LogInformation("Đã nhận {Count} lượt mới từ máy chấm công của công ty {CompanyId}.", created, companyId);
+        }
+    }
 }
 
 /// <summary>Worker: cảnh báo máy chấm công mất kết nối (từng công ty một scope).</summary>

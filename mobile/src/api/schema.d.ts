@@ -9941,7 +9941,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Đăng ký máy theo số serial (duy nhất toàn hệ thống), múi giờ, IP/CIDR được phép */
+        /** Khai báo máy: Pull (EMS kết nối IP tĩnh cài trên máy – bỏ trống serial thì EMS đọc từ máy) hoặc Push (máy tự đẩy, cần serial); không ghi cách kết nối: có IP = Pull, không IP = Push */
         post: {
             parameters: {
                 query?: never;
@@ -9955,14 +9955,12 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Created */
-                201: {
+                /** @description OK */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["TimeClockDeviceViewDto"];
-                    };
+                    content?: never;
                 };
             };
         };
@@ -9985,7 +9983,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Sửa máy (If-Match) – không đổi số serial */
+        /** Sửa máy (If-Match) – không đổi số serial; mật khẩu kết nối trống = giữ nguyên, ClearCommKey = bỏ */
         patch: {
             parameters: {
                 query?: never;
@@ -10006,12 +10004,88 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Time_Clock_Device/Probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tìm máy qua IP tĩnh cài trên máy (cổng trống = 4370): số serial, model, firmware, giờ máy, số người/lượt; đã đăng ký chưa */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProbeTimeClockRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
                     content: {
-                        "application/json": components["schemas"]["TimeClockDeviceViewDto"];
+                        "application/json": components["schemas"]["TimeClockProbeDto"];
                     };
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Time_Clock_Device/{id}/Sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đồng bộ ngay: tải lượt mới từ máy kết nối qua IP (Worker cũng tải định kỳ) – không xóa dữ liệu trên máy */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TimeClockSyncResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/Time_Clock_Device/{id}/Deactivate": {
@@ -28347,6 +28421,13 @@ export interface components {
             warnings: string[];
             rowVersion?: null | string;
         };
+        ProbeTimeClockRequest: {
+            networkAddress: string;
+            /** Format: int32 */
+            port: null | number;
+            /** Format: int32 */
+            commKey: null | number;
+        };
         ProjectBaselineDto: {
             /** Format: uuid */
             id: string;
@@ -29616,13 +29697,20 @@ export interface components {
             daysOfWeek: string;
         };
         SaveTimeClockDeviceRequest: {
-            serialNumber: string;
+            serialNumber: null | string;
             name: string;
             /** Format: uuid */
             departmentId: null | string;
             /** Format: int32 */
             timeZoneOffsetMinutes: null | number;
             allowedAddress: null | string;
+            connectionMode?: null | string;
+            networkAddress?: null | string;
+            /** Format: int32 */
+            port?: null | number;
+            /** Format: int32 */
+            commKey?: null | number;
+            clearCommKey?: null | boolean;
         };
         SaveTimeClockEnrollmentRequest: {
             /** Format: uuid */
@@ -30304,6 +30392,15 @@ export interface components {
             lastSeenAt: null | string;
             lastAddress: null | string;
             info: null | string;
+            connectionMode: string;
+            networkAddress: null | string;
+            /** Format: int32 */
+            port: null | number;
+            /** Format: int32 */
+            commKey: null | number;
+            /** Format: date-time */
+            lastSyncAt: null | string;
+            lastSyncError: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -30317,6 +30414,8 @@ export interface components {
             lastBatchAt: null | string;
             /** Format: int32 */
             errorBatches: number;
+            /** @default false */
+            hasCommKey: boolean;
             rowVersion?: null | string;
         };
         TimeClockEnrollmentDto: {
@@ -30337,6 +30436,39 @@ export interface components {
             employeeCode: string;
             employeeName: string;
             rowVersion?: null | string;
+        };
+        TimeClockProbeDto: {
+            serialNumber: string;
+            deviceName: null | string;
+            platform: null | string;
+            firmware: null | string;
+            /** Format: date-time */
+            deviceTime: null | string;
+            /** Format: int32 */
+            users: number;
+            /** Format: int32 */
+            records: number;
+            /** Format: uuid */
+            registeredDeviceId: null | string;
+            registeredElsewhere: boolean;
+        };
+        TimeClockSyncResultDto: {
+            /** Format: uuid */
+            deviceId: string;
+            /** Format: int32 */
+            recordsOnDevice: number;
+            /** Format: int32 */
+            newLines: number;
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            duplicates: number;
+            /** Format: int32 */
+            errors: number;
+            /** Format: uuid */
+            batchId: null | string;
+            /** Format: date-time */
+            syncedAt: string;
         };
         TimesheetDto: {
             /** Format: uuid */

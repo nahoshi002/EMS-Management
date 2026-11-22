@@ -161,6 +161,9 @@ public sealed class TestApp : IDisposable
         services.AddScoped<Ems.Modules.TimeAttendance.Application.ITimeDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>());
         Ems.Modules.TimeAttendance.Application.DependencyInjection.AddTimeAttendanceApplication(services);
+        // Kết nối máy chấm công qua IP (chốt 2026-11-23): dùng trình kết nối TCP thật, kiểm thử với máy giả lập trên 127.0.0.1.
+        services.AddScoped<Ems.Modules.TimeAttendance.Application.TimeClocks.ITimeClockConnector,
+            Ems.Modules.TimeAttendance.Infrastructure.TimeClocks.ZkTcpConnector>();
         services.AddDbContext<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.Payroll.Application.IPayrollDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext>());

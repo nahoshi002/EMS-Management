@@ -19,12 +19,48 @@ public sealed partial class TimeClockDevice
             CompanyId = Guard.Required(companyId, "companyId"),
             SerialNumber = Guard.Required(serialNumber, "serialNumber", 50).Trim(),
             Status = TimeClockDeviceStatus.Active,
+            ConnectionMode = TimeClockDeviceConnectionMode.Push, // cách cũ (chốt 2026-11-14); máy kết nối qua IP đặt bằng SetConnection
         };
         device.Update(name, departmentId, timeZoneOffsetMinutes, allowedAddress);
         return device;
     }
 
     public bool IsActive => Status == TimeClockDeviceStatus.Active;
+
+    /// <summary>Cổng TCP mặc định của máy ZKTeco.</summary>
+    public const int DefaultPort = 4370;
+
+    /// <summary>Chốt 2026-11-23: EMS kết nối máy qua IP tĩnh cài trên máy và tải lượt (Pull).</summary>
+    public bool IsPull => ConnectionMode == TimeClockDeviceConnectionMode.Pull;
+
+    public int EffectivePort => Port ?? DefaultPort;
+
+    /// <summary>
+    /// Cách kết nối. Pull bắt buộc IP tĩnh (IPv4/IPv6) của máy – IP cài trên máy, EMS chỉ lưu để kết nối; cổng 1–65535 (trống = 4370);
+    /// mật khẩu kết nối (Comm Key) 0–999999 như máy cho phép.
+    /// </summary>
+    public void SetConnection(TimeClockDeviceConnectionMode mode, string? ipAddress, int? port, int? commKey)
+    {
+        var ip = string.IsNullOrWhiteSpace(ipAddress) ? null : ipAddress.Trim();
+        Guard.Against(ip is not null && (ip.Length > 64 || !IPAddress.TryParse(ip, out _)), TimeClockErrors.IpAddressInvalid);
+        Guard.Against(mode == TimeClockDeviceConnectionMode.Pull && ip is null, TimeClockErrors.IpAddressRequired);
+        Guard.Against(port is < 1 or > 65535, TimeClockErrors.PortInvalid);
+        Guard.Against(commKey is < 0 or > 999999, TimeClockErrors.CommKeyInvalid);
+        ConnectionMode = mode;
+        NetworkAddress = ip;
+        Port = port;
+        CommKey = commKey;
+    }
+
+    /// <summary>Tải lượt thành công: máy đang liên lạc được (dùng chung ngưỡng "mất kết nối" với máy tự đẩy).</summary>
+    public void SyncSucceeded(DateTimeOffset at, string? info)
+    {
+        LastSyncAt = at;
+        LastSyncError = null;
+        Seen(at, NetworkAddress, info);
+    }
+
+    public void SyncFailed(string error) => LastSyncError = string.IsNullOrWhiteSpace(error) ? "Lỗi không xác định" : error.Length > 500 ? error[..500] : error;
 
     public void Update(string name, Guid? departmentId, int timeZoneOffsetMinutes, string? allowedAddress)
     {
@@ -172,7 +208,24 @@ public static class TimeClockErrors
 
     public static readonly Error AddressInvalid = Error.Validation("allowedAddress", "Địa chỉ được phép là một IP hoặc dải CIDR, vd 192.168.1.0/24.");
 
-    public static readonly Error SerialExists = Error.Conflict("TIME_CLOCK_SERIAL_EXISTS", "Số serial máy đã được đăng ký.");
+    public static readonly Error IpAddressRequired = Error.Validation("ipAddress", "Kết nối qua IP cần địa chỉ IP tĩnh đã cài trên máy chấm công.");
+
+    public static readonly Error IpAddressInvalid = Error.Validation("ipAddress", "Địa chỉ IP không hợp lệ (vd 192.168.1.201).");
+
+    public static readonly Error PortInvalid = Error.Validation("port", "Cổng trong khoảng 1–65535 (máy ZKTeco mặc định 4370).");
+
+    public static readonly Error CommKeyInvalid = Error.Validation("commKey", "Mật khẩu kết nối là số 0–999999 như cài trên máy.");
+
+    public static readonly Error NotPullDevice = Error.Conflict("TIME_CLOCK_NOT_PULL", "Máy này tự đẩy dữ liệu (ADMS) – EMS không chủ động tải lượt.");
+
+    public static readonly Error DeviceInactive = Error.Conflict("TIME_CLOCK_INACTIVE", "Máy đang ngừng dùng.");
+
+    public static readonly Error SerialMismatch = Error.Conflict("TIME_CLOCK_SERIAL_MISMATCH",
+        "Máy ở địa chỉ IP này có số serial khác với máy đã đăng ký – kiểm tra IP cài trên máy.");
+
+    public static Error Unreachable(string detail) => Error.Conflict("TIME_CLOCK_UNREACHABLE", $"Không kết nối được máy chấm công: {detail}");
+
+    public static readonly Error SerialExists =Error.Conflict("TIME_CLOCK_SERIAL_EXISTS", "Số serial máy đã được đăng ký.");
 
     public static readonly Error PinExists = Error.Conflict("TIME_CLOCK_PIN_EXISTS", "Mã chấm công này đang gắn với nhân viên khác.");
 

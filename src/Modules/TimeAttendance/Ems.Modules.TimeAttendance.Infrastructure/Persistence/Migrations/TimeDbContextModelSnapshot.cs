@@ -18,7 +18,7 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Attendance")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -1255,9 +1255,19 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("Time_Clock_Device_Allowed_Address");
 
+                    b.Property<int?>("CommKey")
+                        .HasColumnType("int")
+                        .HasColumnName("Time_Clock_Device_Comm_Key");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Company_ID");
+
+                    b.Property<string>("ConnectionMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Time_Clock_Device_Connection_Mode");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset")
@@ -1285,11 +1295,29 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("Time_Clock_Device_Last_Seen_At");
 
+                    b.Property<DateTimeOffset?>("LastSyncAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Time_Clock_Device_Last_Sync_At");
+
+                    b.Property<string>("LastSyncError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("Time_Clock_Device_Last_Sync_Error");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("Time_Clock_Device_Name");
+
+                    b.Property<string>("NetworkAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("Time_Clock_Device_Network_Address");
+
+                    b.Property<int?>("Port")
+                        .HasColumnType("int")
+                        .HasColumnName("Time_Clock_Device_Port");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()

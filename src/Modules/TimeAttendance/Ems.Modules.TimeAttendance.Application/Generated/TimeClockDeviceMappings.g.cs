@@ -24,6 +24,12 @@ internal static partial class TimeClockDeviceMappings
         x.LastSeenAt,
         x.LastAddress,
         x.Info,
+        x.ConnectionMode.ToString(),
+        x.NetworkAddress,
+        x.Port,
+        x.CommKey,
+        x.LastSyncAt,
+        x.LastSyncError,
         x.CreatedAt,
         x.UpdatedAt,
         Convert.ToBase64String(x.RowVersion));

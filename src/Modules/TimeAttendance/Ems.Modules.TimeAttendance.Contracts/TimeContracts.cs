@@ -99,16 +99,40 @@ public sealed record CreateAdjustmentRequest(string Reason, int? WorkedMinutes, 
 
 public sealed record SaveLeaveRequestRequest(Guid EmployeeId, string Type, DateTimeOffset StartAt, DateTimeOffset EndAt, string? Reason);
 
-// ---- Máy chấm công LAN (chốt 2026-11-14: ZKTeco đẩy dữ liệu ADMS/iClock) ----
+// ---- Máy chấm công LAN (chốt 2026-11-14: ZKTeco đẩy ADMS/iClock; chốt 2026-11-23: EMS kết nối máy qua IP tĩnh – mặc định) ----
 
-/// <summary><paramref name="TimeZoneOffsetMinutes"/>: múi giờ đồng hồ máy (VN = 420); <paramref name="AllowedAddress"/>: IP/CIDR được phép gửi.</summary>
-public sealed record SaveTimeClockDeviceRequest(string SerialNumber, string Name, Guid? DepartmentId, int? TimeZoneOffsetMinutes, string? AllowedAddress);
+/// <summary>
+/// <paramref name="TimeZoneOffsetMinutes"/>: múi giờ đồng hồ máy (VN = 420); <paramref name="AllowedAddress"/>: IP/CIDR được phép gửi (máy tự đẩy).
+/// <paramref name="ConnectionMode"/>: Pull (mặc định – EMS kết nối <paramref name="NetworkAddress"/>:<paramref name="Port"/>) hoặc Push.
+/// <paramref name="SerialNumber"/> bỏ trống với Pull = EMS đọc từ máy. <paramref name="CommKey"/> trống khi sửa = giữ nguyên;
+/// <paramref name="ClearCommKey"/> = bỏ mật khẩu kết nối.
+/// </summary>
+public sealed record SaveTimeClockDeviceRequest(string? SerialNumber, string Name, Guid? DepartmentId, int? TimeZoneOffsetMinutes, string? AllowedAddress,
+    string? ConnectionMode = null, string? NetworkAddress = null, int? Port = null, int? CommKey = null, bool? ClearCommKey = null);
 
-/// <summary><paramref name="Online"/>: máy liên lạc trong khoảng cấu hình (Attendance:TimeClock:OfflineAfterMinutes).</summary>
-public sealed record TimeClockDeviceViewDto(TimeClockDeviceDto Device, bool Online, DateTimeOffset? LastBatchAt, int ErrorBatches) : IVersionedDto
+/// <summary>
+/// <paramref name="Online"/>: máy liên lạc trong khoảng cấu hình (Attendance:TimeClock:OfflineAfterMinutes). Mật khẩu kết nối không trả về
+/// (<c>Device.CommKey</c> luôn trống) – <paramref name="HasCommKey"/> cho biết đã đặt hay chưa.
+/// </summary>
+public sealed record TimeClockDeviceViewDto(TimeClockDeviceDto Device, bool Online, DateTimeOffset? LastBatchAt, int ErrorBatches, bool HasCommKey = false)
+    : IVersionedDto
 {
     public string RowVersion => Device.RowVersion;
 }
+
+/// <summary>Tìm máy theo IP tĩnh cài trên máy (cổng trống = 4370).</summary>
+public sealed record ProbeTimeClockRequest(string NetworkAddress, int? Port, int? CommKey);
+
+/// <summary>
+/// Thông tin máy đọc được khi kết nối: số serial, tên/model, firmware, giờ trên máy, số người và số lượt đang lưu.
+/// <paramref name="RegisteredDeviceId"/>: máy đã đăng ký trong công ty; <paramref name="RegisteredElsewhere"/>: serial đã thuộc công ty khác.
+/// </summary>
+public sealed record TimeClockProbeDto(string SerialNumber, string? DeviceName, string? Platform, string? Firmware, DateTime? DeviceTime, int Users, int Records,
+    Guid? RegisteredDeviceId, bool RegisteredElsewhere);
+
+/// <summary>Kết quả một lần tải lượt: số lượt trên máy, số dòng mới đưa vào lô, kết quả nhận (tạo/trùng/lỗi); <paramref name="BatchId"/> trống = không có lượt mới.</summary>
+public sealed record TimeClockSyncResultDto(Guid DeviceId, int RecordsOnDevice, int NewLines, int Created, int Duplicates, int Errors, Guid? BatchId,
+    DateTimeOffset SyncedAt);
 
 /// <summary>Mã chấm công (PIN trên máy) của nhân viên.</summary>
 public sealed record SaveTimeClockEnrollmentRequest(Guid EmployeeId, string Pin);

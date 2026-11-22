@@ -20,8 +20,10 @@ test('máy chấm công: đăng ký, nhận dữ liệu máy đẩy, gán mã ch
 
   await loginAs(page, fullUser);
   await page.goto('/time/clocks');
-  await page.getByRole('button', { name: 'Đăng ký máy' }).click();
+  // 2026-11-23: mặc định "EMS kết nối qua IP" – luồng máy tự đẩy (ADMS) chọn rõ cách kết nối.
+  await page.getByRole('button', { name: 'Thêm máy' }).click();
   const m = modal(page);
+  await m.getByText('Máy tự đẩy (ADMS)').click();
   await m.getByLabel('Số serial (SN)').fill(serial);
   await m.getByLabel('Tên / vị trí đặt').fill(`Máy E2E ${run}`);
   await m.getByRole('button', { name: 'Lưu' }).click();
@@ -66,4 +68,60 @@ test('máy chấm công: đăng ký, nhận dữ liệu máy đẩy, gán mã ch
     { headers: bearer(token) });
   expect((await raws.json()).length).toBe(1);
   expect(errors, errors.join('\n')).toEqual([]);
+});
+
+/**
+ * Chốt 2026-11-23: EMS kết nối máy qua IP tĩnh và tải lượt. Chạy máy giả lập (tools/TimeClockSimulator, đã build cùng EMS.sln) trên 127.0.0.1,
+ * thêm máy qua giao diện bằng "Tìm máy" (không gõ số serial), "Đồng bộ ngay" → lượt của nhân viên (PIN = mã nhân viên) được ghi nhận.
+ */
+test('máy chấm công kết nối qua IP: tìm máy, thêm, đồng bộ ngay nhận lượt', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const run = uniqueCode('');
+  const serial = `SIM${run}`.slice(0, 20);
+  const port = 45000 + Math.floor(Math.random() * 5000);
+  const token = await devToken(request, fullUser);
+  const code = `CCIP${run}`;
+  const employee = await (await request.post(`${apiUrl}/api/v1/Employee`, { headers: bearer(token), data: { code, name: `Chấm công IP ${run}` } })).json();
+
+  const { spawn } = await import('node:child_process');
+  const path = await import('node:path');
+  const dll = path.resolve(process.cwd(), '../tools/TimeClockSimulator/bin/Debug/net10.0/TimeClockSimulator.dll'); // Playwright chạy trong web/
+  const sim = spawn('dotnet', [dll, '--port', String(port), '--serial', serial, '--pins', code], { stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Máy giả lập không khởi động (đã build EMS.sln chưa?)')), 20_000);
+      sim.stdout.on('data', (b: Buffer) => { if (b.toString().includes(`:${port}`)) { clearTimeout(timer); resolve(); } });
+      sim.on('exit', (c) => { clearTimeout(timer); reject(new Error(`Máy giả lập thoát (${c})`)); });
+    });
+
+    await loginAs(page, fullUser);
+    await page.goto('/time/clocks');
+    await page.getByRole('button', { name: 'Thêm máy' }).click();
+    const m = modal(page);
+    await m.getByLabel('IP tĩnh của máy').fill('127.0.0.1');
+    await m.getByLabel('Cổng').fill(String(port));
+    await m.getByRole('button', { name: 'Tìm máy' }).click();
+    await expect(m.getByText(`Đã kết nối máy ${serial}`)).toBeVisible();
+    await expect(m.getByLabel('Số serial (SN)')).toHaveValue(serial);
+    await m.getByLabel('Tên / vị trí đặt').fill(`Máy IP ${run}`);
+    await m.getByRole('button', { name: 'Lưu' }).click();
+
+    const row = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: serial });
+    await expect(row).toContainText('EMS kết nối qua IP');
+    await expect(row).toContainText(`127.0.0.1:${port}`);
+    await row.getByRole('button', { name: 'Đồng bộ ngay' }).click();
+    await expect(page.getByText(/Đã tải 5 lượt mới: ghi nhận 5/)).toBeVisible(); // 3 ngày: vào + ra, hôm nay chỉ vào
+    await expect(row).toContainText('Đang kết nối');
+
+    const raws = await request.get(`${apiUrl}/api/v1/Attendance_Raw?Employee_ID=${employee.id}&From=2026-01-01T00:00:00%2B07:00&To=2030-01-01T00:00:00%2B07:00`,
+      { headers: bearer(token) });
+    expect((await raws.json()).length).toBe(5);
+
+    // Đồng bộ lại: không có lượt mới.
+    await row.getByRole('button', { name: 'Đồng bộ ngay' }).click();
+    await expect(page.getByText(/Không có lượt mới/)).toBeVisible();
+    expect(errors, errors.join('\n')).toEqual([]);
+  } finally {
+    sim.kill();
+  }
 });

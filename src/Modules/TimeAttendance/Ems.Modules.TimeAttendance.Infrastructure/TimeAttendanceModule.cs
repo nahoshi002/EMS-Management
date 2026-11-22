@@ -34,6 +34,8 @@ public sealed class TimeAttendanceModule : IModule
         services.AddTimeAttendanceApplication();
         services.AddOptions<TimeOptions>().Bind(configuration.GetSection(TimeOptions.SectionName));
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockMonitorJob>();
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockPullJob>();
+        services.AddScoped<Application.TimeClocks.ITimeClockConnector, TimeClocks.ZkTcpConnector>();
     }
 
     /// <summary>Giao thức đẩy của máy chấm công ZKTeco ở /iclock (chốt 2026-11-14).</summary>

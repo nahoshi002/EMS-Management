@@ -8,7 +8,7 @@ using Ems.SharedKernel.Domain;
 
 namespace Ems.Modules.TimeAttendance.Domain;
 
-/// <summary>[Attendance].[Time_Clock_Device] – Máy chấm công trong mạng LAN (ZKTeco đẩy dữ liệu ADMS/iClock): nhận diện theo số serial, nơi đặt, múi giờ, trạng thái kết nối (phân hệ TIME). BẢNG MỞ RỘNG ngoài sổ 06 – NV-05/FR-TIME-002, thiết kế M07 &apos;kết nối máy chấm công&apos;, nhật ký và đối soát đầu nối – chốt 2026-11-14: ZKTeco máy tự đẩy. Hành vi viết trong partial class cùng tên ngoài thư mục Generated/.</summary>
+/// <summary>[Attendance].[Time_Clock_Device] – Máy chấm công trong mạng LAN (ZKTeco): EMS kết nối máy qua IP tĩnh cài trên máy và tải lượt chấm (mặc định) hoặc máy tự đẩy ADMS/iClock; số serial, nơi đặt, múi giờ, trạng thái kết nối và đồng bộ (phân hệ TIME). BẢNG MỞ RỘNG ngoài sổ 06 – NV-05/FR-TIME-002, thiết kế M07 &apos;kết nối máy chấm công&apos;, nhật ký và đối soát đầu nối – chốt 2026-11-14 (máy tự đẩy); chốt 2026-11-23: EMS tìm và kết nối máy qua IP tĩnh, dữ liệu máy mặc định hợp lệ. Hành vi viết trong partial class cùng tên ngoài thư mục Generated/.</summary>
 public sealed partial class TimeClockDevice : CompanyEntity
 {
     private TimeClockDevice() { }
@@ -39,11 +39,36 @@ public sealed partial class TimeClockDevice : CompanyEntity
 
     /// <summary>Time_Clock_Device_Info · nvarchar(500) · không bắt buộc. Thông tin máy tự báo (phiên bản, model)</summary>
     public string? Info { get; private set; }
+
+    /// <summary>Time_Clock_Device_Connection_Mode · nvarchar(30) · bắt buộc. Cách kết nối: EMS kết nối máy qua IP (Pull) hoặc máy tự đẩy (Push)</summary>
+    public TimeClockDeviceConnectionMode ConnectionMode { get; private set; }
+
+    /// <summary>Time_Clock_Device_Network_Address · nvarchar(64) · không bắt buộc. IP tĩnh cài sẵn trên máy – EMS kết nối tới địa chỉ này (Pull)</summary>
+    public string? NetworkAddress { get; private set; }
+
+    /// <summary>Time_Clock_Device_Port · int · không bắt buộc. Cổng TCP của máy (trống = 4370)</summary>
+    public int? Port { get; private set; }
+
+    /// <summary>Time_Clock_Device_Comm_Key · int · không bắt buộc. Mật khẩu kết nối (Comm Key) cài trên máy; trống = máy không đặt</summary>
+    public int? CommKey { get; private set; }
+
+    /// <summary>Time_Clock_Device_Last_Sync_At · datetimeoffset(7) · không bắt buộc. Lần tải lượt thành công gần nhất (Pull)</summary>
+    public DateTimeOffset? LastSyncAt { get; private set; }
+
+    /// <summary>Time_Clock_Device_Last_Sync_Error · nvarchar(500) · không bắt buộc. Lỗi của lần tải gần nhất (trống = thành công)</summary>
+    public string? LastSyncError { get; private set; }
 }
 
-/// <summary>Time_Clock_Device_Status. Inactive: từ chối dữ liệu máy gửi (máy nhận lỗi và gửi lại sau khi bật lại).</summary>
+/// <summary>Time_Clock_Device_Status. Inactive: từ chối dữ liệu máy gửi (máy nhận lỗi và gửi lại sau khi bật lại) và không tải lượt từ máy.</summary>
 public enum TimeClockDeviceStatus
 {
     Active,
     Inactive,
+}
+
+/// <summary>Time_Clock_Device_Connection_Mode. Chốt 2026-11-23: Pull = EMS tìm máy qua IP tĩnh và tải lượt định kỳ (giao thức TCP ZKTeco, cổng 4370) – mặc định; Push = máy tự đẩy ADMS/iClock (chốt 2026-11-14, giữ cho máy đã cấu hình).</summary>
+public enum TimeClockDeviceConnectionMode
+{
+    Pull,
+    Push,
 }

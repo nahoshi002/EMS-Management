@@ -534,8 +534,8 @@
     },
     {
       "module": "TIME", "schema": "Attendance", "name": "Time_Clock_Device",
-      "purpose": "Máy chấm công trong mạng LAN (ZKTeco đẩy dữ liệu ADMS/iClock): nhận diện theo số serial, nơi đặt, múi giờ, trạng thái kết nối",
-      "decision": "NV-05/FR-TIME-002, thiết kế M07 'kết nối máy chấm công', nhật ký và đối soát đầu nối – chốt 2026-11-14: ZKTeco máy tự đẩy",
+      "purpose": "Máy chấm công trong mạng LAN (ZKTeco): EMS kết nối máy qua IP tĩnh cài trên máy và tải lượt chấm (mặc định) hoặc máy tự đẩy ADMS/iClock; số serial, nơi đặt, múi giờ, trạng thái kết nối và đồng bộ",
+      "decision": "NV-05/FR-TIME-002, thiết kế M07 'kết nối máy chấm công', nhật ký và đối soát đầu nối – chốt 2026-11-14 (máy tự đẩy); chốt 2026-11-23: EMS tìm và kết nối máy qua IP tĩnh, dữ liệu máy mặc định hợp lệ",
       "fields": [
         { "name": "Time_Clock_Device_Serial_Number", "type": "nvarchar(50)", "required": true, "meaning": "Số serial máy (SN trong yêu cầu của máy)" },
         { "name": "Time_Clock_Device_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên/vị trí đặt máy" },
@@ -545,7 +545,13 @@
         { "name": "Time_Clock_Device_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng nhận dữ liệu" },
         { "name": "Time_Clock_Device_Last_Seen_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần cuối máy liên lạc" },
         { "name": "Time_Clock_Device_Last_Address", "type": "nvarchar(64)", "required": false, "meaning": "Địa chỉ IP lần liên lạc cuối" },
-        { "name": "Time_Clock_Device_Info", "type": "nvarchar(500)", "required": false, "meaning": "Thông tin máy tự báo (phiên bản, model)" }
+        { "name": "Time_Clock_Device_Info", "type": "nvarchar(500)", "required": false, "meaning": "Thông tin máy tự báo (phiên bản, model)" },
+        { "name": "Time_Clock_Device_Connection_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Cách kết nối: EMS kết nối máy qua IP (Pull) hoặc máy tự đẩy (Push)" },
+        { "name": "Time_Clock_Device_Network_Address", "type": "nvarchar(64)", "required": false, "meaning": "IP tĩnh cài sẵn trên máy – EMS kết nối tới địa chỉ này (Pull)" },
+        { "name": "Time_Clock_Device_Port", "type": "int", "required": false, "meaning": "Cổng TCP của máy (trống = 4370)" },
+        { "name": "Time_Clock_Device_Comm_Key", "type": "int", "required": false, "meaning": "Mật khẩu kết nối (Comm Key) cài trên máy; trống = máy không đặt" },
+        { "name": "Time_Clock_Device_Last_Sync_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần tải lượt thành công gần nhất (Pull)" },
+        { "name": "Time_Clock_Device_Last_Sync_Error", "type": "nvarchar(500)", "required": false, "meaning": "Lỗi của lần tải gần nhất (trống = thành công)" }
       ]
     },
     {
@@ -1277,7 +1283,11 @@
     },
     "Time_Clock_Device.Time_Clock_Device_Status": {
       "values": [ "Active", "Inactive" ],
-      "note": "Inactive: từ chối dữ liệu máy gửi (máy nhận lỗi và gửi lại sau khi bật lại)."
+      "note": "Inactive: từ chối dữ liệu máy gửi (máy nhận lỗi và gửi lại sau khi bật lại) và không tải lượt từ máy."
+    },
+    "Time_Clock_Device.Time_Clock_Device_Connection_Mode": {
+      "values": [ "Pull", "Push" ],
+      "note": "Chốt 2026-11-23: Pull = EMS tìm máy qua IP tĩnh và tải lượt định kỳ (giao thức TCP ZKTeco, cổng 4370) – mặc định; Push = máy tự đẩy ADMS/iClock (chốt 2026-11-14, giữ cho máy đã cấu hình)."
     },
     "Time_Clock_Enrollment.Time_Clock_Enrollment_Status": {
       "values": [ "Active", "Revoked" ],

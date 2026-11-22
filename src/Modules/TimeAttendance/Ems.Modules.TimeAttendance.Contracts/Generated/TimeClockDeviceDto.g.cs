@@ -8,7 +8,7 @@ using Ems.SharedKernel.Contracts;
 
 namespace Ems.Modules.TimeAttendance.Contracts;
 
-/// <summary>Bản đọc của [Attendance].[Time_Clock_Device] – Máy chấm công trong mạng LAN (ZKTeco đẩy dữ liệu ADMS/iClock): nhận diện theo số serial, nơi đặt, múi giờ, trạng thái kết nối.</summary>
+/// <summary>Bản đọc của [Attendance].[Time_Clock_Device] – Máy chấm công trong mạng LAN (ZKTeco): EMS kết nối máy qua IP tĩnh cài trên máy và tải lượt chấm (mặc định) hoặc máy tự đẩy ADMS/iClock; số serial, nơi đặt, múi giờ, trạng thái kết nối và đồng bộ.</summary>
 public sealed record TimeClockDeviceDto(
     Guid Id,
     string SerialNumber,
@@ -20,6 +20,12 @@ public sealed record TimeClockDeviceDto(
     DateTimeOffset? LastSeenAt,
     string? LastAddress,
     string? Info,
+    string ConnectionMode,
+    string? NetworkAddress,
+    int? Port,
+    int? CommKey,
+    DateTimeOffset? LastSyncAt,
+    string? LastSyncError,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     string RowVersion) : IVersionedDto;

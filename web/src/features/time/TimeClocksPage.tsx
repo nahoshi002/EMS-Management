@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Badge, Button, Card, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { Alert, Badge, Button, Card, Checkbox, Drawer, Form, Input, InputNumber, Radio, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -18,7 +18,7 @@ type Enrollment = Schemas['TimeClockEnrollmentViewDto'];
 const required = [{ required: true, message: vi.common.required }];
 const t = vi.time.clock;
 
-/** Máy chấm công LAN (chốt 2026-11-14: ZKTeco tự đẩy ADMS/iClock) và mã chấm công của nhân viên. */
+/** Máy chấm công LAN (chốt 2026-11-23: EMS kết nối máy qua IP tĩnh và tải lượt – mặc định; máy tự đẩy ADMS vẫn dùng được) và mã chấm công của nhân viên. */
 export function TimeClocksPage() {
   return (
     <Card title={t.title}>
@@ -29,6 +29,15 @@ export function TimeClocksPage() {
     </Card>
   );
 }
+
+type SaveDevice = Schemas['SaveTimeClockDeviceRequest'];
+type Probe = Schemas['TimeClockProbeDto'];
+
+/** Giá trị form từ máy đã lưu (mật khẩu kết nối không trả về API – để trống = giữ nguyên). */
+const formValues = (d: Schemas['TimeClockDeviceDto']): SaveDevice => ({
+  serialNumber: d.serialNumber, name: d.name, departmentId: d.departmentId, timeZoneOffsetMinutes: d.timeZoneOffsetMinutes,
+  allowedAddress: d.allowedAddress, connectionMode: d.connectionMode, networkAddress: d.networkAddress, port: d.port, commKey: null, clearCommKey: false,
+});
 
 function DevicesTab() {
   const { can } = useAuth();
@@ -43,7 +52,14 @@ function DevicesTab() {
       : api.POST('/api/v1/Time_Clock_Device/{id}/Activate', { params: { path: { id: d.device.id } }, headers: ifMatch(d.device.rowVersion) })),
     { invalidate: [['timeClock']] },
   );
-  const current = editing && editing !== 'new' ? editing.device : null;
+  const sync = useApiMutation(
+    (d: Device) => unwrap(api.POST('/api/v1/Time_Clock_Device/{id}/Sync', { params: { path: { id: d.device.id } } })),
+    {
+      invalidate: [['timeClock']],
+      success: (r) => (r.newLines > 0 ? t.syncResult(r.newLines, r.created, r.errors) : t.syncNothing(r.recordsOnDevice)),
+    },
+  );
+  const current = editing && editing !== 'new' ? editing : null;
 
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
@@ -56,21 +72,40 @@ function DevicesTab() {
         loading={q.isFetching}
         dataSource={q.data ?? []}
         pagination={false}
+        scroll={{ x: 1100 }}
         columns={[
           { title: t.serial, render: (_, r) => <Typography.Text code>{r.device.serialNumber}</Typography.Text> },
           { title: t.name, render: (_, r) => <>{r.device.name}<div style={{ color: '#888', fontSize: 12 }}>{r.device.departmentId ? departments.name(r.device.departmentId) : ''}</div></> },
+          {
+            title: t.mode,
+            render: (_, r) => r.device.connectionMode === 'Pull'
+              ? <><Tag color="blue">{t.modes.Pull}</Tag><div style={{ fontSize: 12 }}>{r.device.networkAddress}:{r.device.port ?? 4370}{r.hasCommKey ? ` · ${t.hasCommKey}` : ''}</div></>
+              : <Tag>{t.modes.Push}</Tag>,
+          },
           {
             title: t.connection,
             render: (_, r) => r.device.status !== 'Active' ? <Tag>{t.inactive}</Tag>
               : <Badge status={r.online ? 'success' : 'error'} text={r.online ? t.online : t.offline} />,
           },
           { title: t.lastSeen, render: (_, r) => <>{formatDateTime(r.device.lastSeenAt)}<div style={{ color: '#888', fontSize: 12 }}>{r.device.lastAddress ?? ''}</div></> },
+          {
+            title: t.lastSync,
+            render: (_, r) => r.device.connectionMode !== 'Pull' ? '—' : (
+              <>
+                {formatDateTime(r.device.lastSyncAt)}
+                {r.device.lastSyncError && <div style={{ color: '#cf1322', fontSize: 12, maxWidth: 260 }}>{r.device.lastSyncError}</div>}
+              </>
+            ),
+          },
           { title: t.lastBatch, render: (_, r) => formatDateTime(r.lastBatchAt) },
           { title: t.errorBatches, render: (_, r) => r.errorBatches > 0 ? <Tag color="red">{r.errorBatches}</Tag> : 0 },
           {
             title: '',
             render: (_, r) => (
-              <Space>
+              <Space wrap>
+                {manage && r.device.connectionMode === 'Pull' && r.device.status === 'Active' && (
+                  <Button size="small" type="primary" loading={sync.isPending && sync.variables === r} onClick={() => sync.mutate(r)}>{t.syncNow}</Button>
+                )}
                 <Button size="small" onClick={() => setLogOf(r)}>{t.log}</Button>
                 {manage && <Button size="small" onClick={() => setEditing(r)}>{vi.common.edit}</Button>}
                 {manage && (
@@ -83,43 +118,132 @@ function DevicesTab() {
           },
         ]}
       />
-      <FormModal<Schemas['SaveTimeClockDeviceRequest']>
+      <FormModal<SaveDevice>
         open={editing !== null}
-        title={current ? `${vi.common.edit} · ${current.serialNumber}` : t.addDevice}
-        initialValues={current
-          ? { serialNumber: current.serialNumber, name: current.name, departmentId: current.departmentId, timeZoneOffsetMinutes: current.timeZoneOffsetMinutes, allowedAddress: current.allowedAddress }
-          : { timeZoneOffsetMinutes: 420 }}
+        width={640}
+        title={current ? `${vi.common.edit} · ${current.device.serialNumber}` : t.addDevice}
+        initialValues={current ? formValues(current.device) : { timeZoneOffsetMinutes: 420, connectionMode: 'Pull' }}
         versioned={current ? {
-          rowVersion: current.rowVersion,
+          rowVersion: current.device.rowVersion,
           reload: async () => {
-            const x = (await unwrap(api.GET('/api/v1/Time_Clock_Device'))).find((y) => y.device.id === current.id)?.device;
+            const x = (await unwrap(api.GET('/api/v1/Time_Clock_Device'))).find((y) => y.device.id === current.device.id)?.device;
             if (!x) throw new Error(vi.common.notFound);
-            return { values: { serialNumber: x.serialNumber, name: x.name, departmentId: x.departmentId, timeZoneOffsetMinutes: x.timeZoneOffsetMinutes, allowedAddress: x.allowedAddress }, rowVersion: x.rowVersion };
+            return { values: formValues(x), rowVersion: x.rowVersion };
           },
           compare: [
             { name: 'name', label: t.name },
             { name: 'departmentId', label: t.department, format: (v) => departments.name(v as string | null) || '—' },
+            { name: 'connectionMode', label: t.mode, format: (v) => t.modes[v as string] ?? '—' },
+            { name: 'networkAddress', label: t.ip },
+            { name: 'port', label: t.port },
             { name: 'timeZoneOffsetMinutes', label: t.timeZone },
             { name: 'allowedAddress', label: t.allowedAddress },
           ],
         } : undefined}
         onSubmit={(v, rv) => {
-          const body = { ...v, departmentId: v.departmentId ?? null, allowedAddress: v.allowedAddress || null, timeZoneOffsetMinutes: v.timeZoneOffsetMinutes ?? null };
+          const pull = v.connectionMode === 'Pull';
+          const body: SaveDevice = {
+            ...v,
+            serialNumber: v.serialNumber?.trim() || null,
+            departmentId: v.departmentId ?? null,
+            allowedAddress: pull ? null : v.allowedAddress || null,
+            timeZoneOffsetMinutes: v.timeZoneOffsetMinutes ?? null,
+            networkAddress: pull ? v.networkAddress?.trim() || null : null,
+            port: pull ? v.port ?? null : null,
+            commKey: pull ? v.commKey ?? null : null,
+            clearCommKey: v.clearCommKey ?? false,
+          };
           return current
-            ? unwrap(api.PATCH('/api/v1/Time_Clock_Device/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(rv ?? current.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Time_Clock_Device/{id}', { params: { path: { id: current.device.id } }, body, headers: ifMatch(rv ?? current.device.rowVersion) }))
             : unwrap(api.POST('/api/v1/Time_Clock_Device', { body }));
         }}
         invalidate={[['timeClock']]}
         onClose={() => setEditing(null)}
       >
-        <Form.Item name="serialNumber" label={t.serial} rules={required} extra={t.serialHint}><Input disabled={!!current} /></Form.Item>
-        <Form.Item name="name" label={t.name} rules={required}><Input /></Form.Item>
-        <Form.Item name="departmentId" label={t.department}><Select allowClear showSearch optionFilterProp="label" options={departments.options} /></Form.Item>
-        <Form.Item name="timeZoneOffsetMinutes" label={t.timeZone} extra={t.timeZoneHint}><InputNumber min={-720} max={840} /></Form.Item>
-        <Form.Item name="allowedAddress" label={t.allowedAddress} extra={t.allowedAddressHint}><Input placeholder="192.168.1.0/24" /></Form.Item>
+        <DeviceFields editing={current} departments={departments.options} />
       </FormModal>
       <BatchDrawer device={logOf} onClose={() => setLogOf(null)} />
     </Space>
+  );
+}
+
+/** Trường của form máy: cách kết nối; Pull → IP tĩnh, cổng, mật khẩu kết nối và nút "Tìm máy" (điền số serial đọc từ máy). */
+function DeviceFields({ editing, departments }: { editing: Device | null; departments: { value: string; label: string }[] }) {
+  const form = Form.useFormInstance<SaveDevice>();
+  const mode = Form.useWatch('connectionMode', form) ?? 'Pull';
+  const [probe, setProbe] = useState<Probe | null>(null);
+  const [probeError, setProbeError] = useState<string | null>(null);
+  const [probing, setProbing] = useState(false);
+  const find = async () => {
+    setProbe(null);
+    setProbeError(null);
+    const { networkAddress, port, commKey } = form.getFieldsValue();
+    if (!networkAddress?.trim()) {
+      form.setFields([{ name: 'networkAddress', errors: [t.ipRequired] }]);
+      return;
+    }
+    setProbing(true);
+    try {
+      const result = await unwrap(api.POST('/api/v1/Time_Clock_Device/Probe', { body: { networkAddress: networkAddress.trim(), port: port ?? null, commKey: commKey ?? null } }));
+      setProbe(result);
+      if (!editing) form.setFieldsValue({ serialNumber: result.serialNumber, name: form.getFieldValue('name') || result.deviceName || undefined });
+    } catch (e) {
+      setProbeError(errorMessage(e));
+    } finally {
+      setProbing(false);
+    }
+  };
+  const pull = mode === 'Pull';
+  return (
+    <>
+      <Form.Item name="connectionMode" label={t.mode}>
+        <Radio.Group optionType="button" options={[{ value: 'Pull', label: t.modes.Pull }, { value: 'Push', label: t.modes.Push }]} />
+      </Form.Item>
+      {pull && (
+        <>
+          <Space align="start" wrap>
+            <Form.Item name="networkAddress" label={t.ip} rules={required} extra={t.ipHint} style={{ width: 230 }}>
+              <Input placeholder="192.168.1.201" />
+            </Form.Item>
+            <Form.Item name="port" label={t.port} style={{ width: 110 }}><InputNumber min={1} max={65535} placeholder="4370" style={{ width: '100%' }} /></Form.Item>
+            <Form.Item name="commKey" label={t.commKey} extra={editing?.hasCommKey ? t.commKeyKeep : t.commKeyHint} style={{ width: 200 }}>
+              <InputNumber min={0} max={999999} style={{ width: '100%' }} />
+            </Form.Item>
+          </Space>
+          {editing?.hasCommKey && <Form.Item name="clearCommKey" valuePropName="checked"><Checkbox>{t.clearCommKey}</Checkbox></Form.Item>}
+          <Form.Item>
+            <Button onClick={() => void find()} loading={probing}>{t.findDevice}</Button>
+          </Form.Item>
+          {probeError && <Alert type="error" showIcon message={probeError} style={{ marginBottom: 12 }} />}
+          {probe && (
+            <Alert
+              type={probe.registeredDeviceId && probe.registeredDeviceId !== editing?.device.id || probe.registeredElsewhere ? 'warning' : 'success'}
+              showIcon
+              style={{ marginBottom: 12 }}
+              message={t.found(probe.serialNumber)}
+              description={(
+                <>
+                  <div>{[probe.deviceName, probe.platform, probe.firmware].filter(Boolean).join(' · ')}</div>
+                  <div>{t.deviceTime}: {probe.deviceTime ? probe.deviceTime.replace('T', ' ') : '—'} · {t.counts(probe.users, probe.records)}</div>
+                  {probe.registeredDeviceId && probe.registeredDeviceId !== editing?.device.id && <div>{t.alreadyRegistered}</div>}
+                  {probe.registeredElsewhere && <div>{t.registeredElsewhere}</div>}
+                  {editing && probe.serialNumber !== editing.device.serialNumber && <div>{t.serialDiffers}</div>}
+                </>
+              )}
+            />
+          )}
+        </>
+      )}
+      <Form.Item name="serialNumber" label={t.serial} rules={pull ? [] : required} extra={pull ? t.serialFromDevice : t.serialHint}>
+        <Input disabled={!!editing || pull} placeholder={pull ? t.serialAuto : undefined} />
+      </Form.Item>
+      <Form.Item name="name" label={t.name} rules={required}><Input /></Form.Item>
+      <Form.Item name="departmentId" label={t.department}><Select allowClear showSearch optionFilterProp="label" options={departments} /></Form.Item>
+      <Form.Item name="timeZoneOffsetMinutes" label={t.timeZone} extra={t.timeZoneHint}><InputNumber min={-720} max={840} /></Form.Item>
+      {!pull && (
+        <Form.Item name="allowedAddress" label={t.allowedAddress} extra={t.allowedAddressHint}><Input placeholder="192.168.1.0/24" /></Form.Item>
+      )}
+    </>
   );
 }
 

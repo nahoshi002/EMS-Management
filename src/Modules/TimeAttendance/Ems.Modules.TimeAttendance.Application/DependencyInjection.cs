@@ -113,6 +113,7 @@ public static class DependencyInjection
         services.AddScoped<LeavePolicy>();
         services.AddScoped<RawIngestion>();
         services.AddScoped<TimeClocks.TimeClockReceiver>();
+        services.AddScoped<TimeClocks.TimeClockPuller>();
         services.AddScoped<Rosters.RosterSupport>();
         services.AddScoped<Rosters.SwapPlanner>();
         services.AddScoped<Rosters.RosterWorkflow>();

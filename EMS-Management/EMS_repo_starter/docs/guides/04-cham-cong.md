@@ -125,10 +125,17 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 
 - **Đường dẫn:** Chấm công → Máy chấm công
 - **Quyền:** `TIME.TimeClock.Read` (Xem máy chấm công); `TIME.TimeClock.Manage` (Quản lý máy chấm công).
-- **Thẻ Máy chấm công:** cột **Số serial (SN)**, **Tên / vị trí đặt**, **Kết nối** (**Đang kết nối** / **Mất kết nối** / **Ngừng nhận**), **Liên lạc gần nhất**, **Lô dữ liệu gần nhất**, **Lô có lỗi**.
-  1. **Đăng ký máy**: nhập đúng **Số serial (SN)** (xem trên máy: Menu → Thông tin hệ thống → Thông tin thiết bị; không đổi được sau này), **Tên / vị trí đặt**, **Khoa / phòng**, **Múi giờ đồng hồ máy (phút)** (Việt Nam = 420), **IP / dải IP được phép gửi** (bỏ trống = không giới hạn).
-  2. Trên máy ZKTeco: Menu → Truyền thông → Cài đặt máy chủ đám mây (ADMS), nhập địa chỉ máy chủ EMS; máy tự đẩy lượt chấm.
-  3. **Nhật ký đồng bộ**: xem từng lô (**Nhận lúc**, **Số dòng**, **Lượt mới**, **Trùng (bỏ qua)**, **Lỗi**); lọc **Chỉ lô có lỗi**; bấm **Xử lý lại** sau khi đã sửa nguyên nhân.
+- **Thẻ Máy chấm công:** cột **Số serial (SN)**, **Tên / vị trí đặt**, **Cách kết nối** (**EMS kết nối qua IP** kèm IP:cổng, hoặc **Máy tự đẩy (ADMS)**), **Kết nối** (**Đang kết nối** / **Mất kết nối** / **Ngừng nhận**), **Liên lạc gần nhất**, **Tải lượt gần nhất** (kèm lỗi nếu lần tải hỏng), **Lô dữ liệu gần nhất**, **Lô có lỗi**.
+  Lượt chấm từ máy được nhận là **hợp lệ** (chốt 2026-11-23).
+  1. Trên máy ZKTeco: cài **IP tĩnh** (Menu → Truyền thông → Ethernet), ghi lại IP; nếu đặt **Mật khẩu kết nối (Comm Key)** thì ghi lại số đó.
+  2. **Thêm máy** → **Cách kết nối** = **EMS kết nối qua IP** (mặc định) → nhập **IP tĩnh của máy**, **Cổng** (bỏ trống = 4370), **Mật khẩu kết nối** (nếu có)
+     → bấm **Tìm máy**: EMS kết nối máy và hiện số serial, model, firmware, giờ trên máy, số người và số lượt đang lưu, đồng thời điền **Số serial (SN)**.
+     Nhập **Tên / vị trí đặt**, **Khoa / phòng**, **Múi giờ đồng hồ máy (phút)** (Việt Nam = 420) → **Lưu**.
+  3. EMS tự tải lượt mới định kỳ (mặc định 5 phút; lần đầu lấy 62 ngày gần nhất); bấm **Đồng bộ ngay** để tải ngay. EMS chỉ đọc – không xóa dữ liệu, không
+     đổi giờ hay người dùng trên máy. Máy đổi IP mà IP mới trỏ vào máy khác → EMS báo "số serial khác" và không nhận lượt.
+  4. Máy đã cấu hình tự đẩy: chọn **Máy tự đẩy (ADMS)**, nhập đúng **Số serial (SN)** (Menu → Thông tin hệ thống → Thông tin thiết bị) và
+     **IP / dải IP được phép gửi**; trên máy: Menu → Truyền thông → Cài đặt máy chủ đám mây (ADMS), nhập địa chỉ máy chủ EMS.
+  5. **Nhật ký đồng bộ**: xem từng lô (**Nhận lúc**, **Số dòng**, **Lượt mới**, **Trùng (bỏ qua)**, **Lỗi**); lọc **Chỉ lô có lỗi**; bấm **Xử lý lại** sau khi đã sửa nguyên nhân.
 - **Thẻ Mã chấm công:** **Gán mã chấm công** (chọn nhân viên, nhập **Mã chấm công (PIN)** đúng User ID trên máy); **Thu hồi** khi không dùng. Nhân viên không có mã ở đây thì PIN trên máy được hiểu là mã nhân viên. Trạng thái: **Đang dùng** / **Đã thu hồi**.
 
 ### Vùng chấm công

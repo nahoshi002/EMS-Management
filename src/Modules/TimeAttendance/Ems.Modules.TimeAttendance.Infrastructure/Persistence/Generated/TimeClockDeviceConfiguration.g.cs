@@ -28,6 +28,12 @@ internal sealed partial class TimeClockDeviceConfiguration : IEntityTypeConfigur
         builder.Property(x => x.LastSeenAt).HasColumnName("Time_Clock_Device_Last_Seen_At");
         builder.Property(x => x.LastAddress).HasColumnName("Time_Clock_Device_Last_Address").HasMaxLength(64);
         builder.Property(x => x.Info).HasColumnName("Time_Clock_Device_Info").HasMaxLength(500);
+        builder.Property(x => x.ConnectionMode).HasColumnName("Time_Clock_Device_Connection_Mode").HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(x => x.NetworkAddress).HasColumnName("Time_Clock_Device_Network_Address").HasMaxLength(64);
+        builder.Property(x => x.Port).HasColumnName("Time_Clock_Device_Port");
+        builder.Property(x => x.CommKey).HasColumnName("Time_Clock_Device_Comm_Key");
+        builder.Property(x => x.LastSyncAt).HasColumnName("Time_Clock_Device_Last_Sync_At");
+        builder.Property(x => x.LastSyncError).HasColumnName("Time_Clock_Device_Last_Sync_Error").HasMaxLength(500);
         builder.Property(x => x.CreatedAt).HasColumnName("Time_Clock_Device_Created_At");
         builder.Property(x => x.CreatedByUserId).HasColumnName("Time_Clock_Device_Created_By_User_ID");
         builder.Property(x => x.UpdatedAt).HasColumnName("Time_Clock_Device_Updated_At");
