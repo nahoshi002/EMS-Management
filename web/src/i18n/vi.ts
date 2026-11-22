@@ -1472,7 +1472,7 @@ export const vi = {
     occurredAt: 'Ngày chứng từ',
     quantity: 'Số lượng',
     unitPrice: 'Đơn giá',
-    lot: 'Lô có sẵn',
+    lot: 'Lô',
     newLot: 'Số lô mới',
     lotNumber: 'Số lô (chọn hoặc nhập mới)',
     reservationLink: 'Trừ giữ chỗ',

@@ -34,21 +34,32 @@ export function parseSlaCalendar(raw: string | null | undefined): SlaCalendar | 
 export const serializeSlaCalendar = (c: SlaCalendar) =>
   JSON.stringify({ days: Object.fromEntries(DAYS.map((d) => [d, c.days[d] ?? []])), holidays: [...c.holidays].sort() });
 
-/** Kiểm tra giống máy chủ: giờ cuối sau giờ đầu, không chồng lấn, có ít nhất một khung giờ. Trả thông báo lỗi hoặc null. */
-export function validateSlaCalendar(c: SlaCalendar | null): string | null {
+/** Lỗi đầu tiên của lịch: thông báo + ngày và các khung giờ (chỉ số gốc) bị lỗi để chỉ tô đỏ đúng chỗ (lỗi UI 2026-11-22). */
+export interface SlaCalendarProblem {
+  message: string;
+  day?: Day;
+  windows?: number[];
+}
+
+/** Kiểm tra giống máy chủ: giờ cuối sau giờ đầu, không chồng lấn, có ít nhất một khung giờ. */
+export function findSlaCalendarProblem(c: SlaCalendar | null): SlaCalendarProblem | null {
   const t = vi.cs.calendarForm;
-  if (!c) return t.invalid;
+  if (!c) return { message: t.invalid };
   let any = false;
   for (const d of DAYS) {
-    const windows = [...(c.days[d] ?? [])].sort((a, b) => a[0].localeCompare(b[0]));
+    const windows = (c.days[d] ?? []).map((w, index) => ({ w, index })).sort((a, b) => a.w[0].localeCompare(b.w[0]));
     for (let i = 0; i < windows.length; i++) {
       any = true;
-      if (!windows[i][0] || !windows[i][1] || windows[i][1] <= windows[i][0]) return t.endAfterStart(t.days[d]);
-      if (i > 0 && windows[i][0] < windows[i - 1][1]) return t.overlap(t.days[d]);
+      const [start, end] = windows[i].w;
+      if (!start || !end || end <= start) return { message: t.endAfterStart(t.days[d]), day: d, windows: [windows[i].index] };
+      if (i > 0 && start < windows[i - 1].w[1]) return { message: t.overlap(t.days[d]), day: d, windows: [windows[i - 1].index, windows[i].index] };
     }
   }
-  return any ? null : t.noWindow;
+  return any ? null : { message: t.noWindow };
 }
+
+/** Thông báo lỗi hoặc null (dùng cho rule của Form.Item). */
+export const validateSlaCalendar = (c: SlaCalendar | null): string | null => findSlaCalendarProblem(c)?.message ?? null;
 
 /** Ô nhập cho Form.Item: value/onChange là chuỗi JSON. */
 export function SlaCalendarField({ value, onChange }: { value?: string; onChange?: (v: string) => void }) {
@@ -66,6 +77,9 @@ export function SlaCalendarField({ value, onChange }: { value?: string; onChange
   const update = (next: SlaCalendar) => onChange?.(serializeSlaCalendar(next));
   const setWindows = (d: Day, windows: Window[]) => update({ ...cal, days: { ...cal.days, [d]: windows } });
   const toRange = (w: Window): [Dayjs, Dayjs] => [dayjs(w[0], 'HH:mm'), dayjs(w[1], 'HH:mm')];
+  // Form.Item đặt validateStatus="" (xem CasePages) để lỗi không tô đỏ mọi ô; ở đây chỉ tô khung giờ gây lỗi.
+  const problem = findSlaCalendarProblem(cal);
+  const isBad = (day: Day, i: number) => problem?.day === day && (problem.windows ?? []).includes(i);
 
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
@@ -87,6 +101,7 @@ export function SlaCalendarField({ value, onChange }: { value?: string; onChange
                       format="HH:mm"
                       minuteStep={5}
                       allowClear={false}
+                      status={isBad(r.day, i) ? 'error' : undefined}
                       value={toRange(w)}
                       aria-label={`${t.days[r.day]} ${i + 1}`}
                       onChange={(range) => {
@@ -96,7 +111,7 @@ export function SlaCalendarField({ value, onChange }: { value?: string; onChange
                         setWindows(r.day, next);
                       }}
                     />
-                    <Button danger onClick={() => setWindows(r.day, r.windows.filter((_, j) => j !== i))}>−</Button>
+                    <Button aria-label={`${t.days[r.day]} ${i + 1} −`} onClick={() => setWindows(r.day, r.windows.filter((_, j) => j !== i))}>−</Button>
                   </Space.Compact>
                 ))}
                 <Button size="small" onClick={() => setWindows(r.day, [...r.windows, r.windows.length ? ['13:00', '17:00'] : ['07:30', '11:30']])}>

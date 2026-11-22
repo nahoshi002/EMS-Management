@@ -4,6 +4,7 @@ import { api, onUnauthorized, unwrap, type Schemas } from '@/api/client';
 import { endSessionUrl } from './oidc';
 import { devTokenLogin, type DevTokenCredentials } from './providers';
 import { tokenStore, type StoredToken } from './tokenStore';
+import { resetPersonNames } from '@/shared/personNames';
 
 export type CurrentUser = Schemas['CurrentUserDto'];
 
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       tokenStore.clear();
       setHasToken(false);
       queryClient.clear();
+      resetPersonNames();
       // Token có id token = đăng nhập qua OIDC (kể cả nút OIDC ở chế độ dev-token).
       if (options?.endSession && idToken) window.location.assign(endSessionUrl(idToken));
     },
@@ -70,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     (token: StoredToken) => {
       queryClient.clear();
+      resetPersonNames();
       tokenStore.set(token);
       setSessionExpired(false);
       setHasToken(true);

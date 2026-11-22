@@ -2,7 +2,7 @@ import { DownloadOutlined } from '@ant-design/icons';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Alert, App, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -291,6 +291,20 @@ function LineLotFields({ name }: { name: number }) {
   );
 }
 
+/** Giữ chỗ được trừ của phiếu xuất: "Đơn vị nhận · SL giữ" thay cho mã (lỗi UI 2026-11-22); mọi trạng thái vì giữ chỗ có thể đã đóng. */
+function useReservationNames(warehouseId: string | undefined): Map<string, string> {
+  const { can } = useAuth();
+  const departments = useDepartmentOptions();
+  const q = useQuery({
+    queryKey: ['stockReservation', warehouseId, 'all'],
+    queryFn: () => unwrap(api.GET('/api/v1/Stock_Reservation', { params: { query: { Warehouse_ID: warehouseId! } } })),
+    enabled: !!warehouseId && can(P.stockReservation.read),
+  });
+  return useMemo(() => new Map((q.data ?? []).map(({ reservation: r }) => [r.id,
+    `${r.sourceType === 'Department' ? departments.name(r.sourceId) : `${r.sourceType} ${shortId(r.sourceId)}`} · ${vi.inv.quantity} ${formatAmount(r.quantity)}`])),
+  [q.data, departments]);
+}
+
 function MovementDrawer({ movementId, onClose, onOpen }: { movementId: string | null; onClose: () => void; onOpen: (id: string) => void }) {
   const { can } = useAuth();
   const warehouses = useWarehouseOptions();
@@ -305,6 +319,7 @@ function MovementDrawer({ movementId, onClose, onOpen }: { movementId: string | 
   const d = q.data;
   const m = d?.movement;
   const lotNumbers = useLotNumbers(d?.lines.filter((l) => l.stockLotId).map((l) => l.itemId) ?? []);
+  const reservationNames = useReservationNames(m?.type === 'Issue' && d?.lines.some((l) => l.sourceLineId) ? m.warehouseId : undefined);
   const act = useApiMutation(
     async ({ x, action }: { x: Movement; action: 'Submit' | 'Cancel' }): Promise<unknown> =>
       action === 'Submit'
@@ -340,7 +355,7 @@ function MovementDrawer({ movementId, onClose, onOpen }: { movementId: string | 
               { title: vi.inv.item, dataIndex: 'itemId', render: (id: string) => items.name(id) },
               { title: vi.inv.quantity, dataIndex: 'quantity', align: 'right', render: (n: number) => formatAmount(n) },
               { title: vi.inv.lot, dataIndex: 'stockLotId', render: (id: string | null) => (id ? (lotNumbers.get(id) ?? shortId(id)) : '') },
-              ...(m.type === 'Issue' ? [{ title: vi.inv.reservationLink, dataIndex: 'sourceLineId', render: (id: string | null) => (id ? shortId(id) : '') }] : []),
+              ...(m.type === 'Issue' ? [{ title: vi.inv.reservationLink, dataIndex: 'sourceLineId', render: (id: string | null) => (id ? (reservationNames.get(id) ?? shortId(id)) : '') }] : []),
               { title: vi.inv.unitPrice, dataIndex: 'unitPrice', align: 'right', render: (n: number | null) => formatAmount(n) },
             ]} />
           <MovementFormModal open={editing} detail={d} onClose={() => setEditing(false)} />

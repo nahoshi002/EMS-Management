@@ -87,7 +87,8 @@ export function SlaPoliciesPage() {
           <Form.Item name="responseMinutes" label={vi.cs.responseMinutes} rules={required}><InputNumber min={1} /></Form.Item>
           <Form.Item name="resolutionMinutes" label={vi.cs.resolutionMinutes} rules={required}><InputNumber min={1} /></Form.Item>
         </Space>
-        <Form.Item name="calendarDefinition" label={vi.cs.calendar} rules={[...required, calendarRule]} extra={vi.cs.calendarHint}>
+        {/* validateStatus="": lỗi chỉ tô đỏ khung giờ sai (SlaCalendarField tự đặt status), không tô mọi ô – lỗi UI 2026-11-22 */}
+        <Form.Item name="calendarDefinition" label={vi.cs.calendar} rules={[...required, calendarRule]} extra={vi.cs.calendarHint} validateStatus="">
           <SlaCalendarField />
         </Form.Item>
         <Form.Item name="pauseStates" label={vi.cs.pauseStates} rules={required} extra={vi.cs.pauseStatesHint} {...pauseStatesProps}>

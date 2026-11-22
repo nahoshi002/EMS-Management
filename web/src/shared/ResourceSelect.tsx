@@ -143,6 +143,17 @@ export function ProjectTaskSelect({ value, onChange, disabled }: { value?: strin
     queryFn: () => unwrap(api.GET('/api/v1/Project/{id}/Project_Task', { params: { path: { id: projectId! } } })),
     enabled: !!projectId && can(P.project.read),
   });
+  // Mở form đã có công việc: tra công việc để hiện tên và chọn sẵn dự án (thay vì hiện mã thô – lỗi UI 2026-11-22).
+  const currentTask = useQuery({
+    queryKey: ['projectTask', 'detail', value],
+    queryFn: () => unwrap(api.GET('/api/v1/Project_Task/{id}', { params: { path: { id: value! } } })),
+    enabled: !!value && !projectId && can(P.project.read),
+    staleTime: 60_000,
+  });
+  const currentProject = currentTask.data?.task.projectId;
+  useEffect(() => {
+    if (currentProject && !projectId) setProjectId(currentProject);
+  }, [currentProject, projectId]);
   if (!can(P.project.read)) return <ResourceSelect type={null} value={value} onChange={onChange} disabled={disabled} />;
   return (
     <Space.Compact style={{ width: '100%' }}>
@@ -160,7 +171,7 @@ export function ProjectTaskSelect({ value, onChange, disabled }: { value?: strin
         value={value ?? undefined}
         options={[
           ...(tasks.data ?? []).map((t) => ({ value: t.id, label: t.name })),
-          ...(value && !(tasks.data ?? []).some((t) => t.id === value) ? [{ value, label: value }] : []),
+          ...(value && !(tasks.data ?? []).some((t) => t.id === value) ? [{ value, label: currentTask.data?.task.name ?? value.slice(0, 8) }] : []),
         ]}
         onChange={(v) => onChange?.(v ?? null)}
       />

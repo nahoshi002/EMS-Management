@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { campaignVariables } from '@/features/eml/CampaignDrawer';
-import { DEFAULT_SLA_CALENDAR, parseSlaCalendar, serializeSlaCalendar, validateSlaCalendar } from '@/features/case/SlaCalendarField';
+import { DEFAULT_SLA_CALENDAR, findSlaCalendarProblem, parseSlaCalendar, serializeSlaCalendar, validateSlaCalendar } from '@/features/case/SlaCalendarField';
 import { fromFormulaValues, itemsToRecord, toFormulaValues } from './FormulaEditor';
 
 /** ui-gaps 2026-11-22: form thay ô JSON phải sinh đúng JSON máy chủ đang đọc (không đổi API). */
@@ -37,6 +37,13 @@ describe('lịch làm việc SLA ↔ form', () => {
     expect(Object.keys(parsed.days)).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
     expect(parsed.days.Monday).toEqual([['07:30', '11:30'], ['13:00', '17:00']]);
     expect(validateSlaCalendar(parseSlaCalendar(json))).toBeNull();
+  });
+
+  it('chỉ ra đúng ngày và khung giờ gây lỗi (chỉ tô đỏ ô đó – lỗi UI 2026-11-22)', () => {
+    const overlap = findSlaCalendarProblem({ days: { Monday: [['07:30', '11:30']], Tuesday: [['13:00', '17:00'], ['08:00', '14:00']] }, holidays: [] });
+    expect(overlap).toMatchObject({ day: 'Tuesday', windows: [1, 0] }); // chỉ số gốc, không theo thứ tự đã sắp xếp
+    expect(findSlaCalendarProblem({ days: { Friday: [['08:00', '12:00'], ['17:00', '13:00']] }, holidays: [] })).toMatchObject({ day: 'Friday', windows: [1] });
+    expect(findSlaCalendarProblem({ days: {}, holidays: [] })?.day).toBeUndefined();
   });
 
   it('báo lỗi như máy chủ: chồng lấn, giờ cuối trước giờ đầu, không có khung giờ', () => {

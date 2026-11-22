@@ -142,10 +142,11 @@ export function ActionFormModal({ open, defaults, edit, onClose, onSaved }: {
         <Col span={12}><Form.Item name="dueDate" label={vi.rsk.dueDate} rules={required}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
       </Row>
       <Row gutter={12}>
-        <Col span={12}><Form.Item name="estimatedCost" label={vi.rsk.estimatedCost}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
-        <Col span={4}><Form.Item name="currencyCode" label={vi.rsk.currency}><Input maxLength={3} /></Form.Item></Col>
-        <Col span={8}><Form.Item name="projectTaskId" label={vi.rsk.projectTask} rules={[uuidRule]}><ProjectTaskSelect /></Form.Item></Col>
+        <Col span={16}><Form.Item name="estimatedCost" label={vi.rsk.estimatedCost}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+        <Col span={8}><Form.Item name="currencyCode" label={vi.rsk.currency}><Input maxLength={3} /></Form.Item></Col>
       </Row>
+      {/* Hai ô (dự án → công việc) cần đủ chiều ngang – lỗi UI 2026-11-22: đặt riêng một dòng. */}
+      <Form.Item name="projectTaskId" label={vi.rsk.projectTask} rules={[uuidRule]}><ProjectTaskSelect /></Form.Item>
     </FormModal>
   );
 }

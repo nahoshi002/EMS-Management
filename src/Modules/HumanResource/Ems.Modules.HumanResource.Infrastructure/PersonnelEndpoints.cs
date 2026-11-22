@@ -160,6 +160,11 @@ internal static class PersonnelEndpoints
         myProfile.MapPost("/Photo/Remove", async (ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new RemoveMyPhotoCommand(), ct)).ToOk(http))
             .WithSummary("Gỡ ảnh đại diện của tôi");
+        // Lỗi UI 2026-11-22: màn nghiệp vụ hiện tên người phụ trách/người duyệt thay vì mã tài khoản.
+        api.MapResource("Person_Name", "HR").MapGet("/", async ([FromQuery(Name = "Ids")] Guid[]? ids, ISender sender, HttpContext http,
+                CancellationToken ct) => (await sender.Send(new ListPersonNamesQuery(ids ?? []), ct)).ToOk(http))
+            .WithSummary("Tên hiển thị của các tài khoản (Ids lặp lại, tối đa 100; chỉ cần đăng nhập, chỉ trả họ tên)");
+
         var employeePhoto = api.MapResource("Employee", "HR");
         employeePhoto.MapGet("/{id:guid}/Photo", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 PhotoResult(http, await sender.Send(new GetEmployeePhotoQuery(id), ct)))

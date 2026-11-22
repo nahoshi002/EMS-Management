@@ -2895,6 +2895,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Person_Name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tên hiển thị của các tài khoản (Ids lặp lại, tối đa 100; chỉ cần đăng nhập, chỉ trả họ tên) */
+        get: {
+            parameters: {
+                query?: {
+                    Ids?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PersonNameDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Employee/{id}/Photo": {
         parameters: {
             query?: never;
@@ -27736,6 +27774,11 @@ export interface components {
             companyWideOnly: boolean;
             /** @default false */
             obsolete: boolean;
+        };
+        PersonNameDto: {
+            /** Format: uuid */
+            userId: string;
+            name: string;
         };
         PersonnelReasonRequest: {
             reason: string;

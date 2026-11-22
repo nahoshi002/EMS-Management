@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
+import { usePersonNames } from './personNames';
 
 export interface Option {
   value: string;
@@ -83,7 +84,10 @@ export function useUserOptions() {
     enabled: can(P.user.read),
     staleTime: 60_000,
   });
-  return useOptions(q.data?.items.map((u) => ({ id: u.id, code: u.loginName, name: u.type })));
+  const base = useOptions(q.data?.items.map((u) => ({ id: u.id, code: u.loginName, name: u.type })));
+  // Tên hiển thị lấy từ /Person_Name (không cần IAM.User.Read) – lỗi UI 2026-11-22; danh sách chọn vẫn theo IAM.User.Read.
+  const person = usePersonNames();
+  return { options: base.options, name: (id: string | null | undefined) => (id ? (person(id) ?? base.name(id)) : '') };
 }
 
 export function useEquipmentTypeOptions() {

@@ -169,3 +169,6 @@ public sealed record ExpiringCourseDto(Guid CourseId, string Code, string Name, 
 /// <summary>FR-CER-005: hồ sơ sắp hết hạn kèm khóa học đang mở cùng loại chứng chỉ (TRN).</summary>
 public sealed record ExpiringCredentialDto(Guid CredentialId, Guid EmployeeId, string EmployeeName, Guid CredentialTypeId, string CredentialTypeCode, DateOnly ValidTo,
     int DaysLeft, bool Renewed, IReadOnlyList<ExpiringCourseDto> Courses);
+
+/// <summary>Tên hiển thị của một tài khoản (GET /Person_Name).</summary>
+public sealed record PersonNameDto(Guid UserId, string Name);
