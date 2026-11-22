@@ -65,7 +65,21 @@ về máy tính qua dây.
 Giới hạn của Expo Go: **không có thông báo đẩy** (Expo Go trên Android không nhận push từ SDK 53) và **không đăng nhập OIDC** (Expo Go
 dùng `exp://`, máy chủ chỉ khai báo `emsnah://`) – dùng Dev-Token. Chấm công GPS, mở tệp văn bản, chọn ngày/giờ chạy như bản thật.
 Muốn thử push/OIDC: tạo bản build phát triển (`npx expo run:android`, cần Android SDK) hoặc EAS Build.
-iPhone: Expo Go không chạy qua dây; dùng chung Wi-Fi (`npx expo start`, quét QR) và nhập địa chỉ IP máy tính `http://<IP>:5080`.
+### Chạy trên iPhone (máy tính Windows)
+
+Expo Go trên iPhone không chạy qua dây USB, và bản build iOS cần máy Mac (Xcode) hoặc EAS Build kèm tài khoản Apple Developer. Cách thử
+được ngay: iPhone dùng **Wi-Fi cùng mạng** với máy tính.
+
+1. iPhone: cài **Expo Go** từ App Store; kết nối Wi-Fi cùng router với máy tính (vd máy tính `192.168.1.8`).
+2. API Development nghe trên mạng nội bộ: đặt `ASPNETCORE_URLS=http://0.0.0.0:5080` khi chạy `src/Ems.Api` (chỉ dùng ở mạng nội bộ – bản
+   Development có Dev-Token).
+3. Expo: `npx expo start` (mặc định mạng LAN, cổng 8081) → quét QR bằng Camera iPhone hoặc trong Expo Go nhập `exp://<IP máy tính>:8081`.
+4. Tường lửa Windows phải cho vào cổng 8081 và 5080 trên mạng **Private** – người quản trị máy chạy (PowerShell quyền Administrator):
+   `New-NetFirewallRule -DisplayName "EMS dev (Expo 8081, API 5080)" -Direction Inbound -Protocol TCP -LocalPort 8081,5080 -Action Allow -Profile Private`
+   (gỡ khi xong: `Remove-NetFirewallRule -DisplayName "EMS dev (Expo 8081, API 5080)"`).
+5. Trong app: **Địa chỉ máy chủ** `http://<IP máy tính>:5080` → **Đăng nhập nhanh (Dev-Token)**.
+
+Giới hạn của Expo Go giống Android (không push, không OIDC). Trên iPhone, Safari mở `http://<IP>:5080/health/ready` ra "Healthy" là thông mạng.
 
 ### Xem thử app trên Chrome (khi chưa có UAT / điện thoại)
 
