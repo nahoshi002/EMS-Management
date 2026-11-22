@@ -69,15 +69,24 @@ test('sổ văn bản: thêm kèm tệp, lọc theo loại, giao xử lý và b�
   await page.goto('/doc/my');
   const mine = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: `Quyết định E2E ${run}` });
   // Việc thử của các lần chạy trước tích lũy trên LocalDB → văn bản mới có thể nằm ở trang sau: lật trang tới khi thấy.
-  await expect(page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').first()).toBeVisible();
   const next = page.locator('.ant-tabs-tabpane-active .ant-pagination-next');
-  while ((await mine.count()) === 0 && (await next.count()) > 0 && !(await next.getAttribute('class'))?.includes('disabled')) {
-    await next.click();
-    await page.waitForTimeout(300);
-  }
+  const pageToMine = async () => {
+    await expect(page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').first()).toBeVisible();
+    while ((await mine.count()) === 0 && (await next.count()) > 0 && !(await next.getAttribute('class'))?.includes('disabled')) {
+      await next.click();
+      await page.waitForTimeout(300);
+    }
+  };
+  await pageToMine();
   await mine.getByRole('button', { name: 'Báo kết quả' }).click();
   await modal(page).getByLabel('Kết quả').fill('Đã phổ biến');
   await modal(page).getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.locator('.ant-modal')).toBeHidden();
+  // Lưu xong danh sách tải lại về trang 1 → lật lại tới dòng của lần chạy này (dữ liệu thử tích lũy nhiều trang).
+  if ((await mine.count()) === 0) {
+    await page.reload();
+    await pageToMine();
+  }
   await expect(mine).toContainText('Hoàn thành');
   // Báo cáo văn bản (API-DOC-06).
   await page.goto('/doc/report');

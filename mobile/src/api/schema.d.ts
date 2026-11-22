@@ -9606,6 +9606,7 @@ export interface paths {
             parameters: {
                 query?: {
                     Unread_Only?: boolean;
+                    Category?: string;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -9668,6 +9669,80 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Notification/Read_All": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đánh dấu đã đọc mọi thông báo chưa đọc của tôi (có thể theo nhóm) – trả số thông báo vừa đánh dấu */
+        post: {
+            parameters: {
+                query?: {
+                    Category?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": number;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Notification/Summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số thông báo chưa đọc của tôi: tổng và theo nhóm */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationSummaryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -27137,6 +27212,7 @@ export interface components {
             /** Format: date-time */
             readAt: null | string;
             rowVersion: string;
+            category: string;
         };
         MyProfileDto: {
             employee: components["schemas"]["EmployeeDto"];
@@ -27181,6 +27257,13 @@ export interface components {
             ownerEmployeeId: string;
             /** Format: date-time */
             dueAt: string;
+        };
+        NotificationSummaryDto: {
+            /** Format: int32 */
+            unread: number;
+            unreadByCategory: {
+                [key: string]: number;
+            };
         };
         NotificationTargetDto: {
             /** Format: uuid */

@@ -2,6 +2,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 import 'dayjs/locale/vi';
+import { vi } from '@/i18n/vi';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -38,6 +39,17 @@ export function toIsoOffset(value: Dayjs | null | undefined): string | null {
 /** Hôm nay theo giờ Việt Nam dạng DateOnly. */
 export function todayDateOnly(): string {
   return dayjs().tz(APP_TZ).format('YYYY-MM-DD');
+}
+
+/** Thời gian tương đối cho danh sách thông báo: Vừa xong / N phút / N giờ / N ngày trước (dưới 7 ngày), xa hơn thì ngày giờ đầy đủ. */
+export function formatRelative(value: string | null | undefined, now: Date = new Date()): string {
+  if (!value) return '';
+  const minutes = Math.floor((now.getTime() - new Date(value).getTime()) / 60_000);
+  if (minutes < 1) return vi.notify.justNow;
+  if (minutes < 60) return vi.notify.minutesAgo(minutes);
+  if (minutes < 24 * 60) return vi.notify.hoursAgo(Math.floor(minutes / 60));
+  if (minutes < 7 * 24 * 60) return vi.notify.daysAgo(Math.floor(minutes / (24 * 60)));
+  return formatDateTime(value);
 }
 
 export { dayjs };

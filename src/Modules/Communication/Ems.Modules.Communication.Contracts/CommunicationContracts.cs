@@ -15,9 +15,13 @@ public interface INotificationPublisher
 /// <param name="SourceType">Tên thực thể sổ 06 của hồ sơ nguồn (vd Equipment_Certificate) – mở hồ sơ kiểm tra quyền theo loại này.</param>
 public sealed record NotificationRequest(IReadOnlyCollection<Guid> UserIds, string SourceType, Guid SourceId, string Title, string DeduplicationPrefix);
 
-/// <summary>Thông báo của người đang đăng nhập.</summary>
+/// <summary>Thông báo của người đang đăng nhập. <paramref name="Category"/>: nhóm suy từ loại hồ sơ nguồn (Case, Document, Personnel,
+/// Schedule, Equipment, Other).</summary>
 public sealed record MyNotificationDto(Guid Id, string SourceType, Guid SourceId, string Title, DateTimeOffset CreatedAt, DateTimeOffset? ReadAt,
-    string RowVersion) : IVersionedDto;
+    string RowVersion, string Category) : IVersionedDto;
+
+/// <summary>Số thông báo chưa đọc: tổng và theo nhóm (đủ mọi nhóm, kể cả 0).</summary>
+public sealed record NotificationSummaryDto(int Unread, IReadOnlyDictionary<string, int> UnreadByCategory);
 
 /// <summary>Mở hồ sơ từ thông báo: <paramref name="CanOpen"/> = false khi người nhận không còn quyền xem hồ sơ nguồn (FR-EML-012).</summary>
 public sealed record NotificationTargetDto(Guid NotificationId, string SourceType, Guid SourceId, bool CanOpen);

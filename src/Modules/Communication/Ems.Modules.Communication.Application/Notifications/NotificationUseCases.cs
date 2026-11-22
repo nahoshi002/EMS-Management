@@ -15,13 +15,22 @@ namespace Ems.Modules.Communication.Application.Notifications;
 // FR-EML-012: thông báo trong EMS liên kết hồ sơ; người dùng chỉ mở hồ sơ khi còn quyền; lỗi gửi email không làm mất thông báo nội bộ
 // (thông báo ghi riêng, không phụ thuộc thư). "Chính sách kênh nhận" chưa có bảng trong sổ 06 – hiện chỉ kênh trong EMS.
 
-/// <summary>Thông báo của chính người đăng nhập (không cần quyền riêng).</summary>
+/// <summary>Thông báo của chính người đăng nhập (không cần quyền riêng). Search: tiêu đề chứa từ khóa; Category: nhóm
+/// (<see cref="NotificationCategories"/>).</summary>
 [AllowAuthenticated]
-/// <summary>Search: tiêu đề thông báo chứa từ khóa.</summary>
-public sealed record ListMyNotificationsQuery(PageRequest Page, bool UnreadOnly, string? Search = null) : IQuery<PagedResult<MyNotificationDto>>;
+public sealed record ListMyNotificationsQuery(PageRequest Page, bool UnreadOnly, string? Search = null, string? Category = null)
+    : IQuery<PagedResult<MyNotificationDto>>;
 
 [AllowAuthenticated]
 public sealed record MarkNotificationReadCommand(Guid Id) : ICommand<MyNotificationDto>;
+
+/// <summary>Đánh dấu đã đọc mọi thông báo chưa đọc của tôi (chỉ nhóm <paramref name="Category"/> nếu có) – trả số thông báo vừa đánh dấu.</summary>
+[AllowAuthenticated]
+public sealed record MarkAllNotificationsReadCommand(string? Category = null) : ICommand<int>;
+
+/// <summary>Số thông báo chưa đọc của tôi, tổng và theo nhóm (chuông trên thanh tiêu đề).</summary>
+[AllowAuthenticated]
+public sealed record GetMyNotificationSummaryQuery : IQuery<NotificationSummaryDto>;
 
 /// <summary>Mở hồ sơ nguồn: kiểm tra quyền xem HIỆN TẠI qua bộ kiểm tra của phân hệ sở hữu (IResourceAccessProvider).</summary>
 [AllowAuthenticated]
@@ -34,19 +43,59 @@ internal sealed class NotificationHandlers(
     TimeProvider clock) :
     IQueryHandler<ListMyNotificationsQuery, PagedResult<MyNotificationDto>>,
     ICommandHandler<MarkNotificationReadCommand, MyNotificationDto>,
+    ICommandHandler<MarkAllNotificationsReadCommand, int>,
+    IQueryHandler<GetMyNotificationSummaryQuery, NotificationSummaryDto>,
     IQueryHandler<OpenNotificationQuery, NotificationTargetDto>
 {
     private static readonly SortMap<Notification> Sort = new SortMap<Notification>().Add("createdAt", n => n.CreatedAt).Default("-createdAt");
 
     private static MyNotificationDto ToDto(Notification n) =>
-        new(n.Id, n.SourceType, n.SourceId, n.Title, n.CreatedAt, n.ReadAt, Convert.ToBase64String(n.RowVersion));
+        new(n.Id, n.SourceType, n.SourceId, n.Title, n.CreatedAt, n.ReadAt, Convert.ToBase64String(n.RowVersion), NotificationCategories.Of(n.SourceType));
 
-    public Task<Result<PagedResult<MyNotificationDto>>> Handle(ListMyNotificationsQuery query, CancellationToken cancellationToken) =>
-        db.Notifications.AsNoTracking().Where(n => n.UserId == currentUser.UserId)
+    private static Error InvalidCategory(string category) =>
+        Error.Validation("Category", $"Nhóm thông báo '{category}' không hợp lệ ({string.Join(", ", NotificationCategories.All)}).");
+
+    private IQueryable<Notification> Mine(string? category)
+    {
+        var mine = db.Notifications.Where(n => n.UserId == currentUser.UserId);
+        if (string.IsNullOrWhiteSpace(category)) return mine;
+        if (category == NotificationCategories.Other)
+        {
+            var known = NotificationCategories.KnownSourceTypes.ToList();
+            return mine.Where(n => !known.Contains(n.SourceType));
+        }
+        var sources = NotificationCategories.SourcesOf(category).ToList();
+        return mine.Where(n => sources.Contains(n.SourceType));
+    }
+
+    public async Task<Result<PagedResult<MyNotificationDto>>> Handle(ListMyNotificationsQuery query, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(query.Category) && !NotificationCategories.IsValid(query.Category)) return InvalidCategory(query.Category);
+        return await Mine(query.Category).AsNoTracking()
             .WhereIf(query.UnreadOnly, n => n.ReadAt == null)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Search), n => n.Title.Contains(query.Search!.Trim()))
             .ToPageAsync(query.Page, Sort, n => new MyNotificationDto(n.Id, n.SourceType, n.SourceId, n.Title, n.CreatedAt, n.ReadAt,
-                Convert.ToBase64String(n.RowVersion)), cancellationToken);
+                Convert.ToBase64String(n.RowVersion), NotificationCategories.Of(n.SourceType)), cancellationToken);
+    }
+
+    public async Task<Result<int>> Handle(MarkAllNotificationsReadCommand command, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(command.Category) && !NotificationCategories.IsValid(command.Category)) return InvalidCategory(command.Category);
+        var unread = await Mine(command.Category).Where(n => n.ReadAt == null).ToListAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        foreach (var notification in unread) notification.MarkRead(now);
+        if (unread.Count > 0) await db.SaveChangesAsync(cancellationToken);
+        return unread.Count;
+    }
+
+    public async Task<Result<NotificationSummaryDto>> Handle(GetMyNotificationSummaryQuery query, CancellationToken cancellationToken)
+    {
+        var bySource = await db.Notifications.AsNoTracking().Where(n => n.UserId == currentUser.UserId && n.ReadAt == null)
+            .GroupBy(n => n.SourceType).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
+        var byCategory = NotificationCategories.All.ToDictionary(c => c, _ => 0);
+        foreach (var row in bySource) byCategory[NotificationCategories.Of(row.Key)] += row.Count;
+        return new NotificationSummaryDto(bySource.Sum(r => r.Count), byCategory);
+    }
 
     public async Task<Result<MyNotificationDto>> Handle(MarkNotificationReadCommand command, CancellationToken cancellationToken)
     {

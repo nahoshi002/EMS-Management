@@ -1,6 +1,6 @@
 import { PaperClipOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Descriptions, Empty, Form, Input, List, Rate, Result, Select, Space, Table, Tag, Timeline, Typography, Upload, type UploadFile } from 'antd';
+import { Alert, App, Button, Card, Descriptions, Empty, Form, Input, List, Rate, Result, Select, Space, Spin, Table, Tag, Timeline, Typography, Upload, type UploadFile } from 'antd';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, downloadFile, ifMatch, rawFetch, unwrap, type Schemas } from '@/api/client';
@@ -9,6 +9,7 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { NotificationItem, useMarkAllNotificationsRead, useMarkNotificationRead, useOpenNotification } from '@/features/eml/NotificationCenter';
 
 const required = [{ required: true, message: vi.common.required }];
 const statusColor: Record<string, string> = {
@@ -243,36 +244,34 @@ export function PortalProfilePage() {
 
 /** Thông báo trên cổng (chốt 2026-11-14): bấm để đánh dấu đã đọc và mở hồ sơ của cổng. */
 export function PortalNotificationsPage() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const open = useOpenNotification('portal');
+  const markRead = useMarkNotificationRead();
+  const markAll = useMarkAllNotificationsRead();
   const q = useQuery({
     queryKey: ['notification', 'portal'],
     queryFn: () => unwrap(api.GET('/api/v1/Notification', { params: { query: { Page_Size: 50 } } })),
   });
-  const open = async (n: Schemas['MyNotificationDto']) => {
-    if (!n.readAt) {
-      await unwrap(api.POST('/api/v1/Notification/{id}/Read', { params: { path: { id: n.id } }, headers: ifMatch(n.rowVersion) }));
-      await queryClient.invalidateQueries({ queryKey: ['notification'] });
-    }
-    if (n.sourceType === 'Portal_Case') navigate(`/portal/cases/${n.sourceId}`);
-  };
+  const items = q.data?.items ?? [];
   if (q.error) return <PortalError error={q.error} />;
   return (
-    <Card title={vi.portal.notifications}>
-      <List
-        loading={q.isFetching}
-        dataSource={q.data?.items ?? []}
-        locale={{ emptyText: vi.portal.noNotifications }}
-        renderItem={(n: Schemas['MyNotificationDto']) => (
-          <List.Item style={{ cursor: 'pointer' }} onClick={() => void open(n)}>
-            <Space>
-              {!n.readAt && <Tag color="blue">{vi.portal.unread}</Tag>}
-              <Typography.Text strong={!n.readAt}>{n.title}</Typography.Text>
-              <Typography.Text type="secondary">{formatDateTime(n.createdAt)}</Typography.Text>
-            </Space>
-          </List.Item>
-        )}
-      />
+    <Card
+      title={vi.portal.notifications}
+      styles={{ body: { padding: 0 } }}
+      extra={
+        <Button disabled={!items.some((n) => !n.readAt)} loading={markAll.isPending} onClick={() => markAll.mutate(undefined)}>
+          {vi.notify.markAllRead}
+        </Button>
+      }
+    >
+      {q.isLoading ? (
+        <div style={{ padding: 32, textAlign: 'center' }}><Spin /></div>
+      ) : items.length === 0 ? (
+        <Empty description={vi.portal.noNotifications} style={{ padding: 24 }} />
+      ) : (
+        items.map((n) => (
+          <NotificationItem key={n.id} n={n} showCategory={false} onOpen={(x) => void open(x)} onMarkRead={(x) => markRead.mutate(x)} />
+        ))
+      )}
     </Card>
   );
 }

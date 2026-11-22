@@ -12,6 +12,8 @@ const SELF_SERVICE = new Set([
   // Không phải dữ liệu "của tôi" nhưng chủ đích mở cho mọi người đã đăng nhập (lỗi UI 2026-11-22): chỉ trả họ tên của mã tài khoản
   // người gọi đã thấy trên bản ghi nghiệp vụ, trong công ty hiện tại; test riêng ở dưới khẳng định không lộ trường nào khác.
   'GET /api/v1/Person_Name', 'GET /api/v1/Person_Name/Search', // tìm người để giao việc: cùng phạm vi (họ tên, tài khoản nội bộ đang hoạt động)
+  // Thông báo của CHÍNH người gọi (popup chuông 2026-11-22): số chưa đọc theo nhóm và đánh dấu tất cả đã đọc – chỉ chạm thông báo của mình.
+  'GET /api/v1/Notification/Summary', 'POST /api/v1/Notification/Read_All',
 ]);
 const FAKE_ID = '00000000-0000-4000-8000-000000000001';
 

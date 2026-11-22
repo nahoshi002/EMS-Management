@@ -3,7 +3,7 @@ import { Avatar, Dropdown, Layout, Menu, Spin, Typography, theme } from 'antd';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { changePasswordUrl } from '@/auth/oidc';
-import { NotificationBell } from '@/features/eml/NotificationsPage';
+import { NotificationBell } from '@/features/eml/NotificationCenter';
 import { vi } from '@/i18n/vi';
 
 const { Header, Content } = Layout;
@@ -35,7 +35,7 @@ export function PortalLayout() {
           ]}
           onClick={(e) => navigate(e.key)}
         />
-        <NotificationBell to="/portal/notifications" />
+        <NotificationBell variant="portal" />
         <Dropdown
           menu={{
             items: [

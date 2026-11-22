@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { changePasswordUrl } from '@/auth/oidc';
-import { NotificationBell } from '@/features/eml/NotificationsPage';
+import { NotificationBell } from '@/features/eml/NotificationCenter';
 import { vi } from '@/i18n/vi';
 import { isGroup, visibleNav } from './nav';
 import { isPortalUser } from './PortalLayout';

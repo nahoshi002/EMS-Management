@@ -228,12 +228,21 @@ public sealed class CommunicationModule : IModule
         var notifications = api.MapResource("Notification", "EML");
 
         notifications.MapGet("/", async ([AsParameters] NotificationListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListMyNotificationsQuery(p.ToPageRequest(), p.UnreadOnly ?? false, p.Search), ct)).ToOk(http))
+                (await sender.Send(new ListMyNotificationsQuery(p.ToPageRequest(), p.UnreadOnly ?? false, p.Search, p.Category), ct)).ToOk(http))
             .WithSummary("FR-EML-012 · Thông báo của tôi");
 
         notifications.MapPost("/{id:guid}/Read", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new MarkNotificationReadCommand(id), ct)).ToOk(http))
             .WithSummary("Đánh dấu đã đọc trong EMS");
+
+        notifications.MapPost("/Read_All", async ([FromQuery(Name = "Category")] string? category, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new MarkAllNotificationsReadCommand(category), ct)).ToOk(http))
+            .WithSummary("Đánh dấu đã đọc mọi thông báo chưa đọc của tôi (có thể theo nhóm) – trả số thông báo vừa đánh dấu");
+
+        notifications.MapGet("/Summary", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetMyNotificationSummaryQuery(), ct)).ToOk(http))
+            .Produces<NotificationSummaryDto>()
+            .WithSummary("Số thông báo chưa đọc của tôi: tổng và theo nhóm");
 
         notifications.MapGet("/{id:guid}/Open", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new OpenNotificationQuery(id), ct)).ToOk(http))
@@ -302,4 +311,8 @@ internal sealed class NotificationListParameters : PageQueryParameters
 {
     [FromQuery(Name = "Unread_Only")]
     public bool? UnreadOnly { get; set; }
+
+    /// <summary>Nhóm thông báo: Case, Document, Personnel, Schedule, Equipment, Other.</summary>
+    [FromQuery(Name = "Category")]
+    public string? Category { get; set; }
 }
