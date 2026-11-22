@@ -357,7 +357,7 @@ export function StockPage() {
                 <Space style={{ marginBottom: 12 }}>{vi.inv.referenceDate}<DatePicker format="DD/MM/YYYY" value={refDate} allowClear={false} onChange={(d) => d && setRefDate(d)} /></Space>
                 <Table rowKey={(a, i) => `${a.kind}-${a.itemId}-${a.stockLotId ?? ''}-${i}`} size="small" loading={alerts.isFetching} dataSource={alerts.data?.alerts ?? []} pagination={{ pageSize: 50, hideOnSinglePage: true }}
                   columns={[
-                    { title: vi.shared.type, dataIndex: 'kind', width: 140, render: (k: string) => <Tag color="orange">{k}</Tag> },
+                    { title: vi.shared.type, dataIndex: 'kind', width: 140, render: (k: string) => <Tag color="orange">{vi.home.dashboard.points[k] ?? k}</Tag> },
                     { title: vi.inv.warehouse, dataIndex: 'warehouseId', render: (id: string) => warehouses.name(id) },
                     { title: vi.inv.item, dataIndex: 'itemCode' },
                     { title: vi.pur.lotNumber, dataIndex: 'lotNumber' },

@@ -18,10 +18,10 @@ import { useListState } from '@/shared/useListState';
 import { ComponentsTable } from './PolicyPages';
 import { EmployeeSelect } from '@/shared/pickers';
 
-type Period = Schemas['PayrollPeriodDto'];
+type Period = Schemas['PayrollPeriodViewDto'];
 type Line = Schemas['PayrollLineDetailDto'];
 type Batch = Schemas['PaymentBatchDto'];
-type Adjustment = Schemas['PayrollAdjustmentDto'];
+type Adjustment = Schemas['PayrollAdjustmentViewDto'];
 type PeriodStatus = 'Draft' | 'Approved' | 'Payment_Requested' | 'Partially_Paid' | 'Paid' | 'Closed';
 const STATUSES: PeriodStatus[] = ['Draft', 'Approved', 'Payment_Requested', 'Partially_Paid', 'Paid', 'Closed'];
 const required = [{ required: true, message: vi.common.required }];
@@ -65,7 +65,7 @@ export function PayrollPeriodsPage() {
         columns={[
           { title: vi.common.code, dataIndex: 'code', width: 160 },
           { title: vi.time.version, dataIndex: 'versionNumber', width: 90 },
-          { title: vi.common.status, dataIndex: 'status', width: 170, render: (s: string) => <StatusTag status={s} /> },
+          { title: vi.common.status, dataIndex: 'status', width: 170, render: (s: string, p) => <StatusTag status={s} pending={p.pendingApproval} /> },
           { title: vi.common.updatedAt, width: 160, render: (_, p) => formatDateTime(p.updatedAt ?? p.createdAt) },
           { title: '', width: 90, render: (_, p) => <Button size="small" onClick={() => setViewing(p.id)}>{vi.common.detail}</Button> },
         ]}
@@ -138,7 +138,7 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
       {p && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space size="large" wrap>
-            <StatusTag status={p.status} />
+            <StatusTag status={p.status} pending={p.pendingApproval} />
             <Statistic title={vi.pay.lines} value={rows.length} />
             <Statistic title={vi.pay.gross} value={money(totals.gross)} />
             <Statistic title={vi.pay.deductions} value={money(totals.ded)} />
@@ -152,7 +152,7 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
                 <Button size="small" onClick={() => setChangingPolicy(true)}>{vi.pay.changePolicy}</Button>
               </>
             )}
-            {p.status === 'Draft' && can(P.payrollPeriod.submit) && (
+            {p.status === 'Draft' && !p.pendingApproval && can(P.payrollPeriod.submit) && (
               <ConfirmButton title={`${vi.common.submitConfirm} ${vi.pay.submitHint}`} onConfirm={() => submit.mutate(p.id)}>{vi.common.submit}</ConfirmButton>
             )}
             {p.status === 'Paid' && can(P.payrollPeriod.close) && (
@@ -426,11 +426,11 @@ function AdjustmentsTab({ period, lines }: { period: Period; lines: Line[] }) {
           { title: vi.cer.employee, dataIndex: 'payrollLineId', render: lineLabel },
           { title: vi.pay.amount, dataIndex: 'amount', align: 'right', render: (n: number) => <span style={{ color: n < 0 ? '#cf1322' : undefined }}>{money(n)}</span> },
           { title: vi.shared.reason, dataIndex: 'reason' },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string, a) => <StatusTag status={s} pending={a.pendingApproval} /> },
           {
             title: '',
             width: 110,
-            render: (_, a) => a.status === 'Draft' && can(P.payrollAdjustment.submit) && (
+            render: (_, a) => a.status === 'Draft' && !a.pendingApproval && can(P.payrollAdjustment.submit) && (
               <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(a)}>{vi.common.submit}</ConfirmButton>
             ),
           },

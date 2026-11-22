@@ -20,7 +20,7 @@ namespace Ems.Modules.Payroll.Application.Periods;
 // FR-PAY-005 (điều chỉnh liên kết kỳ gốc và kỳ hạch toán; bảng đã duyệt giữ nguyên), FR-PAY-007 (lập danh sách chi, nhận kết quả, đối chiếu).
 
 [RequirePermission(PayrollPermissions.LineRead)]
-public sealed record ListPayrollAdjustmentsQuery(Guid PeriodId) : IQuery<IReadOnlyList<PayrollAdjustmentDto>>;
+public sealed record ListPayrollAdjustmentsQuery(Guid PeriodId) : IQuery<IReadOnlyList<PayrollAdjustmentViewDto>>;
 
 /// <summary>Điều chỉnh cho dòng của kỳ đã duyệt (dương = truy lĩnh, âm = khấu trừ bổ sung).</summary>
 [RequirePermission(PayrollPermissions.AdjustmentCreate)]
@@ -64,7 +64,7 @@ internal sealed class AdjustmentAndPaymentHandlers(
     IHumanResourceModuleApi humanResource,
     IWorkflowModuleApi workflow,
     TimeProvider clock) :
-    IQueryHandler<ListPayrollAdjustmentsQuery, IReadOnlyList<PayrollAdjustmentDto>>,
+    IQueryHandler<ListPayrollAdjustmentsQuery, IReadOnlyList<PayrollAdjustmentViewDto>>,
     ICommandHandler<CreatePayrollAdjustmentCommand, PayrollAdjustmentDto>,
     ICommandHandler<SubmitPayrollAdjustmentCommand, WorkflowInstanceDto>,
     IQueryHandler<ListPaymentBatchesQuery, IReadOnlyList<PaymentBatchDto>>,
@@ -73,7 +73,7 @@ internal sealed class AdjustmentAndPaymentHandlers(
     ICommandHandler<ReconcilePaymentBatchCommand, PaymentBatchDto>,
     ICommandHandler<CancelPaymentBatchCommand, PaymentBatchDto>
 {
-    public async Task<Result<IReadOnlyList<PayrollAdjustmentDto>>> Handle(ListPayrollAdjustmentsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<PayrollAdjustmentViewDto>>> Handle(ListPayrollAdjustmentsQuery query, CancellationToken cancellationToken)
     {
         var allowed = await access.EmployeesAsync(PayrollPermissions.LineRead, cancellationToken);
         var items = await (from a in db.PayrollAdjustments.AsNoTracking()
@@ -81,7 +81,8 @@ internal sealed class AdjustmentAndPaymentHandlers(
                            where l.PayrollPeriodId == query.PeriodId && (allowed == null || allowed.Contains(l.EmployeeId))
                            orderby a.CreatedAt
                            select a).Select(PayrollAdjustmentMappings.Projection).ToListAsync(cancellationToken);
-        return Result.Success<IReadOnlyList<PayrollAdjustmentDto>>(items);
+        var pending = await workflow.GetPendingResourceIdsAsync(AdjustmentWorkflow.Type, items.Select(a => a.Id).ToList(), cancellationToken);
+        return Result.Success<IReadOnlyList<PayrollAdjustmentViewDto>>(items.Select(a => PayrollAdjustmentViewDto.From(a, pending.Contains(a.Id))).ToList());
     }
 
     public async Task<Result<PayrollAdjustmentDto>> Handle(CreatePayrollAdjustmentCommand command, CancellationToken cancellationToken)

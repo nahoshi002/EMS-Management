@@ -63,8 +63,8 @@ Lưu ý quan trọng: **được duyệt chưa phải là đã chuyển tiền**
 | Nháp | Đang soạn hoặc đã trình và chờ quy trình duyệt hoàn tất; sửa được khi chưa trình |
 | Đã duyệt | Được phép chi/thu, **chưa** có tiền chuyển |
 | Từ chối | Không được duyệt; ngân sách đã giữ được giải phóng |
-| Chi một phần | Đã ghi thanh toán một phần |
-| Đã chi đủ | Tổng thanh toán bằng số tiền đề nghị |
+| Chi một phần | Đã ghi thanh toán một phần (đề nghị thu hiện **Thu một phần**) |
+| Đã chi đủ | Tổng thanh toán bằng số tiền đề nghị (đề nghị thu hiện **Đã thu đủ**) |
 | Đã hủy | Đã hủy, ngân sách đã giữ được giải phóng |
 
 ### Thanh toán

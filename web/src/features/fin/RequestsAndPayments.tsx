@@ -94,7 +94,7 @@ export function FinanceRequestsPage() {
                     { title: `${vi.fin.employee} / ${vi.fin.partner}`, render: (_, r) => (r.employeeId ? <EmployeeName id={r.employeeId} /> : partners.name(r.partnerId)) },
                     { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, r) => formatAmount(n, r.currencyCode) },
                     { title: vi.fin.dueDate, dataIndex: 'dueDate', width: 120, render: formatDate },
-                    { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+                    { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string, r) => <StatusTag status={s} labels={r.type === 'Receipt_Request' ? vi.shared.receiptStatus : undefined} /> },
                     { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
                     { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{vi.common.detail}</Button> },
                   ]}
@@ -184,7 +184,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
       {r && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} /></Descriptions.Item>
+            <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} labels={r.type === 'Receipt_Request' ? vi.shared.receiptStatus : undefined} /></Descriptions.Item>
             <Descriptions.Item label={vi.fin.employee}><EmployeeName id={r.employeeId} /></Descriptions.Item>
             <Descriptions.Item label={vi.fin.partner}>{partners.name(r.partnerId)}</Descriptions.Item>
             <Descriptions.Item label={vi.fin.amount}>{formatAmount(r.amount, r.currencyCode)}</Descriptions.Item>

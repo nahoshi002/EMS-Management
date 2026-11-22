@@ -66,7 +66,7 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
           { title: vi.ast.holder, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
           { title: vi.ast.startAt, dataIndex: 'startAt', width: 140, render: formatDateTime },
           { title: vi.ast.endAt, dataIndex: 'endAt', width: 140, render: formatDateTime },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} labels={vi.shared.assignmentStatus} /> },
           {
             title: vi.common.actions,
             width: 220,

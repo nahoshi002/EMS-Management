@@ -32,14 +32,15 @@ Phân hệ Tiền lương tính lương hằng tháng từ **kỳ công đã kh�
 
 | Nhãn | Ý nghĩa |
 | --- | --- |
-| Nháp | Đang tính, sửa được (kể cả khi đang chờ duyệt) |
+| Nháp | Đang tính, sửa được, chưa trình |
+| Chờ duyệt | Đã trình, đang chờ duyệt; vẫn tính lại được nhưng duyệt gắn phiên bản lúc trình (BR-WF-01) |
 | Đã duyệt | Bảng lương đã chốt, không sửa trực tiếp |
 | Đã đề nghị chi | Đã lập lô đề nghị chi |
 | Chi một phần | Có người chưa nhận được tiền |
 | Đã chi đủ | Mọi người đã nhận tiền – có thể khóa |
 | Đã đóng | Kỳ lương đã khóa |
 
-Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **Đã hủy**. Điều chỉnh: **Nháp**, **Đã duyệt**, **Từ chối**, **Đã tính vào kỳ**.
+Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **Đã hủy**. Điều chỉnh: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, **Đã tính vào kỳ**.
 
 ### Chính sách lương
 

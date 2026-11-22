@@ -78,7 +78,7 @@ export const vi = {
     submitNow: 'Lưu và trình duyệt',
     created: 'Đã gửi đơn nghỉ vào quy trình duyệt.',
     invalidDate: 'Ngày không hợp lệ (dd/mm/yyyy), ngày kết thúc không trước ngày bắt đầu.',
-    statuses: { Draft: 'Nháp', Pending_Approval: 'Chờ duyệt', Approved: 'Đã duyệt', Rejected: 'Từ chối', Cancelled: 'Đã hủy' } as Record<string, string>,
+    statuses: { Draft: 'Nháp', Pending_Approval: 'Chờ duyệt', Pending_Cancellation: 'Chờ duyệt hủy', Approved: 'Đã duyệt', Rejected: 'Từ chối', Cancelled: 'Đã hủy' } as Record<string, string>,
     mine: 'Đơn của tôi',
   },
   work: {

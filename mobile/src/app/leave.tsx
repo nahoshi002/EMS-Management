@@ -10,6 +10,10 @@ import { vi } from '@/i18n/vi';
 
 const TYPES = ['Annual', 'Sick', 'Unpaid'] as const;
 
+/** Đơn đã trình vẫn ở trạng thái Nháp trong lúc duyệt (sổ 06) – máy chủ báo bằng pendingApproval / pendingCancellation. */
+const shownStatus = (l: { status: string; pendingApproval?: boolean; pendingCancellation?: boolean }) =>
+  l.pendingCancellation ? 'Pending_Cancellation' : l.pendingApproval && l.status === 'Draft' ? 'Pending_Approval' : l.status;
+
 /** Khoảng nghỉ [đầu ngày bắt đầu, đầu ngày sau ngày kết thúc) theo giờ Việt Nam (NFR-TIME-001). */
 export function leaveRange(fromText: string, toText: string): { startAt: string; endAt: string } | null {
   const from = parseVnDate(fromText);
@@ -91,7 +95,7 @@ export default function LeaveScreen() {
         {mine.data?.items.length === 0 && <Empty text={vi.common.empty} />}
         {mine.data?.items.map((l) => (
           <Row key={l.id} title={vi.leave.types[l.type] ?? l.type} subtitle={`${formatDateTime(l.startAt)} → ${formatDateTime(l.endAt)}`}
-            right={<Tag text={vi.leave.statuses[l.status] ?? l.status} tone={l.status === 'Approved' ? 'success' : l.status === 'Rejected' ? 'danger' : 'warning'} />} />
+            right={<Tag text={vi.leave.statuses[shownStatus(l)] ?? l.status} tone={shownStatus(l) === 'Approved' ? 'success' : l.status === 'Rejected' ? 'danger' : 'warning'} />} />
         ))}
       </Card>
     </Screen>

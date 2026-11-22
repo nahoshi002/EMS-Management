@@ -19,7 +19,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 
 type Period = Schemas['AttendancePeriodDto'];
-type Attendance = Schemas['AttendanceDto'];
+type Attendance = Schemas['AttendanceListItemDto'];
 type AttendanceStatus = 'Draft' | 'Present' | 'Late_Or_Early' | 'Incomplete' | 'Absent' | 'Leave';
 const required = [{ required: true, message: vi.common.required }];
 const minutes = (m: number) => vi.time.minutes(m);
@@ -185,7 +185,7 @@ export function AttendancePage() {
           { title: vi.time.workedTime, dataIndex: 'workedMinutes', width: 100, render: minutes },
           { title: vi.time.overtimeTime, dataIndex: 'approvedOvertimeMinutes', width: 150, render: minutes },
           { title: vi.time.period, dataIndex: 'periodId', width: 130, render: (id: string) => periods.name(id) },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string, r) => <StatusTag status={s} pending={r.pendingApproval} /> },
           { title: '', width: 90, render: (_, a) => <Button size="small" onClick={() => setViewing(a.id)}>{vi.common.detail}</Button> },
         ]}
       />
@@ -225,6 +225,9 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
   const a = d?.attendance;
   // Công nhập tay ở trạng thái nháp (API-TIME-02/04); công từ lượt máy không có trạng thái nháp.
   const isManual = a?.status === 'Draft';
+  // Đã trình, đang chờ xác nhận: không trình lại (SYS báo đang có quy trình chạy); sửa vẫn được – duyệt gắn phiên bản (BR-WF-01).
+  const canResubmit = isManual && !d?.pendingApproval;
+  const pendingAdjustments = new Set(d?.pendingAdjustmentIds ?? []);
 
   const submit = useApiMutation(
     (id: string) => unwrap(api.POST('/api/v1/Attendance/{id}/Submit', { params: { path: { id } } })),
@@ -242,7 +245,7 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
       {a && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={a.status} /></Descriptions.Item>
+            <Descriptions.Item label={vi.common.status}><StatusTag status={a.status} pending={d?.pendingApproval} /></Descriptions.Item>
             <Descriptions.Item label={vi.time.period}>{periods.name(a.periodId)}</Descriptions.Item>
             <Descriptions.Item label={vi.time.ruleVersion}>{a.ruleVersion}</Descriptions.Item>
             <Descriptions.Item label={vi.time.workedTime}>{minutes(a.workedMinutes)}</Descriptions.Item>
@@ -253,7 +256,7 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
           </Descriptions>
           <Space wrap>
             {isManual && can(P.attendance.update) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
-            {isManual && can(P.attendance.submit) && (
+            {canResubmit && can(P.attendance.submit) && (
               <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(a.id)}>{vi.common.submit}</ConfirmButton>
             )}
             {can(P.attendanceAdjustment.create) && <Button size="small" type="primary" onClick={() => setAdjusting(true)}>{vi.time.newAdjustment}</Button>}
@@ -274,12 +277,12 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
             columns={[
               { title: vi.shared.reason, dataIndex: 'reason' },
               { title: vi.time.proposed, dataIndex: 'proposedValue', ellipsis: true },
-              { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
+              { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string, x) => <StatusTag status={s} pending={pendingAdjustments.has(x.id)} /> },
               { title: vi.common.createdAt, dataIndex: 'createdAt', width: 140, render: formatDateTime },
               {
                 title: '',
                 width: 110,
-                render: (_, x) => x.status === 'Draft' && can(P.attendanceAdjustment.submit) && (
+                render: (_, x) => x.status === 'Draft' && !pendingAdjustments.has(x.id) && can(P.attendanceAdjustment.submit) && (
                   <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submitAdjustment.mutate(x.id)}>{vi.common.submit}</ConfirmButton>
                 ),
               },

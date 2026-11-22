@@ -74,7 +74,7 @@ export function CertificatesPage() {
           <Space>
             {(['Expiring', 'Statuses', 'Unconfigured'] as const).map((s) => (
               <Button key={s} size="small" icon={<DownloadOutlined />} onClick={() => void report(s)}>
-                {vi.shared.downloadCsv} · {s}
+                {vi.shared.downloadCsv} · {vi.shared.reportSections[s] ?? s}
               </Button>
             ))}
           </Space>

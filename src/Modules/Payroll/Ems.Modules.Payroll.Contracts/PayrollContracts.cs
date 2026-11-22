@@ -3,6 +3,22 @@ using Ems.SharedKernel.Contracts;
 
 namespace Ems.Modules.Payroll.Contracts;
 
+/// <summary>Bảng lương = các trường của PayrollPeriodDto + <see cref="PendingApproval"/> (đã trình, quy trình chưa kết thúc; trạng thái vẫn Nháp).</summary>
+public sealed record PayrollPeriodViewDto(Guid Id, Guid AttendancePeriodId, Guid SalaryPolicyId, string Code, int VersionNumber, string Status,
+    DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion, bool PendingApproval) : Ems.SharedKernel.Contracts.IVersionedDto
+{
+    public static PayrollPeriodViewDto From(PayrollPeriodDto d, bool pendingApproval) =>
+        new(d.Id, d.AttendancePeriodId, d.SalaryPolicyId, d.Code, d.VersionNumber, d.Status, d.CreatedAt, d.UpdatedAt, d.RowVersion, pendingApproval);
+}
+
+/// <summary>Điều chỉnh lương = các trường của PayrollAdjustmentDto + <see cref="PendingApproval"/>.</summary>
+public sealed record PayrollAdjustmentViewDto(Guid Id, Guid PayrollLineId, decimal Amount, string Reason, string Status, DateTimeOffset CreatedAt,
+    DateTimeOffset? UpdatedAt, string RowVersion, bool PendingApproval) : Ems.SharedKernel.Contracts.IVersionedDto
+{
+    public static PayrollAdjustmentViewDto From(PayrollAdjustmentDto d, bool pendingApproval) =>
+        new(d.Id, d.PayrollLineId, d.Amount, d.Reason, d.Status, d.CreatedAt, d.UpdatedAt, d.RowVersion, pendingApproval);
+}
+
 /// <summary>Một thành phần lương (BASE, OVERTIME, phụ cấp, khấu trừ, khoản phát sinh, ADJ:… điều chỉnh).</summary>
 public sealed record PayComponentDto(string Code, string Kind, decimal Amount);
 

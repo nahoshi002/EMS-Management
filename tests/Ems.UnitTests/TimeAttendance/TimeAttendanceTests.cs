@@ -326,5 +326,50 @@ public sealed class TimeAttendanceTests : IDisposable
         Assert.Equal("TIME_SHIFT_ASSIGNMENT_EXISTS", (await _app.Send(new AssignShiftsCommand([e], shift.Id, D(10), D(11)))).Error.Code);
     }
 
+    /// <summary>ui-gaps (2026-11-22): đơn đã trình giữ trạng thái Nháp (sổ 06) – danh sách báo "đang chờ duyệt" và lọc được theo đó.</summary>
+    [Fact]
+    public async Task Leave_list_flags_and_filters_requests_waiting_for_approval()
+    {
+        var approver = await _app.Sec(async db =>
+        {
+            var user = Ems.Modules.Security.Domain.Users.User.Create(_app.User.CompanyId, "duyet-nghi", Ems.Modules.Security.Domain.UserType.Service, null, null);
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+            return user.Id;
+        });
+        var definition = (await _app.Send(new Ems.Modules.Platform.Application.Definitions.CreateWorkflowDefinitionCommand("QT-NGHI", "Duyệt đơn nghỉ",
+            "Leave_Request"))).Value;
+        var json = $$"""{ "steps": [ { "code": "DUYET", "order": 1, "approver": { "type": "Users", "userIds": ["{{approver}}"] } } ] }""";
+        var version = (await _app.Send(new Ems.Modules.Platform.Application.Definitions.CreateWorkflowVersionCommand(definition.Id, json,
+            _app.Clock.Now.AddDays(-1)))).Value;
+        await _app.Send(new Ems.Modules.Platform.Application.Definitions.ActivateWorkflowVersionCommand(version.Id, V(version.RowVersion)));
+
+        var e = await Employee("NV01");
+        await _app.Send(new AssignShiftsCommand([e], await Shift(), D(16), D(20)));
+        var submitted = (await _app.Send(new CreateLeaveRequestCommand(e, "Unpaid", T(16, 0), T(17, 0), null))).Value;
+        var draft = (await _app.Send(new CreateLeaveRequestCommand(e, "Unpaid", T(19, 0), T(20, 0), null))).Value;
+        var instance = (await _app.Send(new SubmitLeaveRequestCommand(submitted.Id))).Value;
+
+        async Task<IReadOnlyList<LeaveRequestListItemDto>> List(bool? pending) =>
+            (await _app.Send(new ListLeaveRequestsQuery(new PageRequest(), e, null, pending))).Value.Items;
+        var all = await List(null);
+        Assert.Equal(("Draft", true), (all.Single(l => l.Id == submitted.Id).Status, all.Single(l => l.Id == submitted.Id).PendingApproval));
+        Assert.False(all.Single(l => l.Id == draft.Id).PendingApproval);
+        Assert.Equal([submitted.Id], (await List(true)).Select(l => l.Id));
+        Assert.Equal([draft.Id], (await List(false)).Select(l => l.Id)); // bỏ đơn đang chờ duyệt (lọc "Nháp" = chưa trình)
+
+        var task = await _app.Sys(db => db.WorkflowTasks.SingleAsync(t => t.WorkflowInstanceId == instance.Id));
+        var me = _app.User.UserId;
+        _app.User.UserId = approver;
+        Assert.True((await _app.Send(new Ems.Modules.Platform.Application.Tasks.DecideWorkflowTaskCommand(task.Id,
+            Ems.Modules.Platform.Domain.WorkflowTaskDecision.Approved, null))).IsSuccess);
+        _app.User.UserId = me;
+        await _app.RunWorkflowOutboxAsync();
+
+        var approved = (await List(null)).Single(l => l.Id == submitted.Id);
+        Assert.Equal(("Approved", false), (approved.Status, approved.PendingApproval));
+        Assert.Empty(await List(true));
+    }
+
     public void Dispose() => _app.Dispose();
 }

@@ -15,6 +15,11 @@ const COLORS: Record<string, string> = {
   Rejected: 'red',
   Pending: 'gold',
   Pending_Approval: 'gold',
+  Pending_Cancellation: 'gold',
+  Met: 'green',
+  Not_Verified: 'orange',
+  Missing: 'red',
+  Expiring: 'gold',
   Pending_Counterpart: 'gold',
   Declined: 'default',
   Submitted: 'gold',
@@ -125,12 +130,17 @@ const COLORS: Record<string, string> = {
   Restricted: 'red',
 };
 
-export function StatusTag({ status }: { status: string | null | undefined }) {
+/**
+ * Nhãn trạng thái. <paramref name="pending"/>: hồ sơ nháp đã trình và đang chờ duyệt (máy chủ giữ trạng thái Nháp trong lúc duyệt theo sổ 06,
+ * cờ pendingApproval cho biết) → hiện "Chờ duyệt".
+ */
+export function StatusTag({ status, pending, labels }: { status: string | null | undefined; pending?: boolean; labels?: Record<string, string> }) {
   if (!status) return null;
-  return <Tag color={COLORS[status] ?? 'default'}>{vi.status[status] ?? status}</Tag>;
+  const shown = pending && status === 'Draft' ? 'Pending_Approval' : status;
+  return <Tag color={COLORS[shown] ?? 'default'}>{labels?.[shown] ?? vi.status[shown] ?? shown}</Tag>;
 }
 
-/** Tùy chọn lọc trạng thái cho Select. */
-export function statusOptions(values: readonly string[]) {
-  return values.map((v) => ({ value: v, label: vi.status[v] ?? v }));
+/** Tùy chọn lọc trạng thái cho Select; <paramref name="labels"/> ghi đè nhãn chung theo ngữ cảnh. */
+export function statusOptions(values: readonly string[], labels?: Record<string, string>) {
+  return values.map((v) => ({ value: v, label: labels?.[v] ?? vi.status[v] ?? v }));
 }

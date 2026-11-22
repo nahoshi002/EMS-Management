@@ -16,8 +16,11 @@ import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 
-type Leave = Schemas['LeaveRequestDto'];
-type LeaveStatus = 'Draft' | 'Approved' | 'Rejected' | 'Cancelled';
+type Leave = Schemas['LeaveRequestListItemDto'];
+type LeaveStatus = 'Draft' | 'Pending_Approval' | 'Approved' | 'Rejected' | 'Cancelled';
+/** "Chờ duyệt" không phải trạng thái lưu (đơn vẫn Nháp khi đang duyệt) → lọc bằng Pending_Approval; "Nháp" = nháp chưa trình. */
+const statusQuery = (s?: LeaveStatus) =>
+  s === 'Pending_Approval' ? { Pending_Approval: true } : s === 'Draft' ? { Status: s, Pending_Approval: false } : s ? { Status: s } : {};
 
 interface LeaveValues {
   employeeId: string;
@@ -53,7 +56,7 @@ export function LeavesPage() {
     queryKey: ['leave', 'list', list.query, employeeId, status],
     queryFn: () =>
       unwrap(api.GET('/api/v1/Leave_Request', {
-        params: { query: { ...list.query, ...(employeeId ? { Employee_ID: employeeId } : {}), ...(status ? { Status: status } : {}) } },
+        params: { query: { ...list.query, ...(employeeId ? { Employee_ID: employeeId } : {}), ...statusQuery(status) } },
       })),
   });
 
@@ -98,7 +101,7 @@ export function LeavesPage() {
                 <Space wrap style={{ marginBottom: 12 }}>
                   <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
                   <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
-                    options={statusOptions(['Draft', 'Approved', 'Rejected', 'Cancelled'])} />
+                    options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'Rejected', 'Cancelled'])} />
                   {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
                   <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
                   {can(P.leave.create) && <Button type="primary" onClick={() => setEditing(null)}>{vi.common.create}</Button>}
@@ -114,17 +117,20 @@ export function LeavesPage() {
                     { title: vi.ast.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
                     { title: vi.ast.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },
                     { title: vi.shared.reason, dataIndex: 'reason', ellipsis: true },
-                    { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
+                    {
+                      title: vi.common.status, dataIndex: 'status', width: 130,
+                      render: (s: string, l) => <Space size={4} wrap><StatusTag status={s} pending={l.pendingApproval} />{l.pendingCancellation && <StatusTag status="Pending_Cancellation" />}</Space>,
+                    },
                     {
                       title: vi.common.actions,
                       width: 230,
                       render: (_, l) => (
                         <Space wrap>
                           {l.status === 'Draft' && can(P.leave.create) && <Button size="small" onClick={() => setEditing(l)}>{vi.common.edit}</Button>}
-                          {l.status === 'Draft' && can(P.leave.submit) && (
+                          {l.status === 'Draft' && !l.pendingApproval && can(P.leave.submit) && (
                             <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => void submit(l)}>{vi.common.submit}</ConfirmButton>
                           )}
-                          {['Draft', 'Approved'].includes(l.status) && can(P.leave.cancel) && (
+                          {['Draft', 'Approved'].includes(l.status) && !l.pendingCancellation && can(P.leave.cancel) && (
                             <ConfirmButton title={vi.time.cancelLeaveConfirm} danger onConfirm={() => void cancel(l)}>{vi.shared.cancel}</ConfirmButton>
                           )}
                         </Space>

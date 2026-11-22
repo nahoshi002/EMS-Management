@@ -149,7 +149,7 @@ public sealed class TimeAttendanceModule : IModule
 
         var leaves = api.MapResource("Leave_Request", "TIME");
         leaves.MapGet("/", async ([AsParameters] LeaveListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListLeaveRequestsQuery(p.ToPageRequest(), p.EmployeeId, p.Status), ct)).ToOk(http))
+                (await sender.Send(new ListLeaveRequestsQuery(p.ToPageRequest(), p.EmployeeId, p.Status, p.PendingApproval), ct)).ToOk(http))
             .WithSummary("Đơn nghỉ trong phạm vi quyền");
         leaves.MapPost("/", async (SaveLeaveRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateLeaveRequestCommand(b.EmployeeId, b.Type, b.StartAt, b.EndAt, b.Reason), ct))
@@ -192,4 +192,6 @@ internal sealed class LeaveListParameters : PageQueryParameters
 {
     [FromQuery(Name = "Employee_ID")] public Guid? EmployeeId { get; set; }
     [FromQuery(Name = "Status")] public LeaveRequestStatus? Status { get; set; }
+    /// <summary>true = chỉ đơn đang chờ duyệt; false = bỏ đơn đang chờ duyệt (kết hợp Status=Draft = nháp chưa trình).</summary>
+    [FromQuery(Name = "Pending_Approval")] public bool? PendingApproval { get; set; }
 }

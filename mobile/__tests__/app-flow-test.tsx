@@ -154,3 +154,22 @@ it('KT-01: "Đăng nhập" mở trang đăng nhập EMS (OIDC), vào trang chủ
   await screen.findByRole('button', { name: 'Đăng nhập' });
   globalThis.fetch = original;
 });
+
+it('đơn nghỉ của tôi: đơn đã trình (máy chủ vẫn để Nháp) hiện "Chờ duyệt", đơn đã duyệt đang xin hủy hiện "Chờ duyệt hủy"', async () => {
+  const me = routes['GET /api/v1/Me'];
+  routes['GET /api/v1/Me'] = () => ({ ...(me(new Request('http://x'), undefined) as object), permissions: ['TIME.LeaveRequest.Create', 'TIME.LeaveRequest.Read'] });
+  routes['GET /api/v1/Leave_Request/Balance'] = () => [];
+  const leave = (id: string, status: string, pendingApproval: boolean, pendingCancellation: boolean) => ({ id, employeeId: 'e1', type: 'Annual',
+    startAt: '2026-11-20T01:00:00Z', endAt: '2026-11-20T10:00:00Z', reason: null, status, createdAt: '2026-11-14T00:00:00Z', updatedAt: null,
+    rowVersion: 'AA==', pendingApproval, pendingCancellation });
+  routes['GET /api/v1/Leave_Request'] = () => page([leave('l1', 'Draft', true, false), leave('l2', 'Draft', false, false), leave('l3', 'Approved', false, true)]);
+  try {
+    await login();
+    await fireEvent.press(screen.getByRole('button', { name: 'Xin nghỉ' }));
+    expect(await screen.findByText('Chờ duyệt')).toBeTruthy();
+    expect(screen.getByText('Nháp')).toBeTruthy();
+    expect(screen.getByText('Chờ duyệt hủy')).toBeTruthy();
+  } finally {
+    routes['GET /api/v1/Me'] = me;
+  }
+});

@@ -63,7 +63,7 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
   - **Đổi người hướng dẫn / gia hạn** – đổi ngày kết thúc phải ghi lý do.
   - **Ghi kết luận** – chọn **Quyết định kết luận** ĐÃ DUYỆT (loại chuyển chính thức → Đạt; loại nghỉ việc → Không đạt) và **Đánh giá thử việc** đã duyệt (bắt buộc khi Đạt). Việc tiếp nhận còn mở chỉ được cảnh báo, không chặn.
   - **Hủy đợt thử việc** – cần lý do.
-- **Trạng thái:** **Đang thử việc**, **Đạt**, **Thất bại** (= kết luận Không đạt), **Đã hủy**. Sau khi ghi kết luận, cột Kết luận hiện "Đạt/Không đạt · Chờ ngày hiệu lực …"; trạng thái chỉ đổi khi tới ngày hiệu lực của quyết định.
+- **Trạng thái:** **Đang thử việc**, **Đạt**, **Không đạt**, **Đã hủy**. Sau khi ghi kết luận, cột Kết luận hiện "Đạt/Không đạt · Chờ ngày hiệu lực …"; trạng thái chỉ đổi khi tới ngày hiệu lực của quyết định.
 
 ### Đề nghị sửa thông tin
 

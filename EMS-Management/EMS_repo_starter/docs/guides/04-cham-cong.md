@@ -26,14 +26,15 @@ Phân hệ Chấm công ghi nhận ai làm ca nào và thực tế có mặt bao
 
 | Nhãn | Ý nghĩa |
 | --- | --- |
-| Nháp | Công nhập tay chờ xác nhận |
+| Nháp | Công nhập tay chưa trình xác nhận |
+| Chờ duyệt | Công nhập tay đã trình, đang chờ xác nhận |
 | Đủ công | Có đủ lượt vào/ra đúng ca |
 | Muộn/sớm | Đi muộn hoặc về sớm |
 | Thiếu lượt | Thiếu lượt vào hoặc ra |
 | Vắng | Có ca nhưng không có lượt |
 | Nghỉ phép | Ngày nghỉ theo đơn đã duyệt |
 
-Giải trình: **Nháp**, **Đã duyệt**, **Từ chối**, **Đã hủy**.
+Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, **Đã hủy**. Hồ sơ đã trình vẫn là Nháp trên máy chủ cho tới khi duyệt xong; màn hình hiện **Chờ duyệt** và ẩn nút **Trình duyệt** (không trình lại được khi quy trình đang chạy). Vẫn sửa được – nhưng duyệt gắn với phiên bản lúc trình, nên sửa sau khi trình thì kết quả duyệt không còn áp dụng (BR-WF-01).
 
 ### Đơn nghỉ
 
@@ -46,7 +47,7 @@ Giải trình: **Nháp**, **Đã duyệt**, **Từ chối**, **Đã hủy**.
   1. Bấm **Thêm mới**, chọn nhân viên, **Loại nghỉ** (vd Annual = phép năm, Sick = ốm, Unpaid = không lương – theo cấu hình), khoảng **Bắt đầu – Kết thúc** (ngày giờ), **Lý do** → OK.
   2. Bấm **Trình duyệt** → **Xác nhận**. Người duyệt nhận việc ở **Việc cần duyệt**.
 - **Hủy đơn:** bấm **Hủy**. Đơn nháp hủy ngay; đơn đã duyệt sẽ được trình hủy qua quy trình ("Đã trình hủy đơn – chờ duyệt."), duyệt xong mới hoàn quỹ phép.
-- **Trạng thái:** **Nháp** (kể cả khi đang chờ duyệt), **Đã duyệt**, **Từ chối**, **Đã hủy**.
+- **Trạng thái:** **Nháp** (chưa trình), **Chờ duyệt** (đã trình), **Đã duyệt**, **Từ chối**, **Đã hủy**; đơn đã duyệt đang xin hủy có thêm nhãn **Chờ duyệt hủy**. Bộ lọc trạng thái có cả **Chờ duyệt**; lọc **Nháp** chỉ ra đơn chưa trình.
 
 ### Lịch làm việc
 
@@ -136,7 +137,7 @@ Giải trình: **Nháp**, **Đã duyệt**, **Từ chối**, **Đã hủy**.
 
 - **Đường dẫn:** Chấm công → Vùng chấm công
 - **Quyền:** `TIME.Geofence.Read` (Xem vùng chấm công); `TIME.Geofence.Manage` (Quản lý vùng chấm công).
-- **Các bước thêm vùng:** **Thêm vùng** → **Mã vùng**, **Tên vùng**, **Vĩ độ**, **Kinh độ** (nhấp chuột phải lên vị trí trên Google Maps để lấy tọa độ), **Bán kính (m)** (10–5 000, mặc định 200), **Khoa / phòng (thông tin)** → OK. Bấm **Xem bản đồ** để kiểm tra; **Ngừng sử dụng** / **Kích hoạt** để tắt/bật; tích **Hiện cả vùng đã ngừng**.
+- **Các bước thêm vùng:** **Thêm vùng** → **Mã vùng**, **Tên vùng**, **Vĩ độ**, **Kinh độ** (mở OpenStreetMap hoặc Google Maps, nhấp chuột phải lên vị trí để lấy tọa độ), **Bán kính (m)** (10–5 000, mặc định 200), **Khoa / phòng (thông tin)** → OK. Bấm **Xem bản đồ** để kiểm tra; **Ngừng sử dụng** / **Kích hoạt** để tắt/bật; tích **Hiện cả vùng đã ngừng**.
 - **Trạng thái:** **Đang dùng** / **Đã ngừng**.
 
 ### Chấm công điện thoại

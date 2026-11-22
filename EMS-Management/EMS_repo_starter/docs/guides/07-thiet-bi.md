@@ -73,7 +73,7 @@ Phân hệ Thiết bị lưu hồ sơ từng thiết bị (máy thở, monitor, 
 | --- | --- |
 | Chờ nhận | Đã lập, chờ người nhận xác nhận |
 | Đang hoạt động | Người nhận đang giữ thiết bị |
-| Trả bổ sung | Nhãn hiển thị cho biên bản đã thu hồi (thiết bị đã trả lại) |
+| Đã thu hồi | Thiết bị đã được thu hồi (trả lại) |
 | Đã hủy | Biên bản bị hủy trước khi nhận |
 
 #### Thẻ Lịch sử dụng

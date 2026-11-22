@@ -3,6 +3,7 @@ using Ems.BuildingBlocks.Application.Workflow;
 using Ems.Modules.Platform.Contracts;
 using Ems.Modules.Platform.Domain;
 using Ems.SharedKernel.Results;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +21,16 @@ internal sealed class WorkflowModuleApi(IPlatformDbContext db, WorkflowSubmissio
         if (submitted.IsFailure) return submitted.Error;
         await db.SaveChangesAsync(cancellationToken);
         return created.Value.ToDto();
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetPendingResourceIdsAsync(string resourceType, IReadOnlyCollection<Guid>? resourceIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (resourceIds is { Count: 0 }) return new HashSet<Guid>();
+        var query = db.WorkflowInstances.AsNoTracking().Where(i => i.ResourceType == resourceType
+            && (i.Status == WorkflowInstanceStatus.Submitted || i.Status == WorkflowInstanceStatus.In_Review));
+        if (resourceIds is not null) query = query.Where(i => resourceIds.Contains(i.ResourceId));
+        return (await query.Select(i => i.ResourceId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
     }
 }
 

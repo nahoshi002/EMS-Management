@@ -25,10 +25,10 @@ namespace Ems.Modules.Payroll.Application.Periods;
 // FR-PAY-008 (quỹ lương theo đơn vị), BR-PAY-01 (bảng đã duyệt không sửa trực tiếp).
 
 [RequirePermission(PayrollPermissions.PeriodRead)]
-public sealed record ListPayrollPeriodsQuery(PageRequest Page, PayrollPeriodStatus? Status) : IQuery<PagedResult<PayrollPeriodDto>>;
+public sealed record ListPayrollPeriodsQuery(PageRequest Page, PayrollPeriodStatus? Status) : IQuery<PagedResult<PayrollPeriodViewDto>>;
 
 [RequirePermission(PayrollPermissions.PeriodRead)]
-public sealed record GetPayrollPeriodQuery(Guid Id) : IQuery<PayrollPeriodDto>;
+public sealed record GetPayrollPeriodQuery(Guid Id) : IQuery<PayrollPeriodViewDto>;
 
 /// <summary>API-PAY-02: kỳ nháp từ kỳ công đã khóa và chính sách Active hiệu lực tại ngày đầu kỳ công.</summary>
 [RequirePermission(PayrollPermissions.PeriodManage)]
@@ -96,8 +96,8 @@ internal sealed class PeriodHandlers(
     ISecurityModuleApi security,
     IWorkflowModuleApi workflow,
     TimeProvider clock) :
-    IQueryHandler<ListPayrollPeriodsQuery, PagedResult<PayrollPeriodDto>>,
-    IQueryHandler<GetPayrollPeriodQuery, PayrollPeriodDto>,
+    IQueryHandler<ListPayrollPeriodsQuery, PagedResult<PayrollPeriodViewDto>>,
+    IQueryHandler<GetPayrollPeriodQuery, PayrollPeriodViewDto>,
     ICommandHandler<CreatePayrollPeriodCommand, PayrollPeriodDto>,
     ICommandHandler<UpdatePayrollPeriodCommand, PayrollPeriodDto>,
     ICommandHandler<SetPayrollItemsCommand, int>,
@@ -112,14 +112,22 @@ internal sealed class PeriodHandlers(
     private static readonly SortMap<PayrollPeriod> Sort = new SortMap<PayrollPeriod>()
         .Add("code", p => p.Code).Add("status", p => p.Status).Add("createdAt", p => p.CreatedAt).Default("-createdAt");
 
-    public Task<Result<PagedResult<PayrollPeriodDto>>> Handle(ListPayrollPeriodsQuery query, CancellationToken cancellationToken) =>
-        db.PayrollPeriods.AsNoTracking().WhereIf(query.Status.HasValue, p => p.Status == query.Status)
+    public async Task<Result<PagedResult<PayrollPeriodViewDto>>> Handle(ListPayrollPeriodsQuery query, CancellationToken cancellationToken)
+    {
+        var page = await db.PayrollPeriods.AsNoTracking().WhereIf(query.Status.HasValue, p => p.Status == query.Status)
             .ToPageAsync(query.Page, Sort, PayrollPeriodMappings.Projection, cancellationToken);
+        if (page.IsFailure) return page.Error;
+        var pending = await workflow.GetPendingResourceIdsAsync(PeriodWorkflow.Type, page.Value.Items.Select(p => p.Id).ToList(), cancellationToken);
+        return new PagedResult<PayrollPeriodViewDto>(page.Value.Items.Select(p => PayrollPeriodViewDto.From(p, pending.Contains(p.Id))).ToList(),
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
+    }
 
-    public async Task<Result<PayrollPeriodDto>> Handle(GetPayrollPeriodQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PayrollPeriodViewDto>> Handle(GetPayrollPeriodQuery query, CancellationToken cancellationToken)
     {
         var period = await db.PayrollPeriods.AsNoTracking().Where(p => p.Id == query.Id).Select(PayrollPeriodMappings.Projection).FirstOrDefaultAsync(cancellationToken);
-        return period is null ? CommonErrors.NotFound(nameof(PayrollPeriod)) : period;
+        if (period is null) return CommonErrors.NotFound(nameof(PayrollPeriod));
+        var pending = await workflow.GetPendingResourceIdsAsync(PeriodWorkflow.Type, [period.Id], cancellationToken);
+        return PayrollPeriodViewDto.From(period, pending.Count > 0);
     }
 
     public async Task<Result<PayrollPeriodDto>> Handle(CreatePayrollPeriodCommand command, CancellationToken cancellationToken)

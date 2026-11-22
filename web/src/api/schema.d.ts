@@ -11761,7 +11761,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PagedResultOfAttendanceDto"];
+                        "application/json": components["schemas"]["PagedResultOfAttendanceListItemDto"];
                     };
                 };
             };
@@ -12028,6 +12028,7 @@ export interface paths {
                 query?: {
                     Employee_ID?: string;
                     Status?: components["schemas"]["LeaveRequestStatus"];
+                    Pending_Approval?: boolean;
                     Page_Number?: number;
                     Page_Size?: number;
                     Sort_By?: string;
@@ -12045,7 +12046,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PagedResultOfLeaveRequestDto"];
+                        "application/json": components["schemas"]["PagedResultOfLeaveRequestListItemDto"];
                     };
                 };
             };
@@ -12450,7 +12451,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PagedResultOfPayrollPeriodDto"];
+                        "application/json": components["schemas"]["PagedResultOfPayrollPeriodViewDto"];
                     };
                 };
             };
@@ -12512,7 +12513,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PayrollPeriodDto"];
+                        "application/json": components["schemas"]["PayrollPeriodViewDto"];
                     };
                 };
             };
@@ -12845,7 +12846,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PayrollAdjustmentDto"][];
+                        "application/json": components["schemas"]["PayrollAdjustmentViewDto"][];
                     };
                 };
             };
@@ -23958,6 +23959,9 @@ export interface components {
             outsideShiftMinutes: number;
             punches: unknown[];
             adjustments: components["schemas"]["AttendanceAdjustmentDto"][];
+            /** @default false */
+            pendingApproval: boolean;
+            pendingAdjustmentIds?: null | string[];
             rowVersion?: null | string;
         };
         AttendanceDto: {
@@ -24002,6 +24006,30 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        AttendanceListItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: uuid */
+            shiftAssignmentId: null | string;
+            /** Format: uuid */
+            periodId: string;
+            /** Format: date */
+            workDate: string;
+            /** Format: int32 */
+            workedMinutes: number;
+            /** Format: int32 */
+            approvedOvertimeMinutes: number;
+            ruleVersion: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+            pendingApproval: boolean;
         };
         AttendancePeriodDto: {
             /** Format: uuid */
@@ -26707,6 +26735,26 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        LeaveRequestListItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            type: string;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            reason: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+            pendingApproval: boolean;
+            pendingCancellation: boolean;
+        };
         /** @enum {unknown} */
         LeaveRequestStatus: "Draft" | "Approved" | "Rejected" | "Cancelled" | null;
         LinkIncidentRequest: {
@@ -27020,8 +27068,8 @@ export interface components {
             /** Format: date-time */
             startAt: string;
         };
-        PagedResultOfAttendanceDto: {
-            items: components["schemas"]["AttendanceDto"][];
+        PagedResultOfAttendanceListItemDto: {
+            items: components["schemas"]["AttendanceListItemDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */
@@ -27262,8 +27310,8 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        PagedResultOfLeaveRequestDto: {
-            items: components["schemas"]["LeaveRequestDto"][];
+        PagedResultOfLeaveRequestListItemDto: {
+            items: components["schemas"]["LeaveRequestListItemDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */
@@ -27306,8 +27354,8 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        PagedResultOfPayrollPeriodDto: {
-            items: components["schemas"]["PayrollPeriodDto"][];
+        PagedResultOfPayrollPeriodViewDto: {
+            items: components["schemas"]["PayrollPeriodViewDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */
@@ -27540,6 +27588,22 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        PayrollAdjustmentViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            payrollLineId: string;
+            /** Format: double */
+            amount: number;
+            reason: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+            pendingApproval: boolean;
+        };
         PayrollCalculationDto: {
             /** Format: uuid */
             periodId: string;
@@ -27612,6 +27676,24 @@ export interface components {
         };
         /** @enum {unknown} */
         PayrollPeriodStatus: "Draft" | "Approved" | "Payment_Requested" | "Partially_Paid" | "Paid" | "Closed" | null;
+        PayrollPeriodViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            attendancePeriodId: string;
+            /** Format: uuid */
+            salaryPolicyId: string;
+            code: string;
+            /** Format: int32 */
+            versionNumber: number;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+            pendingApproval: boolean;
+        };
         PayrollReviewDto: {
             /** Format: uuid */
             periodId: string;

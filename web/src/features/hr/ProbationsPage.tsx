@@ -46,7 +46,7 @@ export function ProbationsPage() {
     <Card title={vi.nav2.probations} extra={manage && <Button type="primary" onClick={() => setOpening(true)}>{vi.probation.open}</Button>}>
       <Space wrap style={{ marginBottom: 12 }}>
         <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
-          options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'])} />
+          options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'], vi.shared.probationStatus)} />
         <InputNumber min={0} placeholder={vi.probation.endingWithin} style={{ width: 180 }} value={ending} onChange={(v) => setEnding(v)} />
         <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.probation.mine}</Checkbox>
       </Space>
@@ -59,7 +59,7 @@ export function ProbationsPage() {
         { title: vi.probation.daysLeft, width: 100, render: (_, r) => r.probation.status === 'Ongoing' && <DaysLeft days={r.daysLeft} /> },
         { title: vi.probation.openTasks, dataIndex: 'openTasks', width: 110 },
         { title: vi.probation.outcome, width: 150, render: (_, r) => <Outcome view={r} /> },
-        { title: vi.common.status, width: 140, render: (_, r) => <StatusTag status={r.probation.status} /> },
+        { title: vi.common.status, width: 140, render: (_, r) => <StatusTag status={r.probation.status} labels={vi.shared.probationStatus} /> },
         { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.probation.id)}>{vi.common.detail}</Button> },
       ]} />
       <FormModal<OpenValues> open={opening} title={vi.probation.open} initialValues={{ start: dayjs(), plannedEnd: dayjs().add(60, 'day') }}

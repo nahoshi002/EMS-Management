@@ -66,6 +66,12 @@ export const vi = {
     Returned: 'Trả bổ sung',
     Needs_Revision: 'Cần bổ sung',
     Pending_Approval: 'Chờ duyệt',
+    Pending_Cancellation: 'Chờ duyệt hủy',
+    // Ma trận năng lực (FR-CER-005)
+    Met: 'Đạt yêu cầu',
+    Not_Verified: 'Chưa xác minh',
+    Missing: 'Còn thiếu',
+    Expiring: 'Sắp hết hạn',
     Pending_Counterpart: 'Chờ đồng nghiệp',
     Declined: 'Đồng nghiệp từ chối',
     // AST/EQC
@@ -590,6 +596,14 @@ export const vi = {
       Customer: 'Khách hàng',
       Case: 'Hồ sơ khiếu nại',
       SLA_Policy: 'Chính sách SLA',
+      Care_Program: 'Chương trình chăm sóc',
+      Training_Commitment: 'Cam kết đào tạo',
+      Training_Repayment: 'Hoàn trả chi phí đào tạo',
+      Roster: 'Bảng phân ca',
+      Shift_Swap_Request: 'Đổi ca / làm thay',
+      Time_Clock_Device: 'Máy chấm công',
+      Portal_Case: 'Hồ sơ từ cổng khách hàng',
+      Workflow_Definition: 'Quy trình duyệt',
     } as Record<string, string>,
   },
   nav2: {
@@ -647,6 +661,15 @@ export const vi = {
     dueDate: 'Hạn',
     report: 'Báo cáo',
     downloadCsv: 'Tải CSV',
+    /** Phần báo cáo CSV (tham số Section của API) – nhãn tiếng Việt trên nút. */
+    reportSections: {
+      Statuses: 'theo trạng thái', Due: 'đến hạn', Costs: 'chi phí', Campaigns: 'đợt gửi', Messages: 'thư đã gửi', Unknown: 'kết quả chưa rõ',
+      Expiring: 'sắp hết hạn', Unconfigured: 'chưa cấu hình',
+    } as Record<string, string>,
+    /** Nhãn trạng thái theo ngữ cảnh (cùng mã, khác nghĩa). */
+    assignmentStatus: { Returned: 'Đã thu hồi' } as Record<string, string>,
+    receiptStatus: { Partially_Paid: 'Thu một phần', Paid: 'Đã thu đủ' } as Record<string, string>,
+    probationStatus: { Failed: 'Không đạt' } as Record<string, string>,
     warnings: 'Cảnh báo',
   },
   ast: {
@@ -1035,7 +1058,7 @@ export const vi = {
     mobile: {
       geofences: 'Vùng chấm công',
       punches: 'Chấm công điện thoại',
-      geofenceHint: 'Nhân viên chấm công trên app di động trong bán kính của bất kỳ vùng đang dùng nào thì lượt được nhận ngay; ngoài vùng, vị trí giả lập hoặc không có vị trí thì lượt vẫn được ghi nhưng chờ duyệt. Lấy toạ độ bằng cách nhấp chuột phải vào vị trí trên Google Maps.',
+      geofenceHint: 'Nhân viên chấm công trên app di động trong bán kính của bất kỳ vùng đang dùng nào thì lượt được nhận ngay; ngoài vùng, vị trí giả lập hoặc không có vị trí thì lượt vẫn được ghi nhưng chờ duyệt. Lấy toạ độ: mở bản đồ (OpenStreetMap hoặc Google Maps), nhấp chuột phải vào vị trí và chép vĩ độ, kinh độ; nút "Xem bản đồ" mở OpenStreetMap để kiểm tra lại.',
       addGeofence: 'Thêm vùng',
       code: 'Mã vùng',
       name: 'Tên vùng',

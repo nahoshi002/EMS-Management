@@ -25,10 +25,34 @@ public sealed record LockedAttendancePeriod(Guid PeriodId, string Code, int Vers
     IReadOnlyList<LockedAttendanceRow> Rows);
 
 /// <summary>Chi tiết công ngày: phút muộn/sớm, giờ ngoài ca, lượt đã ghép – tính lại từ dữ liệu gốc theo phiên bản quy tắc đã ghi.</summary>
+/// <param name="PendingApproval">Công nhập tay đang chờ xác nhận (quy trình SYS chưa kết thúc; trạng thái vẫn Nháp).</param>
+/// <param name="PendingAdjustmentIds">Giải trình đang chờ duyệt (trạng thái vẫn Nháp).</param>
 public sealed record AttendanceDetailDto(AttendanceDto Attendance, int LateMinutes, int EarlyMinutes, int OutsideShiftMinutes,
-    IReadOnlyList<DateTimeOffset> Punches, IReadOnlyList<AttendanceAdjustmentDto> Adjustments) : Ems.SharedKernel.Contracts.IVersionedDto
+    IReadOnlyList<DateTimeOffset> Punches, IReadOnlyList<AttendanceAdjustmentDto> Adjustments, bool PendingApproval = false,
+    IReadOnlyList<Guid>? PendingAdjustmentIds = null) : Ems.SharedKernel.Contracts.IVersionedDto
 {
     public string RowVersion => Attendance.RowVersion;
+}
+
+/// <summary>
+/// Dòng danh sách đơn nghỉ = các trường của LeaveRequestDto + tình trạng duyệt. Đơn giữ trạng thái Nháp trong lúc duyệt (sổ 06) nên
+/// <see cref="PendingApproval"/> cho biết đang chờ duyệt; <see cref="PendingCancellation"/> = đơn đã duyệt đang chờ duyệt hủy (FR-TIME-004).
+/// </summary>
+public sealed record LeaveRequestListItemDto(Guid Id, Guid EmployeeId, string Type, DateTimeOffset StartAt, DateTimeOffset EndAt, string? Reason,
+    string Status, DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion, bool PendingApproval, bool PendingCancellation) : IVersionedDto
+{
+    public static LeaveRequestListItemDto From(LeaveRequestDto d, bool pendingApproval, bool pendingCancellation) =>
+        new(d.Id, d.EmployeeId, d.Type, d.StartAt, d.EndAt, d.Reason, d.Status, d.CreatedAt, d.UpdatedAt, d.RowVersion, pendingApproval, pendingCancellation);
+}
+
+/// <summary>Dòng danh sách công ngày = các trường của AttendanceDto + <see cref="PendingApproval"/> (công nhập tay đang chờ xác nhận).</summary>
+public sealed record AttendanceListItemDto(Guid Id, Guid EmployeeId, Guid? ShiftAssignmentId, Guid PeriodId, DateOnly WorkDate, int WorkedMinutes,
+    int ApprovedOvertimeMinutes, string RuleVersion, string Status, DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion,
+    bool PendingApproval) : IVersionedDto
+{
+    public static AttendanceListItemDto From(AttendanceDto d, bool pendingApproval) =>
+        new(d.Id, d.EmployeeId, d.ShiftAssignmentId, d.PeriodId, d.WorkDate, d.WorkedMinutes, d.ApprovedOvertimeMinutes, d.RuleVersion, d.Status,
+            d.CreatedAt, d.UpdatedAt, d.RowVersion, pendingApproval);
 }
 
 /// <summary>Kết quả nhận lô lượt chấm công (API-TIME-09): mới, trùng (bỏ qua), xung đột và lỗi theo dòng.</summary>
