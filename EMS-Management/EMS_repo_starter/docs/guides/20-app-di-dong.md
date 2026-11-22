@@ -63,8 +63,8 @@ Quyền: `TIME.ShiftSwap.Create`. Mở từ nút **Đổi ca** (trang chủ, tab
 ![Đơn nghỉ](images/mobile-09-don-nghi.jpg)
 
 1. Xem số ngày phép còn lại theo loại ở đầu màn hình (kèm số ngày đang chờ duyệt).
-2. Chọn **Loại nghỉ** (Phép năm, Ốm, Không lương); chọn nhanh **Hôm nay**, **Ngày mai**, **2 ngày từ mai** hoặc nhập **Từ ngày**, **Đến ngày**
-   (dd/mm/yyyy); nhập **Lý do**.
+2. Chọn **Loại nghỉ** (Phép năm, Ốm, Không lương); chọn nhanh **Hôm nay**, **Ngày mai**, **2 ngày từ mai** hoặc chạm ô **Từ ngày**, **Đến ngày**
+   để chọn trên lịch (chọn ngày bắt đầu thì ngày kết thúc tự theo nếu đang trống hoặc sớm hơn); nhập **Lý do**.
 3. Bấm **Lưu và trình duyệt** – đơn vào quy trình duyệt của trưởng khoa. Ngày nghỉ phải trùng ngày đã được phân ca.
 4. Theo dõi ở **Đơn của tôi** (Nháp, Chờ duyệt, Đã duyệt, Từ chối, Đã hủy, Chờ duyệt hủy).
 5. Người có quyền `TIME.LeaveRequest.Cancel`: **Hủy đơn** với đơn nháp (hủy ngay); **Xin hủy** với đơn đã duyệt (gửi đề nghị hủy vào quy trình duyệt).
@@ -89,7 +89,7 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
 - **Lịch đặt của tôi:** **Bắt đầu dùng** (hệ thống kiểm tra lại điều kiện sử dụng – giấy kiểm định còn hiệu lực…; không đủ điều kiện thì báo lý do và
   không cho bắt đầu), **Kết thúc**, **Hủy lịch**.
 - **Tìm thiết bị** theo mã hoặc tên (tình trạng: Hoạt động tốt / Hỏng / Đang bảo trì) → **Đặt lịch** (chọn nhanh hôm nay/ngày mai, từ giờ, đến giờ)
-  hoặc **Báo hỏng** – app hỏi lại trước khi báo; xác nhận thì thiết bị chuyển sang dừng sử dụng ngay.
+  (chạm ô ngày, giờ để chọn trên lịch và đồng hồ) hoặc **Báo hỏng** (chỉ với thiết bị đang hoạt động tốt) – app hỏi lại trước khi báo; xác nhận thì thiết bị chuyển sang dừng sử dụng ngay.
 - Mục **Gần đây** liệt kê 5 lịch đặt đã xong hoặc đã hủy.
 - Quy tắc kiểm định: chỉ thiết bị "đủ điều kiện" mới đặt và bắt đầu được (chương [08](08-kiem-dinh-thiet-bi.md)).
 
