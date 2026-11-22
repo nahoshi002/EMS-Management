@@ -638,6 +638,8 @@ export const vi = {
     document: 'Văn bản đính kèm',
     documentVersion: 'Phiên bản tệp',
     pickDocument: 'Tìm văn bản theo mã hoặc tên…',
+    searchPerson: 'Tìm người theo mã NV, họ tên hoặc tên đăng nhập…',
+    searchPersonHint: 'Gõ ít nhất 2 ký tự để tìm',
     user: 'Người dùng',
     uuidHint: 'Không có quyền tra cứu danh sách – nhập ID (UUID).',
     searchResource: 'Tìm theo mã hoặc tên…',

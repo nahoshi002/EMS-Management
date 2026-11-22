@@ -161,7 +161,11 @@ internal static class PersonnelEndpoints
                 (await sender.Send(new RemoveMyPhotoCommand(), ct)).ToOk(http))
             .WithSummary("Gỡ ảnh đại diện của tôi");
         // Lỗi UI 2026-11-22: màn nghiệp vụ hiện tên người phụ trách/người duyệt thay vì mã tài khoản.
-        api.MapResource("Person_Name", "HR").MapGet("/", async ([FromQuery(Name = "Ids")] Guid[]? ids, ISender sender, HttpContext http,
+        var personNames = api.MapResource("Person_Name", "HR");
+        personNames.MapGet("/Search", async ([FromQuery(Name = "Search")] string? search, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SearchPersonNamesQuery(search), ct)).ToOk(http))
+            .WithSummary("Tìm người để giao việc: tài khoản nội bộ đang hoạt động theo mã/họ tên nhân viên hoặc tên đăng nhập (≥ 2 ký tự, tối đa 20; chỉ trả họ tên)");
+        personNames.MapGet("/", async ([FromQuery(Name = "Ids")] Guid[]? ids, ISender sender, HttpContext http,
                 CancellationToken ct) => (await sender.Send(new ListPersonNamesQuery(ids ?? []), ct)).ToOk(http))
             .WithSummary("Tên hiển thị của các tài khoản (Ids lặp lại, tối đa 100; chỉ cần đăng nhập, chỉ trả họ tên)");
 

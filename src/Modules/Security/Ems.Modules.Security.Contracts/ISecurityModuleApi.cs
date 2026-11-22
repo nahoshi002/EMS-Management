@@ -40,6 +40,13 @@ public interface ISecurityModuleApi
     /// </summary>
     Task<IReadOnlyList<UserSummary>> GetUserSummariesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Tài khoản nội bộ đang hoạt động (Employee/Service, không gồm tài khoản cổng khách hàng Partner) có tên đăng nhập chứa
+    /// <paramref name="search"/> hoặc gắn một trong <paramref name="employeeIds"/> – cho ô chọn người phụ trách khi không có IAM.User.Read.
+    /// </summary>
+    Task<IReadOnlyList<UserSummary>> SearchActiveInternalUsersAsync(string search, IReadOnlyCollection<Guid> employeeIds, int take,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Tài khoản đang hoạt động gắn với nhân viên (FR-IAM-001: tối đa một).</summary>
     Task<Guid?> FindActiveUserIdByEmployeeAsync(Guid employeeId, CancellationToken cancellationToken = default);
 

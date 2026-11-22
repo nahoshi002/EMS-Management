@@ -57,6 +57,18 @@ export function usePersonNames(): (id: string | null | undefined) => string | un
   };
 }
 
+/** Ghi nhớ tên vừa có (vd từ kết quả tìm người) để nhãn ô chọn không phải tra lại. */
+export function rememberPersonNames(rows: { userId: string; name: string }[]) {
+  let changed = false;
+  rows.forEach((r) => {
+    if (names.get(r.userId) !== r.name) {
+      names.set(r.userId, r.name);
+      changed = true;
+    }
+  });
+  if (changed) notify();
+}
+
 /** Chỉ dùng trong test. */
 export function resetPersonNames() {
   names.clear();

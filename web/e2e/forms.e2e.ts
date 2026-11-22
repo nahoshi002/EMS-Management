@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode } from './helpers';
+import { apiUrl, bearer, collectErrors, devToken, employeeWithAccount, loginAs, uniqueCode, users } from './helpers';
 
 /**
  * ui-gaps 2026-11-22: các ô JSON thô / UUID được thay bằng form chuẩn – kiểm form sinh đúng dữ liệu máy chủ nhận (tài khoản toàn quyền `toanquyen`).
@@ -90,5 +90,32 @@ test('liên kết rủi ro: chọn loại rồi tìm hồ sơ theo mã/tên (kh�
 
   const detail = await (await request.get(`${apiUrl}/api/v1/Risk/${risk.risk.id}`, { headers })).json();
   expect(detail.links.map((l: { sourceType: string; sourceId: string }) => [l.sourceType, l.sourceId])).toContainEqual(['Project', project.id]);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('chọn người phụ trách khi không có IAM.User.Read: tìm theo mã NV, không nhập ID (ui-gaps 2026-11-22)', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const headers = bearer(await devToken(request, users.prjRsk));
+  const [person] = await (await request.get(`${apiUrl}/api/v1/Person_Name/Search?Search=${employeeWithAccount}`, { headers })).json();
+  const code = uniqueCode('RR');
+  await loginAs(page, users.prjRsk);
+  await page.goto('/rsk/risks');
+  await page.getByRole('button', { name: 'Thêm mới' }).click();
+  const m = modal(page);
+  await m.getByLabel('Mã').fill(code);
+  await m.getByLabel('Tên', { exact: true }).fill('Rủi ro E2E chọn người');
+  await m.locator('.ant-form-item').filter({ hasText: 'Chủ sở hữu' }).locator('.ant-select').click();
+  await page.keyboard.type(employeeWithAccount);
+  await option(page).filter({ hasText: person.name }).click();
+  await expect(m.locator('.ant-select-selection-item').filter({ hasText: person.name })).toBeVisible();
+  for (const label of ['Bối cảnh', 'Nguyên nhân', 'Hậu quả']) await m.getByLabel(label).fill('E2E');
+  await m.getByRole('button', { name: 'Lưu' }).click();
+  await expect(m).toBeHidden();
+
+  const latest = await (await request.get(`${apiUrl}/api/v1/Risk?Sort_By=-createdAt&Page_Size=20`, { headers })).json();
+  const saved = latest.items.find((r: { code: string }) => r.code === code);
+  expect(saved.ownerUserId).toBe(person.userId);
+  await page.goto(`/rsk/risks?open=${saved.id}`); // chi tiết hiện tên người phụ trách, không phải mã
+  await expect(page.locator('.ant-drawer-open .ant-descriptions')).toContainText(person.name);
   expect(errors, errors.join('\n')).toEqual([]);
 });

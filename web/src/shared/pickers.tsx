@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { filterOption, useUserOptions } from './lookups';
+import { rememberPersonNames, usePersonNames } from './personNames';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const uuidRule = { pattern: UUID, message: 'UUID' };
@@ -140,11 +141,14 @@ export function DepartmentSelect(props: ValueProps & { allowClear?: boolean }) {
   );
 }
 
-/** Chọn tài khoản (cần IAM.User.Read; không có thì nhập ID). */
+/**
+ * Chọn tài khoản. Có IAM.User.Read: danh mục tài khoản. Không có: tìm người phía máy chủ theo mã/họ tên nhân viên hoặc tên đăng nhập
+ * (GET /Person_Name/Search – chỉ tài khoản nội bộ đang hoạt động; ui-gaps 2026-11-22, trước đây phải nhập ID).
+ */
 export function UserSelect(props: ValueProps) {
   const { can } = useAuth();
   const users = useUserOptions();
-  if (!can(P.user.read)) return <UuidInput {...props} />;
+  if (!can(P.user.read)) return <PersonSearchSelect {...props} />;
   return (
     <Select
       showSearch
@@ -154,6 +158,41 @@ export function UserSelect(props: ValueProps) {
       value={props.value ?? undefined}
       disabled={props.disabled}
       onChange={(v) => props.onChange?.(v ?? null)}
+    />
+  );
+}
+
+const SEARCH_MIN = 2; // = SearchPersonNamesQuery.MinLength
+
+function PersonSearchSelect({ value, onChange, disabled }: ValueProps) {
+  const [search, setSearch] = useState('');
+  const term = useDebounced(search.trim());
+  const name = usePersonNames();
+  const results = useQuery({
+    queryKey: ['personName', 'search', term],
+    queryFn: async () => {
+      const rows = await unwrap(api.GET('/api/v1/Person_Name/Search', { params: { query: { Search: term } } }));
+      rememberPersonNames(rows);
+      return rows;
+    },
+    enabled: term.length >= SEARCH_MIN,
+    staleTime: 30_000,
+  });
+  const options = (results.data ?? []).map((p) => ({ value: p.userId, label: p.name }));
+  if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: name(value) ?? value.slice(0, 8) });
+  return (
+    <Select
+      showSearch
+      allowClear
+      filterOption={false}
+      onSearch={setSearch}
+      loading={results.isFetching}
+      placeholder={vi.shared.searchPerson}
+      notFoundContent={term.length < SEARCH_MIN ? vi.shared.searchPersonHint : undefined}
+      options={options}
+      value={value ?? undefined}
+      disabled={disabled}
+      onChange={(v: string | undefined) => { onChange?.(v ?? null); setSearch(''); }}
     />
   );
 }

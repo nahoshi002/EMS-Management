@@ -3,6 +3,7 @@ import { Alert, Button, Form, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
+import { filterOption } from '@/shared/lookups';
 import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
@@ -52,7 +53,7 @@ export function PortalAccountsTab({ customerId, contacts, active }: { customerId
         onSubmit={(v) => unwrap(api.POST('/api/v1/Contact_Portal_Account', { body: { contactId: v.contactId, loginName: v.loginName.trim() } }))}
         invalidate={[['customer', 'portalAccounts']]} onClose={() => setGranting(false)}>
         <Form.Item name="contactId" label={vi.portal.contact} rules={required}>
-          <Select options={contacts.filter((c) => c.status === 'Active').map((c) => ({ value: c.id, label: c.email ? `${c.name} · ${c.email}` : c.name }))} />
+          <Select showSearch filterOption={filterOption} options={contacts.filter((c) => c.status === 'Active').map((c) => ({ value: c.id, label: c.email ? `${c.name} · ${c.email}` : c.name }))} />
         </Form.Item>
         <Form.Item name="loginName" label={vi.portal.loginName} rules={required}><Input autoComplete="off" /></Form.Item>
       </FormModal>

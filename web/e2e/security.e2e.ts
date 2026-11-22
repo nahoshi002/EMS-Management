@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { apiUrl, bearer, devToken } from './helpers';
+import { apiUrl, bearer, devToken, employeeWithAccount } from './helpers';
 
 /**
  * Rà soát bảo mật 2026-11-15 (NFR-SEC-001, UAT-157): quét MỌI thao tác trong OpenAPI của API.
@@ -11,7 +11,7 @@ const SELF_SERVICE = new Set([
   'GET /api/v1/Document_Assignment/Mine', 'GET /api/v1/Document_Read_Requirement/Mine', 'GET /api/v1/My_Profile/Photo',
   // Không phải dữ liệu "của tôi" nhưng chủ đích mở cho mọi người đã đăng nhập (lỗi UI 2026-11-22): chỉ trả họ tên của mã tài khoản
   // người gọi đã thấy trên bản ghi nghiệp vụ, trong công ty hiện tại; test riêng ở dưới khẳng định không lộ trường nào khác.
-  'GET /api/v1/Person_Name',
+  'GET /api/v1/Person_Name', 'GET /api/v1/Person_Name/Search', // tìm người để giao việc: cùng phạm vi (họ tên, tài khoản nội bộ đang hoạt động)
 ]);
 const FAKE_ID = '00000000-0000-4000-8000-000000000001';
 
@@ -74,4 +74,16 @@ test('Person_Name: chỉ trả mã + họ tên, tối đa 100 mã, không token 
   const many = Array.from({ length: 101 }, (_, i) => `Ids=00000000-0000-4000-8000-${String(i).padStart(12, '0')}`).join('&');
   expect((await request.get(`${apiUrl}/api/v1/Person_Name?${many}`, { headers: bearer(token) })).status()).toBe(400);
   expect((await request.get(`${apiUrl}/api/v1/Person_Name?Ids=${me.userId}`)).status()).toBe(401);
+});
+
+test('Person_Name/Search: tìm theo mã NV/họ tên/tên đăng nhập, chỉ trả mã + họ tên, cần ≥ 2 ký tự', async ({ request }) => {
+  const token = await noPermissionToken(request);
+  const search = (q: string) => request.get(`${apiUrl}/api/v1/Person_Name/Search?Search=${encodeURIComponent(q)}`, { headers: bearer(token) });
+  const rows = await (await search(employeeWithAccount)).json();
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.length).toBeLessThanOrEqual(20);
+  expect(rows[0].name).toContain(employeeWithAccount);
+  expect(Object.keys(rows[0]).sort()).toEqual(['name', 'userId']);
+  expect(await (await search('a')).json()).toEqual([]);
+  expect((await request.get(`${apiUrl}/api/v1/Person_Name/Search?Search=${employeeWithAccount}`)).status()).toBe(401);
 });

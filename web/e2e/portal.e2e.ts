@@ -23,6 +23,7 @@ async function api(request: APIRequestContext, method: 'GET' | 'POST', path: str
 
 async function pickOption(page: Page, item: ReturnType<Page['locator']>, text: string) {
   await item.locator('.ant-select-selector').click();
+  await page.keyboard.type(text); // danh sách dài (dữ liệu tích lũy) – lọc trước khi chọn
   await page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: text }).first().click();
 }
 

@@ -56,6 +56,14 @@ internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider cloc
         await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
             .Select(u => new UserSummary(u.Id, u.LoginName, u.EmployeeId, u.Status == UserStatus.Active, u.Type.ToString())).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<UserSummary>> SearchActiveInternalUsersAsync(string search, IReadOnlyCollection<Guid> employeeIds, int take,
+        CancellationToken cancellationToken = default) =>
+        await db.Users.AsNoTracking()
+            .Where(u => u.Status == UserStatus.Active && u.Type != UserType.Partner
+                && (u.LoginName.Contains(search) || (u.EmployeeId != null && employeeIds.Contains(u.EmployeeId.Value))))
+            .OrderBy(u => u.LoginName).Take(take)
+            .Select(u => new UserSummary(u.Id, u.LoginName, u.EmployeeId, true, u.Type.ToString())).ToListAsync(cancellationToken);
+
     public Task<Guid?> FindActiveUserIdByEmployeeAsync(Guid employeeId, CancellationToken cancellationToken = default) =>
         db.Users.AsNoTracking().Where(u => u.EmployeeId == employeeId && u.Status == UserStatus.Active)
             .Select(u => (Guid?)u.Id).FirstOrDefaultAsync(cancellationToken);

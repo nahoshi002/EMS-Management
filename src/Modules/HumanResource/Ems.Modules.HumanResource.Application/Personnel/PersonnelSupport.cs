@@ -158,6 +158,15 @@ internal sealed class PeopleDirectory(IHumanResourceDbContext db, ISecurityModul
     public async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
         (await PeopleAsync(userIds, cancellationToken)).ToDictionary(p => p.Key, p => p.Value.Name);
 
+    /// <summary>Tài khoản nội bộ đang hoạt động khớp mã/họ tên nhân viên hoặc tên đăng nhập → tên hiển thị.</summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> SearchAsync(string search, int take, CancellationToken cancellationToken)
+    {
+        var employeeIds = await db.Employees.AsNoTracking().Where(e => e.Code.Contains(search) || e.Name.Contains(search))
+            .OrderBy(e => e.Code).Select(e => e.Id).Take(take * 5).ToListAsync(cancellationToken);
+        var users = await security.SearchActiveInternalUsersAsync(search, employeeIds, take, cancellationToken);
+        return await NamesAsync(users.Select(u => u.UserId), cancellationToken);
+    }
+
     /// <summary>Tên hiển thị và nhân viên gắn của từng tài khoản.</summary>
     public async Task<IReadOnlyDictionary<Guid, (string Name, Guid? EmployeeId)>> PeopleAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
     {

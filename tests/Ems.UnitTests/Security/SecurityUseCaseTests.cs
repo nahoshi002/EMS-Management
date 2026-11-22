@@ -145,6 +145,25 @@ public sealed class SecurityUseCaseTests : IDisposable
             (await _app.Send(new Ems.Modules.Security.Application.Credentials.IssueTemporaryPasswordCommand(Guid.NewGuid()))).Error.Type);
     }
 
+    [Fact]
+    public async Task Person_search_returns_only_active_internal_accounts_with_display_names()
+    {
+        // ui-gaps 2026-11-22: ô chọn người phụ trách khi không có IAM.User.Read – tìm theo mã/họ tên NV hoặc tên đăng nhập.
+        var employee = await CreateEmployee("NV777");
+        await CreateUser("tk.noi", employee);
+        var locked = await CreateUser("tk.nghi");
+        await _app.Send(new LockUserCommand(locked.Id, Convert.FromBase64String(locked.RowVersion), "Nghỉ việc"));
+        await _app.Send(new CreateUserCommand("tk.doitac", "Partner", null, null));
+
+        var byEmployee = (await _app.Send(new Ems.Modules.HumanResource.Application.Personnel.SearchPersonNamesQuery("NV777"))).Value;
+        var byLogin = (await _app.Send(new Ems.Modules.HumanResource.Application.Personnel.SearchPersonNamesQuery("tk."))).Value;
+        var tooShort = (await _app.Send(new Ems.Modules.HumanResource.Application.Personnel.SearchPersonNamesQuery("t"))).Value;
+
+        Assert.Equal(["NV777 – Nhân viên NV777"], byEmployee.Select(p => p.Name));
+        Assert.Equal(["NV777 – Nhân viên NV777"], byLogin.Select(p => p.Name)); // không có tài khoản bị khóa, không có tài khoản cổng Partner
+        Assert.Empty(tooShort);
+    }
+
     private Task<SessionValidationResult> ValidateSession(Guid userId, DateTimeOffset issuedAt) =>
         _app.WithScope(sp => sp.GetRequiredService<ISecurityModuleApi>().ValidateSessionAsync(userId, _app.User.CompanyId, issuedAt));
 
