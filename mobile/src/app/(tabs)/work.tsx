@@ -1,73 +1,104 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { Button, Card, Empty, ErrorText, Field, Loading, Muted, Notice, Row, Screen, Tag } from '@/components/ui';
-import { formatDate, formatDateTime } from '@/lib/dates';
+import { Button, ButtonRow, Card, colors, Empty, ErrorText, Field, IconBubble, InfoLine, Loading, Muted, Notice, Screen, Segmented, Tag } from '@/components/ui';
+import { formatDate, formatDateTime, formatRelative } from '@/lib/dates';
 import { DocumentOpenError, formatSize, openDocumentVersion } from '@/lib/documents';
 import { vi } from '@/i18n/vi';
 
 type Task = Schemas['WorkflowTaskQueueItemDto'];
 type Decision = 'Approved' | 'Rejected' | 'Returned';
+type Tab = 'approvals' | 'reads' | 'assignments';
 
-/** Tab Việc của tôi: việc chờ duyệt (SYS), văn bản cần xác nhận đọc, văn bản được giao xử lý. */
+/** Tab Việc của tôi: việc chờ duyệt (SYS), văn bản cần xác nhận đọc, văn bản được giao xử lý – chọn nhóm ở thanh trên, tự mở nhóm có việc. */
 export default function WorkScreen() {
   const { can } = useAuth();
   const queryClient = useQueryClient();
+  const canDecide = can(P.workflowTask.decide);
   const tasks = useQuery({
     queryKey: ['tasks'],
     queryFn: () => unwrap(api.GET('/api/v1/Workflow_Task', { params: { query: { Status: 'Pending' } } })),
-    enabled: can(P.workflowTask.decide),
+    enabled: canDecide,
   });
   const reads = useQuery({ queryKey: ['myReads'], queryFn: () => unwrap(api.GET('/api/v1/Document_Read_Requirement/Mine')) });
   const assignments = useQuery({ queryKey: ['myAssignments'], queryFn: () => unwrap(api.GET('/api/v1/Document_Assignment/Mine')) });
   const [message, setMessage] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Tab | null>(null);
 
-  const refresh = () => Promise.all([tasks.refetch(), reads.refetch(), assignments.refetch()]);
+  const open = (assignments.data ?? []).filter((a) => a.assignment.status === 'Open');
+  const counts: Record<Tab, number> = { approvals: tasks.data?.length ?? 0, reads: reads.data?.length ?? 0, assignments: open.length };
+  const tabs: Tab[] = canDecide ? ['approvals', 'reads', 'assignments'] : ['reads', 'assignments'];
+  const tab = picked ?? tabs.find((t) => counts[t] > 0) ?? tabs[0];
+
+  const done = async (text: string, key: string) => {
+    setMessage(text);
+    await queryClient.invalidateQueries({ queryKey: [key] });
+    await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
   const confirmRead = useMutation({
     mutationFn: (versionId: string) => unwrap(api.POST('/api/v1/Document_Version/{id}/Read', { params: { path: { id: versionId } } })),
-    onSuccess: async () => {
-      setMessage(vi.work.readDone);
-      await queryClient.invalidateQueries({ queryKey: ['myReads'] });
-    },
+    onSuccess: () => done(vi.work.readDone, 'myReads'),
   });
 
   return (
-    <Screen refreshing={tasks.isFetching || reads.isFetching || assignments.isFetching} onRefresh={() => void refresh()}>
+    <Screen refreshing={tasks.isFetching || reads.isFetching || assignments.isFetching}
+      onRefresh={() => { void tasks.refetch(); void reads.refetch(); void assignments.refetch(); }}>
+      <Segmented value={tab} onChange={(t) => { setPicked(t); setMessage(null); }}
+        options={tabs.map((t) => ({ value: t, label: counts[t] > 0 ? `${vi.work.tabs[t]} (${counts[t]})` : vi.work.tabs[t] }))} />
       <Notice tone="success" text={message} />
-      {can(P.workflowTask.decide) && (
-        <Card title={vi.work.approvals}>
+
+      {tab === 'approvals' && (
+        <>
           {tasks.isLoading && <Loading />}
           <ErrorText error={tasks.error} />
-          {tasks.data?.length === 0 && <Empty text={vi.work.noneApprovals} />}
-          {tasks.data?.map((t) => <TaskItem key={t.task.id} item={t} onDone={() => { setMessage(vi.work.decided); void tasks.refetch(); }} />)}
-        </Card>
+          {!tasks.isLoading && counts.approvals === 0 && <Card><Empty text={vi.work.noneApprovals} icon="checkmark-done-circle-outline" /></Card>}
+          {tasks.data?.map((t) => <TaskItem key={t.task.id} item={t} onDone={() => void done(vi.work.decided, 'tasks')} />)}
+        </>
       )}
-      <Card title={vi.work.reads}>
-        {reads.isLoading && <Loading />}
-        <ErrorText error={reads.error ?? confirmRead.error} />
-        {reads.data?.length === 0 && <Empty text={vi.work.noneReads} />}
-        {(reads.data?.length ?? 0) > 0 && <Muted>{vi.work.readHint}</Muted>}
-        {reads.data?.map((r) => (
-          <View key={r.requirementId}>
-            <Row title={`${r.documentCode} – ${r.documentName}`}
-              subtitle={[vi.work.version(r.versionNumber), r.dueDate ? vi.work.due(formatDate(r.dueDate)) : null].filter(Boolean).join(' · ')} />
-            <OpenFileButton versionId={r.documentVersionId} fileName={r.fileName} mimeType={r.mimeType} sizeBytes={r.sizeBytes} />
-            <Button title={vi.work.confirmRead} onPress={() => confirmRead.mutate(r.documentVersionId)} loading={confirmRead.isPending && confirmRead.variables === r.documentVersionId} />
-          </View>
-        ))}
-      </Card>
-      <Card title={vi.work.assignments}>
-        {assignments.isLoading && <Loading />}
-        <ErrorText error={assignments.error} />
-        {assignments.data?.filter((a) => a.assignment.status === 'Open').length === 0 && <Empty text={vi.work.noneAssignments} />}
-        {assignments.data?.filter((a) => a.assignment.status === 'Open').map((a) => (
-          <AssignmentItem key={a.assignment.id} item={a} onDone={() => { setMessage(vi.work.reported); void assignments.refetch(); }} />
-        ))}
-      </Card>
+
+      {tab === 'reads' && (
+        <>
+          {reads.isLoading && <Loading />}
+          <ErrorText error={reads.error ?? confirmRead.error} />
+          {!reads.isLoading && counts.reads === 0 && <Card><Empty text={vi.work.noneReads} icon="reader-outline" /></Card>}
+          {counts.reads > 0 && <Muted>{vi.work.readHint}</Muted>}
+          {reads.data?.map((r) => (
+            <Card key={r.requirementId}>
+              <DocHeader code={r.documentCode} name={r.documentName}
+                meta={[vi.work.version(r.versionNumber), r.dueDate ? vi.work.due(formatDate(r.dueDate)) : null].filter(Boolean).join(' · ')} />
+              <OpenFileButton versionId={r.documentVersionId} fileName={r.fileName} mimeType={r.mimeType} sizeBytes={r.sizeBytes} />
+              <Button title={vi.work.confirmRead} icon="checkmark-circle" variant="primary" onPress={() => confirmRead.mutate(r.documentVersionId)}
+                loading={confirmRead.isPending && confirmRead.variables === r.documentVersionId} />
+            </Card>
+          ))}
+        </>
+      )}
+
+      {tab === 'assignments' && (
+        <>
+          {assignments.isLoading && <Loading />}
+          <ErrorText error={assignments.error} />
+          {!assignments.isLoading && counts.assignments === 0 && <Card><Empty text={vi.work.noneAssignments} icon="folder-open-outline" /></Card>}
+          {open.map((a) => <AssignmentItem key={a.assignment.id} item={a} onDone={() => void done(vi.work.reported, 'myAssignments')} />)}
+        </>
+      )}
     </Screen>
+  );
+}
+
+function DocHeader({ code, name, meta, right }: { code: string; name: string; meta?: string; right?: React.ReactNode }) {
+  return (
+    <View style={styles.head}>
+      <IconBubble name="document-text" />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>{name}</Text>
+        <Text style={styles.sub}>{[code, meta].filter(Boolean).join(' · ')}</Text>
+      </View>
+      {right}
+    </View>
   );
 }
 
@@ -82,16 +113,26 @@ function TaskItem({ item, onDone }: { item: Task; onDone: () => void }) {
   const needReason = (d: Decision) => d !== 'Approved' && reason.trim() === '';
   const run = (d: Decision) => (needReason(d) ? setOpen(true) : decide.mutate(d));
   return (
-    <View testID={`task-${item.task.id}`}>
-      <Row title={vi.work.resourceTypes[item.resourceType] ?? item.resourceType} subtitle={`${vi.work.step(item.task.stepCode)} · ${formatDateTime(item.task.createdAt)}`} />
-      {open && <Field label={vi.work.reason} hint={vi.work.reasonRequired} value={reason} onChangeText={setReason} multiline />}
-      <ErrorText error={decide.error} />
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-        <View style={{ flex: 1 }}><Button title={vi.work.approve} variant="primary" onPress={() => run('Approved')} loading={decide.isPending} /></View>
-        <View style={{ flex: 1 }}><Button title={vi.work.return} onPress={() => run('Returned')} disabled={decide.isPending} /></View>
-        <View style={{ flex: 1 }}><Button title={vi.work.reject} variant="danger" onPress={() => run('Rejected')} disabled={decide.isPending} /></View>
+    <Card>
+      <View testID={`task-${item.task.id}`} style={{ gap: 8 }}>
+        <View style={styles.head}>
+          <IconBubble name="git-pull-request" tone="warning" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>{vi.work.resourceTypes[item.resourceType] ?? item.resourceType}</Text>
+            <Text style={styles.sub}>{`${vi.work.step(item.task.stepCode)} · ${formatRelative(item.task.createdAt)}`}</Text>
+          </View>
+          {item.viaDelegationId && <Tag text={vi.work.delegated} tone="primary" />}
+        </View>
+        <InfoLine label={vi.work.received} value={formatDateTime(item.task.createdAt)} />
+        {open && <Field label={vi.work.reason} hint={vi.work.reasonRequired} value={reason} onChangeText={setReason} multiline />}
+        <ErrorText error={decide.error} />
+        <ButtonRow>
+          <View style={{ flex: 1 }}><Button title={vi.work.approve} icon="checkmark" variant="success" onPress={() => run('Approved')} loading={decide.isPending} /></View>
+          <View style={{ flex: 1 }}><Button title={vi.work.return} icon="arrow-undo" onPress={() => run('Returned')} disabled={decide.isPending} /></View>
+          <View style={{ flex: 1 }}><Button title={vi.work.reject} icon="close" variant="danger" onPress={() => run('Rejected')} disabled={decide.isPending} /></View>
+        </ButtonRow>
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -102,16 +143,18 @@ function AssignmentItem({ item, onDone }: { item: Schemas['AssignmentViewDto']; 
     onSuccess: onDone,
   });
   return (
-    <View>
-      <Row title={`${item.documentCode} – ${item.documentName}`} subtitle={item.assignment.instruction}
-        right={item.overdue ? <Tag text={vi.work.overdue} tone="danger" /> : item.assignment.dueDate ? <Tag text={vi.work.due(formatDate(item.assignment.dueDate))} /> : undefined} />
+    <Card>
+      <DocHeader code={item.documentCode} name={item.documentName}
+        right={item.overdue ? <Tag text={vi.work.overdue} tone="danger" icon="alarm" />
+          : item.assignment.dueDate ? <Tag text={vi.work.due(formatDate(item.assignment.dueDate))} tone="warning" /> : undefined} />
+      {item.assignment.instruction ? <Notice tone="primary" text={item.assignment.instruction} /> : null}
       {item.latestVersionId
         ? <OpenFileButton versionId={item.latestVersionId} fileName={item.latestFileName ?? ''} mimeType={item.latestMimeType ?? 'application/octet-stream'} sizeBytes={item.latestSizeBytes ?? 0} />
         : <Muted>{vi.work.noFile}</Muted>}
       <Field label={vi.work.result} value={result} onChangeText={setResult} multiline />
       <ErrorText error={complete.error} />
-      <Button title={vi.work.report} onPress={() => complete.mutate()} disabled={result.trim() === ''} loading={complete.isPending} />
-    </View>
+      <Button title={vi.work.report} icon="send" variant="primary" onPress={() => complete.mutate()} disabled={result.trim() === ''} loading={complete.isPending} />
+    </Card>
   );
 }
 
@@ -131,9 +174,15 @@ function OpenFileButton({ versionId, fileName, mimeType, sizeBytes }: { versionI
     }
   };
   return (
-    <View style={{ marginBottom: 6 }}>
-      <Button testID={`open-${versionId}`} title={vi.work.openFile(fileName, formatSize(sizeBytes))} onPress={() => void open()} loading={busy} />
+    <View style={{ gap: 6 }}>
+      <Button testID={`open-${versionId}`} icon="document-attach-outline" title={vi.work.openFile(fileName, formatSize(sizeBytes))} onPress={() => void open()} loading={busy} />
       <Notice tone="danger" text={error} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { fontSize: 15.5, fontWeight: '700', color: colors.text },
+  sub: { fontSize: 13, color: colors.muted, marginTop: 2 },
+});

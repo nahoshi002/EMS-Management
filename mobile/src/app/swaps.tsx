@@ -1,0 +1,189 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
+import { useAuth } from '@/auth/AuthContext';
+import { P } from '@/auth/permissions';
+import { Button, ButtonRow, Card, Chip, colors, Empty, ErrorText, Field, InfoLine, Loading, Notice, Row, Screen, Tag, type Tone } from '@/components/ui';
+import { addDays, formatDate, todayVn, weekday } from '@/lib/dates';
+import { useShiftNames } from '@/lib/shifts';
+import { vi } from '@/i18n/vi';
+
+type Swap = Schemas['ShiftSwapViewDto'];
+type Shift = Schemas['ShiftAssignmentDto'];
+type Kind = 'Cover' | 'Swap';
+
+const statusTone = (s: string): Tone =>
+  s === 'Approved' ? 'success' : s === 'Declined' || s === 'Rejected' ? 'danger' : s === 'Cancelled' ? 'default' : 'warning';
+const shiftText = (x?: Schemas['SwapShiftInfoDto'] | null) => (x ? `${formatDate(x.workDate)} · ${x.shiftCode}` : '');
+
+/**
+ * Đổi ca / nhờ làm thay (chốt 2026-11-14, giống web /time/swaps): chọn ca của tôi → đồng nghiệp (máy chủ gợi ý người đủ điều kiện) → lý do;
+ * đồng nghiệp đồng ý trên app → trưởng khoa duyệt qua quy trình → lịch làm việc cập nhật. Người đề nghị hủy được khi chưa xong.
+ */
+export default function SwapsScreen() {
+  const { me, can } = useAuth();
+  const queryClient = useQueryClient();
+  const params = useLocalSearchParams<{ shift?: string }>();
+  const today = todayVn();
+  const [selectedId, setSelectedId] = useState<string | null>(params.shift ?? null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const swaps = useQuery({ queryKey: ['mySwaps'], queryFn: () => unwrap(api.GET('/api/v1/Shift_Swap_Request/Mine')), enabled: can(P.shiftSwap.create) });
+  const upcoming = useQuery({
+    queryKey: ['myShifts', 'swap', today],
+    queryFn: () => unwrap(api.GET('/api/v1/Shift_Assignment', { params: { query: { Employee_ID: me!.employeeId!, From: addDays(today, 1), To: addDays(today, 45) } } })),
+    enabled: !!me?.employeeId,
+  });
+  const shiftName = useShiftNames((upcoming.data?.length ?? 0) > 0);
+  const shifts = (upcoming.data ?? []).filter((s) => s.status === 'Planned').sort((a, b) => a.workDate.localeCompare(b.workDate));
+  const selected = shifts.find((s) => s.id === selectedId) ?? null;
+
+  const refresh = async (text: string) => {
+    setMessage(text);
+    await queryClient.invalidateQueries({ queryKey: ['mySwaps'] });
+    await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
+  const respond = useMutation({
+    mutationFn: ({ s, accept }: { s: Swap; accept: boolean }) =>
+      unwrap(api.POST('/api/v1/Shift_Swap_Request/{id}/Respond', { params: { path: { id: s.request.id } }, headers: ifMatch(s.request.rowVersion), body: { accept } })),
+    onSuccess: (_, { accept }) => void refresh(accept ? vi.swaps.accepted : vi.swaps.declined),
+  });
+  const cancel = useMutation({
+    mutationFn: (s: Swap) => unwrap(api.POST('/api/v1/Shift_Swap_Request/{id}/Cancel', { params: { path: { id: s.request.id } }, headers: ifMatch(s.request.rowVersion) })),
+    onSuccess: () => void refresh(vi.swaps.cancelled),
+  });
+
+  if (!me?.employeeId) return <Screen><Notice tone="primary" text={vi.me.noEmployee} /></Screen>;
+  const toAnswer = (swaps.data ?? []).filter((s) => s.iAmCounterpart && s.request.status === 'Pending_Counterpart');
+  const others = (swaps.data ?? []).filter((s) => !toAnswer.includes(s));
+
+  return (
+    <Screen refreshing={swaps.isFetching} onRefresh={() => { void swaps.refetch(); void upcoming.refetch(); }}>
+      <Notice tone="success" text={message} />
+      <ErrorText error={respond.error ?? cancel.error} />
+
+      {toAnswer.length > 0 && (
+        <Card title={vi.swaps.toAnswer} icon="mail-unread" right={<Tag text={String(toAnswer.length)} tone="warning" />}>
+          {toAnswer.map((s) => (
+            <View key={s.request.id} style={styles.item} testID={`swap-${s.request.id}`}>
+              <Text style={styles.itemTitle}>{vi.swaps.askedBy(s.requesterName, vi.swaps.types[s.request.type] ?? s.request.type)}</Text>
+              <InfoLine label={vi.swaps.theirShift} value={shiftText(s.requesterShift)} />
+              {s.counterpartShift && <InfoLine label={vi.swaps.yourShift} value={shiftText(s.counterpartShift)} />}
+              <InfoLine label={vi.swaps.reason} value={s.request.reason} />
+              <ButtonRow>
+                <View style={{ flex: 1 }}><Button title={vi.swaps.accept} icon="checkmark" variant="success" loading={respond.isPending} onPress={() => respond.mutate({ s, accept: true })} /></View>
+                <View style={{ flex: 1 }}><Button title={vi.swaps.decline} icon="close" variant="danger" disabled={respond.isPending} onPress={() => respond.mutate({ s, accept: false })} /></View>
+              </ButtonRow>
+            </View>
+          ))}
+        </Card>
+      )}
+
+      <Card title={vi.swaps.newRequest} icon="swap-horizontal">
+        {upcoming.isLoading && <Loading />}
+        <ErrorText error={upcoming.error} />
+        {!upcoming.isLoading && shifts.length === 0 && <Empty text={vi.swaps.noShifts} icon="calendar-clear-outline" />}
+        {shifts.length > 0 && !selected && (
+          <>
+            <Text style={styles.hint}>{vi.swaps.pickShift}</Text>
+            {shifts.slice(0, 20).map((s, i) => (
+              <Row key={s.id} icon="calendar" title={`${weekday(s.workDate)} ${formatDate(s.workDate)}`} subtitle={shiftName(s.workShiftId) || undefined}
+                onPress={() => setSelectedId(s.id)} last={i === Math.min(shifts.length, 20) - 1} />
+            ))}
+          </>
+        )}
+        {selected && (
+          <SwapForm shift={selected} label={`${weekday(selected.workDate)} ${formatDate(selected.workDate)} ${shiftName(selected.workShiftId)}`.trim()}
+            onCancel={() => { setSelectedId(null); router.setParams({ shift: undefined }); }}
+            onDone={() => { setSelectedId(null); void refresh(vi.swaps.created); }} />
+        )}
+      </Card>
+
+      <Card title={vi.swaps.history} icon="list">
+        {swaps.isLoading && <Loading />}
+        <ErrorText error={swaps.error} />
+        {!swaps.isLoading && others.length === 0 && <Empty text={vi.swaps.none} />}
+        {others.map((s) => {
+          const canCancel = s.iAmRequester && (s.request.status === 'Pending_Counterpart' || s.request.status === 'Pending_Approval');
+          return (
+            <View key={s.request.id} style={styles.item}>
+              <View style={styles.itemHead}>
+                <Text style={[styles.itemTitle, { flex: 1 }]}>
+                  {s.iAmRequester ? vi.swaps.toColleague(vi.swaps.types[s.request.type] ?? s.request.type, s.counterpartName)
+                    : vi.swaps.askedBy(s.requesterName, vi.swaps.types[s.request.type] ?? s.request.type)}
+                </Text>
+                <Tag text={vi.swaps.statuses[s.request.status] ?? s.request.status} tone={statusTone(s.request.status)} />
+              </View>
+              <Text style={styles.hint}>{[shiftText(s.requesterShift), s.counterpartShift ? `⇄ ${shiftText(s.counterpartShift)}` : null].filter(Boolean).join(' ')}</Text>
+              {canCancel && <Button small title={vi.swaps.cancel} icon="close-circle-outline" onPress={() => cancel.mutate(s)} loading={cancel.isPending && cancel.variables === s} />}
+            </View>
+          );
+        })}
+      </Card>
+    </Screen>
+  );
+}
+
+function SwapForm({ shift, label, onCancel, onDone }: { shift: Shift; label: string; onCancel: () => void; onDone: () => void }) {
+  const [kind, setKind] = useState<Kind>('Cover');
+  const [colleague, setColleague] = useState<string | null>(null);
+  const [theirShift, setTheirShift] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const candidates = useQuery({
+    queryKey: ['swapCandidates', shift.id],
+    queryFn: () => unwrap(api.GET('/api/v1/Shift_Swap_Request/Candidates', { params: { query: { Shift_Assignment_ID: shift.id } } })),
+  });
+  const create = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/Shift_Swap_Request', {
+      body: { type: kind, shiftAssignmentId: shift.id, counterpartEmployeeId: colleague!, counterpartAssignmentId: kind === 'Swap' ? theirShift : null, reason: reason.trim() },
+    })),
+    onSuccess: onDone,
+  });
+  const person = candidates.data?.find((c) => c.employeeId === colleague);
+  const valid = !!colleague && reason.trim() !== '' && (kind === 'Cover' || !!theirShift);
+  return (
+    <View style={{ gap: 12 }}>
+      <InfoLine label={vi.swaps.myShift} value={label} strong />
+      <Text style={styles.label}>{vi.swaps.type}</Text>
+      <View style={styles.chips}>
+        {(['Cover', 'Swap'] as Kind[]).map((k) => <Chip key={k} label={vi.swaps.types[k]} selected={kind === k} onPress={() => { setKind(k); setTheirShift(null); }} />)}
+      </View>
+      <Text style={styles.label}>{vi.swaps.colleague}</Text>
+      {candidates.isLoading && <Loading />}
+      <ErrorText error={candidates.error} />
+      {!candidates.isLoading && (candidates.data?.length ?? 0) === 0 && <Empty text={vi.swaps.noCandidates} icon="people-outline" />}
+      <View style={styles.chips}>
+        {candidates.data?.map((c) => (
+          <Chip key={c.employeeId} label={`${c.code} · ${c.name}`} selected={colleague === c.employeeId} onPress={() => { setColleague(c.employeeId); setTheirShift(null); }} />
+        ))}
+      </View>
+      {kind === 'Swap' && person && (
+        <>
+          <Text style={styles.label}>{vi.swaps.theirShift}</Text>
+          {person.shifts.length === 0 ? <Notice tone="warning" text={vi.swaps.noTheirShifts} /> : (
+            <View style={styles.chips}>
+              {person.shifts.map((x) => <Chip key={x.assignmentId} label={shiftText(x)} selected={theirShift === x.assignmentId} onPress={() => setTheirShift(x.assignmentId)} />)}
+            </View>
+          )}
+        </>
+      )}
+      <Field label={vi.swaps.reason} value={reason} onChangeText={setReason} multiline />
+      <ErrorText error={create.error} />
+      <ButtonRow>
+        <View style={{ flex: 1 }}><Button title={vi.common.cancel} onPress={onCancel} /></View>
+        <View style={{ flex: 2 }}><Button title={vi.swaps.send} icon="send" variant="primary" disabled={!valid} loading={create.isPending} onPress={() => create.mutate()} /></View>
+      </ButtonRow>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  item: { gap: 6, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  itemHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  itemTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  hint: { fontSize: 13, color: colors.muted },
+  label: { fontSize: 14, fontWeight: '600', color: colors.text },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+});

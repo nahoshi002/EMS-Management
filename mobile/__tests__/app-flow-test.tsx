@@ -146,6 +146,8 @@ it('KT-01: "Đăng nhập" mở trang đăng nhập EMS (OIDC), vào trang chủ
 
   await fireEvent.press(screen.getByText('Cá nhân'));
   await fireEvent.press(await screen.findByRole('button', { name: 'Đăng xuất' }));
+  // Rà soát app 2026-11-22: đăng xuất hỏi lại trước (tránh bấm nhầm trên máy dùng chung) → bấm nút xác nhận.
+  await fireEvent.press(await screen.findByTestId('logout-confirm'));
   await waitFor(() => expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalled());
   const [url, redirect] = WebBrowser.openAuthSessionAsync.mock.calls[0] as [string, string];
   expect(url).toMatch(/^http:\/\/192\.168\.1\.10:5080\/connect\/endsession\?client_id=ems-mobile&/);
@@ -174,7 +176,7 @@ it('đơn nghỉ của tôi: đơn đã trình (máy chủ vẫn để Nháp) hi
   }
 });
 
-it('thông báo: nhóm + chưa đọc nổi bật; lọc nhóm gửi Category; chạm để đánh dấu đã đọc; đọc cả nhóm', async () => {
+it('thông báo: nhóm + chưa đọc nổi bật; ✓ đánh dấu đã đọc; lọc nhóm gửi Category; đọc cả nhóm; chạm mở màn liên quan', async () => {
   const n = (id: string, category: string, readAt: string | null) => ({
     id, sourceType: category, sourceId: 's', title: `Thông báo ${id}`, createdAt: new Date(Date.now() - 5 * 60_000).toISOString(), readAt, rowVersion: 'AA==', category,
   });
@@ -185,10 +187,11 @@ it('thông báo: nhóm + chưa đọc nổi bật; lọc nhóm gửi Category; c
   await login();
   await fireEvent.press(screen.getAllByText('Thông báo')[0]);
   await screen.findByText('Thông báo · 2 chưa đọc');
-  expect(screen.getByText('Văn bản · 5 phút trước')).toBeTruthy();
+  // Danh sách tải sau số đếm (tab cũng gọi Summary) → chờ danh sách.
+  expect(await screen.findByText('Văn bản · 5 phút trước')).toBeTruthy();
   expect(screen.getByText('Văn bản · 5 phút trước · Đã đọc')).toBeTruthy(); // đã đọc ghi rõ, không chỉ dựa vào màu
 
-  await fireEvent.press(screen.getByTestId('notification-n1')); // chưa đọc: chạm → đánh dấu đã đọc
+  await fireEvent.press(screen.getByTestId('notification-read-n1')); // nút ✓: chỉ đánh dấu đã đọc, không rời màn
   await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/v1/Notification/n1/Read')).toBe(true));
 
   await fireEvent.press(screen.getByTestId('notification-category-Document'));
@@ -198,4 +201,43 @@ it('thông báo: nhóm + chưa đọc nổi bật; lọc nhóm gửi Category; c
   const urls = (globalThis.fetch as jest.Mock).mock.calls.map(([r]) => (r as Request).url);
   expect(urls.some((u) => u.includes('/api/v1/Notification?') && u.includes('Category=Document'))).toBe(true);
   expect(urls.some((u) => u.includes('/Notification/Read_All?Category=Document'))).toBe(true);
+
+  // Chạm thông báo văn bản (đã đọc) → mở tab Việc của tôi (văn bản cần đọc / được giao).
+  routes['GET /api/v1/Document_Read_Requirement/Mine'] = () => [];
+  routes['GET /api/v1/Document_Assignment/Mine'] = () => [];
+  await fireEvent.press(await screen.findByTestId('notification-n3'));
+  expect(await screen.findByText('Không có văn bản cần đọc.')).toBeTruthy();
+});
+
+it('đổi ca: đề nghị chờ tôi trả lời hiện ở màn Đổi ca, "Đồng ý" gửi accept kèm If-Match', async () => {
+  const me = routes['GET /api/v1/Me'];
+  routes['GET /api/v1/Me'] = () => ({ ...(me(new Request('http://x'), undefined) as object), permissions: ['TIME.ShiftSwap.Create'] });
+  const swap = {
+    request: { id: 'sw1', type: 'Cover', requesterEmployeeId: 'e2', shiftAssignmentId: 'a1', counterpartEmployeeId: 'e1', counterpartAssignmentId: null,
+      reason: 'Việc gia đình', respondedAt: null, status: 'Pending_Counterpart', createdAt: '2026-11-20T00:00:00Z', updatedAt: null, rowVersion: 'Rk9P' },
+    requesterName: 'Điều dưỡng B', counterpartName: 'Điều dưỡng', requesterShift: { assignmentId: 'a1', workDate: '2026-11-25', shiftCode: 'S', shiftName: 'Ca sáng' },
+    counterpartShift: null, iAmRequester: false, iAmCounterpart: true,
+  };
+  routes['GET /api/v1/Shift_Swap_Request/Mine'] = () => [swap];
+  routes['GET /api/v1/Shift_Assignment'] = () => [];
+  routes['POST /api/v1/Shift_Swap_Request/sw1/Respond'] = () => ({ ...swap, request: { ...swap.request, status: 'Pending_Approval' } });
+  const original = globalThis.fetch;
+  const ifMatch: string[] = [];
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+    ifMatch.push((input as Request).headers.get('If-Match') ?? '');
+    return original(input);
+  }) as unknown as typeof fetch;
+  try {
+    await login();
+    await fireEvent.press(screen.getByRole('button', { name: 'Đổi ca' }));
+    expect(await screen.findByText('Điều dưỡng B đề nghị: Nhờ làm thay')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Đồng ý' }));
+    await screen.findByText('Đã đồng ý – đề nghị chuyển trưởng khoa duyệt.');
+    const sent = calls.find((c) => c.method === 'POST' && c.path === '/api/v1/Shift_Swap_Request/sw1/Respond');
+    expect(sent?.body).toEqual({ accept: true });
+    expect(ifMatch).toContain('"Rk9P"');
+  } finally {
+    routes['GET /api/v1/Me'] = me;
+    globalThis.fetch = original;
+  }
 });

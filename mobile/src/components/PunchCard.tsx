@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { formatTime } from '@/lib/dates';
+import { formatDate, formatTime, todayVn, weekday } from '@/lib/dates';
 import { pendingPunch, punchNow, sendPunch, type PunchResult } from '@/lib/punch';
 import { vi } from '@/i18n/vi';
-import { Button, Card, Muted, Notice } from './ui';
+import { Button, Card, colors, Muted, Notice } from './ui';
 
 type Outcome = { text: string; tone: 'success' | 'warning' | 'danger' };
 
@@ -19,6 +20,16 @@ export function describePunch(result: PunchResult, locationProblem: 'denied' | '
   return { text: `${prefix}${vi.punch.pending(time, reason)}`, tone: 'warning' };
 }
 
+/** Đồng hồ giờ Việt Nam, cập nhật mỗi 15 giây. */
+function useClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  return formatTime(now.toISOString());
+}
+
 /** Nút chấm công một chạm (KT-05): lấy vị trí GPS, gửi lượt, báo kết quả; lượt mất mạng được giữ để gửi lại cùng mã. */
 export function PunchCard() {
   const { can } = useAuth();
@@ -26,9 +37,11 @@ export function PunchCard() {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const pending = useQuery({ queryKey: ['pendingPunch'], queryFn: pendingPunch });
+  const clock = useClock();
+  const today = todayVn();
 
   if (!can(P.mobilePunch.use)) {
-    return <Card title={vi.punch.title}><Muted>{vi.punch.noPermission}</Muted></Card>;
+    return <Card title={vi.punch.title} icon="finger-print"><Notice tone="primary" text={vi.punch.noPermission} /></Card>;
   }
 
   const finish = async (run: () => Promise<Outcome>) => {
@@ -45,11 +58,15 @@ export function PunchCard() {
   };
 
   return (
-    <Card title={vi.punch.title}>
-      <Muted>{vi.punch.hint}</Muted>
+    <Card>
+      <View style={styles.clockWrap}>
+        <Text style={styles.clock} accessibilityLabel={vi.punch.clockLabel(clock)}>{clock}</Text>
+        <Text style={styles.day}>{`${weekday(today)}, ${formatDate(today)}`}</Text>
+      </View>
       <Button
         testID="punch-button"
         big
+        icon="finger-print"
         variant="primary"
         title={busy ? vi.punch.working : vi.punch.button}
         loading={busy}
@@ -58,13 +75,20 @@ export function PunchCard() {
           return describePunch(result, reading.problem);
         })}
       />
+      <Muted>{vi.punch.hint}</Muted>
       {pending.data && (
         <>
           <Notice tone="warning" text={vi.punch.pendingResend} />
-          <Button title={vi.punch.resend} onPress={() => void finish(async () => describePunch(await sendPunch(pending.data!), null))} disabled={busy} />
+          <Button title={vi.punch.resend} icon="refresh" onPress={() => void finish(async () => describePunch(await sendPunch(pending.data!), null))} disabled={busy} />
         </>
       )}
       <Notice text={outcome?.text ?? null} tone={outcome?.tone ?? 'success'} />
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  clockWrap: { alignItems: 'center', paddingVertical: 4 },
+  clock: { fontSize: 44, fontWeight: '800', color: colors.navy, letterSpacing: 1 },
+  day: { fontSize: 14, color: colors.muted, textTransform: 'capitalize' },
+});

@@ -1,24 +1,48 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { api, unwrap } from '@/api/client';
-import { Button, Card, Empty, ErrorText, Loading, Screen, colors } from '@/components/ui';
+import { api, unwrap, type Schemas } from '@/api/client';
+import { Button, Card, Chip, colors, Empty, ErrorText, Loading, Screen, Segmented, type IconName } from '@/components/ui';
 import { formatDateTime, formatRelative } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
 
 const PAGE = 30;
+type Notification = Schemas['MyNotificationDto'];
 
-/** Nhóm thông báo theo thứ tự cố định (máy chủ: NotificationCategories) – nhãn chữ + màu nhận diện, giống bản web. */
+/** Nhóm thông báo theo thứ tự cố định (máy chủ: NotificationCategories) – biểu tượng + nhãn chữ + màu nhận diện, giống bản web. */
 const CATEGORIES = ['Case', 'Document', 'Personnel', 'Schedule', 'Equipment', 'Other'] as const;
-const CATEGORY_COLOR: Record<string, string> = {
-  Case: '#d4380d', Document: '#1765ad', Personnel: '#722ed1', Schedule: '#08979c', Equipment: '#ad6800', Other: '#6b7280',
+const CATEGORY_META: Record<string, { color: string; icon: IconName }> = {
+  Case: { color: '#d4380d', icon: 'headset' },
+  Document: { color: '#1765ad', icon: 'document-text' },
+  Personnel: { color: '#722ed1', icon: 'people' },
+  Schedule: { color: '#08979c', icon: 'calendar' },
+  Equipment: { color: '#ad6800', icon: 'construct' },
+  Other: { color: '#6b7280', icon: 'notifications' },
 };
-const colorOf = (c: string) => CATEGORY_COLOR[c] ?? CATEGORY_COLOR.Other;
+const metaOf = (c: string) => CATEGORY_META[c] ?? CATEGORY_META.Other;
 const labelOf = (c: string) => vi.notifications.categories[c] ?? vi.notifications.categories.Other;
 
+/** Loại hồ sơ nguồn → màn hình trên app (loại không có màn trên app thì chỉ đánh dấu đã đọc; xem chi tiết trên web). */
+const SOURCE_ROUTES: Record<string, Href> = {
+  Document: '/work',
+  Roster: '/time',
+  Time_Clock_Device: '/time',
+  Attendance: '/time',
+  Attendance_Adjustment: '/time',
+  Shift_Swap_Request: '/swaps',
+  Leave_Request: '/leave',
+  Leave_Request_Cancellation: '/leave',
+  Equipment: '/equipment',
+  Equipment_Disposal: '/equipment',
+  Employee_Credential: '/profile',
+};
+export const routeOfNotification = (sourceType: string): Href | null => SOURCE_ROUTES[sourceType] ?? null;
+
 /**
- * Thông báo của tôi (FR-EML-012): mới nhất trước; lọc Tất cả/Chưa đọc và theo nhóm; chưa đọc nền xanh nhạt + chữ đậm + chấm xanh,
- * chạm để đánh dấu đã đọc; đánh dấu tất cả. Nội dung chi tiết chỉ xem trong app (thông báo đẩy chỉ là câu chung).
+ * Thông báo của tôi (FR-EML-012): mới nhất trước; lọc Tất cả/Chưa đọc và theo nhóm; chưa đọc nền xanh nhạt + chữ đậm + chấm xanh.
+ * Chạm: đánh dấu đã đọc và mở màn liên quan trên app (nếu có); nút ✓ chỉ đánh dấu đã đọc; "Đọc tất cả" (theo nhóm đang lọc).
  */
 export default function NotificationsScreen() {
   const queryClient = useQueryClient();
@@ -43,103 +67,102 @@ export default function NotificationsScreen() {
     mutationFn: () => unwrap(api.POST('/api/v1/Notification/Read_All', { params: { query: category ? { Category: category } : {} } })),
     onSuccess: invalidate,
   });
+  const open = (n: Notification) => {
+    if (!n.readAt) markRead.mutate(n.id);
+    const route = routeOfNotification(n.sourceType);
+    if (route) router.push(route);
+  };
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const unread = summary.data?.unread ?? 0;
   const byCategory = summary.data?.unreadByCategory ?? {};
   const pending = category ? (byCategory[category] ?? 0) : unread;
-
-  const chip = (key: string | undefined, label: string, count: number, color: string = colors.primary) => {
-    const selected = category === key;
-    return (
-      <Pressable
-        key={key ?? 'all'}
-        testID={`notification-category-${key ?? 'all'}`}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        onPress={() => setCategory(key)}
-        style={[styles.chip, { borderColor: selected ? color : colors.border, backgroundColor: selected ? `${color}1a` : colors.card }]}
-      >
-        <Text style={[styles.chipText, { color: selected ? color : colors.text }]}>{count > 0 ? `${label} ${count > 99 ? '99+' : count}` : label}</Text>
-      </Pressable>
-    );
-  };
 
   return (
     <Screen refreshing={list.isRefetching} onRefresh={() => { void list.refetch(); void summary.refetch(); }}>
       <Card
         title={unread > 0 ? `${vi.notifications.title} · ${vi.notifications.unreadCount(unread)}` : vi.notifications.title}
         right={
-          <Button title={category ? vi.notifications.markCategoryRead : vi.notifications.markAllRead} disabled={pending === 0}
+          <Button small icon="checkmark-done" title={category ? vi.notifications.markCategoryRead : vi.notifications.markAllRead} disabled={pending === 0}
             loading={markAll.isPending} onPress={() => markAll.mutate()} testID="notification-mark-all" />
         }
       >
-        <View style={styles.toggle}>
-          {[false, true].map((u) => (
-            <Pressable key={String(u)} accessibilityRole="button" accessibilityState={{ selected: unreadOnly === u }} onPress={() => setUnreadOnly(u)}
-              style={[styles.toggleItem, unreadOnly === u && styles.toggleSelected]}>
-              <Text style={[styles.toggleText, unreadOnly === u && { color: colors.primary, fontWeight: '600' }]}>
-                {u ? (unread > 0 ? `${vi.notifications.unread} (${unread})` : vi.notifications.unread) : vi.notifications.all}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented value={unreadOnly ? 'unread' : 'all'} onChange={(v) => setUnreadOnly(v === 'unread')}
+          options={[{ value: 'all', label: vi.notifications.all }, { value: 'unread', label: unread > 0 ? `${vi.notifications.unread} (${unread})` : vi.notifications.unread }]} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {chip(undefined, vi.notifications.all, 0)}
-          {CATEGORIES.map((c) => chip(c, vi.notifications.categoriesShort[c], byCategory[c] ?? 0, colorOf(c)))}
+          <Chip testID="notification-category-all" label={vi.notifications.all} selected={!category} onPress={() => setCategory(undefined)} />
+          {CATEGORIES.map((c) => {
+            const count = byCategory[c] ?? 0;
+            const label = count > 0 ? `${vi.notifications.categoriesShort[c]} ${count > 99 ? '99+' : count}` : vi.notifications.categoriesShort[c];
+            return <Chip key={c} testID={`notification-category-${c}`} label={label} color={metaOf(c).color} selected={category === c} onPress={() => setCategory(c)} />;
+          })}
         </ScrollView>
-        {list.isLoading && <Loading />}
-        <ErrorText error={list.error ?? markRead.error ?? markAll.error} />
-        {!list.isLoading && items.length === 0 && <Empty text={unreadOnly ? vi.notifications.noneUnread : vi.notifications.none} />}
-        {items.map((n) => {
-          const isUnread = !n.readAt;
-          const color = colorOf(n.category);
-          const body = (
-            <View style={[styles.item, isUnread && styles.itemUnread]}>
-              <View style={[styles.badge, { backgroundColor: `${color}1a` }]}>
-                <Text style={[styles.badgeText, { color }]}>{vi.notifications.categoriesShort[n.category]?.[0] ?? '•'}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.title, isUnread ? styles.titleUnread : styles.titleRead]} numberOfLines={3}>{n.title}</Text>
-                <Text style={styles.meta}>
-                  {labelOf(n.category)} · {formatRelative(n.createdAt)}{isUnread ? '' : ` · ${vi.notifications.read}`}
-                </Text>
-              </View>
-              {isUnread && <View style={styles.dot} accessibilityLabel={vi.notifications.unread} />}
-            </View>
-          );
-          return isUnread ? (
-            <Pressable key={n.id} testID={`notification-${n.id}`} accessibilityRole="button" accessibilityHint={vi.notifications.markRead}
-              accessibilityLabel={`${vi.notifications.unread}: ${n.title}, ${formatDateTime(n.createdAt)}`} onPress={() => markRead.mutate(n.id)}>
-              {body}
-            </Pressable>
-          ) : (
-            <View key={n.id} testID={`notification-${n.id}`}>{body}</View>
-          );
-        })}
-        {list.hasNextPage && <Button title={vi.notifications.more} onPress={() => void list.fetchNextPage()} loading={list.isFetchingNextPage} />}
       </Card>
+
+      {list.isLoading && <Loading />}
+      <ErrorText error={list.error ?? markRead.error ?? markAll.error} />
+      {!list.isLoading && items.length === 0 && (
+        <Card><Empty icon="notifications-off-outline" text={unreadOnly ? vi.notifications.noneUnread : vi.notifications.none} /></Card>
+      )}
+      {items.length > 0 && (
+        <View style={styles.list}>
+          {items.map((n, i) => <Item key={n.id} n={n} last={i === items.length - 1} onOpen={open} onMarkRead={(x) => markRead.mutate(x.id)} />)}
+        </View>
+      )}
+      {list.hasNextPage && <Button title={vi.notifications.more} icon="chevron-down" onPress={() => void list.fetchNextPage()} loading={list.isFetchingNextPage} />}
     </Screen>
   );
 }
 
+function Item({ n, last, onOpen, onMarkRead }: { n: Notification; last: boolean; onOpen: (n: Notification) => void; onMarkRead: (n: Notification) => void }) {
+  const isUnread = !n.readAt;
+  const { color, icon } = metaOf(n.category);
+  const route = routeOfNotification(n.sourceType);
+  // Nút ✓ đứng cạnh (không lồng trong) vùng bấm chính: trên web một <button> không được chứa <button> khác.
+  return (
+    <View style={[styles.item, isUnread && styles.itemUnread, last && { borderBottomWidth: 0 }]}>
+      <Pressable testID={`notification-${n.id}`} accessibilityRole="button"
+        accessibilityLabel={`${isUnread ? `${vi.notifications.unread}: ` : ''}${n.title}, ${formatDateTime(n.createdAt)}`}
+        accessibilityHint={route ? vi.notifications.openHint : isUnread ? vi.notifications.markRead : undefined}
+        onPress={() => onOpen(n)}
+        style={({ pressed }) => [styles.main, pressed && { opacity: 0.85 }]}>
+        <View style={[styles.badge, { backgroundColor: `${color}1a` }]}>
+          <Ionicons name={icon} size={17} color={color} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.title, isUnread ? styles.titleUnread : styles.titleRead]} numberOfLines={3}>{n.title}</Text>
+          <Text style={styles.meta}>
+            {labelOf(n.category)} · {formatRelative(n.createdAt)}{isUnread ? '' : ` · ${vi.notifications.read}`}
+          </Text>
+        </View>
+        {!isUnread && route && <Ionicons name="chevron-forward" size={18} color={colors.faint} />}
+      </Pressable>
+      {isUnread && (
+        <View style={styles.side}>
+          <View style={styles.dot} />
+          <Pressable testID={`notification-read-${n.id}`} accessibilityRole="button" accessibilityLabel={vi.notifications.markRead} hitSlop={8}
+            onPress={() => onMarkRead(n)}>
+            <Ionicons name="checkmark" size={20} color={colors.muted} />
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  toggle: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: 8, padding: 3, marginTop: 10 },
-  toggleItem: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 6 },
-  toggleSelected: { backgroundColor: colors.card },
-  toggleText: { fontSize: 14, color: colors.text },
-  chips: { gap: 6, paddingVertical: 10 },
-  chip: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
-  chipText: { fontSize: 13 },
+  chips: { gap: 8, paddingVertical: 2 },
+  list: { backgroundColor: colors.card, borderRadius: 14, overflow: 'hidden' },
   item: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 10, paddingHorizontal: 8,
+    flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, paddingHorizontal: 14,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, borderLeftWidth: 3, borderLeftColor: 'transparent',
   },
-  itemUnread: { backgroundColor: '#eaf2fc', borderLeftColor: colors.primary },
-  badge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: 14, fontWeight: '700' },
+  itemUnread: { backgroundColor: colors.primarySoft, borderLeftColor: colors.primary },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  badge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 15, lineHeight: 21 },
-  titleUnread: { color: colors.text, fontWeight: '600' },
+  titleUnread: { color: colors.text, fontWeight: '700' },
   titleRead: { color: colors.muted },
   meta: { fontSize: 12, color: colors.muted, marginTop: 3 },
+  side: { alignItems: 'center', gap: 10, minWidth: 20 },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.primary, marginTop: 6 },
 });
