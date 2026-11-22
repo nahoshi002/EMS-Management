@@ -152,9 +152,22 @@ export function LeavesPage() {
             ? { employeeId: editing.employeeId, type: editing.type, range: [dayjs(editing.startAt), dayjs(editing.endAt)], reason: editing.reason }
             : { employeeId: employeeId ?? undefined, type: 'Annual', range: [dayjs().add(1, 'day').hour(8).minute(0), dayjs().add(1, 'day').hour(17).minute(0)] }
         }
-        onSubmit={(v) =>
+        versioned={editing ? {
+          rowVersion: editing.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Leave_Request', { params: { query: { Employee_ID: editing.employeeId, Page_Size: 200 } } }))).items.find((y) => y.id === editing.id);
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: { employeeId: x.employeeId, type: x.type, range: [dayjs(x.startAt), dayjs(x.endAt)], reason: x.reason ?? undefined }, rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'type', label: vi.time.leaveType },
+            { name: 'range', label: `${vi.ast.startAt} – ${vi.ast.endAt}`, format: (v) => (Array.isArray(v) ? v.map((d: Dayjs | null) => (d ? d.format('DD/MM/YYYY HH:mm') : '…')).join(' – ') : '—') },
+            { name: 'reason', label: vi.shared.reason },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) =>
           editing
-            ? unwrap(api.PATCH('/api/v1/Leave_Request/{id}', { params: { path: { id: editing.id } }, body: toBody(v), headers: ifMatch(editing.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Leave_Request/{id}', { params: { path: { id: editing.id } }, body: toBody(v), headers: ifMatch(rv ?? editing.rowVersion) }))
             : unwrap(api.POST('/api/v1/Leave_Request', { body: toBody(v) }))
         }
         invalidate={[['leave']]}

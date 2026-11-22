@@ -142,7 +142,7 @@ export function CaseReportPage() {
             <CountTable title={vi.cs.causeCategory} rows={r.byCause} />
             <CountTable title={vi.cs.satisfaction} rows={r.satisfactionDistribution} />
           </Space>
-          <div style={{ color: '#888' }}>Lập lúc {formatDateTime(r.generatedAt)}</div>
+          <div style={{ color: '#888' }}>{vi.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}
     </Card>

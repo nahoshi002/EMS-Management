@@ -173,7 +173,16 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
           <FormModal<{ salaryPolicyCode: string }>
             open={changingPolicy}
             title={vi.pay.changePolicy}
-            onSubmit={(v) => unwrap(api.PATCH('/api/v1/Payroll_Period/{id}', { params: { path: { id: p.id } }, body: v, headers: ifMatch(p.rowVersion) }))}
+            versioned={{
+              rowVersion: p.rowVersion,
+              reload: async () => {
+                const x = await unwrap(api.GET('/api/v1/Payroll_Period/{id}', { params: { path: { id: p.id } } }));
+                const policy = (await unwrap(api.GET('/api/v1/Salary_Policy'))).find((y) => y.id === x.salaryPolicyId);
+                return { values: { salaryPolicyCode: policy?.code ?? '' }, rowVersion: x.rowVersion };
+              },
+              compare: [{ name: 'salaryPolicyCode', label: vi.pay.salaryPolicyCode }],
+            }}
+            onSubmit={(v, rv) => unwrap(api.PATCH('/api/v1/Payroll_Period/{id}', { params: { path: { id: p.id } }, body: v, headers: ifMatch(rv ?? p.rowVersion) }))}
             invalidate={[['payrollPeriod']]}
             onClose={() => setChangingPolicy(false)}
           >

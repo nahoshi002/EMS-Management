@@ -37,17 +37,36 @@ interface FormValues { name: string; birthDate: Dayjs | null; email?: string; ph
 export function ChangeRequestModal({ open, employee, editing, onClose }: {
   open: boolean; employee: Employee; editing: ChangeRequestView | null; onClose: () => void;
 }) {
-  const pending = Object.fromEntries((editing?.items ?? []).map((i) => [i.field, i.newValue]));
-  const value = (field: string, current: string | null) => (field in pending ? pending[field] : current) ?? undefined;
+  const toValues = (view: ChangeRequestView | null): FormValues => {
+    const pending = Object.fromEntries((view?.items ?? []).map((i) => [i.field, i.newValue]));
+    const value = (field: string, current: string | null) => (field in pending ? pending[field] : current) ?? undefined;
+    return {
+      name: value('Name', employee.name) ?? '', birthDate: fromDateOnly(value('BirthDate', employee.birthDate) ?? null),
+      email: value('Email', employee.email), phone: value('Phone', employee.phone), identityNumber: value('IdentityNumber', employee.identityNumber),
+      reason: view?.request.reason ?? '',
+    };
+  };
   return (
     <FormModal<FormValues> open={open} width={620} title={editing ? vi.common.edit : vi.self.newRequest}
       extra={<div style={{ marginBottom: 12, color: '#666' }}>{vi.self.requestHint}</div>}
-      initialValues={{
-        name: value('Name', employee.name), birthDate: fromDateOnly(value('BirthDate', employee.birthDate) ?? null),
-        email: value('Email', employee.email), phone: value('Phone', employee.phone), identityNumber: value('IdentityNumber', employee.identityNumber),
-        reason: editing?.request.reason,
-      }}
-      onSubmit={(v) => {
+      initialValues={toValues(editing)}
+      versioned={editing ? {
+        rowVersion: editing.request.rowVersion,
+        reload: async () => {
+          const x = (await unwrap(api.GET('/api/v1/Employee_Change_Request'))).find((y) => y.request.id === editing.request.id);
+          if (!x) throw new Error(vi.common.notFound);
+          return { values: toValues(x), rowVersion: x.request.rowVersion };
+        },
+        compare: [
+          { name: 'name', label: vi.self.fields.Name },
+          { name: 'birthDate', label: vi.self.fields.BirthDate },
+          { name: 'email', label: vi.self.fields.Email },
+          { name: 'phone', label: vi.self.fields.Phone },
+          { name: 'identityNumber', label: vi.self.fields.IdentityNumber },
+          { name: 'reason', label: vi.shared.reason },
+        ],
+      } : undefined}
+      onSubmit={(v, rv) => {
         const next: Record<string, string | null> = {
           Name: v.name?.trim() || null, BirthDate: toDateOnly(v.birthDate) ?? null, Email: v.email?.trim() || null,
           Phone: v.phone?.trim() || null, IdentityNumber: v.identityNumber?.trim() || null,
@@ -58,7 +77,7 @@ export function ChangeRequestModal({ open, employee, editing, onClose }: {
         const changes = Object.fromEntries(FIELDS.filter((f) => (next[f] ?? '') !== (current[f] ?? '')).map((f) => [f, next[f] ?? '']));
         const body = { changes, reason: v.reason };
         return editing
-          ? unwrap(api.PATCH('/api/v1/Employee_Change_Request/{id}', { params: { path: { id: editing.request.id } }, body, headers: ifMatch(editing.request.rowVersion) }))
+          ? unwrap(api.PATCH('/api/v1/Employee_Change_Request/{id}', { params: { path: { id: editing.request.id } }, body, headers: ifMatch(rv ?? editing.request.rowVersion) }))
           : unwrap(api.POST('/api/v1/Employee_Change_Request', { body }));
       }}
       invalidate={[['myProfile'], ['changeRequest']]} onClose={onClose}>

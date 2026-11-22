@@ -666,6 +666,18 @@ export const vi = {
     dueDate: 'Hạn',
     report: 'Báo cáo',
     downloadCsv: 'Tải CSV',
+    /** Dòng cuối báo cáo: thời điểm lập. */
+    generatedAt: (time: string) => `Lập lúc ${time}`,
+    internal: 'Nội bộ',
+    unknown: 'Không xác định',
+    concurrent: ' (kiêm nhiệm)',
+    duty: ' (trực)',
+    equipmentCodeLocked: 'Mã và nhóm chỉ đổi khi còn nháp (API-AST-04).',
+    certificateEquipmentLocked: 'Thiết bị không đổi sau khi lập (API-EQC-04).',
+    resolvedIssue: "Vướng mắc được gỡ (khi chọn 'Đã gỡ vướng mắc')",
+    durations: 'Thời gian xử lý',
+    bySubmitterUnit: 'Theo đơn vị người trình',
+    currentQueue: 'Hàng chờ hiện tại',
     /** Phần báo cáo CSV (tham số Section của API) – nhãn tiếng Việt trên nút. */
     reportSections: {
       Statuses: 'theo trạng thái', Due: 'đến hạn', Costs: 'chi phí', Campaigns: 'đợt gửi', Messages: 'thư đã gửi', Unknown: 'kết quả chưa rõ',

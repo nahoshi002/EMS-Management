@@ -122,7 +122,7 @@ function CertificateFields({ equipmentOptions, lockEquipment }: { equipmentOptio
   const exact = timeBasis === 'Exact_Time';
   return (
     <>
-      <Form.Item name="equipmentId" label={vi.eqc.equipment} rules={required} extra={lockEquipment ? 'Thiết bị không đổi sau khi lập (API-EQC-04).' : undefined}>
+      <Form.Item name="equipmentId" label={vi.eqc.equipment} rules={required} extra={lockEquipment ? vi.shared.certificateEquipmentLocked : undefined}>
         <Select showSearch filterOption={filterOption} options={equipmentOptions} disabled={lockEquipment} />
       </Form.Item>
       <Form.Item name="previousCertificateId" hidden>

@@ -83,10 +83,25 @@ export function GeofencesPage() {
         initialValues={current
           ? { code: current.code, name: current.name, latitude: current.latitude, longitude: current.longitude, radiusMeters: current.radiusMeters, departmentId: current.departmentId }
           : { radiusMeters: 200 }}
-        onSubmit={(v) => {
+        versioned={current ? {
+          rowVersion: current.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Attendance_Geofence', { params: { query: { Include_Inactive: true } } }))).find((y) => y.id === current.id);
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: { code: x.code, name: x.name, latitude: x.latitude, longitude: x.longitude, radiusMeters: x.radiusMeters, departmentId: x.departmentId }, rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'name', label: t.name },
+            { name: 'latitude', label: t.latitude },
+            { name: 'longitude', label: t.longitude },
+            { name: 'radiusMeters', label: t.radius },
+            { name: 'departmentId', label: t.department, format: (v) => departments.name(v as string | null) || '—' },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => {
           const body = { ...v, radiusMeters: v.radiusMeters ?? null, departmentId: v.departmentId ?? null };
           return current
-            ? unwrap(api.PATCH('/api/v1/Attendance_Geofence/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(current.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Attendance_Geofence/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(rv ?? current.rowVersion) }))
             : unwrap(api.POST('/api/v1/Attendance_Geofence', { body }));
         }}
         invalidate={[['geofences']]}

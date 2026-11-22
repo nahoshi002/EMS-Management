@@ -157,7 +157,7 @@ export function EquipmentPage() {
         {() => (
           <>
             <Form.Item name="typeId" label={vi.ast.type} rules={[{ required: true, message: vi.common.required }]}
-              extra={editing && editing.lifecycleStatus !== 'Draft' ? 'Mã và nhóm chỉ đổi khi còn nháp (API-AST-04).' : undefined}>
+              extra={editing && editing.lifecycleStatus !== 'Draft' ? vi.shared.equipmentCodeLocked : undefined}>
               <Select showSearch filterOption={filterOption} options={types.options} disabled={!!editing && editing.lifecycleStatus !== 'Draft'} />
             </Form.Item>
             <Form.Item name="code" label={vi.common.code} rules={[{ required: true, message: vi.common.required }, { max: 50 }]}>

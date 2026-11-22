@@ -131,7 +131,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
   const violation = (employeeId: string, date: string) => d?.violations.filter((v) => v.employeeId === employeeId && v.date === date) ?? [];
   const code = (shiftId?: string | null) => (shiftId ? (shifts.byId.get(shiftId)?.shift.code ?? '?') : '');
   const shortagesByDate = (date: string) => d?.shortages.filter((s) => s.date === date) ?? [];
-  const options = shifts.list.map((s: ShiftSetting) => ({ value: s.shift.id, label: `${s.shift.code}${s.kind === 'Duty' ? ' (trực)' : ''}` }));
+  const options = shifts.list.map((s: ShiftSetting) => ({ value: s.shift.id, label: `${s.shift.code}${s.kind === 'Duty' ? vi.shared.duty : ''}` }));
 
   return (
     <Drawer open={id !== null} onClose={onClose} width="95%" destroyOnHidden

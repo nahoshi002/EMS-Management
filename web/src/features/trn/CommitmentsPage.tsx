@@ -22,6 +22,10 @@ type Repayment = Schemas['TrainingRepaymentDto'];
 type Status = 'Draft' | 'Active' | 'Fulfilled' | 'Breached' | 'Waived';
 const required = [{ required: true, message: vi.common.required }];
 const t = vi.trn.commitment;
+const commitmentValues = (x: Schemas['TrainingCommitmentViewDto']) => ({
+  trainingEnrollmentId: x.commitment.trainingEnrollmentId, serviceMonths: x.commitment.serviceMonths, amount: x.commitment.amount,
+  currencyCode: x.commitment.currencyCode, startDate: dayjs(x.commitment.startDate), signedDocumentId: x.commitment.signedDocumentId,
+});
 
 interface CommitmentForm {
   trainingCourseId?: string;
@@ -201,15 +205,26 @@ function CommitmentModal({ editing, onClose }: { editing: View | 'new' | null; o
       open={editing !== null}
       title={isNew ? t.create : t.edit}
       width={640}
-      initialValues={current
-        ? { trainingEnrollmentId: current.commitment.trainingEnrollmentId, serviceMonths: current.commitment.serviceMonths, amount: current.commitment.amount,
-          currencyCode: current.commitment.currencyCode, startDate: dayjs(current.commitment.startDate), signedDocumentId: current.commitment.signedDocumentId }
-        : { currencyCode: 'VND', serviceMonths: 12 }}
-      onSubmit={(v) => {
+      initialValues={current ? commitmentValues(current) : { currencyCode: 'VND', serviceMonths: 12 }}
+      versioned={current ? {
+        rowVersion: current.commitment.rowVersion,
+        reload: async () => {
+          const x = await unwrap(api.GET('/api/v1/Training_Commitment/{id}', { params: { path: { id: current.commitment.id } } }));
+          return { values: commitmentValues(x), rowVersion: x.commitment.rowVersion };
+        },
+        compare: [
+          { name: 'serviceMonths', label: t.months },
+          { name: 'amount', label: t.amount, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
+          { name: 'currencyCode', label: vi.trn.currency },
+          { name: 'startDate', label: t.startDate },
+          { name: 'signedDocumentId', label: t.signedDocument, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+        ],
+      } : undefined}
+      onSubmit={(v, rv) => {
         const body = { serviceMonths: v.serviceMonths, amount: v.amount, currencyCode: v.currencyCode, startDate: toDateOnly(v.startDate)!,
           signedDocumentId: v.signedDocumentId ?? null };
         return current
-          ? unwrap(api.PATCH('/api/v1/Training_Commitment/{id}', { params: { path: { id: current.commitment.id } }, body, headers: ifMatch(current.commitment.rowVersion) }))
+          ? unwrap(api.PATCH('/api/v1/Training_Commitment/{id}', { params: { path: { id: current.commitment.id } }, body, headers: ifMatch(rv ?? current.commitment.rowVersion) }))
           : unwrap(api.POST('/api/v1/Training_Commitment', { body: { ...body, trainingEnrollmentId: v.trainingEnrollmentId } }));
       }}
       invalidate={[['commitment']]}

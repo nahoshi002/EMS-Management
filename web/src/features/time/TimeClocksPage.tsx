@@ -89,10 +89,24 @@ function DevicesTab() {
         initialValues={current
           ? { serialNumber: current.serialNumber, name: current.name, departmentId: current.departmentId, timeZoneOffsetMinutes: current.timeZoneOffsetMinutes, allowedAddress: current.allowedAddress }
           : { timeZoneOffsetMinutes: 420 }}
-        onSubmit={(v) => {
+        versioned={current ? {
+          rowVersion: current.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Time_Clock_Device'))).find((y) => y.device.id === current.id)?.device;
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: { serialNumber: x.serialNumber, name: x.name, departmentId: x.departmentId, timeZoneOffsetMinutes: x.timeZoneOffsetMinutes, allowedAddress: x.allowedAddress }, rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'name', label: t.name },
+            { name: 'departmentId', label: t.department, format: (v) => departments.name(v as string | null) || '—' },
+            { name: 'timeZoneOffsetMinutes', label: t.timeZone },
+            { name: 'allowedAddress', label: t.allowedAddress },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) => {
           const body = { ...v, departmentId: v.departmentId ?? null, allowedAddress: v.allowedAddress || null, timeZoneOffsetMinutes: v.timeZoneOffsetMinutes ?? null };
           return current
-            ? unwrap(api.PATCH('/api/v1/Time_Clock_Device/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(current.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Time_Clock_Device/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(rv ?? current.rowVersion) }))
             : unwrap(api.POST('/api/v1/Time_Clock_Device', { body }));
         }}
         invalidate={[['timeClock']]}

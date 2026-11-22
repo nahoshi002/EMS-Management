@@ -68,6 +68,13 @@ test('sổ văn bản: thêm kèm tệp, lọc theo loại, giao xử lý và b�
   // Người được giao: Việc văn bản của tôi → báo kết quả.
   await page.goto('/doc/my');
   const mine = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: `Quyết định E2E ${run}` });
+  // Việc thử của các lần chạy trước tích lũy trên LocalDB → văn bản mới có thể nằm ở trang sau: lật trang tới khi thấy.
+  await expect(page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').first()).toBeVisible();
+  const next = page.locator('.ant-tabs-tabpane-active .ant-pagination-next');
+  while ((await mine.count()) === 0 && (await next.count()) > 0 && !(await next.getAttribute('class'))?.includes('disabled')) {
+    await next.click();
+    await page.waitForTimeout(300);
+  }
   await mine.getByRole('button', { name: 'Báo kết quả' }).click();
   await modal(page).getByLabel('Kết quả').fill('Đã phổ biến');
   await modal(page).getByRole('button', { name: 'Lưu' }).click();

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Descriptions, Drawer, Form, Input, Space, Table, Tabs, Typography } from 'antd';
+import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -163,11 +164,27 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
             width={860}
             title={planForm === 'new' ? vi.prj.newBaseline : `${vi.common.edit} ${vi.prj.pendingPlan.toLowerCase()}`}
             initialValues={planForm === 'edit' && d.pending ? planToValues(d.pending) : d.current ? planToValues(d.current, false) : undefined}
-            onSubmit={(v) => {
+            versioned={planForm === 'edit' && d.pending ? {
+              rowVersion: d.pending.baseline.rowVersion,
+              reload: async () => {
+                const x = (await unwrap(api.GET('/api/v1/Project/{id}', { params: { path: { id: p.id } } }))).pending;
+                if (!x) throw new Error(vi.common.notFound);
+                return { values: planToValues(x), rowVersion: x.baseline.rowVersion };
+              },
+              compare: [
+                { name: 'objective', label: vi.prj.objective },
+                { name: 'scope', label: vi.prj.scope },
+                { name: 'deliverables', label: vi.prj.deliverables },
+                { name: 'range', label: vi.time.dateRange, format: (v) => (Array.isArray(v) ? v.map((d: Dayjs | null) => (d ? d.format('DD/MM/YYYY') : '…')).join(' – ') : '—') },
+                { name: 'budgetAmount', label: vi.prj.budget, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
+                { name: 'milestones', label: vi.prj.milestones },
+              ],
+            } : undefined}
+            onSubmit={(v, rv) => {
               const body = planToRequest(v);
               if (planForm === 'new') return unwrap(api.POST('/api/v1/Project/{id}/Baseline', { params: { path: { id: p.id } }, body }));
               const pb = d.pending!.baseline;
-              return unwrap(api.PATCH('/api/v1/Project/{id}/Baseline/{baselineId}', { params: { path: { id: p.id, baselineId: pb.id } }, body, headers: ifMatch(pb.rowVersion) }));
+              return unwrap(api.PATCH('/api/v1/Project/{id}/Baseline/{baselineId}', { params: { path: { id: p.id, baselineId: pb.id } }, body, headers: ifMatch(rv ?? pb.rowVersion) }));
             }}
             invalidate={[['project']]}
             onClose={() => setPlanForm(null)}

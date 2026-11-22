@@ -93,7 +93,7 @@ export function CrmReportPage() {
               title={() => `${vi.crm.programs.survey.invited}: ${r.surveys.invited} · ${vi.crm.programs.survey.answered}: ${r.surveys.answered} · ${vi.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}
               columns={[{ title: vi.crm.programs.survey.score, dataIndex: 'name' }, { title: vi.labels.soLuong, dataIndex: 'value', width: 100 }]} />
           </Space>
-          <div style={{ color: '#888' }}>Lập lúc {formatDateTime(r.generatedAt)}</div>
+          <div style={{ color: '#888' }}>{vi.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}
     </Card>

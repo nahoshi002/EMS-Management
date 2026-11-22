@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AutoComplete, Button, Card, Descriptions, Drawer, Form, Input, Space, Table, Tag } from 'antd';
+import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -135,10 +136,23 @@ function VersionsDrawer({ definition, onClose }: { definition: Definition | null
           ]} />
           <FormModal<PlanValues> open={editing !== null} width={900} title={current ? `${vi.common.edit} v${current.versionNumber}` : vi.sys.newVersion}
             initialValues={current ? jsonToPlan(current.definition, current.effectiveFrom) : emptyPlan()}
-            onSubmit={(v) => {
+            versioned={current ? {
+              rowVersion: current.rowVersion,
+              reload: async () => {
+                const x = (await unwrap(api.GET('/api/v1/Workflow_Definition/{id}/Versions', { params: { path: { id: definition.id } } }))).find((y) => y.id === current.id);
+                if (!x) throw new Error(vi.common.notFound);
+                return { values: jsonToPlan(x.definition, x.effectiveFrom), rowVersion: x.rowVersion };
+              },
+              compare: [
+                { name: 'effectiveFrom', label: vi.sys.effectiveFrom, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
+                { name: 'forbidSelfFinalApproval', label: vi.sys.forbidSelf },
+                { name: 'steps', label: vi.sys.steps, format: (v) => (Array.isArray(v) ? (v as { code?: string }[]).map((s) => s.code).join(' → ') : '—') },
+              ],
+            } : undefined}
+            onSubmit={(v, rv) => {
               const body = { definition: planToJson(v) as unknown, effectiveFrom: toIsoOffset(v.effectiveFrom) ?? '' };
               return current
-                ? unwrap(api.PATCH('/api/v1/Workflow_Version/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(current.rowVersion) }))
+                ? unwrap(api.PATCH('/api/v1/Workflow_Version/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(rv ?? current.rowVersion) }))
                 : unwrap(api.POST('/api/v1/Workflow_Definition/{id}/Versions', { params: { path: { id: definition.id } }, body }));
             }}
             invalidate={[['workflowDefinition']]} onClose={() => setEditing(null)}>

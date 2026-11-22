@@ -175,7 +175,7 @@ function TaskDrawer({ taskId, tasks, onClose, listKey }: { taskId: string | null
           >
             <Form.Item name="kind" label={vi.prj.kind} rules={required}><Select options={Object.entries(vi.prj.kinds).map(([value, label]) => ({ value, label }))} /></Form.Item>
             <Form.Item name="progress" label={vi.prj.progress}><InputNumber min={0} max={100} /></Form.Item>
-            <Form.Item name="relatedUpdateId" label="Vướng mắc được gỡ (khi chọn 'Đã gỡ vướng mắc')">
+            <Form.Item name="relatedUpdateId" label={vi.shared.resolvedIssue}>
               <Select allowClear options={d.updates.filter((u) => u.kind === 'Issue' && d.openIssueIds.includes(u.id)).map((u) => ({ value: u.id, label: u.note ?? u.id }))} />
             </Form.Item>
             <Form.Item name="note" label={vi.shared.note}><Input.TextArea rows={3} /></Form.Item>

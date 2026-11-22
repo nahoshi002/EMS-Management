@@ -38,3 +38,33 @@ test('sửa loại văn bản trùng lúc người khác sửa: bảng so sánh,
   expect([saved.name, saved.retentionYears]).toEqual(['Tên sau khi xem lại', 10]);
   expect(errors.filter((e) => !e.includes('412')), errors.join('\n')).toEqual([]);
 });
+
+test('sửa vùng chấm công trùng lúc người khác sửa: so sánh bán kính, lưu đè bằng nội dung của tôi', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const headers = bearer(await devToken(request, fullUser));
+  const code = uniqueCode('VZ').slice(0, 20);
+  const body = { code, name: 'Vùng E2E', latitude: 16.4675, longitude: 107.5906, radiusMeters: 150, departmentId: null };
+  const created = await (await request.post(`${apiUrl}/api/v1/Attendance_Geofence`, { headers, data: body })).json();
+
+  await loginAs(page, fullUser);
+  await page.goto('/time/geofences');
+  await page.locator('.ant-table-row').filter({ hasText: code }).getByRole('button', { name: 'Sửa' }).click();
+  const modal = page.locator('.ant-modal-wrap:visible .ant-modal-content');
+  await modal.getByLabel('Bán kính (m)').fill('300');
+
+  const other = await request.patch(`${apiUrl}/api/v1/Attendance_Geofence/${created.id}`, {
+    headers: { ...headers, 'If-Match': `"${created.rowVersion}"` }, data: { ...body, radiusMeters: 500 },
+  });
+  expect(other.status(), await other.text()).toBe(200);
+
+  await modal.getByRole('button', { name: 'Lưu' }).click();
+  const row = modal.locator('.ant-table-row').filter({ hasText: 'Bán kính (m)' });
+  await expect(row).toContainText('500');
+  await expect(row).toContainText('300');
+  await modal.getByRole('button', { name: 'Lưu đè bằng nội dung của tôi' }).click();
+  await expect(modal).toBeHidden();
+
+  const zones = (await (await request.get(`${apiUrl}/api/v1/Attendance_Geofence?Include_Inactive=true`, { headers })).json()) as { id: string; radiusMeters: number }[];
+  expect(zones.find((z) => z.id === created.id)!.radiusMeters).toBe(300);
+  expect(errors.filter((e) => !e.includes('412')), errors.join('\n')).toEqual([]);
+});

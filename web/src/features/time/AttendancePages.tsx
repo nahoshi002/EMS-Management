@@ -292,7 +292,15 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
             open={editing}
             title={vi.common.edit}
             initialValues={{ workedMinutes: a.workedMinutes }}
-            onSubmit={(v) => unwrap(api.PATCH('/api/v1/Attendance/{id}', { params: { path: { id: a.id } }, body: v, headers: ifMatch(a.rowVersion) }))}
+            versioned={{
+              rowVersion: a.rowVersion,
+              reload: async () => {
+                const x = (await unwrap(api.GET('/api/v1/Attendance/{id}', { params: { path: { id: a.id } } }))).attendance;
+                return { values: { workedMinutes: x.workedMinutes }, rowVersion: x.rowVersion };
+              },
+              compare: [{ name: 'workedMinutes', label: vi.time.workedMinutes }],
+            }}
+            onSubmit={(v, rv) => unwrap(api.PATCH('/api/v1/Attendance/{id}', { params: { path: { id: a.id } }, body: v, headers: ifMatch(rv ?? a.rowVersion) }))}
             invalidate={[['attendance']]}
             onClose={() => setEditing(false)}
           >

@@ -101,9 +101,23 @@ export function CredentialTypesPage() {
         open={editing !== undefined}
         title={editing ? `${vi.common.edit} ${editing.code}` : `${vi.common.create} ${vi.nav2.credentialTypes.toLowerCase()}`}
         initialValues={editing ? { code: editing.code, name: editing.name, expiryRequired: editing.expiryRequired, active: editing.status === 'Active' } : { expiryRequired: true, active: true }}
-        onSubmit={(v) =>
+        versioned={editing ? {
+          rowVersion: editing.rowVersion,
+          reload: async () => {
+            const x = (await unwrap(api.GET('/api/v1/Credential_Type'))).find((y) => y.id === editing.id);
+            if (!x) throw new Error(vi.common.notFound);
+            return { values: { code: x.code, name: x.name, expiryRequired: x.expiryRequired, active: x.status === 'Active' }, rowVersion: x.rowVersion };
+          },
+          compare: [
+            { name: 'code', label: vi.common.code },
+            { name: 'name', label: vi.common.name },
+            { name: 'expiryRequired', label: vi.cer.expiryRequired },
+            { name: 'active', label: vi.common.status, format: (v) => (v ? vi.status.Active : vi.status.Inactive) },
+          ],
+        } : undefined}
+        onSubmit={(v, rv) =>
           editing
-            ? unwrap(api.PATCH('/api/v1/Credential_Type/{id}', { params: { path: { id: editing.id } }, body: v, headers: ifMatch(editing.rowVersion) }))
+            ? unwrap(api.PATCH('/api/v1/Credential_Type/{id}', { params: { path: { id: editing.id } }, body: v, headers: ifMatch(rv ?? editing.rowVersion) }))
             : unwrap(api.POST('/api/v1/Credential_Type', { body: v }))
         }
         invalidate={[['credentialType']]}
@@ -218,7 +232,7 @@ export function CompetencyPage() {
         columns={[
           { title: vi.common.code, dataIndex: 'employeeCode', width: 100, fixed: 'left' },
           { title: vi.cer.employee, dataIndex: 'employeeName', width: 180, fixed: 'left' },
-          { title: vi.cer.position, dataIndex: 'positionId', width: 180, render: (id: string, r) => `${positions.name(id)}${r.isPrimary ? '' : ' (kiêm nhiệm)'}` },
+          { title: vi.cer.position, dataIndex: 'positionId', width: 180, render: (id: string, r) => `${positions.name(id)}${r.isPrimary ? '' : vi.shared.concurrent}` },
           { title: vi.cer.qualified, dataIndex: 'qualified', width: 100, render: (b: boolean) => (b ? <Tag color="green">{vi.common.yes}</Tag> : <Tag color="red">{vi.common.no}</Tag>) },
           ...typeCodes.map((code) => ({
             title: code,

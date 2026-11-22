@@ -66,7 +66,7 @@ export function RiskReportPage() {
           </Space>
           <RiskList title={vi.labels.vuotNguongChuaCoQuyetDinh} rows={r.aboveThresholdWithoutDecision} />
           <RiskList title={vi.labels.denHanRaSoat} rows={r.reviewsDue} />
-          <div style={{ color: '#888' }}>Lập lúc {formatDateTime(r.generatedAt)}</div>
+          <div style={{ color: '#888' }}>{vi.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}
     </Card>

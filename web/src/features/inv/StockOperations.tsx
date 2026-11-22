@@ -131,6 +131,12 @@ export function MovementsPage() {
   );
 }
 
+const movementValues = (x: MovementDetail): Partial<MovementValues> => ({
+  type: x.movement.type as MovementType, warehouseId: x.movement.warehouseId, destinationWarehouseId: x.movement.destinationWarehouseId, number: x.movement.number,
+  occurredAt: dayjs(x.movement.occurredAt),
+  lines: x.lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity, unitPrice: l.unitPrice, stockLotId: l.stockLotId, sourceLineId: l.sourceLineId })),
+});
+
 function MovementFormModal({ open, detail, onClose, onSaved }: { open: boolean; detail?: MovementDetail; onClose: () => void; onSaved?: (id: string) => void }) {
   const warehouses = useWarehouseOptions();
   const items = useItemOptions();
@@ -140,16 +146,22 @@ function MovementFormModal({ open, detail, onClose, onSaved }: { open: boolean; 
       open={open}
       width={1040}
       title={m ? `${vi.common.edit} ${m.number}` : `${vi.common.create} ${vi.inv.movements.toLowerCase()}`}
-      initialValues={
-        m && detail
-          ? {
-              type: m.type as MovementType, warehouseId: m.warehouseId, destinationWarehouseId: m.destinationWarehouseId, number: m.number, occurredAt: dayjs(m.occurredAt),
-              lines: detail.lines.map((l) => ({ itemId: l.itemId, quantity: l.quantity, unitPrice: l.unitPrice, stockLotId: l.stockLotId, sourceLineId: l.sourceLineId })),
-            }
-          : { type: 'Receipt', occurredAt: dayjs(), lines: [{ quantity: 1 } as MovementLine] }
-      }
+      initialValues={m && detail ? movementValues(detail) : { type: 'Receipt', occurredAt: dayjs(), lines: [{ quantity: 1 } as MovementLine] }}
+      versioned={m ? {
+        rowVersion: m.rowVersion,
+        reload: async () => {
+          const x = await unwrap(api.GET('/api/v1/Stock_Movement/{id}', { params: { path: { id: m.id } } }));
+          return { values: movementValues(x), rowVersion: x.movement.rowVersion };
+        },
+        compare: [
+          { name: 'warehouseId', label: vi.inv.warehouse, format: (v) => warehouses.name(v as string | null) || '—' },
+          { name: 'destinationWarehouseId', label: vi.inv.destination, format: (v) => warehouses.name(v as string | null) || '—' },
+          { name: 'occurredAt', label: vi.inv.occurredAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
+          { name: 'lines', label: vi.inv.lines },
+        ],
+      } : undefined}
       extra={<Alert type="info" showIcon message={vi.labels.soLuongNhapTheoDonVi} style={{ marginBottom: 12 }} />}
-      onSubmit={async (v) => {
+      onSubmit={async (v, rv) => {
         const lines = v.lines.map((l) => ({
           itemId: l.itemId, quantity: l.quantity, unit: l.unit || null,
           // Số lô gõ/chọn được ưu tiên (máy chủ tìm lô có sẵn theo số; phiếu nhận/hoàn trả tạo lô mới); không gõ thì giữ lô đang lưu.
@@ -158,7 +170,7 @@ function MovementFormModal({ open, detail, onClose, onSaved }: { open: boolean; 
         }));
         const common = { warehouseId: v.warehouseId, destinationWarehouseId: v.type === 'Transfer' ? v.destinationWarehouseId : null, occurredAt: toIsoOffset(v.occurredAt) ?? '', lines };
         const saved = m
-          ? await unwrap(api.PATCH('/api/v1/Stock_Movement/{id}', { params: { path: { id: m.id } }, body: common, headers: ifMatch(m.rowVersion) }))
+          ? await unwrap(api.PATCH('/api/v1/Stock_Movement/{id}', { params: { path: { id: m.id } }, body: common, headers: ifMatch(rv ?? m.rowVersion) }))
           : await unwrap(api.POST('/api/v1/Stock_Movement', { body: { ...common, type: v.type, number: v.number } }));
         onSaved?.(saved.movement.id);
       }}

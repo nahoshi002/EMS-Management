@@ -66,7 +66,7 @@ Menu tên đăng nhập → **Hồ sơ của tôi**: xem thông tin nhân viên 
 
 | Tình huống | Ý nghĩa và cách xử lý |
 | --- | --- |
-| "Hồ sơ đã được người khác thay đổi" khi lưu | Hai người cùng sửa một hồ sơ; hệ thống giữ bản của người lưu trước. Với các form có bảng so sánh (tổ chức, nhân viên, tài khoản/vai trò, kho, thiết bị, kiểm định, đối tác, ca làm việc, khách hàng, dự án, rủi ro, hành động khắc phục, ngân sách, đề nghị thu chi, nhu cầu mua, đơn mua, khóa đào tạo): nội dung bạn đang nhập được giữ, bảng hiện **Giá trị trên máy chủ** và **Giá trị của tôi** – chọn **Lấy bản mới vào biểu mẫu** (khuyến nghị, xem lại rồi lưu) hoặc **Lưu đè bằng nội dung của tôi**. Form khác: bấm **Tải lại**, xem thay đổi rồi sửa lại. |
+| "Hồ sơ đã được người khác thay đổi" khi lưu | Hai người cùng sửa một hồ sơ; hệ thống giữ bản của người lưu trước. Nội dung bạn đang nhập được giữ lại, bảng so sánh hiện **Giá trị trên máy chủ** và **Giá trị của tôi** – chọn **Lấy bản mới vào biểu mẫu** (khuyến nghị, xem lại rồi lưu) hoặc **Lưu đè bằng nội dung của tôi**. Áp dụng cho mọi biểu mẫu sửa hồ sơ. |
 | "Bạn không có quyền…" | Vai trò của bạn chưa có quyền này hoặc dữ liệu nằm ngoài phạm vi (khoa/phòng, bản thân). Liên hệ quản trị nếu cần. |
 | "Dữ liệu trùng với bản ghi đã có" | Mã/số đã được dùng. Đổi mã hoặc kiểm tra bản ghi cũ. |
 | Không xóa được hồ sơ nghiệp vụ | EMS không xóa cứng dữ liệu nghiệp vụ; dùng **Hủy**, **Ngừng sử dụng** hoặc **Thu hồi**. Hồ sơ đã phát hành/đã khóa thay đổi bằng phiên bản mới hoặc hồ sơ điều chỉnh. |
