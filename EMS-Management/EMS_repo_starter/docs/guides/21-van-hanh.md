@@ -46,7 +46,7 @@ Mỗi yêu cầu có **mã tương quan** (correlation id) trả về trong thô
 
 ## 4. Nâng cấp phiên bản (tóm tắt)
 
-1. Thông báo người dùng khung giờ bảo trì.
+1. Thông báo người dùng khung giờ bảo trì (định kỳ tối Chủ nhật 22:00–24:00 mỗi tháng một lần; khẩn cấp thì báo ngay – VH-05).
 2. Sao lưu FULL CSDL + đồng bộ kho tệp (sổ tay sao lưu).
 3. DBA áp `deploy/sql/<nn>_*.sql` của phiên bản mới (script `--idempotent`, chạy lại không lỗi).
 4. Đổi tag image, khởi động lại `ems-api`, `ems-worker`, `ems-web`; kiểm `/health/ready`, đăng nhập thử, mở vài màn hình chính.

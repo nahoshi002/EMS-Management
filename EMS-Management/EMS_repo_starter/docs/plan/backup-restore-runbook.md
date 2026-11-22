@@ -23,8 +23,12 @@ Kho tệp (ADR-0005) **ghi một lần**: tên tệp = SHA-256 của nội dung,
 | Chép bản sao lưu ra **ngoài máy chủ** (NAS/khu khác) | sau mỗi lần trên | công cụ của bệnh viện |
 | Diễn tập khôi phục + đối soát | hằng quý và trước mỗi lần nâng cấp lớn | `restore-drill.ps1` |
 
-Cần chốt với chủ nghiệp vụ/DBA (chưa có trong tài liệu nguồn): **thời gian giữ bản sao lưu** (đề xuất 35 ngày bản full/log; bản sao kho tệp giữ
-vĩnh viễn vì tệp minh chứng không được xóa trong thời hạn lưu – NV-03), **nơi lưu ngoài máy chủ** (theo KT-04), **người trực khôi phục**.
+Đã chốt 2026-11-22 (VH-01, VH-02 trong `docs/decisions/open-decisions.md`):
+
+- **Thời gian giữ:** bản FULL và LOG 35 ngày; mỗi tháng giữ 1 bản FULL trong 12 tháng; bản sao kho tệp giữ vĩnh viễn (tệp minh chứng không được xóa – NV-03).
+- **Nơi lưu ngoài máy chủ:** NAS ở tòa nhà/phòng máy khác, đồng bộ tự động sau mỗi lần sao lưu; không dùng đám mây.
+- **Người khôi phục:** DBA, chỉ khi chủ nghiệp vụ đồng ý bằng văn bản (khôi phục làm mất dữ liệu nhập sau thời điểm sao lưu). Tên và số điện
+  thoại người trực do CNTT và nhóm phát triển cử, ghi vào kế hoạch UAT.
 
 Cú pháp sqlcmd (đường dẫn Windows có dấu `:` phải đặt trong ngoặc kép bên trong giá trị):
 

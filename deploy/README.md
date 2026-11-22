@@ -40,8 +40,8 @@ Quyết định 2026-11-13: image trên **GHCR**; **SQL Server ở máy chủ ri
 | --- | --- |
 | `ems-web` | nginx không root: SPA React, TLS (cổng 443), chuyển `/api`, `/health` và đăng nhập (`/connect`, `/account`, `/.well-known`) tới ems-api; HTTP 80 chỉ chuyển hướng HTTPS |
 | `ems-api`, `ems-worker` | `ASPNETCORE_ENVIRONMENT=Production`, không tự migrate, không có Dev-Token/Scalar/OpenAPI |
-| SQL Server | máy chủ riêng (bản quyền Standard, DBA sao lưu) – không chạy trong compose |
-| Tệp (DOC, minh chứng) | `EMS_FILES_DIR` (thư mục cục bộ/NAS – chốt theo KT-04), sao lưu cùng CSDL |
+| SQL Server | máy chủ riêng, DBA sao lưu – không chạy trong compose. UAT: bản Developer; production: Express hoặc Standard theo dung lượng đo trên UAT (VH-04) |
+| Tệp (DOC, minh chứng) | `EMS_FILES_DIR` = thư mục trên NAS gắn vào máy chủ (KT-04, ADR-0005); tài khoản EMS chỉ ghi thêm, không xóa; sao lưu cùng CSDL |
 | Bí mật | `EMS_SECRETS_DIR` (vd `/etc/ems`, quyền 700): `ems.env`, `certs/tls.crt`, `certs/tls.key`, `oidc/signing.pfx`, `oidc/encryption.pfx` |
 
 ### Phát hành image (CI, job `docker`)
@@ -123,7 +123,6 @@ Nâng cấp: sao lưu CSDL + thư mục tệp → DBA áp script `deploy/sql` (`
 
 ### Còn mở
 
-- **Đăng nhập bằng AD bệnh viện (SSO):** làm sau khi CNTT sẵn sàng (KT-01 phần 2) – nút "Đăng nhập bằng tài khoản bệnh viện" ở trang đăng nhập.
-- **Kho tệp (KT-04):** chưa chốt NAS/đối tượng lưu trữ – tạm thư mục gắn vào container.
+- **Đăng nhập bằng AD bệnh viện (SSO):** chốt dùng Entra ID (nếu có Microsoft 365) hoặc ADFS qua OIDC, quản trị gắn tài khoản AD vào tài khoản EMS; làm khi CNTT cấp thông tin kết nối (KT-01 phần 2) – nút "Đăng nhập bằng tài khoản bệnh viện" ở trang đăng nhập.
 - **Nhật ký:** API/Worker ghi log ra stdout (docker `json-file`, xoay vòng 10 × 50 MB); chưa tích hợp Seq/ELK.
 - **Sao lưu:** SQL full hằng ngày, log 15 phút, đồng bộ kho tệp ngay sau mỗi lần sao lưu log, bản sao ngoài máy chủ, diễn tập khôi phục định kỳ – script `deploy/backup/`, đối soát `tools/RestoreCheck`, sổ tay `docs/plan/backup-restore-runbook.md` (NFR-DATA-002).

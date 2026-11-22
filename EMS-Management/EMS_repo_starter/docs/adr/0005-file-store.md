@@ -1,6 +1,6 @@
 # 0005 · Kho tệp bằng chứng sau giao diện IFileStore
 
-- **Trạng thái:** Đề xuất (chờ KT-04, NV-03)
+- **Trạng thái:** Đã chấp nhận 2026-11-22 (KT-04, NV-03 – chủ dự án)
 - **Ngày:** 2026-11-06
 - **Liên quan:** DOC, EQC; SQ05, SQ11; `Document_Version_Storage_Key`
 
@@ -18,7 +18,10 @@ bản phát hành không được sửa nội dung. Hệ thống chạy trên m�
 ## Quyết định
 
 Mã ứng dụng chỉ dùng `IFileStore` (Put trả `Storage_Key` và SHA-256, Get theo khóa, không có Overwrite/Delete).
-Dev dùng thư mục cục bộ. Chọn triển khai production khi chốt KT-04.
+Dev dùng thư mục cục bộ. **Production (KT-04, chốt 2026-11-22): phương án 2** – thư mục trên NAS của bệnh viện gắn vào máy chủ
+(`EMS_FILES_DIR`), dùng `LocalFileStore` sẵn có; tài khoản của EMS trên NAS chỉ được tạo/ghi tệp mới, không được xóa hay sửa. Không dùng
+phương án 1 (thêm dịch vụ phải vận hành, giấy phép AGPL) và phương án 3 (CSDL phình to, chạm giới hạn Express – VH-04).
+Sao lưu kho tệp: đồng bộ chỉ thêm sau mỗi lần sao lưu log, bản sao giữ vĩnh viễn, chép sang NAS ở tòa nhà khác (VH-01).
 
 ## Hệ quả
 
