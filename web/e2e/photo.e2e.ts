@@ -33,8 +33,11 @@ test('hồ sơ của tôi: tải ảnh đại diện, hiện ở trang và thanh
 
   await page.locator('main input[type=file]').setInputFiles({ name: 'chan-dung.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.getByText('Đã cập nhật ảnh đại diện.')).toBeVisible();
-  await expect(avatar.locator('img')).toHaveAttribute('src', /^blob:/);
-  await expect(page.locator('header .ant-avatar img')).toHaveAttribute('src', /^blob:/);
+  // 2026-11-23: ảnh lưu dạng data URL dùng chung (URL blob bị thu hồi làm khung ảnh trang Hồ sơ không hiện) – kiểm ảnh thật sự nạp được.
+  for (const img of [avatar.locator('img'), page.locator('header .ant-avatar img')]) {
+    await expect(img).toHaveAttribute('src', /^data:image\//);
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  }
 
   await page.getByRole('button', { name: 'Gỡ ảnh' }).first().click();
   await page.locator('.ant-modal-wrap:visible').getByRole('button', { name: 'Gỡ ảnh' }).click();

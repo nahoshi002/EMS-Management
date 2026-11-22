@@ -1,7 +1,7 @@
 import { CameraOutlined, DeleteOutlined, UserOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Avatar, Button, Input, Modal, Space, Typography, Upload } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { rawFetch } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
@@ -11,14 +11,28 @@ const t = vi.photo;
 const OUTPUT_SIZE = 512;
 const ACCEPT = 'image/jpeg,image/png,image/webp';
 
-/** Ảnh cần đăng nhập nên không dùng <img src> trực tiếp: tải bằng token, null nếu chưa có ảnh (404). */
+/** Đọc ảnh thành data URL (ảnh đã thu về ≤ 512×512 nên nhỏ). */
+function toDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Ảnh cần đăng nhập nên không dùng <img src> trực tiếp: tải bằng token, null nếu chưa có ảnh (204/404).
+ * Lưu data URL trong cache dùng chung: trước đây mỗi nơi tạo URL blob rồi thu hồi khi gỡ component – ảnh đã có trong cache (avatar ở thanh trên) làm
+ * khung ảnh ở trang Hồ sơ nhận URL đã bị thu hồi (StrictMode gỡ/gắn lại) → ảnh không hiện.
+ */
 export function usePhoto(path: string | null) {
   const q = useQuery({
     queryKey: ['photo', path],
     queryFn: async () => {
       try {
         const response = await rawFetch(path!);
-        return response.status === 204 ? null : await response.blob(); // 204 = chưa có ảnh
+        return response.status === 204 ? null : await toDataUrl(await response.blob()); // 204 = chưa có ảnh
       } catch (e) {
         if (e instanceof ApiError && (e.status === 404 || e.status === 403)) return null;
         throw e;
@@ -28,9 +42,7 @@ export function usePhoto(path: string | null) {
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const url = useMemo(() => (q.data ? URL.createObjectURL(q.data) : null), [q.data]);
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-  return { url, loading: q.isLoading };
+  return { url: q.data ?? null, loading: q.isLoading };
 }
 
 export function EmployeeAvatar({ path, size = 'default', alt }: { path: string | null; size?: number | 'small' | 'default' | 'large'; alt?: string }) {
