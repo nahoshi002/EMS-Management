@@ -50,9 +50,17 @@ builder.Services.AddEmsOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<SharedDbContext>("sql", tags: ["ready"]);
 builder.Services.AddScoped<SystemBootstrapper>();
 
+// CORS chỉ khi cấu hình Cors:AllowedOrigins (Development: bản xem thử app trên web, Expo cổng 8081). Production để trống: web chạy cùng
+// origin qua nginx, app native không bị CORS.
+var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if (corsOrigins.Length > 0)
+    builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod()
+        .WithExposedHeaders("ETag", "Content-Disposition")));
+
 var app = builder.Build();
 
 app.UseEmsWebCore();
+if (corsOrigins.Length > 0) app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 

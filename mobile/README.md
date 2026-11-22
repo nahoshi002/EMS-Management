@@ -50,4 +50,17 @@ một khóa), tự làm mới access token; **Đăng xuất** đăng xuất luô
 đăng nhập lại. Redirect `emsnah://` cần bản build phát triển/phát hành (Expo Go dùng `exp://` – chưa khai báo ở máy chủ).
 Bản phát triển (`__DEV__`) có thêm **Đăng nhập nhanh (Dev-Token)** bằng mã công ty + tên đăng nhập.
 
+### Xem thử app trên Chrome (khi chưa có UAT / điện thoại)
+
+```sh
+npx expo start --web --port 8081   # mở http://localhost:8081 (thu cửa sổ hoặc bật chế độ thiết bị di động trong DevTools: F12 → Ctrl+Shift+M)
+```
+
+- API Development ở `http://localhost:5080`; ô **Địa chỉ máy chủ** nhập `http://localhost:5080`. API cho phép origin `http://localhost:8081`
+  qua `Cors:AllowedOrigins` (chỉ cấu hình ở `appsettings.Development.json`; production không bật CORS).
+- Đăng nhập: **Đăng nhập nhanh (Dev-Token)** với tên đăng nhập thử, hoặc **Đăng nhập** (OIDC – client `ems-mobile` đã khai báo redirect
+  `http://localhost:8081/auth/callback` ở Development).
+- Trên web không có GPS thật cho chấm công (trình duyệt hỏi quyền vị trí) và không có thông báo đẩy; còn lại giống app.
+- `public/index.html` khai báo `lang="vi"` để Chrome không tự "dịch" giao diện.
+
 Bản phát hành: `npx eas-cli@latest build` (cần tài khoản Expo của bệnh viện và `projectId`). Chưa cấu hình trong repo.
