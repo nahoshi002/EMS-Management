@@ -96,6 +96,8 @@ Phân hệ Rủi ro giúp bệnh viện quản lý rủi ro và sự cố theo v
 
 **Lập hành động:**
 
+![Lập hành động khắc phục – chọn rủi ro, sự cố, công việc dự án bằng ô tìm theo mã/tên](images/rsk-action-form.jpg)
+
 1. Bấm **Thêm mới**.
 2. Chọn **Sổ rủi ro** hoặc **Sự cố** (phải có một trong hai), **Tên hành động**, **Mô tả**, chọn **Chủ sở hữu** (người chủ trì), **Hạn**, nhập **Chi phí dự kiến**, **Tiền tệ**, và **Giao thành công việc dự án** (chọn dự án rồi chọn công việc) nếu có → **Lưu**. Hành động ở **Nháp**.
 3. Hành động gắn **sự cố**: bấm **Trình duyệt** (người duyệt xử lý ở **Việc cần duyệt**). Hành động gắn **rủi ro** được duyệt cùng quyết định xử lý của rủi ro (xem Sổ rủi ro).

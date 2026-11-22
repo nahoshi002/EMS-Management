@@ -51,6 +51,9 @@ Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **
 - **Làm gì được:** tìm theo **Mã**; cột **Mã**, **Phiên bản**, **Hiệu lực từ**, **Hiệu lực đến**, **Trạng thái**.
 - **Các bước tạo chính sách:**
   1. Bấm **Thêm mới**: nhập **Mã**, **Hiệu lực từ** rồi điền phần **Công thức lương**: **Ngày công chuẩn / tháng**, **Giờ chuẩn / ngày**, **Hệ số giờ làm thêm**, **Ngưỡng chênh lệch bất thường (%)**; chọn **Loại nghỉ vẫn hưởng lương**; bảng **Lương cơ bản theo vị trí** (chọn mã vị trí, nhập số tiền – cần ít nhất một dòng); bảng **Phụ cấp cố định** (mã, số tiền, vị trí áp dụng – để trống = mọi vị trí, đánh dấu **Chia theo ngày công** nếu phụ cấp tính theo ngày công); bảng **Khấu trừ theo tỷ lệ** (mã, tỷ lệ %, **Tính trên** lương cơ bản hoặc tổng thu nhập – để trống = lương cơ bản). Khung chi tiết chính sách hiện công thức dạng bảng.
+
+     ![Biểu mẫu chính sách lương](images/pay-policy-form.jpg)
+
   2. Mở **Chi tiết** → **Chạy thử**: mỗi dòng là một **Ca thử** với **Mã vị trí**, **Ngày đi làm**, **Nghỉ hưởng lương**, **Nghỉ không lương**, làm thêm, **Khoản phát sinh** (vd {"THUONG": 500000}); bấm **Thêm ca thử** để thêm dòng → **Chạy thử**.
   3. Kết quả **Đạt** → chính sách chuyển **Đã chạy thử**; **Có lỗi** → sửa công thức và chạy lại.
   4. Bấm **Trình duyệt**. Duyệt xong chính sách chuyển **Đang hoạt động**.

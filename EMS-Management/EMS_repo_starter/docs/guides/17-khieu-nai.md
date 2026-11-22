@@ -81,6 +81,8 @@ Menu gồm 3 mục: **Hồ sơ khiếu nại**, **Chính sách SLA**, **Báo cá
 
 **Các bước – Tạo/sửa chính sách**
 
+![Biểu mẫu chính sách SLA – lịch làm việc theo ngày và khung giờ](images/case-sla-form.jpg)
+
 1. Bấm **Thêm mới** (hoặc **Sửa** trên phiên bản nháp).
 2. Nhập **Mã**, **Phản hồi trong (phút)**, **Giải quyết trong (phút)** (giải quyết không ngắn hơn phản hồi).
 3. Ở **Lịch làm việc**, mỗi ngày Thứ Hai…Chủ nhật có các khung giờ (mặc định T2–T6: 7:30–11:30 và 13:00–17:00): bấm **Thêm khung giờ** hoặc nút **−** để bớt; ngày không có khung giờ là ngày nghỉ. Chọn **Ngày nghỉ lễ** trong ô lịch. Khung giờ phải có giờ kết thúc sau giờ bắt đầu và không chồng lấn.
