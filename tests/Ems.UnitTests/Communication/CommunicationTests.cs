@@ -386,6 +386,33 @@ public sealed class CommunicationTests : IDisposable
     }
 
     [Fact]
+    public async Task Retention_removes_only_notifications_read_more_than_twelve_months_ago()
+    {
+        var user = _app.User.UserId;
+        var now = _app.Clock.Now;
+        await _app.Eml(async db =>
+        {
+            Notification Make(string key, DateTimeOffset? readAt)
+            {
+                var n = Notification.Create(_app.User.CompanyId, user, "Document", Guid.NewGuid(), $"Thông báo {key}", key);
+                if (readAt is { } at) n.MarkRead(at);
+                db.Notifications.Add(n);
+                return n;
+            }
+            Make("R:old", now.AddMonths(-13));      // đã đọc 13 tháng trước → dọn
+            Make("R:recent", now.AddMonths(-11));   // đã đọc 11 tháng trước → giữ
+            Make("R:unread", null);                 // chưa đọc (dù cũ) → giữ
+            return await db.SaveChangesAsync();
+        });
+
+        var removed = await _app.WithScope(sp => sp.GetRequiredService<NotificationRetention>().RunAsync(CancellationToken.None));
+
+        Assert.Equal(1, removed);
+        Assert.Equal(["R:recent", "R:unread"], (await _app.Eml(db => db.Notifications.Select(n => n.DeduplicationKey).OrderBy(k => k).ToListAsync())).ToArray());
+        Assert.Equal(0, await _app.WithScope(sp => sp.GetRequiredService<NotificationRetention>().RunAsync(CancellationToken.None))); // chạy lại không xóa thêm
+    }
+
+    [Fact]
     public async Task FR_EQC_011_reminder_once_per_certificate_milestone_and_recipient_and_skips_covered_certificates()
     {
         var eqm = await _app.Sec(async db =>

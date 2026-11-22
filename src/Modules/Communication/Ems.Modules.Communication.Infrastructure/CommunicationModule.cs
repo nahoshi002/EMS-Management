@@ -1,4 +1,5 @@
 ﻿using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Outbox;
 using Ems.BuildingBlocks.Web.Http;
@@ -51,6 +52,9 @@ public sealed class CommunicationModule : IModule
         services.AddScoped<Application.Push.IPushProvider, Sending.FilePushProvider>();
         services.AddScoped<Application.Push.IPushProvider, Sending.ExpoPushProvider>();
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, Sending.PushDispatchJob>();
+        // Dọn thông báo đã đọc quá hạn giữ (chốt 2026-11-23).
+        services.AddOptions<Application.Notifications.NotificationOptions>().Bind(configuration.GetSection(Application.Notifications.NotificationOptions.SectionName));
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, NotificationRetentionJob>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IOutboxMessageHandler, EmailMessageQueuedHandler>();
         services.AddScoped<IOutboxMessageHandler, EmailContactMessageAcceptedHandler>();
@@ -94,6 +98,7 @@ public sealed class CommunicationModule : IModule
                 EmlHttp.TryEnum<EmailTemplateStatus>(body.Status, "status", out var status, out var error)
                     ? await sender.SendVersionedAsync(http, v => new ChangeEmailTemplateStatusCommand(id, v, status), ct)
                     : ProblemFactory.ToProblem(http, error))
+            .RequirePermissionOf<ChangeEmailTemplateStatusCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("Ngừng/dùng lại mẫu (If-Match)");
 
         var versions = api.MapResource("Email_Template_Version", "EML");
@@ -220,6 +225,7 @@ public sealed class CommunicationModule : IModule
                 EmlHttp.TryEnum<EmailMessageStatus>(body.Outcome, "outcome", out var outcome, out var error)
                     ? await sender.SendVersionedAsync(http, v => new ReconcileEmailMessageCommand(id, v, outcome, body.Reason), ct)
                     : ProblemFactory.ToProblem(http, error))
+            .RequirePermissionOf<ReconcileEmailMessageCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("SQ08 · Đối soát thư Unknown (Queued = gửi lại, Accepted_By_Provider, Delivered, Bounced, Failed) có lý do (If-Match)");
     }
 

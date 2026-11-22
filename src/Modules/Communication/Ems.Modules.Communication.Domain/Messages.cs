@@ -142,8 +142,10 @@ public sealed partial class EmailAttempt
 /// <summary>
 /// Thông báo nội bộ theo người (FR-EML-012): liên kết hồ sơ nguồn (đa loại, không FK), chống trùng theo khóa nghiệp vụ.
 /// Mở hồ sơ vẫn kiểm tra quyền hiện tại của người nhận. Đánh dấu đã đọc là thao tác trong EMS, không liên quan email.
+/// Ngoại lệ "không xóa cứng" (chốt 2026-11-23, người dùng đồng ý): chỉ tác vụ dọn được xóa thông báo ĐÃ ĐỌC quá hạn giữ (mặc định 12 tháng) – thông báo
+/// là tin nhắc, hồ sơ nguồn và nhật ký kiểm toán vẫn còn; mỗi lần xóa ghi Audit_Log kèm giá trị trước.
 /// </summary>
-public sealed partial class Notification
+public sealed partial class Notification : IHardDeletable
 {
     public static Notification Create(Guid companyId, Guid userId, string sourceType, Guid sourceId, string title, string deduplicationKey) =>
         new()

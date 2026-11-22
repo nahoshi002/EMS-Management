@@ -19,6 +19,8 @@ public static class DependencyInjection
         services.AddScoped<CampaignRenderer>();
         services.AddScoped<EmailDispatcher>();
         services.AddScoped<INotificationPublisher, NotificationPublisher>();
+        services.AddScoped<NotificationRetention>();
+        services.AddOptions<NotificationOptions>();
         services.AddScoped<IEmailDraftFactory, EmailDraftFactory>();
         services.AddScoped<ISystemEmailSender, SystemEmailSender>();
         services.AddScoped<IChannelMessageSender, Channels.ChannelMessageSender>();
