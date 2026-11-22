@@ -37,8 +37,12 @@ Chọn phương án 3.
 - **Bảng kỹ thuật ngoài sổ 06:** `Security.OIDC_Application`, `OIDC_Authorization`, `OIDC_Scope`, `OIDC_Token` (DbContext riêng
   `AuthDbContext`, lịch sử migration `__EFMigrationsHistory_Auth`, script `deploy/sql/03b_SecurityAuth.sql`). Không phải dữ liệu nghiệp vụ,
   không qua ModelGen.
-- **Không xóa cứng – dọn token chưa bật:** OpenIddict có thể dọn token/ủy quyền hết hạn (xóa cứng). Chưa bật; bảng `OIDC_Token` tăng theo
-  số lần đăng nhập/làm mới. Khi cần dọn phải có quyết định riêng (bảng kỹ thuật, không thuộc quy tắc lưu vết nghiệp vụ) và một job Worker.
+- **Dọn token (chốt 2026-11-22):** job Worker `SEC.OidcTokenPrune` chạy mỗi 24 giờ, gọi `PruneAsync` của OpenIddict cho token và ủy quyền:
+  xóa cứng dòng **tạo trước 30 ngày và đã hết hạn/thu hồi/không còn hiệu lực**; dòng còn hiệu lực hoặc mới hơn được giữ. Mốc luôn ≥ hạn refresh
+  token + 1 ngày (nâng tự động nếu cấu hình ngắn hơn) để không ảnh hưởng phiên đang dùng và việc phát hiện refresh token bị dùng lại.
+  Đây là bảng kỹ thuật của OpenIddict, không phải dữ liệu nghiệp vụ: lịch sử đăng nhập nằm ở nhật ký kiểm toán (`Login_Succeeded`,
+  `Login_Failed`, `Login_Rejected_Locked`, `Password_Changed`), thu hồi phiên ở `Security.Session_Revocation` – nên không thuộc quy tắc
+  "không xóa cứng" của hồ sơ nghiệp vụ. Cấu hình `Auth:Oidc:Pruning` (`Enabled`, `RetentionDays`, `IntervalHours`) của Worker.
 - **Bí mật mới:** hai chứng chỉ ký/mã hóa token (.pfx) trong `EMS_SECRETS_DIR/oidc`; đổi chứng chỉ làm mọi token cũ mất hiệu lực.
   Thiếu `Auth__Oidc__Issuer` hoặc chứng chỉ ngoài Development → API dừng khi khởi động.
 - **nginx:** chuyển `/connect/`, `/account/`, `/.well-known/` tới API; CSP `form-action` của `/account/` thêm `emsnah:` vì chuỗi chuyển hướng

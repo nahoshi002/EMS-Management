@@ -45,6 +45,8 @@ IModule[] modules =
     new Ems.Modules.Training.Infrastructure.TrainingModule(),
 ];
 foreach (var module in modules) module.AddServices(builder.Services, builder.Configuration);
+// Dọn token/ủy quyền OIDC hết hạn quá 30 ngày (ADR-0006, chốt 2026-11-22) – chỉ Worker chạy.
+Ems.Modules.Security.Infrastructure.Auth.OidcTokenPruningSetup.AddEmsOidcTokenPruning(builder.Services, builder.Configuration);
 
 builder.Services.AddHostedService<OutboxProcessor>();
 // Tác vụ định kỳ của phân hệ (vd nhắc hạn giấy thiết bị FR-EQC-011) – chỉ Worker chạy.

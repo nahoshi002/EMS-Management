@@ -99,7 +99,9 @@ rm signing.key encryption.key && chown 1654 *.pfx && chmod 400 *.pfx   # 1654 = 
 `https://<EMS_SERVER_NAME>/` → hệ thống buộc đổi mật khẩu → **xóa dòng `Bootstrap__AdminInitialPassword`** khỏi `ems.env` và
 `up -d` lại. Các tài khoản khác: quản trị tạo trên màn **Tài khoản** rồi **Cấp mật khẩu tạm** (hiện một lần, người dùng buộc đổi).
 
-**Bảng kỹ thuật:** `Security.OIDC_Application/Authorization/Scope/Token` (script `deploy/sql/03b_SecurityAuth.sql`). Client đồng bộ từ
+**Bảng kỹ thuật:** `Security.OIDC_Application/Authorization/Scope/Token` (script `deploy/sql/03b_SecurityAuth.sql`). ems-worker dọn token/ủy
+quyền tạo trước 30 ngày và đã hết hạn hoặc thu hồi, mỗi 24 giờ (job `SEC.OidcTokenPrune`, ADR-0006; đổi bằng `Auth__Oidc__Pruning__RetentionDays`,
+tối thiểu = hạn refresh token + 1 ngày). Lịch sử đăng nhập không phụ thuộc bảng này (nhật ký kiểm toán). Client đồng bộ từ
 `Auth__Oidc__Clients__*` mỗi lần ems-api khởi động; đổi tên miền thì sửa địa chỉ của `ems-web` rồi khởi động lại.
 
 **App di động:** người dùng nhập địa chỉ `https://<EMS_SERVER_NAME>`; điện thoại phải tin chứng chỉ TLS nội bộ của nginx (cài CA nội bộ

@@ -33,6 +33,25 @@ public sealed class OidcServerSetupTests
         Assert.Contains("Auth__Oidc__SigningCertificatePath", error.Message);
     }
 
+    [Theory]
+    [InlineData(30, 14, 30)] // chốt 2026-11-22: giữ 30 ngày
+    [InlineData(5, 14, 15)]  // cấu hình ngắn hơn hạn refresh token → nâng lên để không xóa token còn dùng được
+    public void Token_pruning_never_keeps_less_than_the_refresh_token_lifetime(int configured, int refreshDays, int expected)
+    {
+        var job = new OidcTokenPruningJob(null!, Microsoft.Extensions.Options.Options.Create(new OidcPruningOptions { RetentionDays = configured }),
+            Microsoft.Extensions.Options.Options.Create(new OidcOptions { RefreshTokenDays = refreshDays }), TimeProvider.System,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<OidcTokenPruningJob>.Instance);
+        Assert.Equal(expected, job.EffectiveRetentionDays);
+        Assert.Equal("SEC.OidcTokenPrune", job.Name);
+    }
+
+    [Fact]
+    public void Worker_registers_the_pruning_job_without_signing_certificates()
+    {
+        var services = new ServiceCollection().AddLogging().AddEmsOidcTokenPruning(Config());
+        Assert.Contains(services, s => s.ImplementationType == typeof(OidcTokenPruningJob));
+    }
+
     [Fact]
     public void Development_infers_the_issuer_and_uses_development_certificates()
     {
