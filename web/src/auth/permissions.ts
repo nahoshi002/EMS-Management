@@ -158,6 +158,7 @@ export const P = {
   portalAccount: { manage: 'CRM.PortalAccount.Manage' },
   careMessage: { send: 'CRM.Message.Send' },
   channelMessage: { read: 'EML.ChannelMessage.Read', manage: 'EML.ChannelMessage.Manage' },
+  zaloOa: { manage: 'EML.ZaloOa.Manage' },
   // Vai trò EXT (cổng đối tác – chốt 2026-11-14): phạm vi theo người liên hệ gắn tài khoản.
   portal: { profile: 'CRM.Portal.Read', cases: 'CASE.Portal.Use' },
   interaction: { record: 'CRM.Interaction.Record' },

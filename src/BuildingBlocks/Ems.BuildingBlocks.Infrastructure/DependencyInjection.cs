@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.TryAddScoped<IAccessDeniedRecorder, AccessDeniedRecorder>();
         services.TryAddScoped<OutboxStore>();
         services.TryAddSingleton<Application.Persistence.ISerialNumberLock, Persistence.SqlServerSerialNumberLock>(); // số tự sinh không trùng khi đồng thời (NFR-PERF-001)
+        services.TryAddSingleton<Application.Persistence.IExclusiveSection, Persistence.SqlServerExclusiveSection>(); // đoạn độc quyền không transaction (gọi hệ thống ngoài)
         services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.SectionName));
 
         // ADR-0005: kho tệp sau IFileStore; Dev dùng thư mục cục bộ, production chọn khi chốt KT-04.

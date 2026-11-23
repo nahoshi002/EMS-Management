@@ -25,6 +25,7 @@ public sealed class CommunicationDbContext(DbContextOptions<CommunicationDbConte
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ChannelMessage> ChannelMessages => Set<ChannelMessage>();
     public DbSet<MobileDevice> MobileDevices => Set<MobileDevice>();
+    public DbSet<ZaloOAConnection> ZaloOAConnections => Set<ZaloOAConnection>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CommunicationDbContext).Assembly);
@@ -73,4 +74,10 @@ internal sealed partial class MobileDeviceConfiguration
         builder.HasCompanyUniqueIndex(nameof(MobileDevice.PushToken));
         builder.HasIndex(x => new { x.CompanyId, x.Status, x.UserId });
     }
+}
+
+internal sealed partial class ZaloOAConnectionConfiguration
+{
+    // Một kết nối Zalo OA cho mỗi công ty.
+    partial void ConfigureCustom(EntityTypeBuilder<ZaloOAConnection> builder) => builder.HasIndex(x => x.CompanyId).IsUnique();
 }

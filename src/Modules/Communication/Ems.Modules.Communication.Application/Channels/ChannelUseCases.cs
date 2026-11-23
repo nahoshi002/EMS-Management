@@ -44,7 +44,17 @@ public sealed class ChannelProviderOptions
     public string? AuthValue { get; set; }
     public string? BodyTemplate { get; set; }
     public string? Brandname { get; set; }
+    /// <summary>Zalo: access token cố định (cách cũ – hết hạn sau 25 giờ). Chỉ dùng khi chưa kết nối OA trên màn hình EMS.</summary>
     public string? AccessToken { get; set; }
+
+    /// <summary>Zalo: App ID của ứng dụng trên developers.zalo.me (dùng để làm mới token).</summary>
+    public string? AppId { get; set; }
+
+    /// <summary>Zalo: khóa bí mật của ứng dụng (header secret_key khi làm mới token; cũng là gốc khóa mã hóa token lưu CSDL). Chỉ qua biến môi trường.</summary>
+    public string? SecretKey { get; set; }
+
+    /// <summary>Zalo: địa chỉ làm mới token, mặc định https://oauth.zaloapp.com/v4/oa/access_token.</summary>
+    public string? OAuthUrl { get; set; }
 
     public bool Enabled => !string.Equals(Mode, "Disabled", StringComparison.OrdinalIgnoreCase);
 }

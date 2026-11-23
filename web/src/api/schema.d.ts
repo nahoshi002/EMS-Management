@@ -8655,6 +8655,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Zalo_OA_Connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái kết nối Zalo OA (không trả token) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloOaStatusDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Zalo_OA_Connection/Connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kết nối (lại) Zalo OA bằng refresh token (Zalo API Explorer) – EMS làm mới ngay để kiểm tra */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConnectZaloOaRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloOaStatusDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Zalo_OA_Connection/Disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngắt kết nối Zalo OA: xóa token đã lưu */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloOaStatusDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Email_Template": {
         parameters: {
             query?: never;
@@ -24926,6 +25038,10 @@ export interface components {
             /** Format: uuid */
             evaluationId: null | string;
         };
+        ConnectZaloOaRequest: {
+            refreshToken: string;
+            oaId: null | string;
+        };
         ConsentStateDto: {
             channel: string;
             status: string;
@@ -31125,6 +31241,19 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        ZaloOaStatusDto: {
+            appConfigured: boolean;
+            status: string;
+            oaId: null | string;
+            /** Format: date-time */
+            accessTokenExpiresAt: null | string;
+            /** Format: date-time */
+            refreshTokenExpiresAt: null | string;
+            /** Format: date-time */
+            lastRefreshedAt: null | string;
+            lastError: null | string;
+            legacyStaticToken: boolean;
         };
     };
     responses: never;

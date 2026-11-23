@@ -50,7 +50,7 @@
       "module": "Communication",
       "schema": "Communication",
       "entities": [ "Email_Template", "Email_Template_Version", "Email_Campaign", "Email_Recipient", "Email_Message",
-        "Email_Attempt", "Notification", "Channel_Message", "Mobile_Device" ]
+        "Email_Attempt", "Notification", "Channel_Message", "Mobile_Device", "Zalo_OA_Connection" ]
     },
     {
       // TIME – chấm công và nghỉ phép. Thư mục/namespace "TimeAttendance" vì Ems.Modules.Attendance trùng tên lớp Attendance; schema SQL vẫn là Attendance.
@@ -745,6 +745,21 @@
       ]
     },
     {
+      "module": "EML", "schema": "Communication", "name": "Zalo_OA_Connection",
+      "purpose": "Kết nối Zalo Official Account của công ty: access token (25 giờ) và refresh token (3 tháng, dùng một lần – mỗi lần làm mới trả token mới) đã mã hóa, hạn dùng, lỗi làm mới gần nhất",
+      "decision": "Chăm sóc khách hàng (chốt 2026-11-14) + tài liệu Zalo OA OpenAPI 'Xác thực và ủy quyền cho Ứng dụng' (đối chiếu 2026-11-23): refresh token xoay vòng nên phải lưu trong CSDL, không đặt cố định trong cấu hình",
+      "fields": [
+        { "name": "Zalo_OA_Connection_OA_ID", "type": "nvarchar(50)", "required": false, "meaning": "OA ID (nếu có)" },
+        { "name": "Zalo_OA_Connection_Access_Token", "type": "nvarchar(max)", "required": false, "meaning": "Access token đã mã hóa" },
+        { "name": "Zalo_OA_Connection_Access_Token_Expires_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Hết hạn access token" },
+        { "name": "Zalo_OA_Connection_Refresh_Token", "type": "nvarchar(max)", "required": false, "meaning": "Refresh token đã mã hóa (trống khi ngắt kết nối)" },
+        { "name": "Zalo_OA_Connection_Refresh_Token_Expires_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Hết hạn refresh token" },
+        { "name": "Zalo_OA_Connection_Last_Refreshed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần làm mới token thành công gần nhất" },
+        { "name": "Zalo_OA_Connection_Last_Error", "type": "nvarchar(500)", "required": false, "meaning": "Lỗi làm mới gần nhất" },
+        { "name": "Zalo_OA_Connection_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang kết nối, cần kết nối lại hoặc đã ngắt" }
+      ]
+    },
+    {
       "module": "CRM", "schema": "Customer", "name": "Contact_Consent",
       "purpose": "Đồng ý / từ chối nhận tin chăm sóc theo kênh của người liên hệ, nguồn ghi nhận",
       "decision": "Chăm sóc khách hàng – chốt 2026-11-14: tin chăm sóc chỉ gửi người đã đồng ý theo kênh (NĐ 13/2023, NĐ 91/2020); thông báo giao dịch vẫn gửi",
@@ -1321,6 +1336,10 @@
     "Channel_Message.Channel_Message_Status": {
       "values": [ "Queued", "Sent", "Failed", "Cancelled" ],
       "note": "Chốt 2026-11-14: Queued → Sent (nhà cung cấp nhận) / Failed (hết lượt thử); lỗi tạm thời thử lại theo lịch."
+    },
+    "Zalo_OA_Connection.Zalo_OA_Connection_Status": {
+      "values": [ "Active", "Reconnect_Required", "Disconnected" ],
+      "note": "Active: tự làm mới token; Reconnect_Required: Zalo từ chối refresh token (hết 3 tháng, đã dùng, OA thu hồi quyền) – quản trị dán refresh token mới; Disconnected: đã ngắt, xóa token."
     },
     "Contact_Consent.Contact_Consent_Channel": { "values": [ "Email", "Sms", "Zalo" ], "note": "Kênh nhận tin chăm sóc." },
     "Contact_Consent.Contact_Consent_Status": { "values": [ "Granted", "Revoked" ], "note": "Ghi nhận mới thay bản cũ của cùng kênh (giữ lịch sử)." },

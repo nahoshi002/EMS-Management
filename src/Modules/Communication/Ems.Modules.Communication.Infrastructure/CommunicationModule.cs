@@ -46,6 +46,10 @@ public sealed class CommunicationModule : IModule
         services.AddScoped<Application.Channels.IChannelProvider, Sending.HttpSmsProvider>();
         services.AddScoped<Application.Channels.IChannelProvider, Sending.ZaloOaProvider>();
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, Sending.ChannelDispatchJob>();
+        // Zalo OA: token lưu CSDL (mã hóa), tự làm mới qua OAuth v4 (chốt 2026-11-23 theo tài liệu Zalo).
+        services.AddSingleton<Application.Channels.IZaloTokenProtector, Sending.ZaloTokenProtector>();
+        services.AddScoped<Application.Channels.IZaloOAuthClient, Sending.ZaloOAuthClient>();
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, Sending.ZaloTokenRefreshJob>();
         // Thông báo đẩy lên app di động (KT-05 / GĐ 7, chốt 2026-11-14): Expo Push.
         services.AddOptions<Application.Push.PushOptions>().Bind(configuration.GetSection(Application.Push.PushOptions.SectionName));
         services.AddHttpClient("push", c => c.Timeout = TimeSpan.FromSeconds(30));
@@ -70,6 +74,21 @@ public sealed class CommunicationModule : IModule
         channels.MapPost("/{id:guid}/Retry", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new Application.Channels.RetryChannelMessageCommand(id, v), ct))
             .WithSummary("Gửi lại tin đã thất bại (If-Match)");
+
+        var zalo = api.MapResource("Zalo_OA_Connection", "EML");
+        zalo.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Channels.GetZaloOaStatusQuery(), ct)).ToOk(http))
+            .Produces<Application.Channels.ZaloOaStatusDto>()
+            .WithSummary("Trạng thái kết nối Zalo OA (không trả token)");
+        zalo.MapPost("/Connect", async (ConnectZaloOaRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Channels.ConnectZaloOaCommand(body.RefreshToken, body.OaId), ct)).ToOk(http))
+            .RequirePermissionOf<Application.Channels.ConnectZaloOaCommand>()
+            .Produces<Application.Channels.ZaloOaStatusDto>()
+            .WithSummary("Kết nối (lại) Zalo OA bằng refresh token (Zalo API Explorer) – EMS làm mới ngay để kiểm tra");
+        zalo.MapPost("/Disconnect", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Channels.DisconnectZaloOaCommand(), ct)).ToOk(http))
+            .Produces<Application.Channels.ZaloOaStatusDto>()
+            .WithSummary("Ngắt kết nối Zalo OA: xóa token đã lưu");
 
         MapTemplates(api);
         MapCampaigns(api);
@@ -277,6 +296,8 @@ public sealed class CommunicationModule : IModule
 }
 
 public sealed record ChangeStatusBody(string Status);
+
+public sealed record ConnectZaloOaRequest(string RefreshToken, string? OaId);
 
 internal static class EmlHttp
 {

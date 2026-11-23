@@ -137,6 +137,7 @@ public sealed class TestApp : IDisposable
         services.AddSingleton<IFileStore>(new LocalFileStore(Options.Create(new LocalFileStoreOptions { RootPath = FileRoot })));
         // Khóa cấp số tự sinh (NFR-PERF-001): CSDL InMemory → chạy thẳng; tranh chấp thật kiểm ở Ems.IntegrationTests (SQL Server).
         services.AddSingleton<Ems.BuildingBlocks.Application.Persistence.ISerialNumberLock, Ems.BuildingBlocks.Infrastructure.Persistence.SqlServerSerialNumberLock>();
+        services.AddSingleton<Ems.BuildingBlocks.Application.Persistence.IExclusiveSection, Ems.BuildingBlocks.Infrastructure.Persistence.SqlServerExclusiveSection>();
 
         services.AddEmsApplicationCore();
         services.AddOrganizationApplication();

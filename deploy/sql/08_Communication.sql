@@ -296,7 +296,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Communication].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111075921_InitialCreate', N'10.0.14');
+    VALUES (N'20261111075921_InitialCreate', N'10.0.15');
 END;
 
 COMMIT;
@@ -370,7 +370,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Communication].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114030714_ChannelMessages', N'10.0.14');
+    VALUES (N'20261114030714_ChannelMessages', N'10.0.15');
 END;
 
 COMMIT;
@@ -432,7 +432,53 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Communication].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114160826_MobileDevices', N'10.0.14');
+    VALUES (N'20261114160826_MobileDevices', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122235519_ZaloOaConnection'
+)
+BEGIN
+    CREATE TABLE [Communication].[Zalo_OA_Connection] (
+        [Zalo_OA_Connection_ID] uniqueidentifier NOT NULL,
+        [Zalo_OA_Connection_OA_ID] nvarchar(50) NULL,
+        [Zalo_OA_Connection_Access_Token] nvarchar(max) NULL,
+        [Zalo_OA_Connection_Access_Token_Expires_At] datetimeoffset NULL,
+        [Zalo_OA_Connection_Refresh_Token] nvarchar(max) NULL,
+        [Zalo_OA_Connection_Refresh_Token_Expires_At] datetimeoffset NULL,
+        [Zalo_OA_Connection_Last_Refreshed_At] datetimeoffset NULL,
+        [Zalo_OA_Connection_Last_Error] nvarchar(500) NULL,
+        [Zalo_OA_Connection_Status] nvarchar(30) NOT NULL,
+        [Zalo_OA_Connection_Created_At] datetimeoffset NOT NULL,
+        [Zalo_OA_Connection_Created_By_User_ID] uniqueidentifier NULL,
+        [Zalo_OA_Connection_Updated_At] datetimeoffset NULL,
+        [Zalo_OA_Connection_Updated_By_User_ID] uniqueidentifier NULL,
+        [Zalo_OA_Connection_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Zalo_OA_Connection] PRIMARY KEY ([Zalo_OA_Connection_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122235519_ZaloOaConnection'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Zalo_OA_Connection_Company_ID] ON [Communication].[Zalo_OA_Connection] ([Company_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122235519_ZaloOaConnection'
+)
+BEGIN
+    INSERT INTO [Communication].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261122235519_ZaloOaConnection', N'10.0.15');
 END;
 
 COMMIT;

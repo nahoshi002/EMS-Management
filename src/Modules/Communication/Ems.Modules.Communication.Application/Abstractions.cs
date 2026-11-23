@@ -16,6 +16,8 @@ public interface ICommunicationDbContext : IUnitOfWork
     DbSet<EmailAttempt> EmailAttempts { get; }
     DbSet<Notification> Notifications { get; }
     DbSet<ChannelMessage> ChannelMessages { get; }
+
+    DbSet<ZaloOAConnection> ZaloOAConnections { get; }
     DbSet<MobileDevice> MobileDevices { get; }
 }
 
@@ -74,6 +76,10 @@ public static class CommunicationPermissions
     /// <summary>Gửi lại tin thất bại.</summary>
     [PermissionInfo("Gửi lại tin SMS/Zalo", "Gửi lại tin SMS/Zalo bị lỗi.")]
     public const string ChannelMessageManage = "EML.ChannelMessage.Manage";
+
+    /// <summary>Kết nối/ngắt kết nối Zalo OA (dán refresh token) – cho phép gửi tin thay mặt OA của bệnh viện.</summary>
+    [PermissionInfo("Kết nối Zalo OA", "Kết nối, ngắt kết nối Official Account Zalo của công ty (nhập refresh token).", Sensitive = true)]
+    public const string ZaloOaManage = "EML.ZaloOa.Manage";
 }
 
 internal sealed class CommunicationPermissionProvider : IPermissionDefinitionProvider

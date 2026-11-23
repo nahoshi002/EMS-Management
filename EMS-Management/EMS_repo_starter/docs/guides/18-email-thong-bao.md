@@ -98,6 +98,31 @@ Menu **Email** gồm: **Đợt gửi email**, **Mẫu email**, **Tin SMS / Zalo 
 
 - **Trạng thái:** **Chờ gửi**, **Đã gửi**, **Thất bại**, **Đã hủy**.
 
+#### Kết nối Zalo OA
+
+Thẻ **Kết nối Zalo OA** nằm đầu trang này. Theo quy định của Zalo, access token chỉ dùng được 25 giờ. Refresh token dùng được 3 tháng nhưng **chỉ một lần**: mỗi lần làm mới, Zalo cấp cặp token mới và hủy cặp cũ. Vì vậy EMS tự lưu token (đã mã hóa) và tự làm mới. Quản trị chỉ cần kết nối một lần, và kết nối lại khi thẻ báo **Cần kết nối lại**.
+
+- **Quyền:** `EML.ChannelMessage.Read` để xem trạng thái kết nối. `EML.ZaloOa.Manage` (Kết nối Zalo OA – quyền nhạy cảm) để kết nối hoặc ngắt kết nối.
+- **Điều kiện:** quản trị hệ thống đã đặt `Channels__Zalo__AppId` và `Channels__Zalo__SecretKey` trên máy chủ. Nếu chưa đặt, thẻ hiện cảnh báo vàng. Ứng dụng Zalo phải có quyền "gửi tin và thông báo qua OA".
+
+**Các bước – Kết nối OA**
+
+1. Mở Zalo API Explorer (developers.zalo.me → Công cụ → API Explorer), chọn loại **OA Access Token** và ứng dụng của bệnh viện, rồi lấy **refresh token**.
+2. Dán refresh token vào ô **Refresh token**. **OA ID** không bắt buộc. Bấm **Kết nối**.
+3. EMS gọi Zalo ngay để kiểm tra:
+   - Thành công: thẻ chuyển **Đang kết nối**, hiện hạn của access token và refresh token.
+   - Zalo từ chối: thẻ báo lỗi và chuyển **Cần kết nối lại**.
+4. Không dán refresh token đó vào nơi khác. Khi EMS đã dùng nó, Zalo cấp token mới và token cũ hết hiệu lực.
+
+**Khi gửi tin Zalo**
+
+- Tin Tư vấn chỉ tới được người **đã quan tâm OA** và **có tương tác với OA trong 7 ngày gần nhất**. Nội dung tối đa 2.000 ký tự.
+- Zalo báo token hỏng hoặc hết hạn (mã -216, -220): EMS tự làm mới rồi gửi lại một lần.
+- Zalo báo quá tải (-32) hoặc gửi thất bại (-200): EMS thử lại sau.
+- Các lỗi khác (vd -230: người nhận không tương tác trong 7 ngày; -213: chưa quan tâm OA) không thử lại. Dòng lỗi đỏ ghi mã lỗi kèm diễn giải tiếng Việt.
+- Worker tự làm mới token trước khi hết hạn, kể cả khi không có tin nào để gửi. Nhờ vậy refresh token không hết hạn sau 3 tháng.
+- **Ngắt kết nối** xóa token đã lưu. Tin Zalo sẽ không gửi được cho tới khi kết nối lại.
+
 ### Thông báo
 
 ![Khung thông báo thu gọn](images/notifications-popup.jpg)

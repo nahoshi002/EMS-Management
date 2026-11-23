@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, Radio, Select, Space, Switch, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, Popconfirm, Radio, Select, Space, Switch, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -133,6 +133,8 @@ export function ChannelMessagesPage() {
     { invalidate: [['channelMessage']] },
   );
   return (
+    <Space direction="vertical" style={{ width: '100%' }} size="middle">
+    <ZaloOaCard />
     <Card title={c.monitor}>
       <Space direction="vertical" style={{ width: '100%' }}>
         <Select allowClear placeholder={vi.common.status} style={{ width: 200 }} value={status} onChange={setStatus}
@@ -149,6 +151,65 @@ export function ChannelMessagesPage() {
             { title: '', render: (_, m) => m.status === 'Failed' && can(P.channelMessage.manage) && <Button size="small" onClick={() => retry.mutate(m)}>{c.retry}</Button> },
           ]} />
       </Space>
+    </Card>
+    </Space>
+  );
+}
+
+const z = c.zaloOa;
+const ZALO_COLORS: Record<string, string> = { Active: 'green', Reconnect_Required: 'red', Disconnected: 'default' };
+
+/**
+ * Kết nối Zalo OA (tài liệu Zalo OA OpenAPI, 2026-11-23): quản trị dán refresh token lấy từ Zalo API Explorer; EMS lưu token đã mã hóa và tự làm mới
+ * (access token 25 giờ, refresh token 3 tháng, dùng một lần). Không bao giờ hiển thị token.
+ */
+export function ZaloOaCard() {
+  const { can } = useAuth();
+  const manage = can(P.zaloOa.manage);
+  const [form] = Form.useForm<{ refreshToken: string; oaId?: string }>();
+  const q = useQuery({ queryKey: ['zaloOa'], queryFn: () => unwrap(api.GET('/api/v1/Zalo_OA_Connection')) });
+  const connect = useApiMutation(
+    (v: { refreshToken: string; oaId?: string }) => unwrap(api.POST('/api/v1/Zalo_OA_Connection/Connect', { body: { refreshToken: v.refreshToken, oaId: v.oaId || null } })),
+    { invalidate: [['zaloOa']], success: z.connected, onSuccess: () => form.resetFields() },
+  );
+  const disconnect = useApiMutation(() => unwrap(api.POST('/api/v1/Zalo_OA_Connection/Disconnect')), { invalidate: [['zaloOa']] });
+  const s = q.data;
+  return (
+    <Card title={z.title} loading={q.isLoading}
+      extra={s && <Tag color={ZALO_COLORS[s.status] ?? 'default'}>{z.statuses[s.status] ?? s.status}</Tag>}>
+      {s && (
+        <Space direction="vertical" style={{ width: '100%' }}>
+          {!s.appConfigured && <Alert type="warning" showIcon message={z.notConfigured} />}
+          {s.legacyStaticToken && <Alert type="info" showIcon message={z.legacy} />}
+          {s.lastError && s.status !== 'Disconnected' && <Alert type="error" showIcon message={`${z.lastError}: ${s.lastError}`} />}
+          {s.status !== 'Disconnected' && (
+            <Descriptions size="small" column={{ xs: 1, md: 2 }}>
+              <Descriptions.Item label={z.oaId}>{s.oaId ?? '—'}</Descriptions.Item>
+              <Descriptions.Item label={z.lastRefreshed}>{s.lastRefreshedAt ? formatDateTime(s.lastRefreshedAt) : '—'}</Descriptions.Item>
+              <Descriptions.Item label={z.accessExpires}>{s.accessTokenExpiresAt ? formatDateTime(s.accessTokenExpiresAt) : '—'}</Descriptions.Item>
+              <Descriptions.Item label={z.refreshExpires}>{s.refreshTokenExpiresAt ? formatDateTime(s.refreshTokenExpiresAt) : '—'}</Descriptions.Item>
+            </Descriptions>
+          )}
+          <Typography.Text type="secondary">{z.rules}</Typography.Text>
+          {manage && s.appConfigured && (
+            <>
+              <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{z.help}</Typography.Paragraph>
+              <Form form={form} layout="inline" onFinish={(v) => connect.mutate(v, { onSettled: () => void q.refetch() })}>
+                <Form.Item name="refreshToken" label={z.refreshToken} rules={[{ required: true, whitespace: true, message: vi.common.required }]}>
+                  <Input.Password autoComplete="off" style={{ width: 320 }} visibilityToggle={false} />
+                </Form.Item>
+                <Form.Item name="oaId" label={z.oaId}><Input style={{ width: 200 }} /></Form.Item>
+                <Button type="primary" htmlType="submit" loading={connect.isPending}>{s.status === 'Disconnected' ? z.connect : z.reconnect}</Button>
+              </Form>
+            </>
+          )}
+          {manage && s.status !== 'Disconnected' && (
+            <Popconfirm title={z.disconnectConfirm} onConfirm={() => disconnect.mutate(undefined)}>
+              <Button danger loading={disconnect.isPending}>{z.disconnect}</Button>
+            </Popconfirm>
+          )}
+        </Space>
+      )}
     </Card>
   );
 }
