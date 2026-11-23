@@ -30,6 +30,7 @@ public sealed class ZaloOaTests : IDisposable
         services.AddSingleton<IZaloTokenProtector, ZaloTokenProtector>();
         services.AddScoped<IZaloOAuthClient, ZaloOAuthClient>();
         services.AddScoped<IChannelProvider, ZaloOaProvider>();
+        services.AddScoped<IChannelProvider, ZaloTemplateProvider>();
     });
 
     [Fact]
@@ -167,20 +168,29 @@ public sealed class ZaloOaTests : IDisposable
 
     public void Dispose() => _app.Dispose();
 
-    /// <summary>Giả lập máy chủ OAuth v4 và OpenAPI v3 của Zalo: mỗi lần làm mới trả cặp token đánh số tăng dần.</summary>
-    private sealed class FakeZalo : HttpMessageHandler, IHttpClientFactory
+    /// <summary>
+    /// Giả lập máy chủ Zalo: OAuth v4 (mỗi lần làm mới trả cặp token đánh số tăng dần), OpenAPI v3 tin Tư vấn, ZBS (danh sách/chi tiết mẫu, gửi mẫu qua SĐT).
+    /// </summary>
+    internal sealed class FakeZalo : HttpMessageHandler, IHttpClientFactory
     {
         public List<(string RefreshToken, string AppId, string GrantType, string? SecretKey)> Refreshes { get; } = [];
         public List<(string? AccessToken, string Body)> Sends { get; } = [];
+        public List<(string? AccessToken, string Body)> TemplateSends { get; } = [];
         public Queue<string> SendReplies { get; } = new();
+        public Queue<string> TemplateReplies { get; } = new();
         public bool RejectRefresh { get; set; }
+
+        /// <summary>Mẫu ZBS trên Zalo: id → JSON "data" của template/info/v2.</summary>
+        public Dictionary<string, string> Templates { get; } = [];
 
         public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
-            if (request.RequestUri!.Host == "oauth.zaloapp.com")
+            var token = request.Headers.TryGetValues("access_token", out var t) ? t.Single() : null;
+            var uri = request.RequestUri!;
+            if (uri.Host == "oauth.zaloapp.com")
             {
                 var form = body.Split('&').Select(p => p.Split('=')).ToDictionary(p => p[0], p => Uri.UnescapeDataString(p[1]));
                 Refreshes.Add((form["refresh_token"], form["app_id"], form["grant_type"],
@@ -189,8 +199,27 @@ public sealed class ZaloOaTests : IDisposable
                 var n = Refreshes.Count;
                 return Json($$"""{"access_token":"AT{{n}}","refresh_token":"RT{{n}}","expires_in":"90000"}""");
             }
-            Assert.Equal("https://openapi.zalo.me/v3.0/oa/message/cs", request.RequestUri.ToString());
-            Sends.Add((request.Headers.TryGetValues("access_token", out var t) ? t.Single() : null, body));
+            if (uri.Host == "business.openapi.zalo.me")
+            {
+                if (uri.AbsolutePath == "/template/all")
+                {
+                    var offset = int.Parse(System.Web.HttpUtility.ParseQueryString(uri.Query)["offset"]!);
+                    var page = Templates.Keys.Skip(offset).Take(100).Select(id => $$"""{"templateId":"{{id}}","templateName":"T{{id}}","status":"ENABLE"}""");
+                    return Json("{\"error\":0,\"message\":\"Success\",\"data\":[" + string.Join(",", page) + "],\"metadata\":{\"total\":" + Templates.Count + "}}");
+                }
+                if (uri.AbsolutePath == "/template/info/v2")
+                {
+                    var id = System.Web.HttpUtility.ParseQueryString(uri.Query)["template_id"]!;
+                    return Json("""{"error":0,"message":"Success","data":""" + Templates[id] + "}");
+                }
+                Assert.Equal("/message/template", uri.AbsolutePath);
+                TemplateSends.Add((token, body));
+                return Json(TemplateReplies.TryDequeue(out var r) ? r
+                    : "{\"error\":0,\"message\":\"Success\",\"data\":{\"msg_id\":\"zbs-" + TemplateSends.Count
+                      + "\",\"sent_time\":\"1\",\"quota\":{\"dailyQuota\":\"500\",\"remainingQuota\":\"499\"}}}");
+            }
+            Assert.Equal("https://openapi.zalo.me/v3.0/oa/message/cs", uri.ToString());
+            Sends.Add((token, body));
             return Json(SendReplies.TryDequeue(out var reply) ? reply
                 : $$"""{"data":{"message_id":"msg-{{Sends.Count}}","user_id":"x"},"error":0,"message":"Success"}""");
         }

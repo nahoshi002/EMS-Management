@@ -27,6 +27,10 @@ public sealed class CommunicationDbContext(DbContextOptions<CommunicationDbConte
     public DbSet<MobileDevice> MobileDevices => Set<MobileDevice>();
     public DbSet<ZaloOAConnection> ZaloOAConnections => Set<ZaloOAConnection>();
 
+    public DbSet<ZaloTemplate> ZaloTemplates => Set<ZaloTemplate>();
+
+    public DbSet<ZaloOAFollower> ZaloOAFollowers => Set<ZaloOAFollower>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CommunicationDbContext).Assembly);
 }
@@ -80,4 +84,19 @@ internal sealed partial class ZaloOAConnectionConfiguration
 {
     // Một kết nối Zalo OA cho mỗi công ty.
     partial void ConfigureCustom(EntityTypeBuilder<ZaloOAConnection> builder) => builder.HasIndex(x => x.CompanyId).IsUnique();
+}
+
+internal sealed partial class ZaloTemplateConfiguration
+{
+    // Một dòng mỗi template_id Zalo trong công ty (đồng bộ cập nhật theo mã).
+    partial void ConfigureCustom(EntityTypeBuilder<ZaloTemplate> builder)
+    {
+        builder.HasCompanyUniqueIndex(nameof(ZaloTemplate.ZaloId));
+    }
+}
+
+internal sealed partial class ZaloOAFollowerConfiguration
+{
+    // Một dòng mỗi người dùng Zalo trong công ty (webhook cập nhật theo user id).
+    partial void ConfigureCustom(EntityTypeBuilder<ZaloOAFollower> builder) => builder.HasCompanyUniqueIndex(nameof(ZaloOAFollower.UserId));
 }

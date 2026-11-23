@@ -207,6 +207,7 @@ public static class DependencyInjection
         services.AddScoped<IResourceAccessProvider, Care.CareProgramResourceAccess>();
         services.AddScoped<ICustomerModuleApi, CustomerModuleApi>();
         services.AddScoped<IContactEmailListener, ContactEmailListener>();
+        services.AddScoped<IZaloUserInfoListener, Care.ZaloUserInfoListener>();
         services.AddScoped<CustomerWorkflow>();
         services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<CustomerWorkflow>());
         services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<CustomerWorkflow>());

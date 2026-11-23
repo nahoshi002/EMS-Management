@@ -182,6 +182,20 @@ public sealed partial class ChannelMessage
             NextAttemptAt = now,
         };
 
+    /// <summary>
+    /// Thông tin để điền mẫu ZBS (2026-11-23): <paramref name="templateId"/> bắt buộc với kênh Zalo_Template; <paramref name="variablesJson"/> = biến
+    /// Contact_Name/Customer_Name/Message; <paramref name="fallbackAddress"/> = số điện thoại (đã chuẩn hóa) cho tin Tư vấn Zalo chuyển sang tin mẫu.
+    /// </summary>
+    public ChannelMessage WithTemplate(Guid? templateId, string? variablesJson, string? fallbackAddress, Guid? fallbackOfId = null)
+    {
+        Guard.Against(Channel == ChannelMessageChannel.Zalo_Template && templateId is null, CommunicationErrors.ZaloTemplateRequired);
+        ZaloTemplateId = templateId;
+        Variables = variablesJson;
+        FallbackAddress = Guard.Optional(fallbackAddress, "fallbackAddress", 50);
+        FallbackOfId = fallbackOfId;
+        return this;
+    }
+
     public bool IsDue(DateTimeOffset now) => Status == ChannelMessageStatus.Queued && (NextAttemptAt is null || NextAttemptAt <= now);
 
     public void Sent(string? providerMessageId, DateTimeOffset at)

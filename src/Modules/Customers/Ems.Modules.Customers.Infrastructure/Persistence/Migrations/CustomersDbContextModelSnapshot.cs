@@ -18,7 +18,7 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Customer")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -260,6 +260,10 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("UpdatedByUserId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Care_Program_Updated_By_User_ID");
+
+                    b.Property<Guid?>("ZaloTemplateId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Care_Program_Zalo_Template_ID");
 
                     b.HasKey("Id");
 

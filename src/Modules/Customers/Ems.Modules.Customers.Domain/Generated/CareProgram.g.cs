@@ -25,8 +25,11 @@ public sealed partial class CareProgram : CompanyEntity
     /// <summary>Customer_Segment_Rule_ID · uniqueidentifier · không bắt buộc · FK · → Customer_Segment_Rule. Nhóm áp dụng (định kỳ)</summary>
     public Guid? CustomerSegmentRuleId { get; private set; }
 
-    /// <summary>Care_Program_Channel · nvarchar(30) · bắt buộc. Email, SMS, Zalo hoặc tạo việc chăm sóc</summary>
+    /// <summary>Care_Program_Channel · nvarchar(30) · bắt buộc. Email, SMS, Zalo, Zalo mẫu (ZBS) hoặc tạo việc chăm sóc</summary>
     public CareProgramChannel Channel { get; private set; }
+
+    /// <summary>Care_Program_Zalo_Template_ID · uniqueidentifier · không bắt buộc. Mẫu ZBS (Communication.Zalo_Template, kênh Zalo_Template) – khác phân hệ nên không tạo khóa ngoại</summary>
+    public Guid? ZaloTemplateId { get; private set; }
 
     /// <summary>Care_Program_Subject · nvarchar(300) · không bắt buộc. Tiêu đề (email, việc chăm sóc)</summary>
     public string? Subject { get; private set; }
@@ -52,12 +55,13 @@ public enum CareProgramTrigger
     Case_Closed,
 }
 
-/// <summary>Care_Program_Channel. Care_Task = tạo việc chăm sóc cho người phụ trách.</summary>
+/// <summary>Care_Program_Channel. Care_Task = tạo việc chăm sóc cho người phụ trách. Zalo_Template = tin mẫu ZBS qua số điện thoại (đồng ý kênh Zalo – 2026-11-23).</summary>
 public enum CareProgramChannel
 {
     Email,
     Sms,
     Zalo,
+    Zalo_Template,
     Care_Task,
 }
 

@@ -20,6 +20,7 @@ internal static partial class CareProgramMappings
         x.Trigger.ToString(),
         x.CustomerSegmentRuleId,
         x.Channel.ToString(),
+        x.ZaloTemplateId,
         x.Subject,
         x.MessageTemplate,
         x.OffsetDays,

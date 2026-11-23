@@ -31,11 +31,18 @@ internal sealed partial class ChannelMessageConfiguration : IEntityTypeConfigura
         builder.Property(x => x.ProviderMessageId).HasColumnName("Channel_Message_Provider_Message_ID").HasMaxLength(200);
         builder.Property(x => x.LastError).HasColumnName("Channel_Message_Last_Error").HasMaxLength(1000);
         builder.Property(x => x.SentAt).HasColumnName("Channel_Message_Sent_At");
+        builder.Property(x => x.ZaloTemplateId).HasColumnName("Zalo_Template_ID");
+        builder.Property(x => x.Variables).HasColumnName("Channel_Message_Variables");
+        builder.Property(x => x.FallbackAddress).HasColumnName("Channel_Message_Fallback_Address").HasMaxLength(50);
+        builder.Property(x => x.FallbackOfId).HasColumnName("Channel_Message_Fallback_Of_ID");
         builder.Property(x => x.CreatedAt).HasColumnName("Channel_Message_Created_At");
         builder.Property(x => x.CreatedByUserId).HasColumnName("Channel_Message_Created_By_User_ID");
         builder.Property(x => x.UpdatedAt).HasColumnName("Channel_Message_Updated_At");
         builder.Property(x => x.UpdatedByUserId).HasColumnName("Channel_Message_Updated_By_User_ID");
         builder.Property(x => x.RowVersion).HasColumnName("Channel_Message_Row_Version").IsRowVersion();
+
+        // FK trong phân hệ: FK ghép (Company_ID, FK) → (Company_ID, PK), không cascade (BR-DATA-01, quy tắc 10).
+        builder.HasCompanyScopedReference<ChannelMessage, ZaloTemplate>(nameof(ChannelMessage.ZaloTemplateId));
 
         // FK sang phân hệ khác: không tạo ràng buộc trong context này (sẵn sàng tách dịch vụ);
         // kiểm tra tồn tại qua Contracts của phân hệ đích ở tầng ứng dụng.

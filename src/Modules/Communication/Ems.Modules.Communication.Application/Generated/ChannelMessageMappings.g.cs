@@ -27,6 +27,10 @@ internal static partial class ChannelMessageMappings
         x.ProviderMessageId,
         x.LastError,
         x.SentAt,
+        x.ZaloTemplateId,
+        x.Variables,
+        x.FallbackAddress,
+        x.FallbackOfId,
         x.CreatedAt,
         x.UpdatedAt,
         Convert.ToBase64String(x.RowVersion));

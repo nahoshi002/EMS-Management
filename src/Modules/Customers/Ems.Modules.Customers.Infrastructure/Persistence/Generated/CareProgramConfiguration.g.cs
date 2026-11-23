@@ -24,6 +24,7 @@ internal sealed partial class CareProgramConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.Trigger).HasColumnName("Care_Program_Trigger").HasConversion<string>().HasMaxLength(30).IsRequired();
         builder.Property(x => x.CustomerSegmentRuleId).HasColumnName("Customer_Segment_Rule_ID");
         builder.Property(x => x.Channel).HasColumnName("Care_Program_Channel").HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(x => x.ZaloTemplateId).HasColumnName("Care_Program_Zalo_Template_ID");
         builder.Property(x => x.Subject).HasColumnName("Care_Program_Subject").HasMaxLength(300);
         builder.Property(x => x.MessageTemplate).HasColumnName("Care_Program_Message_Template").HasMaxLength(2000).IsRequired();
         builder.Property(x => x.OffsetDays).HasColumnName("Care_Program_Offset_Days");

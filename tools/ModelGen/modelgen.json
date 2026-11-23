@@ -50,7 +50,7 @@
       "module": "Communication",
       "schema": "Communication",
       "entities": [ "Email_Template", "Email_Template_Version", "Email_Campaign", "Email_Recipient", "Email_Message",
-        "Email_Attempt", "Notification", "Channel_Message", "Mobile_Device", "Zalo_OA_Connection" ]
+        "Email_Attempt", "Notification", "Channel_Message", "Mobile_Device", "Zalo_OA_Connection", "Zalo_Template", "Zalo_OA_Follower" ]
     },
     {
       // TIME – chấm công và nghỉ phép. Thư mục/namespace "TimeAttendance" vì Ems.Modules.Attendance trùng tên lớp Attendance; schema SQL vẫn là Attendance.
@@ -741,7 +741,45 @@
         { "name": "Channel_Message_Next_Attempt_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần thử tiếp theo" },
         { "name": "Channel_Message_Provider_Message_ID", "type": "nvarchar(200)", "required": false, "meaning": "Mã tin của nhà cung cấp" },
         { "name": "Channel_Message_Last_Error", "type": "nvarchar(1000)", "required": false, "meaning": "Lỗi gần nhất" },
-        { "name": "Channel_Message_Sent_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm nhà cung cấp nhận" }
+        { "name": "Channel_Message_Sent_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm nhà cung cấp nhận" },
+        { "name": "Zalo_Template_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Zalo_Template", "meaning": "Mẫu ZBS (kênh Zalo_Template)" },
+        { "name": "Channel_Message_Variables", "type": "nvarchar(max)", "required": false, "meaning": "Giá trị biến (JSON) để điền mẫu ZBS: Contact_Name, Customer_Name, Message" },
+        { "name": "Channel_Message_Fallback_Address", "type": "nvarchar(50)", "required": false, "meaning": "Số điện thoại dùng khi tin Tư vấn Zalo không gửi được và chuyển sang tin mẫu ZBS" },
+        { "name": "Channel_Message_Fallback_Of_ID", "type": "uniqueidentifier", "required": false, "meaning": "Tin Tư vấn gốc đã chuyển sang tin mẫu này" }
+      ]
+    },
+    {
+      "module": "EML", "schema": "Communication", "name": "Zalo_Template",
+      "purpose": "Mẫu tin ZBS Template Message đã được Zalo duyệt: đồng bộ từ Zalo (tham số, đơn giá, loại tin), cách điền tham số từ biến EMS, mẫu dự phòng",
+      "decision": "2026-11-23 (chủ dự án): tin mẫu ZBS dùng khi nhân viên chọn kênh 'Zalo mẫu' và tự chuyển khi tin Tư vấn lỗi do người nhận không tương tác 7 ngày (chỉ khi đặt mẫu dự phòng); đồng ý dùng chung kênh Zalo",
+      "fields": [
+        { "name": "Zalo_Template_Zalo_ID", "type": "nvarchar(50)", "required": true, "meaning": "template_id do Zalo cấp" },
+        { "name": "Zalo_Template_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên mẫu trên Zalo" },
+        { "name": "Zalo_Template_Zalo_Status", "type": "nvarchar(30)", "required": false, "meaning": "Trạng thái phía Zalo (ENABLE, PENDING_REVIEW, REJECT, DISABLE)" },
+        { "name": "Zalo_Template_Tag", "type": "nvarchar(30)", "required": false, "meaning": "Loại tin (TRANSACTION, CUSTOMER_CARE, PROMOTION)" },
+        { "name": "Zalo_Template_Price", "type": "decimal(18,2)", "required": false, "meaning": "Đơn giá gửi qua số điện thoại (đồng/tin, theo Zalo)" },
+        { "name": "Zalo_Template_Params", "type": "nvarchar(max)", "required": false, "meaning": "Danh sách tham số (JSON: tên, bắt buộc, độ dài tối đa)" },
+        { "name": "Zalo_Template_Param_Map", "type": "nvarchar(max)", "required": false, "meaning": "Cách điền tham số (JSON: tên tham số → nội dung có biến)" },
+        { "name": "Zalo_Template_Preview_Url", "type": "nvarchar(500)", "required": false, "meaning": "Đường dẫn xem trước mẫu" },
+        { "name": "Zalo_Template_Is_Fallback", "type": "bit", "required": true, "meaning": "Mẫu dự phòng khi tin Tư vấn không gửi được" },
+        { "name": "Zalo_Template_Last_Synced_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần đồng bộ gần nhất" },
+        { "name": "Zalo_Template_Status", "type": "nvarchar(30)", "required": true, "meaning": "Còn/không còn trên Zalo" }
+      ]
+    },
+    {
+      "module": "EML", "schema": "Communication", "name": "Zalo_OA_Follower",
+      "purpose": "Người dùng Zalo quan tâm / tương tác với OA (từ webhook): trạng thái quan tâm, tương tác gần nhất, thông tin người dùng tự chia sẻ",
+      "decision": "2026-11-23 (chủ dự án): lưu người quan tâm; người dùng chia sẻ thông tin có số điện thoại thì tự gắn người liên hệ trùng số, còn lại nhân viên gắn tay",
+      "fields": [
+        { "name": "Zalo_OA_Follower_User_ID", "type": "nvarchar(50)", "required": true, "meaning": "Zalo user id theo OA" },
+        { "name": "Zalo_OA_Follower_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang quan tâm, đã bỏ quan tâm, chưa rõ" },
+        { "name": "Zalo_OA_Follower_Source", "type": "nvarchar(30)", "required": false, "meaning": "Cách quan tâm (oa_profile, message_invite, social_plugin)" },
+        { "name": "Zalo_OA_Follower_Followed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần quan tâm gần nhất" },
+        { "name": "Zalo_OA_Follower_Unfollowed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần bỏ quan tâm gần nhất" },
+        { "name": "Zalo_OA_Follower_Last_Interaction_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần người dùng nhắn tin/tương tác gần nhất (tin Tư vấn chỉ gửi được trong 7 ngày)" },
+        { "name": "Zalo_OA_Follower_Shared_Name", "type": "nvarchar(200)", "required": false, "meaning": "Tên người dùng tự chia sẻ" },
+        { "name": "Zalo_OA_Follower_Shared_Phone", "type": "nvarchar(20)", "required": false, "meaning": "Số điện thoại người dùng tự chia sẻ" },
+        { "name": "Zalo_OA_Follower_Shared_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm chia sẻ thông tin" }
       ]
     },
     {
@@ -801,7 +839,8 @@
         { "name": "Care_Program_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên chương trình" },
         { "name": "Care_Program_Trigger", "type": "nvarchar(30)", "required": true, "meaning": "Sự kiện kích hoạt" },
         { "name": "Customer_Segment_Rule_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Customer_Segment_Rule", "meaning": "Nhóm áp dụng (định kỳ)" },
-        { "name": "Care_Program_Channel", "type": "nvarchar(30)", "required": true, "meaning": "Email, SMS, Zalo hoặc tạo việc chăm sóc" },
+        { "name": "Care_Program_Channel", "type": "nvarchar(30)", "required": true, "meaning": "Email, SMS, Zalo, Zalo mẫu (ZBS) hoặc tạo việc chăm sóc" },
+        { "name": "Care_Program_Zalo_Template_ID", "type": "uniqueidentifier", "required": false, "meaning": "Mẫu ZBS (Communication.Zalo_Template, kênh Zalo_Template) – khác phân hệ nên không tạo khóa ngoại" },
         { "name": "Care_Program_Subject", "type": "nvarchar(300)", "required": false, "meaning": "Tiêu đề (email, việc chăm sóc)" },
         { "name": "Care_Program_Message_Template", "type": "nvarchar(2000)", "required": true, "meaning": "Mẫu nội dung có biến" },
         { "name": "Care_Program_Offset_Days", "type": "int", "required": true, "meaning": "Số ngày trước (sinh nhật) / sau (đóng hồ sơ)" },
@@ -1332,7 +1371,15 @@
     },
     "Mobile_Device.Mobile_Device_Platform": { "values": [ "Android", "Ios" ], "note": "Nền tảng app." },
     "Mobile_Device.Mobile_Device_Status": { "values": [ "Active", "Revoked" ], "note": "Đăng xuất hoặc Expo báo token hết hiệu lực → Revoked (không xóa)." },
-    "Channel_Message.Channel_Message_Channel": { "values": [ "Sms", "Zalo" ], "note": "Email vẫn dùng đợt email (FR-EML)." },
+    "Channel_Message.Channel_Message_Channel": {
+      "values": [ "Sms", "Zalo", "Zalo_Template" ],
+      "note": "Email vẫn dùng đợt email (FR-EML). Zalo = tin Tư vấn OA (Zalo user id); Zalo_Template = tin mẫu ZBS qua số điện thoại (tính phí – 2026-11-23)."
+    },
+    "Zalo_Template.Zalo_Template_Status": { "values": [ "Active", "Removed" ], "note": "Removed: không còn trong danh sách mẫu Zalo trả về khi đồng bộ (không xóa)." },
+    "Zalo_OA_Follower.Zalo_OA_Follower_Status": {
+      "values": [ "Following", "Unfollowed", "Unknown" ],
+      "note": "Theo webhook follow/unfollow; Unknown = mới chỉ thấy tương tác (nhắn tin, chia sẻ thông tin) chưa thấy sự kiện quan tâm."
+    },
     "Channel_Message.Channel_Message_Status": {
       "values": [ "Queued", "Sent", "Failed", "Cancelled" ],
       "note": "Chốt 2026-11-14: Queued → Sent (nhà cung cấp nhận) / Failed (hết lượt thử); lỗi tạm thời thử lại theo lịch."
@@ -1345,7 +1392,10 @@
     "Contact_Consent.Contact_Consent_Status": { "values": [ "Granted", "Revoked" ], "note": "Ghi nhận mới thay bản cũ của cùng kênh (giữ lịch sử)." },
     "Customer_Segment_Rule.Customer_Segment_Rule_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
     "Care_Program.Care_Program_Trigger": { "values": [ "Birthday", "Segment_Periodic", "Case_Closed" ], "note": "Chốt 2026-11-14." },
-    "Care_Program.Care_Program_Channel": { "values": [ "Email", "Sms", "Zalo", "Care_Task" ], "note": "Care_Task = tạo việc chăm sóc cho người phụ trách." },
+    "Care_Program.Care_Program_Channel": {
+      "values": [ "Email", "Sms", "Zalo", "Zalo_Template", "Care_Task" ],
+      "note": "Care_Task = tạo việc chăm sóc cho người phụ trách. Zalo_Template = tin mẫu ZBS qua số điện thoại (đồng ý kênh Zalo – 2026-11-23)."
+    },
     "Survey_Invitation.Survey_Invitation_Status": { "values": [ "Sent", "Answered" ], "note": "Hết hạn tính theo Expires_At khi đọc." },
     "Care_Program.Care_Program_Status": {
       "values": [ "Draft", "Pending_Approval", "Active", "Paused" ],

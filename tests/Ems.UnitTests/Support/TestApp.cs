@@ -158,6 +158,13 @@ public sealed class TestApp : IDisposable
         services.Configure<Ems.Modules.Communication.Application.Channels.ChannelOptions>(o => { o.Sms.Mode = "Fake"; o.Zalo.Mode = "Fake"; });
         services.AddSingleton<Ems.Modules.Communication.Application.Channels.IChannelProvider>(new FakeChannelProvider(Ems.Modules.Communication.Domain.ChannelMessageChannel.Sms));
         services.AddSingleton<Ems.Modules.Communication.Application.Channels.IChannelProvider>(new FakeChannelProvider(Ems.Modules.Communication.Domain.ChannelMessageChannel.Zalo));
+        services.AddSingleton<Ems.Modules.Communication.Application.Channels.IChannelProvider>(
+            new FakeChannelProvider(Ems.Modules.Communication.Domain.ChannelMessageChannel.Zalo_Template));
+        // Zalo OA (2026-11-23): dịch vụ Infrastructure thật (mã hóa token, OAuth, OpenAPI); test Zalo thay IHttpClientFactory bằng máy chủ Zalo giả lập.
+        services.AddHttpClient();
+        services.AddSingleton<Ems.Modules.Communication.Application.Channels.IZaloTokenProtector, Ems.Modules.Communication.Infrastructure.Sending.ZaloTokenProtector>();
+        services.AddScoped<Ems.Modules.Communication.Application.Channels.IZaloOAuthClient, Ems.Modules.Communication.Infrastructure.Sending.ZaloOAuthClient>();
+        services.AddScoped<Ems.Modules.Communication.Application.Channels.IZaloOpenApi, Ems.Modules.Communication.Infrastructure.Sending.ZaloOpenApiClient>();
         services.AddDbContext<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.TimeAttendance.Application.ITimeDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>());
@@ -332,6 +339,26 @@ public sealed class TestApp : IDisposable
                 e.CreatedAt, e.CreatedByUserId);
             await WithScope(sp => new Ems.Modules.Communication.Infrastructure.Sending.EmailContactMessageAcceptedHandler(
                 sp.GetServices<Ems.Modules.Communication.Contracts.IContactEmailListener>()).HandleAsync(message, CancellationToken.None));
+            await Sys(async db =>
+            {
+                var row = await db.OutboxEvents.SingleAsync(x => x.Id == e.Id);
+                db.Entry(row).Property(x => x.State).CurrentValue = "Done";
+                return await db.SaveChangesAsync();
+            });
+        }
+        return events.Count;
+    }
+
+    /// <summary>Giả lập Worker: chuyển sự kiện "người dùng Zalo chia sẻ thông tin" cho CRM (tự gắn người liên hệ trùng số – 2026-11-23).</summary>
+    public async Task<int> RunZaloUserInfoOutboxAsync()
+    {
+        var events = await Sys(db => db.OutboxEvents.Where(e => e.State == "Pending" && e.Payload.Contains("\"ZaloUserInfoSharedEvent\"")).ToListAsync());
+        foreach (var e in events)
+        {
+            var message = new Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent(e.Id, e.CompanyId, e.SourceType, e.SourceId, e.Payload,
+                e.CreatedAt, e.CreatedByUserId);
+            await WithScope(sp => new Ems.Modules.Communication.Infrastructure.Sending.ZaloUserInfoSharedHandler(
+                sp.GetServices<Ems.Modules.Communication.Contracts.IZaloUserInfoListener>()).HandleAsync(message, CancellationToken.None));
             await Sys(async db =>
             {
                 var row = await db.OutboxEvents.SingleAsync(x => x.Id == e.Id);

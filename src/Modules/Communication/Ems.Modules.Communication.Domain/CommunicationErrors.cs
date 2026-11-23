@@ -69,5 +69,10 @@ public static class CommunicationErrors
     public static Error ChannelDisabled(string channel) => Error.BusinessRule("EML_CHANNEL_DISABLED",
         $"Kênh {channel} chưa được cấu hình (Channels:{channel}:Mode) – chưa gửi được.");
 
-    public static readonly Error ChannelAddressInvalid = Error.Validation("address", "Địa chỉ nhận không hợp lệ (SMS: số điện thoại Việt Nam; Zalo: user id).");
+    public static readonly Error ZaloTemplateRequired = Error.Validation("templateId", "Chọn mẫu tin ZBS cho kênh Zalo mẫu.");
+
+    public static readonly Error ZaloTemplateNotUsable = Error.BusinessRule("EML_ZALO_TEMPLATE_NOT_USABLE",
+        "Mẫu ZBS không dùng được: mẫu chưa được Zalo duyệt (ENABLE), đã gỡ, hoặc còn tham số bắt buộc chưa đặt cách điền.");
+
+    public static readonly Error ChannelAddressInvalid =Error.Validation("address", "Địa chỉ nhận không hợp lệ (SMS: số điện thoại Việt Nam; Zalo: user id).");
 }

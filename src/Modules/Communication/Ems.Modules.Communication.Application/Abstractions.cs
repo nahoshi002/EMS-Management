@@ -18,6 +18,10 @@ public interface ICommunicationDbContext : IUnitOfWork
     DbSet<ChannelMessage> ChannelMessages { get; }
 
     DbSet<ZaloOAConnection> ZaloOAConnections { get; }
+
+    DbSet<ZaloTemplate> ZaloTemplates { get; }
+
+    DbSet<ZaloOAFollower> ZaloOAFollowers { get; }
     DbSet<MobileDevice> MobileDevices { get; }
 }
 
@@ -78,7 +82,7 @@ public static class CommunicationPermissions
     public const string ChannelMessageManage = "EML.ChannelMessage.Manage";
 
     /// <summary>Kết nối/ngắt kết nối Zalo OA (dán refresh token) – cho phép gửi tin thay mặt OA của bệnh viện.</summary>
-    [PermissionInfo("Kết nối Zalo OA", "Kết nối, ngắt kết nối Official Account Zalo của công ty (nhập refresh token).", Sensitive = true)]
+    [PermissionInfo("Quản lý Zalo OA", "Kết nối/ngắt kết nối Official Account Zalo (refresh token), đồng bộ và đặt cách điền mẫu tin ZBS (tính phí), mẫu dự phòng.", Sensitive = true)]
     public const string ZaloOaManage = "EML.ZaloOa.Manage";
 }
 

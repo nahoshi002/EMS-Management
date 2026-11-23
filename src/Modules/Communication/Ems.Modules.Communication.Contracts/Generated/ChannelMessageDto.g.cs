@@ -23,6 +23,10 @@ public sealed record ChannelMessageDto(
     string? ProviderMessageId,
     string? LastError,
     DateTimeOffset? SentAt,
+    Guid? ZaloTemplateId,
+    string? Variables,
+    string? FallbackAddress,
+    Guid? FallbackOfId,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     string RowVersion) : IVersionedDto;

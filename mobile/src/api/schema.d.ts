@@ -44,6 +44,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Public/Zalo/Webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Webhook Zalo OA: follow/unfollow, user_send_*, user_submit_info (chữ ký sai → 401; sự kiện không xử lý → 200) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Company/Current": {
         parameters: {
             query?: never;
@@ -8761,6 +8795,120 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Zalo_Template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu tin ZBS đã đồng bộ: tham số, đơn giá, cách điền, mẫu dự phòng */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloTemplateViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Zalo_Template/Sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đồng bộ mẫu ZBS từ Zalo (giữ cách điền đã đặt; mẫu không còn → Removed) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloTemplateViewDto"][];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Zalo_Template/{id}/Mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đặt cách điền tham số (biến {{Contact_Name}}, {{Customer_Name}}, {{Message}}, {{Today}}) và mẫu dự phòng (If-Match) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfigureZaloTemplateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloTemplateViewDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19319,7 +19467,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Chăm sóc · Gửi tin SMS / Zalo OA tới người liên hệ đã đồng ý ({{Contact_Name}}, {{Customer_Name}}) – kết quả từng người */
+        /** Chăm sóc · Gửi tin SMS / Zalo OA / Zalo mẫu (ZBS) tới người liên hệ đã đồng ý ({{Contact_Name}}, {{Customer_Name}}) – kết quả từng người */
         post: {
             parameters: {
                 query?: never;
@@ -19464,6 +19612,160 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Zalo_Follower": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Người dùng Zalo quan tâm / tương tác với OA (500 gần nhất) và người liên hệ đã gắn */
+        get: {
+            parameters: {
+                query?: {
+                    Search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloFollowerDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Zalo_Follower/Template_Options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu ZBS để chọn khi gửi tin chăm sóc / chương trình chăm sóc (tên, đơn giá, dùng được chưa) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloTemplateOption"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Zalo_Follower/{userId}/Link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gắn người dùng Zalo vào người liên hệ (ContactId trống = bỏ gắn) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LinkZaloFollowerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloFollowerDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Zalo_Follower/{userId}/Request_Info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi mẫu Zalo 'yêu cầu chia sẻ thông tin' (người dùng gửi số điện thoại → tự gắn người liên hệ trùng số) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ZaloFollowerDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -24637,6 +24939,8 @@ export interface components {
             /** Format: uuid */
             customerSegmentRuleId: null | string;
             channel: string;
+            /** Format: uuid */
+            zaloTemplateId: null | string;
             subject: null | string;
             messageTemplate: string;
             /** Format: int32 */
@@ -24933,7 +25237,7 @@ export interface components {
             status: string;
         };
         /** @enum {unknown} */
-        ChannelMessageChannel: "Sms" | "Zalo" | null;
+        ChannelMessageChannel: "Sms" | "Zalo" | "Zalo_Template" | null;
         ChannelMessageDto: {
             /** Format: uuid */
             id: string;
@@ -24954,6 +25258,12 @@ export interface components {
             lastError: null | string;
             /** Format: date-time */
             sentAt: null | string;
+            /** Format: uuid */
+            zaloTemplateId: null | string;
+            variables: null | string;
+            fallbackAddress: null | string;
+            /** Format: uuid */
+            fallbackOfId: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -25037,6 +25347,12 @@ export interface components {
             decisionId: string;
             /** Format: uuid */
             evaluationId: null | string;
+        };
+        ConfigureZaloTemplateRequest: {
+            mapping: null | {
+                [key: string]: string;
+            };
+            isFallback: boolean;
         };
         ConnectZaloOaRequest: {
             refreshToken: string;
@@ -27280,6 +27596,10 @@ export interface components {
         LinkIncidentRequest: {
             /** Format: uuid */
             incidentId: string;
+        };
+        LinkZaloFollowerRequest: {
+            /** Format: uuid */
+            contactId: null | string;
         };
         LockUserRequest: {
             reason: string;
@@ -29559,6 +29879,8 @@ export interface components {
             offsetDays: number;
             /** Format: int32 */
             intervalDays: null | number;
+            /** Format: uuid */
+            zaloTemplateId?: null | string;
         };
         SaveCertificateScopeRequest: {
             parameter: string;
@@ -29906,7 +30228,9 @@ export interface components {
         SendCareMessageRequest: {
             channel: string;
             contactIds: string[];
-            body: string;
+            body: null | string;
+            /** Format: uuid */
+            zaloTemplateId?: null | string;
         };
         ServiceAcceptanceDto: {
             /** Format: uuid */
@@ -31242,6 +31566,27 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        ZaloFollowerDto: {
+            userId: string;
+            status: string;
+            source: null | string;
+            /** Format: date-time */
+            followedAt: null | string;
+            /** Format: date-time */
+            unfollowedAt: null | string;
+            /** Format: date-time */
+            lastInteractionAt: null | string;
+            sharedName: null | string;
+            sharedPhone: null | string;
+            /** Format: date-time */
+            sharedAt: null | string;
+            /** Format: uuid */
+            contactId: null | string;
+            contactName: null | string;
+            /** Format: uuid */
+            customerId: null | string;
+            customerName: null | string;
+        };
         ZaloOaStatusDto: {
             appConfigured: boolean;
             status: string;
@@ -31254,6 +31599,51 @@ export interface components {
             lastRefreshedAt: null | string;
             lastError: null | string;
             legacyStaticToken: boolean;
+            /** @default false */
+            webhookConfigured: boolean;
+            /** @default false */
+            infoRequestConfigured: boolean;
+            /** @default Disabled */
+            mode: string;
+        };
+        ZaloTemplateOption: {
+            /** Format: uuid */
+            id: string;
+            zaloId: string;
+            name: string;
+            usable: boolean;
+            /** Format: double */
+            price: null | number;
+            tag: null | string;
+            usesMessage: boolean;
+        };
+        ZaloTemplateParam: {
+            name: string;
+            required: boolean;
+            /** Format: int32 */
+            maxLength: null | number;
+            type: null | string;
+        };
+        ZaloTemplateViewDto: {
+            /** Format: uuid */
+            id: string;
+            zaloId: string;
+            name: string;
+            zaloStatus: null | string;
+            tag: null | string;
+            /** Format: double */
+            price: null | number;
+            params: components["schemas"]["ZaloTemplateParam"][];
+            mapping: {
+                [key: string]: string;
+            };
+            previewUrl: null | string;
+            isFallback: boolean;
+            usable: boolean;
+            status: string;
+            /** Format: date-time */
+            lastSyncedAt: null | string;
+            rowVersion: string;
         };
     };
     responses: never;

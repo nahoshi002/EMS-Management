@@ -19,7 +19,7 @@ import { MyDocumentsPage } from '@/features/doc/MyDocumentsPage';
 import { CampaignsPage } from '@/features/eml/CampaignsPage';
 import { NotificationsPage } from '@/features/eml/NotificationsPage';
 import { TemplatesPage } from '@/features/eml/TemplatesPage';
-import { ChannelMessagesPage } from '@/features/crm/CareChannels';
+import { ChannelMessagesPage, ZaloFollowersPage } from '@/features/crm/CareChannels';
 import { CertificatesPage } from '@/features/eqc/CertificatesPage';
 import { RequirementsPage } from '@/features/eqc/RequirementsPage';
 import { EvaluationsPage } from '@/features/hr/EvaluationsPage';
@@ -193,6 +193,7 @@ export const routes: RouteObject[] = [
       { path: 'crm/customers', element: guard([P.customer.read, P.customer.create], <CustomersPage />) },
       { path: 'crm/care', element: guard([P.customer.read], <CareTasksPage />) },
       { path: 'crm/care-programs', element: guard([P.customer.read], <CareProgramsPage />) },
+      { path: 'crm/zalo-followers', element: guard([P.customer.read], <ZaloFollowersPage />) },
       { path: 'crm/report', element: guard([P.crmReport.read], <CrmReportPage />) },
       { path: 'case/cases', element: guard([P.caseFile.read], <CasesPage />) },
       { path: 'case/sla', element: guard([P.slaPolicy.manage], <SlaPoliciesPage />) },

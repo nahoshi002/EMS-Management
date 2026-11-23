@@ -219,6 +219,15 @@ namespace Ems.Modules.Communication.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Channel_Message_Created_By_User_ID");
 
+                    b.Property<string>("FallbackAddress")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Channel_Message_Fallback_Address");
+
+                    b.Property<Guid?>("FallbackOfId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Channel_Message_Fallback_Of_ID");
+
                     b.Property<string>("LastError")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)")
@@ -268,11 +277,21 @@ namespace Ems.Modules.Communication.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Channel_Message_Updated_By_User_ID");
 
+                    b.Property<string>("Variables")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Channel_Message_Variables");
+
+                    b.Property<Guid?>("ZaloTemplateId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Zalo_Template_ID");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ContactId");
 
                     b.HasIndex("CompanyId", "ContactId");
+
+                    b.HasIndex("CompanyId", "ZaloTemplateId");
 
                     b.HasIndex("SourceType", "SourceId");
 
@@ -938,6 +957,196 @@ namespace Ems.Modules.Communication.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Zalo_OA_Connection", "Communication");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Communication.Domain.ZaloOAFollower", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Zalo_OA_Follower_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Zalo_OA_Follower_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Zalo_OA_Follower_Created_By_User_ID");
+
+                    b.Property<DateTimeOffset?>("FollowedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Zalo_OA_Follower_Followed_At");
+
+                    b.Property<DateTimeOffset?>("LastInteractionAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Zalo_OA_Follower_Last_Interaction_At");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Zalo_OA_Follower_Row_Version");
+
+                    b.Property<DateTimeOffset?>("SharedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Zalo_OA_Follower_Shared_At");
+
+                    b.Property<string>("SharedName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Zalo_OA_Follower_Shared_Name");
+
+                    b.Property<string>("SharedPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("Zalo_OA_Follower_Shared_Phone");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Zalo_OA_Follower_Source");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Zalo_OA_Follower_Status");
+
+                    b.Property<DateTimeOffset?>("UnfollowedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Zalo_OA_Follower_Unfollowed_At");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Zalo_OA_Follower_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Zalo_OA_Follower_Updated_By_User_ID");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Zalo_OA_Follower_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("Zalo_OA_Follower", "Communication");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Communication.Domain.ZaloTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Zalo_Template_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Zalo_Template_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Zalo_Template_Created_By_User_ID");
+
+                    b.Property<bool>("IsFallback")
+                        .HasColumnType("bit")
+                        .HasColumnName("Zalo_Template_Is_Fallback");
+
+                    b.Property<DateTimeOffset?>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Zalo_Template_Last_Synced_At");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Zalo_Template_Name");
+
+                    b.Property<string>("ParamMap")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Zalo_Template_Param_Map");
+
+                    b.Property<string>("Params")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Zalo_Template_Params");
+
+                    b.Property<string>("PreviewUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("Zalo_Template_Preview_Url");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("Zalo_Template_Price");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Zalo_Template_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Zalo_Template_Status");
+
+                    b.Property<string>("Tag")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Zalo_Template_Tag");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Zalo_Template_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Zalo_Template_Updated_By_User_ID");
+
+                    b.Property<string>("ZaloId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Zalo_Template_Zalo_ID");
+
+                    b.Property<string>("ZaloStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Zalo_Template_Zalo_Status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "ZaloId")
+                        .IsUnique();
+
+                    b.ToTable("Zalo_Template", "Communication");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Communication.Domain.ChannelMessage", b =>
+                {
+                    b.HasOne("Ems.Modules.Communication.Domain.ZaloTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ZaloTemplateId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Ems.Modules.Communication.Domain.EmailAttempt", b =>

@@ -6,6 +6,7 @@ using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Validation;
 using Ems.BuildingBlocks.Application.Workflow;
+using Ems.Modules.Communication.Contracts;
 using Ems.Modules.Customers.Contracts;
 using Ems.Modules.Customers.Domain;
 using Ems.Modules.Platform.Contracts;
@@ -42,8 +43,9 @@ public sealed record SaveSegmentRuleCommand(Guid? Id, byte[]? RowVersion, string
 public sealed record ListCareProgramsQuery : IQuery<IReadOnlyList<CareProgramDto>>;
 
 [RequirePermission(CustomerPermissions.CareProgramManage)]
+/// <param name="ZaloTemplateId">Mẫu ZBS – bắt buộc khi <paramref name="Channel"/> = Zalo_Template (tin mẫu qua số điện thoại, tính phí – 2026-11-23).</param>
 public sealed record SaveCareProgramCommand(Guid? Id, byte[]? RowVersion, string Code, string Name, string Trigger, Guid? SegmentRuleId, string Channel,
-    string? Subject, string MessageTemplate, int OffsetDays, int? IntervalDays) : ICommand<CareProgramDto>;
+    string? Subject, string MessageTemplate, int OffsetDays, int? IntervalDays, Guid? ZaloTemplateId = null) : ICommand<CareProgramDto>;
 
 [RequirePermission(CustomerPermissions.CareProgramSubmit)]
 public sealed record SubmitCareProgramCommand(Guid Id) : ICommand<WorkflowInstanceDto>;
@@ -116,7 +118,8 @@ internal sealed class ProgramHandlers(
     ICurrentUser currentUser,
     SegmentEvaluator segments,
     IWorkflowModuleApi workflow,
-    IPurchaseModuleApi partners) :
+    IPurchaseModuleApi partners,
+    IZaloOaDirectory zalo) :
     IQueryHandler<ListSegmentRulesQuery, IReadOnlyList<SegmentRuleViewDto>>,
     IQueryHandler<PreviewSegmentQuery, IReadOnlyList<SegmentMemberDto>>,
     ICommandHandler<SaveSegmentRuleCommand, SegmentRuleViewDto>,
@@ -167,6 +170,14 @@ internal sealed class ProgramHandlers(
         var channel = Enum.Parse<CareProgramChannel>(command.Channel);
         if (command.SegmentRuleId is { } segmentId && !await db.CustomerSegmentRules.AnyAsync(r => r.Id == segmentId, cancellationToken))
             return CommonErrors.ReferenceNotFound(nameof(CustomerSegmentRule), "segmentRuleId");
+        // Mẫu ZBS thuộc phân hệ EML (không khóa ngoại): kiểm tồn tại và dùng được ở tầng ứng dụng (quy tắc 11).
+        if (channel == CareProgramChannel.Zalo_Template)
+        {
+            if (command.ZaloTemplateId is not { } templateId) return CareErrors.ZaloTemplateRequired;
+            var option = (await zalo.ListTemplatesAsync(cancellationToken)).FirstOrDefault(t => t.Id == templateId);
+            if (option is null) return CommonErrors.ReferenceNotFound("Zalo_Template", "zaloTemplateId");
+            if (!option.Usable) return CareErrors.ZaloTemplateNotUsable;
+        }
         CareProgram program;
         if (command.Id is { } id)
         {
@@ -175,13 +186,14 @@ internal sealed class ProgramHandlers(
             var version = db.CheckAndTrackVersion(program, command.RowVersion ?? []);
             if (version.IsFailure) return version.Error;
             if (program.Status == CareProgramStatus.Pending_Approval) return Error.Conflict("CRM_PROGRAM_PENDING", "Chương trình đang chờ duyệt: chưa sửa được.");
-            program.Update(command.Name, trigger, command.SegmentRuleId, channel, command.Subject, command.MessageTemplate, command.OffsetDays, command.IntervalDays);
+            program.Update(command.Name, trigger, command.SegmentRuleId, channel, command.Subject, command.MessageTemplate, command.OffsetDays, command.IntervalDays,
+                command.ZaloTemplateId);
         }
         else
         {
             if (await db.CarePrograms.AnyAsync(p => p.Code == command.Code.Trim(), cancellationToken)) return Error.Conflict("CRM_PROGRAM_EXISTS", "Mã chương trình đã tồn tại.");
             db.CarePrograms.Add(program = CareProgram.Create(currentUser.CompanyId, command.Code, command.Name, trigger, command.SegmentRuleId, channel,
-                command.Subject, command.MessageTemplate, command.OffsetDays, command.IntervalDays));
+                command.Subject, command.MessageTemplate, command.OffsetDays, command.IntervalDays, command.ZaloTemplateId));
         }
         await db.SaveChangesAsync(cancellationToken);
         return program.ToDto();
@@ -241,7 +253,7 @@ internal sealed class CareProgramWorkflow(ICustomersDbContext db) : IWorkflowRes
     public string ResourceType => Type;
 
     private static string VersionOf(CareProgram p) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-        $"{p.Id:N}|{p.Trigger}|{p.CustomerSegmentRuleId}|{p.Channel}|{p.Subject}|{p.MessageTemplate}|{p.OffsetDays}|{p.IntervalDays}")));
+        $"{p.Id:N}|{p.Trigger}|{p.CustomerSegmentRuleId}|{p.Channel}|{p.ZaloTemplateId}|{p.Subject}|{p.MessageTemplate}|{p.OffsetDays}|{p.IntervalDays}")));
 
     public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
     {
@@ -388,9 +400,11 @@ public sealed class CareProgramEngine(ICustomersDbContext db, ICurrentUser curre
                     (invitation, var url) = surveys.Create(currentUser.CompanyId, customer.Id, contact.Id, run.Id);
                     body = body.Replace(SurveyLinks.Placeholder, url, StringComparison.Ordinal);
                 }
-                var channel = Enum.Parse<ContactConsentChannel>(program.Channel.ToString());
+                // Zalo mẫu (ZBS) dùng đồng ý kênh Zalo (2026-11-23).
+                var channel = program.Channel == CareProgramChannel.Zalo_Template ? ContactConsentChannel.Zalo : Enum.Parse<ContactConsentChannel>(program.Channel.ToString());
                 var (outcome, messageId) = await messaging.SendAsync(contact, channel, CareMessaging.Fill(program.Subject ?? program.Name, contact.Name, customerName),
-                    body, consents, CareProgramWorkflow.Type, program.Id, cancellationToken);
+                    body, consents, CareProgramWorkflow.Type, program.Id, cancellationToken, customerName,
+                    program.Channel == CareProgramChannel.Zalo_Template ? program.ZaloTemplateId : null);
                 if (invitation is not null && outcome == "Queued") db.SurveyInvitations.Add(invitation);
                 run.Complete(outcome switch
                 {

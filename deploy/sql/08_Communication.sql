@@ -484,3 +484,135 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    ALTER TABLE [Communication].[Channel_Message] ADD [Channel_Message_Fallback_Address] nvarchar(50) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    ALTER TABLE [Communication].[Channel_Message] ADD [Channel_Message_Fallback_Of_ID] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    ALTER TABLE [Communication].[Channel_Message] ADD [Channel_Message_Variables] nvarchar(max) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    ALTER TABLE [Communication].[Channel_Message] ADD [Zalo_Template_ID] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    CREATE TABLE [Communication].[Zalo_OA_Follower] (
+        [Zalo_OA_Follower_ID] uniqueidentifier NOT NULL,
+        [Zalo_OA_Follower_User_ID] nvarchar(50) NOT NULL,
+        [Zalo_OA_Follower_Status] nvarchar(30) NOT NULL,
+        [Zalo_OA_Follower_Source] nvarchar(30) NULL,
+        [Zalo_OA_Follower_Followed_At] datetimeoffset NULL,
+        [Zalo_OA_Follower_Unfollowed_At] datetimeoffset NULL,
+        [Zalo_OA_Follower_Last_Interaction_At] datetimeoffset NULL,
+        [Zalo_OA_Follower_Shared_Name] nvarchar(200) NULL,
+        [Zalo_OA_Follower_Shared_Phone] nvarchar(20) NULL,
+        [Zalo_OA_Follower_Shared_At] datetimeoffset NULL,
+        [Zalo_OA_Follower_Created_At] datetimeoffset NOT NULL,
+        [Zalo_OA_Follower_Created_By_User_ID] uniqueidentifier NULL,
+        [Zalo_OA_Follower_Updated_At] datetimeoffset NULL,
+        [Zalo_OA_Follower_Updated_By_User_ID] uniqueidentifier NULL,
+        [Zalo_OA_Follower_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Zalo_OA_Follower] PRIMARY KEY ([Zalo_OA_Follower_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    CREATE TABLE [Communication].[Zalo_Template] (
+        [Zalo_Template_ID] uniqueidentifier NOT NULL,
+        [Zalo_Template_Zalo_ID] nvarchar(50) NOT NULL,
+        [Zalo_Template_Name] nvarchar(200) NOT NULL,
+        [Zalo_Template_Zalo_Status] nvarchar(30) NULL,
+        [Zalo_Template_Tag] nvarchar(30) NULL,
+        [Zalo_Template_Price] decimal(18,2) NULL,
+        [Zalo_Template_Params] nvarchar(max) NULL,
+        [Zalo_Template_Param_Map] nvarchar(max) NULL,
+        [Zalo_Template_Preview_Url] nvarchar(500) NULL,
+        [Zalo_Template_Is_Fallback] bit NOT NULL,
+        [Zalo_Template_Last_Synced_At] datetimeoffset NULL,
+        [Zalo_Template_Status] nvarchar(30) NOT NULL,
+        [Zalo_Template_Created_At] datetimeoffset NOT NULL,
+        [Zalo_Template_Created_By_User_ID] uniqueidentifier NULL,
+        [Zalo_Template_Updated_At] datetimeoffset NULL,
+        [Zalo_Template_Updated_By_User_ID] uniqueidentifier NULL,
+        [Zalo_Template_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Zalo_Template] PRIMARY KEY ([Zalo_Template_ID]),
+        CONSTRAINT [AK_Zalo_Template_Company_ID_Zalo_Template_ID] UNIQUE ([Company_ID], [Zalo_Template_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    CREATE INDEX [IX_Channel_Message_Company_ID_Zalo_Template_ID] ON [Communication].[Channel_Message] ([Company_ID], [Zalo_Template_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Zalo_OA_Follower_Company_ID_Zalo_OA_Follower_User_ID] ON [Communication].[Zalo_OA_Follower] ([Company_ID], [Zalo_OA_Follower_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Zalo_Template_Company_ID_Zalo_Template_Zalo_ID] ON [Communication].[Zalo_Template] ([Company_ID], [Zalo_Template_Zalo_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    ALTER TABLE [Communication].[Channel_Message] ADD CONSTRAINT [FK_Channel_Message_Zalo_Template_Company_ID_Zalo_Template_ID] FOREIGN KEY ([Company_ID], [Zalo_Template_ID]) REFERENCES [Communication].[Zalo_Template] ([Company_ID], [Zalo_Template_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Communication].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010802_ZaloTemplatesFollowers'
+)
+BEGIN
+    INSERT INTO [Communication].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261123010802_ZaloTemplatesFollowers', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

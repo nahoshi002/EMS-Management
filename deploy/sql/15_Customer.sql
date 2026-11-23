@@ -259,7 +259,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261112013540_InitialCreate', N'10.0.14');
+    VALUES (N'20261112013540_InitialCreate', N'10.0.15');
 END;
 
 COMMIT;
@@ -318,7 +318,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114000035_PortalAccounts', N'10.0.14');
+    VALUES (N'20261114000035_PortalAccounts', N'10.0.15');
 END;
 
 COMMIT;
@@ -391,7 +391,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114030718_CareConsents', N'10.0.14');
+    VALUES (N'20261114030718_CareConsents', N'10.0.15');
 END;
 
 COMMIT;
@@ -528,7 +528,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114045312_CarePrograms', N'10.0.14');
+    VALUES (N'20261114045312_CarePrograms', N'10.0.15');
 END;
 
 COMMIT;
@@ -628,7 +628,28 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114052552_SurveyInvitations', N'10.0.14');
+    VALUES (N'20261114052552_SurveyInvitations', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010711_CareProgramZaloTemplate'
+)
+BEGIN
+    ALTER TABLE [Customer].[Care_Program] ADD [Care_Program_Zalo_Template_ID] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261123010711_CareProgramZaloTemplate'
+)
+BEGIN
+    INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261123010711_CareProgramZaloTemplate', N'10.0.15');
 END;
 
 COMMIT;

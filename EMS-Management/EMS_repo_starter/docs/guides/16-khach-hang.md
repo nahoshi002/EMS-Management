@@ -62,15 +62,18 @@ Phần đầu hiện trạng thái, người phụ trách, nhóm, mã số thu�
 **Các bước – Ghi nhận đồng ý nhận tin (SMS/Zalo/Email)**
 
 1. Ở thẻ **Người liên hệ**, bấm **Chăm sóc** trên dòng người liên hệ.
-2. Trong khung **Thông tin chăm sóc**, nhập **Ngày sinh** và **Zalo user id** nếu có → **Lưu**.
+2. Trong khung **Thông tin chăm sóc**, nhập **Ngày sinh** và **Zalo user id** nếu có → **Lưu**. Ô Zalo user id gõ tay được, hoặc chọn trong danh sách người đã quan tâm OA (tìm theo tên/số đã chia sẻ).
 3. Trong khung **Đồng ý nhận tin**, gạt công tắc của kênh (Email / SMS / Zalo OA). Hệ thống hỏi **Căn cứ** (vd phiếu đăng ký tại quầy, cuộc gọi ngày…, khách nhắn trên Zalo) – bắt buộc nhập.
 4. Mọi lần **Ghi nhận đồng ý** / **Ghi nhận từ chối** được giữ trong bảng **Lịch sử ghi nhận**. Kênh chưa ghi nhận hiện "Chưa hỏi".
 
 **Các bước – Gửi tin chăm sóc**
 
 1. Ở thẻ **Tin nhắn**, bấm **Gửi tin chăm sóc**.
-2. Chọn **Kênh** (SMS / Zalo OA), chọn **Người nhận** (nhiều người được), nhập **Nội dung** (dùng được biến `{{Contact_Name}}`, `{{Customer_Name}}`) → **Lưu**.
-3. Khung **Kết quả gửi** cho biết từng người: đã xếp hàng gửi / chưa đồng ý kênh này / thiếu số/Zalo id / kênh chưa cấu hình / địa chỉ không hợp lệ.
+2. Chọn **Kênh**, chọn **Người nhận** (nhiều người được), nhập **Nội dung** (dùng được biến `{{Contact_Name}}`, `{{Customer_Name}}`) → **Lưu**.
+   - **SMS** – gửi tới số điện thoại.
+   - **Zalo OA** – tin Tư vấn tới Zalo user id; chỉ tới được người quan tâm OA và có tương tác trong 7 ngày. Nếu quản trị đã đặt mẫu ZBS dự phòng, tin không tới được sẽ tự chuyển sang tin mẫu qua số điện thoại.
+   - **Zalo mẫu (ZBS)** – chọn thêm **Mẫu ZBS**; tin gửi tới số điện thoại gắn Zalo và **tính phí theo tin** (đơn giá hiện cạnh tên mẫu). Nội dung (nếu nhập) điền vào biến `{{Message}}` của mẫu. Dùng chung đồng ý kênh **Zalo**.
+3. Khung **Kết quả gửi** cho biết từng người: đã xếp hàng gửi / chưa đồng ý kênh này / thiếu số/Zalo id / kênh chưa cấu hình / địa chỉ không hợp lệ / mẫu ZBS chưa dùng được.
 
 **Các bước – Cấp tài khoản cổng khách hàng**
 
@@ -133,7 +136,7 @@ Phần đầu hiện trạng thái, người phụ trách, nhóm, mã số thu�
    - **Sinh nhật** – gửi trước N ngày;
    - **Định kỳ theo nhóm** – bắt buộc chọn **Nhóm động** và **Chu kỳ (ngày)** 1–366;
    - **Sau khi đóng hồ sơ** – gửi sau N ngày khi hồ sơ khiếu nại đóng.
-3. Chọn **Kênh**: Email / SMS / Zalo OA / Tạo việc chăm sóc. Nhập **Số ngày** (0–60).
+3. Chọn **Kênh**: Email / SMS / Zalo OA / Zalo mẫu (ZBS) / Tạo việc chăm sóc. Kênh **Zalo mẫu (ZBS)** phải chọn thêm **Mẫu ZBS** đã dùng được (tính phí theo tin; nội dung mẫu điền vào biến `{{Message}}`). Nhập **Số ngày** (0–60).
 4. Nhập **Tiêu đề / tên việc** (bắt buộc với Email và Tạo việc chăm sóc) và **Nội dung mẫu** (biến `{{Contact_Name}}`, `{{Customer_Name}}`, `{{Survey_Link}}`) → **Lưu**.
 5. Bấm **Trình duyệt**. Chương trình chỉ chạy sau khi nội dung được duyệt (người duyệt xử lý trong **Việc cần duyệt**).
 6. Khi đang chạy, có thể **Tạm dừng** / **Chạy lại**. Bấm **Các lần chạy** để xem từng lần: **Ngày chạy**, **Khách hàng**, **Người liên hệ**, **Kết quả** (Đã lên lịch, Đã gửi, Đã tạo việc, Chưa đồng ý kênh, Thiếu địa chỉ, Kênh chưa cấu hình, Lỗi).
@@ -146,6 +149,20 @@ Phần đầu hiện trạng thái, người phụ trách, nhóm, mã số thu�
 2. Khách mở đường dẫn trên điện thoại/máy tính, **không cần đăng nhập**, chọn mức hài lòng 1–5 sao (Rất không hài lòng → Rất hài lòng), nhập góp ý (không bắt buộc), bấm **Gửi đánh giá**.
 3. Mỗi đường dẫn chỉ trả lời **một lần** và trong thời hạn; câu trả lời được ghi thành tương tác **Khảo sát** của khách hàng.
 4. Thẻ **Khảo sát hài lòng** liệt kê: Gửi lúc, Khách hàng, Người liên hệ, Chương trình, Trạng thái (**Chờ trả lời** / **Đã trả lời** / **Hết hạn**), Điểm, Góp ý, Trả lời lúc.
+
+### Người quan tâm Zalo OA
+
+- **Đường dẫn:** Khách hàng → Người quan tâm Zalo OA
+- **Quyền:** `CRM.Customer.Read` để xem; `CRM.Contact.Manage` để gắn/bỏ gắn người liên hệ và gửi mẫu xin thông tin.
+- **Làm gì được:** xem người dùng Zalo đã quan tâm hoặc nhắn tin với OA (cập nhật tự động qua webhook của Zalo): trạng thái quan tâm, **Tương tác gần nhất** (nhãn **trong 7 ngày** = gửi được tin Tư vấn miễn phí; **quá 7 ngày** = cần tin mẫu ZBS), số điện thoại họ đã chia sẻ, người liên hệ đã gắn. Tìm theo id, tên hoặc số đã chia sẻ.
+
+**Các bước – Gắn người dùng Zalo với người liên hệ**
+
+1. Cách tự động: bấm **Xin thông tin** trên dòng người dùng. Zalo gửi họ mẫu "chia sẻ thông tin". Khi họ gửi lại số điện thoại, EMS tự gắn với người liên hệ đang dùng có **cùng số** – chỉ khi đúng một người khớp và người đó chưa gắn Zalo khác.
+2. Cách thủ công: bấm **Gắn người liên hệ**, chọn khách hàng rồi người liên hệ → **Lưu**. Một người dùng Zalo chỉ gắn một người liên hệ; muốn đổi thì **Bỏ gắn** trước.
+3. Sau khi gắn, người liên hệ dùng được kênh **Zalo OA** khi gửi tin chăm sóc (vẫn cần đồng ý kênh Zalo).
+
+- **Trạng thái:** **Đang quan tâm**, **Đã bỏ quan tâm**, **Chưa rõ** (mới chỉ thấy tin nhắn, chưa thấy sự kiện quan tâm).
 
 ### Báo cáo khách hàng
 

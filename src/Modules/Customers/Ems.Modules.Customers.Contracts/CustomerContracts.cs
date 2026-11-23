@@ -193,10 +193,13 @@ public sealed record ConsentStateDto(string Channel, string Status, string Sourc
 public sealed record ContactCareDto(Guid ContactId, DateOnly? BirthDate, string? ZaloUserId, IReadOnlyList<ConsentStateDto> Current,
     IReadOnlyList<ConsentStateDto> History);
 
-/// <summary><paramref name="Channel"/>: Sms hoặc Zalo; nội dung dùng được {{Contact_Name}}, {{Customer_Name}}.</summary>
-public sealed record SendCareMessageRequest(string Channel, IReadOnlyList<Guid> ContactIds, string Body);
+/// <summary>
+/// <paramref name="Channel"/>: Sms, Zalo (tin Tư vấn) hoặc Zalo_Template (tin mẫu ZBS qua số điện thoại – tính phí, cần <paramref name="ZaloTemplateId"/>);
+/// nội dung dùng được {{Contact_Name}}, {{Customer_Name}} (mẫu ZBS: nội dung điền vào {{Message}} nếu mẫu dùng).
+/// </summary>
+public sealed record SendCareMessageRequest(string Channel, IReadOnlyList<Guid> ContactIds, string? Body, Guid? ZaloTemplateId = null);
 
-/// <summary><paramref name="Outcome"/>: Queued, No_Consent, No_Address, Channel_Disabled, Invalid_Address.</summary>
+/// <summary><paramref name="Outcome"/>: Queued, No_Consent, No_Address, Channel_Disabled, Invalid_Address, Template_Unusable.</summary>
 public sealed record CareMessageOutcomeDto(Guid ContactId, string Outcome, Guid? MessageId);
 
 public sealed record CustomerMessageDto(Guid Id, string Channel, string Address, string Body, string Status, Guid? ContactId, string? ContactName,
@@ -217,11 +220,21 @@ public sealed record SegmentMemberDto(Guid CustomerId, string CustomerName, Guid
 
 /// <summary>
 /// <paramref name="Trigger"/>: Birthday (trước <paramref name="OffsetDays"/> ngày), Segment_Periodic (nhóm + chu kỳ <paramref name="IntervalDays"/>), Case_Closed
-/// (sau <paramref name="OffsetDays"/> ngày khi đóng hồ sơ khiếu nại). <paramref name="Channel"/>: Email, Sms, Zalo, Care_Task. Mẫu dùng {{Contact_Name}},
-/// {{Customer_Name}}.
+/// (sau <paramref name="OffsetDays"/> ngày khi đóng hồ sơ khiếu nại). <paramref name="Channel"/>: Email, Sms, Zalo, Zalo_Template (mẫu ZBS – cần
+/// <paramref name="ZaloTemplateId"/>), Care_Task. Mẫu dùng {{Contact_Name}}, {{Customer_Name}}.
 /// </summary>
 public sealed record SaveCareProgramRequest(string Code, string Name, string Trigger, Guid? SegmentRuleId, string Channel, string? Subject, string MessageTemplate,
-    int OffsetDays, int? IntervalDays);
+    int OffsetDays, int? IntervalDays, Guid? ZaloTemplateId = null);
+
+// ---- Người dùng Zalo quan tâm OA (2026-11-23) ----
+
+/// <summary>Người dùng Zalo quan tâm / tương tác với OA và người liên hệ đã gắn (nếu có).</summary>
+public sealed record ZaloFollowerDto(string UserId, string Status, string? Source, DateTimeOffset? FollowedAt, DateTimeOffset? UnfollowedAt,
+    DateTimeOffset? LastInteractionAt, string? SharedName, string? SharedPhone, DateTimeOffset? SharedAt, Guid? ContactId, string? ContactName,
+    Guid? CustomerId, string? CustomerName);
+
+/// <summary><paramref name="ContactId"/> trống = bỏ gắn.</summary>
+public sealed record LinkZaloFollowerRequest(Guid? ContactId);
 
 public sealed record CareProgramRunViewDto(CareProgramRunDto Run, string ContactName, string CustomerName);
 

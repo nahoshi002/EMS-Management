@@ -48,13 +48,26 @@ public sealed partial class ChannelMessage : CompanyEntity
 
     /// <summary>Channel_Message_Sent_At · datetimeoffset(7) · không bắt buộc. Thời điểm nhà cung cấp nhận</summary>
     public DateTimeOffset? SentAt { get; private set; }
+
+    /// <summary>Zalo_Template_ID · uniqueidentifier · không bắt buộc · FK · → Zalo_Template. Mẫu ZBS (kênh Zalo_Template)</summary>
+    public Guid? ZaloTemplateId { get; private set; }
+
+    /// <summary>Channel_Message_Variables · nvarchar(max) · không bắt buộc. Giá trị biến (JSON) để điền mẫu ZBS: Contact_Name, Customer_Name, Message</summary>
+    public string? Variables { get; private set; }
+
+    /// <summary>Channel_Message_Fallback_Address · nvarchar(50) · không bắt buộc. Số điện thoại dùng khi tin Tư vấn Zalo không gửi được và chuyển sang tin mẫu ZBS</summary>
+    public string? FallbackAddress { get; private set; }
+
+    /// <summary>Channel_Message_Fallback_Of_ID · uniqueidentifier · không bắt buộc. Tin Tư vấn gốc đã chuyển sang tin mẫu này</summary>
+    public Guid? FallbackOfId { get; private set; }
 }
 
-/// <summary>Channel_Message_Channel. Email vẫn dùng đợt email (FR-EML).</summary>
+/// <summary>Channel_Message_Channel. Email vẫn dùng đợt email (FR-EML). Zalo = tin Tư vấn OA (Zalo user id); Zalo_Template = tin mẫu ZBS qua số điện thoại (tính phí – 2026-11-23).</summary>
 public enum ChannelMessageChannel
 {
     Sms,
     Zalo,
+    Zalo_Template,
 }
 
 /// <summary>Channel_Message_Status. Chốt 2026-11-14: Queued → Sent (nhà cung cấp nhận) / Failed (hết lượt thử); lỗi tạm thời thử lại theo lịch.</summary>

@@ -170,6 +170,7 @@ export const NAV: NavItem[] = [
       { path: '/crm/customers', label: vi.crm.customers, icon: <ContactsOutlined />, anyOf: [P.customer.read, P.customer.create] },
       { path: '/crm/care', label: vi.crm.careTasks, icon: <CalendarOutlined />, anyOf: [P.customer.read] },
       { path: '/crm/care-programs', label: vi.crm.programs.title, icon: <CalendarOutlined />, anyOf: [P.customer.read] },
+      { path: '/crm/zalo-followers', label: vi.crm.care.zaloOa.followersTitle, icon: <ContactsOutlined />, anyOf: [P.customer.read] },
       { path: '/crm/report', label: vi.crm.report, icon: <AuditOutlined />, anyOf: [P.crmReport.read] },
     ],
   },

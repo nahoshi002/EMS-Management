@@ -322,6 +322,9 @@ public sealed partial class ContactDetail
         BirthDate = birthDate;
         ZaloUserId = Guard.Optional(zaloUserId, "zaloUserId", 100)?.Trim();
     }
+
+    /// <summary>Gắn / bỏ gắn người dùng Zalo quan tâm OA (gắn tay hoặc tự khớp số điện thoại – 2026-11-23).</summary>
+    public void LinkZalo(string? zaloUserId) => ZaloUserId = Guard.Optional(zaloUserId, "zaloUserId", 100)?.Trim();
 }
 
 /// <summary>Điều kiện nhóm khách hàng động (JSON). Mọi điều kiện có giá trị đều phải thỏa (AND); khách hàng luôn là hồ sơ Active.</summary>
@@ -371,25 +374,28 @@ public sealed partial class CareProgram
         .Allow(CareProgramStatus.Paused, CareProgramStatus.Active, CareProgramStatus.Draft);
 
     public static CareProgram Create(Guid companyId, string code, string name, CareProgramTrigger trigger, Guid? segmentRuleId, CareProgramChannel channel,
-        string? subject, string template, int offsetDays, int? intervalDays)
+        string? subject, string template, int offsetDays, int? intervalDays, Guid? zaloTemplateId = null)
     {
         var program = new CareProgram { CompanyId = Guard.Required(companyId, "companyId"), Code = Guard.Required(code, "code", 30).Trim(),
             Status = CareProgramStatus.Draft };
-        program.Update(name, trigger, segmentRuleId, channel, subject, template, offsetDays, intervalDays);
+        program.Update(name, trigger, segmentRuleId, channel, subject, template, offsetDays, intervalDays, zaloTemplateId);
         return program;
     }
 
+    /// <param name="zaloTemplateId">Mẫu ZBS – bắt buộc với kênh Zalo_Template (tin mẫu qua số điện thoại, tính phí – 2026-11-23); kênh khác bỏ qua.</param>
     public void Update(string name, CareProgramTrigger trigger, Guid? segmentRuleId, CareProgramChannel channel, string? subject, string template, int offsetDays,
-        int? intervalDays)
+        int? intervalDays, Guid? zaloTemplateId = null)
     {
         Guard.Against(trigger == CareProgramTrigger.Segment_Periodic && (segmentRuleId is null || intervalDays is null or < 1 or > 366), CareErrors.PeriodicNeedsSegment);
         Guard.Against(offsetDays is < 0 or > 60, CareErrors.OffsetInvalid);
         Guard.Against(channel is CareProgramChannel.Email or CareProgramChannel.Care_Task && string.IsNullOrWhiteSpace(subject), CareErrors.SubjectRequired);
+        Guard.Against(channel == CareProgramChannel.Zalo_Template && zaloTemplateId is null, CareErrors.ZaloTemplateRequired);
         Name = Guard.Required(name, "name", 200);
         Trigger = trigger;
         // Định kỳ: nhóm là đối tượng. Sinh nhật / sau đóng hồ sơ: nhóm (nếu có) là bộ lọc – chỉ thành viên hiện tại của nhóm.
         CustomerSegmentRuleId = segmentRuleId;
         Channel = channel;
+        ZaloTemplateId = channel == CareProgramChannel.Zalo_Template ? zaloTemplateId : null;
         Subject = Guard.Optional(subject, "subject", 300);
         MessageTemplate = Guard.Required(template, "messageTemplate", 2000);
         OffsetDays = offsetDays;
@@ -438,6 +444,14 @@ public static class CareErrors
     public static readonly Error PeriodicNeedsSegment = Error.Validation("intervalDays", "Chương trình định kỳ cần chọn nhóm khách hàng và chu kỳ 1–366 ngày.");
     public static readonly Error OffsetInvalid = Error.Validation("offsetDays", "Số ngày trước/sau từ 0 đến 60.");
     public static readonly Error SubjectRequired = Error.Validation("subject", "Email và việc chăm sóc cần tiêu đề.");
+
+    public static readonly Error ZaloTemplateRequired = Error.Validation("zaloTemplateId", "Kênh Zalo mẫu (ZBS) cần chọn mẫu tin đã được Zalo duyệt.");
+
+    public static readonly Error ZaloTemplateNotUsable = Error.BusinessRule("CRM_ZALO_TEMPLATE_NOT_USABLE",
+        "Mẫu ZBS chưa dùng được (chưa được Zalo duyệt, đã gỡ hoặc chưa đặt cách điền tham số).");
+
+    public static readonly Error ZaloUserLinkedElsewhere = Error.Conflict("CRM_ZALO_USER_LINKED",
+        "Zalo user id này đang gắn với người liên hệ khác – bỏ gắn ở người đó trước.");
     public static readonly Error ProgramNotDraft = Error.Conflict("CRM_PROGRAM_NOT_DRAFT", "Chỉ trình chương trình nháp.");
     public static readonly Error SurveyAnswered = Error.Conflict("CRM_SURVEY_ANSWERED", "Khảo sát này đã được trả lời. Cảm ơn anh/chị!");
     public static readonly Error SurveyExpired = Error.Conflict("CRM_SURVEY_EXPIRED", "Khảo sát đã hết hạn trả lời.");

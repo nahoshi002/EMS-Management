@@ -50,6 +50,11 @@ public sealed class CommunicationModule : IModule
         services.AddSingleton<Application.Channels.IZaloTokenProtector, Sending.ZaloTokenProtector>();
         services.AddScoped<Application.Channels.IZaloOAuthClient, Sending.ZaloOAuthClient>();
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, Sending.ZaloTokenRefreshJob>();
+        // Zalo: mẫu ZBS (gửi qua số điện thoại – tính phí), webhook người quan tâm OA (2026-11-23).
+        services.AddScoped<Application.Channels.IZaloOpenApi, Sending.ZaloOpenApiClient>();
+        services.AddScoped<Application.Channels.IChannelProvider, Sending.ZaloTemplateProvider>();
+        services.AddScoped<Application.Channels.IChannelProvider>(_ => new Sending.FileChannelProvider(Domain.ChannelMessageChannel.Zalo_Template));
+        services.AddScoped<IOutboxMessageHandler, Sending.ZaloUserInfoSharedHandler>();
         // Thông báo đẩy lên app di động (KT-05 / GĐ 7, chốt 2026-11-14): Expo Push.
         services.AddOptions<Application.Push.PushOptions>().Bind(configuration.GetSection(Application.Push.PushOptions.SectionName));
         services.AddHttpClient("push", c => c.Timeout = TimeSpan.FromSeconds(30));
@@ -90,11 +95,32 @@ public sealed class CommunicationModule : IModule
             .Produces<Application.Channels.ZaloOaStatusDto>()
             .WithSummary("Ngắt kết nối Zalo OA: xóa token đã lưu");
 
+        var templates = api.MapResource("Zalo_Template", "EML");
+        templates.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Channels.ListZaloTemplatesQuery(), ct)).ToOk(http))
+            .Produces<IReadOnlyList<Application.Channels.ZaloTemplateViewDto>>()
+            .WithSummary("Mẫu tin ZBS đã đồng bộ: tham số, đơn giá, cách điền, mẫu dự phòng");
+        templates.MapPost("/Sync", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Channels.SyncZaloTemplatesCommand(), ct)).ToOk(http))
+            .Produces<IReadOnlyList<Application.Channels.ZaloTemplateViewDto>>()
+            .WithSummary("Đồng bộ mẫu ZBS từ Zalo (giữ cách điền đã đặt; mẫu không còn → Removed)");
+        templates.MapPut("/{id:guid}/Mapping", (Guid id, ConfigureZaloTemplateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new Application.Channels.ConfigureZaloTemplateCommand(id, v, body.Mapping ?? new Dictionary<string, string>(),
+                    body.IsFallback), ct))
+            .RequirePermissionOf<Application.Channels.ConfigureZaloTemplateCommand>()
+            .Produces<Application.Channels.ZaloTemplateViewDto>()
+            .WithSummary("Đặt cách điền tham số (biến {{Contact_Name}}, {{Customer_Name}}, {{Message}}, {{Today}}) và mẫu dự phòng (If-Match)");
+
         MapTemplates(api);
         MapCampaigns(api);
         MapMessages(api);
         MapNotifications(api);
     }
+
+    /// <summary>Webhook Zalo OA (không token – kiểm chữ ký X-ZEvent-Signature): người quan tâm, tin nhắn, chia sẻ thông tin.</summary>
+    public void MapPublicEndpoints(IEndpointRouteBuilder app) =>
+        app.MapPost($"{Prefix}/Public/Zalo/Webhook", ZaloWebhookEndpoint.HandleAsync).AllowAnonymous().WithTags("EML")
+            .WithSummary("Webhook Zalo OA: follow/unfollow, user_send_*, user_submit_info (chữ ký sai → 401; sự kiện không xử lý → 200)");
 
     private static void MapTemplates(IEndpointRouteBuilder api)
     {
@@ -298,6 +324,8 @@ public sealed class CommunicationModule : IModule
 public sealed record ChangeStatusBody(string Status);
 
 public sealed record ConnectZaloOaRequest(string RefreshToken, string? OaId);
+
+public sealed record ConfigureZaloTemplateRequest(IReadOnlyDictionary<string, string>? Mapping, bool IsFallback);
 
 internal static class EmlHttp
 {

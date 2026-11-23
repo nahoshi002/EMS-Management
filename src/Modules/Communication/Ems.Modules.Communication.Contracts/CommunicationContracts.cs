@@ -132,8 +132,14 @@ public sealed record ReconcileMessageRequest(string Outcome, string Reason);
 
 // ---- Kênh SMS / Zalo OA (chốt 2026-11-14) ----
 
-/// <summary><paramref name="Channel"/>: Sms hoặc Zalo; <paramref name="Address"/>: số điện thoại hoặc Zalo user id.</summary>
-public sealed record ChannelMessageRequest(string Channel, string Address, string Body, Guid? ContactId, string SourceType, Guid? SourceId);
+/// <summary>
+/// <paramref name="Channel"/>: Sms, Zalo (tin Tư vấn OA) hoặc Zalo_Template (tin mẫu ZBS – tính phí); <paramref name="Address"/>: số điện thoại (Sms,
+/// Zalo_Template) hoặc Zalo user id (Zalo). <paramref name="ZaloTemplateId"/>: mẫu ZBS (bắt buộc với Zalo_Template). <paramref name="Variables"/>: biến
+/// điền mẫu (Contact_Name, Customer_Name, Message). <paramref name="FallbackPhone"/>: số điện thoại để tin Tư vấn Zalo chuyển sang mẫu ZBS dự phòng khi
+/// người nhận không tương tác với OA trong 7 ngày (2026-11-23).
+/// </summary>
+public sealed record ChannelMessageRequest(string Channel, string Address, string Body, Guid? ContactId, string SourceType, Guid? SourceId,
+    Guid? ZaloTemplateId = null, IReadOnlyDictionary<string, string>? Variables = null, string? FallbackPhone = null);
 
 public sealed record ChannelMessageInfo(Guid Id, string Channel, string Address, string Body, string Status, Guid? ContactId, string SourceType,
     DateTimeOffset CreatedAt, DateTimeOffset? SentAt, string? LastError);
@@ -150,6 +156,38 @@ public interface IChannelMessageSender
 
     /// <summary>Tin đã gửi tới các người liên hệ (mới nhất trước, tối đa 500).</summary>
     Task<IReadOnlyList<ChannelMessageInfo>> GetForContactsAsync(IReadOnlyCollection<Guid> contactIds, CancellationToken cancellationToken = default);
+}
+
+// ---- Zalo OA: mẫu ZBS, người quan tâm OA (2026-11-23) ----
+
+/// <summary>Mẫu ZBS để chọn khi gửi tin (không kèm cách điền). <paramref name="Usable"/> = Zalo đã duyệt và đủ cách điền tham số.</summary>
+public sealed record ZaloTemplateOption(Guid Id, string ZaloId, string Name, bool Usable, decimal? Price, string? Tag, bool UsesMessage);
+
+/// <summary>Người dùng Zalo quan tâm / tương tác với OA (từ webhook).</summary>
+public sealed record ZaloFollowerInfo(string UserId, string Status, string? Source, DateTimeOffset? FollowedAt, DateTimeOffset? UnfollowedAt,
+    DateTimeOffset? LastInteractionAt, string? SharedName, string? SharedPhone, DateTimeOffset? SharedAt);
+
+/// <summary>Người dùng Zalo chia sẻ thông tin với OA (mẫu "yêu cầu thông tin").</summary>
+public sealed record ZaloUserInfoShared(string UserId, string? Name, string? Phone, DateTimeOffset SharedAt);
+
+/// <summary>Tra cứu mẫu ZBS, người quan tâm OA và gửi mẫu "yêu cầu chia sẻ thông tin" (phân hệ CRM gọi).</summary>
+public interface IZaloOaDirectory
+{
+    Task<IReadOnlyList<ZaloTemplateOption>> ListTemplatesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Tối đa 500 người, tương tác/quan tâm gần nhất trước; <paramref name="search"/> theo user id, tên hoặc số đã chia sẻ.</summary>
+    Task<IReadOnlyList<ZaloFollowerInfo>> ListFollowersAsync(string? search, CancellationToken cancellationToken = default);
+
+    Task<ZaloFollowerInfo?> GetFollowerAsync(string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Gửi tin Tư vấn mẫu "request_user_info" (người dùng điền tên, số điện thoại… rồi gửi lại OA).</summary>
+    Task<Ems.SharedKernel.Results.Result> RequestUserInfoAsync(string userId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Phân hệ CRM đăng ký để tự gắn người liên hệ trùng số điện thoại; phải idempotent (Outbox có thể giao lại).</summary>
+public interface IZaloUserInfoListener
+{
+    Task OnInfoSharedAsync(ZaloUserInfoShared info, CancellationToken cancellationToken = default);
 }
 
 /// <summary>App di động đăng ký Expo push token (KT-05 / GĐ 7). <paramref name="Platform"/>: Android hoặc Ios.</summary>

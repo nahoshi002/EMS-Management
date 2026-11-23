@@ -167,7 +167,9 @@ internal sealed class ZaloOaProvider(IHttpClientFactory http, ZaloTokenProvider 
                 return (new ChannelSendResult(true, id, null), 0);
             }
             var zaloMessage = root.TryGetProperty("message", out var m) ? m.GetString() : null;
-            return (new ChannelSendResult(false, null, ZaloErrorText.Describe(error, zaloMessage), Permanent: !ZaloErrorText.IsTransient(error)), error);
+            // -213 chưa quan tâm OA, -230/-232 không tương tác trong 7 ngày: tin Tư vấn không tới được → có thể chuyển mẫu ZBS dự phòng (2026-11-23).
+            return (new ChannelSendResult(false, null, ZaloErrorText.Describe(error, zaloMessage), Permanent: !ZaloErrorText.IsTransient(error),
+                FallbackEligible: error is -213 or -230 or -232), error);
         }
         catch (JsonException)
         {
@@ -211,10 +213,38 @@ public static class ZaloErrorText
         [-240] = "API phiên bản cũ (v2) đã ngừng – dùng v3",
         [-244] = "Người nhận đã hạn chế nhận tin từ OA",
         [-248] = "Nội dung vi phạm chính sách của Zalo",
+        // ZBS Template Message (bảng mã lỗi ZBS, 2026-11-23).
+        [-100] = "Lỗi không xác định phía Zalo – sẽ thử lại sau",
+        [-108] = "Số điện thoại không hợp lệ",
+        [-109] = "Template ID không hợp lệ",
+        [-115] = "Tài khoản ZBS không đủ số dư",
+        [-117] = "OA/ứng dụng chưa được cấp quyền dùng mẫu này",
+        [-118] = "Số điện thoại không có tài khoản Zalo hoặc tài khoản bị vô hiệu",
+        [-120] = "OA chưa mua gói dịch vụ cho tính năng này",
+        [-1121] = "Dữ liệu tham số vượt giới hạn ký tự",
+        [-1122] = "Thiếu tham số của mẫu",
+        [-1124] = "Tham số sai định dạng",
+        [-124] = "Access token không hợp lệ",
+        [-131] = "Mẫu chưa được Zalo duyệt",
+        [-133] = "Không gửi loại tin này từ 22:00 đến 07:00 – sẽ thử lại sau",
+        [-135] = "OA chưa có quyền gửi tin qua số điện thoại (chưa xác thực hoặc gói miễn phí)",
+        [-136] = "Ứng dụng chưa kết nối ZBS Account",
+        [-137] = "Thanh toán ZBS Account thất bại (không đủ số dư)",
+        [-138] = "Ứng dụng chưa được duyệt dùng API gửi tin qua số điện thoại",
+        [-139] = "Người dùng từ chối nhận loại tin này",
+        [-140] = "Người dùng không đủ điều kiện nhận loại tin này",
+        [-141] = "Người dùng từ chối nhận tin qua số điện thoại từ OA",
+        [-144] = "OA đã hết hạn mức gửi tin qua số điện thoại trong ngày – sẽ thử lại sau",
+        [-145] = "OA không được gửi loại nội dung này",
+        [-147] = "Mẫu đã hết hạn mức gửi trong ngày – sẽ thử lại sau",
+        [-1471] = "Đã vượt giới hạn tin hậu mãi tới người này trong tháng",
+        [-1472] = "Đã vượt giới hạn tin hậu mãi tới người này trong ngày",
     };
 
-    /// <summary>Lỗi tạm thời (thử lại): -32 vượt hạn mức gọi, -200 gửi thất bại.</summary>
-    public static bool IsTransient(int code) => code is -32 or -200;
+    /// <summary>
+    /// Lỗi tạm thời (thử lại): -32 vượt hạn mức gọi, -200 gửi thất bại; ZBS: -100 lỗi không xác định, -133 khung giờ đêm, -144/-147 hết hạn mức ngày.
+    /// </summary>
+    public static bool IsTransient(int code) => code is -32 or -200 or -100 or -133 or -144 or -147;
 
     public static string Describe(int code, string? zaloMessage)
     {

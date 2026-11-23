@@ -16,6 +16,7 @@ public sealed record CareProgramDto(
     string Trigger,
     Guid? CustomerSegmentRuleId,
     string Channel,
+    Guid? ZaloTemplateId,
     string? Subject,
     string MessageTemplate,
     int OffsetDays,

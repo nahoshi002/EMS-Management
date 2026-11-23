@@ -11,16 +11,18 @@ import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ZaloTemplateSelect } from './CareChannels';
 
 const t = vi.crm.programs;
 const required = [{ required: true, message: vi.common.required }];
 const TRIGGERS = ['Birthday', 'Segment_Periodic', 'Case_Closed'];
-const CHANNELS = ['Email', 'Sms', 'Zalo', 'Care_Task'];
+const CHANNELS = ['Email', 'Sms', 'Zalo', 'Zalo_Template', 'Care_Task'];
 const OUTCOME_COLORS: Record<string, string> = { Sent: 'green', Task_Created: 'blue', Scheduled: 'default', Failed: 'red' };
 
 type Program = Schemas['CareProgramDto'];
 type Segment = Schemas['SegmentRuleViewDto'];
-type ProgramForm = Omit<Schemas['SaveCareProgramRequest'], 'segmentRuleId' | 'intervalDays' | 'subject'> & {
+type ProgramForm = Omit<Schemas['SaveCareProgramRequest'], 'segmentRuleId' | 'intervalDays' | 'subject' | 'zaloTemplateId'> & {
+  zaloTemplateId?: string;
   segmentRuleId?: string;
   intervalDays?: number;
   subject?: string;
@@ -28,6 +30,7 @@ type ProgramForm = Omit<Schemas['SaveCareProgramRequest'], 'segmentRuleId' | 'in
 const programValues = (p: Program): Partial<ProgramForm> => ({
   code: p.code, name: p.name, trigger: p.trigger, segmentRuleId: p.customerSegmentRuleId ?? undefined, channel: p.channel,
   subject: p.subject ?? undefined, messageTemplate: p.messageTemplate, offsetDays: p.offsetDays, intervalDays: p.intervalDays ?? undefined,
+  zaloTemplateId: p.zaloTemplateId ?? undefined,
 });
 type SegmentForm = { code: string; name: string; segment?: string; noInteractionDays?: number; birthdayThisMonth?: boolean; hasOpenCareTask?: boolean };
 
@@ -117,7 +120,8 @@ function ProgramsTab() {
           ],
         } : undefined}
         onSubmit={async (v, rv) => {
-          const body = { ...v, segmentRuleId: v.segmentRuleId ?? null, intervalDays: v.intervalDays ?? null, subject: v.subject || null };
+          const body = { ...v, segmentRuleId: v.segmentRuleId ?? null, intervalDays: v.intervalDays ?? null, subject: v.subject || null,
+            zaloTemplateId: v.channel === 'Zalo_Template' ? v.zaloTemplateId ?? null : null };
           if (current) await unwrap(api.PATCH('/api/v1/Care_Program/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(rv ?? current.rowVersion) }));
           else await unwrap(api.POST('/api/v1/Care_Program', { body }));
           return vi.common.saved;
@@ -134,6 +138,13 @@ function ProgramsTab() {
           </Form.Item>
           <Form.Item name="channel" label={t.channel} rules={required}><Select style={{ width: 180 }} options={CHANNELS.map((x) => ({ value: x, label: t.channels[x] }))} /></Form.Item>
         </Space>
+        <Form.Item noStyle dependencies={['channel']}>
+          {({ getFieldValue }) => getFieldValue('channel') === 'Zalo_Template' && (
+            <Form.Item name="zaloTemplateId" label={vi.crm.care.zaloOa.template} rules={required} extra={vi.crm.care.zaloOa.templateCost}>
+              <ZaloTemplateSelect />
+            </Form.Item>
+          )}
+        </Form.Item>
         <Space wrap>
           <Form.Item name="offsetDays" label={t.offset} rules={required} extra={t.offsetHint}><InputNumber min={0} max={60} /></Form.Item>
           <Form.Item name="intervalDays" label={t.interval} extra={t.intervalHint}><InputNumber min={1} max={366} /></Form.Item>

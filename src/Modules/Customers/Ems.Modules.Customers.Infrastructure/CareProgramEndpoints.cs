@@ -48,11 +48,11 @@ namespace Ems.Modules.Customers.Infrastructure
                 .WithSummary("Chương trình chăm sóc tự động");
             programs.MapPost("/", async (SaveCareProgramRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new SaveCareProgramCommand(null, null, b.Code, b.Name, b.Trigger, b.SegmentRuleId, b.Channel, b.Subject, b.MessageTemplate,
-                        b.OffsetDays, b.IntervalDays), ct)).ToCreated(http, x => $"{ModuleExtensions.ApiPrefix}/Care_Program/{x.Id}"))
+                        b.OffsetDays, b.IntervalDays, b.ZaloTemplateId), ct)).ToCreated(http, x => $"{ModuleExtensions.ApiPrefix}/Care_Program/{x.Id}"))
                 .WithSummary("Tạo chương trình (nháp)");
             programs.MapPatch("/{id:guid}", (Guid id, SaveCareProgramRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new SaveCareProgramCommand(id, v, b.Code, b.Name, b.Trigger, b.SegmentRuleId, b.Channel, b.Subject,
-                        b.MessageTemplate, b.OffsetDays, b.IntervalDays), ct))
+                        b.MessageTemplate, b.OffsetDays, b.IntervalDays, b.ZaloTemplateId), ct))
                 .WithSummary("Sửa chương trình (If-Match) – về nháp, phải duyệt lại");
             programs.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new SubmitCareProgramCommand(id), ct)).ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}"))

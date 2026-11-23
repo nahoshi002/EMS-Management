@@ -102,8 +102,11 @@ Menu **Email** gồm: **Đợt gửi email**, **Mẫu email**, **Tin SMS / Zalo 
 
 Thẻ **Kết nối Zalo OA** nằm đầu trang này. Theo quy định của Zalo, access token chỉ dùng được 25 giờ. Refresh token dùng được 3 tháng nhưng **chỉ một lần**: mỗi lần làm mới, Zalo cấp cặp token mới và hủy cặp cũ. Vì vậy EMS tự lưu token (đã mã hóa) và tự làm mới. Quản trị chỉ cần kết nối một lần, và kết nối lại khi thẻ báo **Cần kết nối lại**.
 
-- **Quyền:** `EML.ChannelMessage.Read` để xem trạng thái kết nối. `EML.ZaloOa.Manage` (Kết nối Zalo OA – quyền nhạy cảm) để kết nối hoặc ngắt kết nối.
-- **Điều kiện:** quản trị hệ thống đã đặt `Channels__Zalo__AppId` và `Channels__Zalo__SecretKey` trên máy chủ. Nếu chưa đặt, thẻ hiện cảnh báo vàng. Ứng dụng Zalo phải có quyền "gửi tin và thông báo qua OA".
+- **Quyền:** `EML.ChannelMessage.Read` để xem trạng thái kết nối và danh sách mẫu ZBS. `EML.ZaloOa.Manage` (Quản lý Zalo OA – quyền nhạy cảm) để kết nối, ngắt kết nối, đồng bộ mẫu và đặt cách điền mẫu.
+- **Điều kiện:** quản trị hệ thống đã đặt các biến `Channels__Zalo__…` trên máy chủ (xem `deploy/prod/ems.env.example`, mục Zalo). Bảng **Cấu hình máy chủ** trên thẻ cho biết từng mục **Đã đặt** hay **Chưa đặt**:
+  - **App ID + khóa bí mật ứng dụng** – bắt buộc để kết nối OA. Ứng dụng Zalo phải có quyền "gửi tin và thông báo qua OA".
+  - **Khóa webhook (OA Secret Key)** – để nhận danh sách người quan tâm OA. Thẻ hiện sẵn **Địa chỉ webhook** để khai báo trên developers.zalo.me.
+  - **Ảnh mẫu xin thông tin** – ảnh hiển thị trên mẫu "xin chia sẻ thông tin" (Zalo bắt buộc).
 
 **Các bước – Kết nối OA**
 
@@ -122,6 +125,24 @@ Thẻ **Kết nối Zalo OA** nằm đầu trang này. Theo quy định của Za
 - Các lỗi khác (vd -230: người nhận không tương tác trong 7 ngày; -213: chưa quan tâm OA) không thử lại. Dòng lỗi đỏ ghi mã lỗi kèm diễn giải tiếng Việt.
 - Worker tự làm mới token trước khi hết hạn, kể cả khi không có tin nào để gửi. Nhờ vậy refresh token không hết hạn sau 3 tháng.
 - **Ngắt kết nối** xóa token đã lưu. Tin Zalo sẽ không gửi được cho tới khi kết nối lại.
+
+#### Mẫu tin ZBS (tính phí)
+
+Tin mẫu ZBS (ZBS Template Message – thay ZNS từ 01/01/2026) gửi qua **số điện thoại gắn Zalo**, tới được cả người chưa quan tâm OA hoặc quá 7 ngày không tương tác, nhưng **Zalo tính phí từng tin** (đơn giá hiện ở cột **Đơn giá**). Nội dung mẫu do Zalo duyệt; EMS chỉ điền các tham số.
+
+**Các bước – Chuẩn bị mẫu**
+
+1. Tạo và gửi duyệt mẫu trên ZBS Account của bệnh viện.
+2. Ở thẻ **Mẫu tin ZBS**, bấm **Đồng bộ từ Zalo**. Mẫu Zalo đã duyệt có trạng thái **ENABLE**; mẫu không còn trên Zalo được đánh dấu **Không còn trên Zalo** (không xóa).
+3. Bấm **Cách điền** trên mẫu, nhập nội dung cho từng tham số bằng chữ cố định và/hoặc biến:
+   - `{{Contact_Name}}` – tên người liên hệ; `{{Customer_Name}}` – tên khách hàng;
+   - `{{Message}}` – nội dung nhân viên soạn khi gửi; `{{Today}}` – ngày gửi.
+   Tham số bắt buộc phải có cách điền. Quá độ dài tối đa của Zalo sẽ bị cắt.
+4. Mẫu có **Dùng được = Có** mới chọn được khi gửi tin.
+
+**Mẫu dự phòng:** bật **Mẫu dự phòng** ở một mẫu (chỉ một mẫu). Khi tin Tư vấn Zalo lỗi vì người nhận chưa quan tâm OA (-213) hoặc không tương tác 7 ngày (-230, -232), EMS đóng tin đó (ghi "đã chuyển sang tin mẫu ZBS") và tự gửi tin mẫu dự phòng tới số điện thoại của người nhận. Không bật mẫu dự phòng thì không phát sinh tin tính phí tự động.
+
+**Khi gửi tin mẫu:** lỗi token (-124) → làm mới và gửi lại một lần; ban đêm 22:00–07:00 (-133), hết hạn mức ngày (-144, -147), lỗi không xác định (-100) → thử lại sau; các lỗi khác (vd số không có Zalo -118, hết số dư ZBS -115) không thử lại.
 
 ### Thông báo
 

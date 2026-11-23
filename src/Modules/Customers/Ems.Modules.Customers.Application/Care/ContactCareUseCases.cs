@@ -27,7 +27,9 @@ public sealed record SaveContactDetailCommand(Guid ContactId, DateOnly? BirthDat
 public sealed record RecordConsentCommand(Guid ContactId, string Channel, bool Granted, string Source) : ICommand<ContactCareDto>;
 
 [RequirePermission(CustomerPermissions.MessageSend)]
-public sealed record SendCareMessageCommand(Guid CustomerId, string Channel, IReadOnlyList<Guid> ContactIds, string Body)
+/// <param name="Channel">Sms, Zalo (tin Tư vấn OA) hoặc Zalo_Template (tin mẫu ZBS – tính phí, cần <paramref name="ZaloTemplateId"/>).</param>
+/// <param name="Body">Nội dung (Zalo_Template: điền vào biến {{Message}} nếu mẫu dùng, có thể trống).</param>
+public sealed record SendCareMessageCommand(Guid CustomerId, string Channel, IReadOnlyList<Guid> ContactIds, string Body, Guid? ZaloTemplateId = null)
     : ICommand<IReadOnlyList<CareMessageOutcomeDto>>;
 
 [RequirePermission(CustomerPermissions.CustomerRead)]
@@ -46,9 +48,11 @@ internal sealed class SendCareMessageValidator : AbstractValidator<SendCareMessa
 {
     public SendCareMessageValidator()
     {
-        RuleFor(x => x.Channel).Must(c => c is "Sms" or "Zalo").WithMessage("Kênh Sms hoặc Zalo (email dùng đợt email).");
+        RuleFor(x => x.Channel).Must(c => c is "Sms" or "Zalo" or "Zalo_Template").WithMessage("Kênh Sms, Zalo hoặc Zalo_Template (email dùng đợt email).");
         RuleFor(x => x.ContactIds).NotEmpty().WithMessage("Chọn người nhận.");
-        RuleFor(x => x.Body).RequiredText(1000);
+        RuleFor(x => x.Body).RequiredText(1000).When(x => x.Channel != "Zalo_Template");
+        RuleFor(x => x.Body).MaximumLength(1000).When(x => x.Channel == "Zalo_Template");
+        RuleFor(x => x.ZaloTemplateId).NotNull().WithMessage("Chọn mẫu tin ZBS.").When(x => x.Channel == "Zalo_Template");
     }
 }
 
@@ -69,9 +73,12 @@ public sealed class CareMessaging(ICustomersDbContext db, IChannelMessageSender 
 
     /// <summary>
     /// Gửi một tin tới một người liên hệ qua <paramref name="channel"/> (Email / Sms / Zalo) nếu đã đồng ý và có địa chỉ. Trả kết quả và mã tin.
+    /// Zalo (2026-11-23): có <paramref name="zaloTemplateId"/> → tin mẫu ZBS qua số điện thoại (tính phí); không có → tin Tư vấn tới Zalo user id, kèm số
+    /// điện thoại để chuyển sang mẫu dự phòng khi người nhận không tương tác 7 ngày. Đồng ý dùng chung kênh Zalo.
     /// </summary>
     public async Task<(string Outcome, Guid? MessageId)> SendAsync(Contact contact, ContactConsentChannel channel, string subject, string body,
-        IReadOnlyDictionary<(Guid, ContactConsentChannel), ContactConsentStatus> consents, string sourceType, Guid? sourceId, CancellationToken cancellationToken)
+        IReadOnlyDictionary<(Guid, ContactConsentChannel), ContactConsentStatus> consents, string sourceType, Guid? sourceId, CancellationToken cancellationToken,
+        string? customerName = null, Guid? zaloTemplateId = null)
     {
         // Chưa từng ghi nhận = chưa đồng ý (không dùng giá trị mặc định của enum – Granted là phần tử đầu).
         if (!consents.TryGetValue((contact.Id, channel), out var consent) || consent != ContactConsentStatus.Granted) return ("No_Consent", null);
@@ -83,14 +90,25 @@ public sealed class CareMessaging(ICustomersDbContext db, IChannelMessageSender 
                 "Chăm sóc khách hàng"), cancellationToken);
             return sent.IsSuccess ? ("Queued", sent.Value) : (sent.Error.Code, null);
         }
-        var address = channel == ContactConsentChannel.Sms
+        var template = channel == ContactConsentChannel.Zalo && zaloTemplateId is not null;
+        var address = channel == ContactConsentChannel.Sms || template
             ? contact.Phone
             : (await db.ContactDetails.AsNoTracking().FirstOrDefaultAsync(d => d.ContactId == contact.Id, cancellationToken))?.ZaloUserId;
         if (string.IsNullOrWhiteSpace(address)) return ("No_Address", null);
-        if (!channels.IsEnabled(channel.ToString())) return ("Channel_Disabled", null);
-        var queued = await channels.QueueAsync(new ChannelMessageRequest(channel.ToString(), address, body, contact.Id, sourceType, sourceId), cancellationToken);
-        return queued.IsSuccess ? ("Queued", queued.Value)
-            : (queued.Error.Code == "EML_CHANNEL_DISABLED" ? "Channel_Disabled" : "Invalid_Address", null);
+        var channelName = template ? "Zalo_Template" : channel.ToString();
+        if (!channels.IsEnabled(channelName)) return ("Channel_Disabled", null);
+        var variables = channel == ContactConsentChannel.Sms ? null
+            : new Dictionary<string, string> { ["Contact_Name"] = contact.Name, ["Customer_Name"] = customerName ?? "", ["Message"] = body };
+        var queued = await channels.QueueAsync(new ChannelMessageRequest(channelName, address, body, contact.Id, sourceType, sourceId,
+            template ? zaloTemplateId : null, variables, channel == ContactConsentChannel.Zalo && !template ? contact.Phone : null), cancellationToken);
+        if (queued.IsSuccess) return ("Queued", queued.Value);
+        var failed = queued.Error.Code switch
+        {
+            "EML_CHANNEL_DISABLED" => "Channel_Disabled",
+            "EML_ZALO_TEMPLATE_NOT_USABLE" => "Template_Unusable",
+            _ => "Invalid_Address",
+        };
+        return (failed, null);
     }
 }
 
@@ -153,13 +171,15 @@ internal sealed class ContactCareHandlers(
         if (contacts.Count != ids.Count) return CommonErrors.ReferenceNotFound(nameof(Contact), "contactIds");
         if (contacts.Any(c => !c.IsActive)) return CustomerErrors.ContactInactive;
         var partner = (await partners.GetPartnerProfilesAsync([customer.PartnerId], cancellationToken)).GetValueOrDefault(customer.PartnerId);
-        var channel = Enum.Parse<ContactConsentChannel>(command.Channel);
+        // Tin mẫu ZBS dùng đồng ý kênh Zalo (quyết định 2026-11-23).
+        var template = command.Channel == "Zalo_Template";
+        var channel = template ? ContactConsentChannel.Zalo : Enum.Parse<ContactConsentChannel>(command.Channel);
         var consents = await messaging.ConsentsAsync(ids, cancellationToken);
         var results = new List<CareMessageOutcomeDto>();
         foreach (var contact in contacts)
         {
-            var (outcome, id) = await messaging.SendAsync(contact, channel, "", CareMessaging.Fill(command.Body.Trim(), contact.Name, partner?.Name ?? ""),
-                consents, "Customer", customer.Id, cancellationToken);
+            var (outcome, id) = await messaging.SendAsync(contact, channel, "", CareMessaging.Fill((command.Body ?? "").Trim(), contact.Name, partner?.Name ?? ""),
+                consents, "Customer", customer.Id, cancellationToken, partner?.Name, template ? command.ZaloTemplateId : null);
             results.Add(new CareMessageOutcomeDto(contact.Id, outcome, id));
         }
         db.RecordAccess("Customer", customer.Id, "Care_Message", new { channel = command.Channel, queued = results.Count(r => r.Outcome == "Queued"), total = results.Count });

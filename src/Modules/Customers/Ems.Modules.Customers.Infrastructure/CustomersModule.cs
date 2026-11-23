@@ -122,8 +122,26 @@ namespace Ems.Modules.Customers.Infrastructure
                 .WithSummary("Cổng EXT · Thông tin tổ chức và người liên hệ của chính mình (chỉ đọc)");
 
             customers.MapPost("/{id:guid}/Message", async (Guid id, SendCareMessageRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new SendCareMessageCommand(id, b.Channel, b.ContactIds ?? [], b.Body), ct)).ToOk(http))
-                .WithSummary("Chăm sóc · Gửi tin SMS / Zalo OA tới người liên hệ đã đồng ý ({{Contact_Name}}, {{Customer_Name}}) – kết quả từng người");
+                    (await sender.Send(new SendCareMessageCommand(id, b.Channel, b.ContactIds ?? [], b.Body ?? "", b.ZaloTemplateId), ct)).ToOk(http))
+                .WithSummary("Chăm sóc · Gửi tin SMS / Zalo OA / Zalo mẫu (ZBS) tới người liên hệ đã đồng ý ({{Contact_Name}}, {{Customer_Name}}) – kết quả từng người");
+
+            var followers = api.MapResource("Zalo_Follower", "CRM");
+            followers.MapGet("/", async ([Microsoft.AspNetCore.Mvc.FromQuery(Name = "Search")] string? search, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new Application.Care.ListZaloFollowersQuery(search), ct)).ToOk(http))
+                .Produces<IReadOnlyList<ZaloFollowerDto>>()
+                .WithSummary("Người dùng Zalo quan tâm / tương tác với OA (500 gần nhất) và người liên hệ đã gắn");
+            followers.MapGet("/Template_Options", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new Application.Care.ListZaloTemplateOptionsQuery(), ct)).ToOk(http))
+                .Produces<IReadOnlyList<Ems.Modules.Communication.Contracts.ZaloTemplateOption>>()
+                .WithSummary("Mẫu ZBS để chọn khi gửi tin chăm sóc / chương trình chăm sóc (tên, đơn giá, dùng được chưa)");
+            followers.MapPost("/{userId}/Link", async (string userId, LinkZaloFollowerRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new Application.Care.LinkZaloFollowerCommand(userId, b.ContactId), ct)).ToOk(http))
+                .Produces<ZaloFollowerDto>()
+                .WithSummary("Gắn người dùng Zalo vào người liên hệ (ContactId trống = bỏ gắn)");
+            followers.MapPost("/{userId}/Request_Info", async (string userId, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new Application.Care.RequestZaloUserInfoCommand(userId), ct)).ToOk(http))
+                .Produces<ZaloFollowerDto>()
+                .WithSummary("Gửi mẫu Zalo 'yêu cầu chia sẻ thông tin' (người dùng gửi số điện thoại → tự gắn người liên hệ trùng số)");
             customers.MapGet("/{id:guid}/Message", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ListCustomerMessagesQuery(id), ct)).ToOk(http))
                 .WithSummary("Chăm sóc · Tin SMS / Zalo đã gửi tới người liên hệ của khách hàng");

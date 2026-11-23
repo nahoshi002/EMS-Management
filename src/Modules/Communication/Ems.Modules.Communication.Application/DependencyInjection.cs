@@ -26,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<IChannelMessageSender, Channels.ChannelMessageSender>();
         services.AddScoped<Channels.ChannelDispatcher>();
         services.AddScoped<Channels.ZaloTokenProvider>();
+        services.AddScoped<IZaloOaDirectory, Channels.ZaloOaDirectory>();
+        services.AddScoped<Channels.ZaloWebhookProcessor>();
         services.AddScoped<Push.PushDispatcher>();
         services.AddOptions<Push.PushOptions>();
         services.AddOptions<Channels.ChannelOptions>();

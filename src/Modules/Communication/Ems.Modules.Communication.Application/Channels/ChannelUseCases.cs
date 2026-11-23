@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Ems.BuildingBlocks.Application.Errors;
 using Ems.BuildingBlocks.Application.Messaging;
@@ -26,6 +27,7 @@ public sealed class ChannelOptions
 
     public ChannelProviderOptions Zalo { get; set; } = new();
 
+    /// <summary>Zalo và Zalo_Template (tin mẫu ZBS) dùng chung cấu hình ứng dụng/OA Zalo.</summary>
     public ChannelProviderOptions For(ChannelMessageChannel channel) => channel == ChannelMessageChannel.Sms ? Sms : Zalo;
 }
 
@@ -56,11 +58,29 @@ public sealed class ChannelProviderOptions
     /// <summary>Zalo: địa chỉ làm mới token, mặc định https://oauth.zaloapp.com/v4/oa/access_token.</summary>
     public string? OAuthUrl { get; set; }
 
+    /// <summary>Zalo: địa chỉ gửi tin mẫu ZBS qua số điện thoại, mặc định https://business.openapi.zalo.me/message/template.</summary>
+    public string? TemplateUrl { get; set; }
+
+    /// <summary>Zalo: gốc API quản lý mẫu ZBS (lấy danh sách/chi tiết mẫu), mặc định https://business.openapi.zalo.me.</summary>
+    public string? BusinessApiUrl { get; set; }
+
+    /// <summary>
+    /// Zalo: "OA Secret Key" ở trang cài đặt Webhook của ứng dụng – kiểm chữ ký X-ZEvent-Signature (mac = sha256(appId + data + timeStamp + OAsecretKey)).
+    /// Trống = không nhận webhook (trả 401). Chỉ qua biến môi trường.
+    /// </summary>
+    public string? WebhookSecretKey { get; set; }
+
+    /// <summary>Zalo: ảnh (https) hiển thị trên mẫu "yêu cầu chia sẻ thông tin" gửi người quan tâm OA (Zalo bắt buộc có ảnh).</summary>
+    public string? InfoRequestImageUrl { get; set; }
+
     public bool Enabled => !string.Equals(Mode, "Disabled", StringComparison.OrdinalIgnoreCase);
 }
 
-/// <summary>Kết quả một lần gửi qua nhà cung cấp; <paramref name="Permanent"/> = lỗi không thử lại (vd số sai).</summary>
-public sealed record ChannelSendResult(bool Success, string? ProviderMessageId, string? Error, bool Permanent = false);
+/// <summary>
+/// Kết quả một lần gửi qua nhà cung cấp; <paramref name="Permanent"/> = lỗi không thử lại (vd số sai). <paramref name="FallbackEligible"/> = tin Tư vấn
+/// Zalo không gửi được vì người nhận không tương tác/không quan tâm OA → có thể chuyển sang mẫu ZBS dự phòng.
+/// </summary>
+public sealed record ChannelSendResult(bool Success, string? ProviderMessageId, string? Error, bool Permanent = false, bool FallbackEligible = false);
 
 /// <summary>Nhà cung cấp của một kênh theo chế độ cấu hình (Infrastructure cài đặt File/Http).</summary>
 public interface IChannelProvider
@@ -112,8 +132,18 @@ internal sealed partial class ChannelMessageSender(ICommunicationDbContext db, I
         if (!options.Value.For(channel).Enabled) return CommunicationErrors.ChannelDisabled(channel.ToString());
         var address = Normalize(channel, request.Address);
         if (address is null) return CommunicationErrors.ChannelAddressInvalid;
-        var message = ChannelMessage.Create(currentUser.CompanyId, channel, address, request.ContactId, request.Body.Trim(), request.SourceType, request.SourceId,
-            clock.GetUtcNow());
+        if (channel == ChannelMessageChannel.Zalo_Template)
+        {
+            if (request.ZaloTemplateId is not { } templateId) return CommunicationErrors.ZaloTemplateRequired;
+            var template = await db.ZaloTemplates.AsNoTracking().FirstOrDefaultAsync(t => t.Id == templateId, cancellationToken);
+            if (template is null || !template.IsUsable) return CommunicationErrors.ZaloTemplateNotUsable;
+        }
+        var body = request.Body.Trim();
+        var message = ChannelMessage.Create(currentUser.CompanyId, channel, address, request.ContactId, body.Length == 0 ? "(tin mẫu ZBS)" : body,
+                request.SourceType, request.SourceId, clock.GetUtcNow())
+            .WithTemplate(channel == ChannelMessageChannel.Zalo_Template ? request.ZaloTemplateId : null,
+                request.Variables is { Count: > 0 } v ? JsonSerializer.Serialize(v) : null,
+                channel == ChannelMessageChannel.Zalo ? Normalize(ChannelMessageChannel.Sms, request.FallbackPhone) : null);
         db.ChannelMessages.Add(message);
         await db.SaveChangesAsync(cancellationToken);
         return message.Id;
@@ -135,6 +165,7 @@ internal sealed partial class ChannelMessageSender(ICommunicationDbContext db, I
         if (string.IsNullOrWhiteSpace(address)) return null;
         var text = address.Trim();
         if (channel == ChannelMessageChannel.Zalo) return ZaloId().IsMatch(text) ? text : null;
+        // Sms và Zalo_Template (tin mẫu ZBS gửi qua số điện thoại gắn Zalo – định dạng 84…).
         var digits = new string(text.Where(char.IsDigit).ToArray());
         if (digits.StartsWith("84")) digits = digits[2..];
         else if (digits.StartsWith('0')) digits = digits[1..];
@@ -167,6 +198,7 @@ public sealed class ChannelDispatcher(ICommunicationDbContext db, IEnumerable<IC
             {
                 var result = await provider.SendAsync(message, settings, cancellationToken);
                 if (result.Success) message.Sent(result.ProviderMessageId, clock.GetUtcNow());
+                else if (result.FallbackEligible && await FallbackAsync(message, result, cancellationToken)) { }
                 else message.AttemptFailed(result.Error ?? "Nhà cung cấp từ chối.", clock.GetUtcNow(), options.Value.MaxAttempts, result.Permanent);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -177,5 +209,24 @@ public sealed class ChannelDispatcher(ICommunicationDbContext db, IEnumerable<IC
         }
         if (due.Count > 0) await db.SaveChangesAsync(cancellationToken);
         return due.Count;
+    }
+
+    /// <summary>
+    /// Tin Tư vấn Zalo không tới được người nhận (không tương tác 7 ngày / chưa quan tâm OA) và công ty đã đặt mẫu ZBS dự phòng (2026-11-23): đóng tin gốc
+    /// (Failed, ghi rõ đã chuyển) và xếp hàng tin mẫu ZBS tới số điện thoại của người nhận. Không có số hoặc mẫu dự phòng → xử lý lỗi như thường.
+    /// </summary>
+    private async Task<bool> FallbackAsync(ChannelMessage message, ChannelSendResult result, CancellationToken cancellationToken)
+    {
+        if (message.Channel != ChannelMessageChannel.Zalo || message.FallbackAddress is not { } phone) return false;
+        var template = (await db.ZaloTemplates.AsNoTracking().Where(t => t.IsFallback && t.Status == ZaloTemplateStatus.Active).ToListAsync(cancellationToken))
+            .FirstOrDefault(t => t.IsUsable);
+        if (template is null) return false;
+        var now = clock.GetUtcNow();
+        var copy = ChannelMessage.Create(message.CompanyId, ChannelMessageChannel.Zalo_Template, phone, message.ContactId, message.Body, message.SourceType,
+            message.SourceId, now).WithTemplate(template.Id, message.Variables, null, message.Id);
+        db.ChannelMessages.Add(copy);
+        message.AttemptFailed($"{result.Error} → đã chuyển sang tin mẫu ZBS \"{template.Name}\" tới {phone}.", now, options.Value.MaxAttempts, permanent: true);
+        logger.LogInformation("Tin Zalo {MessageId} chuyển sang mẫu ZBS {Template}.", message.Id, template.ZaloId);
+        return true;
     }
 }

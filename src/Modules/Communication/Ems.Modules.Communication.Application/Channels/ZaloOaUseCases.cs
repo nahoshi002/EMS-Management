@@ -42,8 +42,13 @@ public interface IZaloTokenProtector
 }
 
 /// <summary>Trạng thái kết nối Zalo OA (không bao giờ trả token).</summary>
+/// <param name="AppConfigured">Đã đặt Channels:Zalo:AppId + SecretKey.</param>
+/// <param name="WebhookConfigured">Đã đặt Channels:Zalo:WebhookSecretKey (nhận sự kiện người quan tâm).</param>
+/// <param name="InfoRequestConfigured">Đã đặt Channels:Zalo:InfoRequestImageUrl (gửi mẫu yêu cầu chia sẻ thông tin).</param>
+/// <param name="Mode">Channels:Zalo:Mode (Disabled, File, Http).</param>
 public sealed record ZaloOaStatusDto(bool AppConfigured, string Status, string? OaId, DateTimeOffset? AccessTokenExpiresAt, DateTimeOffset? RefreshTokenExpiresAt,
-    DateTimeOffset? LastRefreshedAt, string? LastError, bool LegacyStaticToken);
+    DateTimeOffset? LastRefreshedAt, string? LastError, bool LegacyStaticToken, bool WebhookConfigured = false, bool InfoRequestConfigured = false,
+    string Mode = "Disabled");
 
 [RequirePermission(CommunicationPermissions.ChannelMessageRead)]
 public sealed record GetZaloOaStatusQuery : IQuery<ZaloOaStatusDto>;
@@ -128,6 +133,37 @@ public sealed class ZaloTokenProvider(
             }
         }, cancellationToken);
 
+    /// <summary>
+    /// Gọi một API Zalo với access token hiện tại; Zalo báo token hỏng/hết hạn (-216, -220, -124) → làm mới và gọi lại một lần. Lỗi Zalo khác →
+    /// lỗi nghiệp vụ kèm diễn giải (không ném).
+    /// </summary>
+    public async Task<Result<T>> CallAsync<T>(Func<string, Task<T>> call, CancellationToken cancellationToken)
+    {
+        var token = await GetAccessTokenAsync(forceRefresh: false, cancellationToken);
+        if (token.IsFailure) return token.Error;
+        try
+        {
+            return await call(token.Value);
+        }
+        catch (ZaloApiException ex) when (ex.TokenRejected)
+        {
+            var renewed = await GetAccessTokenAsync(forceRefresh: true, cancellationToken);
+            if (renewed.IsFailure) return renewed.Error;
+            try
+            {
+                return await call(renewed.Value);
+            }
+            catch (ZaloApiException again)
+            {
+                return ZaloOaErrors.ApiFailed(again.Message);
+            }
+        }
+        catch (ZaloApiException ex)
+        {
+            return ZaloOaErrors.ApiFailed(ex.Message);
+        }
+    }
+
     /// <summary>Worker giữ vòng làm mới chạy kể cả khi không gửi tin (refresh token chỉ sống 3 tháng kể từ lần cấp gần nhất).</summary>
     public async Task<bool> KeepAliveAsync(CancellationToken cancellationToken)
     {
@@ -183,6 +219,7 @@ internal sealed class ZaloOaHandlers(ICommunicationDbContext db, ICurrentUser cu
         var settings = options.Value.Zalo;
         return new ZaloOaStatusDto(!string.IsNullOrWhiteSpace(settings.AppId) && !string.IsNullOrWhiteSpace(settings.SecretKey),
             (c?.Status ?? ZaloOAConnectionStatus.Disconnected).ToString(), c?.OAId, c?.AccessTokenExpiresAt, c?.RefreshTokenExpiresAt, c?.LastRefreshedAt,
-            c?.LastError, (c is null || c.Status == ZaloOAConnectionStatus.Disconnected) && !string.IsNullOrWhiteSpace(settings.AccessToken));
+            c?.LastError, (c is null || c.Status == ZaloOAConnectionStatus.Disconnected) && !string.IsNullOrWhiteSpace(settings.AccessToken),
+            !string.IsNullOrWhiteSpace(settings.WebhookSecretKey), !string.IsNullOrWhiteSpace(settings.InfoRequestImageUrl), settings.Mode);
     }
 }
