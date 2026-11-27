@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-csp/
 coverage/
 *.local
 .env
