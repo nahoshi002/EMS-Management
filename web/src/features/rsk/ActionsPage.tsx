@@ -72,6 +72,7 @@ export function ActionsPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Corrective_Action" exportParams={{ ...list.query, Status: status, ...(mine ? { Mine: true } : {}), ...(overdue ? { Overdue: true } : {}) }}
         onCreate={can(P.correctiveAction.manage) ? () => setCreating(true) : undefined}
         filters={<>
           <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}

@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useCredentialTypeOptions, useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
-import { useOpenParam } from '@/shared/PageParts';
+import { ExportButton, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { StatusTag } from '@/shared/StatusTag';
 import { CredentialsPanel } from './CredentialsPanel';
@@ -46,6 +46,7 @@ function ExpiringPanel() {
       <Space style={{ marginBottom: 12 }}>
         {vi.cer.days}
         <InputNumber min={1} max={365} value={days} onChange={(v) => setDays(v ?? 60)} />
+        <ExportButton type="Employee_Credential_Expiring" params={{ Days: days }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <Table
@@ -87,7 +88,12 @@ export function CredentialTypesPage() {
   const [editing, setEditing] = useState<CredentialType | null | undefined>(undefined);
   const q = useQuery({ queryKey: ['credentialType', 'list'], queryFn: () => unwrap(api.GET('/api/v1/Credential_Type')) });
   return (
-    <Card title={vi.nav2.credentialTypes} extra={canManage && <Button type="primary" onClick={() => setEditing(null)}>{vi.common.create}</Button>}>
+    <Card title={vi.nav2.credentialTypes} extra={
+      <Space>
+        <ExportButton type="Credential_Type" />
+        {canManage && <Button type="primary" onClick={() => setEditing(null)}>{vi.common.create}</Button>}
+      </Space>
+    }>
       <Table<CredentialType>
         rowKey="id"
         loading={q.isFetching}
@@ -217,6 +223,7 @@ export function CompetencyPage() {
         <DatePicker format="DD/MM/YYYY" value={on} onChange={(d) => d && setOn(d)} allowClear={false} />
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.employee.department} style={{ width: 240 }} options={departments.options}
           value={departmentId} onChange={setDepartmentId} />
+        <ReportFileButtons path="/api/v1/Employee_Credential/Report" params={{ On: toDateOnly(on) ?? undefined, Department_ID: departmentId }} name="ma-tran-dap-ung" />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       {data && (

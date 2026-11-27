@@ -17,10 +17,19 @@ internal static class MobilePunchEndpoints
 
     public static void Map(IEndpointRouteBuilder api)
     {
+        api.MapResource("Map_Config", "TIME").MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.MobilePunches.GetMapConfigQuery(), ct)).ToOk(http))
+            .Produces<Application.MobilePunches.MapConfigDto>()
+            .WithSummary("Cấu hình Google Maps cho web/app (khóa trình duyệt; trống = chưa bật bản đồ)");
+
         var zones = api.MapResource("Attendance_Geofence", "TIME");
         zones.MapGet("/", async ([FromQuery(Name = "Include_Inactive")] bool? includeInactive, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListGeofencesQuery(includeInactive == true), ct)).ToOk(http))
             .WithSummary("Vùng chấm công bằng điện thoại (mặc định chỉ vùng đang dùng)");
+        zones.MapGet("/Mine", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListMyGeofencesQuery(), ct)).ToOk(http))
+            .Produces<IReadOnlyList<MyGeofenceDto>>()
+            .WithSummary("Vùng chấm công đang dùng cho bản đồ trên app (tâm, bán kính) – cùng quyền chấm công bằng điện thoại");
         zones.MapPost("/", async (SaveGeofenceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateGeofenceCommand(b.Code, b.Name, b.Latitude, b.Longitude, b.RadiusMeters, b.DepartmentId), ct))
                 .ToCreated(http, x => $"{Prefix}/Attendance_Geofence/{x.Id}"))

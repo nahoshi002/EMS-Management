@@ -15,6 +15,9 @@ public interface IExportHandler
     /// <summary>Tên loại = tên thực thể trong sổ 06 (vd "Employee").</summary>
     string ExportType { get; }
 
+    /// <summary>Tên hiển thị (tiêu đề tệp xlsx/pdf); mặc định = tên loại.</summary>
+    string Title => ExportType;
+
     /// <summary>Quyền xem danh sách của loại dữ liệu (vd HR.Employee.Read) – thiếu thì từ chối.</summary>
     string RequiredPermission { get; }
 

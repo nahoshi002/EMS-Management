@@ -1,9 +1,12 @@
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Workflow;
+using Ems.Modules.Inventory.Application.Catalog;
 using Ems.Modules.Inventory.Application.Counts;
 using Ems.Modules.Inventory.Application.Movements;
+using Ems.Modules.Inventory.Application.Stock;
 using Ems.Modules.Inventory.Contracts;
 using Ems.Modules.Inventory.Domain;
 using Ems.SharedKernel.Results;
@@ -256,6 +259,137 @@ public static class DependencyInjection
         services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<CountWorkflow>());
         services.AddScoped<IResourceAccessProvider>(sp => new InventoryResourceAccess(CountWorkflow.Type, InventoryPermissions.CountManage,
             (db, id) => db.StockCounts.AnyAsync(c => c.Id == id), sp.GetRequiredService<IInventoryDbContext>(), sp.GetRequiredService<IPermissionService>()));
+        AddExports(services);
         return services;
+    }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// Cột kho/vật tư/đơn vị/dự án là cột tham chiếu: ID được thay bằng "Mã – Tên" qua bộ tra tên (IExportNameLookup).
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        // Tên hiển thị "Mã – Tên" cho cột tham chiếu của các tệp xuất (mọi phân hệ).
+        services.AddExportNameLookup<IInventoryDbContext>(RefKinds.Warehouse, async (db, ids, ct) =>
+            (await db.Warehouses.AsNoTracking().Where(w => ids.Contains(w.Id)).Select(w => new { w.Id, w.Code, w.Name }).ToListAsync(ct))
+            .ToDictionary(w => w.Id, w => $"{w.Code} – {w.Name}"));
+        services.AddExportNameLookup<IInventoryDbContext>(RefKinds.Item, async (db, ids, ct) =>
+            (await db.Items.AsNoTracking().Where(i => ids.Contains(i.Id)).Select(i => new { i.Id, i.Code, i.Name }).ToListAsync(ct))
+            .ToDictionary(i => i.Id, i => $"{i.Code} – {i.Name}"));
+
+        services.AddListExport<ItemDto>("Item", InventoryPermissions.ItemRead, ["Search", "Status"],
+            (f, page) =>
+            {
+                var status = f.Enum<ItemStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Paged(new ListItemsQuery(page, f.Text("Search"), status.Value));
+            },
+            ListExports.Col<ItemDto>("Mã", r => r.Code),
+            ListExports.Col<ItemDto>("Tên", r => r.Name),
+            ListExports.Col<ItemDto>("Đơn vị cơ sở", r => r.BaseUnit),
+            ListExports.Col<ItemDto>("Theo dõi", r => r.TrackingType switch
+            {
+                "Quantity" => "Số lượng",
+                "Lot" => "Lô",
+                "Serial" => "Sê-ri",
+                _ => r.TrackingType,
+            }),
+            ListExports.Col<ItemDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddListExport<WarehouseDto>("Warehouse", InventoryPermissions.WarehouseRead, ["Search", "Status", "Department_ID"],
+            (f, page) =>
+            {
+                var status = f.Enum<WarehouseStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var department = f.Guid("Department_ID");
+                if (department.IsFailure) return department.Error;
+                return ListExports.Paged(new ListWarehousesQuery(page, status.Value, department.Value, f.Text("Search")));
+            },
+            ListExports.Col<WarehouseDto>("Mã", r => r.Code),
+            ListExports.Col<WarehouseDto>("Tên", r => r.Name),
+            ListExports.Ref<WarehouseDto>("Đơn vị quản lý", r => r.DepartmentId, RefKinds.Department),
+            ListExports.Col<WarehouseDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddListExport<StockMovementDto>("Stock_Movement", InventoryPermissions.MovementRead, ["Search", "Type", "Status", "Warehouse_ID"],
+            (f, page) =>
+            {
+                var type = f.Enum<StockMovementType>("Type");
+                if (type.IsFailure) return type.Error;
+                var status = f.Enum<StockMovementStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var warehouse = f.Guid("Warehouse_ID");
+                if (warehouse.IsFailure) return warehouse.Error;
+                return ListExports.Paged(new ListStockMovementsQuery(page, type.Value, status.Value, warehouse.Value, f.Text("Search")));
+            },
+            ListExports.Col<StockMovementDto>("Số chứng từ", r => r.Number),
+            ListExports.Col<StockMovementDto>("Loại chứng từ", r => r.Type switch
+            {
+                "Receipt" => "Nhập",
+                "Issue" => "Xuất",
+                "Return" => "Hoàn trả",
+                "Transfer" => "Chuyển kho",
+                "Adjustment" => "Điều chỉnh",
+                "Reversal" => "Đảo",
+                _ => r.Type,
+            }),
+            ListExports.Ref<StockMovementDto>("Kho", r => r.WarehouseId, RefKinds.Warehouse),
+            ListExports.Ref<StockMovementDto>("Kho đến", r => r.DestinationWarehouseId, RefKinds.Warehouse),
+            ListExports.Col<StockMovementDto>("Ngày chứng từ", r => r.OccurredAt, CellKind.DateTime),
+            ListExports.Col<StockMovementDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        // Tồn kho xem theo từng kho: Warehouse_ID bắt buộc như API.
+        services.AddArrayExport<StockItemAvailabilityDto>("Stock_Balance", InventoryPermissions.MovementRead, ["Warehouse_ID", "Item_ID"],
+            f =>
+            {
+                var warehouse = f.Guid("Warehouse_ID");
+                if (warehouse.IsFailure) return warehouse.Error;
+                if (warehouse.Value is not { } warehouseId) return Error.Validation("Warehouse_ID", "Tham số Warehouse_ID là bắt buộc.");
+                var item = f.Guid("Item_ID");
+                if (item.IsFailure) return item.Error;
+                return ListExports.Array(new GetStockAvailabilityQuery(warehouseId, item.Value));
+            },
+            ListExports.Ref<StockItemAvailabilityDto>("Kho", r => r.WarehouseId, RefKinds.Warehouse),
+            ListExports.Col<StockItemAvailabilityDto>("Vật tư", r => r.ItemCode),
+            ListExports.Col<StockItemAvailabilityDto>("Đơn vị cơ sở", r => r.BaseUnit),
+            ListExports.Col<StockItemAvailabilityDto>("Tồn vật lý", r => r.PhysicalQuantity, CellKind.Number),
+            ListExports.Col<StockItemAvailabilityDto>("Không dùng được", r => r.UnusableQuantity, CellKind.Number),
+            ListExports.Col<StockItemAvailabilityDto>("Giữ chỗ", r => r.ReservedQuantity, CellKind.Number),
+            ListExports.Col<StockItemAvailabilityDto>("Khả dụng", r => r.AvailableQuantity, CellKind.Number));
+
+        services.AddArrayExport<StockReservationViewDto>("Stock_Reservation", InventoryPermissions.ReservationRead, ["Warehouse_ID", "Department_ID", "Status"],
+            f =>
+            {
+                var warehouse = f.Guid("Warehouse_ID");
+                if (warehouse.IsFailure) return warehouse.Error;
+                var department = f.Guid("Department_ID");
+                if (department.IsFailure) return department.Error;
+                var status = f.Enum<StockReservationStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Array(new ListStockReservationsQuery(warehouse.Value, department.Value, status.Value));
+            },
+            ListExports.Ref<StockReservationViewDto>("Kho", r => r.Reservation.WarehouseId, RefKinds.Warehouse),
+            ListExports.Ref<StockReservationViewDto>("Vật tư", r => r.Reservation.ItemId, RefKinds.Item),
+            ListExports.Col<StockReservationViewDto>("Số lượng", r => r.Reservation.Quantity, CellKind.Number),
+            ListExports.Col<StockReservationViewDto>("Đã xuất", r => r.ConsumedQuantity, CellKind.Number),
+            ListExports.Col<StockReservationViewDto>("Còn giữ", r => r.OpenQuantity, CellKind.Number),
+            ListExports.Ref<StockReservationViewDto>("Cho đơn vị", r => r.Reservation.SourceType == StockReservation.DepartmentSource ? r.Reservation.SourceId : null,
+                RefKinds.Department),
+            ListExports.Ref<StockReservationViewDto>("Cho dự án", r => r.Reservation.SourceType == StockReservation.ProjectSource ? r.Reservation.SourceId : null,
+                RefKinds.Project),
+            ListExports.Col<StockReservationViewDto>("Trạng thái", r => StatusLabels.Of(r.Reservation.Status)));
+
+        services.AddArrayExport<StockCountDto>("Stock_Count", InventoryPermissions.MovementRead, ["Warehouse_ID", "Status"],
+            f =>
+            {
+                var warehouse = f.Guid("Warehouse_ID");
+                if (warehouse.IsFailure) return warehouse.Error;
+                var status = f.Enum<StockCountStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Array(new ListStockCountsQuery(warehouse.Value, status.Value));
+            },
+            ListExports.Col<StockCountDto>("Số chứng từ", r => r.Number),
+            ListExports.Ref<StockCountDto>("Kho", r => r.WarehouseId, RefKinds.Warehouse),
+            ListExports.Col<StockCountDto>("Ngày kiểm kê", r => r.CountDate, CellKind.Date),
+            ListExports.Col<StockCountDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
     }
 }

@@ -58,14 +58,20 @@ namespace Ems.Modules.Finance.Infrastructure
             budgets.MapGet("/Report", async ([FromQuery(Name = "Budget_ID")] Guid? budgetId, [FromQuery(Name = "Format")] string? format,
                     ISender sender, HttpContext http, CancellationToken ct) =>
                 {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
                     var result = await sender.Send(new GetBudgetReportQuery(budgetId), ct);
                     if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                    return string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase)
-                        ? Results.File(BudgetReportCsv.Write(result.Value), "text/csv; charset=utf-8", "ngan-sach-thuc-hien.csv")
-                        : Results.Ok(result.Value);
+                    return file switch
+                    {
+                        null => Results.Ok(result.Value),
+                        Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv =>
+                            Results.File(BudgetReportCsv.Write(result.Value), "text/csv; charset=utf-8", "ngan-sach-thuc-hien.csv"),
+                        _ => ReportFiles.File(http, file.Value, () => BudgetReportCsv.Write(result.Value), () => FinanceReportDocument.Build(result.Value),
+                            $"ngan-sach-thuc-hien-{result.Value.AsOf:yyyyMMdd}"),
+                    };
                 })
                 .Produces<BudgetReportDto>()
-                .WithSummary("API-FIN-06 · Ngân sách so với thực hiện (FR-FIN-008), truy về chứng từ gốc (Format=csv)");
+                .WithSummary("API-FIN-06 · Ngân sách so với thực hiện (FR-FIN-008), truy về chứng từ gốc (Format=csv|xlsx|pdf)");
             budgets.MapPost("/{id:guid}/Revise", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ReviseBudgetCommand(id), ct)).ToCreated(http, x => $"{Prefix}/Budget/{x.Budget.Id}"))
                 .WithSummary("FR-FIN-001 · Lập phiên bản điều chỉnh (nháp) từ ngân sách đang dùng");
@@ -132,14 +138,31 @@ namespace Ems.Modules.Finance.Infrastructure
             debts.MapGet("/{id:guid}/Settlements", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ListDebtSettlementsQuery(id), ct)).ToOk(http))
                 .WithSummary("FR-FIN-005 · Từng lần thanh toán phân bổ vào công nợ");
-            debts.MapGet("/Aging", async ([FromQuery(Name = "As_Of")] DateOnly? asOf, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new GetDebtAgingQuery(asOf), ct)).ToOk(http))
-                .WithSummary("FR-FIN-008 · Tuổi nợ theo loại và tiền tệ");
+            debts.MapGet("/Aging", async ([FromQuery(Name = "As_Of")] DateOnly? asOf, [FromQuery(Name = "Format")] string? format, ISender sender,
+                    HttpContext http, CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetDebtAgingQuery(asOf), ct);
+                    if (file is null || result.IsFailure) return result.ToOk(http);
+                    var document = FinanceReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, file.Value, () => FinanceReportDocument.FirstSectionCsv(document), () => document,
+                        $"tuoi-no-{result.Value.AsOf:yyyyMMdd}");
+                })
+                .Produces<DebtAgingDto>()
+                .WithSummary("FR-FIN-008 · Tuổi nợ theo loại và tiền tệ (Format=csv|xlsx|pdf)");
 
             api.MapResource("Finance_Report", "FIN").MapGet("/Cash_Flow", async ([FromQuery(Name = "From")] DateOnly from,
-                    [FromQuery(Name = "To")] DateOnly to, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new GetCashFlowQuery(from, to), ct)).ToOk(http))
-                .WithSummary("FR-FIN-008 · Dòng tiền thực tế theo tháng và dự kiến theo tiền tệ");
+                    [FromQuery(Name = "To")] DateOnly to, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetCashFlowQuery(from, to), ct);
+                    if (file is null || result.IsFailure) return result.ToOk(http);
+                    var document = FinanceReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, file.Value, () => FinanceReportDocument.FirstSectionCsv(document), () => document,
+                        $"dong-tien-{result.Value.From:yyyyMMdd}-{result.Value.To:yyyyMMdd}");
+                })
+                .Produces<CashFlowDto>()
+                .WithSummary("FR-FIN-008 · Dòng tiền thực tế theo tháng và dự kiến theo tiền tệ (Format=csv|xlsx|pdf)");
         }
 
         private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>

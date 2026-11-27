@@ -12,7 +12,7 @@ import { formatAmount } from '@/shared/format';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions, useItemOptions, useWarehouseOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, ListToolbar } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -49,6 +49,7 @@ export function ItemsPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Item" exportParams={{ ...list.query, Status: status }}
         onCreate={canManage ? () => setEditing(null) : undefined}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status}
           onChange={(v) => { setStatus(v); list.resetPage(); }} />}
@@ -223,7 +224,8 @@ export function WarehousesPage() {
   );
   return (
     <Card title={vi.inv.warehouses}>
-      <ListToolbar onSearch={list.setSearch} onReload={() => void q.refetch()} onCreate={canManage ? () => setEditing(null) : undefined} />
+      <ListToolbar onSearch={list.setSearch} onReload={() => void q.refetch()} exportType="Warehouse" exportParams={list.query}
+        onCreate={canManage ? () => setEditing(null) : undefined} />
       <Table<Warehouse>
         rowKey="id"
         loading={q.isFetching}
@@ -314,6 +316,7 @@ export function StockPage() {
       <Space wrap style={{ marginBottom: 12 }}>
         <Select showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 240 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.item} style={{ width: 260 }} options={items.options} value={itemId} onChange={setItemId} />
+        {warehouseId && <ExportButton type="Stock_Balance" params={{ Warehouse_ID: warehouseId, Item_ID: itemId }} />}
       </Space>
       <Tabs
         defaultActiveKey={url.get('tab') ?? 'balance'}

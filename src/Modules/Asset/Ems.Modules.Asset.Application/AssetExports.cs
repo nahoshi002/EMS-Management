@@ -16,10 +16,11 @@ internal sealed class EquipmentExportHandler(IAssetDbContext db, AssetAccess acc
 
     public string RequiredPermission => AssetPermissions.Equipment.Read;
 
-    public IReadOnlyList<string> Filters { get; } = ["Search", "Type_ID", "Lifecycle_Status", "Technical_Status", "Department_ID"];
+    public IReadOnlyList<string> Filters { get; } = ["Search", "Type_ID", "Lifecycle_Status", "Technical_Status", "Department_ID", "Not_Operational"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
     {
+        var notOperational = string.Equals(filters.Text("Not_Operational"), "true", StringComparison.OrdinalIgnoreCase);
         var type = filters.Guid("Type_ID");
         var lifecycle = filters.Enum<EquipmentLifecycleStatus>("Lifecycle_Status");
         var technical = filters.Enum<EquipmentTechnicalStatus>("Technical_Status");
@@ -32,6 +33,9 @@ internal sealed class EquipmentExportHandler(IAssetDbContext db, AssetAccess acc
         var visible = await access.VisibleAsync(AssetPermissions.Equipment.Read, cancellationToken);
         var rows = await (from e in EquipmentListFilter.Apply(visible.AsNoTracking(), db, clock.GetUtcNow(), filters.Text("Search"), type.Value,
                               lifecycle.Value, technical.Value, department.Value)
+                              // Như danh sách (thẻ trang chủ AST.Equipment_Not_Operational).
+                              .WhereIf(notOperational, e => e.LifecycleStatus == EquipmentLifecycleStatus.Active
+                                                            && e.TechnicalStatus != EquipmentTechnicalStatus.Operational)
                           join t in db.EquipmentTypes.AsNoTracking() on e.TypeId equals t.Id
                           orderby e.Code
                           select new { e.Code, e.Name, TypeCode = t.Code, e.Model, e.SerialNumber, e.TechnicalStatus, e.LifecycleStatus })

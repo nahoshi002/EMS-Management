@@ -12,7 +12,7 @@ import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { uuidRule } from '@/shared/pickers';
 import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -62,6 +62,7 @@ export function BudgetsPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Budget" exportParams={{ ...list.query, Status: status }}
         onCreate={can(P.budget.manage) ? () => setCreating(true) : undefined}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 170 }} options={statusOptions(['Draft', 'Active', 'Superseded', 'Closed'])}
           value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />}
@@ -220,6 +221,7 @@ function BudgetDrawer({ budgetId, onClose, onOpen }: { budgetId: string | null; 
               </>
             )}
             {can(P.budget.report) && <Button size="small" icon={<DownloadOutlined />} onClick={() => void report()}>{vi.shared.downloadCsv}</Button>}
+            {can(P.budget.report) && <ReportFileButtons path="/api/v1/Budget/Report" params={{ Budget_ID: budgetId }} name={`ngan-sach-${b?.code ?? ''}`} />}
           </Space>
           <Table<LineFigure>
             rowKey="id"

@@ -22,6 +22,8 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
     public DbSet<IntegrationMessage> IntegrationMessages => Set<IntegrationMessage>();
 
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);
 }

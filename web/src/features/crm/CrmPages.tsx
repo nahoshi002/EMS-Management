@@ -11,6 +11,7 @@ import { useUrlFilters } from '@/shared/urlFilters';
 import { formatAmount } from '@/shared/format';
 import { filterOption, useCustomerOptions } from '@/shared/lookups';
 import { statusOptions } from '@/shared/StatusTag';
+import { ExportButton, ReportFileButtons } from '@/shared/PageParts';
 import { CareTasksTable } from './CustomerTabs';
 import { BarList, ChartCard, RateMeter } from '@/shared/charts';
 
@@ -45,6 +46,10 @@ export function CareTasksPage() {
         <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Done', 'Cancelled'])} value={status} onChange={setStatus} />
         <DatePicker placeholder={`${vi.crm.dueAt} ≤`} format="DD/MM/YYYY" value={dueBefore} onChange={setDueBefore} />
         <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.labels.cuaToi}</Checkbox>
+        <ExportButton type="Customer_Care_Task" params={{
+          Customer_ID: customerId, Status: status, Owner_User_ID: mine && me ? me.userId : undefined,
+          Due_Before: dueBefore ? toIsoOffset(dueBefore.endOf('day')) : undefined,
+        }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <CareTasksTable rows={q.data ?? []} loading={q.isFetching} customerName={customers.name} />
@@ -64,8 +69,11 @@ export function CrmReportPage() {
     Object.entries(o ?? {}).map(([k, v]) => ({ key: k, name: label?.[k] ?? k, value: v }));
   return (
     <Card title={vi.crm.report}>
-      <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} style={{ marginBottom: 12 }}
-        onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+      <Space wrap style={{ marginBottom: 12 }}>
+        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
+          onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+        <ReportFileButtons path="/api/v1/Customer/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-khach-hang" />
+      </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>

@@ -1,4 +1,5 @@
 using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Workflow;
@@ -107,6 +108,9 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddTrainingApplication(this IServiceCollection services)
     {
+        services.AddExportNameLookup<ITrainingDbContext>(RefKinds.TrainingCourse, async (db, ids, ct) =>
+            await db.TrainingCourses.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => $"{c.Code} – {c.Name}", ct));
+
         services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, TrainingDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddOptions<TrainingOptions>();
@@ -135,6 +139,77 @@ public static class DependencyInjection
         services.AddScoped<IResourceAccessProvider>(sp => new TrainingResourceAccess(RepaymentWorkflow.Type, TrainingPermissions.CommitmentRead,
             (db, id, ct) => db.TrainingRepayments.AnyAsync(r => r.Id == id, ct), sp.GetRequiredService<ITrainingDbContext>(),
             sp.GetRequiredService<IPermissionService>()));
+        AddExports(services);
         return services;
+    }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// Đối tượng/khóa học của đề nghị đào tạo đổi sang tên qua bộ tra tên (Training_Course đăng ký dưới đây).
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        services.AddExportNameLookup<ITrainingDbContext>(RefKinds.TrainingCourse, async (db, ids, ct) =>
+            await db.TrainingCourses.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => $"{c.Code} – {c.Name}", ct));
+
+        services.AddArrayExport<TrainingCourseDto>("Training_Course", TrainingPermissions.CourseRead, ["Status", "Starting_Within_Days"],
+            f =>
+            {
+                var status = f.Enum<TrainingCourseStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var days = f.Text("Starting_Within_Days");
+                int? within = null;
+                if (days is not null)
+                {
+                    if (!int.TryParse(days, out var n) || n < 0)
+                        return Ems.SharedKernel.Results.Error.Validation("EXPORT_FILTER_INVALID", "Tham số Starting_Within_Days phải là số nguyên không âm.",
+                            new Dictionary<string, string[]> { ["Starting_Within_Days"] = ["Starting_Within_Days phải là số nguyên không âm."] });
+                    within = n;
+                }
+                return ListExports.Array(new ListTrainingCoursesQuery(status.Value, within));
+            },
+            ListExports.Col<TrainingCourseDto>("Mã", r => r.Code),
+            ListExports.Col<TrainingCourseDto>("Tên", r => r.Name),
+            ListExports.Col<TrainingCourseDto>("Bắt đầu", r => r.StartAt, CellKind.DateTime),
+            ListExports.Col<TrainingCourseDto>("Kết thúc", r => r.EndAt, CellKind.DateTime),
+            ListExports.Col<TrainingCourseDto>("Dự toán", r => r.BudgetAmount, CellKind.Number),
+            ListExports.Col<TrainingCourseDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddArrayExport<TrainingNeedDto>("Training_Need", TrainingPermissions.NeedRead, ["Status"],
+            f =>
+            {
+                var status = f.Enum<TrainingNeedStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Array(new ListTrainingNeedsQuery(status.Value));
+            },
+            ListExports.Col<TrainingNeedDto>("Mục tiêu", r => r.Objective),
+            ListExports.Ref<TrainingNeedDto>("Đối tượng – nhân viên", r => r.EmployeeId, RefKinds.Employee),
+            ListExports.Ref<TrainingNeedDto>("Đối tượng – chức danh", r => r.PositionId, RefKinds.Position),
+            ListExports.Ref<TrainingNeedDto>("Đối tượng – loại bằng cấp", r => r.CredentialTypeId, RefKinds.CredentialType),
+            ListExports.Col<TrainingNeedDto>("Lý do", r => r.Reason),
+            ListExports.Ref<TrainingNeedDto>("Khóa học", r => r.TrainingCourseId, RefKinds.TrainingCourse),
+            ListExports.Col<TrainingNeedDto>("Trạng thái", r => StatusLabels.Of(r.Status)),
+            ListExports.Col<TrainingNeedDto>("Tạo lúc", r => r.CreatedAt, CellKind.DateTime));
+
+        services.AddArrayExport<TrainingCommitmentViewDto>("Training_Commitment", TrainingPermissions.CommitmentRead,
+            ["Status", "Training_Course_ID", "Employee_ID"],
+            f =>
+            {
+                var status = f.Enum<TrainingCommitmentStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var course = f.Guid("Training_Course_ID");
+                if (course.IsFailure) return course.Error;
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                return ListExports.Array(new ListTrainingCommitmentsQuery(status.Value, course.Value, employee.Value));
+            },
+            ListExports.Col<TrainingCommitmentViewDto>("Nhân viên", r => $"{r.EmployeeCode} – {r.EmployeeName}"),
+            ListExports.Col<TrainingCommitmentViewDto>("Khóa học", r => $"{r.CourseCode} · {r.CourseName}"),
+            ListExports.Col<TrainingCommitmentViewDto>("Số tháng phục vụ", r => r.Commitment.ServiceMonths, CellKind.Number),
+            ListExports.Col<TrainingCommitmentViewDto>("Số tiền cam kết", r => r.Commitment.Amount, CellKind.Number),
+            ListExports.Col<TrainingCommitmentViewDto>("Tiền tệ", r => r.Commitment.CurrencyCode),
+            ListExports.Col<TrainingCommitmentViewDto>("Nghĩa vụ từ", r => r.Commitment.StartDate, CellKind.Date),
+            ListExports.Col<TrainingCommitmentViewDto>("Nghĩa vụ đến", r => r.Commitment.EndDate, CellKind.Date),
+            ListExports.Col<TrainingCommitmentViewDto>("Trạng thái", r => StatusLabels.Of(r.Commitment.Status)));
     }
 }

@@ -8,7 +8,7 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, todayDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
-import { ConfirmButton } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 
@@ -124,7 +124,7 @@ function SwapTable({ query }: { query: 'mine' | 'all' }) {
     { invalidate: [['swap']] },
   );
   return (
-    <Card size="small" title={query === 'mine' ? s.myRequests : s.department}>
+    <Card size="small" title={query === 'mine' ? s.myRequests : s.department} extra={query === 'all' && <ExportButton type="Shift_Swap_Request" />}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<Swap>
         rowKey={(x) => x.request.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}

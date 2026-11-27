@@ -14,6 +14,8 @@ const SELF_SERVICE = new Set([
   'GET /api/v1/Person_Name', 'GET /api/v1/Person_Name/Search', // tìm người để giao việc: cùng phạm vi (họ tên, tài khoản nội bộ đang hoạt động)
   // Thông báo của CHÍNH người gọi (popup chuông 2026-11-22): số chưa đọc theo nhóm và đánh dấu tất cả đã đọc – chỉ chạm thông báo của mình.
   'GET /api/v1/Notification/Summary', 'POST /api/v1/Notification/Read_All',
+  // Google Maps (2026-11-23): khóa trình duyệt Maps JavaScript API – buộc phải gửi tới trình duyệt (an toàn nhờ giới hạn tên miền), không phải dữ liệu nghiệp vụ.
+  'GET /api/v1/Map_Config',
 ]);
 const FAKE_ID = '00000000-0000-4000-8000-000000000001';
 

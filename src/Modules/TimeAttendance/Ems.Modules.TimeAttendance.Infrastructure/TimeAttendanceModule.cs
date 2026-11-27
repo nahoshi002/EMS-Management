@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Application.Exports;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
@@ -33,6 +34,7 @@ public sealed class TimeAttendanceModule : IModule
         services.AddScoped<ITimeDbContext>(sp => sp.GetRequiredService<TimeDbContext>());
         services.AddTimeAttendanceApplication();
         services.AddOptions<TimeOptions>().Bind(configuration.GetSection(TimeOptions.SectionName));
+        services.AddOptions<Application.MobilePunches.MapsOptions>().Bind(configuration.GetSection(Application.MobilePunches.MapsOptions.SectionName));
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockMonitorJob>();
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockPullJob>();
         services.AddScoped<Application.TimeClocks.ITimeClockConnector, TimeClocks.ZkTcpConnector>();
@@ -121,15 +123,18 @@ public sealed class TimeAttendanceModule : IModule
         attendance.MapGet("/Report", async ([FromQuery(Name = "Attendance_Period_ID")] Guid periodId, [FromQuery(Name = "Format")] string? format,
                     ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new GetAttendanceReportQuery(periodId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                // Tải tệp (csv/xlsx/pdf) đều qua cờ xuất của truy vấn → ghi nhật ký xuất như CSV trước đây.
+                var result = await sender.Send(new GetAttendanceReportQuery(periodId, file is not null), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(AttendanceReportCsv.Write(result.Value), "text/csv; charset=utf-8",
-                        $"bang-cong-{result.Value.Code}-v{result.Value.VersionNumber}.csv")
-                    : Results.Ok(result.Value);
+                if (file is not { } f) return Results.Ok(result.Value);
+                if (f == ExportFormat.Csv)
+                    return Results.File(AttendanceReportCsv.Write(result.Value), "text/csv; charset=utf-8",
+                        $"bang-cong-{result.Value.Code}-v{result.Value.VersionNumber}.csv");
+                return ReportFiles.File(http, f, () => AttendanceReportCsv.Write(result.Value), () => AttendanceReportDocument.Build(result.Value),
+                    $"bang-cong-{result.Value.Code}-v{result.Value.VersionNumber}");
             })
-            .WithSummary("API-TIME-06 · Bảng công tổng hợp theo nhân viên của một phiên bản kỳ (Format=csv)");
+            .WithSummary("API-TIME-06 · Bảng công tổng hợp theo nhân viên của một phiên bản kỳ (Format=json|csv|xlsx|pdf)");
         attendance.MapPost("/{id:guid}/Adjustments", async (Guid id, CreateAdjustmentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
             {
                 AttendanceStatus? status = null;

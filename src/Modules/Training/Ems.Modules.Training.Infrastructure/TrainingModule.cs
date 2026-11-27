@@ -68,9 +68,18 @@ namespace Ems.Modules.Training.Infrastructure
                     (await sender.Send(new CreateTrainingCourseCommand(b.Code, b.Name, b.StartAt, b.EndAt, b.BudgetAmount, b.CurrencyCode, b.Instructor, b.Location,
                         b.CredentialTypeId), ct)).ToCreated(http, x => $"{Prefix}/Training_Course/{x.Course.Id}"))
                 .WithSummary("API-TRN-02 · Kế hoạch khóa học (nháp): lịch, dự toán, giảng viên, chứng chỉ cấp");
-            courses.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to, ISender sender, HttpContext http,
-                    CancellationToken ct) => (await sender.Send(new GetTrainingReportQuery(from, to), ct)).ToOk(http))
-                .WithSummary("API-TRN-06 · Khóa học, tham gia/hoàn thành/đạt/chứng chỉ, dự toán và thực chi theo tiền tệ");
+            courses.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
+                    [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetTrainingReportQuery(from, to), ct);
+                    if (file is not { } f || result.IsFailure) return (IResult)result.ToOk(http);
+                    var document = TrainingReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, f, () => TrainingReportDocument.Csv(document), () => document,
+                        $"bao-cao-dao-tao-{result.Value.From:yyyyMMdd}-{result.Value.To:yyyyMMdd}");
+                })
+                .Produces<TrainingReportDto>()
+                .WithSummary("API-TRN-06 · Khóa học, tham gia/hoàn thành/đạt/chứng chỉ, dự toán và thực chi theo tiền tệ (Format=json|csv|xlsx|pdf)");
             courses.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetTrainingCourseQuery(id), ct)).ToOkWithETag(http))
                 .WithSummary("API-TRN-03 · Chi tiết, danh sách học viên, đề nghị liên quan");

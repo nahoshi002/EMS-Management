@@ -110,6 +110,8 @@ export function EmployeesPage() {
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.employee.create) ? () => setEditing(null) : undefined}
+        exportType="Employee"
+        exportParams={{ ...list.query, Status: status, Department_ID: departmentId, Contract_Expiring_Days: contractDays }}
         filters={
           <>
             <Select

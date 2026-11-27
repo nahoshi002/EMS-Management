@@ -11,7 +11,7 @@ import { EntityFormModal } from '@/shared/EntityFormModal';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useWorkShiftOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, ListToolbar } from '@/shared/PageParts';
 import { EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -49,7 +49,7 @@ export function WorkShiftsPage() {
   });
   return (
     <Card title={vi.time.shifts}>
-      <ListToolbar onSearch={list.setSearch} onReload={() => void q.refetch()} onCreate={can(P.workShift.manage) ? () => setEditing(null) : undefined} />
+      <ListToolbar onSearch={list.setSearch} onReload={() => void q.refetch()} exportType="Work_Shift" exportParams={list.query} onCreate={can(P.workShift.manage) ? () => setEditing(null) : undefined} />
       <Table<Shift>
         rowKey="id"
         loading={q.isFetching}
@@ -136,6 +136,7 @@ export function SchedulePage() {
         <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <ExportButton type="Shift_Assignment" params={{ Employee_ID: employeeId, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
       </Space>
       <Table<Assignment>
         rowKey="id"

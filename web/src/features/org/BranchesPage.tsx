@@ -39,6 +39,8 @@ export function BranchesPage() {
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.branch.create) ? () => setEditing(null) : undefined}
+        exportType="Branch"
+        exportParams={{ ...list.query, Status: status }}
         filters={
           <Select
             allowClear

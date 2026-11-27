@@ -48,6 +48,7 @@ export function ProjectsPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Project" exportParams={{ ...list.query, Status: status }}
         onCreate={can(P.project.create) ? () => setCreating(true) : undefined}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Draft', 'Active', 'Closed', 'Cancelled'])}
           value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />}

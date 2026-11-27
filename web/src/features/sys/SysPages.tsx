@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useUserOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, ListToolbar } from '@/shared/PageParts';
 import { UserSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -46,6 +46,7 @@ export function DelegationsPage() {
       <Space wrap style={{ marginBottom: 12 }}>
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.labels.nguoiDung} style={{ width: 260 }} options={users.options} value={userId} onChange={setUserId} />
         <Checkbox checked={effectiveOnly} onChange={(e) => setEffectiveOnly(e.target.checked)}>{vi.sys.effectiveOnly}</Checkbox>
+        <ExportButton type="Delegation" params={{ User_ID: userId, Effective_Only: effectiveOnly }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<Delegation> rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
@@ -103,6 +104,8 @@ export function IntegrationPage() {
 <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Integration_Message"
+        exportParams={{ ...list.query, Status: status, Needs_Attention: needsAttention || undefined, Direction: direction }}
         filters={(
           <>
             <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}

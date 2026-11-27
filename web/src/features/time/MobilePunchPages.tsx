@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, Typography } from "antd";
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -9,8 +9,9 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
+import { GoogleMap, useMapConfig } from "@/shared/GoogleMap";
 import { useDepartmentOptions } from '@/shared/lookups';
-import { ConfirmButton } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
 
@@ -18,7 +19,8 @@ type Zone = Schemas['AttendanceGeofenceDto'];
 type Punch = Schemas['MobilePunchViewDto'];
 const t = vi.time.mobile;
 const required = [{ required: true, message: vi.common.required }];
-const mapUrl = (lat: number, lon: number) => `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`;
+// Google Maps (quyết định 2026-11-23): liên kết mở Google Maps không cần API key; bản đồ nhúng dùng key ở Cấu hình hệ thống.
+const mapUrl = (lat: number, lon: number) => `https://www.google.com/maps?q=${lat},${lon}`;
 
 /** Vùng chấm công bằng điện thoại (KT-05 / GĐ 7, chốt 2026-11-14): nhiều vùng, mỗi vùng toạ độ tâm + bán kính (mặc định 200 m). */
 export function GeofencesPage() {
@@ -47,7 +49,9 @@ export function GeofencesPage() {
         <Space>
           {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.addGeofence}</Button>}
           <Checkbox checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)}>{t.showInactive}</Checkbox>
+          <ExportButton type="Attendance_Geofence" params={{ Include_Inactive: showInactive }} />
         </Space>
+        <GoogleMap height={300} circles={(q.data ?? []).filter((z) => z.status === "Active").map((z) => ({ key: z.id, name: `${z.code} – ${z.name}`, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters }))} />
         <Table<Zone>
           rowKey="id"
           size="small"
@@ -77,8 +81,9 @@ export function GeofencesPage() {
           ]}
         />
       </Space>
-      <FormModal<Schemas['SaveGeofenceRequest']>
+      <FormModal<Schemas["SaveGeofenceRequest"]>
         open={editing !== null}
+        width={760}
         title={current ? `${vi.common.edit} · ${current.code}` : t.addGeofence}
         initialValues={current
           ? { code: current.code, name: current.name, latitude: current.latitude, longitude: current.longitude, radiusMeters: current.radiusMeters, departmentId: current.departmentId }
@@ -115,6 +120,7 @@ export function GeofencesPage() {
         </Space>
         <Form.Item name="radiusMeters" label={t.radius} extra={t.radiusHint}><InputNumber min={10} max={5000} /></Form.Item>
         <Form.Item name="departmentId" label={t.department}><Select allowClear showSearch optionFilterProp="label" options={departments.options} /></Form.Item>
+        <GeofenceMapField others={(q.data ?? []).filter((z) => z.status === "Active" && z.id !== current?.id)} />
       </FormModal>
     </Card>
   );
@@ -133,11 +139,16 @@ export function MobilePunchesPage() {
 }
 
 function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
+  const { can } = useAuth();
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().subtract(6, 'day'), dayjs()]);
   const [employeeId, setEmployeeId] = useState<string | undefined>();
   const [rejecting, setRejecting] = useState<Punch | null>(null);
+  const [viewing, setViewing] = useState<Punch | null>(null);
+  const zones = useQuery({ queryKey: ["geofences", false], enabled: can(P.geofence.read),
+    queryFn: () => unwrap(api.GET("/api/v1/Attendance_Geofence", { params: { query: { Include_Inactive: false } } })) });
+  const mapKey = useMapConfig().data?.googleApiKey;
   const q = useQuery({
-    queryKey: ['mobilePunches', pendingOnly, pendingOnly ? null : range.map((d) => toDateOnly(d)), employeeId],
+    queryKey: ["mobilePunches", pendingOnly, pendingOnly ? null : range.map((d) => toDateOnly(d)), employeeId],
     queryFn: () => unwrap(api.GET('/api/v1/Mobile_Punch', {
       params: { query: { Pending_Only: pendingOnly, From: pendingOnly ? undefined : toDateOnly(range[0]) ?? undefined, To: pendingOnly ? undefined : toDateOnly(range[1]) ?? undefined, Employee_ID: employeeId } },
     })),
@@ -155,6 +166,9 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
           <DatePicker.RangePicker value={range} format="DD/MM/YYYY" allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
         )}
         <div style={{ width: 280 }}><EmployeeSelect value={employeeId ?? null} onChange={(v) => setEmployeeId(v ?? undefined)} /></div>
+        <ExportButton type="Mobile_Punch" params={{
+          Pending_Only: pendingOnly, From: pendingOnly ? undefined : toDateOnly(range[0]), To: pendingOnly ? undefined : toDateOnly(range[1]), Employee_ID: employeeId,
+        }} />
       </Space>
       <Table<Punch>
         rowKey={(r) => r.punch.id}
@@ -180,7 +194,7 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
               <>
                 {r.punch.accuracyMeters != null ? `±${t.meters(r.punch.accuracyMeters)}` : '—'}
                 {r.punch.latitude != null && r.punch.longitude != null && (
-                  <div><a href={mapUrl(r.punch.latitude, r.punch.longitude)} target="_blank" rel="noreferrer">{t.map}</a></div>
+                  <div><a href={mapUrl(r.punch.latitude, r.punch.longitude)} target="_blank" rel="noreferrer">{t.map}</a>{mapKey && <> · <a onClick={() => setViewing(r)}>{vi.maps.view}</a></>}</div>
                 )}
               </>
             ),
@@ -205,6 +219,14 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
           },
         ]}
       />
+      <Modal open={viewing !== null} width={720} footer={null} onCancel={() => setViewing(null)} destroyOnHidden
+        title={viewing ? `${viewing.employeeCode} · ${formatDateTime(viewing.punch.occurredAt)}` : ""}>
+        {viewing?.punch.latitude != null && viewing.punch.longitude != null && (
+          <GoogleMap height={380}
+            circles={(zones.data ?? []).map((z) => ({ key: z.id, name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters }))}
+            points={[{ key: viewing.punch.id, latitude: viewing.punch.latitude, longitude: viewing.punch.longitude, title: vi.maps.punchPoint }]} />
+        )}
+      </Modal>
       <ReasonModal
         open={rejecting !== null}
         title={rejecting ? `${t.reject} · ${rejecting.employeeCode} · ${formatDateTime(rejecting.punch.occurredAt)}` : ''}
@@ -216,5 +238,27 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
         onClose={() => setRejecting(null)}
       />
     </Space>
+  );
+}
+
+/**
+ * Chọn vùng trên Google Maps (quyết định 2026-11-23): nhấp để đặt tâm, kéo hình tròn / mép để đổi vị trí, bán kính – đồng bộ hai chiều với ô vĩ độ, kinh
+ * độ, bán kính trong form. Hiện các vùng khác để tránh chồng lấn.
+ */
+function GeofenceMapField({ others }: { others: Zone[] }) {
+  const form = Form.useFormInstance();
+  const latitude = Form.useWatch('latitude', form) as number | undefined;
+  const longitude = Form.useWatch('longitude', form) as number | undefined;
+  const radius = (Form.useWatch('radiusMeters', form) as number | undefined) ?? 200;
+  const config = useMapConfig();
+  if (!config.data?.googleApiKey) return null;
+  const has = typeof latitude === 'number' && typeof longitude === 'number';
+  return (
+    <Form.Item label={vi.maps.title} extra={vi.maps.pickHint}>
+      <GoogleMap height={320}
+        circles={others.map((z) => ({ key: z.id, name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters, color: '#8c8c8c' }))}
+        editable={has ? { key: 'edit', name: '', latitude: latitude!, longitude: longitude!, radiusMeters: radius } : null}
+        onEdit={(v) => form.setFieldsValue({ latitude: v.latitude, longitude: v.longitude, radiusMeters: Math.min(5000, Math.max(10, v.radiusMeters)) })} />
+    </Form.Item>
   );
 }

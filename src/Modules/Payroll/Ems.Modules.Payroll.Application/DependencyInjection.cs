@@ -1,3 +1,4 @@
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application;
 using Ems.BuildingBlocks.Application.Imports;
 using Ems.BuildingBlocks.Application.Security;
@@ -5,6 +6,7 @@ using Ems.BuildingBlocks.Application.Workflow;
 using Ems.Modules.HumanResource.Contracts;
 using Ems.Modules.Payroll.Application.Periods;
 using Ems.Modules.Payroll.Application.Policies;
+using Ems.Modules.Payroll.Contracts;
 using Ems.Modules.Payroll.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -122,7 +124,36 @@ public static class DependencyInjection
         AddAccess(services, PolicyWorkflow.Type, PayrollPermissions.PolicyRead, (db, id) => db.SalaryPolicies.AnyAsync(p => p.Id == id));
         AddAccess(services, PeriodWorkflow.Type, PayrollPermissions.PeriodRead, (db, id) => db.PayrollPeriods.AnyAsync(p => p.Id == id));
         AddAccess(services, AdjustmentWorkflow.Type, PayrollPermissions.LineRead, (db, id) => db.PayrollAdjustments.AnyAsync(a => a.Id == id));
+        AddExports(services);
         return services;
+    }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        services.AddListExport<PayrollPeriodViewDto>("Payroll_Period", PayrollPermissions.PeriodRead, ["Search", "Status", "In_Progress"],
+            (f, page) =>
+            {
+                var status = f.Enum<PayrollPeriodStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var inProgress = string.Equals(f.Text("In_Progress"), "true", StringComparison.OrdinalIgnoreCase);
+                return ListExports.Paged(new ListPayrollPeriodsQuery(page, status.Value, f.Text("Search"), inProgress));
+            },
+            ListExports.Col<PayrollPeriodViewDto>("Mã", r => r.Code),
+            ListExports.Col<PayrollPeriodViewDto>("Phiên bản", r => r.VersionNumber, CellKind.Number),
+            // Nháp đang trình duyệt hiện "Chờ duyệt" như màn hình (StatusTag pending).
+            ListExports.Col<PayrollPeriodViewDto>("Trạng thái", r => StatusLabels.Of(r.PendingApproval && r.Status == "Draft" ? "Pending_Approval" : r.Status)),
+            ListExports.Col<PayrollPeriodViewDto>("Cập nhật lúc", r => r.UpdatedAt ?? r.CreatedAt, CellKind.DateTime));
+
+        services.AddArrayExport<SalaryPolicyDto>("Salary_Policy", PayrollPermissions.PolicyRead, ["Code"],
+            f => ListExports.Array(new ListSalaryPoliciesQuery(f.Text("Code"))),
+            ListExports.Col<SalaryPolicyDto>("Mã", r => r.Code),
+            ListExports.Col<SalaryPolicyDto>("Phiên bản", r => r.VersionNumber, CellKind.Number),
+            ListExports.Col<SalaryPolicyDto>("Hiệu lực từ", r => r.EffectiveFrom, CellKind.Date),
+            ListExports.Col<SalaryPolicyDto>("Hiệu lực đến", r => r.EffectiveTo, CellKind.Date),
+            ListExports.Col<SalaryPolicyDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
     }
 
     private static void AddAccess(IServiceCollection services, string type, string permission, Func<IPayrollDbContext, Guid, Task<bool>> exists) =>

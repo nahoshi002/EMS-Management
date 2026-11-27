@@ -8,6 +8,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { DepartmentSelect } from '@/shared/pickers';
 import { BarList, ChartCard, RateMeter } from '@/shared/charts';
+import { ReportFileButtons } from '@/shared/PageParts';
 
 const t = vi.document;
 type Count = Schemas['DocumentReportCountDto'];
@@ -37,6 +38,8 @@ export function DocumentReportPage() {
       <Space wrap style={{ marginBottom: 12 }}>
         <DatePicker.RangePicker format="DD/MM/YYYY" allowClear={false} value={range} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
         <div style={{ width: 280 }}><DepartmentSelect value={department} onChange={setDepartment} /></div>
+        <ReportFileButtons path="/api/v1/Document/Report" name="bao-cao-van-ban"
+          params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]), Department_ID: department }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && (

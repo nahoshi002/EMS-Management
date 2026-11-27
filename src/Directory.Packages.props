@@ -23,6 +23,11 @@
     <!-- KT-01 (chốt 2026-11-22): máy chủ OIDC trong EMS (mã ủy quyền + PKCE, refresh token) cho web, app, cổng khách hàng; nối AD sau. -->
     <PackageVersion Include="OpenIddict.AspNetCore" Version="7.9.0" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.9.0" />
+    <!-- Tệp Office (quyết định 2026-11-23): xuất danh sách/báo cáo xlsx, nhập xlsx theo mẫu – ClosedXML (MIT; kéo theo SixLabors.Fonts 1.0.0
+         Apache-2.0 – KHÔNG nâng lên 2.x vì Six Labors Split License); báo cáo PDF – PDFsharp-MigraDoc (chọn thay QuestPDF vì giấy phép cộng đồng giới
+         hạn doanh thu). GHIM 6.2.4 (MIT): từ 6.3/6.5 gói đổi sang AGPL-3.0 và kiểm tra license lúc chạy – không nâng phiên bản. -->
+    <PackageVersion Include="ClosedXML" Version="0.105.1" />
+    <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.4" />
     <!-- Kiểm tra dữ liệu lệnh -->
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />

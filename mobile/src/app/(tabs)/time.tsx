@@ -5,6 +5,7 @@ import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { PunchCard } from '@/components/PunchCard';
+import { PunchMapCard } from '@/components/PunchMapCard';
 import { Button, Card, colors, Empty, ErrorText, Loading, Row, Screen, Tag } from '@/components/ui';
 import { addDays, formatDate, formatDateTime, todayVn, weekday } from '@/lib/dates';
 import { useShiftNames } from '@/lib/shifts';
@@ -33,6 +34,7 @@ export default function TimeScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={() => { void punches.refetch(); void shifts.refetch(); }}>
       <PunchCard />
+      <PunchMapCard />
       {(canLeave || canSwap) && (
         <Card>
           {canLeave && <Row icon="calendar" iconTone="success" title={vi.leave.title} subtitle={vi.time.leaveHint} onPress={() => router.push('/leave')} last={!canSwap} />}

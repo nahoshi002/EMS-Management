@@ -1,3 +1,4 @@
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
@@ -212,6 +213,108 @@ public static class DependencyInjection
         services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<CustomerWorkflow>());
         services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<CustomerWorkflow>());
         services.AddScoped<IResourceAccessProvider, CustomerResourceAccess>();
+        AddExports(services);
         return services;
+    }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        // Tên khách hàng = tên đối tác (PUR) – một truy vấn khách hàng + một lần gọi hồ sơ đối tác cho cả lô.
+        services.AddExportNameLookup<IServiceProvider>(RefKinds.Customer, async (sp, ids, ct) =>
+        {
+            var db = sp.GetRequiredService<ICustomersDbContext>();
+            var partnerOf = await db.Customers.AsNoTracking().Where(c => ids.Contains(c.Id))
+                .Select(c => new { c.Id, c.PartnerId }).ToDictionaryAsync(c => c.Id, c => c.PartnerId, ct);
+            var profiles = await sp.GetRequiredService<Ems.Modules.Purchase.Contracts.IPurchaseModuleApi>()
+                .GetPartnerProfilesAsync(partnerOf.Values.Distinct().ToList(), ct);
+            return (IReadOnlyDictionary<Guid, string>)partnerOf
+                .Where(p => profiles.ContainsKey(p.Value))
+                .ToDictionary(p => p.Key, p => profiles[p.Value].Name);
+        });
+
+        services.AddListExport<CustomerListItemDto>("Customer", CustomerPermissions.CustomerRead, ["Search", "Status", "Segment", "Owner_User_ID", "Created_From"],
+            (f, page) =>
+            {
+                var status = f.Enum<CustomerStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var owner = f.Guid("Owner_User_ID");
+                if (owner.IsFailure) return owner.Error;
+                var from = f.Date("Created_From");
+                if (from.IsFailure) return from.Error;
+                return ListExports.Paged(new ListCustomersQuery(page, status.Value, f.Text("Segment"), owner.Value, f.Text("Search"), from.Value));
+            },
+            ListExports.Col<CustomerListItemDto>("Mã", r => r.PartnerCode),
+            ListExports.Col<CustomerListItemDto>("Khách hàng", r => r.PartnerName),
+            ListExports.Col<CustomerListItemDto>("Nhóm khách hàng", r => r.Customer.Segment),
+            ListExports.Col<CustomerListItemDto>("Người phụ trách", r => r.OwnerName),
+            ListExports.Col<CustomerListItemDto>("Trạng thái", r => StatusLabels.Of(r.Customer.Status)),
+            ListExports.Col<CustomerListItemDto>("Ngày tạo", r => r.Customer.CreatedAt, CellKind.Date));
+
+        // Lịch chăm sóc (UI-CRM-02): tên khách hàng màn hình tra cứu phía trình duyệt – DTO chỉ có mã khách hàng.
+        services.AddArrayExport<CustomerCareTaskViewDto>("Customer_Care_Task", CustomerPermissions.CustomerRead, ["Customer_ID", "Owner_User_ID", "Status", "Due_Before"],
+            f =>
+            {
+                var customer = f.Guid("Customer_ID");
+                if (customer.IsFailure) return customer.Error;
+                var owner = f.Guid("Owner_User_ID");
+                if (owner.IsFailure) return owner.Error;
+                var status = f.Enum<CustomerCareTaskStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                DateTimeOffset? dueBefore = null;
+                if (f.Text("Due_Before") is { } due)
+                {
+                    if (!DateTimeOffset.TryParse(due, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed))
+                        return Error.Validation("EXPORT_FILTER_INVALID", "Tham số Due_Before không phải thời điểm hợp lệ.",
+                            new Dictionary<string, string[]> { ["Due_Before"] = ["Due_Before không phải thời điểm hợp lệ."] });
+                    dueBefore = parsed;
+                }
+                return ListExports.Array(new ListCareTasksQuery(customer.Value, owner.Value, status.Value, dueBefore));
+            },
+            ListExports.Ref<CustomerCareTaskViewDto>("Khách hàng", r => r.Task.CustomerId, RefKinds.Customer),
+            ListExports.Col<CustomerCareTaskViewDto>("Tên", r => r.Task.Title),
+            ListExports.Col<CustomerCareTaskViewDto>("Người phụ trách", r => r.OwnerName),
+            ListExports.Col<CustomerCareTaskViewDto>("Hạn", r => r.Task.DueAt, CellKind.DateTime),
+            ListExports.Col<CustomerCareTaskViewDto>("Trạng thái", r => StatusLabels.Of(r.Task.Status)));
+
+        // Chương trình chăm sóc: API không lọc (màn hình lọc tại trình duyệt) – xuất toàn bộ.
+        services.AddArrayExport<CareProgramDto>("Care_Program", CustomerPermissions.CustomerRead, [],
+            _ => ListExports.Array(new ListCareProgramsQuery()),
+            ListExports.Col<CareProgramDto>("Mã", r => r.Code),
+            ListExports.Col<CareProgramDto>("Tên", r => r.Name),
+            ListExports.Col<CareProgramDto>("Kích hoạt", r => r.Trigger switch
+            {
+                "Birthday" => "Sinh nhật",
+                "Segment_Periodic" => "Định kỳ theo nhóm",
+                "Case_Closed" => "Sau khi đóng hồ sơ",
+                _ => r.Trigger,
+            }),
+            ListExports.Col<CareProgramDto>("Kênh", r => r.Channel switch
+            {
+                "Sms" => "SMS",
+                "Zalo" => "Zalo OA",
+                "Zalo_Template" => "Zalo mẫu (ZBS)",
+                "Care_Task" => "Tạo việc chăm sóc",
+                _ => r.Channel,
+            }),
+            ListExports.Col<CareProgramDto>("Số ngày", r => r.IntervalDays is { } interval ? $"{r.OffsetDays} / {interval}" : $"{r.OffsetDays}"),
+            ListExports.Col<CareProgramDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddArrayExport<ZaloFollowerDto>("Zalo_Follower", CustomerPermissions.CustomerRead, ["Search"],
+            f => ListExports.Array(new ListZaloFollowersQuery(f.Text("Search"))),
+            ListExports.Col<ZaloFollowerDto>("Người dùng Zalo", r => $"{r.SharedName ?? "—"} (ID {r.UserId})"),
+            ListExports.Col<ZaloFollowerDto>("Số đã chia sẻ", r => r.SharedPhone),
+            ListExports.Col<ZaloFollowerDto>("Trạng thái", r => r.Status switch
+            {
+                "Following" => "Đang quan tâm",
+                "Unfollowed" => "Đã bỏ quan tâm",
+                "Unknown" => "Chưa rõ",
+                _ => r.Status,
+            }),
+            ListExports.Col<ZaloFollowerDto>("Tương tác gần nhất", r => r.LastInteractionAt, CellKind.DateTime),
+            ListExports.Col<ZaloFollowerDto>("Người liên hệ đã gắn", r => r.ContactName is null ? null
+                : r.CustomerName is null ? r.ContactName : $"{r.ContactName} – {r.CustomerName}"));
     }
 }

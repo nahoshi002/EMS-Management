@@ -12,7 +12,7 @@ import { shortId } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useCredentialTypeOptions, useUserOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -80,6 +80,7 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
         <Select allowClear placeholder={vi.cer.verification} style={{ width: 170 }} value={status} onChange={setStatus}
           options={statusOptions(['Draft', 'Pending', 'Verified', 'Rejected'])} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        {showEmployee && <ExportButton type="Employee_Credential" params={{ Employee_ID: effectiveEmployee, Status: status, Expired_Only: expiredOnly || undefined }} />}
         {can(P.credential.create) && <Button type="primary" onClick={() => setCreating(true)}>{vi.common.create}</Button>}
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}

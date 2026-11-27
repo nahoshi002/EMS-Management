@@ -63,3 +63,11 @@ Mỗi yêu cầu có **mã tương quan** (correlation id) trả về trong thô
   mọi lần đăng nhập đúng/sai, khóa, đổi và cấp mật khẩu đều ghi Nhật ký kiểm toán (không ghi mật khẩu).
 - Định kỳ chạy lại kiểm thử bảo mật tự động (`web/e2e/security.e2e.ts`) trên UAT sau mỗi lần nâng cấp lớn. Kết quả rà soát: [báo cáo 2026-11-15](../plan/security-review-2026-11-15.md).
 - Nhật ký truy cập nginx có thể chứa đường dẫn khảo sát công khai (token dùng một lần) – giới hạn người đọc log.
+- **Khóa chủ cấu hình** `Settings__MasterKey` (tạo bằng `openssl rand -base64 32`, đặt cùng giá trị cho ems-api và ems-worker, sao lưu cùng `ems.env`): mã hóa
+  mật khẩu/khóa bí mật nhập ở **Cấu hình hệ thống** (chương [19](19-quan-tri-quy-trinh.md)). Mất hoặc đổi khóa → các giá trị bí mật trên màn hình không
+  giải mã được (hệ thống bỏ qua và dùng biến môi trường), phải nhập lại. Quyền `SYS.Setting.Manage` chỉ cấp cho quản trị kỹ thuật được chỉ định.
+- **Google Maps:** khóa trình duyệt Maps JavaScript API phải **giới hạn theo tên miền EMS** trên Google Cloud (khóa này buộc phải gửi tới trình duyệt).
+  nginx đã mở CSP cho `maps.googleapis.com` / `*.gstatic.com`; sau khi bật bản đồ trên UAT, mở trang Vùng chấm công và xem bảng điều khiển trình duyệt
+  không có lỗi CSP. Theo dõi chi phí trên Google Cloud (tính theo lượt tải bản đồ vượt hạn mức miễn phí).
+- **Báo cáo PDF:** ảnh ems-api cài sẵn phông DejaVu Sans (có tiếng Việt). Thư viện PDF ghim ở PDFsharp-MigraDoc **6.2.4 (MIT)** – từ 6.3 trở lên gói
+  đổi sang AGPL-3.0, **không nâng cấp** gói này khi cập nhật thư viện.

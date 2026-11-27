@@ -1,7 +1,10 @@
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Button, Input, Popconfirm, Space } from 'antd';
+import { FileExcelOutlined, FilePdfOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { App, Button, Input, Popconfirm, Space } from 'antd';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { downloadFile } from '@/api/client';
+import { errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
 
 /** Thanh công cụ danh sách: tìm kiếm + bộ lọc + tải lại + thêm mới. */
@@ -11,6 +14,8 @@ export function ListToolbar({
   onReload,
   onCreate,
   filters,
+  exportType,
+  exportParams,
 }: {
   onSearch?: (value: string) => void;
   /** Gợi ý riêng khi màn không tìm theo mã/tên (vd người trình, loại dữ liệu). */
@@ -18,6 +23,9 @@ export function ListToolbar({
   onReload: () => void;
   onCreate?: () => void;
   filters?: ReactNode;
+  /** Loại dữ liệu xuất (/api/v1/Export/Types) – có thì hiện nút "Xuất Excel" theo bộ lọc hiện tại. */
+  exportType?: string;
+  exportParams?: Record<string, string | number | boolean | null | undefined>;
 }) {
   return (
     <Space wrap style={{ marginBottom: 16 }}>
@@ -28,6 +36,7 @@ export function ListToolbar({
       <Button icon={<ReloadOutlined />} onClick={onReload}>
         {vi.common.reload}
       </Button>
+      {exportType && <ExportButton type={exportType} params={exportParams} />}
       {onCreate && (
         <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
           {vi.common.create}
@@ -70,4 +79,54 @@ export function useOpenParam(): [string | null, () => void] {
     setParams(next, { replace: true });
   };
   return [id, clear];
+}
+/**
+ * Nút "Xuất Excel" (quyết định 2026-11-23): máy chủ tạo xlsx theo đúng bộ lọc đang áp dụng và phạm vi quyền của danh sách, ghi nhật ký xuất.
+ * <paramref name="params"/> = tham số lọc của API danh sách (bỏ phân trang).
+ */
+export function ExportButton({ type, params, label }: { type: string; params?: Record<string, string | number | boolean | null | undefined>; label?: string }) {
+  const [busy, setBusy] = useState(false);
+  const { message } = App.useApp();
+  const run = async () => {
+    const query = new URLSearchParams({ Type: type, Format: 'xlsx' });
+    for (const [k, v] of Object.entries(params ?? {}))
+      if (v !== undefined && v !== null && v !== '' && k !== 'Page_Number' && k !== 'Page_Size') query.set(k, String(v));
+    setBusy(true);
+    try {
+      await downloadFile(`/api/v1/Export?${query.toString()}`, `${type}.xlsx`);
+    } catch (e) {
+      message.error(errorMessage(e), 6);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <Button icon={<FileExcelOutlined />} loading={busy} onClick={() => void run()}>{label ?? vi.common.exportExcel}</Button>;
+}
+
+/**
+ * Nút tải báo cáo dạng Excel và PDF (quyết định 2026-11-23): gọi đúng API báo cáo với tham số đang xem + Format=xlsx|pdf. Máy chủ dựng tệp
+ * (mỗi phần báo cáo một trang tính / một bảng PDF).
+ */
+export function ReportFileButtons({ path, params, name }: { path: string; params?: Record<string, string | number | boolean | null | undefined>; name: string }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const { message } = App.useApp();
+  const run = async (format: 'xlsx' | 'pdf') => {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null && v !== '' && k !== 'Format' && k !== 'Section') query.set(k, String(v));
+    query.set('Format', format);
+    setBusy(format);
+    try {
+      await downloadFile(`${path}?${query.toString()}`, `${name}.${format}`);
+    } catch (e) {
+      message.error(errorMessage(e), 6);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <Space wrap>
+      <Button icon={<FileExcelOutlined />} loading={busy === 'xlsx'} onClick={() => void run('xlsx')}>{vi.common.reportExcel}</Button>
+      <Button icon={<FilePdfOutlined />} loading={busy === 'pdf'} onClick={() => void run('pdf')}>{vi.common.reportPdf}</Button>
+    </Space>
+  );
 }

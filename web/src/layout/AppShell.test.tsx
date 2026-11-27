@@ -66,6 +66,7 @@ const TIME_PAY = [
   'TIME.Roster.Read', 'TIME.ShiftSwap.Read',
   'EML.ChannelMessage.Read',
   'TIME.Geofence.Read', 'TIME.MobilePunch.Review',
+  'SYS.Setting.Read',
 ];
 
 describe('khung ứng dụng sau đăng nhập (mọi trang GĐ 4–6 hiển thị được)', () => {
@@ -79,7 +80,7 @@ describe('khung ứng dụng sau đăng nhập (mọi trang GĐ 4–6 hiển th�
     '/inv/stock', '/inv/movements', '/inv/reservations', '/inv/counts', '/inv/items', '/inv/warehouses',
     '/prj/projects', '/prj/timesheets', '/prj/report', '/rsk/risks', '/rsk/incidents', '/rsk/actions', '/rsk/report',
     '/crm/customers', '/crm/care', '/crm/report', '/case/cases', '/case/sla', '/case/report',
-    '/sys/workflows', '/sys/instances', '/sys/report', '/sys/delegations', '/sys/imports', '/sys/integration', '/hr/probations', '/hr/change-requests', '/me/profile', '/trn/commitments', '/time/clocks', '/time/rosters', '/time/swaps', '/eml/channel-messages', '/crm/care-programs', '/crm/zalo-followers', '/doc/my', '/doc/types', '/doc/report', '/time/geofences', '/time/mobile-punches'])(
+    '/sys/workflows', '/sys/instances', '/sys/report', '/sys/delegations', '/sys/imports', '/sys/integration', '/hr/probations', '/hr/change-requests', '/me/profile', '/trn/commitments', '/time/clocks', '/time/rosters', '/time/swaps', '/eml/channel-messages', '/crm/care-programs', '/crm/zalo-followers', '/sys/settings', '/doc/my', '/doc/types', '/doc/report', '/time/geofences', '/time/mobile-punches'])(
     '%s hiển thị được',
     async (path) => {
       renderAt(path, TIME_PAY);

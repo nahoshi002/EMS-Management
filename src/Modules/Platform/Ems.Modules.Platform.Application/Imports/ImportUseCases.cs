@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Ems.BuildingBlocks.Application.Errors;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Files;
 using Ems.BuildingBlocks.Application.Imports;
 using Ems.BuildingBlocks.Application.Messaging;
@@ -29,9 +30,10 @@ public sealed class ImportOptions
 }
 
 /// <summary>Đọc tệp CSV nhập: UTF-8, dòng tiêu đề khớp mẫu, giới hạn dung lượng và số dòng.</summary>
-internal sealed class ImportFileReader(IOptions<ImportOptions> options)
+internal sealed class ImportFileReader(IOptions<ImportOptions> options, ISpreadsheetReader spreadsheets)
 {
-    public sealed record ParsedFile(string Sha256, IReadOnlyList<ImportRow> Rows, IReadOnlyList<string> Header);
+    /// <param name="IsXlsx">Tệp xlsx theo mẫu (quyết định 2026-11-23) – tệp lỗi trả cùng định dạng.</param>
+    public sealed record ParsedFile(string Sha256, IReadOnlyList<ImportRow> Rows, IReadOnlyList<string> Header, bool IsXlsx = false);
 
     public async Task<Result<ParsedFile>> ReadAsync(Stream content, IImportHandler handler, CancellationToken cancellationToken)
     {
@@ -43,24 +45,39 @@ internal sealed class ImportFileReader(IOptions<ImportOptions> options)
             return PlatformErrors.ImportFileInvalid($"Tệp vượt dung lượng cho phép ({settings.MaxFileSizeBytes / 1024 / 1024} MB).");
 
         var bytes = buffer.ToArray();
-        string text;
-        try
-        {
-            text = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes);
-        }
-        catch (DecoderFallbackException)
-        {
-            return PlatformErrors.ImportFileInvalid("Tệp phải là CSV mã hóa UTF-8.");
-        }
-
+        // xlsx (zip: "PK") theo mẫu tải về, hoặc CSV UTF-8.
+        var isXlsx = bytes.Length > 4 && bytes[0] == 0x50 && bytes[1] == 0x4B && bytes[2] == 0x03 && bytes[3] == 0x04;
         IReadOnlyList<(int Line, string[] Fields)> records;
-        try
+        if (isXlsx)
         {
-            records = Csv.Parse(text);
+            try
+            {
+                records = spreadsheets.ReadFirstSheet(new MemoryStream(bytes, writable: false));
+            }
+            catch (InvalidDataException ex)
+            {
+                return PlatformErrors.ImportFileInvalid(ex.Message);
+            }
         }
-        catch (Csv.CsvFormatException ex)
+        else
         {
-            return PlatformErrors.ImportFileInvalid(ex.Message);
+            string text;
+            try
+            {
+                text = new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes);
+            }
+            catch (DecoderFallbackException)
+            {
+                return PlatformErrors.ImportFileInvalid("Tệp phải là xlsx theo mẫu hoặc CSV mã hóa UTF-8.");
+            }
+            try
+            {
+                records = Csv.Parse(text);
+            }
+            catch (Csv.CsvFormatException ex)
+            {
+                return PlatformErrors.ImportFileInvalid(ex.Message);
+            }
         }
         if (records.Count < 2) return PlatformErrors.ImportFileInvalid("Tệp cần dòng tiêu đề và ít nhất một dòng dữ liệu.");
         if (records.Count - 1 > settings.MaxRows) return PlatformErrors.ImportFileInvalid($"Tệp vượt {settings.MaxRows} dòng.");
@@ -80,13 +97,23 @@ internal sealed class ImportFileReader(IOptions<ImportOptions> options)
             canonical.Select((name, i) => (name, value: i < r.Fields.Length ? r.Fields[i] : null))
                 .ToDictionary(x => x.name, x => x.value))).ToList();
 
-        return new ParsedFile(Convert.ToHexStringLower(SHA256.HashData(bytes)), rows, canonical);
+        return new ParsedFile(Convert.ToHexStringLower(SHA256.HashData(bytes)), rows, canonical, isXlsx);
     }
 
     /// <summary>Tệp lỗi: các dòng lỗi giữ nguyên giá trị gốc + số dòng + mô tả lỗi.</summary>
-    public static byte[] ErrorFile(IReadOnlyList<string> header, IReadOnlyList<ImportRow> rows, IReadOnlyList<ImportRowResult> results)
+    public static byte[] ErrorFile(IReadOnlyList<string> header, IReadOnlyList<ImportRow> rows, IReadOnlyList<ImportRowResult> results,
+        ITabularDocumentWriter? xlsxWriter = null)
     {
         var errors = results.Where(r => !r.IsValid).ToDictionary(r => r.LineNumber);
+        if (xlsxWriter is not null)
+        {
+            // Nguồn xlsx → tệp lỗi xlsx: sửa ngay trên tệp lỗi rồi nhập lại phần đã sửa.
+            var table = new ExportTable(header.Prepend("Dòng").Append("Lỗi").ToList(),
+                rows.Where(r => errors.ContainsKey(r.LineNumber)).Select(r => (IReadOnlyList<string?>)header.Select(h => r.Values.GetValueOrDefault(h))
+                    .Prepend(r.LineNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(string.Join("; ", errors[r.LineNumber].Errors)).ToList()).ToList());
+            return xlsxWriter.Write(new TabularDocument("Lỗi nhập dữ liệu", ["Cột \"Dòng\" là số dòng trong tệp đã tải lên; cột \"Lỗi\" mô tả lỗi."],
+                [new DocumentSection("Lỗi", table)]), ExportFormat.Xlsx);
+        }
         var lines = new List<IEnumerable<string?>> { header.Prepend("Dong").Append("Loi") };
         lines.AddRange(rows.Where(r => errors.ContainsKey(r.LineNumber)).Select(r =>
             header.Select(h => r.Values.GetValueOrDefault(h)).Prepend(r.LineNumber.ToString())
@@ -98,9 +125,12 @@ internal sealed class ImportFileReader(IOptions<ImportOptions> options)
 [RequirePermission(PlatformPermissions.Import.Read)]
 public sealed record ListImportTypesQuery : IQuery<IReadOnlyList<ImportTypeDto>>;
 
-/// <summary>Mẫu nhập CSV (UTF-8 có BOM) – chỉ dòng tiêu đề.</summary>
+/// <summary>Mẫu nhập: CSV (UTF-8 có BOM, chỉ dòng tiêu đề) hoặc xlsx (tiêu đề + ghi chú cột + trang "Hướng dẫn" – quyết định 2026-11-23).</summary>
 [RequirePermission(PlatformPermissions.Import.Read)]
-public sealed record GetImportTemplateQuery(string Type) : IQuery<byte[]>;
+public sealed record GetImportTemplateQuery(string Type, ExportFormat Format = ExportFormat.Csv) : IQuery<byte[]>;
+
+/// <summary>Tệp lỗi của lô: CSV hoặc xlsx (cùng định dạng tệp đã nhập).</summary>
+public sealed record ImportErrorFile(Stream Content, bool IsXlsx);
 
 [RequirePermission(PlatformPermissions.Import.Read)]
 /// <summary>Type: đúng loại; Search: loại dữ liệu chứa từ khóa.</summary>
@@ -111,7 +141,7 @@ public sealed record GetImportBatchQuery(Guid Id) : IQuery<ImportBatchDto>;
 
 /// <summary>Tệp lỗi từng dòng của lô (FR-SYS-006 "Báo lỗi từng dòng").</summary>
 [RequirePermission(PlatformPermissions.Import.Read)]
-public sealed record DownloadImportErrorsQuery(Guid Id) : IQuery<Stream>;
+public sealed record DownloadImportErrorsQuery(Guid Id) : IQuery<ImportErrorFile>;
 
 /// <summary>Bước 1: tải tệp lên và kiểm tra trước ghi. Không ghi dữ liệu nghiệp vụ.</summary>
 [RequirePermission(PlatformPermissions.Import.Create)]
@@ -148,12 +178,14 @@ internal sealed class ImportHandlers(
     IFileStore files,
     ImportFileReader reader,
     ImportAccess access,
+    ISpreadsheetReader spreadsheets,
+    ITabularDocumentWriter writer,
     IEnumerable<IImportHandler> handlers) :
     IQueryHandler<ListImportTypesQuery, IReadOnlyList<ImportTypeDto>>,
     IQueryHandler<GetImportTemplateQuery, byte[]>,
     IQueryHandler<ListImportBatchesQuery, PagedResult<ImportBatchDto>>,
     IQueryHandler<GetImportBatchQuery, ImportBatchDto>,
-    IQueryHandler<DownloadImportErrorsQuery, Stream>,
+    IQueryHandler<DownloadImportErrorsQuery, ImportErrorFile>,
     ICommandHandler<ValidateImportCommand, ImportBatchResultDto>,
     ICommandHandler<CommitImportCommand, ImportBatchResultDto>,
     ICommandHandler<CancelImportCommand, ImportBatchResultDto>
@@ -172,7 +204,9 @@ internal sealed class ImportHandlers(
         var handler = Find(query.Type);
         return Task.FromResult(handler is null
             ? Result.Failure<byte[]>(PlatformErrors.ImportTypeNotSupported(query.Type))
-            : Result.Success(Csv.Write([handler.Columns.Select(c => c.Name)])));
+            : Result.Success(query.Format == ExportFormat.Xlsx
+                ? spreadsheets.Template($"Mẫu nhập {handler.ImportType}", handler.Columns.Select(c => (c.Name, c.Required, (string?)c.Description)).ToList())
+                : Csv.Write([handler.Columns.Select(c => c.Name)])));
     }
 
     public async Task<Result<PagedResult<ImportBatchDto>>> Handle(ListImportBatchesQuery query, CancellationToken cancellationToken) =>
@@ -189,7 +223,7 @@ internal sealed class ImportHandlers(
         return batch is null ? CommonErrors.NotFound(nameof(ImportBatch)) : batch;
     }
 
-    public async Task<Result<Stream>> Handle(DownloadImportErrorsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<ImportErrorFile>> Handle(DownloadImportErrorsQuery query, CancellationToken cancellationToken)
     {
         var batch = await (await access.VisibleAsync(PlatformPermissions.Import.Read, cancellationToken)).AsNoTracking()
             .FirstOrDefaultAsync(b => b.Id == query.Id, cancellationToken);
@@ -202,8 +236,13 @@ internal sealed class ImportHandlers(
         // FR-SYS-007: xuất tệp được ghi nhật ký. Tệp lỗi chứa dữ liệu gốc của người nhập.
         db.RecordAccess("Import_Batch", batch.Id, "Download_Error_File");
         await db.SaveChangesAsync(cancellationToken);
-        var stream = await files.OpenReadAsync(batch.ErrorFileKey, cancellationToken);
-        return stream is null ? Result.Failure<Stream>(PlatformErrors.ImportErrorFileMissing) : Result.Success(stream);
+        await using var stream = await files.OpenReadAsync(batch.ErrorFileKey, cancellationToken);
+        if (stream is null) return PlatformErrors.ImportErrorFileMissing;
+        var copy = new MemoryStream();
+        await stream.CopyToAsync(copy, cancellationToken);
+        copy.Position = 0;
+        var head = copy.GetBuffer();
+        return new ImportErrorFile(copy, copy.Length > 4 && head[0] == 0x50 && head[1] == 0x4B && head[2] == 0x03 && head[3] == 0x04);
     }
 
     public async Task<Result<ImportBatchResultDto>> Handle(ValidateImportCommand command, CancellationToken cancellationToken)
@@ -279,7 +318,7 @@ internal sealed class ImportHandlers(
         CancellationToken cancellationToken)
     {
         if (results.All(r => r.IsValid)) return null;
-        using var errors = new MemoryStream(ImportFileReader.ErrorFile(file.Header, file.Rows, results));
+        using var errors = new MemoryStream(ImportFileReader.ErrorFile(file.Header, file.Rows, results, file.IsXlsx ? writer : null));
         return (await files.PutAsync(currentUser.CompanyId, errors, cancellationToken)).StorageKey;
     }
 

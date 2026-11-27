@@ -8,7 +8,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { filterOption, useEquipmentOptions } from '@/shared/lookups';
-import { ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
@@ -81,6 +81,7 @@ export function CertificatesPage() {
                 {vi.shared.downloadCsv} · {vi.shared.reportSections[s] ?? s}
               </Button>
             ))}
+            <ReportFileButtons path="/api/v1/Equipment_Certificate/Report" name="bao-cao-giay-thiet-bi" />
           </Space>
         )
       }
@@ -89,6 +90,7 @@ export function CertificatesPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Equipment_Certificate" exportParams={{ ...list.query, Equipment_ID: equipmentId, Kind: kind, Lifecycle_Status: lifecycle, Verification_Status: verification }}
         onCreate={can(P.certificate.create) ? () => setCreating(true) : undefined}
         filters={
           <>

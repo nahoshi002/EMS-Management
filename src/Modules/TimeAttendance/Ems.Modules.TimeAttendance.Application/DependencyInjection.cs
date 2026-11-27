@@ -1,3 +1,4 @@
+using System.Globalization;
 using Ems.BuildingBlocks.Application;
 using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Imports;
@@ -5,7 +6,10 @@ using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Workflow;
 using Ems.Modules.TimeAttendance.Application.Attendances;
 using Ems.Modules.TimeAttendance.Application.Leaves;
+using Ems.Modules.TimeAttendance.Application.MobilePunches;
+using Ems.Modules.TimeAttendance.Application.Rosters;
 using Ems.Modules.TimeAttendance.Application.Shifts;
+using Ems.Modules.TimeAttendance.Application.TimeClocks;
 using Ems.Modules.TimeAttendance.Contracts;
 using Ems.Modules.TimeAttendance.Domain;
 using Ems.SharedKernel.Results;
@@ -154,8 +158,234 @@ public static class DependencyInjection
             (db, id) => db.LeaveRequests.Where(l => l.Id == id).Select(l => (Guid?)l.EmployeeId).FirstOrDefaultAsync());
         AddAccess(services, LeaveCancellationWorkflow.Type, TimePermissions.LeaveRead,
             (db, id) => db.LeaveRequests.Where(l => l.Id == id).Select(l => (Guid?)l.EmployeeId).FirstOrDefaultAsync());
+        AddExports(services);
         return services;
     }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// Bảng công (Attendance) dùng bộ xuất riêng <see cref="AttendanceExportHandler"/>.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        // Tên ca cho cột tham chiếu Work_Shift của mọi tệp xuất: "Mã – Tên".
+        services.AddExportNameLookup<ITimeDbContext>(RefKinds.WorkShift, async (db, ids, ct) =>
+            await db.WorkShifts.AsNoTracking().Where(s => ids.Contains(s.Id))
+                .ToDictionaryAsync(s => s.Id, s => $"{s.Code} – {s.Name}", ct));
+
+        services.AddListExport<WorkShiftDto>("Work_Shift", TimePermissions.WorkShiftRead, ["Search"],
+            (f, page) => ListExports.Paged(new ListWorkShiftsQuery(page, f.Text("Search"))),
+            ListExports.Col<WorkShiftDto>("Mã", r => r.Code),
+            ListExports.Col<WorkShiftDto>("Tên", r => r.Name),
+            ListExports.Col<WorkShiftDto>("Giờ vào", r => r.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture)),
+            ListExports.Col<WorkShiftDto>("Giờ ra", r => r.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture)),
+            ListExports.Col<WorkShiftDto>("Qua đêm", r => r.CrossesMidnight),
+            ListExports.Col<WorkShiftDto>("Nghỉ giữa ca (phút)", r => r.BreakMinutes, CellKind.Number));
+
+        services.AddArrayExport<ShiftAssignmentDto>("Shift_Assignment", TimePermissions.ShiftAssignmentRead, ["Employee_ID", "From", "To"],
+            f =>
+            {
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                var from = Required(f.Date("From"), "From");
+                if (from.IsFailure) return from.Error;
+                var to = Required(f.Date("To"), "To");
+                if (to.IsFailure) return to.Error;
+                return ListExports.Array(new ListShiftAssignmentsQuery(employee.Value, from.Value, to.Value));
+            },
+            ListExports.Col<ShiftAssignmentDto>("Ngày công", r => r.WorkDate, CellKind.Date),
+            ListExports.Ref<ShiftAssignmentDto>("Nhân viên", r => r.EmployeeId, RefKinds.Employee),
+            ListExports.Ref<ShiftAssignmentDto>("Ca", r => r.WorkShiftId, RefKinds.WorkShift),
+            ListExports.Col<ShiftAssignmentDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddArrayExport<AttendancePeriodDto>("Attendance_Period", TimePermissions.PeriodRead, ["Code"],
+            f => ListExports.Array(new ListAttendancePeriodsQuery(f.Text("Code"))),
+            ListExports.Col<AttendancePeriodDto>("Mã", r => r.Code),
+            ListExports.Col<AttendancePeriodDto>("Phiên bản", r => r.VersionNumber, CellKind.Number),
+            ListExports.Col<AttendancePeriodDto>("Từ ngày", r => r.StartDate, CellKind.Date),
+            ListExports.Col<AttendancePeriodDto>("Đến ngày", r => r.EndDate, CellKind.Date),
+            ListExports.Col<AttendancePeriodDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddArrayExport<AttendanceRawDto>("Attendance_Raw", TimePermissions.RawRead, ["Employee_ID", "From", "To"],
+            f =>
+            {
+                var employee = Required(f.Guid("Employee_ID"), "Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                var from = Required(Offset(f, "From"), "From");
+                if (from.IsFailure) return from.Error;
+                var to = Required(Offset(f, "To"), "To");
+                if (to.IsFailure) return to.Error;
+                return ListExports.Array(new ListAttendanceRawQuery(employee.Value, from.Value, to.Value));
+            },
+            ListExports.Col<AttendanceRawDto>("Thời điểm", r => r.OccurredAt, CellKind.DateTime),
+            ListExports.Col<AttendanceRawDto>("Nguồn", r => r.Source),
+            ListExports.Col<AttendanceRawDto>("ID sự kiện", r => r.SourceEventId),
+            ListExports.Col<AttendanceRawDto>("Tạo lúc", r => r.CreatedAt, CellKind.DateTime));
+
+        services.AddListExport<LeaveRequestListItemDto>("Leave_Request", TimePermissions.LeaveRead,
+            ["Search", "Employee_ID", "Status", "Pending_Approval", "On_Date"],
+            (f, page) =>
+            {
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                var status = f.Enum<LeaveRequestStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var pending = Bool(f, "Pending_Approval");
+                if (pending.IsFailure) return pending.Error;
+                var onDate = f.Date("On_Date");
+                if (onDate.IsFailure) return onDate.Error;
+                return ListExports.Paged(new ListLeaveRequestsQuery(page, employee.Value, status.Value, pending.Value, f.Text("Search"), onDate.Value));
+            },
+            ListExports.Ref<LeaveRequestListItemDto>("Nhân viên", r => r.EmployeeId, RefKinds.Employee),
+            ListExports.Col<LeaveRequestListItemDto>("Loại nghỉ", r => r.Type),
+            ListExports.Col<LeaveRequestListItemDto>("Bắt đầu", r => r.StartAt, CellKind.DateTime),
+            ListExports.Col<LeaveRequestListItemDto>("Kết thúc", r => r.EndAt, CellKind.DateTime),
+            ListExports.Col<LeaveRequestListItemDto>("Lý do", r => r.Reason),
+            ListExports.Col<LeaveRequestListItemDto>("Trạng thái", r =>
+                StatusLabels.Of(r.PendingApproval && r.Status == "Draft" ? "Pending_Approval" : r.Status)
+                + (r.PendingCancellation ? $" · {StatusLabels.Of("Pending_Cancellation")}" : "")));
+
+        services.AddArrayExport<TimeClockDeviceViewDto>("Time_Clock_Device", TimePermissions.TimeClockRead, [],
+            _ => ListExports.Array(new ListTimeClockDevicesQuery()),
+            ListExports.Col<TimeClockDeviceViewDto>("Số serial (SN)", r => r.Device.SerialNumber),
+            ListExports.Col<TimeClockDeviceViewDto>("Tên / vị trí đặt", r => r.Device.Name),
+            ListExports.Col<TimeClockDeviceViewDto>("Cách kết nối", r => r.Device.ConnectionMode switch
+            {
+                "Pull" => $"EMS kết nối qua IP ({r.Device.NetworkAddress}:{r.Device.Port ?? 4370})",
+                "Push" => "Máy tự đẩy (ADMS)",
+                var m => m,
+            }),
+            ListExports.Col<TimeClockDeviceViewDto>("Kết nối", r => r.Device.Status != "Active" ? "Ngừng nhận" : r.Online ? "Đang kết nối" : "Mất kết nối"),
+            ListExports.Col<TimeClockDeviceViewDto>("Liên lạc gần nhất", r => r.Device.LastSeenAt, CellKind.DateTime),
+            ListExports.Col<TimeClockDeviceViewDto>("Tải lượt gần nhất", r => r.Device.ConnectionMode == "Pull" ? r.Device.LastSyncAt : null, CellKind.DateTime),
+            ListExports.Col<TimeClockDeviceViewDto>("Lô dữ liệu gần nhất", r => r.LastBatchAt, CellKind.DateTime),
+            ListExports.Col<TimeClockDeviceViewDto>("Lô có lỗi", r => r.ErrorBatches, CellKind.Number));
+
+        services.AddArrayExport<TimeClockEnrollmentViewDto>("Time_Clock_Enrollment", TimePermissions.TimeClockRead, ["Employee_ID"],
+            f =>
+            {
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                return ListExports.Array(new ListTimeClockEnrollmentsQuery(employee.Value));
+            },
+            ListExports.Col<TimeClockEnrollmentViewDto>("Mã chấm công (PIN)", r => r.Enrollment.PIN),
+            ListExports.Col<TimeClockEnrollmentViewDto>("Nhân viên", r => $"{r.EmployeeCode} – {r.EmployeeName}"),
+            ListExports.Col<TimeClockEnrollmentViewDto>("Trạng thái", r => r.Enrollment.Status switch
+            {
+                "Active" => "Đang dùng",
+                "Revoked" => "Đã thu hồi",
+                var s => s,
+            }));
+
+        services.AddArrayExport<AttendanceGeofenceDto>("Attendance_Geofence", TimePermissions.GeofenceRead, ["Include_Inactive"],
+            f =>
+            {
+                var inactive = Bool(f, "Include_Inactive");
+                if (inactive.IsFailure) return inactive.Error;
+                return ListExports.Array(new ListGeofencesQuery(inactive.Value == true));
+            },
+            ListExports.Col<AttendanceGeofenceDto>("Mã vùng", r => r.Code),
+            ListExports.Col<AttendanceGeofenceDto>("Tên vùng", r => r.Name),
+            ListExports.Col<AttendanceGeofenceDto>("Vĩ độ", r => r.Latitude, CellKind.Number),
+            ListExports.Col<AttendanceGeofenceDto>("Kinh độ", r => r.Longitude, CellKind.Number),
+            ListExports.Col<AttendanceGeofenceDto>("Bán kính (m)", r => r.RadiusMeters, CellKind.Number),
+            ListExports.Col<AttendanceGeofenceDto>("Trạng thái", r => r.Status switch
+            {
+                "Active" => "Đang dùng",
+                "Inactive" => "Đã ngừng",
+                var s => s,
+            }));
+
+        services.AddArrayExport<MobilePunchViewDto>("Mobile_Punch", TimePermissions.MobilePunchReview, ["Pending_Only", "From", "To", "Employee_ID"],
+            f =>
+            {
+                var pending = Bool(f, "Pending_Only");
+                if (pending.IsFailure) return pending.Error;
+                var from = f.Date("From");
+                if (from.IsFailure) return from.Error;
+                var to = f.Date("To");
+                if (to.IsFailure) return to.Error;
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                return ListExports.Array(new ListMobilePunchesQuery(pending.Value == true, from.Value, to.Value, employee.Value));
+            },
+            ListExports.Col<MobilePunchViewDto>("Thời điểm", r => r.Punch.OccurredAt, CellKind.DateTime),
+            ListExports.Col<MobilePunchViewDto>("Nhân viên", r => $"{r.EmployeeCode} – {r.EmployeeName}"),
+            ListExports.Col<MobilePunchViewDto>("Vùng gần nhất", r => r.GeofenceName),
+            ListExports.Col<MobilePunchViewDto>("Khoảng cách (m)", r => r.Punch.DistanceMeters, CellKind.Number),
+            ListExports.Col<MobilePunchViewDto>("Độ chính xác GPS (m)", r => r.Punch.AccuracyMeters, CellKind.Number),
+            ListExports.Col<MobilePunchViewDto>("Lý do cần duyệt", r => r.Punch.ReviewReason switch
+            {
+                "Outside_Zone" => "Ngoài vùng",
+                "Mocked_Location" => "Vị trí giả lập",
+                "No_Location" => "Không có vị trí",
+                "No_Zone" => "Chưa khai báo vùng",
+                var s => s,
+            }),
+            ListExports.Col<MobilePunchViewDto>("Trạng thái", r => r.Punch.Status switch
+            {
+                "Accepted" => "Đã nhận",
+                "Pending_Review" => "Chờ duyệt",
+                "Rejected" => "Đã loại",
+                var s => s,
+            }),
+            ListExports.Col<MobilePunchViewDto>("Điện thoại", r => r.Punch.DeviceInfo),
+            ListExports.Col<MobilePunchViewDto>("Người duyệt / ghi chú", r => r.Punch.ReviewNote));
+
+        services.AddArrayExport<RosterDto>("Roster", TimePermissions.RosterRead, ["Department_ID", "From", "To"],
+            f =>
+            {
+                var department = f.Guid("Department_ID");
+                if (department.IsFailure) return department.Error;
+                var from = f.Date("From");
+                if (from.IsFailure) return from.Error;
+                var to = f.Date("To");
+                if (to.IsFailure) return to.Error;
+                return ListExports.Array(new ListRostersQuery(department.Value, from.Value, to.Value));
+            },
+            ListExports.Ref<RosterDto>("Khoa / phòng", r => r.DepartmentId, RefKinds.Department),
+            ListExports.Col<RosterDto>("Từ ngày", r => r.StartDate, CellKind.Date),
+            ListExports.Col<RosterDto>("Đến ngày", r => r.EndDate, CellKind.Date),
+            ListExports.Col<RosterDto>("Phiên bản", r => r.VersionNumber, CellKind.Number),
+            ListExports.Col<RosterDto>("Trạng thái", r => StatusLabels.Of(r.Status)),
+            ListExports.Col<RosterDto>("Ghi chú", r => r.Note));
+
+        services.AddArrayExport<ShiftSwapViewDto>("Shift_Swap_Request", TimePermissions.SwapRead, ["Status"],
+            f =>
+            {
+                var status = f.Enum<ShiftSwapRequestStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Array(new ListSwapsQuery(status.Value));
+            },
+            ListExports.Col<ShiftSwapViewDto>("Hình thức", r => r.Request.Type switch
+            {
+                "Swap" => "Đổi ca",
+                "Cover" => "Nhờ làm thay",
+                var s => s,
+            }),
+            ListExports.Col<ShiftSwapViewDto>("Người đề nghị", r => $"{r.RequesterName} ({SwapShift(r.RequesterShift)})"),
+            ListExports.Col<ShiftSwapViewDto>("Đồng nghiệp", r => r.CounterpartShift is null ? r.CounterpartName : $"{r.CounterpartName} ({SwapShift(r.CounterpartShift)})"),
+            ListExports.Col<ShiftSwapViewDto>("Lý do", r => r.Request.Reason),
+            ListExports.Col<ShiftSwapViewDto>("Trạng thái", r => StatusLabels.Of(r.Request.Status)));
+    }
+
+    private static string SwapShift(SwapShiftInfoDto? x) =>
+        x is null ? "" : $"{x.WorkDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} · {x.ShiftCode}";
+
+    private static Result<T> Required<T>(Result<T?> value, string name) where T : struct =>
+        value.IsFailure ? value.Error
+        : value.Value is { } v ? Result.Success(v)
+        : Error.Validation("EXPORT_FILTER_INVALID", $"Cần tham số {name}.", new Dictionary<string, string[]> { [name] = ["Bắt buộc."] });
+
+    private static Result<bool?> Bool(ExportFilters f, string name) =>
+        f.Text(name) is not { } s ? Result.Success<bool?>(null)
+        : bool.TryParse(s, out var b) ? Result.Success<bool?>(b)
+        : Error.Validation("EXPORT_FILTER_INVALID", $"Tham số {name} phải là true hoặc false.", new Dictionary<string, string[]> { [name] = ["true/false."] });
+
+    private static Result<DateTimeOffset?> Offset(ExportFilters f, string name) =>
+        f.Text(name) is not { } s ? Result.Success<DateTimeOffset?>(null)
+        : DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? Result.Success<DateTimeOffset?>(d)
+        : Error.Validation("EXPORT_FILTER_INVALID", $"Tham số {name} phải là thời điểm ISO 8601.", new Dictionary<string, string[]> { [name] = ["ISO 8601."] });
 
     private static void AddAccess(IServiceCollection services, string type, string permission, Func<ITimeDbContext, Guid, Task<Guid?>> employeeOf) =>
         services.AddScoped<IResourceAccessProvider>(sp => new TimeResourceAccess(type, permission, employeeOf, sp.GetRequiredService<ITimeDbContext>(),

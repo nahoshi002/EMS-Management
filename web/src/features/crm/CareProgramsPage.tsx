@@ -11,6 +11,7 @@ import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ExportButton } from '@/shared/PageParts';
 import { ZaloTemplateSelect } from './CareChannels';
 
 const t = vi.crm.programs;
@@ -78,6 +79,7 @@ function ProgramsTab() {
       <Space wrap>
         {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.add}</Button>}
         <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onChange={(e) => setFilter(e.target.value)} aria-label={vi.common.search} />
+        <ExportButton type="Care_Program" />
       </Space>
       <Table<Program> rowKey="id" size="small" loading={q.isFetching} dataSource={matches(q.data ?? [], (p) => `${p.code} ${p.name}`)} pagination={{ pageSize: 20, hideOnSinglePage: true }}
         columns={[

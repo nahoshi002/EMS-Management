@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption } from '@/shared/lookups';
-import { ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { CampaignDrawer } from './CampaignDrawer';
@@ -68,6 +68,7 @@ export function CampaignsPage() {
                 {vi.shared.downloadCsv} · {vi.shared.reportSections[s] ?? s}
               </Button>
             ))}
+            <ReportFileButtons path="/api/v1/Email_Campaign/Report" name="bao-cao-email" />
           </Space>
         )
       }
@@ -75,6 +76,7 @@ export function CampaignsPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Email_Campaign" exportParams={{ ...list.query, Status: status }}
         onCreate={can(P.campaign.create) ? () => setCreating(true) : undefined}
         filters={
           <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} options={statusOptions(STATUSES)} value={status}

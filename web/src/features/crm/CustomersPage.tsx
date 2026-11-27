@@ -61,6 +61,7 @@ export function CustomersPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Customer" exportParams={{ ...list.query, Status: status, Created_From: createdFrom }}
         onCreate={can(P.customer.create) ? () => { setDuplicates([]); setCreating(true); } : undefined}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Draft', 'Active', 'Inactive', 'Merged'])}
           value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />}

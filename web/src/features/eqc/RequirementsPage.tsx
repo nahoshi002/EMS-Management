@@ -62,6 +62,7 @@ export function RequirementsPage() {
     <Card title={vi.eqc.requirementTitle}>
       <ListToolbar
         onReload={() => void q.refetch()}
+        exportType="Equipment_Requirement" exportParams={{ Equipment_Type_ID: typeId, Equipment_ID: equipmentId, Kind: kind }}
         onCreate={canManage ? () => setAdding(true) : undefined}
         filters={
           <>

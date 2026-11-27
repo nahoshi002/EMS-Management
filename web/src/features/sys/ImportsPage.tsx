@@ -28,7 +28,7 @@ function ResultPanel({ result }: { result: Result }) {
         <Descriptions.Item label={vi.sys.validRows}>{result.validRows}</Descriptions.Item>
         <Descriptions.Item label={vi.sys.errorRows}>{result.errorRows}</Descriptions.Item>
       </Descriptions>
-      {result.hasErrorFile && <Button size="small" onClick={() => void downloadFile(errorsPath(result.batch.id), 'loi-nhap.csv')}>{vi.sys.errorFile}</Button>}
+      {result.hasErrorFile && <Button size="small" onClick={() => void downloadFile(errorsPath(result.batch.id), 'loi-nhap')}>{vi.sys.errorFile}</Button>}
       {result.errors.length > 0 && (
         <Table size="small" rowKey="lineNumber" pagination={{ pageSize: 10 }} dataSource={result.errors} columns={[
           { title: vi.sys.line, dataIndex: 'lineNumber', width: 80 },
@@ -104,8 +104,10 @@ export function ImportsPage() {
                 label: can(t.requiredPermission) ? t.type : `${t.type} (cần quyền ${t.requiredPermission})`,
                 disabled: !can(t.requiredPermission),
               }))} />
+            <Button type="primary" ghost disabled={!type}
+              onClick={() => void downloadFile(`/api/v1/Import_Batch/Template?Type=${encodeURIComponent(type!)}&Format=xlsx`, `mau-${type}.xlsx`)}>{vi.sys.templateXlsx}</Button>
             <Button disabled={!type} onClick={() => void downloadFile(`/api/v1/Import_Batch/Template?Type=${encodeURIComponent(type!)}`, `mau-${type}.csv`)}>{vi.sys.template}</Button>
-            <Upload accept=".csv,text/csv" maxCount={1} beforeUpload={(f) => { setFile(f); setResult(null); return false; }}
+            <Upload accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" maxCount={1} beforeUpload={(f) => { setFile(f); setResult(null); return false; }}
               onRemove={() => { setFile(null); setResult(null); }} fileList={file ? [{ uid: '1', name: file.name, status: 'done' }] : []}>
               <Button>{vi.sys.chooseFile}</Button>
             </Upload>
@@ -126,6 +128,7 @@ export function ImportsPage() {
       )}
       <Card title={vi.labels.loNhap}>
         <ListToolbar onSearch={list.setSearch} searchPlaceholder={vi.common.searchImportType} onReload={() => void q.refetch()}
+          exportType="Import_Batch" exportParams={{ ...list.query, Status: status }}
           filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
             options={statusOptions(['Validated', 'Importing', 'Completed', 'Cancelled'])} />} />
         {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
@@ -139,7 +142,7 @@ export function ImportsPage() {
             title: '', width: 240, render: (_, b) => (
               <Space wrap>
                 {b.status !== 'Cancelled' && b.rowsAccepted < b.rowsTotal && (
-                  <Button size="small" onClick={() => void downloadFile(errorsPath(b.id), 'loi-nhap.csv')}>{vi.sys.errorFile}</Button>
+                  <Button size="small" onClick={() => void downloadFile(errorsPath(b.id), 'loi-nhap')}>{vi.sys.errorFile}</Button>
                 )}
                 {create && b.status === 'Validated' && <ConfirmButton title={`${vi.shared.cancel}?`} onConfirm={() => cancel.mutate(b)}>{vi.shared.cancel}</ConfirmButton>}
               </Space>

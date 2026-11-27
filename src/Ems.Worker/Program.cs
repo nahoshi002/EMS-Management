@@ -1,6 +1,7 @@
 ﻿using Ems.BuildingBlocks.Application;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Infrastructure;
+using Ems.BuildingBlocks.Infrastructure.Settings;
 using Ems.BuildingBlocks.Infrastructure.Outbox;
 using Ems.BuildingBlocks.Infrastructure.Security;
 using Ems.BuildingBlocks.Web.Modules;
@@ -14,6 +15,8 @@ using Ems.Modules.Platform.Infrastructure;
 using Ems.Modules.Security.Infrastructure;
 
 var builder = Host.CreateApplicationBuilder(args);
+// Module cấu hình (2026-11-23): tham số sửa trên màn hình – Worker kiểm tra thay đổi mỗi 30 giây.
+builder.Configuration.AddEmsDatabaseSettings();
 
 // Mỗi việc Outbox chạy với công ty và người phát sinh sự kiện (bộ lọc Company_ID, dấu vết) – OutboxProcessor đặt giá trị.
 builder.Services.AddScoped<BackgroundCurrentUser>();

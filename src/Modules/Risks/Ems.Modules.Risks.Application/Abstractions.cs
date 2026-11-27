@@ -1,4 +1,5 @@
 ﻿using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Workflow;
@@ -306,8 +307,78 @@ public static class DependencyInjection
         AddResource(services, RiskSources.CorrectiveAction, RiskPermissions.ActionRead,
             async (db, access, id, ct) => await access.FindActionAsync(db, RiskPermissions.ActionRead, id, false, ct) is not null,
             (db, id, ct) => db.CorrectiveActions.AnyAsync(a => a.Id == id, ct));
+        AddExports(services);
         return services;
     }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        services.AddListExport<RiskDto>("Risk", RiskPermissions.RiskRead, ["Search", "Status", "Owner_User_ID", "ReviewDue"],
+            (f, page) =>
+            {
+                var status = f.Enum<RiskStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var owner = f.Guid("Owner_User_ID");
+                if (owner.IsFailure) return owner.Error;
+                var reviewDue = Flag(f, "ReviewDue");
+                if (reviewDue.IsFailure) return reviewDue.Error;
+                return ListExports.Paged(new ListRisksQuery(page, status.Value, owner.Value, reviewDue.Value, f.Text("Search")));
+            },
+            ListExports.Col<RiskDto>("Mã", r => r.Code),
+            ListExports.Col<RiskDto>("Tên", r => r.Name),
+            ListExports.Ref<RiskDto>("Chủ sở hữu", r => r.OwnerUserId, RefKinds.User),
+            ListExports.Col<RiskDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddListExport<IncidentDto>("Incident", RiskPermissions.IncidentRead, ["Search", "Status", "Case_ID", "Equipment_ID", "Occurred_From"],
+            (f, page) =>
+            {
+                var status = f.Enum<IncidentStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var caseId = f.Guid("Case_ID");
+                if (caseId.IsFailure) return caseId.Error;
+                var equipment = f.Guid("Equipment_ID");
+                if (equipment.IsFailure) return equipment.Error;
+                var from = f.Date("Occurred_From");
+                if (from.IsFailure) return from.Error;
+                return ListExports.Paged(new Incidents.ListIncidentsQuery(page, status.Value, caseId.Value, equipment.Value, f.Text("Search"), from.Value));
+            },
+            ListExports.Col<IncidentDto>("Xảy ra lúc", r => r.OccurredAt, CellKind.DateTime),
+            ListExports.Col<IncidentDto>("Sự việc", r => r.Description),
+            ListExports.Ref<IncidentDto>("Thiết bị", r => r.EquipmentId, RefKinds.Equipment),
+            ListExports.Col<IncidentDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddListExport<CorrectiveActionSummary>("Corrective_Action", RiskPermissions.ActionRead,
+            ["Search", "Status", "Risk_ID", "Incident_ID", "Mine", "Overdue"],
+            (f, page) =>
+            {
+                var status = f.Enum<CorrectiveActionStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var risk = f.Guid("Risk_ID");
+                if (risk.IsFailure) return risk.Error;
+                var incident = f.Guid("Incident_ID");
+                if (incident.IsFailure) return incident.Error;
+                var mine = Flag(f, "Mine");
+                if (mine.IsFailure) return mine.Error;
+                var overdue = Flag(f, "Overdue");
+                if (overdue.IsFailure) return overdue.Error;
+                return ListExports.Paged(new ListCorrectiveActionsQuery(page, status.Value, risk.Value, incident.Value, mine.Value, overdue.Value, f.Text("Search")));
+            },
+            ListExports.Col<CorrectiveActionSummary>("Tên hành động", r => r.Title),
+            ListExports.Ref<CorrectiveActionSummary>("Chủ sở hữu", r => r.OwnerUserId, RefKinds.User),
+            ListExports.Col<CorrectiveActionSummary>("Hạn", r => r.DueDate, CellKind.Date),
+            ListExports.Col<CorrectiveActionSummary>("Quá hạn", r => r.Overdue),
+            ListExports.Col<CorrectiveActionSummary>("Trạng thái", r => StatusLabels.Of(r.Status)));
+    }
+
+    /// <summary>Cờ true/false của API danh sách (vắng = false, như endpoint <c>p.X == true</c>).</summary>
+    private static Ems.SharedKernel.Results.Result<bool> Flag(ExportFilters f, string name) =>
+        f.Text(name) is not { } s ? false
+        : bool.TryParse(s, out var b) ? b
+        : Ems.SharedKernel.Results.Error.Validation("EXPORT_FILTER_INVALID", $"Tham số {name} phải là true hoặc false.",
+            new Dictionary<string, string[]> { [name] = ["true/false."] });
 
     private static void AddResource(IServiceCollection services, string type, string permission,
         Func<IRisksDbContext, RiskAccess, Guid, CancellationToken, Task<bool>> canRead, Func<IRisksDbContext, Guid, CancellationToken, Task<bool>> exists) =>

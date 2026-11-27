@@ -48,6 +48,8 @@ export function PositionsPage() {
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.position.create) ? () => setEditing(null) : undefined}
+        exportType="Position"
+        exportParams={{ ...list.query, Status: status, Department_ID: departmentId }}
         filters={
           <>
             <Select

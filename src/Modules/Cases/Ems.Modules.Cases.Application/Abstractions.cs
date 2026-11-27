@@ -1,4 +1,5 @@
 using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Workflow;
@@ -332,6 +333,32 @@ public static class DependencyInjection
         services.AddScoped<IResourceAccessProvider, SlaPolicyResourceAccess>();
         services.AddScoped<Portal.PortalNotifier>();
         services.AddScoped<IResourceAccessProvider, Portal.PortalCaseResourceAccess>();
+        AddExports(services);
         return services;
     }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        services.AddListExport<CaseListItemDto>("Case", CasePermissions.CaseRead, ["Search", "Status", "Type", "Priority", "Mine", "Open_Only"],
+            (f, page) =>
+            {
+                var status = f.Enum<CaseStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Paged(new ListCasesQuery(page, status.Value, f.Text("Type"), f.Text("Priority"), IsTrue(f.Text("Mine")), f.Text("Search"),
+                    IsTrue(f.Text("Open_Only"))));
+            },
+            ListExports.Col<CaseListItemDto>("Số hồ sơ", r => r.Case.Number),
+            ListExports.Col<CaseListItemDto>("Loại", r => r.Case.Type),
+            ListExports.Col<CaseListItemDto>("Ưu tiên", r => r.Case.Priority),
+            ListExports.Col<CaseListItemDto>("Khách hàng", r => r.Case.CustomerId is null ? "Nội bộ" : r.CustomerName ?? r.Case.CustomerId.ToString()),
+            ListExports.Col<CaseListItemDto>("Chủ trì", r => r.OwnerName ?? r.Case.OwnerUserId?.ToString()),
+            ListExports.Col<CaseListItemDto>("Bảo mật", r => r.Case.Classification switch { "Normal" => "Thường", "Restricted" => "Hạn chế", _ => r.Case.Classification }),
+            ListExports.Col<CaseListItemDto>("Trạng thái", r => StatusLabels.Of(r.Case.Status)),
+            ListExports.Col<CaseListItemDto>("Tạo lúc", r => r.Case.CreatedAt, CellKind.DateTime));
+    }
+
+    private static bool IsTrue(string? value) => bool.TryParse(value, out var b) && b;
 }

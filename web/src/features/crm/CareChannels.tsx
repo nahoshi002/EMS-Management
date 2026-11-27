@@ -11,6 +11,7 @@ import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters } from '@/shared/urlFilters';
+import { ExportButton } from '@/shared/PageParts';
 
 const c = vi.crm.care;
 const required = [{ required: true, message: vi.common.required }];
@@ -150,8 +151,11 @@ export function ChannelMessagesPage() {
     <ZaloTemplatesCard />
     <Card title={c.monitor}>
       <Space direction="vertical" style={{ width: '100%' }}>
-        <Select allowClear placeholder={vi.common.status} style={{ width: 200 }} value={status} onChange={setStatus}
-          options={['Queued', 'Sent', 'Failed', 'Cancelled'].map((x) => ({ value: x, label: (vi.status as Record<string, string>)[x] ?? x }))} />
+        <Space wrap>
+          <Select allowClear placeholder={vi.common.status} style={{ width: 200 }} value={status} onChange={setStatus}
+            options={['Queued', 'Sent', 'Failed', 'Cancelled'].map((x) => ({ value: x, label: (vi.status as Record<string, string>)[x] ?? x }))} />
+          <ExportButton type="Channel_Message" params={{ Status: status }} />
+        </Space>
         <Table<Schemas['ChannelMessageDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20 }}
           columns={[
             { title: c.channel, dataIndex: 'channel', render: (v: string) => c.channels[v] ?? v },
@@ -349,7 +353,10 @@ export function ZaloFollowersPage() {
       <Space direction="vertical" style={{ width: '100%' }}>
         <Alert type="info" showIcon message={z.followersHint} />
         {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-        <Input.Search allowClear placeholder={z.followerSearch} style={{ width: 320 }} onSearch={setSearch} aria-label={vi.common.search} />
+        <Space wrap>
+          <Input.Search allowClear placeholder={z.followerSearch} style={{ width: 320 }} onSearch={setSearch} aria-label={vi.common.search} />
+          <ExportButton type="Zalo_Follower" params={{ Search: search }} />
+        </Space>
         <Table<Schemas['ZaloFollowerDto']> rowKey="userId" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}
           columns={[
             { title: z.follower, render: (_, f) => <>{f.sharedName ?? '—'}<div style={{ fontSize: 12, color: '#8c8c8c' }}>ID {f.userId}</div></> },

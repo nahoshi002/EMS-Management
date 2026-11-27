@@ -221,6 +221,9 @@ public sealed record SaveGeofenceRequest(string Code, string Name, decimal Latit
 public sealed record MobilePunchRequest(string ClientEventId, DateTimeOffset? ClientTime, decimal? Latitude, decimal? Longitude, int? AccuracyMeters,
     bool IsMocked, string? DeviceInfo);
 
+/// <summary>Vùng chấm công đang dùng cho bản đồ trên app (Google Maps, chốt 2026-11-23): tâm và bán kính.</summary>
+public sealed record MyGeofenceDto(Guid Id, string Name, decimal Latitude, decimal Longitude, int RadiusMeters);
+
 /// <summary>Lượt chấm kèm tên nhân viên và tên vùng gần nhất.</summary>
 public sealed record MobilePunchViewDto(MobilePunchDto Punch, string EmployeeCode, string EmployeeName, string? GeofenceName) : IVersionedDto
 {

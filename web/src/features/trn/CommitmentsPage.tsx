@@ -12,7 +12,7 @@ import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCourseOptions, useEmployeeOptions } from '@/shared/lookups';
-import { useOpenParam } from '@/shared/PageParts';
+import { ExportButton, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -81,6 +81,7 @@ export function CommitmentsPage() {
           options={statusOptions(['Draft', 'Active', 'Fulfilled', 'Breached', 'Waived'])} />
         <div style={{ width: 280 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v ?? undefined); setHighlight(null); }} /></div>
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <ExportButton type="Training_Commitment" params={{ Status: status, Employee_ID: employeeId }} />
         {highlight && <Button onClick={() => setHighlight(null)}>{t.showAll}</Button>}
       </Space>
       <Alert type="info" showIcon style={{ marginBottom: 12 }} message={t.hint} />

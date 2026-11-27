@@ -9,7 +9,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
-import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 
@@ -55,6 +55,7 @@ function RosterList() {
       <Space wrap>
         <Select allowClear showSearch optionFilterProp="label" placeholder={r.department} style={{ width: 280 }} value={department} onChange={setDepartment}
           options={departments.options} />
+        <ExportButton type="Roster" params={{ Department_ID: department }} />
         {can(P.roster.manage) && <Button type="primary" onClick={() => setCreating(true)}>{r.create}</Button>}
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}

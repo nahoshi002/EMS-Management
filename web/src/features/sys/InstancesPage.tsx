@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { ReasonModal } from '@/shared/FormModal';
 import { useDepartmentOptions, useUserOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -42,6 +42,8 @@ export function InstancesPage() {
       <ListToolbar
         onSearch={list.setSearch}
         searchPlaceholder={vi.common.searchSubmitter} // phiên duyệt không có mã/tên – tìm theo người trình (ui-gaps 2026-11-22)
+        exportType="Workflow_Instance"
+        exportParams={{ ...list.query, Status: status, Resource_Type: resourceType }}
         onReload={() => void q.refetch()}
         filters={(
           <>
@@ -134,6 +136,7 @@ export function WorkflowReportPage() {
     <Card title={vi.sys.report} extra={(
       <Space>
         {['Summary', 'Units', 'Queue'].map((s) => <Button key={s} size="small" onClick={() => csv(s)}>{vi.sys.downloadCsv} {s}</Button>)}
+        <ReportFileButtons path="/api/v1/Workflow_Instance/Report" params={query} name="bao-cao-quy-trinh" />
       </Space>
     )}>
       <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} style={{ marginBottom: 12 }}

@@ -55,6 +55,7 @@ export function CasesPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Case" exportParams={{ ...list.query, Status: status, Mine: mine || undefined, Open_Only: openOnly || undefined }}
         onCreate={canAny([P.caseFile.create, P.caseFile.receive]) ? () => setCreating(true) : undefined}
         filters={(
           <>

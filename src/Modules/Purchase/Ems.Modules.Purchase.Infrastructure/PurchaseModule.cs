@@ -130,13 +130,19 @@ namespace Ems.Modules.Purchase.Infrastructure
             orders.MapGet("/Report", async ([FromQuery(Name = "Purchase_Request_ID")] Guid? requestId, [FromQuery(Name = "Purchase_Order_ID")] Guid? orderId,
                     [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
                 {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
                     var result = await sender.Send(new GetPurchaseReportQuery(requestId, orderId), ct);
                     if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                    return string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase)
-                        ? Results.File(PurchaseReportCsv.Write(result.Value), "text/csv; charset=utf-8", "mua-sam.csv")
-                        : Results.Ok(result.Value);
+                    return file switch
+                    {
+                        null => Results.Ok(result.Value),
+                        Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv =>
+                            Results.File(PurchaseReportCsv.Write(result.Value), "text/csv; charset=utf-8", "mua-sam.csv"),
+                        _ => ReportFiles.File(http, file.Value, () => PurchaseReportCsv.Write(result.Value), () => PurchaseReportDocument.Build(result.Value),
+                            $"mua-sam-{result.Value.AsOf:yyyyMMdd}"),
+                    };
                 })
-                .WithSummary("API-PUR-06 · Tiến độ, cam kết, giá mua; truy từ nhu cầu tới thanh toán (Format=csv)");
+                .WithSummary("API-PUR-06 · Tiến độ, cam kết, giá mua; truy từ nhu cầu tới thanh toán (Format=csv|xlsx|pdf)");
             orders.MapPost("/{id:guid}/Revise", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new RevisePurchaseOrderCommand(id), ct)).ToCreated(http, x => $"{Prefix}/Purchase_Order/{x.Order.Id}"))
                 .WithSummary("FR-PUR-004 · Lập phiên bản mới (nháp) của đơn mua đã duyệt");

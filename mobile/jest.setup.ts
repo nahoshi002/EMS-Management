@@ -72,3 +72,9 @@ jest.mock('expo-auth-session', () => {
     refreshAsync: jest.fn(),
   };
 });
+
+// Bản đồ Google trong WebView (2026-11-23): mô-đun gốc, không chạy trong Jest – thay bằng View rỗng.
+jest.mock('react-native-webview', () => {
+  const { View } = jest.requireActual('react-native');
+  return { WebView: View };
+});

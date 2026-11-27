@@ -1,4 +1,5 @@
 ﻿using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.Modules.HumanResource.Contracts;
 using Ems.Modules.HumanResource.Domain;
@@ -152,8 +153,133 @@ public static class DependencyInjection
         AddResource(services, Credentials.CredentialHandlers.SourceType, HumanResourcePermissions.Credential.Read,
             (db, id, ct) => db.EmployeeCredentials.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
         services.AddScoped<IResourceAccessProvider, Personnel.DecisionResourceAccess>();
+        AddExports(services);
         return services;
     }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// Cột tham chiếu (nhân viên, loại bằng cấp) đổi sang tên qua bộ tra tên đăng ký dưới đây.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        // Bộ tra tên cho tệp xuất (mọi phân hệ dùng): "Mã – Tên".
+        services.AddExportNameLookup<IHumanResourceDbContext>(RefKinds.Employee, async (db, ids, ct) =>
+            await db.Employees.AsNoTracking().Where(e => ids.Contains(e.Id))
+                .ToDictionaryAsync(e => e.Id, e => $"{e.Code} – {e.Name}", ct));
+        services.AddExportNameLookup<IHumanResourceDbContext>(RefKinds.CredentialType, async (db, ids, ct) =>
+            await db.CredentialTypes.AsNoTracking().Where(t => ids.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id, t => $"{t.Code} – {t.Name}", ct));
+
+        services.AddArrayExport<EmployeeProbationViewDto>("Employee_Probation", HumanResourcePermissions.Probation.Read,
+            ["Status", "Employee_ID", "Ending_Within_Days", "Mine"],
+            f =>
+            {
+                var status = f.Enum<EmployeeProbationStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                var ending = Int(f, "Ending_Within_Days");
+                if (ending.IsFailure) return ending.Error;
+                return ListExports.Array(new Personnel.ListProbationsQuery(status.Value, employee.Value, ending.Value, Flag(f, "Mine")));
+            },
+            ListExports.Col<EmployeeProbationViewDto>("Nhân viên", r => $"{r.EmployeeCode} – {r.EmployeeName}"),
+            ListExports.Col<EmployeeProbationViewDto>("Người hướng dẫn",
+                r => r.People.TryGetValue(r.Probation.MentorUserId, out var mentor) ? mentor : r.Probation.MentorUserId.ToString()),
+            ListExports.Col<EmployeeProbationViewDto>("Bắt đầu", r => r.Probation.StartDate, CellKind.Date),
+            ListExports.Col<EmployeeProbationViewDto>("Dự kiến kết thúc", r => r.Probation.PlannedEndDate, CellKind.Date),
+            ListExports.Col<EmployeeProbationViewDto>("Còn (ngày)", r => r.Probation.Status == "Ongoing" ? r.DaysLeft : null, CellKind.Number),
+            ListExports.Col<EmployeeProbationViewDto>("Việc còn mở", r => r.OpenTasks, CellKind.Number),
+            ListExports.Col<EmployeeProbationViewDto>("Kết luận", r => r.Outcome switch { "Passed" => "Đạt", "Failed" => "Không đạt", var o => o }),
+            ListExports.Col<EmployeeProbationViewDto>("Trạng thái", r => r.Probation.Status == "Failed" ? "Không đạt" : StatusLabels.Of(r.Probation.Status)));
+
+        services.AddArrayExport<EmployeeEvaluationViewDto>("Employee_Evaluation", HumanResourcePermissions.Evaluation.Read, ["Employee_ID", "Mine"],
+            f =>
+            {
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                return ListExports.Array(new Personnel.ListEvaluationsQuery(employee.Value, Flag(f, "Mine")));
+            },
+            ListExports.Ref<EmployeeEvaluationViewDto>("Nhân viên", r => r.Evaluation.EmployeeId, RefKinds.Employee),
+            ListExports.Col<EmployeeEvaluationViewDto>("Kỳ đánh giá", r => r.Evaluation.Period),
+            ListExports.Col<EmployeeEvaluationViewDto>("Người đánh giá", r => r.EvaluatorName ?? r.Evaluation.EvaluatorUserId.ToString()),
+            ListExports.Col<EmployeeEvaluationViewDto>("Trạng thái", r => StatusLabels.Of(r.Evaluation.Status)),
+            ListExports.Col<EmployeeEvaluationViewDto>("Cập nhật lúc", r => r.Evaluation.UpdatedAt ?? r.Evaluation.CreatedAt, CellKind.DateTime));
+
+        services.AddArrayExport<EmployeeChangeRequestViewDto>("Employee_Change_Request", HumanResourcePermissions.Employee.Read, ["Employee_ID", "Status"],
+            f =>
+            {
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                var status = f.Enum<EmployeeChangeRequestStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Array(new Personnel.ListChangeRequestsQuery(employee.Value, status.Value));
+            },
+            ListExports.Col<EmployeeChangeRequestViewDto>("Nhân viên", r => $"{r.EmployeeCode} – {r.EmployeeName}"),
+            ListExports.Col<EmployeeChangeRequestViewDto>("Đề nghị sửa thông tin",
+                r => string.Join("; ", r.Items.Select(i => $"{ChangeFieldLabel(i.Field)}: {i.OldValue} → {i.NewValue}"))),
+            ListExports.Col<EmployeeChangeRequestViewDto>("Lý do", r => r.Request.Reason),
+            ListExports.Col<EmployeeChangeRequestViewDto>("Chứng từ", r => r.EvidenceFileName ?? (r.NeedsEvidence ? "Cần chứng từ" : null)),
+            ListExports.Col<EmployeeChangeRequestViewDto>("Trạng thái", r => StatusLabels.Of(r.Request.Status)),
+            ListExports.Col<EmployeeChangeRequestViewDto>("Lập lúc", r => r.Request.CreatedAt, CellKind.DateTime));
+
+        services.AddArrayExport<EmployeeCredentialDto>("Employee_Credential", HumanResourcePermissions.Credential.Read, ["Employee_ID", "Status", "Expired_Only"],
+            f =>
+            {
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                var status = f.Enum<EmployeeCredentialVerificationStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Array(new Credentials.ListCredentialsQuery(employee.Value, status.Value, Flag(f, "Expired_Only")));
+            },
+            ListExports.Ref<EmployeeCredentialDto>("Nhân viên", r => r.EmployeeId, RefKinds.Employee),
+            ListExports.Ref<EmployeeCredentialDto>("Loại bằng cấp", r => r.CredentialTypeId, RefKinds.CredentialType),
+            ListExports.Col<EmployeeCredentialDto>("Số", r => r.Number),
+            ListExports.Col<EmployeeCredentialDto>("Nơi cấp", r => r.Issuer),
+            ListExports.Col<EmployeeCredentialDto>("Hiệu lực từ", r => r.ValidFrom, CellKind.Date),
+            ListExports.Col<EmployeeCredentialDto>("Hiệu lực đến", r => r.NoExpiry ? "Không thời hạn" : r.ValidTo, CellKind.Date),
+            ListExports.Col<EmployeeCredentialDto>("Xác minh", r => StatusLabels.Of(r.VerificationStatus)));
+
+        services.AddArrayExport<ExpiringCredentialDto>("Employee_Credential_Expiring", HumanResourcePermissions.Credential.Report, ["Days"],
+            f =>
+            {
+                var days = Int(f, "Days");
+                if (days.IsFailure) return days.Error;
+                return ListExports.Array(new Credentials.ListExpiringCredentialsQuery(days.Value ?? 60));
+            },
+            ListExports.Col<ExpiringCredentialDto>("Nhân viên", r => r.EmployeeName),
+            ListExports.Col<ExpiringCredentialDto>("Loại bằng cấp", r => r.CredentialTypeCode),
+            ListExports.Col<ExpiringCredentialDto>("Hiệu lực đến", r => r.ValidTo, CellKind.Date),
+            ListExports.Col<ExpiringCredentialDto>("Còn (ngày)", r => r.DaysLeft, CellKind.Number),
+            ListExports.Col<ExpiringCredentialDto>("Đã gia hạn", r => r.Renewed),
+            ListExports.Col<ExpiringCredentialDto>("Khóa học mở cùng loại", r => string.Join("; ", r.Courses.Select(c => $"{c.Code} · {c.Name}"))));
+
+        services.AddArrayExport<CredentialTypeDto>("Credential_Type", HumanResourcePermissions.Credential.Read, [],
+            _ => ListExports.Array(new Credentials.ListCredentialTypesQuery()),
+            ListExports.Col<CredentialTypeDto>("Mã", r => r.Code),
+            ListExports.Col<CredentialTypeDto>("Tên", r => r.Name),
+            ListExports.Col<CredentialTypeDto>("Bắt buộc có hạn", r => r.ExpiryRequired),
+            ListExports.Col<CredentialTypeDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+    }
+
+    // Cùng nhãn với vi.self.fields trên web.
+    private static string ChangeFieldLabel(string field) => field switch
+    {
+        "Name" => "Họ tên",
+        "BirthDate" => "Ngày sinh",
+        "Email" => "Email",
+        "Phone" => "Điện thoại",
+        "IdentityNumber" => "Số CCCD",
+        _ => field,
+    };
+
+    private static bool Flag(ExportFilters f, string name) => bool.TryParse(f.Text(name), out var b) && b;
+
+    private static SharedKernel.Results.Result<int?> Int(ExportFilters f, string name) =>
+        f.Text(name) is not { } s ? SharedKernel.Results.Result.Success<int?>(null)
+        : int.TryParse(s, out var n) && n >= 0 ? SharedKernel.Results.Result.Success<int?>(n)
+        : SharedKernel.Results.Result.Failure<int?>(SharedKernel.Results.Error.Validation("EXPORT_FILTER_INVALID", $"Tham số {name} phải là số nguyên không âm.",
+            new Dictionary<string, string[]> { [name] = [$"{name} phải là số nguyên không âm."] }));
 
     private static void AddResource(IServiceCollection services, string type, string permission,
         Func<IHumanResourceDbContext, Guid, CancellationToken, Task<Guid?>> employeeOf) =>

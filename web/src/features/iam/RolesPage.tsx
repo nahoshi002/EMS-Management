@@ -42,6 +42,8 @@ export function RolesPage() {
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.role.create) ? () => setEditing(null) : undefined}
+        exportType="Role"
+        exportParams={{ ...list.query, Status: status }}
         filters={
           <Select
             allowClear

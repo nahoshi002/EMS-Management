@@ -12,7 +12,7 @@ import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCredentialTypeOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -67,6 +67,7 @@ export function CoursesPage() {
         <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
           options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'In_Progress', 'Completed', 'Cancelled'])} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <ExportButton type="Training_Course" params={{ Status: status, Starting_Within_Days: startingWithin }} />
       </Space>
       <Table<Course>
         rowKey="id"

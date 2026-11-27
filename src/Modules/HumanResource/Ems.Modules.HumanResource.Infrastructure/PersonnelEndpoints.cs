@@ -249,9 +249,18 @@ internal static class PersonnelEndpoints
                 (await sender.Send(new CreateCredentialCommand(b.EmployeeId, b.CredentialTypeId, b.Number, b.Issuer, b.ValidFrom, b.ValidTo, b.NoExpiry,
                     b.DocumentId), ct)).ToCreated(http, x => $"{Prefix}/Employee_Credential/{x.Credential.Id}"))
             .WithSummary("API-CER-02 · Lập hồ sơ nháp (trống Employee_ID = của chính mình)");
-        credentials.MapGet("/Report", async ([FromQuery(Name = "On")] DateOnly? on, [FromQuery(Name = "Department_ID")] Guid? departmentId, ISender sender,
-                HttpContext http, CancellationToken ct) => (await sender.Send(new GetCompetencyMatrixQuery(on, departmentId), ct)).ToOk(http))
-            .WithSummary("API-CER-06 · Ma trận đáp ứng tại ngày (kiêm nhiệm tính riêng)");
+        credentials.MapGet("/Report", async ([FromQuery(Name = "On")] DateOnly? on, [FromQuery(Name = "Department_ID")] Guid? departmentId,
+                [FromQuery(Name = "Format")] string? format, ISender sender, IOrganizationModuleApi organization, HttpContext http, CancellationToken ct) =>
+            {
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var result = await sender.Send(new GetCompetencyMatrixQuery(on, departmentId), ct);
+                if (file is not { } f || result.IsFailure) return (IResult)result.ToOk(http);
+                var document = await CompetencyMatrixDocument.BuildAsync(result.Value, departmentId, organization, ct);
+                return ReportFiles.File(http, f, () => CompetencyMatrixDocument.Csv(document.Sections[^1]), () => document,
+                    $"ma-tran-dap-ung-{result.Value.On:yyyyMMdd}");
+            })
+            .Produces<CompetencyMatrixDto>()
+            .WithSummary("API-CER-06 · Ma trận đáp ứng tại ngày (kiêm nhiệm tính riêng); Format=json|csv|xlsx|pdf");
         credentials.MapGet("/Expiring", async ([FromQuery(Name = "Days")] int? days, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListExpiringCredentialsQuery(days ?? 60), ct)).ToOk(http))
             .WithSummary("UI-CER-03 · Hồ sơ sắp hết hạn kèm khóa học mở cùng loại");

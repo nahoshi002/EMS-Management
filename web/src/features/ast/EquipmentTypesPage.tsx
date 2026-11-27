@@ -44,6 +44,7 @@ export function EquipmentTypesPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Equipment_Type" exportParams={{ ...list.query, Status: status }}
         onCreate={canManage ? () => setEditing(null) : undefined}
         filters={
           <Select

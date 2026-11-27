@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { FormModal } from '@/shared/FormModal';
+import { ExportButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useDocumentTypes } from './RegistryParts';
@@ -27,7 +28,12 @@ export function DocumentTypesPage() {
   );
   const current = editing === 'new' ? null : editing;
   return (
-    <Card title={t.types} extra={manage && <Button type="primary" onClick={() => setEditing('new')}>{t.addType}</Button>}>
+    <Card title={t.types} extra={(
+      <Space>
+        <ExportButton type="Document_Type" params={{ Include_Inactive: true }} />
+        {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.addType}</Button>}
+      </Space>
+    )}>
       <Table<DocType> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={false}
         columns={[
           { title: t.typeCode, dataIndex: 'code', width: 120 },

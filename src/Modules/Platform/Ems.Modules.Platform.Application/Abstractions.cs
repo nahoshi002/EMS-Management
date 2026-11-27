@@ -13,6 +13,7 @@ public interface IPlatformDbContext : IUnitOfWork
     DbSet<WorkflowTask> WorkflowTasks { get; }
     DbSet<ImportBatch> ImportBatches { get; }
     DbSet<IntegrationMessage> IntegrationMessages { get; }
+    DbSet<SystemSetting> SystemSettings { get; }
 }
 
 /// <summary>
@@ -55,6 +56,15 @@ public static class PlatformPermissions
     }
 
     /// <summary>FR-SYS-006. Ngoài quyền này, người nhập cần quyền nghiệp vụ của loại lô (vd HR.Employee.Create).</summary>
+    /// <summary>Module cấu hình (quyết định 2026-11-23): tham số tích hợp sửa trên màn hình, áp dụng ngay.</summary>
+    public static class Setting
+    {
+        [PermissionInfo("Xem cấu hình hệ thống", "Xem tham số tích hợp (SMTP, SMS, Zalo, đẩy thông báo, máy chấm công, bản đồ…) và nguồn giá trị; không xem được khóa bí mật.")]
+        public const string Read = "SYS.Setting.Read";
+        [PermissionInfo("Sửa cấu hình hệ thống", "Sửa tham số tích hợp, áp dụng ngay cho toàn hệ thống; nhập khóa bí mật.", Sensitive = true)]
+        public const string Manage = "SYS.Setting.Manage";
+    }
+
     public static class Import
     {
         [PermissionInfo("Xem lô nhập dữ liệu", "Xem lô nhập, mẫu nhập và tải danh sách lỗi.")]
@@ -86,5 +96,6 @@ internal sealed class PlatformPermissionProvider : IPermissionDefinitionProvider
             PlatformPermissions.Task.Decide,
             PlatformPermissions.Import.Read, PlatformPermissions.Import.Create,
             PlatformPermissions.Integration.Read, PlatformPermissions.Integration.Receive, PlatformPermissions.Integration.Reconcile,
+            PlatformPermissions.Setting.Read, PlatformPermissions.Setting.Manage,
         }.Select(code => PermissionDefinition.FromCode(code));
 }

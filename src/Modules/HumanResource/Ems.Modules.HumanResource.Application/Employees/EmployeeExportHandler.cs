@@ -1,4 +1,5 @@
 using Ems.BuildingBlocks.Application.Exports;
+using Ems.BuildingBlocks.Application.Paging;
 using Ems.Modules.HumanResource.Domain;
 using Ems.SharedKernel.Results;
 using Ems.SharedKernel.Time;
@@ -16,7 +17,7 @@ internal sealed class EmployeeExportHandler(IHumanResourceDbContext db, Employee
 
     public string RequiredPermission => HumanResourcePermissions.Employee.Read;
 
-    public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Department_ID", "Effective_On"];
+    public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Department_ID", "Effective_On", "Contract_Expiring_Days"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
     {
@@ -26,10 +27,22 @@ internal sealed class EmployeeExportHandler(IHumanResourceDbContext db, Employee
         if (status.IsFailure) return status.Error;
         if (department.IsFailure) return department.Error;
         if (on.IsFailure) return on.Error;
+        int? contractDays = null;
+        if (filters.Text("Contract_Expiring_Days") is { } daysText)
+        {
+            if (!int.TryParse(daysText, out var days) || days < 0)
+                return Error.Validation("EXPORT_FILTER_INVALID", "Tham số Contract_Expiring_Days phải là số ngày không âm.",
+                    new Dictionary<string, string[]> { ["Contract_Expiring_Days"] = ["Contract_Expiring_Days phải là số ngày không âm."] });
+            contractDays = days;
+        }
+        var today = clock.GetLocalToday();
+        var contractUntil = today.AddDays(contractDays ?? 0);
 
         var visible = await access.VisibleAsync(HumanResourcePermissions.Employee.Read, cancellationToken);
         var rows = await EmployeeListFilter.Apply(visible.AsNoTracking(), db.EmployeeAssignments, filters.Text("Search"), status.Value,
                 department.Value, on.Value ?? clock.GetLocalToday())
+            .WhereIf(contractDays is not null, e => db.EmployeeContracts.Any(c => c.EmployeeId == e.Id && c.Status == EmployeeContractStatus.Active
+                && c.EffectiveTo != null && c.EffectiveTo >= today && c.EffectiveTo <= contractUntil))
             .OrderBy(e => e.Code)
             .Take(maxRows + 1)
             .Select(e => new { e.Id, e.Code, e.Name, e.BirthDate, e.Email, e.Phone, e.IdentityNumber, e.HireDate })

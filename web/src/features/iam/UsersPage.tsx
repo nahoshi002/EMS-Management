@@ -73,6 +73,8 @@ export function UsersPage() {
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.user.create) ? () => setEditing(null) : undefined}
+        exportType="User"
+        exportParams={{ ...list.query, Status: status, Type: type }}
         filters={
           <>
             <Select

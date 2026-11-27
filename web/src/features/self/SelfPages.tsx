@@ -6,7 +6,7 @@ import { ApiError, errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
 import { formatDate } from '@/shared/dates';
 import { useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
-import { useOpenParam } from '@/shared/PageParts';
+import { ExportButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { ChangeRequestModal, ChangeRequestTable, type ChangeRequestView } from './ChangeRequests';
 import { PhotoEditor } from '@/shared/EmployeePhoto';
@@ -117,6 +117,7 @@ export function ChangeRequestsPage() {
       <Space style={{ marginBottom: 12 }}>
         <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={(v) => { setStatus(v); setHighlight(null); }}
           options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'Cancelled'])} />
+        <ExportButton type="Employee_Change_Request" params={{ Status: status }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <ChangeRequestTable rows={rows} own={false} loading={q.isFetching} />

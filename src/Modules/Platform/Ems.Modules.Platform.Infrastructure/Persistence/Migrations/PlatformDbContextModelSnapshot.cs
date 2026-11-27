@@ -18,7 +18,7 @@ namespace Ems.Modules.Platform.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Platform")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -327,6 +327,59 @@ namespace Ems.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UX_Integration_Message_System_Event");
 
                     b.ToTable("Integration_Message", "Platform");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Platform.Domain.SystemSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("System_Setting_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("System_Setting_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("System_Setting_Created_By_User_ID");
+
+                    b.Property<bool>("IsSecret")
+                        .HasColumnType("bit")
+                        .HasColumnName("System_Setting_Is_Secret");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("System_Setting_Key");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("System_Setting_Row_Version");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("System_Setting_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("System_Setting_Updated_By_User_ID");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("System_Setting_Value");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("System_Setting", "Platform");
                 });
 
             modelBuilder.Entity("Ems.Modules.Platform.Domain.WorkflowDefinition", b =>

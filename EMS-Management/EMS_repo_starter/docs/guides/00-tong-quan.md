@@ -74,5 +74,7 @@ Menu tên đăng nhập → **Hồ sơ của tôi**: xem thông tin nhân viên 
 | Không xóa được hồ sơ nghiệp vụ | EMS không xóa cứng dữ liệu nghiệp vụ; dùng **Hủy**, **Ngừng sử dụng** hoặc **Thu hồi**. Hồ sơ đã phát hành/đã khóa thay đổi bằng phiên bản mới hoặc hồ sơ điều chỉnh. |
 | Nút bị mờ | Hồ sơ không còn ở trạng thái cho phép thao tác đó (vd đã trình duyệt) hoặc bạn thiếu quyền. |
 | Lỗi hệ thống kèm "mã tương quan" | Chụp lại thông báo (có mã tương quan) gửi bộ phận hỗ trợ để tra cứu. |
+| Nút **Xuất Excel** trên danh sách | Tải tệp xlsx gồm **mọi dòng** khớp bộ lọc và ô tìm kiếm đang dùng (không chỉ trang đang xem), trong phạm vi quyền của bạn; tên người, đơn vị, kho… hiện bằng tên. Mỗi lần xuất được ghi nhật ký. Quá 50.000 dòng thì hệ thống yêu cầu thu hẹp bộ lọc. |
+| Nút **Tải Excel** / **Tải PDF** trên báo cáo | Tải báo cáo đang xem (cùng kỳ, cùng bộ lọc): Excel – mỗi bảng một trang tính để tính toán tiếp; PDF – khổ A4 ngang để in, ký. Nút **Tải CSV** cũ vẫn giữ cho phần mềm khác đọc. |
 
 ![Hộp so sánh khi hồ sơ đã được người khác thay đổi](images/conflict-dialog.jpg)

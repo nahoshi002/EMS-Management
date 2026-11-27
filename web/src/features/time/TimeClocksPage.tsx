@@ -9,7 +9,7 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useDepartmentOptions } from '@/shared/lookups';
-import { ConfirmButton } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
 
@@ -65,7 +65,10 @@ function DevicesTab() {
     <Space direction="vertical" style={{ width: '100%' }}>
       <Alert type="info" showIcon message={t.setupHint} />
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.addDevice}</Button>}
+      <Space>
+        {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.addDevice}</Button>}
+        <ExportButton type="Time_Clock_Device" />
+      </Space>
       <Table<Device>
         rowKey={(r) => r.device.id}
         size="small"
@@ -302,7 +305,10 @@ function EnrollmentsTab() {
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
       <Alert type="info" showIcon message={t.pinHint} />
-      {manage && <Button type="primary" onClick={() => setAdding(true)}>{t.addPin}</Button>}
+      <Space>
+        {manage && <Button type="primary" onClick={() => setAdding(true)}>{t.addPin}</Button>}
+        <ExportButton type="Time_Clock_Enrollment" />
+      </Space>
       <Table<Enrollment>
         rowKey={(r) => r.enrollment.id}
         size="small"

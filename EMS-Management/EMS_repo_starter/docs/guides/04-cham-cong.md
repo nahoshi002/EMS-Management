@@ -144,7 +144,7 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 
 - **Đường dẫn:** Chấm công → Vùng chấm công
 - **Quyền:** `TIME.Geofence.Read` (Xem vùng chấm công); `TIME.Geofence.Manage` (Quản lý vùng chấm công).
-- **Các bước thêm vùng:** **Thêm vùng** → **Mã vùng**, **Tên vùng**, **Vĩ độ**, **Kinh độ** (mở OpenStreetMap hoặc Google Maps, nhấp chuột phải lên vị trí để lấy tọa độ), **Bán kính (m)** (10–5 000, mặc định 200), **Khoa / phòng (thông tin)** → OK. Bấm **Xem bản đồ** để kiểm tra; **Ngừng sử dụng** / **Kích hoạt** để tắt/bật; tích **Hiện cả vùng đã ngừng**.
+- **Các bước thêm vùng:** **Thêm vùng** → **Mã vùng**, **Tên vùng**, **Vĩ độ**, **Kinh độ**, **Bán kính (m)** (10–5 000, mặc định 200), **Khoa / phòng (thông tin)** → OK. Khi quản trị đã đặt Google Maps API key (Quản trị hệ thống → Cấu hình hệ thống → Bản đồ), biểu mẫu có **bản đồ Google**: nhấp lên bản đồ để đặt tâm vùng, kéo hình tròn để di chuyển, kéo mép để đổi bán kính – ô tọa độ và bán kính tự cập nhật (các vùng khác hiện màu xám để tránh chồng lấn). Đầu trang có bản đồ tổng quan mọi vùng đang dùng. Chưa có key thì vẫn nhập tọa độ bằng tay (mở Google Maps, nhấp chuột phải lên vị trí để lấy tọa độ). Màn **Lượt chấm điện thoại** có **Xem bản đồ** (điểm chấm so với các vùng) và liên kết mở Google Maps; **Ngừng sử dụng** / **Kích hoạt** để tắt/bật; tích **Hiện cả vùng đã ngừng**.
 - **Trạng thái:** **Đang dùng** / **Đã ngừng**.
 
 ### Chấm công điện thoại

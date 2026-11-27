@@ -80,16 +80,20 @@ public sealed class HumanResourceModule : IModule
                     [FromQuery(Name = "Format")] string? format, [FromQuery(Name = "Section")] string? section,
                     ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new Application.Reports.GetHumanResourceReportQuery(from, to, on, departmentId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var export = file is not null; // csv/xlsx/pdf cùng ghi nhật ký xuất như CSV trước đây
+                var result = await sender.Send(new Application.Reports.GetHumanResourceReportQuery(from, to, on, departmentId, export), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                if (!csv) return Results.Ok(result.Value);
+                if (file is not { } f) return Results.Ok(result.Value);
                 var incomplete = string.Equals(section, "Incomplete", StringComparison.OrdinalIgnoreCase);
-                return Results.File(Application.Reports.HumanResourceReportCsv.Write(result.Value, incomplete), "text/csv; charset=utf-8",
-                    $"bao-cao-nhan-su-{(incomplete ? "ho-so-thieu" : "phong-ban")}-{result.Value.On:yyyyMMdd}.csv");
+                if (f == Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv)
+                    return Results.File(Application.Reports.HumanResourceReportCsv.Write(result.Value, incomplete), "text/csv; charset=utf-8",
+                        $"bao-cao-nhan-su-{(incomplete ? "ho-so-thieu" : "phong-ban")}-{result.Value.On:yyyyMMdd}.csv");
+                return ReportFiles.File(http, f, () => [], () => Application.Reports.HumanResourceReportDocument.Build(result.Value, departmentId),
+                    $"bao-cao-nhan-su-{result.Value.On:yyyyMMdd}");
             })
             .Produces<HumanResourceReportDto>()
-            .WithSummary("API-HR-06 · Báo cáo nhân sự: cơ cấu theo phòng ban, biến động trong kỳ, hồ sơ thiếu (Format=csv, Section=Departments|Incomplete)");
+            .WithSummary("API-HR-06 · Báo cáo nhân sự: cơ cấu theo phòng ban, biến động trong kỳ, hồ sơ thiếu (Format=json|csv|xlsx|pdf; csv: Section=Departments|Incomplete)");
 
         group.MapGet("/{id:guid}/Assignments", async (Guid id, [FromQuery(Name = "Effective_On")] DateOnly? on,
                     ISender sender, HttpContext http, CancellationToken ct) =>

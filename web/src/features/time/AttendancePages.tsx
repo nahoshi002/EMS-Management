@@ -13,7 +13,7 @@ import { useUrlFilters } from '@/shared/urlFilters';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useAttendancePeriodOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -57,6 +57,7 @@ export function AttendancePeriodsPage() {
       <Space style={{ marginBottom: 12 }}>
         <Input.Search allowClear placeholder={vi.common.code} onSearch={(v) => setCode(v.trim())} style={{ width: 220 }} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <ExportButton type="Attendance_Period" params={{ Code: code }} />
       </Space>
       <Table<Period>
         rowKey="id"
@@ -79,6 +80,9 @@ export function AttendancePeriodsPage() {
                 )}
                 {p.status === 'Locked' && can(P.attendancePeriod.unlock) && <Button size="small" danger onClick={() => setUnlocking(p)}>{vi.time.unlock}</Button>}
                 {can(P.attendance.report) && <Button size="small" icon={<DownloadOutlined />} onClick={() => void report(p)}>{vi.shared.downloadCsv}</Button>}
+                {can(P.attendance.report) && (
+                  <ReportFileButtons path="/api/v1/Attendance/Report" params={{ Attendance_Period_ID: p.id }} name={`bang-cong-${p.code}-v${p.versionNumber}`} />
+                )}
               </Space>
             ),
           },
@@ -178,6 +182,8 @@ export function AttendancePage() {
         <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
           options={statusOptions(['Draft', 'Present', 'Late_Or_Early', 'Incomplete', 'Absent', 'Leave'])} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        {/* Bộ xuất Attendance (có sẵn): lọc theo kỳ công (bắt buộc), nhân viên, trạng thái. */}
+        <ExportButton type="Attendance" params={{ Attendance_Period_ID: periodId, Employee_ID: employeeId, Status: status }} />
       </Space>
       <Table<Attendance>
         rowKey="id"
@@ -358,6 +364,7 @@ export function RawPunchesPage() {
         <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
         <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" value={range} allowClear={false}
           onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+        {employeeId && <ExportButton type="Attendance_Raw" params={{ Employee_ID: employeeId, From: toIsoOffset(range[0]), To: toIsoOffset(range[1]) }} />}
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <Table

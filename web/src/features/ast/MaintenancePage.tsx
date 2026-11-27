@@ -51,6 +51,7 @@ export function MaintenancePage() {
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         searchPlaceholder={vi.ast.searchEquipment}
+        exportType="Maintenance_Request" exportParams={{ ...list.query, Open_Only: openOnly || undefined, Overdue: overdue || undefined, Status: status, Type: kind }}
         filters={
           <>
             <Select allowClear placeholder={vi.ast.maintenanceType} style={{ width: 190 }} value={kind}

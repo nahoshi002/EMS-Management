@@ -637,7 +637,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-ORG-06 · Báo cáo tổ chức tại ngày: định biên/đang giữ, số người chính/kiêm nhiệm, thiếu người phụ trách (Format=csv để xuất) */
+        /** API-ORG-06 · Báo cáo tổ chức tại ngày: định biên/đang giữ, số người chính/kiêm nhiệm, thiếu người phụ trách (Format=json|csv|xlsx|pdf) */
         get: {
             parameters: {
                 query?: {
@@ -3632,12 +3632,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-CER-06 · Ma trận đáp ứng tại ngày (kiêm nhiệm tính riêng) */
+        /** API-CER-06 · Ma trận đáp ứng tại ngày (kiêm nhiệm tính riêng); Format=json|csv|xlsx|pdf */
         get: {
             parameters: {
                 query?: {
                     On?: string;
                     Department_ID?: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -4202,7 +4203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-HR-06 · Báo cáo nhân sự: cơ cấu theo phòng ban, biến động trong kỳ, hồ sơ thiếu (Format=csv, Section=Departments|Incomplete) */
+        /** API-HR-06 · Báo cáo nhân sự: cơ cấu theo phòng ban, biến động trong kỳ, hồ sơ thiếu (Format=json|csv|xlsx|pdf; csv: Section=Departments|Incomplete) */
         get: {
             parameters: {
                 query?: {
@@ -5296,13 +5297,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-DOC-06 · Báo cáo văn bản theo kỳ (ngày văn bản) và phạm vi quyền: đơn vị, loại, hướng, trạng thái, giao xử lý, xác nhận đọc, hạn lưu */
+        /** API-DOC-06 · Báo cáo văn bản theo kỳ (ngày văn bản) và phạm vi quyền: đơn vị, loại, hướng, trạng thái, giao xử lý, xác nhận đọc, hạn lưu (Format=json|csv|xlsx|pdf) */
         get: {
             parameters: {
                 query: {
                     From: string;
                     To: string;
                     Department_ID?: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -6090,7 +6092,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-SYS-06 · Báo cáo quy trình: loại × trạng thái, thời gian xử lý, theo đơn vị người trình, hàng chờ (Format=csv, Section=Summary|Units|Queue) */
+        /** API-SYS-06 · Báo cáo quy trình: loại × trạng thái, thời gian xử lý, theo đơn vị người trình, hàng chờ (Format=json|csv|xlsx|pdf; csv: Section=Summary|Units|Queue) */
         get: {
             parameters: {
                 query?: {
@@ -6446,11 +6448,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** FR-SYS-006 · Tải mẫu nhập CSV (UTF-8) */
+        /** FR-SYS-006 · Tải mẫu nhập: Format=csv (UTF-8, mặc định) hoặc xlsx (có ghi chú cột và trang Hướng dẫn) */
         get: {
             parameters: {
                 query: {
                     Type: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -6671,7 +6674,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** FR-SYS-006 · Tệp lỗi từng dòng (CSV) */
+        /** FR-SYS-006 · Tệp lỗi từng dòng (cùng định dạng tệp đã nhập: CSV hoặc xlsx) */
         get: {
             parameters: {
                 query?: never;
@@ -6871,11 +6874,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** FR-SYS-006 · Xuất CSV theo quyền: Type=Employee|Department|Position|Document + bộ lọc như danh sách */
+        /** FR-SYS-006 · Xuất danh sách theo quyền (Format=csv|xlsx): Type = loại trong /Export/Types + bộ lọc như API danh sách */
         get: {
             parameters: {
                 query: {
                     Type: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -6893,6 +6897,66 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/System_Setting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cấu hình hệ thống: tham số theo nhóm, giá trị đang áp dụng (không trả khóa bí mật), nguồn giá trị */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SystemSettingsDto"];
+                    };
+                };
+            };
+        };
+        /** Lưu tham số (áp dụng ngay, ưu tiên hơn biến môi trường); Reset = dùng lại biến môi trường/mặc định; bí mật để trống = giữ nguyên */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveSystemSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SystemSettingsDto"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -7331,7 +7395,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-AST-06 · Báo cáo thiết bị: theo đơn vị và trạng thái, bảo trì sắp/quá hạn, chi phí (Format=csv, Section=Statuses|Due|Costs) */
+        /** API-AST-06 · Báo cáo thiết bị: theo đơn vị và trạng thái, bảo trì sắp/quá hạn, chi phí (Format=csv|xlsx|pdf, Section=Statuses|Due|Costs cho csv) */
         get: {
             parameters: {
                 query?: {
@@ -8368,7 +8432,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-EQC-06 · Báo cáo giấy: sắp hết hạn (đã có kỳ sau?), theo trạng thái, thiết bị chưa cấu hình (Format=csv, Section=Expiring|Statuses|Unconfigured) */
+        /** API-EQC-06 · Báo cáo giấy: sắp hết hạn (đã có kỳ sau?), theo trạng thái, thiết bị chưa cấu hình (Format=csv|xlsx|pdf, Section=Expiring|Statuses|Unconfigured cho csv) */
         get: {
             parameters: {
                 query?: {
@@ -9355,7 +9419,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-EML-06 · Báo cáo đợt gửi, thư theo trạng thái, thư chờ đối soát (Format=csv, Section=Messages|Campaigns|Unknown) */
+        /** API-EML-06 · Báo cáo đợt gửi, thư theo trạng thái, thư chờ đối soát (Format=json|csv|xlsx|pdf, Section=Messages|Campaigns|Unknown cho csv) */
         get: {
             parameters: {
                 query?: {
@@ -11430,6 +11494,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Map_Config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cấu hình Google Maps cho web/app (khóa trình duyệt; trống = chưa bật bản đồ) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MapConfigDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Attendance_Geofence": {
         parameters: {
             query?: never;
@@ -11486,6 +11586,42 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Attendance_Geofence/Mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vùng chấm công đang dùng cho bản đồ trên app (tâm, bán kính) – cùng quyền chấm công bằng điện thoại */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyGeofenceDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12448,7 +12584,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-TIME-06 · Bảng công tổng hợp theo nhân viên của một phiên bản kỳ (Format=csv) */
+        /** API-TIME-06 · Bảng công tổng hợp theo nhân viên của một phiên bản kỳ (Format=json|csv|xlsx|pdf) */
         get: {
             parameters: {
                 query: {
@@ -13140,7 +13276,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-PAY-06 · Quỹ lương theo đơn vị (FR-PAY-008) (Format=csv) */
+        /** API-PAY-06 · Quỹ lương theo đơn vị (FR-PAY-008) (Format=csv|xlsx|pdf) */
         get: {
             parameters: {
                 query: {
@@ -14587,7 +14723,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-PUR-06 · Tiến độ, cam kết, giá mua; truy từ nhu cầu tới thanh toán (Format=csv) */
+        /** API-PUR-06 · Tiến độ, cam kết, giá mua; truy từ nhu cầu tới thanh toán (Format=csv|xlsx|pdf) */
         get: {
             parameters: {
                 query?: {
@@ -15374,7 +15510,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-FIN-06 · Ngân sách so với thực hiện (FR-FIN-008), truy về chứng từ gốc (Format=csv) */
+        /** API-FIN-06 · Ngân sách so với thực hiện (FR-FIN-008), truy về chứng từ gốc (Format=csv|xlsx|pdf) */
         get: {
             parameters: {
                 query?: {
@@ -16039,11 +16175,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** FR-FIN-008 · Tuổi nợ theo loại và tiền tệ */
+        /** FR-FIN-008 · Tuổi nợ theo loại và tiền tệ (Format=csv|xlsx|pdf) */
         get: {
             parameters: {
                 query?: {
                     As_Of?: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -16077,12 +16214,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** FR-FIN-008 · Dòng tiền thực tế theo tháng và dự kiến theo tiền tệ */
+        /** FR-FIN-008 · Dòng tiền thực tế theo tháng và dự kiến theo tiền tệ (Format=csv|xlsx|pdf) */
         get: {
             parameters: {
                 query: {
                     From: string;
                     To: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -16824,7 +16962,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-INV-06 · Nhập xuất tồn (đầu + nhập − xuất = cuối) và tiêu hao theo đơn vị (Format=csv, Section=Consumption) */
+        /** API-INV-06 · Nhập xuất tồn (đầu + nhập − xuất = cuối) và tiêu hao theo đơn vị (Format=csv|xlsx|pdf, Section=Consumption cho csv) */
         get: {
             parameters: {
                 query: {
@@ -16845,7 +16983,9 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["StockReportDto"];
+                    };
                 };
             };
         };
@@ -17499,13 +17639,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-PRJ-06 · Tiến độ, quá hạn, mốc, vướng mắc, tải nguồn lực (ghi thời điểm lập và cơ sở tính %) */
+        /** API-PRJ-06 · Tiến độ, quá hạn, mốc, vướng mắc, tải nguồn lực (ghi thời điểm lập và cơ sở tính %; Format=json|csv|xlsx|pdf) */
         get: {
             parameters: {
                 query: {
                     From: string;
                     To: string;
                     Project_ID?: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -18879,7 +19020,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-CRM-06 · Mới, duy trì, cơ hội, chất lượng chăm sóc – ghi rõ kỳ và tập khách hàng được tính */
+        /** API-CRM-06 · Mới, duy trì, cơ hội, chất lượng chăm sóc – ghi rõ kỳ và tập khách hàng được tính (Format=json|csv|xlsx|pdf) */
         get: {
             parameters: {
                 query: {
@@ -18887,6 +19028,7 @@ export interface paths {
                     To: string;
                     Segment?: string;
                     Owner_User_ID?: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -20795,13 +20937,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-CASE-06 · Thời gian, quá hạn do đơn vị, thời gian chờ người gửi, nguyên nhân, mức hài lòng */
+        /** API-CASE-06 · Thời gian, quá hạn do đơn vị, thời gian chờ người gửi, nguyên nhân, mức hài lòng (Format=json|csv|xlsx|pdf) */
         get: {
             parameters: {
                 query: {
                     From: string;
                     To: string;
                     Type?: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -22149,12 +22292,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-RSK-06 · Sổ rủi ro theo mức, vượt ngưỡng chưa có quyết định, đến hạn xem lại, sự cố, hành động, chi phí */
+        /** API-RSK-06 · Sổ rủi ro theo mức, vượt ngưỡng chưa có quyết định, đến hạn xem lại, sự cố, hành động, chi phí (Format=json|csv|xlsx|pdf) */
         get: {
             parameters: {
                 query: {
                     From: string;
                     To: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -23542,12 +23686,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** API-TRN-06 · Khóa học, tham gia/hoàn thành/đạt/chứng chỉ, dự toán và thực chi theo tiền tệ */
+        /** API-TRN-06 · Khóa học, tham gia/hoàn thành/đạt/chứng chỉ, dự toán và thực chi theo tiền tệ (Format=json|csv|xlsx|pdf) */
         get: {
             parameters: {
                 query: {
                     From: string;
                     To: string;
+                    Format?: string;
                 };
                 header?: never;
                 path?: never;
@@ -25365,6 +25510,20 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        ConsumptionRowDto: {
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: uuid */
+            itemId: string;
+            itemCode: string;
+            baseUnit: string;
+            /** Format: double */
+            issued: number;
+            /** Format: double */
+            returned: number;
+            /** Format: double */
+            net: number;
+        };
         ContactCareDto: {
             /** Format: uuid */
             contactId: string;
@@ -27174,6 +27333,7 @@ export interface components {
             type: string;
             requiredPermission: string;
             filters: string[];
+            title?: null | string;
         };
         FieldChangeDto: {
             field: string;
@@ -27659,6 +27819,10 @@ export interface components {
         MaintenanceRequestStatus: "Open" | "In_Progress" | "Completed" | "Cancelled" | null;
         /** @enum {unknown} */
         MaintenanceRequestType: "Preventive" | "Breakdown" | null;
+        MapConfigDto: {
+            googleApiKey: null | string;
+            mapId: null | string;
+        };
         MatrixCellDto: {
             /** Format: uuid */
             credentialTypeId: string;
@@ -27765,6 +27929,17 @@ export interface components {
             equipmentCode: string;
             equipmentName: string;
             rowVersion?: null | string;
+        };
+        MyGeofenceDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            /** Format: int32 */
+            radiusMeters: number;
         };
         MyNotificationDto: {
             /** Format: uuid */
@@ -30134,6 +30309,9 @@ export interface components {
             minCount: number;
             daysOfWeek: string;
         };
+        SaveSystemSettingsRequest: {
+            changes: null | components["schemas"]["SettingChange"][];
+        };
         SaveTimeClockDeviceRequest: {
             serialNumber: null | string;
             name: string;
@@ -30265,6 +30443,33 @@ export interface components {
         };
         SetRosterCellsRequest: {
             cells: components["schemas"]["RosterCellRequest"][];
+        };
+        SettingChange: {
+            key: string;
+            value: null | string;
+            /** @default false */
+            reset: boolean;
+        };
+        SettingGroupDto: {
+            group: string;
+            description: string;
+            items: components["schemas"]["SettingItemDto"][];
+        };
+        SettingItemDto: {
+            key: string;
+            label: string;
+            kind: string;
+            description: null | string;
+            value: null | string;
+            isSet: boolean;
+            source: string;
+            environmentName: string;
+            default: null | string;
+            options: null | string[];
+            /** Format: int32 */
+            min: null | number;
+            /** Format: int32 */
+            max: null | number;
         };
         ShiftAssignmentDto: {
             /** Format: uuid */
@@ -30506,6 +30711,27 @@ export interface components {
             availableQuantity: number;
             lots: components["schemas"]["StockBalanceViewDto"][];
         };
+        StockLedgerRowDto: {
+            /** Format: uuid */
+            warehouseId: string;
+            warehouseCode: string;
+            /** Format: uuid */
+            itemId: string;
+            itemCode: string;
+            baseUnit: string;
+            /** Format: double */
+            opening: number;
+            /** Format: double */
+            inbound: number;
+            /** Format: double */
+            outbound: number;
+            /** Format: double */
+            closing: number;
+            /** Format: double */
+            inboundValue: number;
+            /** Format: double */
+            currentPhysical: null | number;
+        };
         StockLotDto: {
             /** Format: uuid */
             id: string;
@@ -30587,6 +30813,16 @@ export interface components {
         StockMovementStatus: "Draft" | "Posted" | "Reversed" | "Cancelled" | null;
         /** @enum {unknown} */
         StockMovementType: "Receipt" | "Issue" | "Return" | "Transfer" | "Adjustment" | "Reversal" | null;
+        StockReportDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            asOf: string;
+            rows: components["schemas"]["StockLedgerRowDto"][];
+            consumption: components["schemas"]["ConsumptionRowDto"][];
+        };
         StockReservationDto: {
             /** Format: uuid */
             id: string;
@@ -30769,6 +31005,10 @@ export interface components {
             workDate: string;
             shiftCode: string;
             shiftName: string;
+        };
+        SystemSettingsDto: {
+            masterKeyConfigured: boolean;
+            groups: components["schemas"]["SettingGroupDto"][];
         };
         TaskChangeDto: {
             /** Format: uuid */

@@ -48,6 +48,7 @@ export function RisksPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Risk" exportParams={{ ...list.query, Status: status, ...(reviewDue ? { ReviewDue: true } : {}) }}
         onCreate={can(P.risk.manage) ? () => setCreating(true) : undefined}
         filters={<>
           <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}

@@ -10,6 +10,7 @@ import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { DepartmentSelect } from '@/shared/pickers';
 import { ResourceSelect } from '@/shared/ResourceSelect';
+import { ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 
 /**
@@ -51,6 +52,7 @@ export function HrReportPage() {
         {vi.shared.period}
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
         <div style={{ width: 260 }}><DepartmentSelect value={departmentId} onChange={setDepartmentId} /></div>
+        <ReportFileButtons path="/api/v1/Employee/Report" params={query} name="bao-cao-nhan-su" />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {d && (
@@ -103,6 +105,7 @@ export function BudgetReportPage() {
     <Card title={r.budget} extra={<a onClick={() => void downloadFile(`/api/v1/Budget/Report?Format=csv${budgetId ? `&Budget_ID=${budgetId}` : ''}`, 'ngan-sach-thuc-hien.csv')}>{vi.sys.downloadCsv}</a>}>
       <Space wrap style={{ marginBottom: 16 }}>
         <div style={{ width: 320 }}><ResourceSelect type="Budget" value={budgetId} onChange={setBudgetId} placeholder={r.allBudgets} /></div>
+        <ReportFileButtons path="/api/v1/Budget/Report" params={{ Budget_ID: budgetId }} name="ngan-sach-thuc-hien" />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {d && (
@@ -164,6 +167,7 @@ export function EquipmentReportPage() {
         {vi.shared.period}
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
         <div style={{ width: 260 }}><DepartmentSelect value={departmentId} onChange={setDepartmentId} /></div>
+        <ReportFileButtons path="/api/v1/Equipment/Report" params={query} name="bao-cao-thiet-bi" />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {d && (

@@ -35,7 +35,7 @@
       // SYS – quy trình duyệt dùng chung. Audit_Log (cũng ở schema Platform) do SharedDbContext sở hữu.
       "module": "Platform",
       "schema": "Platform",
-      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message" ]
+      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message", "System_Setting" ]
     },
     {
       // AST + EQC dùng chung schema Asset (D02: EQC là nghiệp vụ con của trang thiết bị) → một phân hệ mã nguồn, một DbContext.
@@ -764,6 +764,16 @@
         { "name": "Zalo_Template_Is_Fallback", "type": "bit", "required": true, "meaning": "Mẫu dự phòng khi tin Tư vấn không gửi được" },
         { "name": "Zalo_Template_Last_Synced_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần đồng bộ gần nhất" },
         { "name": "Zalo_Template_Status", "type": "nvarchar(30)", "required": true, "meaning": "Còn/không còn trên Zalo" }
+      ]
+    },
+    {
+      "module": "SYS", "schema": "Platform", "name": "System_Setting",
+      "purpose": "Tham số tích hợp sửa trên màn hình Cấu hình (SMTP, SMS, Zalo, thông báo đẩy, máy chấm công, Google Maps…): khóa cấu hình, giá trị (khóa bí mật đã mã hóa)",
+      "decision": "2026-11-23 (chủ dự án): module cấu hình sửa được trên màn hình, lưu CSDL, áp dụng ngay không khởi động lại, ưu tiên hơn biến môi trường; khóa bí mật mã hóa bằng một khóa chủ đặt ở biến môi trường; áp dụng cho toàn hệ thống cài đặt",
+      "fields": [
+        { "name": "System_Setting_Key", "type": "nvarchar(200)", "required": true, "meaning": "Khóa cấu hình .NET (vd Email:Smtp:Host)" },
+        { "name": "System_Setting_Value", "type": "nvarchar(max)", "required": false, "meaning": "Giá trị (khóa bí mật: bản mã hóa)" },
+        { "name": "System_Setting_Is_Secret", "type": "bit", "required": true, "meaning": "Giá trị đã mã hóa bằng khóa chủ" }
       ]
     },
     {

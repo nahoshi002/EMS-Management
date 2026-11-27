@@ -175,4 +175,5 @@ export const P = {
   delegation: { read: 'IAM.Delegation.Read', manage: 'IAM.Delegation.Manage' },
   importBatch: { read: 'SYS.ImportBatch.Read', create: 'SYS.ImportBatch.Create' },
   integrationMessage: { read: 'SYS.IntegrationMessage.Read', reconcile: 'SYS.IntegrationMessage.Reconcile' },
+  setting: { read: 'SYS.Setting.Read', manage: 'SYS.Setting.Manage' },
 } as const;

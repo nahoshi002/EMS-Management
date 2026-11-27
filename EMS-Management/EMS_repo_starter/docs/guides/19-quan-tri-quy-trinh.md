@@ -4,7 +4,7 @@
 
 ## Phân hệ dùng để làm gì
 
-Phân hệ nền tảng (SYS) cung cấp **quy trình duyệt dùng chung** cho mọi phân hệ: khi bất kỳ hồ sơ nào (văn bản, khóa học, đợt gửi email, khách hàng, kết quả khiếu nại…) được bấm **Trình duyệt**, hệ thống tạo một **hồ sơ trong quy trình** và giao bước duyệt cho đúng người; người duyệt xử lý tại **Việc cần duyệt**. Quản trị cấu hình **quy trình duyệt và các bước** theo từng loại hồ sơ, có phiên bản và ngày hiệu lực. Phân hệ còn có **ủy quyền duyệt**, **nhập dữ liệu từ tệp CSV**, **sổ tích hợp** với hệ thống ngoài, **báo cáo quy trình** và **trang chủ tổng quan** theo quyền.
+Phân hệ nền tảng (SYS) cung cấp **quy trình duyệt dùng chung** cho mọi phân hệ: khi bất kỳ hồ sơ nào (văn bản, khóa học, đợt gửi email, khách hàng, kết quả khiếu nại…) được bấm **Trình duyệt**, hệ thống tạo một **hồ sơ trong quy trình** và giao bước duyệt cho đúng người; người duyệt xử lý tại **Việc cần duyệt**. Quản trị cấu hình **quy trình duyệt và các bước** theo từng loại hồ sơ, có phiên bản và ngày hiệu lực. Phân hệ còn có **ủy quyền duyệt**, **nhập dữ liệu từ tệp Excel (xlsx) hoặc CSV**, **cấu hình hệ thống**, **sổ tích hợp** với hệ thống ngoài, **báo cáo quy trình** và **trang chủ tổng quan** theo quyền.
 
 ## Các màn hình
 
@@ -123,18 +123,36 @@ Không có ảnh chụp riêng.
 
 - **Đường dẫn:** Quản trị hệ thống → Nhập dữ liệu
 - **Quyền:** `SYS.ImportBatch.Read` (Xem lô nhập dữ liệu) để xem; `SYS.ImportBatch.Create` (Nhập dữ liệu hàng loạt) để kiểm tra, ghi, hủy lô. Mỗi loại nhập còn cần quyền nghiệp vụ riêng (vd nhập nhân viên cần quyền tạo nhân viên); loại thiếu quyền hiện mờ kèm "(cần quyền …)".
-- **Làm gì được:** nhập CSV hai bước – kiểm tra trước, ghi sau; xem danh sách **Lô nhập**.
+- **Làm gì được:** nhập tệp Excel (xlsx) theo mẫu hoặc CSV, hai bước – kiểm tra trước, ghi sau; xem danh sách **Lô nhập** (có **Xuất Excel**).
 
 **Các bước**
 
 1. Chọn **Loại nhập** (vd `Employee` – nhân viên, `Attendance_Raw` – dữ liệu chấm công). Phần **Cột của mẫu** liệt kê cột; cột có dấu * là bắt buộc.
-2. Bấm **Tải mẫu CSV**, điền dữ liệu, lưu dạng **CSV mã hóa UTF-8**.
-3. **Chọn tệp CSV (UTF-8)** → bấm **Tải tệp và kiểm tra**. Bước này **chưa ghi dữ liệu**; kết quả hiện **Tổng dòng**, **Dòng hợp lệ**, **Dòng lỗi** và bảng lỗi theo **Dòng**.
-4. Có dòng lỗi: bấm **Tải tệp lỗi**, sửa rồi kiểm tra lại (hoặc chấp nhận chỉ ghi dòng hợp lệ).
+2. Bấm **Tải mẫu Excel** (khuyến nghị): trang **Dữ liệu** có dòng tiêu đề – cột tô cam là bắt buộc, rê chuột lên ô tiêu đề để xem ghi chú; trang **Hướng dẫn** mô tả từng cột. Điền từ dòng 2, **không đổi tên hay xóa dòng tiêu đề**; cột ngày nhập dạng ngày (vd 1990-05-01). Vẫn dùng được **Tải mẫu CSV** (lưu CSV mã hóa UTF-8).
+3. **Chọn tệp** (xlsx hoặc CSV) → bấm **Tải tệp và kiểm tra**. Bước này **chưa ghi dữ liệu**; kết quả hiện **Tổng dòng**, **Dòng hợp lệ**, **Dòng lỗi** và bảng lỗi theo **Dòng**.
+4. Có dòng lỗi: bấm **Tải tệp lỗi** (cùng định dạng tệp đã nhập; cột **Dòng** là số dòng trong tệp gốc, cột **Lỗi** mô tả lỗi), sửa rồi kiểm tra lại (hoặc chấp nhận chỉ ghi dòng hợp lệ).
 5. Bấm **Ghi dữ liệu** → xác nhận. Hệ thống ghi các dòng hợp lệ (phải gửi lại **đúng tệp** đã kiểm tra).
 6. Lô đã kiểm tra mà không muốn ghi: bấm **Hủy** trong danh sách lô.
 
 - **Trạng thái lô:** **Đã kiểm tra**, **Đang ghi**, **Hoàn tất**, **Đã hủy**. Danh sách lô có **Tổng dòng**, **Dòng đã ghi**.
+
+### Cấu hình hệ thống
+
+![Cấu hình hệ thống](images/sys-settings.png)
+
+- **Đường dẫn:** Quản trị hệ thống → Cấu hình hệ thống
+- **Quyền:** `SYS.Setting.Read` (Xem cấu hình hệ thống) để xem; `SYS.Setting.Manage` (Sửa cấu hình hệ thống – quyền nhạy cảm) để sửa.
+- **Làm gì được:** sửa tham số kết nối dịch vụ bên ngoài theo nhóm: **Email (SMTP)**, **SMS**, **Zalo OA**, **Thông báo đẩy (app)**, **Máy chấm công**, **Bản đồ (Google Maps)**, **Khảo sát hài lòng**, **Thông báo trong EMS**, **Xuất / nhập tệp**. Giá trị lưu ở đây **áp dụng ngay** (Worker nhận sau tối đa 30 giây) và **được ưu tiên** hơn biến môi trường trên máy chủ.
+- Nhãn cạnh mỗi tham số cho biết giá trị đang lấy từ đâu: **Đặt trên màn hình**, **Biến môi trường**, **Mặc định**, **Chưa đặt**. Dưới ô nhập có tên biến môi trường tương ứng (vd `Email__Smtp__Host`).
+- **Mật khẩu, khóa bí mật** (mật khẩu SMTP, khóa API SMS, khóa bí mật Zalo…): được mã hóa trước khi lưu và **không bao giờ hiện lại** – ô nhập chỉ báo "Đã đặt – để trống để giữ nguyên". Cần quản trị máy chủ đặt khóa chủ `Settings__MasterKey`; chưa đặt thì màn hình báo vàng và chỉ lưu được tham số thường.
+
+**Các bước**
+
+1. Sửa các ô cần đổi trong một nhóm → bấm **Lưu** của nhóm đó. Giá trị sai kiểu (vd cổng ngoài 1–65535, địa chỉ không phải http/https, email sai) bị báo lỗi ngay, không lưu gì.
+2. Muốn dùng lại biến môi trường / mặc định: tích **Bỏ giá trị trên màn hình** dưới tham số → **Lưu**.
+3. Mỗi lần lưu được ghi nhật ký (giá trị thường ghi đầy đủ, khóa bí mật chỉ ghi "đã đổi").
+
+Không có trên màn hình (chỉ đặt ở biến môi trường vì liên quan khởi động và bảo mật lõi): chuỗi kết nối CSDL, khóa ký đăng nhập, cấu hình OIDC, thư mục tệp, khóa chủ.
 
 ### Sổ tích hợp
 
@@ -181,7 +199,7 @@ Không có ảnh chụp riêng.
 | Loại hồ sơ này đã có một quy trình đang dùng. | Tạo/kích hoạt quy trình thứ hai cùng loại. | Sửa quy trình sẵn có bằng phiên bản mới. |
 | Bước '…': vai trò '…' không tồn tại hoặc đã ngừng. / có tài khoản không tồn tại hoặc đang bị khóa. / Trùng mã bước '…'. | Cấu hình bước sai. | Sửa bước theo thông báo. |
 | Không thể ủy quyền cho chính mình. / Người được ủy quyền đang bị khóa. / Phạm vi ủy quyền '…' không hợp lệ… | Thông tin ủy quyền sai. | Chọn người khác; nhập `All` hoặc đúng mã loại hồ sơ. |
-| Tệp phải là CSV mã hóa UTF-8. / Thiếu cột bắt buộc: … / Cột không có trong mẫu: … | Tệp sai định dạng. | Tải mẫu CSV, điền đúng cột, lưu UTF-8. |
+| Tệp phải là xlsx theo mẫu hoặc CSV mã hóa UTF-8. / Thiếu cột bắt buộc: … / Cột không có trong mẫu: … | Tệp sai định dạng hoặc đã đổi dòng tiêu đề. | Tải lại **mẫu Excel**, điền đúng cột (giữ nguyên dòng tiêu đề). |
 | Tệp gửi khi xác nhận khác tệp đã kiểm tra (mã băm không khớp)… | Đổi tệp giữa hai bước. | Tải lên và kiểm tra lại. |
 | Tệp này đã được nạp trong lô …; không nạp lại. | Nạp trùng tệp. | Kiểm tra lô cũ. |
 | Sự kiện đang chờ đối soát; chỉ nạp lại sau khi được cho phép (BR-INT-01). | Tin chưa đối soát. | Đối soát và tích **Cho nạp lại**. |

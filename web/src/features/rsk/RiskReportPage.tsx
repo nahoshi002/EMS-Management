@@ -8,6 +8,7 @@ import { errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
+import { ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { BarList, ChartCard, countItems } from '@/shared/charts';
 
@@ -44,8 +45,11 @@ export function RiskReportPage() {
   const r = q.data;
   return (
     <Card title={vi.rsk.report}>
-      <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} style={{ marginBottom: 12 }}
-        onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+      <Space wrap style={{ marginBottom: 12 }}>
+        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
+          onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+        <ReportFileButtons path="/api/v1/Risk/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-rui-ro" />
+      </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>

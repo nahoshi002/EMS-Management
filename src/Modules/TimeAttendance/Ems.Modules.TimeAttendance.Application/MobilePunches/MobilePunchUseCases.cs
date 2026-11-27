@@ -35,6 +35,10 @@ public sealed record SetGeofenceActiveCommand(Guid Id, byte[] RowVersion, bool A
 public sealed record RecordMobilePunchCommand(string ClientEventId, DateTimeOffset? ClientTime, decimal? Latitude, decimal? Longitude, int? AccuracyMeters,
     bool IsMocked, string? DeviceInfo) : ICommand<MobilePunchViewDto>;
 
+/// <summary>Vùng đang dùng để app vẽ bản đồ khi chấm công (cùng quyền với gửi lượt chấm).</summary>
+[RequirePermission(TimePermissions.MobilePunchUse)]
+public sealed record ListMyGeofencesQuery : IQuery<IReadOnlyList<MyGeofenceDto>>;
+
 /// <summary>Lượt chấm điện thoại của chính mình theo khoảng ngày (mặc định 7 ngày gần nhất).</summary>
 [RequirePermission(TimePermissions.MobilePunchUse)]
 public sealed record ListMyMobilePunchesQuery(DateOnly? From, DateOnly? To) : IQuery<IReadOnlyList<MobilePunchViewDto>>;
@@ -72,6 +76,7 @@ internal sealed class RecordMobilePunchValidator : AbstractValidator<RecordMobil
 
 internal sealed class GeofenceHandlers(ITimeDbContext db, ICurrentUser currentUser) :
     IQueryHandler<ListGeofencesQuery, IReadOnlyList<AttendanceGeofenceDto>>,
+    IQueryHandler<ListMyGeofencesQuery, IReadOnlyList<MyGeofenceDto>>,
     ICommandHandler<CreateGeofenceCommand, AttendanceGeofenceDto>,
     ICommandHandler<UpdateGeofenceCommand, AttendanceGeofenceDto>,
     ICommandHandler<SetGeofenceActiveCommand, AttendanceGeofenceDto>
@@ -79,6 +84,10 @@ internal sealed class GeofenceHandlers(ITimeDbContext db, ICurrentUser currentUs
     public async Task<Result<IReadOnlyList<AttendanceGeofenceDto>>> Handle(ListGeofencesQuery query, CancellationToken cancellationToken) =>
         await db.AttendanceGeofences.AsNoTracking().Where(z => query.IncludeInactive || z.Status == AttendanceGeofenceStatus.Active)
             .OrderBy(z => z.Code).Select(AttendanceGeofenceMappings.Projection).ToListAsync(cancellationToken);
+
+    public async Task<Result<IReadOnlyList<MyGeofenceDto>>> Handle(ListMyGeofencesQuery query, CancellationToken cancellationToken) =>
+        await db.AttendanceGeofences.AsNoTracking().Where(z => z.Status == AttendanceGeofenceStatus.Active)
+            .OrderBy(z => z.Code).Select(z => new MyGeofenceDto(z.Id, z.Name, z.Latitude, z.Longitude, z.RadiusMeters)).ToListAsync(cancellationToken);
 
     public async Task<Result<AttendanceGeofenceDto>> Handle(CreateGeofenceCommand command, CancellationToken cancellationToken)
     {

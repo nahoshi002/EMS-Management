@@ -12,7 +12,7 @@ import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/sh
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions, useItemOptions, useWarehouseOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
 import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -91,6 +91,8 @@ export function MovementsPage() {
             <DatePicker.RangePicker size="small" format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
             <Button size="small" icon={<DownloadOutlined />} onClick={() => void report()}>{vi.inv.report}</Button>
             <Button size="small" icon={<DownloadOutlined />} onClick={() => void report('Consumption')}>{vi.inv.consumption}</Button>
+            <ReportFileButtons path="/api/v1/Stock_Movement/Report" name="nhap-xuat-ton"
+              params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]), Warehouse_ID: warehouseId }} />
           </Space>
         )
       }
@@ -98,6 +100,7 @@ export function MovementsPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Stock_Movement" exportParams={{ ...list.query, Type: type, Status: status, Warehouse_ID: warehouseId }}
         onCreate={can(P.stockMovement.create) ? () => setCreating(true) : undefined}
         filters={
           <>
@@ -398,6 +401,7 @@ export function ReservationsPage() {
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
         <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Consumed', 'Released'])} value={status} onChange={setStatus} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <ExportButton type="Stock_Reservation" params={{ Warehouse_ID: warehouseId, Status: status }} />
       </Space>
       <Table
         rowKey={(r) => r.reservation.id}
@@ -475,6 +479,7 @@ export function StockCountsPage() {
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
         <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Counting', 'Submitted', 'Posted', 'Cancelled'])} value={status} onChange={setStatus} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <ExportButton type="Stock_Count" params={{ Warehouse_ID: warehouseId, Status: status }} />
       </Space>
       <Table
         rowKey="id"

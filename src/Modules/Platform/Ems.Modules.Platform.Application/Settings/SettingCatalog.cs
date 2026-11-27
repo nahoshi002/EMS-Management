@@ -1,0 +1,94 @@
+namespace Ems.Modules.Platform.Application.Settings;
+
+/// <summary>Kiểu nhập của một tham số trên màn hình Cấu hình.</summary>
+public enum SettingKind
+{
+    Text,
+    Secret,
+    Number,
+    Boolean,
+    Url,
+    Email,
+    Select,
+}
+
+/// <summary>Một tham số sửa được trên màn hình: khóa cấu hình .NET, nhóm, nhãn, kiểu, mặc định (khi không đặt ở đâu), ràng buộc.</summary>
+public sealed record SettingDefinition(string Key, string Group, string Label, SettingKind Kind, string? Description = null, string? Default = null,
+    IReadOnlyList<string>? Options = null, int? Min = null, int? Max = null)
+{
+    /// <summary>Tên biến môi trường tương ứng (Email:Smtp:Host → Email__Smtp__Host).</summary>
+    public string EnvironmentName => Key.Replace(":", "__", StringComparison.Ordinal);
+}
+
+/// <summary>
+/// Danh mục tham số tích hợp sửa trên màn hình (quyết định 2026-11-23). KHÔNG gồm tham số khởi động/bảo mật lõi (chuỗi kết nối, khóa ký token, OIDC, thư mục
+/// tệp, khóa chủ) – các tham số đó vẫn chỉ đặt ở biến môi trường. Mặc định ghi theo mặc định của lớp Options tương ứng.
+/// </summary>
+public static class SettingCatalog
+{
+    private static readonly string[] Modes = ["Disabled", "File", "Http"];
+
+    public static readonly IReadOnlyList<(string Group, string Description)> Groups =
+    [
+        ("Email (SMTP)", "Máy chủ gửi thư của bệnh viện – đợt gửi email, thư hệ thống."),
+        ("SMS", "Nhà cung cấp SMS (Viettel, VNPT, eSMS…) gửi tin chăm sóc khách hàng."),
+        ("Zalo OA", "Ứng dụng Zalo (developers.zalo.me): tin Tư vấn, tin mẫu ZBS, webhook người quan tâm OA. Refresh token nhập ở Email → Tin SMS / Zalo OA."),
+        ("Thông báo đẩy (app)", "Expo Push gửi thông báo lên app di động."),
+        ("Máy chấm công", "Kết nối máy chấm công qua IP và theo dõi máy mất kết nối."),
+        ("Bản đồ (Google Maps)", "Bản đồ vùng chấm công và lượt chấm GPS trên web và app."),
+        ("Khảo sát hài lòng", "Đường dẫn khảo sát công khai gửi khách hàng."),
+        ("Thông báo trong EMS", "Dọn thông báo đã đọc."),
+        ("Xuất / nhập tệp", "Giới hạn xuất danh sách, nhập dữ liệu hàng loạt."),
+    ];
+
+    public static readonly IReadOnlyList<SettingDefinition> All =
+    [
+        new("Email:Smtp:Host", "Email (SMTP)", "Máy chủ SMTP", SettingKind.Text, "Tên máy hoặc IP, vd smtp.benhvien.vn."),
+        new("Email:Smtp:Port", "Email (SMTP)", "Cổng", SettingKind.Number, "587 (STARTTLS) hoặc 465 (SSL).", "587", Min: 1, Max: 65535),
+        new("Email:Smtp:EnableSsl", "Email (SMTP)", "Mã hóa SSL/TLS", SettingKind.Boolean, null, "true"),
+        new("Email:Smtp:UserName", "Email (SMTP)", "Tài khoản đăng nhập SMTP", SettingKind.Text),
+        new("Email:Smtp:Password", "Email (SMTP)", "Mật khẩu SMTP", SettingKind.Secret),
+        new("Email:Smtp:FromAddress", "Email (SMTP)", "Địa chỉ gửi", SettingKind.Email, "Địa chỉ hiện ở ô \"Từ\" của thư."),
+        new("Email:Smtp:FromName", "Email (SMTP)", "Tên người gửi", SettingKind.Text),
+        new("Email:Smtp:TimeoutSeconds", "Email (SMTP)", "Thời gian chờ (giây)", SettingKind.Number, null, "30", Min: 5, Max: 300),
+
+        new("Channels:Sms:Mode", "SMS", "Chế độ", SettingKind.Select, "Disabled = tắt; File = ghi tệp thử; Http = gửi thật qua nhà cung cấp.", "Disabled", Modes),
+        new("Channels:Sms:Url", "SMS", "Địa chỉ API nhà cung cấp", SettingKind.Url),
+        new("Channels:Sms:BodyTemplate", "SMS", "Mẫu thân yêu cầu (JSON)", SettingKind.Text, "Dùng {phone}, {message}, {brandname}."),
+        new("Channels:Sms:Brandname", "SMS", "Brandname", SettingKind.Text),
+        new("Channels:Sms:AuthHeader", "SMS", "Tên header xác thực", SettingKind.Text, "Vd Authorization."),
+        new("Channels:Sms:AuthValue", "SMS", "Giá trị header xác thực (khóa API)", SettingKind.Secret),
+
+        new("Channels:Zalo:Mode", "Zalo OA", "Chế độ", SettingKind.Select, "Http = gửi thật qua Zalo.", "Disabled", Modes),
+        new("Channels:Zalo:AppId", "Zalo OA", "App ID", SettingKind.Text),
+        new("Channels:Zalo:SecretKey", "Zalo OA", "Khóa bí mật ứng dụng", SettingKind.Secret,
+            "Cũng là gốc khóa mã hóa token Zalo đã lưu – đổi khóa thì phải kết nối lại OA."),
+        new("Channels:Zalo:WebhookSecretKey", "Zalo OA", "OA Secret Key (webhook)", SettingKind.Secret, "Ở trang Webhook của ứng dụng trên developers.zalo.me."),
+        new("Channels:Zalo:InfoRequestImageUrl", "Zalo OA", "Ảnh mẫu xin thông tin", SettingKind.Url, "Ảnh https hiển thị trên mẫu \"chia sẻ thông tin\"."),
+
+        new("Push:Mode", "Thông báo đẩy (app)", "Chế độ", SettingKind.Select, "Expo = gửi qua Expo Push (Worker cần ra internet).", "Disabled",
+            ["Disabled", "File", "Expo"]),
+        new("Push:AccessToken", "Thông báo đẩy (app)", "Expo access token", SettingKind.Secret, "Chỉ cần khi bật \"enhanced push security\" trên Expo."),
+        new("Push:Title", "Thông báo đẩy (app)", "Tiêu đề thông báo", SettingKind.Text, null, "EMS"),
+
+        new("Attendance:TimeClock:PullEnabled", "Máy chấm công", "Tự tải lượt chấm từ máy (IP)", SettingKind.Boolean, null, "true"),
+        new("Attendance:TimeClock:PullIntervalMinutes", "Máy chấm công", "Chu kỳ tải (phút)", SettingKind.Number, null, "5", Min: 1, Max: 1440),
+        new("Attendance:TimeClock:ConnectTimeoutSeconds", "Máy chấm công", "Thời gian chờ kết nối (giây)", SettingKind.Number, null, "5", Min: 1, Max: 60),
+        new("Attendance:TimeClock:OfflineAfterMinutes", "Máy chấm công", "Báo mất kết nối sau (phút)", SettingKind.Number, null, "30", Min: 5, Max: 1440),
+        new("Attendance:TimeClock:MonitorEnabled", "Máy chấm công", "Theo dõi máy mất kết nối", SettingKind.Boolean, null, "true"),
+
+        new("Maps:Google:ApiKey", "Bản đồ (Google Maps)", "Google Maps API key (trình duyệt)", SettingKind.Text,
+            "Khóa Maps JavaScript API – giới hạn theo tên miền EMS trên Google Cloud. Khóa này được gửi tới trình duyệt nên không phải bí mật."),
+        new("Maps:Google:MapId", "Bản đồ (Google Maps)", "Map ID (tùy chọn)", SettingKind.Text, "Kiểu bản đồ tạo trên Google Cloud; trống = mặc định."),
+
+        new("Crm:Survey:PublicBaseUrl", "Khảo sát hài lòng", "Địa chỉ trang khảo sát", SettingKind.Url, "Vd https://ems.benhvien.vn/survey"),
+        new("Crm:Survey:ValidDays", "Khảo sát hài lòng", "Hiệu lực đường dẫn (ngày)", SettingKind.Number, null, "14", Min: 1, Max: 90),
+
+        new("Notifications:RetentionMonths", "Thông báo trong EMS", "Giữ thông báo đã đọc (tháng)", SettingKind.Number, null, "12", Min: 1, Max: 120),
+
+        new("Exports:MaxRows", "Xuất / nhập tệp", "Số dòng xuất tối đa", SettingKind.Number, null, "50000", Min: 100, Max: 500000),
+        new("Imports:MaxRows", "Xuất / nhập tệp", "Số dòng nhập tối đa mỗi tệp", SettingKind.Number, null, "10000", Min: 10, Max: 200000),
+    ];
+
+    public static SettingDefinition? Find(string key) => All.FirstOrDefault(d => d.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+}

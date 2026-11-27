@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Application.Exports;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -48,9 +49,19 @@ namespace Ems.Modules.Projects.Infrastructure
                     .ToCreated(http, x => $"{Prefix}/Project/{x.Project.Id}"))
                 .WithSummary("API-PRJ-02 · Đề xuất (nháp): mục tiêu, phạm vi, đầu ra, chủ trì, kinh phí, mốc – kế hoạch nháp phiên bản 1");
             projects.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
-                    [FromQuery(Name = "Project_ID")] Guid? projectId, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new GetProjectReportQuery(from, to, projectId), ct)).ToOk(http))
-                .WithSummary("API-PRJ-06 · Tiến độ, quá hạn, mốc, vướng mắc, tải nguồn lực (ghi thời điểm lập và cơ sở tính %)");
+                    [FromQuery(Name = "Project_ID")] Guid? projectId, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http,
+                    CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetProjectReportQuery(from, to, projectId), ct);
+                    if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                    if (file is not { } f) return Results.Ok(result.Value);
+                    var document = await ProjectReportDocument.BuildAsync(result.Value, http.RequestServices.GetServices<IExportNameLookup>(), ct);
+                    return ReportFiles.File(http, f, () => ProjectReportDocument.Csv(document), () => document,
+                        $"bao-cao-tien-do-du-an-{to:yyyyMMdd}");
+                })
+                .Produces<ProjectProgressReportDto>()
+                .WithSummary("API-PRJ-06 · Tiến độ, quá hạn, mốc, vướng mắc, tải nguồn lực (ghi thời điểm lập và cơ sở tính %; Format=json|csv|xlsx|pdf)");
             projects.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetProjectQuery(id), ct)).ToOkWithETag(http))
                 .WithSummary("API-PRJ-03 · Chi tiết: kế hoạch đang hiệu lực, bản đang soạn/trình, mốc");

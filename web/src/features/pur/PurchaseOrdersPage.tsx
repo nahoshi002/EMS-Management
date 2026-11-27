@@ -12,7 +12,7 @@ import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/sh
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useItemOptions, useSupplierOptions, useWarehouseOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -73,6 +73,7 @@ export function PurchaseOrdersPage() {
 <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Purchase_Order" exportParams={{ ...list.query, Status: status, Awaiting_Receipt: awaitingReceipt || undefined }}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 180 }} options={statusOptions(STATUSES)} value={status}
           onChange={(v) => { setStatus(v); list.resetPage(); }} />}
       />
@@ -243,6 +244,7 @@ function OrderDrawer({ orderId, onClose, onOpen }: { orderId: string | null; onC
               <ConfirmButton title={`${vi.pur.close}?`} onConfirm={() => act.mutate({ x: o, action: 'Close' })}>{vi.pur.close}</ConfirmButton>
             )}
             {can(P.purchaseOrder.report) && <Button size="small" icon={<DownloadOutlined />} onClick={() => void report()}>{vi.shared.downloadCsv}</Button>}
+            {can(P.purchaseOrder.report) && <ReportFileButtons path="/api/v1/Purchase_Order/Report" params={{ Purchase_Order_ID: orderId }} name={`don-mua-${o?.number ?? ''}`} />}
           </Space>
           <Tabs
             destroyOnHidden

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Workflow;
@@ -216,7 +217,58 @@ public static class DependencyInjection
             await db.ProjectMilestones.Where(m => m.Id == id).Select(m => (Guid?)m.ProjectId).FirstOrDefaultAsync());
         AddResource(services, "Project_Task", async (db, id) =>
             await db.ProjectTasks.Where(t => t.Id == id).Select(t => t.ProjectId).FirstOrDefaultAsync());
+        AddExports(services);
         return services;
+    }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        // Tên cho cột tham chiếu của mọi tệp xuất: dự án "Mã – Tên", công việc = tên công việc.
+        services.AddExportNameLookup<IProjectsDbContext>(RefKinds.Project, async (db, ids, ct) =>
+            await db.Projects.AsNoTracking().Where(p => ids.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, p => $"{p.Code} – {p.Name}", ct));
+        services.AddExportNameLookup<IProjectsDbContext>(RefKinds.ProjectTask, async (db, ids, ct) =>
+            await db.ProjectTasks.AsNoTracking().Where(t => ids.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id, t => t.Name, ct));
+
+        services.AddListExport<ProjectDto>("Project", ProjectPermissions.ProjectRead, ["Search", "Status"],
+            (f, page) =>
+            {
+                var status = f.Enum<ProjectStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Paged(new ListProjectsQuery(page, f.Text("Search"), status.Value));
+            },
+            ListExports.Col<ProjectDto>("Mã", r => r.Code),
+            ListExports.Col<ProjectDto>("Tên", r => r.Name),
+            ListExports.Ref<ProjectDto>("Chủ trì", r => r.OwnerUserId, RefKinds.User),
+            ListExports.Col<ProjectDto>("Từ ngày", r => r.StartDate, CellKind.Date),
+            ListExports.Col<ProjectDto>("Đến ngày", r => r.EndDate, CellKind.Date),
+            ListExports.Col<ProjectDto>("Phiên bản", r => r.BaselineVersion, CellKind.Number),
+            ListExports.Col<ProjectDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddArrayExport<TimesheetDto>("Timesheet", ProjectPermissions.TimesheetRead, ["Project_ID", "Employee_ID", "From", "To", "Status"],
+            f =>
+            {
+                var project = f.Guid("Project_ID");
+                if (project.IsFailure) return project.Error;
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                var from = f.Date("From");
+                if (from.IsFailure) return from.Error;
+                var to = f.Date("To");
+                if (to.IsFailure) return to.Error;
+                var status = f.Enum<TimesheetStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Array(new Timesheets.ListTimesheetsQuery(project.Value, employee.Value, from.Value, to.Value, status.Value));
+            },
+            ListExports.Col<TimesheetDto>("Ngày làm", r => r.WorkDate, CellKind.Date),
+            ListExports.Ref<TimesheetDto>("Nhân viên", r => r.EmployeeId, RefKinds.Employee),
+            ListExports.Ref<TimesheetDto>("Công việc", r => r.ProjectTaskId, RefKinds.ProjectTask),
+            ListExports.Col<TimesheetDto>("Số phút", r => r.Minutes, CellKind.Number),
+            ListExports.Col<TimesheetDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
     }
 
     private static void AddResource(IServiceCollection services, string type, Func<IProjectsDbContext, Guid, Task<Guid?>> projectOf) =>

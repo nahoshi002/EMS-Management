@@ -11,7 +11,7 @@ import { dayjs, formatDateTime, toIsoOffset } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
@@ -109,6 +109,7 @@ export function LeavesPage() {
                     options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'Rejected', 'Cancelled'])} />
                   {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
                   <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+                  <ExportButton type="Leave_Request" params={{ ...list.query, Employee_ID: employeeId, ...statusQuery(status), On_Date: onDate }} />
                   {can(P.leave.create) && <Button type="primary" onClick={() => setEditing(null)}>{vi.common.create}</Button>}
                 </Space>
                 <Table<Leave>

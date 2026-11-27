@@ -9,7 +9,7 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { filterOption, useDepartmentOptions, useEquipmentTypeOptions } from '@/shared/lookups';
-import { ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { EquipmentDrawer } from './EquipmentDrawer';
@@ -81,6 +81,7 @@ export function EquipmentPage() {
                 {vi.shared.downloadCsv} · {vi.shared.reportSections[s] ?? s}
               </Button>
             ))}
+            <ReportFileButtons path="/api/v1/Equipment/Report" name="bao-cao-thiet-bi" />
           </Space>
         )
       }
@@ -89,6 +90,7 @@ export function EquipmentPage() {
 <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Equipment" exportParams={{ ...list.query, Type_ID: typeId, Department_ID: departmentId, Lifecycle_Status: lifecycle, Technical_Status: technical, Not_Operational: notOperational || undefined }}
         onCreate={can(P.equipment.create) ? () => setEditing(null) : undefined}
         filters={
           <>

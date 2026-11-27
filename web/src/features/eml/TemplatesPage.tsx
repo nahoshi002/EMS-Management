@@ -57,6 +57,7 @@ export function TemplatesPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Email_Template" exportParams={{ ...list.query, Status: status }}
         onCreate={canManage ? () => setCreating(true) : undefined}
         filters={
           <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status}

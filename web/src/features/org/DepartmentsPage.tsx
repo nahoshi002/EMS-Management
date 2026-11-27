@@ -110,6 +110,8 @@ export function DepartmentsPage() {
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.department.create) ? () => setEditing(null) : undefined}
+        exportType="Department"
+        exportParams={{ ...list.query, Status: status, Branch_ID: branchId }}
         filters={
           <>
             <Select

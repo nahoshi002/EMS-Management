@@ -192,7 +192,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111012047_InitialCreate', N'10.0.14');
+    VALUES (N'20261111012047_InitialCreate', N'10.0.15');
 END;
 
 COMMIT;
@@ -275,7 +275,40 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111023232_AddImportAndIntegration', N'10.0.14');
+    VALUES (N'20261111023232_AddImportAndIntegration', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261127183305_SystemSettings'
+)
+BEGIN
+    CREATE TABLE [Platform].[System_Setting] (
+        [System_Setting_ID] uniqueidentifier NOT NULL,
+        [System_Setting_Key] nvarchar(200) NOT NULL,
+        [System_Setting_Value] nvarchar(max) NULL,
+        [System_Setting_Is_Secret] bit NOT NULL,
+        [System_Setting_Created_At] datetimeoffset NOT NULL,
+        [System_Setting_Created_By_User_ID] uniqueidentifier NULL,
+        [System_Setting_Updated_At] datetimeoffset NULL,
+        [System_Setting_Updated_By_User_ID] uniqueidentifier NULL,
+        [System_Setting_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_System_Setting] PRIMARY KEY ([System_Setting_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261127183305_SystemSettings'
+)
+BEGIN
+    INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
+    VALUES (N'20261127183305_SystemSettings', N'10.0.15');
 END;
 
 COMMIT;

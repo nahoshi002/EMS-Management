@@ -195,6 +195,7 @@ export const NAV: NavItem[] = [
       { path: '/sys/delegations', label: vi.sys.delegations, icon: <TeamOutlined />, anyOf: [P.delegation.read] },
       { path: '/sys/imports', label: vi.sys.imports, icon: <InboxOutlined />, anyOf: [P.importBatch.read] },
       { path: '/sys/integration', label: vi.sys.integration, icon: <SafetyOutlined />, anyOf: [P.integrationMessage.read] },
+      { path: '/sys/settings', label: vi.sys.settings.title, icon: <SettingOutlined />, anyOf: [P.setting.read] },
     ],
   },
   {

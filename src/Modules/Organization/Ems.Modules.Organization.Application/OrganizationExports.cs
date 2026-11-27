@@ -17,20 +17,23 @@ internal sealed class DepartmentExportHandler(IOrganizationDbContext db) : IExpo
 
     public string RequiredPermission => OrganizationPermissions.Department.Read;
 
-    public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Effective_On"];
+    public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Branch_ID", "Effective_On"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
     {
         var status = filters.Enum<OrganizationStatus>("Status");
         var on = filters.Date("Effective_On");
+        var branch = filters.Guid("Branch_ID");
         if (status.IsFailure) return status.Error;
         if (on.IsFailure) return on.Error;
+        if (branch.IsFailure) return branch.Error;
         var search = filters.Text("Search");
         var day = on.Value ?? default;
 
         var rows = await db.Departments.AsNoTracking()
             .WhereIf(search is not null, d => d.Code.Contains(search!) || d.Name.Contains(search!))
             .WhereIf(status.Value.HasValue, d => d.Status == status.Value)
+            .WhereIf(branch.Value.HasValue, d => d.BranchId == branch.Value)
             .WhereIf(on.Value.HasValue, d => d.EffectiveFrom <= day && (d.EffectiveTo == null || d.EffectiveTo > day))
             .OrderBy(d => d.Code).Take(maxRows + 1)
             .Select(d => new { d.Code, d.Name, d.ParentDepartmentId, d.EffectiveFrom, d.EffectiveTo, d.ManagerEmployeeId, d.Status })

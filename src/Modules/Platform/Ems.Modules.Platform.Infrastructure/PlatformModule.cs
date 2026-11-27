@@ -47,6 +47,22 @@ public sealed class PlatformModule : IModule
         MapImports(api);
         MapIntegration(api);
         MapExports(api);
+        MapSettings(api);
+    }
+
+    /// <summary>Module cấu hình (quyết định 2026-11-23): tham số tích hợp sửa trên màn hình, áp dụng ngay.</summary>
+    private static void MapSettings(IEndpointRouteBuilder api)
+    {
+        var settings = api.MapResource("System_Setting", "SYS");
+        settings.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Settings.GetSystemSettingsQuery(), ct)).ToOk(http))
+            .Produces<Application.Settings.SystemSettingsDto>()
+            .WithSummary("Cấu hình hệ thống: tham số theo nhóm, giá trị đang áp dụng (không trả khóa bí mật), nguồn giá trị");
+        settings.MapPut("/", async (SaveSystemSettingsRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Settings.SaveSystemSettingsCommand(body.Changes ?? []), ct)).ToOk(http))
+            .RequirePermissionOf<Application.Settings.SaveSystemSettingsCommand>()
+            .Produces<Application.Settings.SystemSettingsDto>()
+            .WithSummary("Lưu tham số (áp dụng ngay, ưu tiên hơn biến môi trường); Reset = dùng lại biến môi trường/mặc định; bí mật để trống = giữ nguyên");
     }
 
     private static void MapExports(IEndpointRouteBuilder api)
@@ -57,18 +73,22 @@ public sealed class PlatformModule : IModule
                 (await sender.Send(new Application.Exports.ListExportTypesQuery(), ct)).ToOk(http))
             .WithSummary("FR-SYS-006 · Loại dữ liệu tôi được xuất và tham số lọc");
 
-        exports.MapGet("/", async ([FromQuery(Name = "Type")] string type, ISender sender, HttpContext http, CancellationToken ct) =>
+        exports.MapGet("/", async ([FromQuery(Name = "Type")] string type, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http,
+                CancellationToken ct) =>
             {
-                // Mọi tham số khác Type là bộ lọc của loại dữ liệu (giống API danh sách tương ứng).
-                var filters = http.Request.Query.Where(q => !q.Key.Equals("Type", StringComparison.OrdinalIgnoreCase))
+                if (!Ems.BuildingBlocks.Application.Exports.ExportFormats.TryParse(format, Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv, out var parsed)
+                    || parsed == Ems.BuildingBlocks.Application.Exports.ExportFormat.Pdf)
+                    return ProblemFactory.ToProblem(http, Ems.SharedKernel.Results.Error.Validation("Format", "Format phải là csv hoặc xlsx."));
+                // Mọi tham số khác Type/Format là bộ lọc của loại dữ liệu (giống API danh sách tương ứng).
+                var filters = http.Request.Query.Where(q => !q.Key.Equals("Type", StringComparison.OrdinalIgnoreCase) && !q.Key.Equals("Format", StringComparison.OrdinalIgnoreCase))
                     .ToDictionary(q => q.Key, q => (string?)q.Value.ToString(), StringComparer.OrdinalIgnoreCase);
-                var result = await sender.Send(new Application.Exports.ExportDataQuery(type, filters), ct);
+                var result = await sender.Send(new Application.Exports.ExportDataQuery(type, filters, parsed), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
                 http.Response.Headers.CacheControl = "no-store";
                 http.Response.Headers["X-Export-Rows"] = result.Value.Rows.ToString();
-                return Results.File(result.Value.Content, "text/csv; charset=utf-8", result.Value.FileName);
+                return Results.File(result.Value.Content, Ems.BuildingBlocks.Application.Exports.ExportFormats.ContentType(parsed), result.Value.FileName);
             })
-            .WithSummary("FR-SYS-006 · Xuất CSV theo quyền: Type=Employee|Department|Position|Document + bộ lọc như danh sách");
+            .WithSummary("FR-SYS-006 · Xuất danh sách theo quyền (Format=csv|xlsx): Type = loại trong /Export/Types + bộ lọc như API danh sách");
     }
 
     private static void MapImports(IEndpointRouteBuilder api)
@@ -80,14 +100,19 @@ public sealed class PlatformModule : IModule
                 (await sender.Send(new ListImportTypesQuery(), ct)).ToOk(http))
             .WithSummary("FR-SYS-006 · Loại nhập đang hỗ trợ và cột của mẫu");
 
-        imports.MapGet("/Template", async ([FromQuery(Name = "Type")] string type, ISender sender, HttpContext http, CancellationToken ct) =>
+        imports.MapGet("/Template", async ([FromQuery(Name = "Type")] string type, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http,
+                CancellationToken ct) =>
             {
-                var result = await sender.Send(new GetImportTemplateQuery(type), ct);
+                if (!Ems.BuildingBlocks.Application.Exports.ExportFormats.TryParse(format, Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv, out var parsed)
+                    || parsed == Ems.BuildingBlocks.Application.Exports.ExportFormat.Pdf)
+                    return ProblemFactory.ToProblem(http, Ems.SharedKernel.Results.Error.Validation("Format", "Format phải là csv hoặc xlsx."));
+                var result = await sender.Send(new GetImportTemplateQuery(type, parsed), ct);
                 return result.IsSuccess
-                    ? Results.File(result.Value, "text/csv; charset=utf-8", $"mau-nhap-{type}.csv")
+                    ? Results.File(result.Value, Ems.BuildingBlocks.Application.Exports.ExportFormats.ContentType(parsed),
+                        $"mau-nhap-{type}.{Ems.BuildingBlocks.Application.Exports.ExportFormats.Extension(parsed)}")
                     : ProblemFactory.ToResult(http, result.Error);
             })
-            .WithSummary("FR-SYS-006 · Tải mẫu nhập CSV (UTF-8)");
+            .WithSummary("FR-SYS-006 · Tải mẫu nhập: Format=csv (UTF-8, mặc định) hoặc xlsx (có ghi chú cột và trang Hướng dẫn)");
 
         imports.MapGet("/", async ([AsParameters] ImportBatchListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListImportBatchesQuery(p.ToPageRequest(), p.Type, p.Status, p.Search), ct)).ToOk(http))
@@ -129,9 +154,11 @@ public sealed class PlatformModule : IModule
                 var result = await sender.Send(new DownloadImportErrorsQuery(id), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
                 http.Response.Headers.CacheControl = "no-store";
-                return Results.File(result.Value, "text/csv; charset=utf-8", $"loi-nhap-{id}.csv");
+                var xlsx = result.Value.IsXlsx;
+                return Results.File(result.Value.Content,
+                    xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv; charset=utf-8", $"loi-nhap-{id}.{(xlsx ? "xlsx" : "csv")}");
             })
-            .WithSummary("FR-SYS-006 · Tệp lỗi từng dòng (CSV)");
+            .WithSummary("FR-SYS-006 · Tệp lỗi từng dòng (cùng định dạng tệp đã nhập: CSV hoặc xlsx)");
     }
 
     private static void MapIntegration(IEndpointRouteBuilder api)
@@ -212,18 +239,23 @@ public sealed class PlatformModule : IModule
 
         instances.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly? from, [FromQuery(Name = "To")] DateOnly? to,
                     [FromQuery(Name = "Resource_Type")] string? resourceType, [FromQuery(Name = "Format")] string? format,
-                    [FromQuery(Name = "Section")] string? section, ISender sender, HttpContext http, CancellationToken ct) =>
+                    [FromQuery(Name = "Section")] string? section, ISender sender, Ems.Modules.HumanResource.Contracts.IHumanResourceModuleApi humanResource,
+                    HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new GetWorkflowReportQuery(from, to, resourceType, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var export = file is not null; // csv/xlsx/pdf cùng ghi nhật ký xuất như CSV trước đây
+                var result = await sender.Send(new GetWorkflowReportQuery(from, to, resourceType, export), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(WorkflowReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
-                        $"bao-cao-quy-trinh-{section ?? "tong-hop"}-{result.Value.From:yyyyMMdd}.csv")
-                    : Results.Ok(result.Value);
+                if (file is not { } f) return Results.Ok(result.Value);
+                if (f == Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv)
+                    return Results.File(WorkflowReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
+                        $"bao-cao-quy-trinh-{section ?? "tong-hop"}-{result.Value.From:yyyyMMdd}.csv");
+                var document = await WorkflowReportDocument.BuildAsync(result.Value, resourceType, humanResource, ct);
+                return ReportFiles.File(http, f, () => WorkflowReportCsv.Write(result.Value, section), () => document,
+                    $"bao-cao-quy-trinh-{result.Value.From:yyyyMMdd}");
             })
             .Produces<WorkflowReportDto>()
-            .WithSummary("API-SYS-06 · Báo cáo quy trình: loại × trạng thái, thời gian xử lý, theo đơn vị người trình, hàng chờ (Format=csv, Section=Summary|Units|Queue)");
+            .WithSummary("API-SYS-06 · Báo cáo quy trình: loại × trạng thái, thời gian xử lý, theo đơn vị người trình, hàng chờ (Format=json|csv|xlsx|pdf; csv: Section=Summary|Units|Queue)");
 
         instances.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetWorkflowInstanceQuery(id), ct)).ToOkWithETag(http))
@@ -340,3 +372,4 @@ internal sealed class WorkflowCompletedOutboxHandler(WorkflowOutcomeDispatcher d
         return OutboxHandleResult.Done;
     }
 }
+public sealed record SaveSystemSettingsRequest(IReadOnlyList<Ems.Modules.Platform.Application.Settings.SettingChange>? Changes);

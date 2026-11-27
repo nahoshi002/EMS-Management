@@ -48,9 +48,18 @@ namespace Ems.Modules.Risks.Infrastructure
                     (await sender.Send(new CreateRiskCommand(b.Code, b.Name, b.OwnerUserId, b.Context, b.Cause, b.Consequence), ct))
                     .ToCreated(http, x => $"{Prefix}/Risk/{x.Risk.Id}"))
                 .WithSummary("API-RSK-02 · Nhận diện rủi ro: bối cảnh, nguyên nhân, hậu quả, chủ sở hữu (FR-RSK-001)");
-            risks.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to, ISender sender, HttpContext http,
-                    CancellationToken ct) => (await sender.Send(new GetRiskReportQuery(from, to), ct)).ToOk(http))
-                .WithSummary("API-RSK-06 · Sổ rủi ro theo mức, vượt ngưỡng chưa có quyết định, đến hạn xem lại, sự cố, hành động, chi phí");
+            risks.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
+                    [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetRiskReportQuery(from, to), ct);
+                    if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                    if (file is not { } f) return Results.Ok(result.Value);
+                    var document = RiskReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, f, () => RiskReportDocument.Csv(document), () => document, $"bao-cao-rui-ro-{to:yyyyMMdd}");
+                })
+                .Produces<RiskReportDto>()
+                .WithSummary("API-RSK-06 · Sổ rủi ro theo mức, vượt ngưỡng chưa có quyết định, đến hạn xem lại, sự cố, hành động, chi phí (Format=json|csv|xlsx|pdf)");
             risks.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetRiskQuery(id), ct)).ToOkWithETag(http))
                 .WithSummary("API-RSK-03 · Chi tiết: đánh giá, quyết định, liên kết, sự cố, hành động");

@@ -11,7 +11,7 @@ import { shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -60,6 +60,7 @@ export function EvaluationsPage() {
         <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
         {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <ExportButton type="Employee_Evaluation" params={{ Mine: mine || undefined, Employee_ID: employeeId }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <Table<EvaluationView>

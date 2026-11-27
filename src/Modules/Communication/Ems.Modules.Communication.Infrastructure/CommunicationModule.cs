@@ -196,15 +196,20 @@ public sealed class CommunicationModule : IModule
                     [FromQuery(Name = "Format")] string? format, [FromQuery(Name = "Section")] string? section,
                     ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new GetEmailReportQuery(from, to, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var csv = file == Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv;
+                // Mọi tệp tải về (csv/xlsx/pdf) ghi nhật ký xuất như CSV trước đây.
+                var result = await sender.Send(new GetEmailReportQuery(from, to, file is not null), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(EmailReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
-                        $"bao-cao-email-{(section ?? "Messages").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv")
-                    : Results.Ok(result.Value);
+                if (csv)
+                    return Results.File(EmailReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
+                        $"bao-cao-email-{(section ?? "Messages").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv");
+                if (file is null) return Results.Ok(result.Value);
+                var document = EmailReportDocument.Build(result.Value);
+                return ReportFiles.File(http, file.Value, () => EmailReportCsv.Write(result.Value, section), () => document,
+                    $"bao-cao-email-{result.Value.From:yyyyMMdd}");
             })
-            .WithSummary("API-EML-06 · Báo cáo đợt gửi, thư theo trạng thái, thư chờ đối soát (Format=csv, Section=Messages|Campaigns|Unknown)");
+            .WithSummary("API-EML-06 · Báo cáo đợt gửi, thư theo trạng thái, thư chờ đối soát (Format=json|csv|xlsx|pdf, Section=Messages|Campaigns|Unknown cho csv)");
 
         campaigns.MapPost("/{id:guid}/Preview", async (Guid id, PreviewRequest? body, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new PreviewEmailCampaignCommand(id, body?.RecipientId), ct)).ToOk(http))

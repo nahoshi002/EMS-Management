@@ -69,6 +69,7 @@ export function PurchaseRequestsPage() {
 <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Purchase_Request" exportParams={{ ...list.query, Status: status, Department_ID: departmentId, Awaiting_Order: awaitingOrder || undefined }}
         onCreate={can(P.purchaseRequest.create) ? () => setCreating(true) : undefined}
         filters={
           <>

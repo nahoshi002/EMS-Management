@@ -66,6 +66,7 @@ import { ApprovalInboxPage } from '@/features/sys/ApprovalInboxPage';
 import { ImportsPage } from '@/features/sys/ImportsPage';
 import { InstancesPage, WorkflowReportPage } from '@/features/sys/InstancesPage';
 import { DelegationsPage, IntegrationPage } from '@/features/sys/SysPages';
+import { SettingsPage } from '@/features/sys/SettingsPage';
 import { WorkflowsPage } from '@/features/sys/WorkflowsPage';
 import { AppLayout } from '@/layout/AppLayout';
 import { PortalLayout } from '@/layout/PortalLayout';
@@ -204,6 +205,7 @@ export const routes: RouteObject[] = [
       { path: 'sys/delegations', element: guard([P.delegation.read], <DelegationsPage />) },
       { path: 'sys/imports', element: guard([P.importBatch.read], <ImportsPage />) },
       { path: 'sys/integration', element: guard([P.integrationMessage.read], <IntegrationPage />) },
+      { path: 'sys/settings', element: guard([P.setting.read], <SettingsPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

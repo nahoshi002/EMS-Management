@@ -40,6 +40,10 @@ Quyền: `TIME.MobilePunch.Use` (Chấm công trên điện thoại).
      (bạn từ chối quyền vị trí, tắt định vị). Lượt vẫn được ghi; quản lý chấp nhận hoặc loại ở web (chương [04](04-cham-cong.md)).
 3. **Mất mạng:** app giữ lượt và hiện **Gửi lại**; bấm khi có mạng – hệ thống không tạo lượt trùng.
 
+**Bản đồ vị trí** (khi quản trị đã bật Google Maps): thẻ **Vị trí và vùng chấm công** dưới nút chấm công hiện bản đồ Google với các vùng chấm công. Bấm
+**Xem vị trí của tôi** để thấy chấm xanh vị trí hiện tại và dòng báo **Bạn đang trong vùng …** hoặc **Bạn ở ngoài vùng, cách … khoảng … m** – để tự kiểm tra trước khi chấm
+(máy chủ vẫn là nơi đối chiếu cuối cùng). Chạy được trên iPhone và Android, cả khi mở bằng Expo Go.
+
 Quy tắc (chốt 2026-11-14): thời điểm tính công là lúc máy chủ nhận lượt, không theo giờ điện thoại; chấm được trên bất kỳ điện thoại nào đăng nhập
 tài khoản của bạn; người chấm không tự duyệt lượt của mình (BR-WF-01).
 

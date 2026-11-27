@@ -12,7 +12,7 @@ import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, usePositionOptions, useProjectOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { InlineBar } from '@/shared/charts';
@@ -60,6 +60,7 @@ export function TimesheetsPage() {
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.prj.projects} style={{ width: 260 }} options={projects.options} value={projectId} onChange={setProjectId} />
         <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Draft', 'Submitted', 'Approved', 'Cancelled'])} value={status} onChange={setStatus} />
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+        <ExportButton type="Timesheet" params={{ Project_ID: projectId, Status: status, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <Table<Timesheet>
@@ -143,7 +144,10 @@ export function ProjectReportPage() {
         ...(can(P.project.report) ? [{
           key: 'progress', label: vi.prj.report, children: (
             <Space direction="vertical" style={{ width: '100%' }}>
-              <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+              <Space wrap>
+                <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+                <ReportFileButtons path="/api/v1/Project/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-tien-do-du-an" />
+              </Space>
               {report.error && <Alert type="error" showIcon message={errorMessage(report.error)} />}
               <Table rowKey="projectId" size="small" loading={report.isFetching} dataSource={r?.projects ?? []} pagination={false}
                 columns={[

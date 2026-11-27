@@ -13,7 +13,7 @@ import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, usePartnerOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -80,6 +80,7 @@ export function FinanceRequestsPage() {
 <ListToolbar
                   onSearch={list.setSearch}
                   onReload={() => void q.refetch()}
+                  exportType="Finance_Request" exportParams={{ ...list.query, Type: type, Status: status, Unpaid: unpaid || undefined }}
                   onCreate={can(P.financeRequest.create) ? () => setCreating(true) : undefined}
                   filters={
                     <>
@@ -356,6 +357,7 @@ export function PaymentsPage() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Payment" exportParams={{ ...list.query, Status: status }}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Recorded', 'Reconciled', 'Cancelled'])} value={status}
           onChange={(v) => { setStatus(v); list.resetPage(); }} />}
       />
@@ -453,6 +455,7 @@ export function DebtsPage() {
 <ListToolbar
                   onSearch={list.setSearch}
                   onReload={() => void q.refetch()}
+                  exportType="Debt" exportParams={{ ...list.query, Type: type, Status: status, Partner_ID: partnerId, Overdue: overdue || undefined }}
                   filters={
                     <>
                       <Select allowClear placeholder={vi.fin.debtType} style={{ width: 140 }} value={type} onChange={(v) => { setType(v as DebtType); list.resetPage(); }}
@@ -514,7 +517,8 @@ function AgingPanel() {
   const m = (n: number) => formatAmount(n);
   return (
     <>
-      <Space style={{ marginBottom: 12 }}>{vi.fin.asOf}<DatePicker format="DD/MM/YYYY" value={asOf} allowClear={false} onChange={(d) => d && setAsOf(d)} /></Space>
+      <Space wrap style={{ marginBottom: 12 }}>{vi.fin.asOf}<DatePicker format="DD/MM/YYYY" value={asOf} allowClear={false} onChange={(d) => d && setAsOf(d)} />
+        <ReportFileButtons path="/api/v1/Debt/Aging" params={{ As_Of: toDateOnly(asOf) }} name="tuoi-no" /></Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table rowKey={(r) => `${r.type}-${r.currencyCode}`} size="small" loading={q.isFetching} dataSource={q.data?.rows ?? []} pagination={false}
         columns={[
@@ -540,7 +544,8 @@ function CashFlowPanel() {
   const m = (n: number) => formatAmount(n);
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
-      <Space>{vi.shared.period}<DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} /></Space>
+      <Space wrap>{vi.shared.period}<DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+        <ReportFileButtons path="/api/v1/Finance_Report/Cash_Flow" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="dong-tien" /></Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {/* Thu và chi theo tháng – mỗi loại tiền một biểu đồ (không cộng lẫn tiền tệ); bảng bên dưới giữ số chính xác. */}
       {[...new Set((q.data?.rows ?? []).map((r) => r.currencyCode))].map((currency) => {

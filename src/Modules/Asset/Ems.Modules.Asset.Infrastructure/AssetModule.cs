@@ -120,16 +120,21 @@ public sealed class AssetModule : IModule
                     [FromQuery(Name = "Format")] string? format, [FromQuery(Name = "Section")] string? section,
                     ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = AssetHttp.IsCsv(format);
-                var result = await sender.Send(new GetEquipmentReportQuery(from, to, dueBefore, departmentId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                // Mọi định dạng tệp (csv/xlsx/pdf) đi cùng cờ xuất như CSV trước đây (ghi nhật ký xuất).
+                var result = await sender.Send(new GetEquipmentReportQuery(from, to, dueBefore, departmentId, file is not null), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(AssetReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
-                        $"bao-cao-thiet-bi-{(section ?? "Statuses").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv")
-                    : Results.Ok(result.Value);
+                return file switch
+                {
+                    null => Results.Ok(result.Value),
+                    Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv => Results.File(AssetReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
+                        $"bao-cao-thiet-bi-{(section ?? "Statuses").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv"),
+                    _ => ReportFiles.File(http, file.Value, () => AssetReportCsv.Write(result.Value, section),
+                        () => AssetReportDocument.Build(result.Value, departmentId is not null), $"bao-cao-thiet-bi-{result.Value.From:yyyyMMdd}"),
+                };
             })
             .Produces<EquipmentReportDto>()
-            .WithSummary("API-AST-06 · Báo cáo thiết bị: theo đơn vị và trạng thái, bảo trì sắp/quá hạn, chi phí (Format=csv, Section=Statuses|Due|Costs)");
+            .WithSummary("API-AST-06 · Báo cáo thiết bị: theo đơn vị và trạng thái, bảo trì sắp/quá hạn, chi phí (Format=csv|xlsx|pdf, Section=Statuses|Due|Costs cho csv)");
 
         equipment.MapGet("/{id:guid}/Assignments", async (Guid id, [FromQuery(Name = "At")] DateTimeOffset? at, ISender sender, HttpContext http,
                     CancellationToken ct) => (await sender.Send(new ListEquipmentAssignmentsQuery(id, at), ct)).ToOk(http))
@@ -306,15 +311,19 @@ public sealed class AssetModule : IModule
                     [FromQuery(Name = "Kind")] EquipmentCertificateKind? kind, [FromQuery(Name = "Format")] string? format,
                     [FromQuery(Name = "Section")] string? section, ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = AssetHttp.IsCsv(format);
-                var result = await sender.Send(new GetCertificateReportQuery(from, to, kind, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var result = await sender.Send(new GetCertificateReportQuery(from, to, kind, file is not null), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(AssetReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
-                        $"bao-cao-giay-thiet-bi-{(section ?? "Expiring").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv")
-                    : Results.Ok(result.Value);
+                return file switch
+                {
+                    null => Results.Ok(result.Value),
+                    Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv => Results.File(AssetReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
+                        $"bao-cao-giay-thiet-bi-{(section ?? "Expiring").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv"),
+                    _ => ReportFiles.File(http, file.Value, () => AssetReportCsv.Write(result.Value, section),
+                        () => AssetReportDocument.Build(result.Value, kind?.ToString()), $"bao-cao-giay-thiet-bi-{result.Value.From:yyyyMMdd}"),
+                };
             })
-            .WithSummary("API-EQC-06 · Báo cáo giấy: sắp hết hạn (đã có kỳ sau?), theo trạng thái, thiết bị chưa cấu hình (Format=csv, Section=Expiring|Statuses|Unconfigured)");
+            .WithSummary("API-EQC-06 · Báo cáo giấy: sắp hết hạn (đã có kỳ sau?), theo trạng thái, thiết bị chưa cấu hình (Format=csv|xlsx|pdf, Section=Expiring|Statuses|Unconfigured cho csv)");
 
         certificates.MapPost("/{id:guid}/Verify", async (Guid id, VerifyEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 AssetHttp.TryEnum<EquipmentCertificateVerificationStatus>(body.VerificationStatus, "verificationStatus", out var status, out var error)

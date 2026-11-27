@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { useOpenParam } from '@/shared/PageParts';
+import { ExportButton, useOpenParam } from '@/shared/PageParts';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -51,6 +51,7 @@ export function ProbationsPage() {
           options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'], vi.shared.probationStatus)} />
         <InputNumber min={0} placeholder={vi.probation.endingWithin} style={{ width: 180 }} value={ending} onChange={(v) => setEnding(v)} />
         <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.probation.mine}</Checkbox>
+        <ExportButton type="Employee_Probation" params={{ Status: status, Ending_Within_Days: ending, Mine: mine || undefined }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<View> rowKey={(r) => r.probation.id} loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20 }} columns={[

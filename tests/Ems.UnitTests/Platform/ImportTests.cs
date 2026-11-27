@@ -61,7 +61,9 @@ public sealed class ImportTests : IDisposable
         Assert.True(result.HasErrorFile);
         Assert.Equal(0, await EmployeeCount()); // kiểm tra trước ghi
 
-        await using var errors = (await _app.Send(new DownloadImportErrorsQuery(result.Batch.Id))).Value;
+        var file = (await _app.Send(new DownloadImportErrorsQuery(result.Batch.Id))).Value;
+        Assert.False(file.IsXlsx); // nguồn CSV → tệp lỗi CSV
+        await using var errors = file.Content;
         var text = await new StreamReader(errors, Encoding.UTF8).ReadToEndAsync();
         Assert.StartsWith("Dong,Employee_Code", text.TrimStart('﻿'));
         Assert.Contains("yyyy-MM-dd", text);

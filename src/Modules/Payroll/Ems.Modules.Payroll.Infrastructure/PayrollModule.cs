@@ -77,13 +77,20 @@ public sealed class PayrollModule : IModule
         periods.MapGet("/Report", async ([FromQuery(Name = "Payroll_Period_ID")] Guid periodId, [FromQuery(Name = "Format")] string? format,
                     ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new GetPayrollReportQuery(periodId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                // Mọi định dạng tệp (csv/xlsx/pdf) đi cùng cờ xuất như CSV trước đây (ghi Audit_Log xuất).
+                var result = await sender.Send(new GetPayrollReportQuery(periodId, file is not null), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv ? Results.File(PayrollReportCsv.Write(result.Value), "text/csv; charset=utf-8", $"quy-luong-{result.Value.Code}.csv")
-                    : Results.Ok(result.Value);
+                return file switch
+                {
+                    null => Results.Ok(result.Value),
+                    Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv =>
+                        Results.File(PayrollReportCsv.Write(result.Value), "text/csv; charset=utf-8", $"quy-luong-{result.Value.Code}.csv"),
+                    _ => ReportFiles.File(http, file.Value, () => PayrollReportCsv.Write(result.Value), () => PayrollReportDocument.Build(result.Value),
+                        $"quy-luong-{result.Value.Code}"),
+                };
             })
-            .WithSummary("API-PAY-06 · Quỹ lương theo đơn vị (FR-PAY-008) (Format=csv)");
+            .WithSummary("API-PAY-06 · Quỹ lương theo đơn vị (FR-PAY-008) (Format=csv|xlsx|pdf)");
         periods.MapPost("/{id:guid}/Close", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new ClosePayrollPeriodCommand(id, v), ct))
             .WithSummary("API-PAY-07 · Khóa kỳ khi đã chi đủ (200/409, If-Match)");

@@ -9,7 +9,7 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
-import { ConfirmButton } from '@/shared/PageParts';
+import { ConfirmButton, ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_SLA_CALENDAR, summarizeSlaCalendar, parseSlaCalendar, PAUSABLE_STATUSES, pauseStatesProps, serializeSlaCalendar, SlaCalendarField, validateSlaCalendar } from './SlaCalendarField';
@@ -110,8 +110,11 @@ export function CaseReportPage() {
   const minutes = (v: number | null) => (v === null ? '—' : `${Math.round(v)} phút`);
   return (
     <Card title={vi.cs.report}>
-      <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} style={{ marginBottom: 12 }}
-        onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+      <Space wrap style={{ marginBottom: 12 }}>
+        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
+          onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+        <ReportFileButtons path="/api/v1/Case/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-khieu-nai" />
+      </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>

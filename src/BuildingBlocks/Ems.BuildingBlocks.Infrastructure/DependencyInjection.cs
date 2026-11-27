@@ -34,6 +34,16 @@ public static class DependencyInjection
         services.TryAddScoped<OutboxStore>();
         services.TryAddSingleton<Application.Persistence.ISerialNumberLock, Persistence.SqlServerSerialNumberLock>(); // số tự sinh không trùng khi đồng thời (NFR-PERF-001)
         services.TryAddSingleton<Application.Persistence.IExclusiveSection, Persistence.SqlServerExclusiveSection>(); // đoạn độc quyền không transaction (gọi hệ thống ngoài)
+        // Tệp Office (2026-11-23): xuất xlsx/pdf, nhập xlsx theo mẫu.
+        services.AddOptions<Documents.PdfFontOptions>().Bind(configuration.GetSection(Documents.PdfFontOptions.SectionName));
+        services.TryAddSingleton<Application.Exports.ITabularDocumentWriter, Documents.OfficeDocumentWriter>();
+        services.TryAddSingleton<Application.Exports.ISpreadsheetReader, Documents.ClosedXmlSpreadsheetReader>();
+        // Module cấu hình (2026-11-23): mã hóa khóa bí mật, nạp lại sau khi lưu; IOptions<T> luôn đọc giá trị hiện hành (cấu hình sửa trên màn hình áp dụng ngay).
+        services.TryAddSingleton<Settings.SettingsServices>();
+        services.TryAddSingleton<Application.Settings.ISettingsSecrets>(sp => sp.GetRequiredService<Settings.SettingsServices>());
+        services.TryAddSingleton<Application.Settings.ISettingsReloader>(sp => sp.GetRequiredService<Settings.SettingsServices>());
+        services.AddOptions();
+        services.Replace(ServiceDescriptor.Singleton(typeof(Microsoft.Extensions.Options.IOptions<>), typeof(Settings.LiveOptions<>)));
         services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.SectionName));
 
         // ADR-0005: kho tệp sau IFileStore; Dev dùng thư mục cục bộ, production chọn khi chốt KT-04.

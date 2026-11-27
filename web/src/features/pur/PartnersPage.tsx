@@ -7,7 +7,7 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { FormModal } from '@/shared/FormModal';
-import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, ListToolbar } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -56,6 +56,7 @@ function PartnersTab() {
       <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Partner" exportParams={{ ...list.query, Status: status }}
         onCreate={canManage ? () => setEditing(null) : undefined}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status}
           onChange={(v) => { setStatus(v); list.resetPage(); }} />}
@@ -141,6 +142,7 @@ function SuppliersTab() {
       <Space style={{ marginBottom: 12 }}>
         <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status} onChange={setStatus} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <ExportButton type="Supplier" params={{ Status: status }} />
       </Space>
       <Table<SupplierView>
         rowKey={(s) => s.supplier.id}

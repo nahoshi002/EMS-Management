@@ -9,7 +9,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { formatDate, toDateOnly } from '@/shared/dates';
-import { useOpenParam } from '@/shared/PageParts';
+import { ExportButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { DocumentDrawer } from './DocumentDrawer';
@@ -133,6 +133,7 @@ export function DocumentsPage() {
               options={statusOptions(STATUSES)} />
             <DatePicker.RangePicker format="DD/MM/YYYY" placeholder={[t.dateRange, '']} value={range} onChange={(v) => { setRange(v); list.resetPage(); }} />
             <Button icon={<ReloadOutlined />} onClick={() => { void q.refetch(); void counts.refetch(); }} aria-label={vi.common.reload} />
+            <ExportButton type="Document_Registry" params={filters} />
           </Space>
           {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
           <Table<Entry>

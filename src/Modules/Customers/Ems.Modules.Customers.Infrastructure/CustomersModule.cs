@@ -55,9 +55,20 @@ namespace Ems.Modules.Customers.Infrastructure
                     .ToCreated(http, x => $"{Prefix}/Customer/{x.Customer.Id}"))
                 .WithSummary("API-CRM-02 · Hồ sơ nháp trên đối tác có sẵn hoặc mới; có thể trùng → 409 kèm danh sách (ConfirmDuplicate để vẫn tạo)");
             customers.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
-                    [FromQuery(Name = "Segment")] string? segment, [FromQuery(Name = "Owner_User_ID")] Guid? owner, ISender sender, HttpContext http,
-                    CancellationToken ct) => (await sender.Send(new GetCustomerReportQuery(from, to, segment, owner), ct)).ToOk(http))
-                .WithSummary("API-CRM-06 · Mới, duy trì, cơ hội, chất lượng chăm sóc – ghi rõ kỳ và tập khách hàng được tính");
+                    [FromQuery(Name = "Segment")] string? segment, [FromQuery(Name = "Owner_User_ID")] Guid? owner,
+                    [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetCustomerReportQuery(from, to, segment, owner), ct);
+                    if (file is null || result.IsFailure) return result.ToOk(http);
+                    var document = CustomerReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, file.Value,
+                        () => http.RequestServices.GetRequiredService<Ems.BuildingBlocks.Application.Exports.ITabularDocumentWriter>()
+                            .Write(document, Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv),
+                        () => document, $"bao-cao-khach-hang-{result.Value.From:yyyyMMdd}");
+                })
+                .Produces<CustomerReportDto>()
+                .WithSummary("API-CRM-06 · Mới, duy trì, cơ hội, chất lượng chăm sóc – ghi rõ kỳ và tập khách hàng được tính (Format=json|csv|xlsx|pdf)");
             customers.MapGet("/Duplicates", async ([FromQuery(Name = "Tax_Number")] string? tax, [FromQuery(Name = "Email")] string? email,
                     [FromQuery(Name = "Phone")] string? phone, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new FindDuplicatesQuery(tax, email, phone), ct)).ToOk(http))

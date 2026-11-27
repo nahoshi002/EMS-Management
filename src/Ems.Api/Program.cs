@@ -2,6 +2,7 @@
 using Ems.Api.Startup;
 using Ems.BuildingBlocks.Application;
 using Ems.BuildingBlocks.Infrastructure;
+using Ems.BuildingBlocks.Infrastructure.Settings;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web;
 using Ems.BuildingBlocks.Web.Modules;
@@ -18,6 +19,8 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+// Module cấu hình (2026-11-23): tham số sửa trên màn hình (bảng Platform.System_Setting) – sau biến môi trường nên được ưu tiên, tự nạp lại.
+builder.Configuration.AddEmsDatabaseSettings();
 
 // Danh sách phân hệ được nạp vào host này. Tách dịch vụ = tạo host mới chỉ nạp module tương ứng.
 IModule[] modules =

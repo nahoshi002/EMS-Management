@@ -63,9 +63,20 @@ internal static class RegistryEndpoints
 
         var documents = api.MapResource("Document", "DOC");
         documents.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
-                [FromQuery(Name = "Department_ID")] Guid? departmentId, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new GetDocumentReportQuery(from, to, departmentId), ct)).ToOk(http))
-            .WithSummary("API-DOC-06 · Báo cáo văn bản theo kỳ (ngày văn bản) và phạm vi quyền: đơn vị, loại, hướng, trạng thái, giao xử lý, xác nhận đọc, hạn lưu");
+                [FromQuery(Name = "Department_ID")] Guid? departmentId, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http,
+                CancellationToken ct) =>
+            {
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var result = await sender.Send(new GetDocumentReportQuery(from, to, departmentId), ct);
+                if (file is null || result.IsFailure) return result.ToOk(http);
+                var document = DocumentReportDocument.Build(result.Value);
+                return ReportFiles.File(http, file.Value,
+                    () => http.RequestServices.GetRequiredService<Ems.BuildingBlocks.Application.Exports.ITabularDocumentWriter>()
+                        .Write(document, Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv),
+                    () => document, $"bao-cao-van-ban-{result.Value.From:yyyyMMdd}");
+            })
+            .Produces<DocumentReportDto>()
+            .WithSummary("API-DOC-06 · Báo cáo văn bản theo kỳ (ngày văn bản) và phạm vi quyền: đơn vị, loại, hướng, trạng thái, giao xử lý, xác nhận đọc, hạn lưu (Format=json|csv|xlsx|pdf)");
         documents.MapPut("/{id:guid}/Detail", async (Guid id, SaveDocumentDetailRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new SaveDocumentDetailCommand(id, b), ct)).ToOk(http))
             .WithSummary("Ghi thông tin đến/đi (đơn vị, loại, số, ngày, độ khẩn…) – trước khi phát hành; dùng để phân loại văn bản cũ");

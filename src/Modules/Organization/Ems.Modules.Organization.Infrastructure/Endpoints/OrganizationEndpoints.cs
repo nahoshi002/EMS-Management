@@ -115,14 +115,17 @@ internal static class OrganizationEndpoints
         group.MapGet("/Report", async ([FromQuery(Name = "Effective_On")] DateOnly? on, [FromQuery(Name = "Department_ID")] Guid? departmentId,
                     [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new GetOrganizationReportQuery(on, departmentId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var export = file is not null; // csv/xlsx/pdf cùng ghi nhật ký xuất như CSV trước đây
+                var result = await sender.Send(new GetOrganizationReportQuery(on, departmentId, export), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(OrganizationReportCsv.Write(result.Value), "text/csv; charset=utf-8", $"bao-cao-to-chuc-{result.Value.On:yyyyMMdd}.csv")
-                    : Results.Ok(result.Value);
+                if (file is not { } f) return Results.Ok(result.Value);
+                if (f == Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv)
+                    return Results.File(OrganizationReportCsv.Write(result.Value), "text/csv; charset=utf-8", $"bao-cao-to-chuc-{result.Value.On:yyyyMMdd}.csv");
+                return ReportFiles.File(http, f, () => OrganizationReportCsv.Write(result.Value),
+                    () => OrganizationReportDocument.Build(result.Value, departmentId), $"bao-cao-to-chuc-{result.Value.On:yyyyMMdd}");
             })
-            .WithSummary("API-ORG-06 · Báo cáo tổ chức tại ngày: định biên/đang giữ, số người chính/kiêm nhiệm, thiếu người phụ trách (Format=csv để xuất)");
+            .WithSummary("API-ORG-06 · Báo cáo tổ chức tại ngày: định biên/đang giữ, số người chính/kiêm nhiệm, thiếu người phụ trách (Format=json|csv|xlsx|pdf)");
     }
 
     private static void MapPositions(IEndpointRouteBuilder api)

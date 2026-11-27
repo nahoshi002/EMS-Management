@@ -11,7 +11,7 @@ import { formatDateTime } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -57,6 +57,7 @@ export function PayrollPeriodsPage() {
 <ListToolbar
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
+        exportType="Payroll_Period" exportParams={{ ...list.query, Status: status, In_Progress: inProgress || undefined }}
         onCreate={can(P.payrollPeriod.manage) ? () => setCreating(true) : undefined}
         filters={<Select allowClear placeholder={vi.common.status} style={{ width: 190 }} options={statusOptions(STATUSES)} value={status}
           onChange={(v) => { setStatus(v); list.resetPage(); }} />}
@@ -163,6 +164,7 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
               <ConfirmButton title={vi.pay.closeConfirm} onConfirm={() => close.mutate(p)}>{vi.pay.close}</ConfirmButton>
             )}
             {can(P.payrollPeriod.report) && <Button size="small" icon={<DownloadOutlined />} onClick={() => void report()}>{vi.shared.downloadCsv}</Button>}
+            {can(P.payrollPeriod.report) && <ReportFileButtons path="/api/v1/Payroll_Period/Report" params={{ Payroll_Period_ID: periodId }} name={`quy-luong-${p?.code ?? ''}`} />}
           </Space>
           <Tabs
             destroyOnHidden

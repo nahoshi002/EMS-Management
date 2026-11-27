@@ -50,9 +50,20 @@ namespace Ems.Modules.Cases.Infrastructure
                     .ToCreated(http, x => $"{Prefix}/Case/{x.Case.Id}"))
                 .WithSummary("API-CASE-02 · Hồ sơ nháp: nội bộ (nhân viên tự gửi) hoặc bên ngoài (ghi nhận thay khách hàng)");
             cases.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
-                    [FromQuery(Name = "Type")] string? type, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new GetCaseReportQuery(from, to, type), ct)).ToOk(http))
-                .WithSummary("API-CASE-06 · Thời gian, quá hạn do đơn vị, thời gian chờ người gửi, nguyên nhân, mức hài lòng");
+                    [FromQuery(Name = "Type")] string? type, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http,
+                    CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetCaseReportQuery(from, to, type), ct);
+                    if (file is null || result.IsFailure) return result.ToOk(http);
+                    var document = CaseReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, file.Value,
+                        () => http.RequestServices.GetRequiredService<Ems.BuildingBlocks.Application.Exports.ITabularDocumentWriter>()
+                            .Write(document, Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv),
+                        () => document, $"bao-cao-khieu-nai-{result.Value.From:yyyyMMdd}");
+                })
+                .Produces<CaseReportDto>()
+                .WithSummary("API-CASE-06 · Thời gian, quá hạn do đơn vị, thời gian chờ người gửi, nguyên nhân, mức hài lòng (Format=json|csv|xlsx|pdf)");
             cases.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetCaseQuery(id), ct)).ToOkWithETag(http))
                 .WithSummary("API-CASE-03 · Chi tiết (người gửi chỉ thấy phần công khai), SLA, liên kết, đánh giá");

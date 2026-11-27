@@ -12,6 +12,7 @@ import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCourseOptions, useCredentialTypeOptions, useEmployeeOptions, usePositionOptions } from '@/shared/lookups';
 import { EmployeeSelect } from '@/shared/pickers';
+import { ExportButton, ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
@@ -50,6 +51,7 @@ export function NeedsPage() {
         <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
           options={statusOptions(['Open', 'Planned', 'Closed', 'Rejected'])} />
         <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <ExportButton type="Training_Need" params={{ Status: status }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <Table<Need>
@@ -138,6 +140,7 @@ export function TrainingReportPage() {
       <Space style={{ marginBottom: 16 }}>
         {vi.shared.period}
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+        <ReportFileButtons path="/api/v1/Training_Course/Report" params={{ From: toDateOnly(range[0]) ?? '', To: toDateOnly(range[1]) ?? '' }} name="bao-cao-dao-tao" />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && (

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Files;
 using Ems.BuildingBlocks.Application.Security;
 using Microsoft.Extensions.Logging;
@@ -130,6 +131,71 @@ public static class DependencyInjection
         services.AddScoped<IResourceAccessProvider, DocumentResourceAccess>();
         services.AddScoped<BuildingBlocks.Application.Exports.IExportHandler, DocumentExportHandler>();
         services.AddOptions<DocumentOptions>();
+        AddExports(services);
         return services;
     }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// Sổ văn bản (UI) dùng API Document_Registry nên có loại xuất riêng; loại "Document" (API-DOC-01) giữ nguyên.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        services.AddListExport<RegistryEntryDto>("Document_Registry", DocumentPermissions.Read,
+            ["Search", "Department_ID", "Document_Type_ID", "Direction", "Urgency", "Status", "From", "To", "Retention_Due", "Unclassified", "Unpublished",
+                "Assignments_Overdue"],
+            (f, page) =>
+            {
+                var department = f.Guid("Department_ID");
+                if (department.IsFailure) return department.Error;
+                var type = f.Guid("Document_Type_ID");
+                if (type.IsFailure) return type.Error;
+                var direction = f.Enum<Domain.DocumentDetailDirection>("Direction");
+                if (direction.IsFailure) return direction.Error;
+                var urgency = f.Enum<Domain.DocumentDetailUrgency>("Urgency");
+                if (urgency.IsFailure) return urgency.Error;
+                var status = f.Enum<Domain.DocumentStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var from = f.Date("From");
+                if (from.IsFailure) return from.Error;
+                var to = f.Date("To");
+                if (to.IsFailure) return to.Error;
+                return ListExports.Paged(new Documents.ListRegistryQuery(page, f.Text("Search"), department.Value, type.Value, direction.Value, urgency.Value,
+                    status.Value, from.Value, to.Value, IsTrue(f, "Retention_Due"), IsTrue(f, "Unclassified"), IsTrue(f, "Unpublished"),
+                    IsTrue(f, "Assignments_Overdue")));
+            },
+            ListExports.Col<RegistryEntryDto>("Số, ký hiệu", r => r.Detail?.Number ?? r.Document.Code),
+            ListExports.Col<RegistryEntryDto>("Ngày văn bản", r => r.Detail?.DocumentDate, CellKind.Date),
+            ListExports.Col<RegistryEntryDto>("Tên / tiêu đề", r => r.Document.Name),
+            ListExports.Col<RegistryEntryDto>("Độ khẩn", r => r.Detail?.Urgency switch
+            {
+                null => null,
+                "Normal" => "Thường",
+                "Urgent" => "Khẩn",
+                "Flash" => "Hỏa tốc",
+                var u => u,
+            }),
+            ListExports.Col<RegistryEntryDto>("Trích yếu", r => r.Detail?.Summary),
+            ListExports.Col<RegistryEntryDto>("Loại văn bản", r => r.TypeName ?? "Chưa phân loại"),
+            ListExports.Col<RegistryEntryDto>("Đơn vị quản lý", r => r.DepartmentName),
+            ListExports.Col<RegistryEntryDto>("Hướng", r => r.Detail?.Direction switch
+            {
+                null => null,
+                "Incoming" => "Văn bản đến",
+                "Outgoing" => "Văn bản đi",
+                "Internal" => "Nội bộ",
+                var d => d,
+            }),
+            ListExports.Col<RegistryEntryDto>("Trạng thái", r => StatusLabels.Of(r.Document.Status)));
+
+        services.AddArrayExport<DocumentTypeDto>("Document_Type", DocumentPermissions.Read, ["Include_Inactive"],
+            f => ListExports.Array(new Documents.ListDocumentTypesQuery(IsTrue(f, "Include_Inactive"))),
+            ListExports.Col<DocumentTypeDto>("Mã loại", r => r.Code),
+            ListExports.Col<DocumentTypeDto>("Ký hiệu", r => r.Symbol),
+            ListExports.Col<DocumentTypeDto>("Tên loại", r => r.Name),
+            ListExports.Col<DocumentTypeDto>("Thời hạn lưu (năm)", r => r.RetentionYears is { } years ? years.ToString(System.Globalization.CultureInfo.InvariantCulture) : "Vĩnh viễn"),
+            ListExports.Col<DocumentTypeDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+    }
+
+    private static bool IsTrue(ExportFilters f, string name) => bool.TryParse(f.Text(name), out var b) && b;
 }

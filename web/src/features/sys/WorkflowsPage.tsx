@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { ConfirmButton } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { emptyPlan, jsonToPlan, PlanEditor, planToJson, type PlanValues } from './PlanEditor';
@@ -41,8 +41,11 @@ export function WorkflowsPage() {
   const manage = can(P.workflowDefinition.manage);
   return (
     <Card title={vi.sys.workflows} extra={manage && <Button type="primary" onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <AutoComplete allowClear placeholder={vi.sys.resourceType} style={{ width: 280, marginBottom: 12 }} options={resourceTypeOptions}
-        onChange={(v?: string) => setFilter(v?.trim() || undefined)} filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())} />
+      <Space wrap style={{ marginBottom: 12 }}>
+        <AutoComplete allowClear placeholder={vi.sys.resourceType} style={{ width: 280 }} options={resourceTypeOptions}
+          onChange={(v?: string) => setFilter(v?.trim() || undefined)} filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())} />
+        <ExportButton type="Workflow_Definition" params={{ Resource_Type: filter }} />
+      </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<Definition> rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
         { title: vi.common.code, dataIndex: 'code', width: 160 },

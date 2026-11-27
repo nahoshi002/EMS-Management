@@ -54,6 +54,14 @@ export const vi = {
     danger: 'Cần xử lý',
     warning: 'Cần chú ý',
   },
+  punchMap: {
+    title: 'Vị trí và vùng chấm công',
+    locate: 'Xem vị trí của tôi',
+    refresh: 'Cập nhật vị trí',
+    inside: (zone: string) => `Bạn đang trong vùng "${zone}" – chấm công sẽ được nhận ngay.`,
+    outside: (zone: string, meters: number) => `Bạn ở ngoài vùng, cách "${zone}" khoảng ${meters} m – lượt chấm sẽ chờ duyệt.`,
+    noZones: 'Chưa có vùng chấm công nào được thiết lập.',
+  },
   punch: {
     title: 'Chấm công bằng điện thoại',
     button: 'Chấm công ngay',
