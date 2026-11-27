@@ -1,4 +1,4 @@
-import { CheckOutlined } from '@ant-design/icons';
+import { CheckOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Badge, Button, Card, Input, Segmented, Select, Space, Table, Tooltip, Typography, theme } from 'antd';
 import { useState } from 'react';
@@ -46,11 +46,11 @@ export function NotificationsPage() {
           <Button icon={<CheckOutlined />} disabled={pending === 0} loading={markAll.isPending} onClick={() => markAll.mutate(category)}>
             {category ? vi.notify.markCategoryRead : vi.notify.markAllRead}
           </Button>
-          <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         </Space>
       }
     >
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <Input.Search allowClear placeholder={vi.common.searchTitle} onSearch={list.setSearch} style={{ width: 260 }} />
         <Segmented
           value={unreadOnly ? 'unread' : 'all'}

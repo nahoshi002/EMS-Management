@@ -21,7 +21,11 @@ public enum CellKind
 public sealed record DocumentSection(string Title, ExportTable Table, IReadOnlyList<CellKind>? Kinds = null);
 
 /// <summary>Tài liệu dạng bảng: tiêu đề, dòng mô tả (kỳ, bộ lọc, người xuất…), các phần.</summary>
-public sealed record TabularDocument(string Title, IReadOnlyList<string> Notes, IReadOnlyList<DocumentSection> Sections);
+public sealed record TabularDocument(string Title, IReadOnlyList<string> Notes, IReadOnlyList<DocumentSection> Sections)
+{
+    /// <summary>Có = trình bày theo thể thức văn bản hành chính (NĐ 30/2020); không = bảng dữ liệu đơn giản (vd tệp lỗi nhập).</summary>
+    public ReportHeader? Header { get; init; }
+}
 
 /// <summary>Định dạng tệp xuất.</summary>
 public enum ExportFormat
@@ -220,6 +224,7 @@ public static class RefKinds
     public const string Project = "Project";                 // PRJ
     public const string ProjectTask = "Project_Task";        // PRJ
     public const string Customer = "Customer";               // CRM
+    public const string Company = "Company";                 // ORG – tên công ty (phần đầu văn bản)
 }
 
 public static class ExportNames
@@ -260,4 +265,51 @@ public static class ExportNames
 
         public Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) => names(ids, cancellationToken);
     }
+}
+
+/// <summary>
+/// Thể thức văn bản hành chính (Nghị định 30/2020/NĐ-CP – quyết định chủ dự án 2026-11-28) cho báo cáo và danh sách xuất: phần đầu (cơ quan chủ quản, cơ quan
+/// ban hành, Quốc hiệu – Tiêu ngữ, số/ký hiệu, địa danh – ngày tháng), tên loại + trích yếu, nơi nhận, khối chữ ký (người lập + thủ trưởng).
+/// </summary>
+/// <param name="DocumentType">Tên loại văn bản in hoa: "BÁO CÁO" (báo cáo) hoặc "DANH SÁCH" (danh sách xuất).</param>
+/// <param name="TypeCode">Chữ viết tắt tên loại trong ký hiệu: BC, DS.</param>
+public sealed record ReportHeader(string? ParentOrganization, string Organization, string? OrganizationAbbreviation, string Place, DateOnly Date,
+    string DocumentType, string TypeCode, IReadOnlyList<string> Recipients, string? PreparerName, string? SignerAuthority, string SignerTitle);
+
+/// <summary>Cấu hình "Reports" (sửa ở Cấu hình hệ thống → Văn bản báo cáo).</summary>
+public sealed class ReportHeaderOptions
+{
+    public const string SectionName = "Reports";
+
+    /// <summary>Tên cơ quan, tổ chức chủ quản trực tiếp (vd "SỞ Y TẾ …"); trống = không in dòng này.</summary>
+    public string? ParentOrganization { get; set; }
+
+    /// <summary>Tên cơ quan ban hành; trống = tên công ty trong EMS.</summary>
+    public string? OrganizationName { get; set; }
+
+    /// <summary>Chữ viết tắt tên cơ quan trong ký hiệu văn bản (vd "BV" → Số: …/BC-BV).</summary>
+    public string? OrganizationAbbreviation { get; set; }
+
+    /// <summary>Địa danh ghi trước ngày tháng (vd "Hà Nội").</summary>
+    public string? Place { get; set; }
+
+    /// <summary>Thẩm quyền ký trên chức danh (vd "KT. GIÁM ĐỐC", "TL. GIÁM ĐỐC"); trống = ký trực tiếp.</summary>
+    public string? SignerAuthority { get; set; }
+
+    public string SignerTitle { get; set; } = "GIÁM ĐỐC";
+
+    /// <summary>Nơi nhận, phân cách bằng dấu chấm phẩy.</summary>
+    public string Recipients { get; set; } = "Ban Giám đốc;Lưu: VT";
+}
+
+/// <summary>Dựng phần đầu/khối ký theo cấu hình "Reports", công ty và người đang xuất (Infrastructure).</summary>
+public interface IReportHeaderBuilder
+{
+    Task<ReportHeader> BuildAsync(string documentType, string typeCode, CancellationToken cancellationToken);
+}
+
+public static class ReportDocumentTypes
+{
+    public const string Report = "BÁO CÁO";
+    public const string List = "DANH SÁCH";
 }

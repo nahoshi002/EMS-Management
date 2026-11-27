@@ -38,6 +38,9 @@ public static class DependencyInjection
         services.AddOptions<Documents.PdfFontOptions>().Bind(configuration.GetSection(Documents.PdfFontOptions.SectionName));
         services.TryAddSingleton<Application.Exports.ITabularDocumentWriter, Documents.OfficeDocumentWriter>();
         services.TryAddSingleton<Application.Exports.ISpreadsheetReader, Documents.ClosedXmlSpreadsheetReader>();
+        // Thể thức văn bản (NĐ 30/2020 – 2026-11-28): phần đầu, khối ký theo cấu hình "Reports".
+        services.AddOptions<Application.Exports.ReportHeaderOptions>().Bind(configuration.GetSection(Application.Exports.ReportHeaderOptions.SectionName));
+        services.TryAddScoped<Application.Exports.IReportHeaderBuilder, Documents.ReportHeaderBuilder>();
         // Module cấu hình (2026-11-23): mã hóa khóa bí mật, nạp lại sau khi lưu; IOptions<T> luôn đọc giá trị hiện hành (cấu hình sửa trên màn hình áp dụng ngay).
         services.TryAddSingleton<Settings.SettingsServices>();
         services.TryAddSingleton<Application.Settings.ISettingsSecrets>(sp => sp.GetRequiredService<Settings.SettingsServices>());

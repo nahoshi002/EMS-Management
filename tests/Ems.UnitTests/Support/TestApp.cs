@@ -142,6 +142,8 @@ public sealed class TestApp : IDisposable
         services.AddOptions<Ems.BuildingBlocks.Infrastructure.Documents.PdfFontOptions>();
         services.AddSingleton<Ems.BuildingBlocks.Application.Exports.ITabularDocumentWriter, Ems.BuildingBlocks.Infrastructure.Documents.OfficeDocumentWriter>();
         services.AddSingleton<Ems.BuildingBlocks.Application.Exports.ISpreadsheetReader, Ems.BuildingBlocks.Infrastructure.Documents.ClosedXmlSpreadsheetReader>();
+        services.AddOptions<Ems.BuildingBlocks.Application.Exports.ReportHeaderOptions>();
+        services.AddScoped<Ems.BuildingBlocks.Application.Exports.IReportHeaderBuilder, Ems.BuildingBlocks.Infrastructure.Documents.ReportHeaderBuilder>();
 
         services.AddEmsApplicationCore();
         services.AddOrganizationApplication();

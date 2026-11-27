@@ -30,6 +30,7 @@ public static class SettingCatalog
 
     public static readonly IReadOnlyList<(string Group, string Description)> Groups =
     [
+        ("Văn bản báo cáo", "Phần đầu và khối ký của báo cáo, danh sách xuất PDF/Excel theo thể thức Nghị định 30/2020/NĐ-CP."),
         ("Email (SMTP)", "Máy chủ gửi thư của bệnh viện – đợt gửi email, thư hệ thống."),
         ("SMS", "Nhà cung cấp SMS (Viettel, VNPT, eSMS…) gửi tin chăm sóc khách hàng."),
         ("Zalo OA", "Ứng dụng Zalo (developers.zalo.me): tin Tư vấn, tin mẫu ZBS, webhook người quan tâm OA. Refresh token nhập ở Email → Tin SMS / Zalo OA."),
@@ -43,6 +44,14 @@ public static class SettingCatalog
 
     public static readonly IReadOnlyList<SettingDefinition> All =
     [
+        new("Reports:ParentOrganization", "Văn bản báo cáo", "Cơ quan chủ quản", SettingKind.Text, "Dòng trên tên bệnh viện, vd SỞ Y TẾ … (trống = không in)."),
+        new("Reports:OrganizationName", "Văn bản báo cáo", "Tên cơ quan ban hành", SettingKind.Text, "Trống = tên công ty trong EMS."),
+        new("Reports:OrganizationAbbreviation", "Văn bản báo cáo", "Chữ viết tắt trong ký hiệu", SettingKind.Text, "Vd BV → Số: …/BC-BV."),
+        new("Reports:Place", "Văn bản báo cáo", "Địa danh", SettingKind.Text, "Ghi trước ngày tháng, vd Hà Nội."),
+        new("Reports:SignerAuthority", "Văn bản báo cáo", "Thẩm quyền ký", SettingKind.Text, "Vd KT. GIÁM ĐỐC, TL. GIÁM ĐỐC; trống = thủ trưởng ký trực tiếp."),
+        new("Reports:SignerTitle", "Văn bản báo cáo", "Chức vụ người ký", SettingKind.Text, null, "GIÁM ĐỐC"),
+        new("Reports:Recipients", "Văn bản báo cáo", "Nơi nhận", SettingKind.Text, "Phân cách bằng dấu chấm phẩy.", "Ban Giám đốc;Lưu: VT"),
+
         new("Email:Smtp:Host", "Email (SMTP)", "Máy chủ SMTP", SettingKind.Text, "Tên máy hoặc IP, vd smtp.benhvien.vn."),
         new("Email:Smtp:Port", "Email (SMTP)", "Cổng", SettingKind.Number, "587 (STARTTLS) hoặc 465 (SSL).", "587", Min: 1, Max: 65535),
         new("Email:Smtp:EnableSsl", "Email (SMTP)", "Mã hóa SSL/TLS", SettingKind.Boolean, null, "true"),

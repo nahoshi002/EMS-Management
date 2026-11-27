@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AutoComplete, Button, Card, Checkbox, DatePicker, Form, Input, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -42,8 +43,8 @@ export function DelegationsPage() {
   );
   const manage = can(P.delegation.manage);
   return (
-    <Card title={vi.sys.delegations} extra={manage && <Button type="primary" onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <Space wrap style={{ marginBottom: 12 }}>
+    <Card title={vi.sys.delegations} extra={manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.labels.nguoiDung} style={{ width: 260 }} options={users.options} value={userId} onChange={setUserId} />
         <Checkbox checked={effectiveOnly} onChange={(e) => setEffectiveOnly(e.target.checked)}>{vi.sys.effectiveOnly}</Checkbox>
         <ExportButton type="Delegation" params={{ User_ID: userId, Effective_Only: effectiveOnly }} />

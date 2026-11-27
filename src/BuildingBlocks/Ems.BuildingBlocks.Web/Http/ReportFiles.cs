@@ -30,7 +30,19 @@ public static class ReportFiles
     {
         http.Response.Headers.CacheControl = "no-store";
         if (format == ExportFormat.Csv) return Results.File(csv(), ExportFormats.ContentType(format), $"{fileBase}.csv");
-        var writer = http.RequestServices.GetRequiredService<ITabularDocumentWriter>();
-        return Results.File(writer.Write(document(), format), ExportFormats.ContentType(format), $"{fileBase}.{ExportFormats.Extension(format)}");
+        return new DocumentFileResult(format, document, $"{fileBase}.{ExportFormats.Extension(format)}");
+    }
+
+    /// <summary>xlsx/pdf trình bày theo thể thức văn bản "BÁO CÁO" (NĐ 30/2020 – 2026-11-28): phần đầu, khối ký dựng lúc trả tệp.</summary>
+    private sealed class DocumentFileResult(ExportFormat format, Func<TabularDocument> build, string fileName) : IResult
+    {
+        public async Task ExecuteAsync(HttpContext http)
+        {
+            var header = await http.RequestServices.GetRequiredService<IReportHeaderBuilder>()
+                .BuildAsync(ReportDocumentTypes.Report, "BC", http.RequestAborted);
+            var document = build() with { Header = header };
+            var bytes = http.RequestServices.GetRequiredService<ITabularDocumentWriter>().Write(document, format);
+            await Results.File(bytes, ExportFormats.ContentType(format), fileName).ExecuteAsync(http);
+        }
     }
 }

@@ -1,3 +1,4 @@
+import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space, Table, TimePicker } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -132,10 +133,10 @@ export function SchedulePage() {
 
   return (
     <Card title={vi.time.schedule} extra={canManage && <Button type="primary" onClick={() => setAssigning(true)}>{vi.time.assign}</Button>}>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Shift_Assignment" params={{ Employee_ID: employeeId, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
       </Space>
       <Table<Assignment>

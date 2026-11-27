@@ -27,5 +27,6 @@ viết đúng như trên giao diện. Bạn chỉ thấy các mục mà vai trò
 | [19. Quản trị quy trình](19-quan-tri-quy-trinh.md) | Duyệt hồ sơ, cấu hình quy trình, ủy quyền, nhập dữ liệu, tích hợp | Người duyệt, quản trị |
 | [20. App trên điện thoại](20-app-di-dong.md) | Chấm công GPS, đơn nghỉ, văn bản, thiết bị, duyệt, phiếu lương | Nhân viên, trưởng khoa |
 | [21. Sổ tay vận hành](21-van-hanh.md) | Theo dõi, tác vụ định kỳ, sự cố thường gặp, nâng cấp | CNTT |
+| [22. Hướng dẫn cài đặt hệ thống](22-cai-dat-he-thong.md) ([bản Word](22-cai-dat-he-thong.docx)) | Cài trên Linux + Docker, Windows Server, máy chủ đám mây; bàn giao | CNTT |
 
 Cập nhật ảnh chụp màn hình web khi giao diện đổi: build web, chạy API trên CSDL thử, rồi `node tools/guide-screenshots/shoot-web.cjs` (ảnh ghi đè vào `images/`).

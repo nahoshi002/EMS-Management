@@ -181,7 +181,7 @@ export function RolePermissionsDrawer({ role, onClose }: { role: Role | null; on
       {error && <Alert type="warning" showIcon message={error} style={{ marginBottom: 16 }} />}
       {detail.error && <Alert type="error" showIcon message={errorMessage(detail.error)} style={{ marginBottom: 16 }} />}
       <Alert type="info" showIcon message={r.intro} style={{ marginBottom: 12 }} />
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <Input.Search allowClear placeholder={r.filter} onSearch={setFilter} onChange={(e) => !e.target.value && setFilter('')} style={{ width: 320 }} />
         <Space size={4}><Switch size="small" checked={onlySelected} onChange={setOnlySelected} aria-label={r.onlySelected} />{r.onlySelected}</Space>
         <Space size={4}><Switch size="small" checked={onlySensitive} onChange={setOnlySensitive} aria-label={r.onlySensitive} />{r.onlySensitive}</Space>

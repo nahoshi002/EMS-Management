@@ -46,13 +46,17 @@ public sealed class OfficeFileTests : IDisposable
         Assert.Equal(1, result.Value.Rows);
 
         var rows = _reader.ReadFirstSheet(new MemoryStream(result.Value.Content));
-        Assert.Equal("Customer", rows[0].Fields[0]);
+        // Thể thức văn bản "DANH SÁCH" (NĐ 30/2020 – yêu cầu 2026-11-28): quốc hiệu ở phần đầu, tên loại + trích yếu tiếng Việt, cột STT trước dữ liệu.
+        var cells = rows.SelectMany(r => r.Fields).ToList();
+        Assert.Contains("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", cells);
+        Assert.Contains("DANH SÁCH", cells);
+        Assert.Contains("Khách hàng", cells);
         Assert.Contains(rows, r => r.Fields[0] == "Bộ lọc: Search = Bình");
-        var header = rows.Single(r => r.Fields[0] == "Mã");
-        Assert.Equal(["Mã", "Khách hàng", "Nhóm khách hàng", "Người phụ trách", "Trạng thái", "Ngày tạo"], header.Fields);
-        var data = rows.Last();
-        Assert.Equal(("KH02", "Công ty Bình An", "VIP", "Đang hoạt động"), (data.Fields[0], data.Fields[1], data.Fields[2], data.Fields[4]));
-        Assert.Matches(@"^\d{4}-\d{2}-\d{2}$", data.Fields[5]); // ô ngày thật (đọc lại thành yyyy-MM-dd)
+        var header = rows.Single(r => r.Fields[0] == "STT");
+        Assert.Equal(["STT", "Mã", "Khách hàng", "Nhóm khách hàng", "Người phụ trách", "Trạng thái", "Ngày tạo"], header.Fields);
+        var data = rows.SkipWhile(r => r.Fields[0] != "STT").Skip(1).First();
+        Assert.Equal(("1", "KH02", "Công ty Bình An", "VIP", "Đang hoạt động"), (data.Fields[0], data.Fields[1], data.Fields[2], data.Fields[3], data.Fields[5]));
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2}$", data.Fields[6]); // ô ngày thật (đọc lại thành yyyy-MM-dd)
 
         // FR-SYS-007: nhật ký xuất có định dạng.
         Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.Action == "Export" && a.ResourceType == "Export:Customer" && a.BeforeAfter!.Contains("Xlsx"))));
@@ -82,6 +86,61 @@ public sealed class OfficeFileTests : IDisposable
         Assert.Equal(1234567.5, sheet.Cell(header + 1, 2).GetDouble());
         Assert.Equal(new DateTime(2026, 11, 23), sheet.Cell(header + 1, 3).GetDateTime());
         Assert.Equal("0012", sheet.Cell(header + 2, 1).GetString()); // số 0 đầu mã giữ nguyên
+    }
+
+    private static ReportHeader Header(DateOnly date) => new("SỞ Y TẾ HÀ NỘI", "Bệnh viện Hữu Nghị", "BVHN", "Hà Nội", date, ReportDocumentTypes.Report, "BC",
+        ["Ban Giám đốc", "Lưu: VT"], "Nguyễn Văn Lập", "KT. GIÁM ĐỐC", "PHÓ GIÁM ĐỐC");
+
+    [Fact]
+    public void Administrative_xlsx_has_the_nd30_header_abstract_stt_table_and_signature_block()
+    {
+        var doc = new TabularDocument("Báo cáo nhân sự", ["Kỳ: 01/01/2026 – 05/01/2026"],
+            [new DocumentSection("Theo khoa", new ExportTable(["Khoa", "Số người"], [["Nội", "12"], ["Ngoại", "8"]]), [CellKind.Text, CellKind.Number])])
+        { Header = Header(new DateOnly(2026, 1, 5)) };
+
+        var cells = _reader.ReadFirstSheet(new MemoryStream(_writer.Write(doc, ExportFormat.Xlsx))).SelectMany(r => r.Fields).ToList();
+        // Phần đầu: cơ quan chủ quản + cơ quan viết hoa; quốc hiệu, tiêu ngữ; số, ký hiệu; địa danh, ngày (ngày < 10 và tháng 1, 2 có số 0 – NĐ 30/2020).
+        Assert.Contains("SỞ Y TẾ HÀ NỘI", cells);
+        Assert.Contains("BỆNH VIỆN HỮU NGHỊ", cells);
+        Assert.Contains("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", cells);
+        Assert.Contains("Độc lập - Tự do - Hạnh phúc", cells);
+        Assert.Contains(cells, c => c.StartsWith("Số:") && c.EndsWith("/BC-BVHN"));
+        Assert.Contains("Hà Nội, ngày 05 tháng 01 năm 2026", cells);
+        // Tên loại + trích yếu (bỏ "Báo cáo" đã là tên loại), bảng có STT, khối ký người lập + thủ trưởng.
+        Assert.Contains("BÁO CÁO", cells);
+        Assert.Contains("Nhân sự", cells);
+        Assert.Contains("STT", cells);
+        Assert.Contains("Nơi nhận:", cells);
+        Assert.Contains("NGƯỜI LẬP BIỂU", cells);
+        Assert.Contains("Nguyễn Văn Lập", cells);
+        Assert.Contains(cells, c => c.Contains("KT. GIÁM ĐỐC") && c.Contains("PHÓ GIÁM ĐỐC")); // thẩm quyền ký + chức vụ cùng một ô, xuống dòng
+    }
+
+    [Fact]
+    public void Administrative_xlsx_uses_a4_with_nd30_margins_and_times_new_roman()
+    {
+        var doc = new TabularDocument("Báo cáo thử", [], [new DocumentSection("Phần", new ExportTable(["A"], [["1"]]))]) { Header = Header(new DateOnly(2026, 11, 28)) };
+        using var book = new XLWorkbook(new MemoryStream(_writer.Write(doc, ExportFormat.Xlsx)));
+        var sheet = book.Worksheets.First();
+        Assert.Equal(XLPaperSize.A4Paper, sheet.PageSetup.PaperSize);
+        // Lề trên 20, dưới 20, trái 30, phải 15 mm (inch trong OpenXML).
+        Assert.Equal(20 / 25.4, sheet.PageSetup.Margins.Top, 2);
+        Assert.Equal(20 / 25.4, sheet.PageSetup.Margins.Bottom, 2);
+        Assert.Equal(30 / 25.4, sheet.PageSetup.Margins.Left, 2);
+        Assert.Equal(15 / 25.4, sheet.PageSetup.Margins.Right, 2);
+        Assert.Equal("Times New Roman", sheet.Style.Font.FontName);
+        Assert.Contains("28 tháng 11 năm 2026", string.Join("|", sheet.CellsUsed().Select(c => c.GetString())));
+    }
+
+    [Fact]
+    public void Administrative_pdf_renders_with_header_and_signature_block()
+    {
+        var doc = new TabularDocument("Báo cáo nhân sự", ["Kỳ: 11/2026"],
+            [new DocumentSection("Rộng", new ExportTable(["A", "B", "C", "D", "E", "F", "G", "H"], [["1", "2", "3", "4", "5", "6", "7", "8"]]))])
+        { Header = Header(new DateOnly(2026, 11, 28)) };
+        var bytes = _writer.Write(doc, ExportFormat.Pdf);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
+        Assert.True(bytes.Length > 1000);
     }
 
     [Fact]

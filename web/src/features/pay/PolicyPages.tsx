@@ -1,3 +1,4 @@
+import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, DatePicker, Drawer, Form, Input, InputNumber, Space, Table, Tag, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -58,10 +59,10 @@ export function SalaryPoliciesPage() {
   });
 
   return (
-    <Card title={vi.pay.policies} extra={can(P.salaryPolicy.manage) && <Button type="primary" onClick={() => setCreating({})}>{vi.common.create}</Button>}>
+    <Card title={vi.pay.policies} extra={can(P.salaryPolicy.manage) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating({})}>{vi.common.create}</Button>}>
       <Space style={{ marginBottom: 12 }}>
         <Input.Search allowClear placeholder={vi.common.code} onSearch={(v) => setCode(v.trim())} style={{ width: 220 }} />
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Salary_Policy" params={{ Code: code }} />
       </Space>
       <Table<Policy>

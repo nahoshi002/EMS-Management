@@ -1,3 +1,4 @@
+import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Col, DatePicker, Form, Input, Row, Select, Space, Statistic, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -50,7 +51,7 @@ export function NeedsPage() {
       <Space style={{ marginBottom: 12 }}>
         <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
           options={statusOptions(['Open', 'Planned', 'Closed', 'Rejected'])} />
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Training_Need" params={{ Status: status }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}

@@ -142,7 +142,7 @@ Không có ảnh chụp riêng.
 
 - **Đường dẫn:** Quản trị hệ thống → Cấu hình hệ thống
 - **Quyền:** `SYS.Setting.Read` (Xem cấu hình hệ thống) để xem; `SYS.Setting.Manage` (Sửa cấu hình hệ thống – quyền nhạy cảm) để sửa.
-- **Làm gì được:** sửa tham số kết nối dịch vụ bên ngoài theo nhóm: **Email (SMTP)**, **SMS**, **Zalo OA**, **Thông báo đẩy (app)**, **Máy chấm công**, **Bản đồ (Google Maps)**, **Khảo sát hài lòng**, **Thông báo trong EMS**, **Xuất / nhập tệp**. Giá trị lưu ở đây **áp dụng ngay** (Worker nhận sau tối đa 30 giây) và **được ưu tiên** hơn biến môi trường trên máy chủ.
+- **Làm gì được:** sửa tham số kết nối dịch vụ bên ngoài theo nhóm: **Email (SMTP)**, **SMS**, **Zalo OA**, **Thông báo đẩy (app)**, **Máy chấm công**, **Bản đồ (Google Maps)**, **Khảo sát hài lòng**, **Thông báo trong EMS**, **Xuất / nhập tệp**, **Văn bản báo cáo**. Giá trị lưu ở đây **áp dụng ngay** (Worker nhận sau tối đa 30 giây) và **được ưu tiên** hơn biến môi trường trên máy chủ.
 - Nhãn cạnh mỗi tham số cho biết giá trị đang lấy từ đâu: **Đặt trên màn hình**, **Biến môi trường**, **Mặc định**, **Chưa đặt**. Dưới ô nhập có tên biến môi trường tương ứng (vd `Email__Smtp__Host`).
 - **Mật khẩu, khóa bí mật** (mật khẩu SMTP, khóa API SMS, khóa bí mật Zalo…): được mã hóa trước khi lưu và **không bao giờ hiện lại** – ô nhập chỉ báo "Đã đặt – để trống để giữ nguyên". Cần quản trị máy chủ đặt khóa chủ `Settings__MasterKey`; chưa đặt thì màn hình báo vàng và chỉ lưu được tham số thường.
 
@@ -151,6 +151,20 @@ Không có ảnh chụp riêng.
 1. Sửa các ô cần đổi trong một nhóm → bấm **Lưu** của nhóm đó. Giá trị sai kiểu (vd cổng ngoài 1–65535, địa chỉ không phải http/https, email sai) bị báo lỗi ngay, không lưu gì.
 2. Muốn dùng lại biến môi trường / mặc định: tích **Bỏ giá trị trên màn hình** dưới tham số → **Lưu**.
 3. Mỗi lần lưu được ghi nhật ký (giá trị thường ghi đầy đủ, khóa bí mật chỉ ghi "đã đổi").
+
+**Nhóm Văn bản báo cáo** (thể thức Nghị định 30/2020 cho báo cáo, danh sách xuất Excel/PDF):
+
+| Tham số | Ý nghĩa | Ví dụ |
+| --- | --- | --- |
+| Cơ quan chủ quản | Dòng trên tên cơ quan (viết hoa); để trống nếu không có | SỞ Y TẾ HÀ NỘI |
+| Tên cơ quan ban hành | Để trống → dùng tên công ty | BỆNH VIỆN HỮU NGHỊ |
+| Chữ viết tắt trong ký hiệu | Ghép sau ký hiệu loại văn bản: `Số: …/BC-BVHN` | BVHN |
+| Địa danh | Trước ngày tháng: "Hà Nội, ngày 05 tháng 01 năm 2026" | Hà Nội |
+| Thẩm quyền ký | Ghi khi ký thay; để trống khi thủ trưởng ký trực tiếp | KT. GIÁM ĐỐC |
+| Chức vụ người ký | Dưới thẩm quyền ký | GIÁM ĐỐC / PHÓ GIÁM ĐỐC |
+| Nơi nhận | Mỗi nơi cách nhau bởi dấu `;` | Ban Giám đốc;Lưu: VT |
+
+Người lập biểu là người bấm tải tệp; ngày văn bản là ngày tải. Ô **Số** để trống để văn thư ghi khi đăng ký văn bản.
 
 Không có trên màn hình (chỉ đặt ở biến môi trường vì liên quan khởi động và bảo mật lõi): chuỗi kết nối CSDL, khóa ký đăng nhập, cấu hình OIDC, thư mục tệp, khóa chủ.
 

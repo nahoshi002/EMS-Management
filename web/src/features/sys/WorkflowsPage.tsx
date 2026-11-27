@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AutoComplete, Button, Card, Descriptions, Drawer, Form, Input, Space, Table, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -40,8 +41,8 @@ export function WorkflowsPage() {
   );
   const manage = can(P.workflowDefinition.manage);
   return (
-    <Card title={vi.sys.workflows} extra={manage && <Button type="primary" onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <Space wrap style={{ marginBottom: 12 }}>
+    <Card title={vi.sys.workflows} extra={manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <AutoComplete allowClear placeholder={vi.sys.resourceType} style={{ width: 280 }} options={resourceTypeOptions}
           onChange={(v?: string) => setFilter(v?.trim() || undefined)} filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())} />
         <ExportButton type="Workflow_Definition" params={{ Resource_Type: filter }} />

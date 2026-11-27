@@ -1,4 +1,4 @@
-import { DownloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Alert, App, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -400,7 +400,7 @@ export function ReservationsPage() {
       <Space style={{ marginBottom: 12 }}>
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
         <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Consumed', 'Released'])} value={status} onChange={setStatus} />
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Stock_Reservation" params={{ Warehouse_ID: warehouseId, Status: status }} />
       </Space>
       <Table
@@ -478,7 +478,7 @@ export function StockCountsPage() {
       <Space style={{ marginBottom: 12 }}>
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
         <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Counting', 'Submitted', 'Posted', 'Cancelled'])} value={status} onChange={setStatus} />
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Stock_Count" params={{ Warehouse_ID: warehouseId, Status: status }} />
       </Space>
       <Table

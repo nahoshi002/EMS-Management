@@ -20,6 +20,15 @@ public sealed class PdfFontOptions
 
     public string? BoldFontPath { get; set; }
 
+    /// <summary>Times New Roman (hoặc phông có chân tương đương) cho văn bản theo thể thức – trống = tìm Times New Roman / Liberation Serif.</summary>
+    public string? SerifRegularFontPath { get; set; }
+
+    public string? SerifBoldFontPath { get; set; }
+
+    public string? SerifItalicFontPath { get; set; }
+
+    public string? SerifBoldItalicFontPath { get; set; }
+
     /// <summary>Số dòng tối đa mỗi bảng trong PDF (PDF dùng để in/đọc; dữ liệu lớn dùng xlsx).</summary>
     public int MaxRowsPerTable { get; set; } = 5_000;
 }
@@ -28,12 +37,12 @@ public sealed class PdfFontOptions
 /// Dựng xlsx (ClosedXML – MIT) và pdf (PDFsharp-MigraDoc – MIT) từ tài liệu bảng (quyết định 2026-11-23). xlsx: mỗi phần một trang tính, tiêu đề +
 /// ghi chú, hàng tiêu đề cố định, lọc tự động; ô chữ ghi dạng chữ (không bao giờ thành công thức). pdf: khổ A4 ngang, bảng lặp tiêu đề mỗi trang.
 /// </summary>
-public sealed class OfficeDocumentWriter(IOptions<PdfFontOptions> fonts) : ITabularDocumentWriter
+public sealed partial class OfficeDocumentWriter(IOptions<PdfFontOptions> fonts) : ITabularDocumentWriter
 {
     public byte[] Write(TabularDocument document, ExportFormat format) => format switch
     {
-        ExportFormat.Xlsx => Xlsx(document),
-        ExportFormat.Pdf => Pdf(document),
+        ExportFormat.Xlsx => document.Header is { } xh ? AdministrativeXlsx(document, xh) : Xlsx(document),
+        ExportFormat.Pdf => document.Header is { } ph ? AdministrativePdf(document, ph) : Pdf(document),
         _ => CsvOf(document),
     };
 
@@ -210,16 +219,29 @@ public sealed class OfficeDocumentWriter(IOptions<PdfFontOptions> fonts) : ITabu
         return stream.ToArray();
     }
 
-    /// <summary>Chia bề ngang theo độ dài nội dung (tối thiểu 6%, tối đa 35% mỗi cột).</summary>
+    /// <summary>
+    /// Chia bề ngang theo độ dài nội dung (tiêu đề tối đa 16 ký tự, dài hơn thì xuống dòng). Bảng hẹp hơn trang: cột số/ngày chỉ rộng vừa đủ, phần dư dồn
+    /// cho cột chữ (2026-11-28); bảng rộng: chia tỷ lệ, mỗi cột 5–45%.
+    /// </summary>
     private static IEnumerable<double> Widths(DocumentSection part, double total)
     {
         var columns = part.Table.Columns;
-        var lengths = columns.Select((h, c) => Math.Max(h.Length, part.Table.Rows.Take(200).Select(r => c < r.Count ? r[c]?.Length ?? 0 : 0).DefaultIfEmpty(0).Max()))
+        var kinds = Enumerable.Range(0, columns.Count).Select(c => part.Kinds is { } k && c < k.Count ? k[c] : CellKind.Text).ToList();
+        var lengths = columns.Select((h, c) => Math.Max(Math.Min(h.Length, 16) + 1,
+                part.Table.Rows.Take(200).Select(r => c < r.Count ? r[c]?.Length ?? 0 : 0).DefaultIfEmpty(0).Max()))
             .Select(l => (double)Math.Clamp(l, 4, 60)).ToList();
-        var sum = lengths.Sum();
-        var shares = lengths.Select(l => Math.Clamp(l / sum, 0.06, 0.35)).ToList();
-        var scale = 1 / shares.Sum();
-        return shares.Select(s => s * scale * total);
+        var natural = lengths.Select((l, c) => Math.Max(l * 6.2 + 8, kinds[c] == CellKind.Text ? 0 : 56)).ToList(); // điểm/ký tự ở cỡ 11–12 + đệm ô; số/ngày ≥ 20 mm
+        if (natural.Sum() >= total)
+        {
+            var shares = lengths.Select(l => Math.Clamp(l / lengths.Sum(), 0.05, 0.45)).ToList();
+            var scale = 1 / shares.Sum();
+            return shares.Select(s => s * scale * total);
+        }
+        var text = Enumerable.Range(0, columns.Count).Where(c => kinds[c] == CellKind.Text).ToList();
+        if (text.Count == 0) text = Enumerable.Range(0, columns.Count).ToList();
+        var extra = (total - natural.Sum()) / text.Count;
+        foreach (var c in text) natural[c] += extra;
+        return natural;
     }
 
     private static string Display(string? value, CellKind kind)
@@ -239,12 +261,17 @@ public sealed class OfficeDocumentWriter(IOptions<PdfFontOptions> fonts) : ITabu
 }
 
 /// <summary>
-/// Phông cho PDF (PDFsharp 6 bản Core không tự dùng phông hệ thống): một họ "EmsSans" ánh xạ tới tệp TTF có tiếng Việt – cấu hình Documents:Pdf hoặc
-/// phông hệ thống phổ biến (DejaVu Sans / Liberation Sans trên Linux – ảnh Docker cài fonts-dejavu-core; Arial / Segoe UI trên Windows).
+/// Phông cho PDF (PDFsharp 6 bản Core không tự dùng phông hệ thống). Hai họ:
+/// <list type="bullet">
+/// <item>"EmsSerif" – Times New Roman theo thể thức văn bản (NĐ 30/2020); Linux dùng Liberation Serif (cùng kích thước chữ – ảnh Docker cài fonts-liberation).</item>
+/// <item>"EmsSans" – bảng dữ liệu đơn giản (DejaVu Sans / Liberation Sans / Arial).</item>
+/// </list>
+/// Thiếu tệp nghiêng/đậm thì dùng tệp thường (PDFsharp mô phỏng). Đường dẫn cấu hình được ở Documents:Pdf.
 /// </summary>
-internal sealed class EmsFontResolver(byte[] regular, byte[] bold) : IFontResolver
+internal sealed class EmsFontResolver(IReadOnlyDictionary<string, byte[]> faces) : IFontResolver
 {
     public const string Family = "EmsSans";
+    public const string Serif = "EmsSerif";
     private static readonly object Gate = new();
 
     public static void Ensure(PdfFontOptions options)
@@ -253,35 +280,62 @@ internal sealed class EmsFontResolver(byte[] regular, byte[] bold) : IFontResolv
         lock (Gate)
         {
             if (GlobalFontSettings.FontResolver is EmsFontResolver) return;
-            var regularPath = Find(options.RegularFontPath, Regular)
+            var sans = Find(options.RegularFontPath, SansRegular)
                 ?? throw new InvalidOperationException("Không tìm thấy phông TTF có tiếng Việt cho PDF – đặt Documents:Pdf:RegularFontPath.");
-            var boldPath = Find(options.BoldFontPath, Bold) ?? regularPath;
-            GlobalFontSettings.FontResolver = new EmsFontResolver(File.ReadAllBytes(regularPath), File.ReadAllBytes(boldPath));
+            var serif = Find(options.SerifRegularFontPath, SerifRegular) ?? sans;
+            var faces = new Dictionary<string, byte[]>
+            {
+                ["EmsSans-R"] = File.ReadAllBytes(sans),
+                ["EmsSans-B"] = File.ReadAllBytes(Find(options.BoldFontPath, SansBold) ?? sans),
+                ["EmsSerif-R"] = File.ReadAllBytes(serif),
+                ["EmsSerif-B"] = File.ReadAllBytes(Find(options.SerifBoldFontPath, SerifBold) ?? serif),
+                ["EmsSerif-I"] = File.ReadAllBytes(Find(options.SerifItalicFontPath, SerifItalic) ?? serif),
+                ["EmsSerif-BI"] = File.ReadAllBytes(Find(options.SerifBoldItalicFontPath, SerifBoldItalic) ?? serif),
+            };
+            GlobalFontSettings.FontResolver = new EmsFontResolver(faces);
         }
     }
 
-    private static readonly string[] Regular =
+    private static readonly string[] SansRegular =
     [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        @"C:\Windows\Fonts\arial.ttf", @"C:\Windows\Fonts\segoeui.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", @"C:\Windows\Fonts\arial.ttf", @"C:\Windows\Fonts\segoeui.ttf",
     ];
 
-    private static readonly string[] Bold =
+    private static readonly string[] SansBold =
     [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-        @"C:\Windows\Fonts\arialbd.ttf", @"C:\Windows\Fonts\segoeuib.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", @"C:\Windows\Fonts\arialbd.ttf", @"C:\Windows\Fonts\segoeuib.ttf",
+    ];
+
+    private static readonly string[] SerifRegular =
+        [@"C:\Windows\Fonts\times.ttf", "/usr/share/fonts/truetype/msttcorefonts/Times_New_Roman.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf"];
+
+    private static readonly string[] SerifBold =
+        [@"C:\Windows\Fonts\timesbd.ttf", "/usr/share/fonts/truetype/msttcorefonts/Times_New_Roman_Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"];
+
+    private static readonly string[] SerifItalic =
+        [@"C:\Windows\Fonts\timesi.ttf", "/usr/share/fonts/truetype/msttcorefonts/Times_New_Roman_Italic.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf"];
+
+    private static readonly string[] SerifBoldItalic =
+    [
+        @"C:\Windows\Fonts\timesbi.ttf", "/usr/share/fonts/truetype/msttcorefonts/Times_New_Roman_Bold_Italic.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf",
     ];
 
     private static string? Find(string? configured, string[] candidates) =>
         !string.IsNullOrWhiteSpace(configured) && File.Exists(configured) ? configured : candidates.FirstOrDefault(File.Exists);
 
-    public FontResolverInfo? ResolveTypeface(string familyName, bool bold, bool italic) =>
-        new(bold ? "EmsSans-Bold" : "EmsSans-Regular", false, italic);
+    public FontResolverInfo? ResolveTypeface(string familyName, bool bold, bool italic)
+    {
+        if (familyName == Serif)
+            return new FontResolverInfo(bold && italic ? "EmsSerif-BI" : bold ? "EmsSerif-B" : italic ? "EmsSerif-I" : "EmsSerif-R");
+        return new FontResolverInfo(bold ? "EmsSans-B" : "EmsSans-R", false, italic);
+    }
 
-    public byte[]? GetFont(string faceName) => faceName == "EmsSans-Bold" ? bold : regular;
+    public byte[]? GetFont(string faceName) => faces.TryGetValue(faceName, out var data) ? data : faces["EmsSans-R"];
 }
+
 
 /// <summary>Đọc xlsx (trang tính đầu) cho nhập dữ liệu theo mẫu; dựng tệp mẫu xlsx.</summary>
 public sealed class ClosedXmlSpreadsheetReader : ISpreadsheetReader

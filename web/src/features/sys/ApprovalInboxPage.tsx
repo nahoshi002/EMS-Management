@@ -1,4 +1,4 @@
-import { CheckOutlined, CloseOutlined, RollbackOutlined } from '@ant-design/icons';
+import { CheckOutlined, CloseOutlined, RollbackOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
@@ -45,7 +45,7 @@ export function ApprovalInboxPage() {
               { value: 'Completed', label: vi.status.Completed },
             ]}
           />
-          <Button onClick={() => void tasks.refetch()}>{vi.common.reload}</Button>
+          <Button icon={<ReloadOutlined />} onClick={() => void tasks.refetch()}>{vi.common.reload}</Button>
         </Space>
       }
     >

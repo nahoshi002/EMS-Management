@@ -1,3 +1,4 @@
+import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Form, Input, Select, Space, Table, Tabs } from 'antd';
 import { useState } from 'react';
@@ -141,7 +142,7 @@ function SuppliersTab() {
     <>
       <Space style={{ marginBottom: 12 }}>
         <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status} onChange={setStatus} />
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Supplier" params={{ Status: status }} />
       </Space>
       <Table<SupplierView>

@@ -1,3 +1,4 @@
+import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
 import type { FormInstance } from 'antd';
@@ -75,12 +76,12 @@ export function CommitmentsPage() {
   );
 
   return (
-    <Card title={t.title} extra={canManage && <Button type="primary" onClick={() => setEditing('new')}>{t.create}</Button>}>
+    <Card title={t.title} extra={canManage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t.create}</Button>}>
       <Space style={{ marginBottom: 12 }} wrap>
         <Select allowClear placeholder={vi.common.status} style={{ width: 190 }} value={status} onChange={(v) => { setStatus(v); setHighlight(null); }}
           options={statusOptions(['Draft', 'Active', 'Fulfilled', 'Breached', 'Waived'])} />
         <div style={{ width: 280 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v ?? undefined); setHighlight(null); }} /></div>
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Training_Commitment" params={{ Status: status, Employee_ID: employeeId }} />
         {highlight && <Button onClick={() => setHighlight(null)}>{t.showAll}</Button>}
       </Space>

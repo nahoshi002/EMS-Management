@@ -517,7 +517,7 @@ function AgingPanel() {
   const m = (n: number) => formatAmount(n);
   return (
     <>
-      <Space wrap style={{ marginBottom: 12 }}>{vi.fin.asOf}<DatePicker format="DD/MM/YYYY" value={asOf} allowClear={false} onChange={(d) => d && setAsOf(d)} />
+      <Space wrap style={{ marginBottom: 16 }}>{vi.fin.asOf}<DatePicker format="DD/MM/YYYY" value={asOf} allowClear={false} onChange={(d) => d && setAsOf(d)} />
         <ReportFileButtons path="/api/v1/Debt/Aging" params={{ As_Of: toDateOnly(asOf) }} name="tuoi-no" /></Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table rowKey={(r) => `${r.type}-${r.currencyCode}`} size="small" loading={q.isFetching} dataSource={q.data?.rows ?? []} pagination={false}

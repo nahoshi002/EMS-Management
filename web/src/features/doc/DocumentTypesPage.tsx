@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons';
 import { Button, Card, Form, Input, InputNumber, Space, Switch, Table } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -31,7 +32,7 @@ export function DocumentTypesPage() {
     <Card title={t.types} extra={(
       <Space>
         <ExportButton type="Document_Type" params={{ Include_Inactive: true }} />
-        {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.addType}</Button>}
+        {manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t.addType}</Button>}
       </Space>
     )}>
       <Table<DocType> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={false}

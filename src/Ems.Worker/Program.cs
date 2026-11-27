@@ -15,6 +15,8 @@ using Ems.Modules.Platform.Infrastructure;
 using Ems.Modules.Security.Infrastructure;
 
 var builder = Host.CreateApplicationBuilder(args);
+// Cài trên Windows Server (hướng dẫn 22): chạy được như Windows Service "EMS Worker"; ngoài dịch vụ (console, Docker) không ảnh hưởng.
+builder.Services.AddWindowsService(o => o.ServiceName = "EMS Worker");
 // Module cấu hình (2026-11-23): tham số sửa trên màn hình – Worker kiểm tra thay đổi mỗi 30 giây.
 builder.Configuration.AddEmsDatabaseSettings();
 

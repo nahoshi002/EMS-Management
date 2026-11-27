@@ -43,6 +43,7 @@ internal sealed class ExportHandlers(
     IEnumerable<IExportHandler> handlers,
     IOptions<ExportOptions> options,
     ITabularDocumentWriter writer,
+    IReportHeaderBuilder headers,
     TimeProvider clock) :
     IQueryHandler<ListExportTypesQuery, IReadOnlyList<ExportTypeDto>>,
     IQueryHandler<ExportDataQuery, ExportFile>
@@ -52,7 +53,7 @@ internal sealed class ExportHandlers(
         var allowed = new List<ExportTypeDto>();
         foreach (var handler in handlers.OrderBy(h => h.ExportType))
             if (await permissions.HasPermissionAsync(handler.RequiredPermission, cancellationToken))
-                allowed.Add(new ExportTypeDto(handler.ExportType, handler.RequiredPermission, handler.Filters, handler.Title));
+                allowed.Add(new ExportTypeDto(handler.ExportType, handler.RequiredPermission, handler.Filters, ExportTitles.Of(handler.ExportType) ?? handler.Title));
         return Result.Success<IReadOnlyList<ExportTypeDto>>(allowed);
     }
 
@@ -95,8 +96,13 @@ internal sealed class ExportHandlers(
         var notes = new List<string> { $"Xuất lúc {TimeZoneInfo.ConvertTime(clock.GetUtcNow(), EmsTime.Vietnam):dd/MM/yyyy HH:mm} · {table.Value.Rows.Count} dòng" };
         var applied = query.Filters.Where(f => !string.IsNullOrWhiteSpace(f.Value)).Select(f => $"{f.Key} = {f.Value}").ToList();
         if (applied.Count > 0) notes.Add($"Bộ lọc: {string.Join("; ", applied)}");
-        var document = new TabularDocument(handler.Title, notes,
-            [new DocumentSection(handler.Title, table.Value, (handler as ITypedExport)?.Kinds)]);
+        // Thể thức văn bản "DANH SÁCH" (NĐ 30/2020 – 2026-11-28): phần đầu, trích yếu tiếng Việt, khối ký.
+        var title = ExportTitles.Of(handler.ExportType) ?? handler.Title;
+        var document = new TabularDocument($"Danh sách {char.ToLower(title[0], System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))}{title[1..]}", notes,
+            [new DocumentSection(title, table.Value, (handler as ITypedExport)?.Kinds)])
+        {
+            Header = await headers.BuildAsync(ReportDocumentTypes.List, "DS", cancellationToken),
+        };
         return new ExportFile(writer.Write(document, query.Format), name, table.Value.Rows.Count);
     }
 }

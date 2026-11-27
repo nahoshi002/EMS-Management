@@ -220,12 +220,12 @@ export function EmployeesPage() {
         {() => (
           <>
             <Row gutter={12}>
-              <Col span={8}>
+              <Col span={12}>
                 <Form.Item name="code" label={vi.common.code} rules={[{ required: true, message: vi.common.required }, { max: 50 }]}>
                   <Input />
                 </Form.Item>
               </Col>
-              <Col span={16}>
+              <Col span={12}>
                 <Form.Item name="name" label={vi.common.name} rules={[{ required: true, message: vi.common.required }, { max: 255 }]}>
                   <Input />
                 </Form.Item>

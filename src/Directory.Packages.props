@@ -16,6 +16,8 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="$(EfVersion)" />
     <!-- Host -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(AspNetVersion)" />
+    <!-- Worker chạy như Windows Service khi cài trên Windows Server không Docker (hướng dẫn 22 – 2026-11-28). -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(AspNetVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(AspNetVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(AspNetVersion)" />
     <!-- Giao diện tài liệu API cho Dev (thay Swagger UI không còn đi kèm .NET 9+) -->

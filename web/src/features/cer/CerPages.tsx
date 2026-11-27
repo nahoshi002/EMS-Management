@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space, Statistic, Table, Tabs, Tag, Tooltip } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -91,7 +92,7 @@ export function CredentialTypesPage() {
     <Card title={vi.nav2.credentialTypes} extra={
       <Space>
         <ExportButton type="Credential_Type" />
-        {canManage && <Button type="primary" onClick={() => setEditing(null)}>{vi.common.create}</Button>}
+        {canManage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing(null)}>{vi.common.create}</Button>}
       </Space>
     }>
       <Table<CredentialType>
@@ -218,7 +219,7 @@ export function CompetencyPage() {
   const typeCodes = [...new Set((data?.rows ?? []).flatMap((r) => r.cells.map((c) => c.credentialTypeCode)))];
   return (
     <Card title={vi.nav2.competency}>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         {vi.cer.on}
         <DatePicker format="DD/MM/YYYY" value={on} onChange={(d) => d && setOn(d)} allowClear={false} />
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.employee.department} style={{ width: 240 }} options={departments.options}

@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Col, DatePicker, Descriptions, Form, Input, InputNumber, Row, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -43,7 +44,7 @@ export function SlaPoliciesPage() {
   const manage = can(P.slaPolicy.manage);
   const current = editing !== 'new' ? editing?.policy : undefined;
   return (
-    <Card title={vi.cs.slaPolicies} extra={manage && <Button type="primary" onClick={() => setEditing('new')}>{vi.common.create}</Button>}>
+    <Card title={vi.cs.slaPolicies} extra={manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{vi.common.create}</Button>}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<PolicyView> rowKey={(r) => r.policy.id} loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
         { title: vi.common.code, render: (_, r) => `${r.policy.code} v${r.policy.versionNumber}` },
@@ -110,7 +111,7 @@ export function CaseReportPage() {
   const minutes = (v: number | null) => (v === null ? '—' : `${Math.round(v)} phút`);
   return (
     <Card title={vi.cs.report}>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
           onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
         <ReportFileButtons path="/api/v1/Case/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-khieu-nai" />

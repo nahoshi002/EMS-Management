@@ -46,7 +46,7 @@ export function ProbationsPage() {
 
   return (
     <Card title={vi.nav2.probations} extra={manage && <Button type="primary" onClick={() => setOpening(true)}>{vi.probation.open}</Button>}>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
           options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'], vi.shared.probationStatus)} />
         <InputNumber min={0} placeholder={vi.probation.endingWithin} style={{ width: 180 }} value={ending} onChange={(v) => setEnding(v)} />

@@ -45,7 +45,7 @@ export function RiskReportPage() {
   const r = q.data;
   return (
     <Card title={vi.rsk.report}>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
           onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
         <ReportFileButtons path="/api/v1/Risk/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-rui-ro" />

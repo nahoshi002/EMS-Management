@@ -1,3 +1,4 @@
+import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Checkbox, Col, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Row, Select, Space, Table, Tabs, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -61,12 +62,12 @@ export function CoursesPage() {
   });
 
   return (
-    <Card title={vi.nav2.courses} extra={can(P.course.manage) && <Button type="primary" onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <Space wrap style={{ marginBottom: 12 }}>
+    <Card title={vi.nav2.courses} extra={can(P.course.manage) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <ViewFilterTag view={startingWithin ? 'Upcoming' : undefined} onClear={() => { setStartingWithin(undefined); url.clear('Starting_Within_Days'); }} />
         <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
           options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'In_Progress', 'Completed', 'Cancelled'])} />
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Training_Course" params={{ Status: status, Starting_Within_Days: startingWithin }} />
       </Space>
       <Table<Course>

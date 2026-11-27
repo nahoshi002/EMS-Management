@@ -30,7 +30,14 @@ export const emsTheme: ThemeConfig = {
       itemMarginInline: 8,
     },
     Card: { headerFontSize: 15, headerFontSizeSM: 14 },
-    Table: { headerBg: '#f7f9fc', headerColor: 'rgba(0,0,0,0.70)', rowHoverBg: '#f2f7fd', headerSplitColor: 'transparent' },
+    // Rà soát 2026-11-28: dòng bảng gọn hơn (mặc định 16 px) để thấy nhiều dòng; ô biểu mẫu cách nhau 18 px thay vì 24.
+    Table: {
+      headerBg: '#f7f9fc', headerColor: 'rgba(0,0,0,0.70)', rowHoverBg: '#f2f7fd', headerSplitColor: 'transparent',
+      cellPaddingBlock: 10, cellPaddingInline: 12,
+    },
+    Form: { itemMarginBottom: 18, verticalLabelPadding: '0 0 6px' },
+    Modal: { titleFontSize: 17 },
+    Button: { contentFontSizeSM: 13 },
     Statistic: { contentFontSize: 26 },
     Descriptions: { labelBg: '#f7f9fc' },
   },

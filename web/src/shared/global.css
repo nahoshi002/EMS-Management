@@ -1,0 +1,52 @@
+/*
+ * Căn chỉnh chung (rà soát giao diện 2026-11-28) – phần token antd không chỉnh được. Màu, cỡ chữ, khoảng cách ô bảng/biểu mẫu nằm ở theme.ts.
+ */
+
+/* Hộp thoại: tiêu đề tách khỏi nội dung; nút Hủy/Lưu cách biểu mẫu một khoảng cố định. */
+.ant-modal .ant-modal-header {
+  margin-bottom: 20px;
+}
+.ant-modal .ant-modal-footer {
+  margin-top: 20px;
+}
+
+/* Tiêu đề cột bảng không ngắt giữa cụm từ ngắn ("Ngày vào làm", "Trạng thái"); cột dài vẫn xuống dòng nhờ nội dung ô. */
+.ant-table-thead > tr > th {
+  white-space: nowrap;
+}
+/* Bảng nhiều cột: cuộn ngang trong khung thẻ thay vì đẩy tràn cả trang. */
+.ant-table-wrapper .ant-table-content {
+  overflow-x: auto;
+}
+
+/* Cột "Thao tác": các nút cùng hàng, căn giữa theo chiều dọc. */
+.ant-table-cell .ant-space {
+  vertical-align: middle;
+}
+
+/* Thanh công cụ danh sách (ListToolbar): bộ lọc bên trái, nút thao tác bên phải; hẹp thì xuống dòng. */
+.ems-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+.ems-toolbar-filters,
+.ems-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ems-toolbar-actions {
+  margin-left: auto;
+}
+
+/* Màn hình hẹp (điện thoại): ô lọc chiếm cả hàng. */
+@media (max-width: 640px) {
+  .ems-toolbar-filters > * {
+    width: 100% !important;
+  }
+}

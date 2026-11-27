@@ -35,7 +35,7 @@ export function DocumentReportPage() {
   const r = q.data;
   return (
     <Card title={t.report}>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <DatePicker.RangePicker format="DD/MM/YYYY" allowClear={false} value={range} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
         <div style={{ width: 280 }}><DepartmentSelect value={department} onChange={setDepartment} /></div>
         <ReportFileButtons path="/api/v1/Document/Report" name="bao-cao-van-ban"

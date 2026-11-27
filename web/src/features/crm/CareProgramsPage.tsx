@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -77,7 +78,7 @@ function ProgramsTab() {
       <Alert type="info" showIcon message={t.hint} />
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Space wrap>
-        {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.add}</Button>}
+        {manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t.add}</Button>}
         <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onChange={(e) => setFilter(e.target.value)} aria-label={vi.common.search} />
         <ExportButton type="Care_Program" />
       </Space>
@@ -204,7 +205,7 @@ function SegmentsTab() {
     <Space direction="vertical" style={{ width: '100%' }}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Space wrap>
-        {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.segAdd}</Button>}
+        {manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t.segAdd}</Button>}
         <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onChange={(e) => setFilter(e.target.value)} aria-label={vi.common.search} />
       </Space>
       <Table<Segment> rowKey={(s) => s.rule.id} size="small" loading={q.isFetching} dataSource={matches(q.data ?? [], (s) => `${s.rule.code} ${s.rule.name}`)} pagination={{ pageSize: 20, hideOnSinglePage: true }}

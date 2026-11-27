@@ -1,3 +1,4 @@
+import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Checkbox, Form, Input, Space, Table, Typography } from 'antd';
 import { useEffect, useState } from 'react';
@@ -55,11 +56,11 @@ export function EvaluationsPage() {
 
   return (
     <Card title={vi.nav2.evaluations} extra={canManage && <Button type="primary" onClick={() => setOpening(true)}>{vi.hr.newEvaluation}</Button>}>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.hr.mine}</Checkbox>
         <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
         {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Employee_Evaluation" params={{ Mine: mine || undefined, Employee_ID: employeeId }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}

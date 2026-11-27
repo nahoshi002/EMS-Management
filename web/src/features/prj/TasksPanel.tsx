@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, DatePicker, Drawer, Form, Input, InputNumber, Progress, Select, Space, Table, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -41,7 +42,7 @@ export function TasksPanel({ projectId }: { projectId: string }) {
 
   return (
     <>
-      {can(P.project.manage) && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{vi.common.create}</Button>}
+      {can(P.project.manage) && <Button type="primary" icon={<PlusOutlined />} style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{vi.common.create}</Button>}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<Task>
         rowKey="id"

@@ -1,3 +1,4 @@
+import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, DatePicker, Form, InputNumber, Select, Space, Statistic, Table, Tabs } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -54,9 +55,9 @@ export function TimesheetsPage() {
   );
 
   return (
-    <Card title={vi.prj.timesheets} extra={can(P.timesheet.record) && <Button type="primary" onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
+    <Card title={vi.prj.timesheets} extra={can(P.timesheet.record) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
       <Alert type="info" showIcon message={vi.prj.timesheetHint} style={{ marginBottom: 12 }} />
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <Select allowClear showSearch filterOption={filterOption} placeholder={vi.prj.projects} style={{ width: 260 }} options={projects.options} value={projectId} onChange={setProjectId} />
         <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Draft', 'Submitted', 'Approved', 'Cancelled'])} value={status} onChange={setStatus} />
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
@@ -175,7 +176,7 @@ export function ProjectReportPage() {
         ...(can(P.laborRate.manage) ? [{
           key: 'rates', label: vi.prj.laborRates, children: (
             <>
-              <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setAdding(true)}>{vi.common.create}</Button>
+              <Button type="primary" icon={<PlusOutlined />} style={{ marginBottom: 12 }} onClick={() => setAdding(true)}>{vi.common.create}</Button>
               <Table rowKey="id" size="small" loading={rates.isFetching} dataSource={rates.data ?? []} pagination={false}
                 columns={[
                   { title: vi.position.title, dataIndex: 'positionId', render: (id: string) => positions.name(id) },

@@ -220,7 +220,7 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
 
   return (
     <>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
           options={statusOptions(['Included', 'Removed', 'Invalid_Address', 'Duplicate', 'Test'])} />
         {canUpdate && <Button type="primary" onClick={() => setAdding(true)}>{vi.eml.addRecipients}</Button>}

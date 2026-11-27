@@ -88,7 +88,7 @@ export function EmployeeSelect(props: ValueProps & { allowClear?: boolean; place
       loading={s.loading}
       options={s.options}
       placeholder={props.placeholder ?? vi.shared.searchEmployee}
-      style={props.style}
+      style={{ width: '100%', ...props.style }} /* không tràn khỏi ô bao (thanh lọc đặt độ rộng ở thẻ div ngoài) */
       value={props.value ?? undefined}
       disabled={props.disabled}
       onChange={(v: string | undefined) => { if (v) s.remember([v]); props.onChange?.(v ?? null); s.setSearch(''); }}
@@ -99,9 +99,10 @@ export function EmployeeSelect(props: ValueProps & { allowClear?: boolean; place
 /** Chọn nhiều nhân viên – tìm phía máy chủ. */
 export function EmployeeMultiSelect({ value, onChange, disabled }: { value?: string[]; onChange?: (value: string[]) => void; disabled?: boolean }) {
   const s = useEmployeeSearch(value ?? []);
-  if (!s.enabled) return <Select mode="tags" value={value} onChange={onChange} disabled={disabled} placeholder={vi.shared.uuidHint} />;
+  if (!s.enabled) return <Select mode="tags" style={{ width: '100%' }} value={value} onChange={onChange} disabled={disabled} placeholder={vi.shared.uuidHint} />;
   return (
     <Select
+      style={{ width: '100%' }}
       mode="multiple"
       showSearch
       filterOption={false}
@@ -153,6 +154,7 @@ export function UserSelect(props: ValueProps) {
   if (!can(P.user.read)) return <PersonSearchSelect {...props} />;
   return (
     <Select
+      style={{ width: '100%' }}
       showSearch
       allowClear
       filterOption={filterOption}
@@ -184,6 +186,7 @@ function PersonSearchSelect({ value, onChange, disabled }: ValueProps) {
   if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: name(value) ?? value.slice(0, 8) });
   return (
     <Select
+      style={{ width: '100%' }}
       showSearch
       allowClear
       filterOption={false}
@@ -219,6 +222,7 @@ export function DocumentSelect(props: ValueProps) {
   if (props.value && !options.some((o) => o.value === props.value)) options.unshift({ value: props.value, label: props.value });
   return (
     <Select
+      style={{ width: '100%' }}
       showSearch
       allowClear
       filterOption={false}
@@ -253,6 +257,7 @@ export function DocumentVersionSelect(props: ValueProps) {
         }}
       />
       <Select
+        style={{ width: '100%' }}
         placeholder={vi.shared.documentVersion}
         disabled={!documentId || props.disabled}
         loading={versions.isFetching}

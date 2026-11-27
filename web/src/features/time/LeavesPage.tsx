@@ -1,3 +1,4 @@
+import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, AutoComplete, Button, Card, DatePicker, Form, Input, InputNumber, Select, Space, Table, Tabs } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -101,16 +102,16 @@ export function LeavesPage() {
             label: vi.time.leaves,
             children: (
               <>
-                <Space wrap style={{ marginBottom: 12 }}>
+                <Space wrap style={{ marginBottom: 16 }}>
                   <ViewFilterTag view={onDate ? 'Today' : undefined} onClear={() => { setOnDate(undefined); url.clear('On_Date'); list.resetPage(); }} />
                   <Input.Search allowClear placeholder={vi.common.searchLeave} onSearch={list.setSearch} style={{ width: 260 }} />
                   <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
                   <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
                     options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'Rejected', 'Cancelled'])} />
                   {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
-                  <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+                  <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
                   <ExportButton type="Leave_Request" params={{ ...list.query, Employee_ID: employeeId, ...statusQuery(status), On_Date: onDate }} />
-                  {can(P.leave.create) && <Button type="primary" onClick={() => setEditing(null)}>{vi.common.create}</Button>}
+                  {can(P.leave.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing(null)}>{vi.common.create}</Button>}
                 </Space>
                 <Table<Leave>
                   rowKey="id"
@@ -202,7 +203,7 @@ function BalancePanel() {
   });
   return (
     <>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
         {vi.time.year}
         <InputNumber min={2000} max={2100} value={year} onChange={(v) => setYear(v ?? dayjs().year())} />

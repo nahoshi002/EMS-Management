@@ -1,4 +1,4 @@
-import { InboxOutlined, ReloadOutlined } from '@ant-design/icons';
+import { InboxOutlined, ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Badge, Button, Card, Col, DatePicker, Form, Input, Menu, Modal, Row, Select, Space, Table, Tabs, Typography, Upload } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -122,8 +122,8 @@ export function DocumentsPage() {
         </Card>
       </Col>
       <Col flex="auto" style={{ minWidth: 0 }}>
-        <Card title={t.title} extra={can(P.document.create) && <Button type="primary" onClick={() => setCreating(true)}>{t.create}</Button>}>
-          <Space wrap style={{ marginBottom: 12 }}>
+        <Card title={t.title} extra={can(P.document.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{t.create}</Button>}>
+          <Space wrap style={{ marginBottom: 16 }}>
             <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onSearch={list.setSearch} onChange={(e) => !e.target.value && list.setSearch('')} />
             <Select allowClear placeholder={t.direction} style={{ width: 150 }} value={direction} onChange={(v) => { setDirection(v); list.resetPage(); }}
               options={DIRECTIONS.map((d) => ({ value: d, label: t.directions[d] }))} />

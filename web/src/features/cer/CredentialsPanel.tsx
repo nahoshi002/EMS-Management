@@ -1,3 +1,4 @@
+import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Checkbox, Col, DatePicker, Descriptions, Drawer, Form, Input, Row, Select, Space, Table, Tag, type FormInstance } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -70,7 +71,7 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
 
   return (
     <>
-      <Space wrap style={{ marginBottom: 12 }}>
+      <Space wrap style={{ marginBottom: 16 }}>
         <ViewFilterTag view={expiredOnly ? 'Expired' : undefined} onClear={() => { setExpiredOnly(false); url.clear('Expired_Only'); }} />
         {!employeeId && (
           <div style={{ width: 260 }}>
@@ -79,9 +80,9 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
         )}
         <Select allowClear placeholder={vi.cer.verification} style={{ width: 170 }} value={status} onChange={setStatus}
           options={statusOptions(['Draft', 'Pending', 'Verified', 'Rejected'])} />
-        <Button onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         {showEmployee && <ExportButton type="Employee_Credential" params={{ Employee_ID: effectiveEmployee, Status: status, Expired_Only: expiredOnly || undefined }} />}
-        {can(P.credential.create) && <Button type="primary" onClick={() => setCreating(true)}>{vi.common.create}</Button>}
+        {can(P.credential.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <Table<Credential>

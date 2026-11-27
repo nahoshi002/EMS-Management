@@ -27,22 +27,27 @@ export function ListToolbar({
   exportType?: string;
   exportParams?: Record<string, string | number | boolean | null | undefined>;
 }) {
+  // Bộ lọc bên trái, nút thao tác bên phải (rà soát giao diện 2026-11-28) – CSS .ems-toolbar trong global.css.
   return (
-    <Space wrap style={{ marginBottom: 16 }}>
-      {onSearch && (
-        <Input.Search allowClear placeholder={searchPlaceholder ?? vi.common.searchPlaceholder} onSearch={onSearch} style={{ width: 260 }} />
-      )}
-      {filters}
-      <Button icon={<ReloadOutlined />} onClick={onReload}>
-        {vi.common.reload}
-      </Button>
-      {exportType && <ExportButton type={exportType} params={exportParams} />}
-      {onCreate && (
-        <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
-          {vi.common.create}
+    <div className="ems-toolbar">
+      <div className="ems-toolbar-filters">
+        {onSearch && (
+          <Input.Search allowClear placeholder={searchPlaceholder ?? vi.common.searchPlaceholder} onSearch={onSearch} style={{ width: 260 }} />
+        )}
+        {filters}
+      </div>
+      <div className="ems-toolbar-actions">
+        <Button icon={<ReloadOutlined />} onClick={onReload}>
+          {vi.common.reload}
         </Button>
-      )}
-    </Space>
+        {exportType && <ExportButton type={exportType} params={exportParams} />}
+        {onCreate && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
+            {vi.common.create}
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }
 

@@ -32,6 +32,8 @@ public static class DependencyInjection
     private static void AddExports(IServiceCollection services)
     {
         // Bộ tra tên cho tệp xuất (mọi phân hệ dùng): "Mã – Tên".
+        services.AddExportNameLookup<IOrganizationDbContext>(RefKinds.Company, async (db, ids, ct) =>
+            await db.Companies.AsNoTracking().Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name, ct));
         services.AddExportNameLookup<IOrganizationDbContext>(RefKinds.Branch, async (db, ids, ct) =>
             await db.Branches.AsNoTracking().Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => $"{x.Code} – {x.Name}", ct));
         services.AddExportNameLookup<IOrganizationDbContext>(RefKinds.Department, async (db, ids, ct) =>
