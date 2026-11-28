@@ -5,9 +5,10 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { DateField, vnTextToDate } from '@/components/DateTimeField';
-import { Button, Card, Chip, colors, Empty, ErrorText, Field, IconBubble, Loading, Notice, Screen, StatTile, Tag, type Tone } from '@/components/ui';
+import { Button, Card, Chip, colors, Empty, ErrorText, Field, IconBubble, Loading, Notice, Screen, StatTile, Tag, type Tone, SearchBox, Muted, ShowMore } from '@/components/ui';
 import { addDays, formatDate, formatDateTime, parseVnDate, todayVn, vnDateTime } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
+import { useSearchList } from '@/lib/listSearch';
 
 const TYPES = ['Annual', 'Sick', 'Unpaid'] as const;
 type Leave = Schemas['LeaveRequestListItemDto'];
@@ -50,9 +51,11 @@ export default function LeaveScreen() {
   });
   const mine = useQuery({
     queryKey: ['myLeaves', employeeId],
-    queryFn: () => unwrap(api.GET('/api/v1/Leave_Request', { params: { query: { Employee_ID: employeeId, Page_Size: 20, Sort_By: '-startAt' } } })),
+    queryFn: () => unwrap(api.GET('/api/v1/Leave_Request', { params: { query: { Employee_ID: employeeId, Page_Size: 200, Sort_By: '-startAt' } } })),
     enabled: !!employeeId && can(P.leave.read),
   });
+  // Tìm + "Xem thêm" đồng nhất (2026-11-28): tìm cả tên loại nghỉ, trạng thái tiếng Việt.
+  const history = useSearchList(mine.data?.items, { text: (l) => `${vi.leave.types[l.type] ?? ''} ${vi.leave.statuses[shownStatus(l)] ?? ''}` });
   const refresh = async (text: string) => {
     setMessage(text);
     await queryClient.invalidateQueries({ queryKey: ['myLeaves'] });
@@ -126,7 +129,9 @@ export default function LeaveScreen() {
         {mine.isLoading && <Loading />}
         <ErrorText error={mine.error} />
         {mine.data?.items.length === 0 && <Empty text={vi.leave.none} icon="calendar-clear-outline" />}
-        {mine.data?.items.map((l) => {
+        {history.all > 0 && <SearchBox testID="leave-search" value={history.search} onChangeText={history.setSearch} count={{ shown: history.total, total: history.all }} />}
+        {history.all > 0 && history.total === 0 && <Muted>{vi.common.noMatch}</Muted>}
+        {history.visible.map((l) => {
           const st = shownStatus(l);
           const cancellable = can(P.leave.cancel) && ((l.status === 'Draft' && !l.pendingApproval) || (l.status === 'Approved' && !l.pendingCancellation));
           return (
@@ -149,6 +154,7 @@ export default function LeaveScreen() {
             </View>
           );
         })}
+        <ShowMore remaining={history.remaining} onPress={history.more} />
       </Card>
     </Screen>
   );

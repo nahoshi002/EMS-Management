@@ -11,7 +11,6 @@ import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters } from '@/shared/urlFilters';
-import { ExportButton } from '@/shared/PageParts';
 import { ClientTable } from '@/shared/ClientTable';
 
 const c = vi.crm.care;
@@ -152,12 +151,11 @@ export function ChannelMessagesPage() {
     <ZaloTemplatesCard />
     <Card title={c.monitor}>
       <Space direction="vertical" style={{ width: '100%' }}>
-        <Space wrap>
-          <Select allowClear placeholder={vi.common.status} style={{ width: 200 }} value={status} onChange={setStatus}
-            options={['Queued', 'Sent', 'Failed', 'Cancelled'].map((x) => ({ value: x, label: (vi.status as Record<string, string>)[x] ?? x }))} />
-          <ExportButton type="Channel_Message" params={{ Status: status }} />
-        </Space>
-        <ClientTable<Schemas['ChannelMessageDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
+        <ClientTable<Schemas['ChannelMessageDto']> toolbar="full" onReload={() => void q.refetch()}
+          exportType="Channel_Message" exportParams={{ Status: status }}
+          filters={<Select allowClear placeholder={vi.common.status} style={{ width: 200 }} value={status} onChange={setStatus}
+            options={['Queued', 'Sent', 'Failed', 'Cancelled'].map((x) => ({ value: x, label: (vi.status as Record<string, string>)[x] ?? x }))} />}
+          rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
           columns={[
             { title: c.channel, dataIndex: 'channel', render: (v: string) => c.channels[v] ?? v },
             { title: c.to, dataIndex: 'address' },
@@ -354,11 +352,9 @@ export function ZaloFollowersPage() {
       <Space direction="vertical" style={{ width: '100%' }}>
         <Alert type="info" showIcon message={z.followersHint} />
         {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-        <Space wrap>
-          <Input.Search allowClear placeholder={z.followerSearch} style={{ width: 320 }} onSearch={setSearch} aria-label={vi.common.search} />
-          <ExportButton type="Zalo_Follower" params={{ Search: search }} />
-        </Space>
-        <ClientTable<Schemas['ZaloFollowerDto']> rowKey="userId" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
+        <ClientTable<Schemas['ZaloFollowerDto']> toolbar="full" onSearch={setSearch} searchPlaceholder={z.followerSearch}
+          onReload={() => void q.refetch()} exportType="Zalo_Follower" exportParams={{ Search: search }}
+          rowKey="userId" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
           columns={[
             { title: z.follower, render: (_, f) => <>{f.sharedName ?? '—'}<div style={{ fontSize: 12, color: '#8c8c8c' }}>ID {f.userId}</div></> },
             { title: z.sharedPhone, dataIndex: 'sharedPhone', render: (v: string | null) => v ?? '—' },

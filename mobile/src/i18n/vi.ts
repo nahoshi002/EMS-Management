@@ -15,6 +15,12 @@ export const vi = {
     close: 'Đóng',
     pickDate: 'Chọn ngày',
     pickTime: 'Chọn giờ',
+    search: 'Tìm kiếm',
+    searchPlaceholder: 'Tìm (gõ không cần dấu)…',
+    clearSearch: 'Xóa ô tìm',
+    matches: (shown: number, total: number) => `Khớp ${shown}/${total} mục`,
+    showMore: (n: number) => `Xem thêm (còn ${n})`,
+    noMatch: 'Không có mục nào khớp từ khóa.',
   },
   errors: {
     unknown: 'Có lỗi xảy ra. Vui lòng thử lại.',

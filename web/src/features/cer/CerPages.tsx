@@ -158,11 +158,11 @@ export function PositionRequirementsPage() {
   });
   return (
     <Card title={vi.nav2.positionRequirements}>
-      <Space style={{ marginBottom: 12 }}>
-        <Select showSearch filterOption={filterOption} placeholder={vi.cer.position} style={{ width: 320 }} options={positions.options} value={positionId} onChange={setPositionId} />
-        {positionId && can(P.positionRequirement.manage) && <Button type="primary" onClick={() => setAdding(true)}>{vi.cer.newRequirementVersion}</Button>}
-      </Space>
       <ClientTable
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={positionId && can(P.positionRequirement.manage) ? () => setAdding(true) : undefined} createLabel={vi.cer.newRequirementVersion}
+        filters={<Select showSearch filterOption={filterOption} placeholder={vi.cer.position} style={{ width: 320 }} options={positions.options} value={positionId} onChange={setPositionId} />}
         rowKey="versionNumber"
         loading={q.isFetching}
         dataSource={[...(q.data ?? [])].sort((a, b) => b.versionNumber - a.versionNumber)}

@@ -11,7 +11,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
-import { ClientTable } from '@/shared/ClientTable';
+import { ClientTable, type ClientToolbarProps } from '@/shared/ClientTable';
 
 export type ChangeRequestView = Schemas['EmployeeChangeRequestViewDto'];
 type Employee = Schemas['EmployeeDto'];
@@ -95,8 +95,10 @@ export function ChangeRequestModal({ open, employee, editing, onClose }: {
 }
 
 /** Bảng đề nghị. <paramref name="own"/>: chủ đề nghị – được sửa/tải chứng từ/trình/hủy khi còn nháp. */
-export function ChangeRequestTable({ rows, own, onEdit, loading }: {
+export function ChangeRequestTable({ rows, own, onEdit, loading, listProps }: {
   rows: ChangeRequestView[]; own: boolean; onEdit?: (r: ChangeRequestView) => void; loading?: boolean;
+  /** Thanh công cụ khi bảng là danh sách chính của trang (toolbar="full"…). */
+  listProps?: ClientToolbarProps;
 }) {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
@@ -121,7 +123,7 @@ export function ChangeRequestTable({ rows, own, onEdit, loading }: {
     }
   };
   return (
-    <ClientTable<ChangeRequestView> rowKey={(r) => r.request.id} size="small" loading={loading} dataSource={rows} columns={[
+    <ClientTable<ChangeRequestView> {...listProps} rowKey={(r) => r.request.id} size="small" loading={loading} dataSource={rows} columns={[
       ...(own ? [] : [{ title: vi.self.employee, render: (_: unknown, r: ChangeRequestView) => `${r.employeeCode} – ${r.employeeName}` }]),
       { title: vi.self.requests, render: (_, r) => <ChangeItems items={r.items} /> },
       { title: vi.self.reason, render: (_, r) => r.request.reason },

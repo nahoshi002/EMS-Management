@@ -5,10 +5,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { Button, ButtonRow, Card, Chip, colors, Empty, ErrorText, Field, InfoLine, Loading, Notice, Row, Screen, Tag, type Tone } from '@/components/ui';
+import { Button, ButtonRow, Card, Chip, colors, Empty, ErrorText, Field, InfoLine, Loading, Notice, Row, Screen, Tag, type Tone, SearchBox, Muted, ShowMore } from '@/components/ui';
 import { addDays, formatDate, todayVn, weekday } from '@/lib/dates';
 import { useShiftNames } from '@/lib/shifts';
 import { vi } from '@/i18n/vi';
+import { useSearchList } from '@/lib/listSearch';
 
 type Swap = Schemas['ShiftSwapViewDto'];
 type Shift = Schemas['ShiftAssignmentDto'];
@@ -58,6 +59,7 @@ export default function SwapsScreen() {
   if (!me?.employeeId) return <Screen><Notice tone="primary" text={vi.me.noEmployee} /></Screen>;
   const toAnswer = (swaps.data ?? []).filter((s) => s.iAmCounterpart && s.request.status === 'Pending_Counterpart');
   const others = (swaps.data ?? []).filter((s) => !toAnswer.includes(s));
+  const history = useSearchList(others, { text: (s) => `${vi.swaps.types[s.request.type] ?? ''} ${vi.swaps.statuses[s.request.status] ?? ''}` });
 
   return (
     <Screen refreshing={swaps.isFetching} onRefresh={() => { void swaps.refetch(); void upcoming.refetch(); }}>
@@ -105,7 +107,9 @@ export default function SwapsScreen() {
         {swaps.isLoading && <Loading />}
         <ErrorText error={swaps.error} />
         {!swaps.isLoading && others.length === 0 && <Empty text={vi.swaps.none} />}
-        {others.map((s) => {
+        {history.all > 0 && <SearchBox testID="swap-search" value={history.search} onChangeText={history.setSearch} count={{ shown: history.total, total: history.all }} />}
+        {history.all > 0 && history.total === 0 && <Muted>{vi.common.noMatch}</Muted>}
+        {history.visible.map((s) => {
           const canCancel = s.iAmRequester && (s.request.status === 'Pending_Counterpart' || s.request.status === 'Pending_Approval');
           return (
             <View key={s.request.id} style={styles.item}>
@@ -121,6 +125,7 @@ export default function SwapsScreen() {
             </View>
           );
         })}
+        <ShowMore remaining={history.remaining} onPress={history.more} />
       </Card>
     </Screen>
   );

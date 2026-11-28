@@ -1,4 +1,3 @@
-import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Col, DatePicker, Form, Input, Row, Select, Space, Statistic } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -13,7 +12,7 @@ import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCourseOptions, useCredentialTypeOptions, useEmployeeOptions, usePositionOptions } from '@/shared/lookups';
 import { EmployeeSelect } from '@/shared/pickers';
-import { ExportButton, ReportFileButtons } from '@/shared/PageParts';
+import { ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
@@ -48,15 +47,15 @@ export function NeedsPage() {
       .join(' · ');
 
   return (
-    <Card title={vi.trn.needs} extra={can(P.need.create) && <Button type="primary" onClick={() => setCreating(true)}>{vi.trn.newNeed}</Button>}>
-      <Space style={{ marginBottom: 12 }}>
-        <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
-          options={statusOptions(['Open', 'Planned', 'Closed', 'Rejected'])} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        <ExportButton type="Training_Need" params={{ Status: status }} />
-      </Space>
+    <Card title={vi.trn.needs}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <ClientTable<Need>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={can(P.need.create) ? () => setCreating(true) : undefined} createLabel={vi.trn.newNeed}
+        exportType="Training_Need" exportParams={{ Status: status }}
+        filters={<Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
+          options={statusOptions(['Open', 'Planned', 'Closed', 'Rejected'])} />}
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data ?? []}

@@ -30,14 +30,15 @@ export function MyDocumentsPage() {
           key: 'assignments', label: <Space>{t.myAssignments}{open > 0 && <Tag color="blue">{open}</Tag>}</Space>,
           children: (
             <AssignmentTable rows={assignments.data ?? []} loading={assignments.isFetching} canCancel={false} showDocument onOpen={setViewingId}
-              onAction={(a, action) => setClosing({ a, action })} />
+              onAction={(a, action) => setClosing({ a, action })} listProps={{ toolbar: 'full', pageSize: 20, onReload: () => void assignments.refetch() }} />
           ),
         },
         {
           key: 'reads', label: <Space>{t.myReads}{(reads.data?.length ?? 0) > 0 && <Tag color="orange">{reads.data!.length}</Tag>}</Space>,
           children: (
-            <ClientTable<Schemas['MyReadDto']> rowKey="requirementId" size="small" loading={reads.isFetching} dataSource={reads.data ?? []}
-              locale={{ emptyText: t.nothing }} pageSize={10}
+            <ClientTable<Schemas['MyReadDto']> toolbar="full" onReload={() => void reads.refetch()}
+              rowKey="requirementId" size="small" loading={reads.isFetching} dataSource={reads.data ?? []}
+              locale={{ emptyText: t.nothing }} pageSize={20}
               columns={[
                 { title: t.title, render: (_, r) => <Button type="link" size="small" onClick={() => setViewingId(r.documentId)}>{`${r.documentCode} – ${r.documentName}`}</Button> },
                 { title: vi.document.versionNumber, dataIndex: 'versionNumber', width: 100 },

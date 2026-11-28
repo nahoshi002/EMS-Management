@@ -1,6 +1,6 @@
-import { CheckOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CheckOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Badge, Button, Card, Input, Segmented, Select, Space, Table, Tooltip, Typography, theme } from 'antd';
+import { Badge, Button, Card, Segmented, Select, Space, Table, Tooltip, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { vi } from '@/i18n/vi';
@@ -17,7 +17,7 @@ import {
   useOpenNotification,
   type Notification,
 } from './NotificationCenter';
-import { AdvancedSearch } from '@/shared/columnFilters';
+import { ListToolbar } from '@/shared/PageParts';
 
 /** FR-EML-012: thông báo của tôi – lọc chưa đọc/nhóm, chưa đọc nền xanh nhạt + chữ đậm, bấm dòng để mở hồ sơ nguồn. */
 export function NotificationsPage() {
@@ -47,13 +47,13 @@ export function NotificationsPage() {
           <Button icon={<CheckOutlined />} disabled={pending === 0} loading={markAll.isPending} onClick={() => markAll.mutate(category)}>
             {category ? vi.notify.markCategoryRead : vi.notify.markAllRead}
           </Button>
-          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         </Space>
       }
     >
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search allowClear placeholder={vi.common.searchTitle} onSearch={list.setSearch} style={{ width: 260 }} />
-        <AdvancedSearch fields={q.data?.fields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
+      {/* Thanh tìm kiếm chung (2026-11-28): ô tìm + Tìm nâng cao + Tải lại như mọi danh sách. */}
+      <ListToolbar list={list} fields={q.data?.fields} onSearch={list.setSearch} searchPlaceholder={vi.common.searchTitle} onReload={() => void q.refetch()}
+        filters={(
+      <>
         <Segmented
           value={unreadOnly ? 'unread' : 'all'}
           onChange={(v) => { setUnreadOnly(v === 'unread'); list.resetPage(); }}
@@ -80,7 +80,9 @@ export function NotificationsPage() {
             ),
           }))}
         />
-      </Space>
+      </>
+        )}
+      />
       <Table<Notification>
         rowKey="id"
         loading={q.isFetching}

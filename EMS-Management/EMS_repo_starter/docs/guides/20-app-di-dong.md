@@ -17,6 +17,10 @@
 > Trang đăng nhập không mở được: kiểm tra địa chỉ máy chủ và mạng bệnh viện; điện thoại phải tin chứng chỉ HTTPS nội bộ (nhờ CNTT cài).
 > Tài khoản bị khóa thì app tự về màn đăng nhập ở thao tác kế tiếp.
 
+## Tìm trong danh sách (mọi màn)
+
+Mọi danh sách trên app (Việc của tôi, Thông báo, Đơn nghỉ, Đổi ca, Phiếu lương) có cùng một **ô tìm** ở đầu danh sách. Gõ không cần dấu, ví dụ "nghi om" khớp "Nghỉ ốm". Bấm ⓧ để xóa. Khi đang tìm, app hiện số mục khớp trên tổng số. Danh sách hiện 10 mục một lần; bấm **Xem thêm (còn N)** để hiện tiếp. Riêng Thông báo tìm trên máy chủ, nên tìm được cả thông báo cũ chưa tải.
+
 ## Trang chủ
 
 ![Trang chủ app](images/mobile-02-trang-chu.jpg)

@@ -6,7 +6,8 @@ import { vi } from '@/i18n/vi';
 import { ListToolbar } from './PageParts';
 import { useClientList } from './useClientList';
 
-type Props<T> = Omit<TableProps<T>, 'pagination'> & {
+/** Thanh công cụ của ClientTable – để bảng dùng chung (vd ChangeRequestTable) nhận cấu hình từ trang. */
+export type ClientToolbarProps = {
   /**
    * <c>full</c>: thanh công cụ chung của màn danh sách (ô tìm, Tìm nâng cao, Tải lại, Xuất, Thêm mới);
    * <c>compact</c> (mặc định): bảng trong drawer/tab – ô tìm gọn hiện khi nhiều hơn 10 dòng hoặc đang lọc;
@@ -22,14 +23,18 @@ type Props<T> = Omit<TableProps<T>, 'pagination'> & {
   filters?: ReactNode;
   exportType?: string;
   exportParams?: Record<string, string | number | boolean | string[] | null | undefined>;
+  /** Tìm ở máy chủ (API có tham số Search) thay cho tìm trên dữ liệu đã tải. */
+  onSearch?: (value: string) => void;
 };
+
+type Props<T> = Omit<TableProps<T>, 'pagination'> & ClientToolbarProps;
 
 /**
  * Bảng cho danh sách trả mảng (yêu cầu 2026-11-28): phân trang, ô tìm không dấu và lọc theo cột đồng nhất với các màn danh sách phân trang
  * ở máy chủ (useListState + ListToolbar). Dùng thay cho <Table> – giữ nguyên các prop khác.
  */
 export function ClientTable<T extends object>({
-  dataSource, columns, toolbar = 'compact', pageSize, searchPlaceholder, onReload, onCreate, createLabel, filters, exportType, exportParams, ...rest
+  dataSource, columns, toolbar = 'compact', pageSize, searchPlaceholder, onReload, onCreate, createLabel, filters, exportType, exportParams, onSearch, ...rest
 }: Props<T>) {
   const list = useClientList<T>(dataSource, { compact: toolbar !== 'full', pageSize });
   const cols = list.columns<T>(columns ?? []);
@@ -37,7 +42,7 @@ export function ClientTable<T extends object>({
   return (
     <>
       {toolbar === 'full' && (
-        <ListToolbar onSearch={list.setSearch} searchPlaceholder={searchPlaceholder} onReload={onReload ?? (() => undefined)} onCreate={onCreate} createLabel={createLabel}
+        <ListToolbar onSearch={onSearch ?? list.setSearch} searchPlaceholder={searchPlaceholder} onReload={onReload ?? (() => undefined)} onCreate={onCreate} createLabel={createLabel}
           filters={filters} exportType={exportType} exportParams={exportParams} list={list} />
       )}
       {showCompact && (

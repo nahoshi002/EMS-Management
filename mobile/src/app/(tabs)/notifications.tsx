@@ -4,9 +4,10 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api, unwrap, type Schemas } from '@/api/client';
-import { Button, Card, Chip, colors, Empty, ErrorText, Loading, Screen, Segmented, type IconName } from '@/components/ui';
+import { Button, Card, Chip, colors, Empty, ErrorText, Loading, Screen, Segmented, type IconName, SearchBox } from '@/components/ui';
 import { formatDateTime, formatRelative } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
+import { useDebounced } from '@/lib/listSearch';
 
 const PAGE = 30;
 type Notification = Schemas['MyNotificationDto'];
@@ -48,13 +49,15 @@ export default function NotificationsScreen() {
   const queryClient = useQueryClient();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [category, setCategory] = useState<string | undefined>();
+  const [search, setSearch] = useState('');
+  const term = useDebounced(search.trim());
   const summary = useQuery({ queryKey: ['notifications', 'summary'], queryFn: () => unwrap(api.GET('/api/v1/Notification/Summary')) });
   const list = useInfiniteQuery({
-    queryKey: ['notifications', 'list', unreadOnly, category],
+    queryKey: ['notifications', 'list', unreadOnly, category, term],
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       unwrap(api.GET('/api/v1/Notification', {
-        params: { query: { Page_Number: pageParam, Page_Size: PAGE, ...(unreadOnly ? { Unread_Only: true } : {}), ...(category ? { Category: category } : {}) } },
+        params: { query: { Page_Number: pageParam, Page_Size: PAGE, ...(unreadOnly ? { Unread_Only: true } : {}), ...(category ? { Category: category } : {}), ...(term ? { Search: term } : {}) } },
       })),
     getNextPageParam: (last) => (last.pageNumber * last.pageSize < last.totalCount ? last.pageNumber + 1 : undefined),
   });
@@ -96,12 +99,13 @@ export default function NotificationsScreen() {
             return <Chip key={c} testID={`notification-category-${c}`} label={label} color={metaOf(c).color} selected={category === c} onPress={() => setCategory(c)} />;
           })}
         </ScrollView>
+        <SearchBox testID="notification-search" value={search} onChangeText={setSearch} />
       </Card>
 
       {list.isLoading && <Loading />}
       <ErrorText error={list.error ?? markRead.error ?? markAll.error} />
       {!list.isLoading && items.length === 0 && (
-        <Card><Empty icon="notifications-off-outline" text={unreadOnly ? vi.notifications.noneUnread : vi.notifications.none} /></Card>
+        <Card><Empty icon="notifications-off-outline" text={term ? vi.common.noMatch : unreadOnly ? vi.notifications.noneUnread : vi.notifications.none} /></Card>
       )}
       {items.length > 0 && (
         <View style={styles.list}>

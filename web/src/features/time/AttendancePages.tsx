@@ -1,4 +1,4 @@
-import { DownloadOutlined, ReloadOutlined, PlusOutlined } from '@ant-design/icons';
+import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -56,13 +56,14 @@ export function AttendancePeriodsPage() {
   };
 
   return (
-    <Card title={vi.time.periods} extra={can(P.attendancePeriod.manage) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <Space style={{ marginBottom: 12 }}>
-        <Input.Search allowClear placeholder={vi.common.code} onSearch={(v) => setCode(v.trim())} style={{ width: 220 }} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        <ExportButton type="Attendance_Period" params={{ Code: code }} />
-      </Space>
+    <Card title={vi.time.periods}>
       <ClientTable<Period>
+        toolbar="full"
+        onSearch={(v) => setCode(v.trim())}
+        searchPlaceholder={vi.common.code}
+        onReload={() => void q.refetch()}
+        onCreate={can(P.attendancePeriod.manage) ? () => setCreating(true) : undefined}
+        exportType="Attendance_Period" exportParams={{ Code: code }}
         rowKey="id"
         loading={q.isFetching}
         dataSource={[...(q.data ?? [])].sort((a, b) => b.startDate.localeCompare(a.startDate) || b.versionNumber - a.versionNumber)}

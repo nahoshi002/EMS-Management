@@ -8,7 +8,7 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, todayDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
-import { ConfirmButton, ExportButton } from '@/shared/PageParts';
+import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
@@ -125,9 +125,12 @@ function SwapTable({ query }: { query: 'mine' | 'all' }) {
     { invalidate: [['swap']] },
   );
   return (
-    <Card size="small" title={query === 'mine' ? s.myRequests : s.department} extra={query === 'all' && <ExportButton type="Shift_Swap_Request" />}>
+    <Card size="small" title={query === 'mine' ? s.myRequests : s.department}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <ClientTable<Swap>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        exportType={query === 'all' ? 'Shift_Swap_Request' : undefined}
         rowKey={(x) => x.request.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
         columns={[
           { title: s.type, render: (_, x) => s.types[x.request.type] ?? x.request.type },

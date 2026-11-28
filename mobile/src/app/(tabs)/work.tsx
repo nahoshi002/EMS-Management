@@ -4,10 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { Button, ButtonRow, Card, colors, Empty, ErrorText, Field, IconBubble, InfoLine, Loading, Muted, Notice, Screen, Segmented, Tag } from '@/components/ui';
+import { Button, ButtonRow, Card, colors, Empty, ErrorText, Field, IconBubble, InfoLine, Loading, Muted, Notice, Screen, Segmented, Tag, SearchBox, ShowMore } from '@/components/ui';
 import { formatDate, formatDateTime, formatRelative } from '@/lib/dates';
 import { DocumentOpenError, formatSize, openDocumentVersion } from '@/lib/documents';
 import { vi } from '@/i18n/vi';
+import { useSearchList } from '@/lib/listSearch';
 
 type Task = Schemas['WorkflowTaskQueueItemDto'];
 type Decision = 'Approved' | 'Rejected' | 'Returned';
@@ -32,6 +33,11 @@ export default function WorkScreen() {
   const counts: Record<Tab, number> = { approvals: tasks.data?.length ?? 0, reads: reads.data?.length ?? 0, assignments: open.length };
   const tabs: Tab[] = canDecide ? ['approvals', 'reads', 'assignments'] : ['reads', 'assignments'];
   const tab = picked ?? tabs.find((t) => counts[t] > 0) ?? tabs[0];
+  // Tìm + "Xem thêm" đồng nhất (2026-11-28): mỗi thẻ một ô tìm.
+  const taskList = useSearchList(tasks.data, { text: (t) => vi.work.resourceTypes[t.resourceType] ?? t.resourceType });
+  const readList = useSearchList(reads.data);
+  const assignList = useSearchList(open);
+  const current = tab === 'approvals' ? taskList : tab === 'reads' ? readList : assignList;
 
   const done = async (text: string, key: string) => {
     setMessage(text);
@@ -49,13 +55,18 @@ export default function WorkScreen() {
       <Segmented value={tab} onChange={(t) => { setPicked(t); setMessage(null); }}
         options={tabs.map((t) => ({ value: t, label: counts[t] > 0 ? `${vi.work.tabs[t]} (${counts[t]})` : vi.work.tabs[t] }))} />
       <Notice tone="success" text={message} />
+      {current.all > 0 && (
+        <SearchBox testID="work-search" value={current.search} onChangeText={current.setSearch} count={{ shown: current.total, total: current.all }} />
+      )}
+      {current.all > 0 && current.total === 0 && <Muted>{vi.common.noMatch}</Muted>}
 
       {tab === 'approvals' && (
         <>
           {tasks.isLoading && <Loading />}
           <ErrorText error={tasks.error} />
           {!tasks.isLoading && counts.approvals === 0 && <Card><Empty text={vi.work.noneApprovals} icon="checkmark-done-circle-outline" /></Card>}
-          {tasks.data?.map((t) => <TaskItem key={t.task.id} item={t} onDone={() => void done(vi.work.decided, 'tasks')} />)}
+          {taskList.visible.map((t) => <TaskItem key={t.task.id} item={t} onDone={() => void done(vi.work.decided, 'tasks')} />)}
+          <ShowMore remaining={taskList.remaining} onPress={taskList.more} />
         </>
       )}
 
@@ -65,7 +76,7 @@ export default function WorkScreen() {
           <ErrorText error={reads.error ?? confirmRead.error} />
           {!reads.isLoading && counts.reads === 0 && <Card><Empty text={vi.work.noneReads} icon="reader-outline" /></Card>}
           {counts.reads > 0 && <Muted>{vi.work.readHint}</Muted>}
-          {reads.data?.map((r) => (
+          {readList.visible.map((r) => (
             <Card key={r.requirementId}>
               <DocHeader code={r.documentCode} name={r.documentName}
                 meta={[vi.work.version(r.versionNumber), r.dueDate ? vi.work.due(formatDate(r.dueDate)) : null].filter(Boolean).join(' · ')} />
@@ -74,6 +85,7 @@ export default function WorkScreen() {
                 loading={confirmRead.isPending && confirmRead.variables === r.documentVersionId} />
             </Card>
           ))}
+          <ShowMore remaining={readList.remaining} onPress={readList.more} />
         </>
       )}
 
@@ -82,7 +94,8 @@ export default function WorkScreen() {
           {assignments.isLoading && <Loading />}
           <ErrorText error={assignments.error} />
           {!assignments.isLoading && counts.assignments === 0 && <Card><Empty text={vi.work.noneAssignments} icon="folder-open-outline" /></Card>}
-          {open.map((a) => <AssignmentItem key={a.assignment.id} item={a} onDone={() => void done(vi.work.reported, 'myAssignments')} />)}
+          {assignList.visible.map((a) => <AssignmentItem key={a.assignment.id} item={a} onDone={() => void done(vi.work.reported, 'myAssignments')} />)}
+          <ShowMore remaining={assignList.remaining} onPress={assignList.more} />
         </>
       )}
     </Screen>

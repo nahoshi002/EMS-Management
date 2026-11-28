@@ -139,6 +139,36 @@ export function Field({ label, hint, ...input }: TextInputProps & { label: strin
   );
 }
 
+/**
+ * Ô tìm chung của mọi danh sách trên app (2026-11-28): biểu tượng kính lúp, nút xóa, tìm không cần dấu.
+ * <paramref name="count"/> = số mục khớp / tổng (hiện khi đang tìm).
+ */
+export function SearchBox({ value, onChangeText, placeholder, count, testID }: {
+  value: string; onChangeText: (v: string) => void; placeholder?: string; count?: { shown: number; total: number }; testID?: string;
+}) {
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={styles.search}>
+        <Ionicons name="search" size={18} color={colors.muted} />
+        <TextInput testID={testID} accessibilityLabel={vi.common.search} placeholder={placeholder ?? vi.common.searchPlaceholder} placeholderTextColor={colors.faint}
+          value={value} onChangeText={onChangeText} autoCorrect={false} autoCapitalize="none" returnKeyType="search" style={styles.searchInput} />
+        {value ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={vi.common.clearSearch} onPress={() => onChangeText('')} hitSlop={10}>
+            <Ionicons name="close-circle" size={18} color={colors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
+      {value.trim() && count ? <Text style={styles.hint}>{vi.common.matches(count.shown, count.total)}</Text> : null}
+    </View>
+  );
+}
+
+/** Nút "Xem thêm" khi danh sách còn mục chưa hiện (phân trang 10 mục). */
+export function ShowMore({ remaining, onPress, loading, testID }: { remaining: number; onPress: () => void; loading?: boolean; testID?: string }) {
+  if (remaining <= 0) return null;
+  return <Button testID={testID} small icon="chevron-down" title={vi.common.showMore(remaining)} onPress={onPress} loading={loading} />;
+}
+
 /** Nhãn trạng thái nền nhạt (luôn có chữ, không chỉ dựa vào màu). */
 export function Tag({ text, tone = 'default', icon }: { text: string; tone?: Tone; icon?: IconName }) {
   const c = toneOf(tone);
@@ -322,6 +352,8 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, color: colors.text, fontWeight: '600' },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, color: colors.text, backgroundColor: '#fafbfc' },
   inputMultiline: { minHeight: 76, textAlignVertical: 'top' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, backgroundColor: '#fafbfc' },
+  searchInput: { flex: 1, paddingVertical: Platform.OS === 'ios' ? 11 : 8, fontSize: 15, color: colors.text },
   hint: { fontSize: 12, color: colors.muted, lineHeight: 17 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
   tagText: { fontSize: 12, fontWeight: '600' },

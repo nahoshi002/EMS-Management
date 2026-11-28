@@ -11,7 +11,7 @@ import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { GoogleMap, useMapConfig } from "@/shared/GoogleMap";
 import { useDepartmentOptions } from '@/shared/lookups';
-import { ConfirmButton, ExportButton } from '@/shared/PageParts';
+import { ConfirmButton } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
@@ -161,16 +161,21 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Space wrap>
-        {!pendingOnly && (
-          <DatePicker.RangePicker value={range} format="DD/MM/YYYY" allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
-        )}
-        <div style={{ width: 280 }}><EmployeeSelect value={employeeId ?? null} onChange={(v) => setEmployeeId(v ?? undefined)} /></div>
-        <ExportButton type="Mobile_Punch" params={{
-          Pending_Only: pendingOnly, From: pendingOnly ? undefined : toDateOnly(range[0]), To: pendingOnly ? undefined : toDateOnly(range[1]), Employee_ID: employeeId,
-        }} />
-      </Space>
       <ClientTable<Punch>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        exportType="Mobile_Punch"
+        exportParams={{
+          Pending_Only: pendingOnly, From: pendingOnly ? undefined : toDateOnly(range[0]), To: pendingOnly ? undefined : toDateOnly(range[1]), Employee_ID: employeeId,
+        }}
+        filters={(
+          <>
+            {!pendingOnly && (
+              <DatePicker.RangePicker value={range} format="DD/MM/YYYY" allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+            )}
+            <div style={{ width: 280 }}><EmployeeSelect value={employeeId ?? null} onChange={(v) => setEmployeeId(v ?? undefined)} /></div>
+          </>
+        )}
         rowKey={(r) => r.punch.id}
         size="small"
         loading={q.isFetching}

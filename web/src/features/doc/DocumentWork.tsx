@@ -11,7 +11,7 @@ import { FormModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
 import { DepartmentSelect, EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { DetailFields, DirectionTag, fromDetail, toDetailRequest, UrgencyTag, type DetailValues } from './RegistryParts';
-import { ClientTable } from '@/shared/ClientTable';
+import { ClientTable, type ClientToolbarProps } from '@/shared/ClientTable';
 
 const t = vi.document;
 const required = [{ required: true, message: vi.common.required }];
@@ -79,8 +79,10 @@ export function AssignmentsTab({ documentId }: { documentId: string }) {
   );
 }
 
-export function AssignmentTable({ rows, loading, onAction, canCancel, showDocument = false, onOpen }: {
+export function AssignmentTable({ rows, loading, onAction, canCancel, showDocument = false, onOpen, listProps }: {
   rows: Assignment[];
+  /** Thanh công cụ khi bảng là danh sách chính của trang (toolbar="full"…). */
+  listProps?: ClientToolbarProps;
   loading?: boolean;
   onAction: (a: Assignment, action: 'complete' | 'cancel') => void;
   canCancel: boolean;
@@ -88,7 +90,7 @@ export function AssignmentTable({ rows, loading, onAction, canCancel, showDocume
   onOpen?: (documentId: string) => void;
 }) {
   return (
-    <ClientTable<Assignment> rowKey={(a) => a.assignment.id} size="small" loading={loading} dataSource={rows} pageSize={10}
+    <ClientTable<Assignment> pageSize={10} {...listProps} rowKey={(a) => a.assignment.id} size="small" loading={loading} dataSource={rows}
       columns={[
         ...(showDocument ? [{
           title: t.title, render: (_: unknown, a: Assignment) => <Button type="link" size="small" onClick={() => onOpen?.(a.assignment.documentId)}>{`${a.documentCode} – ${a.documentName}`}</Button>,

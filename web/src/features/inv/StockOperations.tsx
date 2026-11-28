@@ -1,4 +1,4 @@
-import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@ant-design/icons';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Alert, App, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -12,7 +12,7 @@ import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/sh
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions, useItemOptions, useWarehouseOptions } from '@/shared/lookups';
-import { ConfirmButton, ExportButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
 import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -399,14 +399,18 @@ export function ReservationsPage() {
     { invalidate: [['stockReservation'], ['stock']] },
   );
   return (
-    <Card title={vi.inv.reservations} extra={can(P.stockReservation.manage) && <Button type="primary" onClick={() => setCreating(true)}>{vi.inv.reserve}</Button>}>
-      <Space style={{ marginBottom: 12 }}>
-        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
-        <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Consumed', 'Released'])} value={status} onChange={setStatus} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        <ExportButton type="Stock_Reservation" params={{ Warehouse_ID: warehouseId, Status: status }} />
-      </Space>
+    <Card title={vi.inv.reservations}>
       <ClientTable
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={can(P.stockReservation.manage) ? () => setCreating(true) : undefined} createLabel={vi.inv.reserve}
+        exportType="Stock_Reservation" exportParams={{ Warehouse_ID: warehouseId, Status: status }}
+        filters={(
+          <>
+            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
+            <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Consumed', 'Released'])} value={status} onChange={setStatus} />
+          </>
+        )}
         rowKey={(r) => r.reservation.id}
         loading={q.isFetching}
         dataSource={q.data ?? []}
@@ -477,14 +481,18 @@ export function StockCountsPage() {
     queryFn: () => unwrap(api.GET('/api/v1/Stock_Count', { params: { query: { ...(warehouseId ? { Warehouse_ID: warehouseId } : {}), ...(status ? { Status: status } : {}) } } })),
   });
   return (
-    <Card title={vi.inv.counts} extra={can(P.stockCount.manage) && <Button type="primary" onClick={() => setCreating(true)}>{vi.inv.newCount}</Button>}>
-      <Space style={{ marginBottom: 12 }}>
-        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
-        <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Counting', 'Submitted', 'Posted', 'Cancelled'])} value={status} onChange={setStatus} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        <ExportButton type="Stock_Count" params={{ Warehouse_ID: warehouseId, Status: status }} />
-      </Space>
+    <Card title={vi.inv.counts}>
       <ClientTable
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={can(P.stockCount.manage) ? () => setCreating(true) : undefined} createLabel={vi.inv.newCount}
+        exportType="Stock_Count" exportParams={{ Warehouse_ID: warehouseId, Status: status }}
+        filters={(
+          <>
+            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
+            <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Counting', 'Submitted', 'Posted', 'Cancelled'])} value={status} onChange={setStatus} />
+          </>
+        )}
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data ?? []}
