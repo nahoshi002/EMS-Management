@@ -11,11 +11,12 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
-import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
+import { ExportButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_FORMULA, summarizeFormula, FormulaFields, FormulaView, fromFormulaValues, ItemAmountsField, itemsToRecord, toFormulaValues, type FormulaValues } from './FormulaEditor';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Policy = Schemas['SalaryPolicyDto'];
 type TestRun = Schemas['PolicyTestRunDto'];
@@ -176,7 +177,7 @@ function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null
             {['Draft', 'Tested'].includes(p.status) && can(P.salaryPolicy.manage) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
             {['Draft', 'Tested'].includes(p.status) && can(P.salaryPolicy.manage) && <Button size="small" type="primary" onClick={() => setTesting(true)}>{vi.pay.test}</Button>}
             {p.status === 'Tested' && can(P.salaryPolicy.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(p.id)}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Salary_Policy" onConfirm={() => submit.mutate(p.id)} />
             )}
           </Space>
           <FormulaView raw={p.formulaDefinition} />

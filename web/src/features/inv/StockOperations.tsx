@@ -19,6 +19,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { useSubmitLabel } from '@/shared/SubmitButton';
 
 type Movement = Schemas['StockMovementDto'];
 type MovementDetail = Schemas['StockMovementDetailDto'];
@@ -527,6 +528,7 @@ interface CountLineValues {
 
 function CountDrawer({ countId, onClose }: { countId: string | null; onClose: () => void }) {
   const { can } = useAuth();
+  const submitLabel = useSubmitLabel('Stock_Count'); // ADR-0010: tắt duyệt → "Xác nhận"
   const warehouses = useWarehouseOptions();
   const [recording, setRecording] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -550,7 +552,7 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
           {c.status === 'Counting' && can(P.stockCount.manage) && (
             <Space>
               <Button size="small" type="primary" onClick={() => setRecording(true)}>{vi.inv.recordCount}</Button>
-              {can(P.stockCount.submit) && <Button size="small" onClick={() => setSubmitting(true)}>{vi.common.submit}</Button>}
+              {can(P.stockCount.submit) && <Button size="small" onClick={() => setSubmitting(true)}>{submitLabel.label}</Button>}
               <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => cancel.mutate(c)}>{vi.shared.cancel}</ConfirmButton>
             </Space>
           )}
@@ -597,8 +599,8 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
           </FormModal>
           <FormModal<{ resultDocumentId: string | null }>
             open={submitting}
-            title={vi.common.submit}
-            okText={vi.common.submit}
+            title={submitLabel.label}
+            okText={submitLabel.label}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Stock_Count/{id}/Submit', { params: { path: { id: c.id } }, body: { resultDocumentId: v.resultDocumentId ?? null } }))}
             invalidate={[['stockCount'], ['workflowTask'], ['workflowProgress']]}
             onClose={() => setSubmitting(false)}

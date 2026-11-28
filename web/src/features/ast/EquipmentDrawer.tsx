@@ -15,6 +15,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { CertificatesTab } from '@/features/eqc/CertificatesTab';
 import { AssignmentsTab, BookingsTab, EligibilityTab, MaintenanceTab } from './EquipmentTabs';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 /** Chi tiết thiết bị và các nghiệp vụ gắn với thiết bị (CL07, SQ06). */
 export function EquipmentDrawer({ equipmentId, onClose }: { equipmentId: string | null; onClose: () => void }) {
@@ -58,9 +59,7 @@ export function EquipmentDrawer({ equipmentId, onClose }: { equipmentId: string 
           <WorkflowProgressLine resourceType="Equipment" resourceId={e.id} />
           <Space wrap>
             {e.lifecycleStatus === 'Draft' && can(P.equipment.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(e.id)}>
-                {vi.common.submit}
-              </ConfirmButton>
+              <SubmitButton resourceType="Equipment" onConfirm={() => submit.mutate(e.id)} />
             )}
             {e.lifecycleStatus === 'Active' && can(P.equipment.dispose) && (
               <ConfirmButton title={vi.ast.submitDisposalConfirm} danger onConfirm={() => submitDisposal.mutate(e.id)}>

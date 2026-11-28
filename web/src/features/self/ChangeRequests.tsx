@@ -10,6 +10,7 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 export type ChangeRequestView = Schemas['EmployeeChangeRequestViewDto'];
 type Employee = Schemas['EmployeeDto'];
@@ -137,7 +138,7 @@ export function ChangeRequestTable({ rows, own, onEdit, loading }: {
             <Upload accept=".pdf,.png,.jpg,.jpeg" showUploadList={false} beforeUpload={(f) => { void upload(r, f); return false; }}>
               <Button size="small">{vi.self.uploadEvidence}</Button>
             </Upload>
-            <ConfirmButton title={`${vi.common.submit}?`} onConfirm={() => submit.mutate(r)}>{vi.common.submit}</ConfirmButton>
+            <SubmitButton resourceType="Employee_Change_Request" onConfirm={() => submit.mutate(r)} />
             <ConfirmButton title={`${vi.shared.cancel}?`} onConfirm={() => cancel.mutate(r)}>{vi.shared.cancel}</ConfirmButton>
           </Space>
         ),

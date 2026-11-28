@@ -18,6 +18,7 @@ import { CareTasksTab, InteractionsTab, OpportunitiesTab } from './CustomerTabs'
 import { PortalAccountsTab } from './PortalAccountsTab';
 import { ContactCareDrawer, CustomerMessagesTab } from './CareChannels';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Contact = Schemas['ContactDto'];
 type Modal = 'edit' | 'activate' | 'deactivate' | 'merge' | null;
@@ -64,7 +65,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
           <WorkflowProgressLine resourceType="Customer" resourceId={c.id} />
           <Space wrap>
             {update && c.status !== 'Merged' && <Button size="small" onClick={() => setModal('edit')}>{vi.common.edit}</Button>}
-            {can(P.customer.submit) && c.status === 'Draft' && <ConfirmButton title={`${vi.common.submit}?`} onConfirm={() => submit.mutate()}>{vi.common.submit}</ConfirmButton>}
+            {can(P.customer.submit) && c.status === 'Draft' && <SubmitButton resourceType="Customer" onConfirm={() => submit.mutate()} />}
             {update && c.status === 'Active' && <Button size="small" danger onClick={() => setModal('deactivate')}>{vi.common.deactivate}</Button>}
             {update && c.status === 'Inactive' && <Button size="small" onClick={() => setModal('activate')}>{vi.common.activate}</Button>}
             {can(P.customer.merge) && c.status === 'Active' && <Button size="small" onClick={() => setModal('merge')}>{vi.crm.merge}</Button>}

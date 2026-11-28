@@ -10,12 +10,12 @@ import { formatDate, formatDateTime } from '@/shared/dates';
 import { shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useEquipmentOptions } from '@/shared/lookups';
-import { ConfirmButton } from '@/shared/PageParts';
 import { DocumentVersionSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { CertificateFormModal, type Certificate } from './CertificateForm';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Scope = Schemas['EquipmentCertificateScopeDto'];
 type ScopeValues = Schemas['SaveCertificateScopeRequest'];
@@ -78,7 +78,7 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
             {isDraft && can(P.certificate.update) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
             {isDraft && can(P.certificate.verify) && <Button size="small" onClick={() => setVerifying(true)}>{vi.eqc.verify}</Button>}
             {isDraft && can(P.certificate.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(c.id)}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Equipment_Certificate" onConfirm={() => submit.mutate(c.id)} />
             )}
             {c.lifecycleStatus === 'Active' && can(P.certificate.revoke) && (
               <Button size="small" danger onClick={() => setRevoking(true)}>{vi.eqc.revoke}</Button>

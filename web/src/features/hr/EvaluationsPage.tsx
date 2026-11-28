@@ -12,11 +12,12 @@ import { shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
+import { ExportButton, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type EvaluationView = Schemas['EmployeeEvaluationViewDto'];
 const required = [{ required: true, message: vi.common.required }];
@@ -102,7 +103,7 @@ export function EvaluationsPage() {
                     <Button size="small" type="primary" onClick={() => setRecording(e)}>{vi.hr.record}</Button>
                   )}
                   {e.evaluation.status === 'Assigned' && e.result && (assignedToMe || canManage) && (
-                    <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(e)}>{vi.common.submit}</ConfirmButton>
+                    <SubmitButton resourceType="Employee_Evaluation" onConfirm={() => submit.mutate(e)} />
                   )}
                   {['Assigned', 'Pending_Approval'].includes(e.evaluation.status) && canManage && (
                     <Button size="small" danger onClick={() => setCancelling(e)}>{vi.shared.cancel}</Button>

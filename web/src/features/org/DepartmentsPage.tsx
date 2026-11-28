@@ -15,7 +15,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { EmployeeSelect } from '@/shared/pickers';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
-import { useApprovalPolicy } from '@/shared/approvalPolicy';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Department = Schemas['DepartmentDto'];
 type TreeNode = Schemas['DepartmentTreeNode'];
@@ -59,7 +59,6 @@ function toTreeData(nodes: TreeNode[]): TreeDataNode[] {
 /** FR-ORG-002/003: danh sách + sơ đồ phòng ban; phương án (Draft) trình duyệt qua SYS Workflow. */
 export function DepartmentsPage() {
   const { can } = useAuth();
-  const approval = useApprovalPolicy('Department'); // ADR-0010: tắt duyệt → nút "Xác nhận"
   const list = useListState();
   const [status, setStatus] = useState<DeptStatus>();
   const [branchId, setBranchId] = useState<string>();
@@ -169,9 +168,7 @@ export function DepartmentsPage() {
                   </Button>
                 )}
                 {d.status === 'Draft' && can(P.department.submit) && (
-                  <ConfirmButton title={approval.approvalEnabled ? vi.common.submitConfirm : vi.approvalMode.confirmHint} onConfirm={() => submit.mutate(d)}>
-                    {approval.approvalEnabled ? vi.common.submit : vi.approvalMode.confirm}
-                  </ConfirmButton>
+                  <SubmitButton resourceType="Department" onConfirm={() => submit.mutate(d)} />
                 )}
                 {d.status !== 'Draft' && can(P.department.update) && (
                   <ConfirmButton

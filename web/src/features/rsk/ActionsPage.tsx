@@ -19,6 +19,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters } from '@/shared/urlFilters';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Summary = Schemas['CorrectiveActionSummary'];
 type ActionStatus = 'Draft' | 'Pending_Approval' | 'Open' | 'In_Progress' | 'Completed' | 'Closed' | 'Cancelled';
@@ -195,7 +196,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string | null; onClose:
           <Space wrap>
             {a.status === 'Draft' && can(P.correctiveAction.manage) && <Button size="small" onClick={() => setModal('edit')}>{vi.common.edit}</Button>}
             {a.status === 'Draft' && !a.riskId && can(P.correctiveAction.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => act.mutate('Submit')}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Corrective_Action" onConfirm={() => act.mutate('Submit')} />
             )}
             {a.status === 'Open' && isOwner && <ConfirmButton title={`${vi.shared.start}?`} onConfirm={() => act.mutate('Start')}>{vi.shared.start}</ConfirmButton>}
             {['Open', 'In_Progress'].includes(a.status) && isOwner && <Button size="small" type="primary" onClick={() => setModal('complete')}>{vi.rsk.complete}</Button>}

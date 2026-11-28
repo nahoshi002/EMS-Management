@@ -19,6 +19,7 @@ import { ComponentsTable } from './PolicyPages';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Period = Schemas['PayrollPeriodViewDto'];
 type Line = Schemas['PayrollLineDetailDto'];
@@ -160,7 +161,7 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
               </>
             )}
             {p.status === 'Draft' && !p.pendingApproval && can(P.payrollPeriod.submit) && (
-              <ConfirmButton title={`${vi.common.submitConfirm} ${vi.pay.submitHint}`} onConfirm={() => submit.mutate(p.id)}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Payroll_Period" hint={vi.pay.submitHint} onConfirm={() => submit.mutate(p.id)} />
             )}
             {p.status === 'Paid' && can(P.payrollPeriod.close) && (
               <ConfirmButton title={vi.pay.closeConfirm} onConfirm={() => close.mutate(p)}>{vi.pay.close}</ConfirmButton>
@@ -448,7 +449,7 @@ function AdjustmentsTab({ period, lines }: { period: Period; lines: Line[] }) {
             title: '',
             width: 110,
             render: (_, a) => a.status === 'Draft' && !a.pendingApproval && can(P.payrollAdjustment.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(a)}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Payroll_Adjustment" onConfirm={() => submit.mutate(a)} />
             ),
           },
         ]}

@@ -19,6 +19,8 @@ import { PlanFields, planToRequest, planToValues, type PlanValues } from './Plan
 import { ProjectCostPanel, ProjectRiskPanel } from './ProjectExtras';
 import { TasksPanel } from './TasksPanel';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
+import { useSubmitLabel } from '@/shared/SubmitButton';
 
 type Detail = Schemas['ProjectDetailDto'];
 type Milestone = Schemas['ProjectMilestoneDto'];
@@ -45,6 +47,7 @@ function PlanView({ view }: { view: Schemas['BaselineViewDto'] }) {
 /** API-PRJ-03..05, FR-PRJ-005/007: kế hoạch có phiên bản, mốc nghiệm thu, công việc, rủi ro (WF10), chi phí. */
 export function ProjectDrawer({ projectId, onClose }: { projectId: string | null; onClose: () => void }) {
   const { can } = useAuth();
+  const submitLabel = useSubmitLabel('Project_Milestone'); // ADR-0010: tắt duyệt → "Xác nhận"
   const users = useUserOptions();
   const [editingProject, setEditingProject] = useState(false);
   const [planForm, setPlanForm] = useState<'edit' | 'new' | null>(null);
@@ -90,7 +93,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
             {canManage && pendingDraft && <Button size="small" onClick={() => setPlanForm('edit')}>{vi.common.edit} {vi.prj.pendingPlan.toLowerCase()}</Button>}
             {canManage && p.status === 'Active' && !d.pending && <Button size="small" onClick={() => setPlanForm('new')}>{vi.prj.newBaseline}</Button>}
             {can(P.project.submit) && pendingDraft && (
-              <ConfirmButton title={vi.prj.submitPlanHint} onConfirm={() => act.mutate({ action: 'Submit' })}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType={p.status === 'Draft' ? 'Project' : 'Project_Baseline'} hint={vi.prj.submitPlanHint} onConfirm={() => act.mutate({ action: 'Submit' })} />
             )}
             {canManage && pendingDraft && p.status === 'Active' && (
               <ConfirmButton title={`${vi.shared.cancel} ${vi.prj.pendingPlan.toLowerCase()}?`} danger onConfirm={() => act.mutate({ action: 'CancelPlan' })}>{vi.shared.cancel} bản thay đổi</ConfirmButton>
@@ -196,7 +199,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
           <FormModal<Schemas['SubmitMilestoneRequest']>
             open={accepting !== null}
             title={`${vi.prj.acceptance} · ${accepting?.name ?? ''}`}
-            okText={vi.common.submit}
+            okText={submitLabel.label}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Project_Milestone/{id}/Submit', { params: { path: { id: accepting!.id } }, body: v }))}
             invalidate={[['project'], ['workflowTask'], ['workflowProgress']]}
             onClose={() => setAccepting(null)}

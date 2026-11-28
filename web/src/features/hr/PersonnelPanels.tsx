@@ -11,11 +11,11 @@ import { formatDate, formatDateTime, fromDateOnly, toDateOnly } from '@/shared/d
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { ConfirmButton } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Contract = Schemas['EmployeeContractDto'];
 type DecisionView = Schemas['EmployeeDecisionViewDto'];
@@ -88,7 +88,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
               <Space wrap>
                 {c.status === 'Draft' && canManage && <Button size="small" onClick={() => setEditing(c)}>{vi.common.edit}</Button>}
                 {c.status === 'Draft' && can(P.contract.submit) && (
-                  <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(c)}>{vi.common.submit}</ConfirmButton>
+                  <SubmitButton resourceType="Employee_Contract" onConfirm={() => submit.mutate(c)} />
                 )}
                 {c.status === 'Active' && canManage && <Button size="small" danger onClick={() => setTerminating(c)}>{vi.hr.terminate}</Button>}
               </Space>
@@ -219,7 +219,7 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
               <Space wrap>
                 {d.decision.status === 'Draft' && canManage && <Button size="small" onClick={() => setEditing(d)}>{vi.common.edit}</Button>}
                 {d.decision.status === 'Draft' && can(P.decision.submit) && (
-                  <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(d)}>{vi.common.submit}</ConfirmButton>
+                  <SubmitButton resourceType="Employee_Decision" onConfirm={() => submit.mutate(d)} />
                 )}
                 {d.decision.status !== 'Cancelled' && canManage && (
                   <Button size="small" danger onClick={() => setCancelling(d)}>{vi.shared.cancel}</Button>

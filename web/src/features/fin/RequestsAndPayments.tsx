@@ -22,6 +22,7 @@ import { BudgetLineSelect } from './BudgetLineSelect';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { ChartCard, GroupedColumns } from '@/shared/charts';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type FinanceRequest = Schemas['FinanceRequestDto'];
 type FinanceRequestDetail = Schemas['FinanceRequestDetailDto'];
@@ -223,7 +224,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
           <Space wrap>
             {r.status === 'Draft' && can(P.financeRequest.create) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
             {r.status === 'Draft' && can(P.financeRequest.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(r.id)}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Finance_Request" onConfirm={() => submit.mutate(r.id)} />
             )}
             {['Approved', 'Partially_Paid'].includes(r.status) && can(P.payment.manage) && (
               <Button size="small" type="primary" onClick={() => setPaying(true)}>{vi.fin.recordPayment}</Button>

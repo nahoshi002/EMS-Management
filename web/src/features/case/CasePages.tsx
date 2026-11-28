@@ -10,11 +10,12 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
-import { ConfirmButton, ReportFileButtons } from '@/shared/PageParts';
+import { ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_SLA_CALENDAR, summarizeSlaCalendar, parseSlaCalendar, PAUSABLE_STATUSES, pauseStatesProps, serializeSlaCalendar, SlaCalendarField, validateSlaCalendar } from './SlaCalendarField';
 import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type PolicyView = Schemas['SlaPolicyViewDto'];
 const required = [{ required: true, message: vi.common.required }];
@@ -57,7 +58,7 @@ export function SlaPoliciesPage() {
           title: '', width: 170, render: (_, r) => r.status === 'Draft' && (
             <Space>
               {manage && <Button size="small" onClick={() => setEditing(r)}>{vi.common.edit}</Button>}
-              {can(P.slaPolicy.submit) && <ConfirmButton title={`${vi.common.submit}?`} onConfirm={() => submit.mutate(r)}>{vi.common.submit}</ConfirmButton>}
+              {can(P.slaPolicy.submit) && <SubmitButton resourceType="SLA_Policy" onConfirm={() => submit.mutate(r)} />}
             </Space>
           ),
         },

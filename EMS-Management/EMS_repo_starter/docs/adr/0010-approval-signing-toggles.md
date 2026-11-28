@@ -23,10 +23,10 @@ Các điểm đã chốt:
 | Không hồi tố | Chế độ chỉ đọc lúc trình. Hồ sơ đang duyệt giữ quy trình cũ (FR-SYS-002). |
 | Trình ký văn bản | Cấu hình `Document:SigningMode`: **Optional** (mặc định, như cũ); **Required** (phát hành từ Đã duyệt khi chưa ký → 409 `DOC_SIGNATURE_REQUIRED`); **Off** (Ghi nhận đã ký / Ký số → 409 `DOC_SIGNING_DISABLED`, giao diện ẩn nút). |
 | Phát hành một bước | Tắt duyệt văn bản và ký không bắt buộc: `POST /Document/{id}/Publish_Direct` (quyền Trình + Phát hành, If-Match). Lệnh này kiểm số văn bản đi trước, ghi quy trình tự duyệt, rồi chuyển Nháp → Đã duyệt → Đã phát hành. Giao diện hiện một nút **Phát hành** khi tắt cả duyệt lẫn ký. |
-| Giao diện | `GET /Workflow_Policy/Effective` cho người đã đăng nhập, để đổi nút **Trình duyệt → Xác nhận** (văn bản, đơn nghỉ, nhân viên, đơn vị) và ẩn bước ký. |
+| Giao diện | `GET /Workflow_Policy/Effective` cho người đã đăng nhập, để đổi nút **Trình duyệt → Xác nhận** (mọi loại hồ sơ) và ẩn bước ký. |
 
 ## Hệ quả
 
 - Trạng thái và quy tắc phiên bản văn bản không đổi; chỉ bỏ bớt bước theo cấu hình. 11 ca kiểm thử trong kế hoạch có test (`WorkflowPolicyTests`).
 - Tắt duyệt **không tắt kiểm tra nghiệp vụ** và không xóa dấu vết: vẫn có quy trình Approved và nhật ký `Auto_Approve`.
-- Các màn khác vẫn hiện nhãn "Trình duyệt", nhưng máy chủ duyệt ngay theo cấu hình (đồng nhất ở máy chủ). Đổi nhãn cho các màn này làm dần.
+- Mọi màn có nút trình dùng chung `SubmitButton` / `useSubmitLabel` (web/src/shared/SubmitButton.tsx): loại hồ sơ tắt duyệt thì nhãn là **Xác nhận** (bổ sung 2026-11-28).

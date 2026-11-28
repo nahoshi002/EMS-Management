@@ -18,6 +18,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Campaign = Schemas['EmailCampaignDto'];
 type Recipient = Schemas['EmailRecipientDto'];
@@ -122,7 +123,7 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
               <ConfirmButton title={vi.eml.approveHint} onConfirm={() => act.mutate({ x: c, action: 'Approve' })}>{vi.eml.approve}</ConfirmButton>
             )}
             {c.status === 'Frozen' && can(P.campaign.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => act.mutate({ x: c, action: 'Submit' })}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Email_Campaign" onConfirm={() => act.mutate({ x: c, action: 'Submit' })} />
             )}
             {c.status === 'Approved' && can(P.campaign.schedule) && (
               <Button size="small" type="primary" onClick={() => setScheduling(true)}>{vi.eml.schedule}</Button>

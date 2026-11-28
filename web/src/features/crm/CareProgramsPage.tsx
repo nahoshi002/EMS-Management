@@ -14,6 +14,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ExportButton } from '@/shared/PageParts';
 import { ZaloTemplateSelect } from './CareChannels';
+import { useSubmitLabel } from '@/shared/SubmitButton';
 
 const t = vi.crm.programs;
 const required = [{ required: true, message: vi.common.required }];
@@ -58,6 +59,7 @@ function useSegments() {
 
 function ProgramsTab() {
   const { can } = useAuth();
+  const submitLabel = useSubmitLabel('Care_Program'); // ADR-0010: tắt duyệt → "Xác nhận"
   const manage = can(P.careProgram.manage);
   const [editing, setEditing] = useState<Program | 'new' | null>(null);
   const [runsOf, setRunsOf] = useState<Program | null>(null);
@@ -96,7 +98,7 @@ function ProgramsTab() {
               <Space wrap>
                 <Button size="small" onClick={() => setRunsOf(p)}>{t.runs}</Button>
                 {manage && p.status !== 'Pending_Approval' && <Button size="small" onClick={() => setEditing(p)}>{vi.common.edit}</Button>}
-                {p.status === 'Draft' && can(P.careProgram.submit) && <Button size="small" onClick={() => submit.mutate(p)}>{vi.common.submit}</Button>}
+                {p.status === 'Draft' && can(P.careProgram.submit) && <Button size="small" onClick={() => submit.mutate(p)}>{submitLabel.label}</Button>}
                 {p.status === 'Active' && manage && <Button size="small" onClick={() => running.mutate({ p, on: false })}>{t.pause}</Button>}
                 {p.status === 'Paused' && manage && <Button size="small" onClick={() => running.mutate({ p, on: true })}>{t.resume}</Button>}
               </Space>

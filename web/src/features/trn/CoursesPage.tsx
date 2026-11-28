@@ -19,6 +19,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton, WorkflowProgressLine } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Course = Schemas['TrainingCourseDto'];
 type CourseView = Schemas['TrainingCourseViewDto'];
@@ -213,7 +214,7 @@ function CourseDrawer({ courseId, onClose }: { courseId: string | null; onClose:
             <Space wrap>
               {['Draft', 'Approved'].includes(c.status) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
               {c.status === 'Draft' && can(P.course.submit) && (
-                <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => act.mutate({ x: c, action: 'Submit' })}>{vi.common.submit}</ConfirmButton>
+                <SubmitButton resourceType="Training_Course" onConfirm={() => act.mutate({ x: c, action: 'Submit' })} />
               )}
               {c.status === 'Approved' && <ConfirmButton title={`${vi.shared.start}?`} onConfirm={() => act.mutate({ x: c, action: 'Start' })}>{vi.shared.start}</ConfirmButton>}
               {c.status === 'In_Progress' && <Button size="small" type="primary" onClick={() => setCompleting(true)}>{vi.shared.complete}</Button>}
@@ -339,7 +340,7 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
               canManage && e.state !== 'Withdrawn' && (
                 <Space wrap>
                   {e.state === 'Pending' && ['Approved', 'In_Progress'].includes(course.status) && (
-                    <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(e)}>{vi.common.submit}</ConfirmButton>
+                    <SubmitButton resourceType="Training_Enrollment" onConfirm={() => submit.mutate(e)} />
                   )}
                   {['In_Progress', 'Completed'].includes(course.status) && (
                     <Button size="small" onClick={() => setResultOf(e)}>{vi.trn.recordResult}</Button>

@@ -20,6 +20,8 @@ import { useListState } from '@/shared/useListState';
 import { BudgetLineSelect } from '@/features/fin/BudgetLineSelect';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
+import { useSubmitLabel } from '@/shared/SubmitButton';
 
 type Order = Schemas['PurchaseOrderDto'];
 type OrderDetail = Schemas['PurchaseOrderDetailDto'];
@@ -234,7 +236,7 @@ function OrderDrawer({ orderId, onClose, onOpen }: { orderId: string | null; onC
           <Space wrap>
             {o.status === 'Draft' && can(P.purchaseOrder.manage) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
             {o.status === 'Draft' && can(P.purchaseOrder.submit) && (
-              <ConfirmButton title={`${vi.common.submitConfirm} ${vi.pur.budgetHint}`} onConfirm={() => act.mutate({ x: o, action: 'Submit' })}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Purchase_Order" hint={vi.pur.budgetHint} onConfirm={() => act.mutate({ x: o, action: 'Submit' })} />
             )}
             {o.status === 'Approved' && can(P.purchaseOrder.manage) && (
               <ConfirmButton title={`${vi.pur.revise}?`} onConfirm={() => act.mutate({ x: o, action: 'Revise' })}>{vi.pur.revise}</ConfirmButton>
@@ -451,6 +453,7 @@ function AcceptancesTab({ order, lines, canPost }: { order: Order; lines: LineSt
 /** FR-PUR-006: hóa đơn NCC, đối chiếu 3 chiều (đạt → đề nghị chi FIN; ngoài dung sai → giữ, trình ngoại lệ). */
 function InvoicesTab({ order }: { order: Order }) {
   const { can } = useAuth();
+  const submitLabel = useSubmitLabel('Supplier_Invoice'); // ADR-0010: tắt duyệt → "Xác nhận"
   const [creating, setCreating] = useState(false);
   const [excepting, setExcepting] = useState<Invoice | null>(null);
   const key = ['purchaseOrder', 'invoices', order.id];
@@ -517,7 +520,7 @@ function InvoicesTab({ order }: { order: Order }) {
       <ReasonModal
         open={excepting !== null}
         danger={false}
-        okText={vi.common.submit}
+        okText={submitLabel.label}
         title={`${vi.pur.exception} · ${excepting?.number ?? ''}`}
         onSubmit={(reason) => unwrap(api.POST('/api/v1/Supplier_Invoice/{id}/Submit', { params: { path: { id: excepting!.id } }, body: { reason } }))}
         invalidate={[key, ['workflowTask'], ['workflowProgress']]}

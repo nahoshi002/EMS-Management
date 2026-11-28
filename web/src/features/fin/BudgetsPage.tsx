@@ -19,6 +19,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Budget = Schemas['BudgetDto'];
 type BudgetDetail = Schemas['BudgetDetailDto'];
@@ -214,7 +215,7 @@ function BudgetDrawer({ budgetId, onClose, onOpen }: { budgetId: string | null; 
           <Space wrap>
             {b.status === 'Draft' && can(P.budget.manage) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
             {b.status === 'Draft' && can(P.budget.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(b.id)}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Budget" onConfirm={() => submit.mutate(b.id)} />
             )}
             {b.status === 'Active' && can(P.budget.manage) && (
               <>

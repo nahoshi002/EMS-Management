@@ -18,6 +18,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { ActionsTable } from './ActionsPage';
+import { useSubmitLabel } from '@/shared/SubmitButton';
 
 type Risk = Schemas['RiskDto'];
 type RiskStatus = 'Identified' | 'Assessed' | 'Pending_Decision' | 'Treating' | 'Monitoring' | 'Closed';
@@ -100,6 +101,7 @@ const riskValues = (x: Schemas['RiskDetailDto']) => ({
 
 function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () => void }) {
   const { can } = useAuth();
+  const submitLabel = useSubmitLabel('Risk_Review'); // ADR-0010: tắt duyệt → "Xác nhận"
   const users = useUserOptions();
   const [modal, setModal] = useState<Modal>(null);
   const key = ['risk', 'detail', riskId];
@@ -203,7 +205,7 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
               <Form.Item name="impact" label={vi.rsk.impact} rules={required}><InputNumber min={1} /></Form.Item>
             </Space>
           </FormModal>
-          <FormModal<{ decision: string; note: string | null; nextReviewDate: Dayjs | null }> open={modal === 'decide'} title={vi.rsk.decision} okText={vi.common.submit}
+          <FormModal<{ decision: string; note: string | null; nextReviewDate: Dayjs | null }> open={modal === 'decide'} title={vi.rsk.decision} okText={submitLabel.label}
             initialValues={{ decision: d.aboveThreshold ? 'Treat' : 'Accept' }}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Submit', { params: { path: { id: r.id } }, body: { decision: v.decision, note: v.note || null, nextReviewDate: toDateOnly(v.nextReviewDate) } }))}
             invalidate={[['risk'], ['workflowTask'], ['workflowProgress']]} onClose={close}>

@@ -19,6 +19,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Period = Schemas['AttendancePeriodDto'];
 type Attendance = Schemas['AttendanceListItemDto'];
@@ -274,7 +275,7 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
           <Space wrap>
             {isManual && can(P.attendance.update) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
             {canResubmit && can(P.attendance.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(a.id)}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Attendance" onConfirm={() => submit.mutate(a.id)} />
             )}
             {can(P.attendanceAdjustment.create) && <Button size="small" type="primary" onClick={() => setAdjusting(true)}>{vi.time.newAdjustment}</Button>}
           </Space>
@@ -300,7 +301,7 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
                 title: '',
                 width: 110,
                 render: (_, x) => x.status === 'Draft' && !pendingAdjustments.has(x.id) && can(P.attendanceAdjustment.submit) && (
-                  <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submitAdjustment.mutate(x.id)}>{vi.common.submit}</ConfirmButton>
+                  <SubmitButton resourceType="Attendance_Adjustment" onConfirm={() => submitAdjustment.mutate(x.id)} />
                 ),
               },
             ]}

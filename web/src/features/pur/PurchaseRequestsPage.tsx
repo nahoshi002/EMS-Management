@@ -21,6 +21,7 @@ import { BudgetLineSelect } from '@/features/fin/BudgetLineSelect';
 import { OrderFormModal } from './PurchaseOrdersPage';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type PurchaseRequest = Schemas['PurchaseRequestDto'];
 type RequestDetail = Schemas['PurchaseRequestDetailDto'];
@@ -212,7 +213,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
           <Space wrap>
             {r.status === 'Draft' && can(P.purchaseRequest.create) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
             {r.status === 'Draft' && can(P.purchaseRequest.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => act.mutate({ x: r, action: 'Submit' })}>{vi.common.submit}</ConfirmButton>
+              <SubmitButton resourceType="Purchase_Request" onConfirm={() => act.mutate({ x: r, action: 'Submit' })} />
             )}
             {['Draft', 'Approved'].includes(r.status) && can(P.purchaseRequest.create) && (
               <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => act.mutate({ x: r, action: 'Cancel' })}>{vi.shared.cancel}</ConfirmButton>

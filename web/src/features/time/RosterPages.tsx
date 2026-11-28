@@ -13,6 +13,7 @@ import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { useSubmitLabel } from '@/shared/SubmitButton';
 
 type RosterView = Schemas['RosterViewDto'];
 type ShiftSetting = Schemas['ShiftSettingViewDto'];
@@ -92,6 +93,7 @@ function RosterList() {
 
 function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { can } = useAuth();
+  const submitLabel = useSubmitLabel('Roster'); // ADR-0010: tắt duyệt → "Xác nhận"
   const shifts = useShiftSettings();
   const departments = useDepartmentOptions();
   const [patternOpen, setPatternOpen] = useState(false);
@@ -147,7 +149,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
             {manage && <Button onClick={() => generate.mutate()} loading={generate.isPending}>{r.generate}</Button>}
             {manage && <Button onClick={() => setPatternOpen(true)}>{r.applyPattern}</Button>}
             {draft && can(P.roster.submit) && (
-              <ConfirmButton title={`${r.submit}?`} onConfirm={() => submit.mutate()}>{r.submit}</ConfirmButton>
+              <ConfirmButton title={submitLabel.title()} onConfirm={() => submit.mutate()}>{submitLabel.label}</ConfirmButton>
             )}
             {d.roster.status === 'Published' && can(P.roster.manage) && <Button onClick={() => setVersionOpen(true)}>{r.newVersion}</Button>}
             {manage && <ConfirmButton title={`${vi.common.cancel}?`} onConfirm={() => cancel.mutate()}>{vi.common.cancel}</ConfirmButton>}

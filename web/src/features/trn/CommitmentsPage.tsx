@@ -19,6 +19,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { useSubmitLabel } from '@/shared/SubmitButton';
 
 type View = Schemas['TrainingCommitmentViewDto'];
 type Repayment = Schemas['TrainingRepaymentDto'];
@@ -182,11 +183,12 @@ function RepaymentPanel({ repayment: r, canManage, onAdjust, onSubmit, onCancel,
   repayment: Repayment; canManage: boolean; submitting: boolean;
   onAdjust: (r: Repayment) => void; onSubmit: (r: Repayment) => void; onCancel: (r: Repayment) => void; onCollect: (r: Repayment) => void;
 }) {
+  const submitLabel = useSubmitLabel('Training_Repayment'); // ADR-0010: tắt duyệt → "Xác nhận"
   return (
     <Descriptions size="small" bordered column={3} title={t.repayment} extra={canManage && (
       <Space wrap>
         {r.status === 'Draft' && <Button size="small" onClick={() => onAdjust(r)}>{t.adjust}</Button>}
-        {r.status === 'Draft' && <Button size="small" type="primary" loading={submitting} onClick={() => onSubmit(r)}>{vi.common.submit}</Button>}
+        {r.status === 'Draft' && <Button size="small" type="primary" loading={submitting} onClick={() => onSubmit(r)}>{submitLabel.label}</Button>}
         {r.status === 'Draft' && <Button size="small" danger onClick={() => onCancel(r)}>{t.cancelRepayment}</Button>}
         {r.status === 'Approved' && <Button size="small" type="primary" onClick={() => onCollect(r)}>{t.collect}</Button>}
       </Space>

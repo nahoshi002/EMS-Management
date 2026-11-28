@@ -17,7 +17,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { EmployeeDrawer, type EmployeeTab } from './EmployeeDrawer';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
-import { useApprovalPolicy } from '@/shared/approvalPolicy';
+import { SubmitButton } from '@/shared/SubmitButton';
 
 type Employee = Schemas['EmployeeDto'];
 
@@ -34,7 +34,6 @@ interface Values {
 /** FR-HR-001/002: hồ sơ nhân viên; hồ sơ nháp trình phát hành qua SYS Workflow (API-HR-05). */
 export function EmployeesPage() {
   const { can } = useAuth();
-  const approval = useApprovalPolicy('Employee'); // ADR-0010: tắt duyệt → nút "Xác nhận"
   const list = useListState();
   const url = useUrlFilters();
   const [status, setStatus] = useState<'Draft' | 'Active' | 'Inactive' | undefined>(() => url.get('Status') as 'Draft' | 'Active' | 'Inactive' | undefined);
@@ -172,9 +171,7 @@ export function EmployeesPage() {
                   {vi.hr.detail}
                 </Button>
                 {e.status === 'Draft' && can(P.employee.submit) && (
-                  <ConfirmButton title={approval.approvalEnabled ? vi.common.submitConfirm : vi.approvalMode.confirmHint} onConfirm={() => submit.mutate(e)}>
-                    {approval.approvalEnabled ? vi.common.submit : vi.approvalMode.confirm}
-                  </ConfirmButton>
+                  <SubmitButton resourceType="Employee" onConfirm={() => submit.mutate(e)} />
                 )}
                 {e.status !== 'Draft' && can(P.employee.update) && (
                   <ConfirmButton
