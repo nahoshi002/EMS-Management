@@ -133,12 +133,16 @@ export function SchedulePage() {
 
   return (
     <Card title={vi.time.schedule} extra={canManage && <Button type="primary" onClick={() => setAssigning(true)}>{vi.time.assign}</Button>}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
-        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        <ExportButton type="Shift_Assignment" params={{ Employee_ID: employeeId, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
+          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+        </div>
+        <div className="ems-toolbar-actions">
+          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+          <ExportButton type="Shift_Assignment" params={{ Employee_ID: employeeId, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
+        </div>
+      </div>
       <Table<Assignment>
         rowKey="id"
         loading={q.isFetching}

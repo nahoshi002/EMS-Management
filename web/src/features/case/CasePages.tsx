@@ -111,11 +111,15 @@ export function CaseReportPage() {
   const minutes = (v: number | null) => (v === null ? '—' : `${Math.round(v)} phút`);
   return (
     <Card title={vi.cs.report}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
-          onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
-        <ReportFileButtons path="/api/v1/Case/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-khieu-nai" />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
+            onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+        </div>
+        <div className="ems-toolbar-actions">
+          <ReportFileButtons path="/api/v1/Case/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-khieu-nai" />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>

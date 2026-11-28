@@ -1,6 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, AutoComplete, Button, Card, Checkbox, DatePicker, Form, Input, Select, Space, Table } from 'antd';
+import { Alert, AutoComplete, Button, Card, Checkbox, DatePicker, Form, Input, Select, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -44,11 +44,15 @@ export function DelegationsPage() {
   const manage = can(P.delegation.manage);
   return (
     <Card title={vi.sys.delegations} extra={manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.labels.nguoiDung} style={{ width: 260 }} options={users.options} value={userId} onChange={setUserId} />
-        <Checkbox checked={effectiveOnly} onChange={(e) => setEffectiveOnly(e.target.checked)}>{vi.sys.effectiveOnly}</Checkbox>
-        <ExportButton type="Delegation" params={{ User_ID: userId, Effective_Only: effectiveOnly }} />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <Select allowClear showSearch filterOption={filterOption} placeholder={vi.labels.nguoiDung} style={{ width: 260 }} options={users.options} value={userId} onChange={setUserId} />
+          <Checkbox checked={effectiveOnly} onChange={(e) => setEffectiveOnly(e.target.checked)}>{vi.sys.effectiveOnly}</Checkbox>
+        </div>
+        <div className="ems-toolbar-actions">
+          <ExportButton type="Delegation" params={{ User_ID: userId, Effective_Only: effectiveOnly }} />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<Delegation> rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
         { title: vi.sys.from, dataIndex: 'fromUserId', render: (id: string) => users.name(id) },

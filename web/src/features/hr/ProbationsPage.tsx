@@ -46,13 +46,17 @@ export function ProbationsPage() {
 
   return (
     <Card title={vi.nav2.probations} extra={manage && <Button type="primary" onClick={() => setOpening(true)}>{vi.probation.open}</Button>}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
-          options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'], vi.shared.probationStatus)} />
-        <InputNumber min={0} placeholder={vi.probation.endingWithin} style={{ width: 180 }} value={ending} onChange={(v) => setEnding(v)} />
-        <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.probation.mine}</Checkbox>
-        <ExportButton type="Employee_Probation" params={{ Status: status, Ending_Within_Days: ending, Mine: mine || undefined }} />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
+            options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'], vi.shared.probationStatus)} />
+          <InputNumber min={0} placeholder={vi.probation.endingWithin} style={{ width: 180 }} value={ending} onChange={(v) => setEnding(v)} />
+          <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.probation.mine}</Checkbox>
+        </div>
+        <div className="ems-toolbar-actions">
+          <ExportButton type="Employee_Probation" params={{ Status: status, Ending_Within_Days: ending, Mine: mine || undefined }} />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<View> rowKey={(r) => r.probation.id} loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20 }} columns={[
         { title: vi.probation.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },

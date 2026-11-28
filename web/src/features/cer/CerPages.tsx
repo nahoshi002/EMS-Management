@@ -219,13 +219,17 @@ export function CompetencyPage() {
   const typeCodes = [...new Set((data?.rows ?? []).flatMap((r) => r.cells.map((c) => c.credentialTypeCode)))];
   return (
     <Card title={vi.nav2.competency}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        {vi.cer.on}
-        <DatePicker format="DD/MM/YYYY" value={on} onChange={(d) => d && setOn(d)} allowClear={false} />
-        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.employee.department} style={{ width: 240 }} options={departments.options}
-          value={departmentId} onChange={setDepartmentId} />
-        <ReportFileButtons path="/api/v1/Employee_Credential/Report" params={{ On: toDateOnly(on) ?? undefined, Department_ID: departmentId }} name="ma-tran-dap-ung" />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          {vi.cer.on}
+          <DatePicker format="DD/MM/YYYY" value={on} onChange={(d) => d && setOn(d)} allowClear={false} />
+          <Select allowClear showSearch filterOption={filterOption} placeholder={vi.employee.department} style={{ width: 240 }} options={departments.options}
+            value={departmentId} onChange={setDepartmentId} />
+        </div>
+        <div className="ems-toolbar-actions">
+          <ReportFileButtons path="/api/v1/Employee_Credential/Report" params={{ On: toDateOnly(on) ?? undefined, Department_ID: departmentId }} name="ma-tran-dap-ung" />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       {data && (
         <Space size="large" style={{ marginBottom: 12 }}>

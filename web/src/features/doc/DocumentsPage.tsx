@@ -123,18 +123,22 @@ export function DocumentsPage() {
       </Col>
       <Col flex="auto" style={{ minWidth: 0 }}>
         <Card title={t.title} extra={can(P.document.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{t.create}</Button>}>
-          <Space wrap style={{ marginBottom: 16 }}>
-            <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onSearch={list.setSearch} onChange={(e) => !e.target.value && list.setSearch('')} />
-            <Select allowClear placeholder={t.direction} style={{ width: 150 }} value={direction} onChange={(v) => { setDirection(v); list.resetPage(); }}
-              options={DIRECTIONS.map((d) => ({ value: d, label: t.directions[d] }))} />
-            <Select allowClear placeholder={t.urgency} style={{ width: 130 }} value={urgency} onChange={(v) => { setUrgency(v); list.resetPage(); }}
-              options={URGENCIES.map((u) => ({ value: u, label: t.urgencies[u] }))} />
-            <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
-              options={statusOptions(STATUSES)} />
-            <DatePicker.RangePicker format="DD/MM/YYYY" placeholder={[t.dateRange, '']} value={range} onChange={(v) => { setRange(v); list.resetPage(); }} />
-            <Button icon={<ReloadOutlined />} onClick={() => { void q.refetch(); void counts.refetch(); }} aria-label={vi.common.reload} />
-            <ExportButton type="Document_Registry" params={filters} />
-          </Space>
+          <div className="ems-toolbar">
+            <div className="ems-toolbar-filters">
+              <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onSearch={list.setSearch} onChange={(e) => !e.target.value && list.setSearch('')} />
+              <Select allowClear placeholder={t.direction} style={{ width: 150 }} value={direction} onChange={(v) => { setDirection(v); list.resetPage(); }}
+                options={DIRECTIONS.map((d) => ({ value: d, label: t.directions[d] }))} />
+              <Select allowClear placeholder={t.urgency} style={{ width: 130 }} value={urgency} onChange={(v) => { setUrgency(v); list.resetPage(); }}
+                options={URGENCIES.map((u) => ({ value: u, label: t.urgencies[u] }))} />
+              <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+                options={statusOptions(STATUSES)} />
+              <DatePicker.RangePicker format="DD/MM/YYYY" placeholder={[t.dateRange, '']} value={range} onChange={(v) => { setRange(v); list.resetPage(); }} />
+            </div>
+            <div className="ems-toolbar-actions">
+              <Button icon={<ReloadOutlined />} onClick={() => { void q.refetch(); void counts.refetch(); }} aria-label={vi.common.reload} />
+              <ExportButton type="Document_Registry" params={filters} />
+            </div>
+          </div>
           {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
           <Table<Entry>
             rowKey={(e) => e.document.id}

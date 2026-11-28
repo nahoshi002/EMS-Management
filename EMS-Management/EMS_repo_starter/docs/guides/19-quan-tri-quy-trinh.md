@@ -138,7 +138,7 @@ Không có ảnh chụp riêng.
 
 ### Cấu hình hệ thống
 
-![Cấu hình hệ thống](images/sys-settings.png)
+![Cấu hình hệ thống](images/sys-settings.jpg)
 
 - **Đường dẫn:** Quản trị hệ thống → Cấu hình hệ thống
 - **Quyền:** `SYS.Setting.Read` (Xem cấu hình hệ thống) để xem; `SYS.Setting.Manage` (Sửa cấu hình hệ thống – quyền nhạy cảm) để sửa.

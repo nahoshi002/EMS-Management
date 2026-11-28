@@ -63,13 +63,17 @@ export function CoursesPage() {
 
   return (
     <Card title={vi.nav2.courses} extra={can(P.course.manage) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <ViewFilterTag view={startingWithin ? 'Upcoming' : undefined} onClear={() => { setStartingWithin(undefined); url.clear('Starting_Within_Days'); }} />
-        <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
-          options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'In_Progress', 'Completed', 'Cancelled'])} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        <ExportButton type="Training_Course" params={{ Status: status, Starting_Within_Days: startingWithin }} />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <ViewFilterTag view={startingWithin ? 'Upcoming' : undefined} onClear={() => { setStartingWithin(undefined); url.clear('Starting_Within_Days'); }} />
+          <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
+            options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'In_Progress', 'Completed', 'Cancelled'])} />
+        </div>
+        <div className="ems-toolbar-actions">
+          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+          <ExportButton type="Training_Course" params={{ Status: status, Starting_Within_Days: startingWithin }} />
+        </div>
+      </div>
       <Table<Course>
         rowKey="id"
         loading={q.isFetching}

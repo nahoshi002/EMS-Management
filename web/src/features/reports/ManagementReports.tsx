@@ -48,12 +48,16 @@ export function HrReportPage() {
   const moving = d ? top(d.departments, (x) => x.newPrimary + x.transfersIn + x.primaryEnded + x.transfersOut) : [];
   return (
     <Card title={r.hr} extra={<a onClick={() => void downloadFile(`/api/v1/Employee/Report?From=${query.From}&To=${query.To}&Format=csv&Section=Departments`, 'bao-cao-nhan-su.csv')}>{vi.sys.downloadCsv}</a>}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        {vi.shared.period}
-        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
-        <div style={{ width: 260 }}><DepartmentSelect value={departmentId} onChange={setDepartmentId} /></div>
-        <ReportFileButtons path="/api/v1/Employee/Report" params={query} name="bao-cao-nhan-su" />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          {vi.shared.period}
+          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+          <div style={{ width: 260 }}><DepartmentSelect value={departmentId} onChange={setDepartmentId} /></div>
+        </div>
+        <div className="ems-toolbar-actions">
+          <ReportFileButtons path="/api/v1/Employee/Report" params={query} name="bao-cao-nhan-su" />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -103,10 +107,14 @@ export function BudgetReportPage() {
   const byCurrency = [...new Set(rows.map((x) => x.currencyCode))];
   return (
     <Card title={r.budget} extra={<a onClick={() => void downloadFile(`/api/v1/Budget/Report?Format=csv${budgetId ? `&Budget_ID=${budgetId}` : ''}`, 'ngan-sach-thuc-hien.csv')}>{vi.sys.downloadCsv}</a>}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <div style={{ width: 320 }}><ResourceSelect type="Budget" value={budgetId} onChange={setBudgetId} placeholder={r.allBudgets} /></div>
-        <ReportFileButtons path="/api/v1/Budget/Report" params={{ Budget_ID: budgetId }} name="ngan-sach-thuc-hien" />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <div style={{ width: 320 }}><ResourceSelect type="Budget" value={budgetId} onChange={setBudgetId} placeholder={r.allBudgets} /></div>
+        </div>
+        <div className="ems-toolbar-actions">
+          <ReportFileButtons path="/api/v1/Budget/Report" params={{ Budget_ID: budgetId }} name="ngan-sach-thuc-hien" />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -163,12 +171,16 @@ export function EquipmentReportPage() {
   const costly = d ? top(d.costs, (x) => x.totalCost) : [];
   return (
     <Card title={r.equipment}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        {vi.shared.period}
-        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
-        <div style={{ width: 260 }}><DepartmentSelect value={departmentId} onChange={setDepartmentId} /></div>
-        <ReportFileButtons path="/api/v1/Equipment/Report" params={query} name="bao-cao-thiet-bi" />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          {vi.shared.period}
+          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+          <div style={{ width: 260 }}><DepartmentSelect value={departmentId} onChange={setDepartmentId} /></div>
+        </div>
+        <div className="ems-toolbar-actions">
+          <ReportFileButtons path="/api/v1/Equipment/Report" params={query} name="bao-cao-thiet-bi" />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>

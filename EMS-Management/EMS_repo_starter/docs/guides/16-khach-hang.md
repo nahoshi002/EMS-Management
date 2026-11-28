@@ -152,6 +152,8 @@ Phần đầu hiện trạng thái, người phụ trách, nhóm, mã số thu�
 
 ### Người quan tâm Zalo OA
 
+![Người quan tâm Zalo OA](images/crm-zalo-followers.jpg)
+
 - **Đường dẫn:** Khách hàng → Người quan tâm Zalo OA
 - **Quyền:** `CRM.Customer.Read` để xem; `CRM.Contact.Manage` để gắn/bỏ gắn người liên hệ và gửi mẫu xin thông tin.
 - **Làm gì được:** xem người dùng Zalo đã quan tâm hoặc nhắn tin với OA (cập nhật tự động qua webhook của Zalo): trạng thái quan tâm, **Tương tác gần nhất** (nhãn **trong 7 ngày** = gửi được tin Tư vấn miễn phí; **quá 7 ngày** = cần tin mẫu ZBS), số điện thoại họ đã chia sẻ, người liên hệ đã gắn. Tìm theo id, tên hoặc số đã chia sẻ.

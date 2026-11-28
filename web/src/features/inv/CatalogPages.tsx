@@ -313,11 +313,15 @@ export function StockPage() {
   const q = (n: number) => formatAmount(n);
   return (
     <Card title={vi.inv.stock}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 240 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
-        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.item} style={{ width: 260 }} options={items.options} value={itemId} onChange={setItemId} />
-        {warehouseId && <ExportButton type="Stock_Balance" params={{ Warehouse_ID: warehouseId, Item_ID: itemId }} />}
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <Select showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 240 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
+          <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.item} style={{ width: 260 }} options={items.options} value={itemId} onChange={setItemId} />
+        </div>
+        <div className="ems-toolbar-actions">
+          {warehouseId && <ExportButton type="Stock_Balance" params={{ Warehouse_ID: warehouseId, Item_ID: itemId }} />}
+        </div>
+      </div>
       <Tabs
         defaultActiveKey={url.get('tab') ?? 'balance'}
         items={[

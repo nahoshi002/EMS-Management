@@ -57,12 +57,16 @@ export function TimesheetsPage() {
   return (
     <Card title={vi.prj.timesheets} extra={can(P.timesheet.record) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
       <Alert type="info" showIcon message={vi.prj.timesheetHint} style={{ marginBottom: 12 }} />
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.prj.projects} style={{ width: 260 }} options={projects.options} value={projectId} onChange={setProjectId} />
-        <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Draft', 'Submitted', 'Approved', 'Cancelled'])} value={status} onChange={setStatus} />
-        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
-        <ExportButton type="Timesheet" params={{ Project_ID: projectId, Status: status, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <Select allowClear showSearch filterOption={filterOption} placeholder={vi.prj.projects} style={{ width: 260 }} options={projects.options} value={projectId} onChange={setProjectId} />
+          <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Draft', 'Submitted', 'Approved', 'Cancelled'])} value={status} onChange={setStatus} />
+          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+        </div>
+        <div className="ems-toolbar-actions">
+          <ExportButton type="Timesheet" params={{ Project_ID: projectId, Status: status, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <Table<Timesheet>
         rowKey="id"

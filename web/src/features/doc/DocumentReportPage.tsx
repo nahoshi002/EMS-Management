@@ -35,12 +35,16 @@ export function DocumentReportPage() {
   const r = q.data;
   return (
     <Card title={t.report}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <DatePicker.RangePicker format="DD/MM/YYYY" allowClear={false} value={range} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
-        <div style={{ width: 280 }}><DepartmentSelect value={department} onChange={setDepartment} /></div>
-        <ReportFileButtons path="/api/v1/Document/Report" name="bao-cao-van-ban"
-          params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]), Department_ID: department }} />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <DatePicker.RangePicker format="DD/MM/YYYY" allowClear={false} value={range} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
+          <div style={{ width: 280 }}><DepartmentSelect value={department} onChange={setDepartment} /></div>
+        </div>
+        <div className="ems-toolbar-actions">
+          <ReportFileButtons path="/api/v1/Document/Report" name="bao-cao-van-ban"
+            params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]), Department_ID: department }} />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && (
         <Space direction="vertical" style={{ width: '100%' }} size="middle">

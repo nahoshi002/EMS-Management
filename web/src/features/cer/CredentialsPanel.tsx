@@ -71,19 +71,23 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
 
   return (
     <>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <ViewFilterTag view={expiredOnly ? 'Expired' : undefined} onClear={() => { setExpiredOnly(false); url.clear('Expired_Only'); }} />
-        {!employeeId && (
-          <div style={{ width: 260 }}>
-            <EmployeeSelect value={filterEmployee} onChange={setFilterEmployee} />
-          </div>
-        )}
-        <Select allowClear placeholder={vi.cer.verification} style={{ width: 170 }} value={status} onChange={setStatus}
-          options={statusOptions(['Draft', 'Pending', 'Verified', 'Rejected'])} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        {showEmployee && <ExportButton type="Employee_Credential" params={{ Employee_ID: effectiveEmployee, Status: status, Expired_Only: expiredOnly || undefined }} />}
-        {can(P.credential.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <ViewFilterTag view={expiredOnly ? 'Expired' : undefined} onClear={() => { setExpiredOnly(false); url.clear('Expired_Only'); }} />
+          {!employeeId && (
+            <div style={{ width: 260 }}>
+              <EmployeeSelect value={filterEmployee} onChange={setFilterEmployee} />
+            </div>
+          )}
+          <Select allowClear placeholder={vi.cer.verification} style={{ width: 170 }} value={status} onChange={setStatus}
+            options={statusOptions(['Draft', 'Pending', 'Verified', 'Rejected'])} />
+        </div>
+        <div className="ems-toolbar-actions">
+          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+          {showEmployee && <ExportButton type="Employee_Credential" params={{ Employee_ID: effectiveEmployee, Status: status, Expired_Only: expiredOnly || undefined }} />}
+          {can(P.credential.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <Table<Credential>
         rowKey="id"

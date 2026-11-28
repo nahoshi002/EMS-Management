@@ -42,11 +42,15 @@ export function WorkflowsPage() {
   const manage = can(P.workflowDefinition.manage);
   return (
     <Card title={vi.sys.workflows} extra={manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <AutoComplete allowClear placeholder={vi.sys.resourceType} style={{ width: 280 }} options={resourceTypeOptions}
-          onChange={(v?: string) => setFilter(v?.trim() || undefined)} filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())} />
-        <ExportButton type="Workflow_Definition" params={{ Resource_Type: filter }} />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <AutoComplete allowClear placeholder={vi.sys.resourceType} style={{ width: 280 }} options={resourceTypeOptions}
+            onChange={(v?: string) => setFilter(v?.trim() || undefined)} filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())} />
+        </div>
+        <div className="ems-toolbar-actions">
+          <ExportButton type="Workflow_Definition" params={{ Resource_Type: filter }} />
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <Table<Definition> rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
         { title: vi.common.code, dataIndex: 'code', width: 160 },

@@ -174,17 +174,21 @@ export function AttendancePage() {
 
   return (
     <Card title={vi.time.attendance} extra={can(P.attendance.create) && <Button type="primary" onClick={() => setCreating(true)}>{vi.time.manual}</Button>}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.time.period} style={{ width: 180 }} options={periods.options} value={periodId}
-          onChange={(v) => { setPeriodId(v); list.resetPage(); }} />
-        <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
-        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} onChange={(v) => { setRange(v && v[0] && v[1] ? [v[0], v[1]] : null); list.resetPage(); }} />
-        <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
-          options={statusOptions(['Draft', 'Present', 'Late_Or_Early', 'Incomplete', 'Absent', 'Leave'])} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        {/* Bộ xuất Attendance (có sẵn): lọc theo kỳ công (bắt buộc), nhân viên, trạng thái. */}
-        <ExportButton type="Attendance" params={{ Attendance_Period_ID: periodId, Employee_ID: employeeId, Status: status }} />
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <Select allowClear showSearch filterOption={filterOption} placeholder={vi.time.period} style={{ width: 180 }} options={periods.options} value={periodId}
+            onChange={(v) => { setPeriodId(v); list.resetPage(); }} />
+          <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
+          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} onChange={(v) => { setRange(v && v[0] && v[1] ? [v[0], v[1]] : null); list.resetPage(); }} />
+          <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+            options={statusOptions(['Draft', 'Present', 'Late_Or_Early', 'Incomplete', 'Absent', 'Leave'])} />
+        </div>
+        <div className="ems-toolbar-actions">
+          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+          {/* Bộ xuất Attendance (có sẵn): lọc theo kỳ công (bắt buộc), nhân viên, trạng thái. */}
+          <ExportButton type="Attendance" params={{ Attendance_Period_ID: periodId, Employee_ID: employeeId, Status: status }} />
+        </div>
+      </div>
       <Table<Attendance>
         rowKey="id"
         size="small"
@@ -360,12 +364,16 @@ export function RawPunchesPage() {
   });
   return (
     <Card title={vi.time.raw}>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
-        <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" value={range} allowClear={false}
-          onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
-        {employeeId && <ExportButton type="Attendance_Raw" params={{ Employee_ID: employeeId, From: toIsoOffset(range[0]), To: toIsoOffset(range[1]) }} />}
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
+          <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" value={range} allowClear={false}
+            onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+        </div>
+        <div className="ems-toolbar-actions">
+          {employeeId && <ExportButton type="Attendance_Raw" params={{ Employee_ID: employeeId, From: toIsoOffset(range[0]), To: toIsoOffset(range[1]) }} />}
+        </div>
+      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <Table
         rowKey="id"

@@ -2,6 +2,9 @@
  * Chuỗi giao diện tiếng Việt – mọi văn bản hiển thị đặt ở đây, không rải trong component
  * (frontend-react.instructions.md).
  */
+/** Tên các mã loại nghỉ mặc định (Attendance:LeaveTypes); mã bệnh viện cấu hình thêm hiện nguyên mã. Cùng bảng với LeaveTypeNames phía máy chủ. */
+const LEAVE_TYPES: Record<string, string> = { Annual: 'Phép năm', Sick: 'Nghỉ ốm', Unpaid: 'Nghỉ không lương' };
+
 export const vi = {
   app: {
     name: 'EMS · NAH Management',
@@ -1129,7 +1132,8 @@ export const vi = {
     source: 'Nguồn',
     occurredAt: 'Thời điểm',
     leaveType: 'Loại nghỉ',
-    leaveTypeHint: 'Loại nghỉ theo cấu hình (vd. Annual, Sick, Unpaid); sai sẽ bị từ chối.',
+    leaveTypeHint: 'Chọn loại nghỉ theo cấu hình chấm công; loại không có trong cấu hình sẽ bị từ chối.',
+    leaveTypes: LEAVE_TYPES,
     balance: 'Quỹ phép',
     year: 'Năm',
     entitlement: 'Định mức',
@@ -1324,7 +1328,7 @@ export const vi = {
       anomaly: 'Ngưỡng chênh lệch bất thường',
       paidLeave: 'Loại nghỉ vẫn hưởng lương',
       paidLeaveHint: 'Chọn hoặc gõ mã loại nghỉ theo cấu hình chấm công.',
-      leaveTypes: { Annual: 'Phép năm', Sick: 'Ốm', Unpaid: 'Không lương' } as Record<string, string>,
+      leaveTypes: LEAVE_TYPES,
       baseSalaries: 'Lương cơ bản theo vị trí',
       baseSalaryRequired: 'Cần ít nhất một bậc lương.',
       position: 'Mã vị trí',

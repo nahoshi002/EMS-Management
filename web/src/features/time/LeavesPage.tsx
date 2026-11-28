@@ -33,7 +33,8 @@ interface LeaveValues {
 
 const required = [{ required: true, message: vi.common.required }];
 /** Gợi ý loại nghỉ – giá trị thật do cấu hình máy chủ quyết định (Attendance:LeaveTypes). */
-const TYPE_SUGGESTIONS = ['Annual', 'Sick', 'Unpaid'].map((value) => ({ value }));
+const TYPE_SUGGESTIONS = Object.entries(vi.time.leaveTypes).map(([value, label]) => ({ value, label: `${label} (${value})` }));
+const leaveTypeName = (code: string) => vi.time.leaveTypes[code] ?? code;
 
 /** API-TIME-08, FR-TIME-004: đơn nghỉ (nháp, trình, hủy có duyệt) và quỹ phép năm. */
 export function LeavesPage() {
@@ -102,17 +103,21 @@ export function LeavesPage() {
             label: vi.time.leaves,
             children: (
               <>
-                <Space wrap style={{ marginBottom: 16 }}>
-                  <ViewFilterTag view={onDate ? 'Today' : undefined} onClear={() => { setOnDate(undefined); url.clear('On_Date'); list.resetPage(); }} />
-                  <Input.Search allowClear placeholder={vi.common.searchLeave} onSearch={list.setSearch} style={{ width: 260 }} />
-                  <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
-                  <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
-                    options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'Rejected', 'Cancelled'])} />
-                  {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
-                  <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-                  <ExportButton type="Leave_Request" params={{ ...list.query, Employee_ID: employeeId, ...statusQuery(status), On_Date: onDate }} />
-                  {can(P.leave.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing(null)}>{vi.common.create}</Button>}
-                </Space>
+                <div className="ems-toolbar">
+                  <div className="ems-toolbar-filters">
+                    <ViewFilterTag view={onDate ? 'Today' : undefined} onClear={() => { setOnDate(undefined); url.clear('On_Date'); list.resetPage(); }} />
+                    <Input.Search allowClear placeholder={vi.common.searchLeave} onSearch={list.setSearch} style={{ width: 260 }} />
+                    <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
+                    <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+                      options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'Rejected', 'Cancelled'])} />
+                    {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
+                  </div>
+                  <div className="ems-toolbar-actions">
+                    <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+                    <ExportButton type="Leave_Request" params={{ ...list.query, Employee_ID: employeeId, ...statusQuery(status), On_Date: onDate }} />
+                    {can(P.leave.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing(null)}>{vi.common.create}</Button>}
+                  </div>
+                </div>
                 <Table<Leave>
                   rowKey="id"
                   loading={q.isFetching}
@@ -120,7 +125,7 @@ export function LeavesPage() {
                   pagination={list.pagination(q.data)}
                   columns={[
                     { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
-                    { title: vi.time.leaveType, dataIndex: 'type', width: 110 },
+                    { title: vi.time.leaveType, dataIndex: 'type', width: 140, render: leaveTypeName },
                     { title: vi.ast.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
                     { title: vi.ast.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },
                     { title: vi.shared.reason, dataIndex: 'reason', ellipsis: true },
@@ -215,7 +220,7 @@ function BalancePanel() {
         dataSource={q.data ?? []}
         pagination={false}
         columns={[
-          { title: vi.time.leaveType, dataIndex: 'type' },
+          { title: vi.time.leaveType, dataIndex: 'type', render: leaveTypeName },
           { title: vi.time.entitlement, dataIndex: 'entitlement', render: (n: number) => formatAmount(n) },
           { title: vi.time.used, dataIndex: 'used', render: (n: number) => formatAmount(n) },
           { title: vi.time.pending, dataIndex: 'pending', render: (n: number) => formatAmount(n) },

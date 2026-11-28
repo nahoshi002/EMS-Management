@@ -237,7 +237,7 @@ public static class DependencyInjection
                 return ListExports.Paged(new ListLeaveRequestsQuery(page, employee.Value, status.Value, pending.Value, f.Text("Search"), onDate.Value));
             },
             ListExports.Ref<LeaveRequestListItemDto>("Nhân viên", r => r.EmployeeId, RefKinds.Employee),
-            ListExports.Col<LeaveRequestListItemDto>("Loại nghỉ", r => r.Type),
+            ListExports.Col<LeaveRequestListItemDto>("Loại nghỉ", r => LeaveTypeNames.Of(r.Type)),
             ListExports.Col<LeaveRequestListItemDto>("Bắt đầu", r => r.StartAt, CellKind.DateTime),
             ListExports.Col<LeaveRequestListItemDto>("Kết thúc", r => r.EndAt, CellKind.DateTime),
             ListExports.Col<LeaveRequestListItemDto>("Lý do", r => r.Reason),
