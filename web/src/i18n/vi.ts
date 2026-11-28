@@ -6,6 +6,39 @@
 const LEAVE_TYPES: Record<string, string> = { Annual: 'Phép năm', Sick: 'Nghỉ ốm', Unpaid: 'Nghỉ không lương' };
 
 export const vi = {
+  /** Ký số VNPT SmartCA (2026-11-28). */
+  signing: {
+    sign: 'Ký số SmartCA',
+    signPdf: 'Ký số PDF',
+    title: 'Ký số bằng VNPT SmartCA',
+    idNumber: 'Số định danh SmartCA của người ký',
+    idNumberHint: 'Số CCCD/CMND/hộ chiếu (hoặc mã số thuế với chứng thư tổ chức) đã đăng ký VNPT SmartCA. EMS chỉ dùng trong lượt ký này, không lưu lại.',
+    start: 'Gửi yêu cầu ký',
+    waiting: 'Mở app VNPT SmartCA trên điện thoại và xác nhận giao dịch có mã',
+    waitingHint: 'Kiểm tra đúng mã trên app trước khi xác nhận. Giao dịch hết hạn sau khoảng 5 phút.',
+    preparing: 'Đang lấy chứng thư số và gửi yêu cầu tới VNPT SmartCA…',
+    signed: 'Đã ký số',
+    signedBy: 'Ký bởi',
+    documentSigned: 'Bản đã ký được lưu thành phiên bản mới của văn bản (bản gốc giữ nguyên).',
+    download: 'Tải tệp đã ký',
+    simulated: 'Giả lập – không có giá trị pháp lý',
+    status: 'Ký số',
+    none: 'Chưa ký số',
+    mine: 'Ký số của tôi',
+    mineHint: 'Các lượt ký số bạn đã yêu cầu (văn bản, báo cáo PDF). Tệp đã ký chỉ bạn tải được.',
+    file: 'Tệp',
+    source: 'Nguồn',
+    sources: { Document: 'Văn bản', Report: 'Báo cáo PDF' } as Record<string, string>,
+    code: 'Mã giao dịch',
+    statuses: {
+      Pending: 'Đang gửi CA',
+      Waiting_Confirm: 'Chờ xác nhận trên app',
+      Signed: 'Đã ký số',
+      Rejected: 'Người ký từ chối',
+      Expired: 'Hết hạn xác nhận',
+      Failed: 'Lỗi ký số',
+    } as Record<string, string>,
+  },
   app: {
     name: 'EMS · NAH Management',
     shortName: 'EMS',
@@ -2063,7 +2096,7 @@ export const vi = {
       secretEmpty: 'Chưa đặt',
       default: 'Mặc định',
       saved: 'Đã lưu cấu hình – áp dụng ngay',
-      modes: { Disabled: 'Tắt', File: 'Ghi tệp thử (không gửi thật)', Http: 'Gửi thật', Expo: 'Gửi thật qua Expo Push' },
+      modes: { Disabled: 'Tắt', File: 'Ghi tệp thử (không gửi thật)', Http: 'Gửi thật', Expo: 'Gửi thật qua Expo Push', Fake: 'Giả lập (không có giá trị pháp lý)' },
       test: {
         button: 'Gửi thử',
         title: 'Gửi thử cấu hình',

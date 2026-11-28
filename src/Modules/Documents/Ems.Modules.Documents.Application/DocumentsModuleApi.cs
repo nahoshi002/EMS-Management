@@ -128,6 +128,7 @@ public static class DependencyInjection
         services.AddScoped<IDocumentsModuleApi, DocumentsModuleApi>();
         services.AddScoped<IWorkflowResourceProvider, DocumentWorkflowResource>();
         services.AddScoped<IWorkflowOutcomeHandler, DocumentWorkflowOutcome>();
+        services.AddScoped<Ems.Modules.Platform.Contracts.ISigningCompletionHandler, Documents.DocumentSigningCompletion>();
         services.AddScoped<IResourceAccessProvider, DocumentResourceAccess>();
         services.AddScoped<BuildingBlocks.Application.Exports.IExportHandler, DocumentExportHandler>();
         services.AddOptions<DocumentOptions>();

@@ -1,4 +1,4 @@
-import { IdcardOutlined, KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import { IdcardOutlined, KeyOutlined, LogoutOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Dropdown, Layout, Menu, Space, Spin, Typography, theme, type MenuProps } from 'antd';
 import { useMemo, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -126,11 +126,13 @@ export function AppLayout() {
               items: [
                 // FR-HR-008: "Hồ sơ của tôi" khi tài khoản gắn nhân viên (không cần quyền HR).
                 ...(me?.employeeId ? [{ key: 'profile', icon: <IdcardOutlined />, label: vi.self.myProfile }] : []),
+                { key: 'signing', icon: <SafetyCertificateOutlined />, label: vi.signing.mine },
                 ...(isOidcSession ? [{ key: 'password', icon: <KeyOutlined />, label: vi.auth.changePassword }] : []),
                 { key: 'logout', icon: <LogoutOutlined />, label: vi.auth.signOut },
               ],
               onClick: ({ key }) => {
                 if (key === 'profile') navigate('/me/profile');
+                if (key === 'signing') navigate('/me/signing');
                 if (key === 'password') window.location.assign(changePasswordUrl());
                 if (key === 'logout') {
                   logout({ endSession: true });

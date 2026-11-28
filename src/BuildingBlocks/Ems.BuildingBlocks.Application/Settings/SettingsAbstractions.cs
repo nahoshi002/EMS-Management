@@ -7,6 +7,9 @@ public interface ISettingsSecrets
     bool Available { get; }
 
     string Protect(string value);
+
+    /// <summary>Giải mã giá trị do <see cref="Protect"/> tạo; null nếu sai khóa hoặc hỏng dữ liệu.</summary>
+    string? Unprotect(string protectedValue);
 }
 
 /// <summary>Nạp lại cấu hình sau khi lưu (tiến trình hiện tại ngay; tiến trình khác theo chu kỳ kiểm tra).</summary>

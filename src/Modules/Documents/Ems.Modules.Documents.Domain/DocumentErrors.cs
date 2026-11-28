@@ -36,6 +36,12 @@ public static class DocumentErrors
     public static readonly Error FileIntegrityFailed = Error.Failure(
         "DOC_FILE_INTEGRITY_FAILED", "Tệp trong kho không khớp checksum đã lưu; đã chặn tải và cần kiểm tra kho tệp.");
 
+    public static readonly Error DigitalSignNotAllowed = Error.Conflict("DOC_DIGITAL_SIGN_NOT_ALLOWED",
+        "Chỉ ký số văn bản đã duyệt và chưa phát hành.");
+
+    public static readonly Error DigitalSignNeedsPdf = Error.Validation("DOC_DIGITAL_SIGN_NEEDS_PDF",
+        "Phiên bản mới nhất không phải PDF – chuyển tệp sang PDF trước khi ký số (tải PDF lên khi văn bản còn nháp).", null);
+
     public static readonly Error FileMissing = Error.Failure("DOC_FILE_MISSING", "Không tìm thấy tệp trong kho tệp.");
 
     /// <summary>Quy tắc 11: loại nguồn phải nằm trong danh mục cho phép (có bộ kiểm tra của phân hệ sở hữu).</summary>

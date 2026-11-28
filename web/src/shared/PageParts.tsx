@@ -1,11 +1,12 @@
-import { FileExcelOutlined, FilePdfOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { FileExcelOutlined, FilePdfOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { App, Button, Input, Popconfirm, Space } from 'antd';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { downloadFile } from '@/api/client';
+import { downloadFile, rawFetch, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
+import { SmartCaSignModal, useSigningAvailability } from '@/shared/SmartCaSign';
 
 /** Thanh công cụ danh sách: tìm kiếm + bộ lọc + tải lại + thêm mới. */
 export function ListToolbar({
@@ -114,14 +115,28 @@ export function ExportButton({ type, params, label }: { type: string; params?: R
  */
 export function ReportFileButtons({ path, params, name }: { path: string; params?: Record<string, string | number | boolean | null | undefined>; name: string }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [signing, setSigning] = useState(false);
+  const availability = useSigningAvailability();
   const { message } = App.useApp();
-  const run = async (format: 'xlsx' | 'pdf') => {
+  const url = (format: 'xlsx' | 'pdf') => {
     const query = new URLSearchParams();
     for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null && v !== '' && k !== 'Format' && k !== 'Section') query.set(k, String(v));
     query.set('Format', format);
+    return `${path}?${query.toString()}`;
+  };
+  // Ký số PDF (2026-11-28): lấy đúng báo cáo PDF đang xem rồi gửi máy chủ ký bằng chứng thư SmartCA của người tải.
+  const startSigning = async (signerIdNumber: string): Promise<Schemas['SigningRequestInfo']> => {
+    const pdf = await (await rawFetch(url('pdf'))).blob();
+    const form = new FormData();
+    form.set('file', pdf, `${name}.pdf`);
+    form.set('signerIdNumber', signerIdNumber);
+    form.set('description', name);
+    return (await rawFetch('/api/v1/Signing_Request', { method: 'POST', body: form })).json();
+  };
+  const run = async (format: 'xlsx' | 'pdf') => {
     setBusy(format);
     try {
-      await downloadFile(`${path}?${query.toString()}`, `${name}.${format}`);
+      await downloadFile(url(format), `${name}.${format}`);
     } catch (e) {
       message.error(errorMessage(e), 6);
     } finally {
@@ -132,6 +147,10 @@ export function ReportFileButtons({ path, params, name }: { path: string; params
     <Space wrap>
       <Button icon={<FileExcelOutlined />} loading={busy === 'xlsx'} onClick={() => void run('xlsx')}>{vi.common.reportExcel}</Button>
       <Button icon={<FilePdfOutlined />} loading={busy === 'pdf'} onClick={() => void run('pdf')}>{vi.common.reportPdf}</Button>
+      {availability.data?.enabled && (
+        <Button icon={<SafetyCertificateOutlined />} onClick={() => setSigning(true)}>{vi.signing.signPdf}</Button>
+      )}
+      <SmartCaSignModal open={signing} subject={`${name}.pdf`} onClose={() => setSigning(false)} start={startSigning} downloadable />
     </Space>
   );
 }

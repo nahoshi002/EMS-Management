@@ -56,5 +56,7 @@ Ems.Modules.Security.Infrastructure.Auth.OidcTokenPruningSetup.AddEmsOidcTokenPr
 builder.Services.AddHostedService<OutboxProcessor>();
 // Tác vụ định kỳ của phân hệ (vd nhắc hạn giấy thiết bị FR-EQC-011) – chỉ Worker chạy.
 builder.Services.AddHostedService<Ems.BuildingBlocks.Infrastructure.Jobs.ScheduledJobRunner>();
+// Ký số VNPT SmartCA (2026-11-28): lượt ký chờ người ký xác nhận trên app tới vài phút – tiến trình riêng, không chặn tác vụ định kỳ.
+builder.Services.AddHostedService<Ems.Modules.Platform.Infrastructure.Signing.SigningProcessor>();
 
 builder.Build().Run();

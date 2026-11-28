@@ -21,6 +21,7 @@ import { NotificationsPage } from '@/features/eml/NotificationsPage';
 import { TemplatesPage } from '@/features/eml/TemplatesPage';
 import { ChannelMessagesPage, ZaloFollowersPage } from '@/features/crm/CareChannels';
 import { EmailQueuePage } from '@/features/eml/EmailQueuePage';
+import { MySigningPage } from '@/features/self/MySigningPage';
 import { CertificatesPage } from '@/features/eqc/CertificatesPage';
 import { RequirementsPage } from '@/features/eqc/RequirementsPage';
 import { EvaluationsPage } from '@/features/hr/EvaluationsPage';
@@ -139,6 +140,7 @@ export const routes: RouteObject[] = [
       { path: 'hr/probations', element: guard([P.probation.read, P.probation.manage], <ProbationsPage />) },
       { path: 'hr/change-requests', element: guard([P.employee.read], <ChangeRequestsPage />) },
       { path: 'me/profile', element: <MyProfilePage /> },
+      { path: 'me/signing', element: <MySigningPage /> },
       { path: 'cer/credentials', element: guard([P.credential.read, P.credential.create], <CredentialsPage />) },
       { path: 'cer/types', element: guard([P.credentialType.manage, P.credential.read], <CredentialTypesPage />) },
       { path: 'cer/requirements', element: guard([P.positionRequirement.manage, P.credential.read], <PositionRequirementsPage />) },

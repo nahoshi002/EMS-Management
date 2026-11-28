@@ -37,6 +37,12 @@ public sealed class PlatformModule : IModule
         services.AddScoped<IOutboxMessageHandler, WorkflowCompletedOutboxHandler>();
         services.AddOptions<ImportOptions>().Bind(configuration.GetSection(ImportOptions.SectionName));
         services.AddOptions<Application.Exports.ExportOptions>().Bind(configuration.GetSection(Application.Exports.ExportOptions.SectionName));
+        // Ký số VNPT SmartCA (2026-11-28): API SP769; Worker chạy Signing.SigningProcessor.
+        services.AddOptions<Application.Signing.SmartCaOptions>().Bind(configuration.GetSection(Application.Signing.SmartCaOptions.SectionName));
+        services.AddHttpClient("smartca", c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<Signing.ISmartCaClient, Signing.HttpSmartCaClient>();
+        services.AddSingleton<Signing.FakeSmartCaClient>();
+        services.AddScoped<Signing.SigningExecutor>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)
@@ -48,6 +54,7 @@ public sealed class PlatformModule : IModule
         MapIntegration(api);
         MapExports(api);
         MapSettings(api);
+        MapSigning(api);
     }
 
     /// <summary>Module cấu hình (quyết định 2026-11-23): tham số tích hợp sửa trên màn hình, áp dụng ngay.</summary>
@@ -63,6 +70,41 @@ public sealed class PlatformModule : IModule
             .RequirePermissionOf<Application.Settings.SaveSystemSettingsCommand>()
             .Produces<Application.Settings.SystemSettingsDto>()
             .WithSummary("Lưu tham số (áp dụng ngay, ưu tiên hơn biến môi trường); Reset = dùng lại biến môi trường/mặc định; bí mật để trống = giữ nguyên");
+    }
+
+    /// <summary>Ký số VNPT SmartCA (2026-11-28): báo cáo PDF tải về; lượt ký và tệp đã ký chỉ người yêu cầu xem/tải.</summary>
+    private static void MapSigning(IEndpointRouteBuilder api)
+    {
+        var signing = api.MapResource("Signing_Request", "SYS");
+        signing.MapPost("/", async (IFormFile file, [FromForm(Name = "signerIdNumber")] string? signerIdNumber,
+                    [FromForm(Name = "description")] string? description, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new Application.Signing.StartFileSigningCommand(file.FileName, content, signerIdNumber ?? "", description), ct))
+                        .ToOk(http);
+                })
+            .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
+            .WithMetadata(new RequestSizeLimitAttribute(21 * 1024 * 1024))
+            .Produces<SigningRequestInfo>()
+            .WithSummary("Ký số VNPT SmartCA một báo cáo PDF (multipart: file, signerIdNumber, description) – người ký xác nhận trên app");
+        signing.MapGet("/Availability", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Signing.GetSigningAvailabilityQuery(), ct)).ToOk(http))
+            .Produces<Application.Signing.SigningAvailabilityDto>()
+            .WithSummary("Ký số VNPT SmartCA đã cấu hình chưa (giả lập hay thật)");
+        signing.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Signing.ListMySigningRequestsQuery(), ct)).ToOk(http))
+            .Produces<IReadOnlyList<SigningRequestInfo>>()
+            .WithSummary("Các lượt ký số của tôi (mới nhất trước)");
+        signing.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Signing.GetMySigningRequestQuery(id), ct)).ToOk(http))
+            .Produces<SigningRequestInfo>()
+            .WithSummary("Trạng thái một lượt ký số của tôi");
+        signing.MapGet("/{id:guid}/File", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new Application.Signing.DownloadSignedFileQuery(id), ct);
+                return result.IsSuccess ? Results.File(result.Value.Content, "application/pdf", result.Value.FileName) : ProblemFactory.ToResult(http, result.Error);
+            })
+            .WithSummary("Tải bản PDF đã ký số của lượt ký do tôi yêu cầu");
     }
 
     private static void MapExports(IEndpointRouteBuilder api)

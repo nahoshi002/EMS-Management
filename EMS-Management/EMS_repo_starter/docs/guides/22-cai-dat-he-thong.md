@@ -317,6 +317,7 @@ Tên biến theo quy ước .NET `Section__Key` (mảng: `Section__List__0__Fiel
 | Email | `Email__Smtp__Host`, `__Port`, `__EnableSsl`, `__UserName`, `__Password`, `__FromAddress` | thông tin SMTP của bệnh viện |
 | Máy chấm công | `Attendance__TimeClock__TrustForwardedFor=true`, `Attendance__TimeClock__OfflineAfterMinutes=30`; tùy chọn `Attendance__TimeClock__PullEnabled` ... | mục 3.11 |
 | Khóa chủ | `Settings__MasterKey` | mục 2.7 |
+| Ký số VNPT SmartCA (nếu dùng) | `Signing__SmartCa__Mode` (`Http`), `__BaseUrl`, `__SpId`, `__SpPassword` | tài khoản đối tác do VNPT cấp (ADR-0007); có thể nhập trên màn Cấu hình hệ thống thay cho biến môi trường. Ký số cần `Settings__MasterKey` |
 | Văn bản báo cáo | `Reports__ParentOrganization`, `Reports__OrganizationName`, `Reports__OrganizationAbbreviation`, `Reports__Place`, `Reports__SignerAuthority`, `Reports__SignerTitle`, `Reports__Recipients` | phần đầu và khối ký của báo cáo/danh sách xlsx, pdf theo NĐ 30/2020 (vd `SỞ Y TẾ ...`, tên bệnh viện, viết tắt `BVHN`, địa danh, `GIÁM ĐỐC`, nơi nhận cách nhau bởi `;`); sửa được trên màn hình **Cấu hình hệ thống → Văn bản báo cáo** |
 | Tùy chọn | `Push__Mode=Expo`, `Channels__Sms__*`, `Channels__Zalo__*`, `Maps__Google__ApiKey`, `Crm__Survey__PublicBaseUrl`, danh mục nghiệp vụ (`Case__Types__0`, `HumanResource__DecisionTypes__0__Code`...) | để trống tới khi có hợp đồng/quyết định; xem chú thích trong tệp mẫu |
 
@@ -867,6 +868,7 @@ Tối thiểu như mục 2.2 (4 vCPU, 8–16 GB RAM, 100 GB đĩa SSD) cho máy 
 | SQL 1433 | **chỉ** mạng riêng (private network/VNet) giữa máy ứng dụng và máy SQL | Không mở ra internet |
 | Ra 443/TCP | Internet | `ghcr.io`, `exp.host`, Zalo, SMS |
 | Ra 587/TCP | máy chủ thư | SMTP |
+| Ra 443/TCP | `rmgateway.vnptit.vn` (UAT), `gwsca.vnpt.vn` (production) | Ký số VNPT SmartCA (nếu dùng) |
 
 ### 5.4. DNS công khai và HTTPS
 
@@ -958,6 +960,7 @@ Chi tiết chức năng: [`mobile/README.md`](../../../../mobile/README.md), [ch
 | 11 | Ghi được kho tệp | Tải lên một văn bản thử, tải về lại được | [ ] |
 | 12 | Gửi email, SMS, Zalo (kênh nào bật) | Cấu hình hệ thống → thẻ Email (SMTP) / SMS / Zalo OA → **Gửi thử** tới địa chỉ, số của CNTT; thư tới hộp thư, tin tới máy; trạng thái ở Email → Đợt gửi email và Tin SMS / Zalo OA | [ ] |
 | 13 | Báo cáo PDF có tiếng Việt | Xuất một báo cáo PDF | [ ] |
+| 13a | Ký số VNPT SmartCA (nếu dùng) | Một báo cáo → **Ký số PDF** bằng tài khoản SmartCA thật, xác nhận trên app; mở tệp đã ký bằng Adobe/Foxit thấy chữ ký hợp lệ | [ ] |
 | 14 | Worker chạy tác vụ định kỳ | Log Worker có dòng "Dọn OIDC" trong 48 giờ | [ ] |
 | 15 | Máy chấm công | Máy hiện "đang kết nối" trên EMS; có lượt chấm mới | [ ] |
 | 16 | App di động | Bản build đăng nhập được, chấm công GPS thử | [ ] |

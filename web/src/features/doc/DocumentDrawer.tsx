@@ -1,4 +1,4 @@
-import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, SafetyCertificateOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, AutoComplete, Button, DatePicker, Descriptions, Drawer, Form, Input, Modal, Space, Table, Tabs, Typography, Upload } from 'antd';
 import { ResourceByTypeSelect } from '@/shared/ResourceSelect';
@@ -12,6 +12,7 @@ import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
+import { SigningStatusTag, SmartCaSignModal, useSigningAvailability } from '@/shared/SmartCaSign';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { AssignmentsTab, ReadRequirementsTab, RegistryBlock } from './DocumentWork';
@@ -68,6 +69,14 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
   const versions = useQuery({
     queryKey: ['document', 'versions', documentId],
     queryFn: () => unwrap(api.GET('/api/v1/Document/{id}/Versions', { params: { path: { id: documentId! } } })),
+    enabled: documentId !== null,
+  });
+  // Ký số VNPT SmartCA (2026-11-28): trạng thái ký số riêng, không đổi trạng thái quy trình.
+  const [signing, setSigning] = useState(false);
+  const signingAvailability = useSigningAvailability();
+  const digital = useQuery({
+    queryKey: ['document', 'signing', documentId],
+    queryFn: () => unwrap(api.GET('/api/v1/Document/{id}/Digital_Signing', { params: { path: { id: documentId! } } })),
     enabled: documentId !== null,
   });
   const links = useQuery({
@@ -155,6 +164,13 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
             </Descriptions.Item>
             <Descriptions.Item label={vi.document.typeCode}>{d.type}</Descriptions.Item>
             <Descriptions.Item label={vi.document.classification}>{d.classification}</Descriptions.Item>
+            <Descriptions.Item label={vi.signing.status} span={2}>
+              <Space wrap>
+                <SigningStatusTag info={digital.data?.[0]} />
+                {digital.data?.[0]?.signerName && <Typography.Text type="secondary">{vi.signing.signedBy}: {digital.data[0].signerName}</Typography.Text>}
+                {digital.data?.[0]?.status === 'Failed' && digital.data[0].error && <Typography.Text type="danger">{digital.data[0].error}</Typography.Text>}
+              </Space>
+            </Descriptions.Item>
             <Descriptions.Item label={vi.common.createdAt}>{formatDateTime(d.createdAt)}</Descriptions.Item>
             <Descriptions.Item label={vi.common.updatedAt}>{formatDateTime(d.updatedAt)}</Descriptions.Item>
           </Descriptions>
@@ -172,7 +188,25 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                   {TRANSITION_LABEL[a]}
                 </ConfirmButton>
               ))}
+            {(d.status === 'Reviewed' || d.status === 'Signed') && can(P.document.sign) && signingAvailability.data?.enabled && (
+              <Button size="small" icon={<SafetyCertificateOutlined />} onClick={() => setSigning(true)}>{vi.signing.sign}</Button>
+            )}
           </Space>
+          <SmartCaSignModal
+            open={signing}
+            subject={`${d.code} – ${d.name}`}
+            onClose={() => setSigning(false)}
+            start={(signerIdNumber) => unwrap(api.POST('/api/v1/Document/{id}/Digital_Signing', { params: { path: { id: d.id } }, body: { signerIdNumber } }))}
+            onFinished={() => {
+              // Worker thêm phiên bản đã ký ngay sau khi lượt ký xong – tải lại lần nữa sau vài giây.
+              const refresh = () => {
+                void queryClient.invalidateQueries({ queryKey: ['document', 'signing', documentId] });
+                void queryClient.invalidateQueries({ queryKey: ['document', 'versions', documentId] });
+              };
+              refresh();
+              window.setTimeout(refresh, 3000);
+            }}
+          />
 
           {!isDraft && <Alert type="info" showIcon message={vi.document.draftOnly} />}
 

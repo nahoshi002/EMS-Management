@@ -106,6 +106,8 @@ public sealed class SystemSettingsTests : IDisposable
 
         public string Protect(string value) => Cipher.Protect(value);
 
+        public string? Unprotect(string protectedValue) => Cipher.Unprotect(protectedValue);
+
         public void Reload() => Reloads++;
 
         public IReadOnlyCollection<string> StoredKeys() => [];

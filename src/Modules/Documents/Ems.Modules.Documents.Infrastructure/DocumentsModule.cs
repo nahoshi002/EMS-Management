@@ -65,6 +65,17 @@ public sealed class DocumentsModule : IModule
                 sender.SendVersionedAsync(http, v => new SignDocumentCommand(id, v), ct))
             .WithSummary("AC08 · Ghi nhận đã ký (If-Match)");
 
+        // Ký số VNPT SmartCA (2026-11-28): không đổi trạng thái quy trình; bản đã ký thành phiên bản mới.
+        documents.MapPost("/{id:guid}/Digital_Signing", async (Guid id, Ems.Modules.Platform.Contracts.SigningStartBody body, ISender sender, HttpContext http,
+                    CancellationToken ct) => (await sender.Send(new StartDocumentSigningCommand(id, body.SignerIdNumber ?? ""), ct)).ToOk(http))
+            .RequirePermissionOf<StartDocumentSigningCommand>()
+            .Produces<Ems.Modules.Platform.Contracts.SigningRequestInfo>()
+            .WithSummary("Ký số VNPT SmartCA phiên bản PDF mới nhất của văn bản đã duyệt – người ký xác nhận trên app; bản đã ký thành phiên bản mới");
+        documents.MapGet("/{id:guid}/Digital_Signing", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetDocumentSigningQuery(id), ct)).ToOk(http))
+            .Produces<IReadOnlyList<Ems.Modules.Platform.Contracts.SigningRequestInfo>>()
+            .WithSummary("Trạng thái ký số của văn bản (lượt ký mới nhất)");
+
         documents.MapPost("/{id:guid}/Publish", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new PublishDocumentCommand(id, v), ct))
             .WithSummary("SQ11 · Phát hành bản bất biến (If-Match)");

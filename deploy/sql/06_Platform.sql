@@ -314,3 +314,56 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261128044629_DigitalSigning'
+)
+BEGIN
+    CREATE TABLE [Platform].[Signing_Request] (
+        [Signing_Request_ID] uniqueidentifier NOT NULL,
+        [Signing_Request_Source_Type] nvarchar(50) NOT NULL,
+        [Signing_Request_Source_ID] uniqueidentifier NULL,
+        [Signing_Request_File_Name] nvarchar(300) NOT NULL,
+        [Signing_Request_Input_File_Key] nvarchar(500) NOT NULL,
+        [Signing_Request_Output_File_Key] nvarchar(500) NULL,
+        [Signing_Request_Status] nvarchar(30) NOT NULL,
+        [Signing_Request_Display_Code] nvarchar(50) NOT NULL,
+        [Signing_Request_Description] nvarchar(500) NULL,
+        [Signing_Request_Signer_Protected] nvarchar(1000) NULL,
+        [Signing_Request_Signer_Name] nvarchar(300) NULL,
+        [Signing_Request_Certificate_Serial] nvarchar(100) NULL,
+        [Signing_Request_Provider_Transaction_ID] nvarchar(100) NULL,
+        [Signing_Request_Error] nvarchar(1000) NULL,
+        [Signing_Request_Expires_At] datetimeoffset NULL,
+        [Signing_Request_Completed_At] datetimeoffset NULL,
+        [Signing_Request_Created_At] datetimeoffset NOT NULL,
+        [Signing_Request_Created_By_User_ID] uniqueidentifier NULL,
+        [Signing_Request_Updated_At] datetimeoffset NULL,
+        [Signing_Request_Updated_By_User_ID] uniqueidentifier NULL,
+        [Signing_Request_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Signing_Request] PRIMARY KEY ([Signing_Request_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261128044629_DigitalSigning'
+)
+BEGIN
+    CREATE INDEX [IX_Signing_Request_Signing_Request_Source_Type_Signing_Request_Source_ID] ON [Platform].[Signing_Request] ([Signing_Request_Source_Type], [Signing_Request_Source_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261128044629_DigitalSigning'
+)
+BEGIN
+    INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
+    VALUES (N'20261128044629_DigitalSigning', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

@@ -167,6 +167,17 @@ Không có ảnh chụp riêng.
 
 Người lập biểu là người bấm tải tệp; ngày văn bản là ngày tải. Ô **Số** để trống để văn thư ghi khi đăng ký văn bản.
 
+**Nhóm Ký số VNPT SmartCA** (ADR-0007 – ký văn bản DOC và báo cáo PDF):
+
+| Tham số | Ý nghĩa |
+| --- | --- |
+| Chế độ | **Tắt**; **Giả lập** (chứng thư thử, KHÔNG có giá trị pháp lý – chỉ để thử quy trình); **Gửi thật** (ký qua VNPT SmartCA) |
+| Địa chỉ dịch vụ | UAT `https://rmgateway.vnptit.vn/sca/sp769` (mặc định) – production `https://gwsca.vnpt.vn/sca/sp769` |
+| sp_id, sp_password | Tài khoản đối tác VNPT cấp khi bệnh viện đăng ký tích hợp; sp_password là khóa bí mật |
+| Thời gian chờ người ký xác nhận | Mặc định 300 giây |
+
+Khi đã bật: các báo cáo có thêm nút **Ký số PDF** cạnh **Tải PDF** – nhập số định danh SmartCA, xác nhận trên app VNPT SmartCA theo mã giao dịch hiện trên màn hình, rồi **Tải tệp đã ký**. Các lượt ký của bạn xem lại ở menu tài khoản → **Ký số của tôi** (chỉ bạn tải được tệp đã ký). Worker đọc lại cấu hình sau tối đa 30 giây – lượt ký gửi ngay sau khi bật sẽ chờ tới khi Worker thấy cấu hình mới.
+
 Không có trên màn hình (chỉ đặt ở biến môi trường vì liên quan khởi động và bảo mật lõi): chuỗi kết nối CSDL, khóa ký đăng nhập, cấu hình OIDC, thư mục tệp, khóa chủ.
 
 ### Sổ tích hợp

@@ -199,6 +199,8 @@ internal sealed class SettingsServices(IConfiguration configuration) : Applicati
 
     public string Protect(string value) => _cipher.Protect(value);
 
+    public string? Unprotect(string protectedValue) => _cipher.Unprotect(protectedValue);
+
     public void Reload() => DatabaseSettingsProvider.ReloadNow();
 
     public IReadOnlyCollection<string> StoredKeys() => DatabaseSettingsProvider.CurrentStoredKeys();

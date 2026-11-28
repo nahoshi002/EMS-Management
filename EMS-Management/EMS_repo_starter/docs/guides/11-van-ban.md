@@ -57,6 +57,16 @@ Khung chi tiết gồm phần thông tin sổ văn bản (số, ngày, loại, �
 3. Khi quy trình duyệt xong, văn bản chuyển sang **Đã duyệt**.
 4. Nếu văn bản cần chữ ký: người có quyền ký bấm **Ghi nhận đã ký** → trạng thái **Đã ký**. Văn bản không cần ký có thể phát hành thẳng từ **Đã duyệt**.
 5. Bấm **Phát hành** → **Đã phát hành**. Văn bản đi phải có số và ngày văn bản trước bước này.
+
+**Các bước – Ký số VNPT SmartCA** (khi quản trị đã bật ở Cấu hình hệ thống → Ký số VNPT SmartCA)
+
+1. Văn bản phải **Đã duyệt** (hoặc **Đã ký** ghi nhận tay), chưa phát hành, và phiên bản mới nhất là **tệp PDF**. Tệp Word phải chuyển sang PDF và tải lên khi văn bản còn nháp.
+2. Người có quyền ký bấm **Ký số SmartCA**, nhập **số định danh SmartCA** của mình (số CCCD/CMND/hộ chiếu đã đăng ký VNPT SmartCA) → **Gửi yêu cầu ký**. EMS chỉ dùng số này trong lượt ký, không lưu lại.
+3. Màn hình hiện **mã giao dịch** (vd `EMS-7KQ2MD`). Mở app **VNPT SmartCA** trên điện thoại, kiểm tra đúng mã đó rồi **xác nhận**. Giao dịch hết hạn sau khoảng 5 phút.
+4. Ký xong: bản đã ký (có khung "Ký bởi … – Ngày ký …" ở góc dưới bên phải trang cuối) được lưu thành **phiên bản mới** `…-da-ky-so.pdf`; bản gốc vẫn giữ nguyên. Trạng thái quy trình **không đổi** – văn bản có thêm dòng **Ký số** (Chờ xác nhận trên app / Đã ký số / Người ký từ chối / Hết hạn xác nhận / Lỗi ký số).
+5. Tiếp tục **Phát hành** như bình thường; bản phát hành hiện hành là phiên bản đã ký.
+
+Trình đọc PDF (Adobe, Foxit…) kiểm được chữ ký số ở bảng **Chữ ký/Signatures**.
 6. Khi có văn bản mới thay thế: bấm **Đánh dấu bị thay thế** (→ **Đã thay thế**). Khi hết dùng: bấm **Lưu trữ**.
 
 **Các bước – Giao xử lý**
@@ -158,6 +168,11 @@ Khung chi tiết gồm phần thông tin sổ văn bản (số, ngày, loại, �
 | Văn bản đến cần số, ngày văn bản và nơi gửi. | Thiếu thông tin bắt buộc của văn bản đến. | Bổ sung đủ ba trường. |
 | Văn bản đi cần số và ngày văn bản trước khi phát hành. | Phát hành văn bản đi chưa có số/ngày. | Bấm **Sửa thông tin văn bản**, nhập số và ngày, rồi phát hành. |
 | Có số văn bản thì cần ngày văn bản (để xác định năm của sổ). | Nhập số nhưng bỏ trống ngày. | Nhập ngày văn bản. |
+| Chỉ ký số văn bản đã duyệt và chưa phát hành. | Bấm Ký số SmartCA khi văn bản còn nháp hoặc đã phát hành. | Trình duyệt xong rồi ký; văn bản đã phát hành muốn ký phải làm văn bản thay thế. |
+| Phiên bản mới nhất không phải PDF… | Tệp văn bản là Word/ảnh. | Chuyển sang PDF, tải lên khi văn bản còn nháp. |
+| Không tìm thấy chứng thư số SmartCA còn hiệu lực cho số định danh đã nhập. | Nhập sai số, chưa kích hoạt SmartCA, hoặc chứng thư hết hạn/thu hồi. | Kiểm tra số định danh và tài khoản trên app VNPT SmartCA. |
+| Hết hạn xác nhận / Người ký từ chối | Không xác nhận trong khoảng 5 phút hoặc bấm từ chối trên app. | Bấm **Ký số SmartCA** lại. |
+| Đang có một lượt ký số chờ xác nhận cho hồ sơ này | Đã gửi một lượt chưa kết thúc. | Xác nhận trên app hoặc chờ lượt đó hết hạn. |
 | Ngày đến không được trước ngày văn bản. | Ngày đến sai. | Sửa lại ngày đến. |
 | Loại tệp không được phép / Tệp vượt dung lượng cho phép. | Tệp sai định dạng hoặc quá 25 MB. | Dùng PDF, DOCX, XLSX, PNG, JPG; nén hoặc tách tệp. |
 | Loại văn bản đã ngừng sử dụng. | Chọn loại đã bị ngừng. | Chọn loại khác hoặc nhờ người quản lý danh mục kích hoạt lại. |

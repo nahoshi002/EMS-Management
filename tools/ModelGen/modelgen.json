@@ -35,7 +35,7 @@
       // SYS – quy trình duyệt dùng chung. Audit_Log (cũng ở schema Platform) do SharedDbContext sở hữu.
       "module": "Platform",
       "schema": "Platform",
-      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message", "System_Setting" ]
+      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message", "System_Setting", "Signing_Request" ]
     },
     {
       // AST + EQC dùng chung schema Asset (D02: EQC là nghiệp vụ con của trang thiết bị) → một phân hệ mã nguồn, một DbContext.
@@ -777,6 +777,28 @@
       ]
     },
     {
+      "module": "SYS", "schema": "Platform", "name": "Signing_Request",
+      "purpose": "Lượt ký số tệp PDF bằng VNPT SmartCA (văn bản DOC, báo cáo PDF): tệp nguồn, mã hiển thị trên app, giao dịch phía CA, người ký theo chứng thư, trạng thái, tệp đã ký",
+      "decision": "2026-11-28 (chủ dự án): ký số VNPT SmartCA API SP769 cho văn bản DOC và báo cáo PDF; người ký nhập số định danh mỗi lần (chỉ giữ mã hóa trong lúc ký, xóa khi kết thúc); khung chữ ký hiện; văn bản giữ trạng thái quy trình, chỉ thêm trạng thái ký số",
+      "fields": [
+        { "name": "Signing_Request_Source_Type", "type": "nvarchar(50)", "required": true, "meaning": "Loại hồ sơ nguồn: Document (văn bản DOC), Report (báo cáo PDF tải về)" },
+        { "name": "Signing_Request_Source_ID", "type": "uniqueidentifier", "required": false, "meaning": "Hồ sơ nguồn (liên kết đa loại – không FK); trống với báo cáo" },
+        { "name": "Signing_Request_File_Name", "type": "nvarchar(300)", "required": true, "meaning": "Tên tệp PDF cần ký" },
+        { "name": "Signing_Request_Input_File_Key", "type": "nvarchar(500)", "required": true, "meaning": "Khóa kho tệp của bản chưa ký" },
+        { "name": "Signing_Request_Output_File_Key", "type": "nvarchar(500)", "required": false, "meaning": "Khóa kho tệp của bản đã ký" },
+        { "name": "Signing_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái lượt ký" },
+        { "name": "Signing_Request_Display_Code", "type": "nvarchar(50)", "required": true, "meaning": "Mã hiển thị đồng thời trên EMS và app VNPT SmartCA (doc_id)" },
+        { "name": "Signing_Request_Description", "type": "nvarchar(500)", "required": false, "meaning": "Mô tả giao dịch gửi CA" },
+        { "name": "Signing_Request_Signer_Protected", "type": "nvarchar(1000)", "required": false, "meaning": "Số định danh người ký đã mã hóa bằng khóa chủ – chỉ giữ trong lúc ký, xóa khi kết thúc" },
+        { "name": "Signing_Request_Signer_Name", "type": "nvarchar(300)", "required": false, "meaning": "Tên người ký theo chứng thư số (CN)" },
+        { "name": "Signing_Request_Certificate_Serial", "type": "nvarchar(100)", "required": false, "meaning": "Số serial chứng thư số đã dùng" },
+        { "name": "Signing_Request_Provider_Transaction_ID", "type": "nvarchar(100)", "required": false, "meaning": "Mã giao dịch phía CA" },
+        { "name": "Signing_Request_Error", "type": "nvarchar(1000)", "required": false, "meaning": "Lỗi hoặc lý do không ký được" },
+        { "name": "Signing_Request_Expires_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Hạn người ký xác nhận trên app" },
+        { "name": "Signing_Request_Completed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm kết thúc lượt ký" }
+      ]
+    },
+    {
       "module": "EML", "schema": "Communication", "name": "Zalo_OA_Follower",
       "purpose": "Người dùng Zalo quan tâm / tương tác với OA (từ webhook): trạng thái quan tâm, tương tác gần nhất, thông tin người dùng tự chia sẻ",
       "decision": "2026-11-23 (chủ dự án): lưu người quan tâm; người dùng chia sẻ thông tin có số điện thoại thì tự gắn người liên hệ trùng số, còn lại nhân viên gắn tay",
@@ -1386,6 +1408,10 @@
       "note": "Email vẫn dùng đợt email (FR-EML). Zalo = tin Tư vấn OA (Zalo user id); Zalo_Template = tin mẫu ZBS qua số điện thoại (tính phí – 2026-11-23)."
     },
     "Zalo_Template.Zalo_Template_Status": { "values": [ "Active", "Removed" ], "note": "Removed: không còn trong danh sách mẫu Zalo trả về khi đồng bộ (không xóa)." },
+    "Signing_Request.Signing_Request_Status": {
+      "values": [ "Pending", "Waiting_Confirm", "Signed", "Rejected", "Expired", "Failed" ],
+      "note": "2026-11-28: Pending (chờ Worker gửi CA) → Waiting_Confirm (chờ người ký xác nhận trên app) → Signed / Rejected (người ký từ chối) / Expired (quá hạn xác nhận) / Failed (lỗi CA, chứng thư, chữ ký không khớp)."
+    },
     "Zalo_OA_Follower.Zalo_OA_Follower_Status": {
       "values": [ "Following", "Unfollowed", "Unknown" ],
       "note": "Theo webhook follow/unfollow; Unknown = mới chỉ thấy tương tác (nhắn tin, chia sẻ thông tin) chưa thấy sự kiện quan tâm."
@@ -1439,5 +1465,5 @@
   },
 
   // Trường nội bộ: không có trong DTO. ADR-0005/SQ11: tải tệp chỉ qua API sau kiểm tra quyền, không lộ khóa kho tệp.
-  "internalFields": [ "User_Credential.User_Credential_Password_Hash", "Document_Version.Document_Version_Storage_Key", "Import_Batch.Import_Batch_Error_File_Key" ]
+  "internalFields": [ "User_Credential.User_Credential_Password_Hash", "Document_Version.Document_Version_Storage_Key", "Import_Batch.Import_Batch_Error_File_Key", "Signing_Request.Signing_Request_Signer_Protected", "Signing_Request.Signing_Request_Input_File_Key", "Signing_Request.Signing_Request_Output_File_Key" ]
 }

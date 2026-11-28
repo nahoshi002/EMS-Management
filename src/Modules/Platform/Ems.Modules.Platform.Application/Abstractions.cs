@@ -14,6 +14,7 @@ public interface IPlatformDbContext : IUnitOfWork
     DbSet<ImportBatch> ImportBatches { get; }
     DbSet<IntegrationMessage> IntegrationMessages { get; }
     DbSet<SystemSetting> SystemSettings { get; }
+    DbSet<SigningRequest> SigningRequests { get; }
 }
 
 /// <summary>

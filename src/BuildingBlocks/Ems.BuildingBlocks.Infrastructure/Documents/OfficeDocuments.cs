@@ -433,3 +433,12 @@ public sealed class ClosedXmlSpreadsheetReader : ISpreadsheetReader
         return stream.ToArray();
     }
 }
+
+/// <summary>Phông PDF dùng chung cho mã ngoài BuildingBlocks vẽ bằng PDFsharp (vd khung chữ ký số – 2026-11-28).</summary>
+public static class PdfFonts
+{
+    /// <summary>Họ phông Times New Roman / Liberation Serif theo thể thức NĐ 30/2020.</summary>
+    public const string Serif = EmsFontResolver.Serif;
+
+    public static void Ensure(PdfFontOptions options) => EmsFontResolver.Ensure(options);
+}
