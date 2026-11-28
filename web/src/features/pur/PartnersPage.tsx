@@ -13,6 +13,7 @@ import { DocumentSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Partner = Schemas['PartnerDto'];
 type Values = Schemas['SavePartnerRequest'];
@@ -145,11 +146,11 @@ function SuppliersTab() {
         <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Supplier" params={{ Status: status }} />
       </Space>
-      <Table<SupplierView>
+      <ClientTable<SupplierView>
         rowKey={(s) => s.supplier.id}
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           { title: vi.common.code, dataIndex: 'partnerCode', width: 130 },
           { title: vi.common.name, dataIndex: 'partnerName' },

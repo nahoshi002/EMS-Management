@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Descriptions, Drawer, Form, Input, Select, Space, Table, Tabs, Typography } from 'antd';
+import { Alert, Button, Descriptions, Drawer, Form, Input, Select, Space, Tabs, Typography } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -16,6 +16,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { CertificateFormModal, type Certificate } from './CertificateForm';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Scope = Schemas['EquipmentCertificateScopeDto'];
 type ScopeValues = Schemas['SaveCertificateScopeRequest'];
@@ -99,11 +100,10 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
                     {isDraft && can(P.certificate.update) && (
                       <Button style={{ marginBottom: 12 }} onClick={() => setScope(null)}>{vi.eqc.addScope}</Button>
                     )}
-                    <Table<Scope>
+                    <ClientTable<Scope>
                       rowKey="id"
                       size="small"
                       dataSource={q.data.scopes}
-                      pagination={false}
                       columns={[
                         { title: vi.eqc.parameter, dataIndex: 'parameter' },
                         { title: vi.eqc.range, dataIndex: 'range' },
@@ -127,11 +127,10 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
                     {isDraft && can(P.certificate.update) && (
                       <Button style={{ marginBottom: 12 }} onClick={() => setAttaching(true)}>{vi.eqc.addEvidence}</Button>
                     )}
-                    <Table
+                    <ClientTable
                       rowKey="id"
                       size="small"
                       dataSource={q.data.documents}
-                      pagination={false}
                       columns={[
                         { title: vi.shared.documentVersion, dataIndex: 'documentVersionId', render: (id: string) => <Typography.Text code>{id}</Typography.Text> },
                         { title: vi.common.createdAt, dataIndex: 'createdAt', width: 160, render: formatDateTime },

@@ -44,6 +44,11 @@
   margin-left: auto;
 }
 
+/* Bảng trong drawer/tab (ClientTable compact): thanh gọn hơn. */
+.ems-toolbar-compact {
+  margin-bottom: 8px;
+}
+
 /* Màn hình hẹp (điện thoại): ô lọc chiếm cả hàng. */
 @media (max-width: 640px) {
   .ems-toolbar-filters > * {

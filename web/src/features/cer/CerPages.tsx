@@ -1,6 +1,5 @@
-import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space, Statistic, Table, Tabs, Tag, Tooltip } from 'antd';
+import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space, Statistic, Tabs, Tag, Tooltip } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -11,10 +10,11 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useCredentialTypeOptions, useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
-import { ExportButton, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { StatusTag } from '@/shared/StatusTag';
 import { CredentialsPanel } from './CredentialsPanel';
+import { ClientTable } from '@/shared/ClientTable';
 
 const required = [{ required: true, message: vi.common.required }];
 
@@ -44,18 +44,18 @@ function ExpiringPanel() {
   });
   return (
     <>
-      <Space style={{ marginBottom: 12 }}>
-        {vi.cer.days}
-        <InputNumber min={1} max={365} value={days} onChange={(v) => setDays(v ?? 60)} />
-        <ExportButton type="Employee_Credential_Expiring" params={{ Days: days }} />
-      </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table
+      <ClientTable
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        filters={<Space>{vi.cer.days}<InputNumber min={1} max={365} value={days} onChange={(v) => setDays(v ?? 60)} /></Space>}
+        exportType="Employee_Credential_Expiring"
+        exportParams={{ Days: days }}
         rowKey="credentialId"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           { title: vi.cer.employee, dataIndex: 'employeeName' },
           { title: vi.cer.credentialType, dataIndex: 'credentialTypeCode', width: 160 },
@@ -89,17 +89,16 @@ export function CredentialTypesPage() {
   const [editing, setEditing] = useState<CredentialType | null | undefined>(undefined);
   const q = useQuery({ queryKey: ['credentialType', 'list'], queryFn: () => unwrap(api.GET('/api/v1/Credential_Type')) });
   return (
-    <Card title={vi.nav2.credentialTypes} extra={
-      <Space>
-        <ExportButton type="Credential_Type" />
-        {canManage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing(null)}>{vi.common.create}</Button>}
-      </Space>
-    }>
-      <Table<CredentialType>
+    <Card title={vi.nav2.credentialTypes}>
+      <ClientTable<CredentialType>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        exportType="Credential_Type"
+        onCreate={canManage ? () => setEditing(null) : undefined}
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: vi.common.code, dataIndex: 'code', width: 180 },
           { title: vi.common.name, dataIndex: 'name' },
@@ -163,11 +162,10 @@ export function PositionRequirementsPage() {
         <Select showSearch filterOption={filterOption} placeholder={vi.cer.position} style={{ width: 320 }} options={positions.options} value={positionId} onChange={setPositionId} />
         {positionId && can(P.positionRequirement.manage) && <Button type="primary" onClick={() => setAdding(true)}>{vi.cer.newRequirementVersion}</Button>}
       </Space>
-      <Table
+      <ClientTable
         rowKey="versionNumber"
         loading={q.isFetching}
         dataSource={[...(q.data ?? [])].sort((a, b) => b.versionNumber - a.versionNumber)}
-        pagination={false}
         columns={[
           { title: vi.eqc.version, dataIndex: 'versionNumber', width: 100 },
           { title: vi.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 120, render: formatDate },
@@ -238,12 +236,12 @@ export function CompetencyPage() {
           <span style={{ color: '#888' }}>{vi.cer.basis}: {data.basis} · {formatDateTime(data.generatedAt)}</span>
         </Space>
       )}
-      <Table
+      <ClientTable
         rowKey={(r) => `${r.employeeId}-${r.positionId}`}
         size="small"
         loading={q.isFetching}
         dataSource={data?.rows ?? []}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         scroll={{ x: 800 + typeCodes.length * 120 }}
         columns={[
           { title: vi.common.code, dataIndex: 'employeeCode', width: 100, fixed: 'left' },

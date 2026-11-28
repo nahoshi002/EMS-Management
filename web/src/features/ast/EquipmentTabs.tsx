@@ -17,6 +17,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { eligibilityOf, EligibilityView, NotEligibleAlert, type EligibilityResult } from './Eligibility';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Equipment = Schemas['EquipmentDto'];
 type Assignment = Schemas['EquipmentAssignmentDto'];
@@ -57,12 +58,11 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
           {vi.ast.newAssignment}
         </Button>
       )}
-      <Table<Assignment>
+      <ClientTable<Assignment>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         columns={[
           { title: vi.ast.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
           { title: vi.ast.holder, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
@@ -192,12 +192,11 @@ export function BookingsTab({ equipment }: { equipment: Equipment }) {
           <NotEligibleAlert result={blocked} />
         </div>
       )}
-      <Table<Booking>
+      <ClientTable<Booking>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         columns={[
           { title: vi.ast.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
           { title: vi.ast.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },
@@ -284,12 +283,11 @@ export function MaintenanceTab({ equipment }: { equipment: Equipment }) {
           {vi.ast.newMaintenance}
         </Button>
       )}
-      <Table<Maintenance>
+      <ClientTable<Maintenance>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         columns={[
           { title: vi.ast.maintenanceType, dataIndex: 'type', render: (t: string) => vi.ast.maintenanceTypes[t] ?? t },
           { title: vi.shared.dueDate, dataIndex: 'dueDate', width: 110, render: formatDate },

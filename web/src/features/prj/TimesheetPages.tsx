@@ -1,6 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, DatePicker, Form, InputNumber, Select, Space, Statistic, Table, Tabs } from 'antd';
+import { Alert, Button, Card, DatePicker, Form, InputNumber, Select, Space, Statistic, Tabs } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -13,10 +13,11 @@ import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, usePositionOptions, useProjectOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, ExportButton, ReportFileButtons } from '@/shared/PageParts';
+import { ConfirmButton, ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { InlineBar } from '@/shared/charts';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Timesheet = Schemas['TimesheetDto'];
 type TsStatus = 'Draft' | 'Submitted' | 'Approved' | 'Cancelled';
@@ -55,25 +56,26 @@ export function TimesheetsPage() {
   );
 
   return (
-    <Card title={vi.prj.timesheets} extra={can(P.timesheet.record) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
+    <Card title={vi.prj.timesheets}>
       <Alert type="info" showIcon message={vi.prj.timesheetHint} style={{ marginBottom: 12 }} />
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">
-          <Select allowClear showSearch filterOption={filterOption} placeholder={vi.prj.projects} style={{ width: 260 }} options={projects.options} value={projectId} onChange={setProjectId} />
-          <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Draft', 'Submitted', 'Approved', 'Cancelled'])} value={status} onChange={setStatus} />
-          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
-        </div>
-        <div className="ems-toolbar-actions">
-          <ExportButton type="Timesheet" params={{ Project_ID: projectId, Status: status, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
-        </div>
-      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table<Timesheet>
+      <ClientTable<Timesheet>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={can(P.timesheet.record) ? () => setCreating(true) : undefined}
+        exportType="Timesheet" exportParams={{ Project_ID: projectId, Status: status, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }}
+        filters={(
+          <>
+            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.prj.projects} style={{ width: 260 }} options={projects.options} value={projectId} onChange={setProjectId} />
+            <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Draft', 'Submitted', 'Approved', 'Cancelled'])} value={status} onChange={setStatus} />
+            <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+          </>
+        )}
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: vi.prj.workDate, dataIndex: 'workDate', width: 110, render: formatDate },
           { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
@@ -154,7 +156,7 @@ export function ProjectReportPage() {
                 <ReportFileButtons path="/api/v1/Project/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-tien-do-du-an" />
               </Space>
               {report.error && <Alert type="error" showIcon message={errorMessage(report.error)} />}
-              <Table rowKey="projectId" size="small" loading={report.isFetching} dataSource={r?.projects ?? []} pagination={false}
+              <ClientTable rowKey="projectId" size="small" loading={report.isFetching} dataSource={r?.projects ?? []}
                 columns={[
                   { title: vi.common.code, dataIndex: 'code', width: 120 },
                   { title: vi.common.name, dataIndex: 'name' },
@@ -165,7 +167,7 @@ export function ProjectReportPage() {
                   { title: vi.prj.openIssues, dataIndex: 'openIssues', width: 110 },
                   { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
                 ]} />
-              <Table rowKey="employeeId" size="small" title={() => vi.prj.resourceLoad} dataSource={r?.resourceLoad ?? []} pagination={false}
+              <ClientTable rowKey="employeeId" size="small" title={() => vi.prj.resourceLoad} dataSource={r?.resourceLoad ?? []}
                 columns={[
                   { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
                   { title: vi.labels.phutDaDuyet, dataIndex: 'approvedMinutes', width: 220,
@@ -181,7 +183,7 @@ export function ProjectReportPage() {
           key: 'rates', label: vi.prj.laborRates, children: (
             <>
               <Button type="primary" icon={<PlusOutlined />} style={{ marginBottom: 12 }} onClick={() => setAdding(true)}>{vi.common.create}</Button>
-              <Table rowKey="id" size="small" loading={rates.isFetching} dataSource={rates.data ?? []} pagination={false}
+              <ClientTable rowKey="id" size="small" loading={rates.isFetching} dataSource={rates.data ?? []}
                 columns={[
                   { title: vi.position.title, dataIndex: 'positionId', render: (id: string) => positions.name(id) },
                   { title: vi.prj.hourlyRate, align: 'right', render: (_, x) => formatAmount(x.hourlyRate, x.currencyCode) },

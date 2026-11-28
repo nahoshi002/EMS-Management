@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, Card, Checkbox, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -10,10 +10,11 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { ExportButton, useOpenParam } from '@/shared/PageParts';
+import { useOpenParam } from '@/shared/PageParts';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
+import { ClientTable } from '@/shared/ClientTable';
 
 type View = Schemas['EmployeeProbationViewDto'];
 type Task = Schemas['OnboardingTaskDto'];
@@ -45,20 +46,19 @@ export function ProbationsPage() {
   });
 
   return (
-    <Card title={vi.nav2.probations} extra={manage && <Button type="primary" onClick={() => setOpening(true)}>{vi.probation.open}</Button>}>
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">
-          <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
-            options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'], vi.shared.probationStatus)} />
-          <InputNumber min={0} placeholder={vi.probation.endingWithin} style={{ width: 180 }} value={ending} onChange={(v) => setEnding(v)} />
-          <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.probation.mine}</Checkbox>
-        </div>
-        <div className="ems-toolbar-actions">
-          <ExportButton type="Employee_Probation" params={{ Status: status, Ending_Within_Days: ending, Mine: mine || undefined }} />
-        </div>
-      </div>
+    <Card title={vi.nav2.probations}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<View> rowKey={(r) => r.probation.id} loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20 }} columns={[
+      <ClientTable<View> toolbar="full" onReload={() => void q.refetch()} onCreate={manage ? () => setOpening(true) : undefined} createLabel={vi.probation.open}
+        exportType="Employee_Probation" exportParams={{ Status: status, Ending_Within_Days: ending, Mine: mine || undefined }}
+        filters={(
+          <>
+            <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
+              options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'], vi.shared.probationStatus)} />
+            <InputNumber min={0} placeholder={vi.probation.endingWithin} style={{ width: 180 }} value={ending} onChange={(v) => setEnding(v)} />
+            <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.probation.mine}</Checkbox>
+          </>
+        )}
+        rowKey={(r) => r.probation.id} loading={q.isFetching} dataSource={q.data ?? []} pageSize={20} columns={[
         { title: vi.probation.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },
         { title: vi.probation.mentor, render: (_, r) => r.people[r.probation.mentorUserId] ?? users.name(r.probation.mentorUserId) },
         { title: vi.probation.start, width: 110, render: (_, r) => formatDate(r.probation.startDate) },
@@ -209,7 +209,7 @@ function TasksTable({ probation }: { probation: View }) {
   if (probation.tasks.length === 0) return <Alert type="info" showIcon message={vi.probation.noTemplate} />;
   return (
     <>
-      <Table<Task> rowKey="id" size="small" pagination={false} title={() => vi.probation.tasks} dataSource={probation.tasks} columns={[
+      <ClientTable<Task> rowKey="id" size="small" title={() => vi.probation.tasks} dataSource={probation.tasks} columns={[
         { title: vi.hr.taskType, dataIndex: 'type' },
         { title: vi.crm.owner, dataIndex: 'ownerUserId', render: (u: string) => probation.people[u] ?? users.name(u) },
         {

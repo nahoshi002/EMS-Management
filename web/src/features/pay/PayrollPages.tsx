@@ -20,6 +20,7 @@ import { EmployeeSelect } from '@/shared/pickers';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Period = Schemas['PayrollPeriodViewDto'];
 type Line = Schemas['PayrollLineDetailDto'];
@@ -205,12 +206,12 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
 
 function LinesTable({ rows, loading }: { rows: Line[]; loading: boolean }) {
   return (
-    <Table<Line>
+    <ClientTable<Line>
       rowKey="id"
       size="small"
       loading={loading}
       dataSource={rows}
-      pagination={{ pageSize: 50, hideOnSinglePage: true }}
+      pageSize={50}
       scroll={{ x: 1000 }}
       expandable={{
         expandedRowRender: (l) => (
@@ -249,12 +250,12 @@ function ReviewTab({ periodId }: { periodId: string }) {
   return (
     <>
       <Typography.Paragraph type="secondary">{vi.pay.previous}: {q.data?.previousPeriodCode ?? '—'}</Typography.Paragraph>
-      <Table
+      <ClientTable
         rowKey="employeeId"
         size="small"
         loading={q.isFetching}
         dataSource={[...(q.data?.rows ?? [])].sort((a, b) => b.flags.length - a.flags.length)}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: vi.common.code, dataIndex: 'employeeCode', width: 120 },
           { title: vi.pay.net, dataIndex: 'net', align: 'right', render: money },
@@ -350,12 +351,11 @@ function BatchesTab({ period, lines }: { period: Period; lines: Line[] }) {
       {!q.isFetching && (q.data ?? []).length === 0 ? (
         <Empty />
       ) : (
-        <Table<Batch>
+        <ClientTable<Batch>
           rowKey="id"
           size="small"
           loading={q.isFetching}
           dataSource={q.data ?? []}
-          pagination={false}
           columns={[
             { title: vi.pay.batchNumber, dataIndex: 'number' },
             { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
@@ -434,12 +434,11 @@ function AdjustmentsTab({ period, lines }: { period: Period; lines: Line[] }) {
     <>
       <Alert type="info" showIcon message={vi.pay.adjustmentHint} style={{ marginBottom: 12 }} />
       {released && can(P.payrollAdjustment.create) && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>{vi.pay.newAdjustment}</Button>}
-      <Table<Adjustment>
+      <ClientTable<Adjustment>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         columns={[
           { title: vi.cer.employee, dataIndex: 'payrollLineId', render: lineLabel },
           { title: vi.pay.amount, dataIndex: 'amount', align: 'right', render: (n: number) => <span style={{ color: n < 0 ? '#cf1322' : undefined }}>{money(n)}</span> },

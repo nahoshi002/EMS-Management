@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space, Table } from 'antd';
+import { Button, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -12,6 +12,7 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Contact = Schemas['ContactDto'];
 type CareTask = Schemas['CustomerCareTaskDto'];
@@ -78,7 +79,7 @@ export function InteractionsTab({ customerId, contacts }: { customerId: string; 
   return (
     <>
       {can(P.interaction.record) && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setRecording(true)}>{vi.crm.recordInteraction}</Button>}
-      <Table rowKey={(r) => r.interaction.id} size="small" loading={q.isFetching} pagination={false} dataSource={q.data ?? []} columns={[
+      <ClientTable rowKey={(r) => r.interaction.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} columns={[
         { title: vi.labels.thoiDiem, width: 150, render: (_, r) => formatDateTime(r.interaction.occurredAt) },
         { title: vi.crm.interactionType, width: 110, render: (_, r) => vi.crm.interactionTypes[r.interaction.type] ?? r.interaction.type },
         { title: vi.crm.contacts, render: (_, r) => contactName(r.interaction.contactId) },
@@ -111,7 +112,7 @@ export function OpportunitiesTab({ customerId }: { customerId: string }) {
   return (
     <>
       {manage && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setEditing('new')}>{vi.crm.addOpportunity}</Button>}
-      <Table<OppView> rowKey={(r) => r.opportunity.id} size="small" loading={q.isFetching} pagination={false} dataSource={q.data ?? []} columns={[
+      <ClientTable<OppView> rowKey={(r) => r.opportunity.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} columns={[
         { title: vi.common.name, render: (_, r) => r.opportunity.name },
         { title: vi.crm.stage, width: 120, render: (_, r) => r.opportunity.stage },
         { title: vi.crm.expectedAmount, width: 140, render: (_, r) => formatAmount(r.opportunity.expectedAmount) },
@@ -196,7 +197,7 @@ export function CareTasksTable({ rows, loading, createFor, customerName }: { row
   return (
     <>
       {manage && createFor && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setEditing('new')}>{vi.crm.addCareTask}</Button>}
-      <Table<CareView> rowKey={(r) => r.task.id} size="small" loading={loading} pagination={false} dataSource={rows} columns={[
+      <ClientTable<CareView> rowKey={(r) => r.task.id} size="small" loading={loading} dataSource={rows} columns={[
         ...(customerName ? [{ title: vi.crm.customers, render: (_: unknown, r: CareView) => customerName(r.task.customerId) }] : []),
         { title: vi.common.name, render: (_, r) => r.task.title },
         { title: vi.crm.owner, render: (_, r) => r.ownerName ?? users.name(r.task.ownerUserId) },

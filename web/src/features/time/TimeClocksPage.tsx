@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Badge, Button, Card, Checkbox, Drawer, Form, Input, InputNumber, Radio, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { Alert, Badge, Button, Card, Checkbox, Drawer, Form, Input, InputNumber, Radio, Select, Space, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -12,6 +12,7 @@ import { useDepartmentOptions } from '@/shared/lookups';
 import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Device = Schemas['TimeClockDeviceViewDto'];
 type Enrollment = Schemas['TimeClockEnrollmentViewDto'];
@@ -65,16 +66,15 @@ function DevicesTab() {
     <Space direction="vertical" style={{ width: '100%' }}>
       <Alert type="info" showIcon message={t.setupHint} />
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Space>
-        {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.addDevice}</Button>}
-        <ExportButton type="Time_Clock_Device" />
-      </Space>
-      <Table<Device>
+      <ClientTable<Device>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={manage ? () => setEditing('new') : undefined} createLabel={t.addDevice}
+        exportType="Time_Clock_Device"
         rowKey={(r) => r.device.id}
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         scroll={{ x: 1100 }}
         columns={[
           { title: t.serial, render: (_, r) => <Typography.Text code>{r.device.serialNumber}</Typography.Text> },
@@ -267,12 +267,12 @@ function BatchDrawer({ device, onClose }: { device: Device | null; onClose: () =
       <Space direction="vertical" style={{ width: '100%' }}>
         <Select<string> value={errorsOnly ? 'errors' : 'all'} onChange={(v) => setErrorsOnly(v === 'errors')} style={{ width: 220 }}
           options={[{ value: 'all', label: t.allBatches }, { value: 'errors', label: t.errorBatchesOnly }]} />
-        <Table<Schemas['TimeClockBatchDto']>
+        <ClientTable<Schemas['TimeClockBatchDto']>
           rowKey="id"
           size="small"
           loading={q.isFetching}
           dataSource={q.data ?? []}
-          pagination={{ pageSize: 20, hideOnSinglePage: true }}
+          pageSize={20}
           expandable={{ rowExpandable: (b) => !!b.errorDetail, expandedRowRender: (b) => <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{b.errorDetail}</pre> }}
           columns={[
             { title: t.receivedAt, dataIndex: 'receivedAt', render: (v: string) => formatDateTime(v) },
@@ -309,12 +309,12 @@ function EnrollmentsTab() {
         {manage && <Button type="primary" onClick={() => setAdding(true)}>{t.addPin}</Button>}
         <ExportButton type="Time_Clock_Enrollment" />
       </Space>
-      <Table<Enrollment>
+      <ClientTable<Enrollment>
         rowKey={(r) => r.enrollment.id}
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: t.pin, render: (_, r) => <Typography.Text code>{r.enrollment.pin}</Typography.Text> },
           { title: vi.time.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },

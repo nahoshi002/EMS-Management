@@ -1,4 +1,4 @@
-import { AutoComplete, Button, Descriptions, Form, Select, Space, Table, Tag } from 'antd';
+import { AutoComplete, Button, Descriptions, Form, Select, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, unwrap, type Schemas } from '@/api/client';
@@ -12,6 +12,7 @@ import { ResourceByTypeSelect } from '@/shared/ResourceSelect';
 import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Sla = Schemas['CaseSlaDto'];
 type Participant = Schemas['CaseParticipantDto'];
@@ -44,7 +45,7 @@ export function CaseSlaTab({ sla, incidents }: { sla: Sla | null; incidents: Sch
             <Descriptions.Item label={vi.labels.mucTieuPhut}>{sla.responseTargetMinutes} / {sla.resolutionTargetMinutes}</Descriptions.Item>
             <Descriptions.Item label={vi.cs.elapsed}>{sla.elapsedMinutes} (dừng {sla.pausedMinutes})</Descriptions.Item>
           </Descriptions>
-          <Table size="small" rowKey="id" pagination={false} dataSource={sla.events} columns={[
+          <ClientTable size="small" rowKey="id" dataSource={sla.events} columns={[
             { title: vi.labels.thoiDiem, dataIndex: 'occurredAt', width: 160, render: formatDateTime },
             { title: vi.labels.suKien, dataIndex: 'type', width: 160 },
             { title: vi.shared.reason, dataIndex: 'reason' },
@@ -52,7 +53,7 @@ export function CaseSlaTab({ sla, incidents }: { sla: Sla | null; incidents: Sch
         </>
       )}
       {incidents.length > 0 && (
-        <Table size="small" rowKey="incidentId" pagination={false} title={() => vi.cs.incidents} dataSource={incidents} columns={[
+        <ClientTable size="small" rowKey="incidentId" title={() => vi.cs.incidents} dataSource={incidents} columns={[
           { title: vi.labels.thoiDiem, dataIndex: 'occurredAt', width: 160, render: (v: string, r) => <Link to={`/rsk/incidents?open=${r.incidentId}`}>{formatDateTime(v)}</Link> },
           { title: vi.common.status, dataIndex: 'status', width: 170, render: (s: string) => <StatusTag status={s} /> },
           {
@@ -83,7 +84,7 @@ export function CaseParticipantsTab({ caseId, rows, canEdit, people }: { caseId:
   return (
     <>
       {canEdit && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setAdding(true)}>{vi.cs.addParticipant}</Button>}
-      <Table<Participant> size="small" rowKey="id" pagination={false} dataSource={rows} columns={[
+      <ClientTable<Participant> size="small" rowKey="id" dataSource={rows} columns={[
         { title: vi.labels.nguoiDung, dataIndex: 'userId', render: (id: string) => people[id] ?? users.name(id) },
         { title: vi.labels.vaiTro, dataIndex: 'role', width: 140 },
         { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
@@ -116,7 +117,7 @@ export function CaseLinksTab({ caseId, rows, canEdit }: { caseId: string; rows: 
   return (
     <>
       {canEdit && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setAdding(true)}>{vi.cs.addLink}</Button>}
-      <Table<CaseLink> size="small" rowKey="id" pagination={false} dataSource={rows} columns={[
+      <ClientTable<CaseLink> size="small" rowKey="id" dataSource={rows} columns={[
         { title: vi.cs.sourceType, dataIndex: 'sourceType', width: 180 },
         { title: vi.cs.sourceId, render: (_, l) => <ResourceLink type={l.sourceType} id={l.sourceId} /> },
         { title: vi.labels.vaiTro, dataIndex: 'role', width: 110, render: (r: string) => vi.cs.roles[r] ?? r },

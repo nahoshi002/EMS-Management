@@ -19,6 +19,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Campaign = Schemas['EmailCampaignDto'];
 type Recipient = Schemas['EmailRecipientDto'];
@@ -235,12 +236,12 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
           {canUpdate && <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>{vi.eml.addRecipients}</Button>}
         </div>
       </div>
-      <Table<Recipient>
+      <ClientTable<Recipient>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: vi.eml.address, dataIndex: 'address' },
           { title: vi.eml.employees, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
@@ -450,12 +451,11 @@ export function Attempts({ messageId }: { messageId: string }) {
     queryFn: () => unwrap(api.GET('/api/v1/Email_Message/{id}/Attempts', { params: { path: { id: messageId } } })),
   });
   return (
-    <Table
+    <ClientTable
       rowKey="id"
       size="small"
       loading={q.isFetching}
       dataSource={q.data ?? []}
-      pagination={false}
       columns={[
         { title: '#', dataIndex: 'attemptNumber', width: 50 },
         { title: vi.eml.attempts, dataIndex: 'occurredAt', width: 150, render: formatDateTime },

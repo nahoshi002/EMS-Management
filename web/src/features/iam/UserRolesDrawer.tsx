@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Checkbox, DatePicker, Drawer, Form, Modal, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, Checkbox, DatePicker, Drawer, Form, Modal, Select, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -13,6 +13,7 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { EffectivePermissionsDrawer } from './EffectivePermissionsDrawer';
+import { ClientTable } from '@/shared/ClientTable';
 
 type User = Schemas['UserDto'];
 type UserRole = Schemas['UserRoleDto'];
@@ -98,12 +99,11 @@ export function UserRolesDrawer({ user, onClose }: { user: User | null; onClose:
         </Checkbox>
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 16 }} />}
-      <Table<UserRole>
+      <ClientTable<UserRole>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         columns={[
           { title: vi.user.role, dataIndex: 'roleCode' },
           { title: vi.user.scopeType, dataIndex: 'scopeType', render: (s: string) => vi.user.scopeTypes[s] ?? s },

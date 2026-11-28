@@ -1,6 +1,5 @@
-import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, Col, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Row, Select, Space, Table, Tabs, Tag } from 'antd';
+import { Alert, Button, Card, Checkbox, Col, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Row, Select, Space, Tabs, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -13,13 +12,14 @@ import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCredentialTypeOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton, WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Course = Schemas['TrainingCourseDto'];
 type CourseView = Schemas['TrainingCourseViewDto'];
@@ -64,23 +64,23 @@ export function CoursesPage() {
   });
 
   return (
-    <Card title={vi.nav2.courses} extra={can(P.course.manage) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">
-          <ViewFilterTag view={startingWithin ? 'Upcoming' : undefined} onClear={() => { setStartingWithin(undefined); url.clear('Starting_Within_Days'); }} />
-          <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
-            options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'In_Progress', 'Completed', 'Cancelled'])} />
-        </div>
-        <div className="ems-toolbar-actions">
-          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-          <ExportButton type="Training_Course" params={{ Status: status, Starting_Within_Days: startingWithin }} />
-        </div>
-      </div>
-      <Table<Course>
+    <Card title={vi.nav2.courses}>
+      <ClientTable<Course>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={can(P.course.manage) ? () => setCreating(true) : undefined}
+        exportType="Training_Course" exportParams={{ Status: status, Starting_Within_Days: startingWithin }}
+        filters={(
+          <>
+            <ViewFilterTag view={startingWithin ? 'Upcoming' : undefined} onClear={() => { setStartingWithin(undefined); url.clear('Starting_Within_Days'); }} />
+            <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
+              options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'In_Progress', 'Completed', 'Cancelled'])} />
+          </>
+        )}
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           { title: vi.common.code, dataIndex: 'code', width: 130 },
           { title: vi.common.name, dataIndex: 'name' },
@@ -228,7 +228,7 @@ function CourseDrawer({ courseId, onClose }: { courseId: string | null; onClose:
                 key: 'needs',
                 label: `${vi.trn.needs} (${view.needs.length})`,
                 children: (
-                  <Table rowKey="id" size="small" dataSource={view.needs} pagination={false}
+                  <ClientTable rowKey="id" size="small" dataSource={view.needs}
                     columns={[
                       { title: vi.trn.objective, dataIndex: 'objective' },
                       { title: vi.shared.reason, dataIndex: 'reason' },
@@ -302,11 +302,10 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
       {canManage && !['Completed', 'Cancelled'].includes(course.status) && (
         <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEnrolling(true)}>{vi.trn.enroll}</Button>
       )}
-      <Table<Enrollment>
+      <ClientTable<Enrollment>
         rowKey={(e) => e.enrollment.id}
         size="small"
         dataSource={view.enrollments}
-        pagination={false}
         columns={[
           { title: vi.cer.employee, render: (_, e) => <EmployeeName id={e.enrollment.employeeId} /> },
           {

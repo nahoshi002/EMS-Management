@@ -11,6 +11,7 @@ import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Template = Schemas['EmailTemplateDto'];
 type Version = Schemas['EmailTemplateVersionDto'];
@@ -130,12 +131,11 @@ function TemplateDrawer({ templateId, onClose }: { templateId: string | null; on
   return (
     <Drawer open={templateId !== null} onClose={onClose} width={960} destroyOnHidden title={t ? `${t.code} · ${t.name}` : vi.common.loading}
       extra={canManage && <Button type="primary" onClick={() => setEditing(null)}>{vi.eml.newVersion}</Button>}>
-      <Table<Version>
+      <ClientTable<Version>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={[...(q.data?.versions ?? [])].sort((a, b) => b.versionNumber - a.versionNumber)}
-        pagination={false}
         expandable={{
           expandedRowRender: (v) => (
             <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{v.body}</Typography.Paragraph>

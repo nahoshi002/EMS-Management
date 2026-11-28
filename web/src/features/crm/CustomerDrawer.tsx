@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Checkbox, Descriptions, Drawer, Form, Input, Select, Space, Table, Tabs } from 'antd';
+import { Alert, Button, Checkbox, Descriptions, Drawer, Form, Input, Select, Space, Tabs } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -19,6 +19,7 @@ import { PortalAccountsTab } from './PortalAccountsTab';
 import { ContactCareDrawer, CustomerMessagesTab } from './CareChannels';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Contact = Schemas['ContactDto'];
 type Modal = 'edit' | 'activate' | 'deactivate' | 'merge' | null;
@@ -81,7 +82,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
               : []),
             {
               key: 'contracts', label: vi.crm.contracts, children: (
-                <Table rowKey="documentId" size="small" pagination={false} dataSource={d.contracts} columns={[
+                <ClientTable rowKey="documentId" size="small" dataSource={d.contracts} columns={[
                   { title: vi.common.code, dataIndex: 'code', width: 140 },
                   { title: vi.common.name, dataIndex: 'name' },
                   { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
@@ -93,7 +94,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
               key: 'receivables', label: vi.crm.receivables, children: d.receivables === null
                 ? <Alert type="info" showIcon message={vi.labels.khongCoQuyenXemCongNo} />
                 : (
-                  <Table rowKey="debtId" size="small" pagination={false} dataSource={d.receivables} columns={[
+                  <ClientTable rowKey="debtId" size="small" dataSource={d.receivables} columns={[
                     { title: vi.labels.nguon, dataIndex: 'sourceType', width: 140 },
                     { title: vi.labels.soTien, render: (_, r) => formatAmount(r.amount, r.currencyCode) },
                     { title: vi.labels.conLai, render: (_, r) => formatAmount(r.balance, r.currencyCode) },
@@ -152,7 +153,7 @@ function ContactsTab({ customerId, contacts }: { customerId: string; contacts: C
   return (
     <>
       {manage && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setEditing('new')}>{vi.crm.addContact}</Button>}
-      <Table<Contact> rowKey="id" size="small" pagination={false} dataSource={contacts} columns={[
+      <ClientTable<Contact> rowKey="id" size="small" dataSource={contacts} columns={[
         { title: vi.common.name, dataIndex: 'name' },
         { title: vi.pur.email, dataIndex: 'email' },
         { title: vi.crm.phone, dataIndex: 'phone', width: 140 },

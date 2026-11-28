@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, Col, DatePicker, Descriptions, Row, Space, Table } from 'antd';
+import { Alert, Card, Col, DatePicker, Descriptions, Row, Space } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -11,6 +11,7 @@ import { formatAmount } from '@/shared/format';
 import { ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { BarList, ChartCard, countItems } from '@/shared/charts';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Count = Schemas['RiskCountDto'];
 type Summary = Schemas['RiskSummary'];
@@ -26,7 +27,7 @@ function CountTable({ title, rows, status }: { title: string; rows: Count[]; sta
 
 function RiskList({ title, rows }: { title: string; rows: Summary[] }) {
   return (
-    <Table<Summary> size="small" rowKey="id" pagination={false} title={() => title} dataSource={rows} columns={[
+    <ClientTable<Summary> size="small" rowKey="id" title={() => title} dataSource={rows} columns={[
       { title: vi.common.code, dataIndex: 'code', width: 130, render: (c: string, r) => <Link to={`/rsk/risks?open=${r.id}`}>{c}</Link> },
       { title: vi.common.name, dataIndex: 'name' },
       { title: vi.labels.muc, dataIndex: 'level', width: 100 },

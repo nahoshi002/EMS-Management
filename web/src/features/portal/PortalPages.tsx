@@ -1,6 +1,6 @@
-import { PaperClipOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
+import { PaperClipOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Descriptions, Empty, Form, Input, List, Rate, Result, Select, Space, Spin, Table, Tag, Timeline, Typography, Upload, type UploadFile } from 'antd';
+import { Alert, App, Button, Card, Descriptions, Empty, Form, Input, List, Rate, Result, Select, Space, Spin, Tag, Timeline, Typography, Upload, type UploadFile } from 'antd';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, downloadFile, ifMatch, rawFetch, unwrap, type Schemas } from '@/api/client';
@@ -10,6 +10,7 @@ import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { NotificationItem, useMarkAllNotificationsRead, useMarkNotificationRead, useOpenNotification } from '@/features/eml/NotificationCenter';
+import { ClientTable } from '@/shared/ClientTable';
 
 const required = [{ required: true, message: vi.common.required }];
 const statusColor: Record<string, string> = {
@@ -42,16 +43,16 @@ export function PortalCasesPage() {
 
   if (q.error) return <PortalError error={q.error} />;
   return (
-    <Card
-      title={vi.portal.cases}
-      extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.portal.newCase}</Button>}
-    >
-      <Table<Schemas['PortalCaseListItemDto']>
+    <Card title={vi.portal.cases}>
+      <ClientTable<Schemas['PortalCaseListItemDto']>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={() => setCreating(true)} createLabel={vi.portal.newCase}
         rowKey="id"
         size="middle"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         onRow={(r) => ({ onClick: () => navigate(`/portal/cases/${r.id}`), style: { cursor: 'pointer' } })}
         columns={[
           { title: vi.cs.number, dataIndex: 'number', render: (v: string, r) => <Space>{v}{r.submittedByMe && <Tag>{vi.portal.submittedByMe}</Tag>}</Space> },
@@ -224,10 +225,9 @@ export function PortalProfilePage() {
             <Descriptions.Item label={vi.portal.email}>{p.email ?? ''}</Descriptions.Item>
             <Descriptions.Item label={vi.portal.contact}>{p.contactName}</Descriptions.Item>
           </Descriptions>
-          <Table<Schemas['PortalContactDto']>
+          <ClientTable<Schemas['PortalContactDto']>
             rowKey="id"
             size="small"
-            pagination={false}
             title={() => vi.portal.contacts}
             dataSource={p.contacts}
             columns={[

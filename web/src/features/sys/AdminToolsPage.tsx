@@ -11,6 +11,7 @@ import { formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { UserSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
+import { ClientTable } from '@/shared/ClientTable';
 
 const t = vi.adminTools;
 type TableInfo = Schemas['OverrideTableDto'];
@@ -88,13 +89,13 @@ function DataTab({ level, reason, setReason }: { level: number; reason: string; 
       </div>
       {tables.error && <Alert type="error" showIcon message={errorMessage(tables.error)} />}
       {rows.error && <Alert type="error" showIcon message={errorMessage(rows.error)} style={{ marginBottom: 12 }} />}
-      <Table<Row>
+      <ClientTable<Row>
         rowKey="id"
         size="small"
         loading={rows.isFetching}
         dataSource={rows.data ?? []}
         locale={{ emptyText: table ? t.noRows : t.noTable }}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           { title: t.summary, dataIndex: 'summary', render: (s: string) => s || '—' },
           { title: vi.common.status, dataIndex: 'status', width: 180, render: (s?: string | null) => (s ? <StatusTag status={s} /> : null) },
@@ -184,8 +185,9 @@ function RecordDrawer({ table, id, reason, level, onClose }: { table: string; id
           <Form form={form} layout="vertical" component={editing ? 'form' : false}>
             <Table<FieldInfo>
               rowKey="column"
-              size="small"
+              // Bảng sửa trường nằm trong Form: hiện đủ dòng (phân trang làm mất ô nhập ở trang khác).
               pagination={false}
+              size="small"
               dataSource={r.fields}
               columns={[
                 { title: t.field, dataIndex: 'label', width: 260, render: (l: string, f) => <><div>{l}</div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{f.column}</Typography.Text></> },
@@ -252,12 +254,12 @@ function StuckTab() {
         <div className="ems-toolbar-actions"><Button onClick={() => void q.refetch()}>{vi.common.reload}</Button></div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<Stuck>
+      <ClientTable<Stuck>
         rowKey="instanceId"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         scroll={{ x: 1100 }}
         columns={[
           { title: t.resource, width: 220, render: (_, s) => <><div>{s.resourceType}</div><Typography.Text type="secondary" copyable style={{ fontSize: 12 }}>{s.resourceId}</Typography.Text></> },
@@ -342,12 +344,12 @@ function AccountsTab() {
         <div className="ems-toolbar-filters"><Input.Search allowClear placeholder={t.searchPlaceholder} style={{ width: 300 }} onSearch={setSearch} /></div>
       </div>
       {users.error && <Alert type="error" showIcon message={errorMessage(users.error)} />}
-      <Table<Row>
+      <ClientTable<Row>
         rowKey="id"
         size="small"
         loading={users.isFetching}
         dataSource={users.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           { title: t.account, dataIndex: 'summary' },
           { title: vi.common.status, dataIndex: 'status', width: 160, render: (s?: string | null) => (s ? <StatusTag status={s} /> : null) },
@@ -410,13 +412,13 @@ function LogTab() {
         <div className="ems-toolbar-actions"><Button onClick={() => void q.refetch()}>{vi.common.reload}</Button></div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table
+      <ClientTable
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         scroll={{ x: 1100 }}
-        pagination={{ current: page, pageSize: 20, total: q.data?.totalCount ?? 0, onChange: setPage, showSizeChanger: false }}
+        pageSize={20}
         columns={[
           { title: t.when, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
           { title: t.actor, dataIndex: 'actor', width: 200 },

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { Button, Card, Space, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { vi } from '@/i18n/vi';
@@ -7,6 +7,7 @@ import { formatDate } from '@/shared/dates';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DocumentDrawer } from './DocumentDrawer';
 import { AssignmentTable, CloseAssignmentModal } from './DocumentWork';
+import { ClientTable } from '@/shared/ClientTable';
 
 const t = vi.document;
 type Assignment = Schemas['AssignmentViewDto'];
@@ -35,8 +36,8 @@ export function MyDocumentsPage() {
         {
           key: 'reads', label: <Space>{t.myReads}{(reads.data?.length ?? 0) > 0 && <Tag color="orange">{reads.data!.length}</Tag>}</Space>,
           children: (
-            <Table<Schemas['MyReadDto']> rowKey="requirementId" size="small" loading={reads.isFetching} dataSource={reads.data ?? []}
-              locale={{ emptyText: t.nothing }} pagination={{ pageSize: 10, hideOnSinglePage: true }}
+            <ClientTable<Schemas['MyReadDto']> rowKey="requirementId" size="small" loading={reads.isFetching} dataSource={reads.data ?? []}
+              locale={{ emptyText: t.nothing }} pageSize={10}
               columns={[
                 { title: t.title, render: (_, r) => <Button type="link" size="small" onClick={() => setViewingId(r.documentId)}>{`${r.documentCode} – ${r.documentName}`}</Button> },
                 { title: vi.document.versionNumber, dataIndex: 'versionNumber', width: 100 },

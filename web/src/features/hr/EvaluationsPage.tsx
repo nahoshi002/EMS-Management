@@ -1,6 +1,5 @@
-import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, Form, Input, Space, Table, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Form, Input, Space, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -12,12 +11,13 @@ import { shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ExportButton, useOpenParam } from '@/shared/PageParts';
+import { useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type EvaluationView = Schemas['EmployeeEvaluationViewDto'];
 const required = [{ required: true, message: vi.common.required }];
@@ -57,24 +57,24 @@ export function EvaluationsPage() {
   const rows = (q.data ?? []).filter((e) => !highlight || e.evaluation.id === highlight);
 
   return (
-    <Card title={vi.nav2.evaluations} extra={canManage && <Button type="primary" onClick={() => setOpening(true)}>{vi.hr.newEvaluation}</Button>}>
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">
-          <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.hr.mine}</Checkbox>
-          <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
-          {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
-        </div>
-        <div className="ems-toolbar-actions">
-          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-          <ExportButton type="Employee_Evaluation" params={{ Mine: mine || undefined, Employee_ID: employeeId }} />
-        </div>
-      </div>
+    <Card title={vi.nav2.evaluations}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table<EvaluationView>
+      <ClientTable<EvaluationView>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={canManage ? () => setOpening(true) : undefined} createLabel={vi.hr.newEvaluation}
+        exportType="Employee_Evaluation" exportParams={{ Mine: mine || undefined, Employee_ID: employeeId }}
+        filters={(
+          <>
+            <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.hr.mine}</Checkbox>
+            <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
+            {highlight && <Button onClick={() => setHighlight(null)}>{vi.common.all}</Button>}
+          </>
+        )}
         rowKey={(e) => e.evaluation.id}
         loading={q.isFetching}
         dataSource={rows}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         expandable={{
           rowExpandable: (e) => !!(e.goals || e.result),
           expandedRowRender: (e) => (

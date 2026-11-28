@@ -1,6 +1,5 @@
-import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag } from 'antd';
+import { Alert, Button, Card, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Tabs, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -12,9 +11,9 @@ import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
-import { ExportButton } from '@/shared/PageParts';
 import { ZaloTemplateSelect } from './CareChannels';
 import { useSubmitLabel } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 const t = vi.crm.programs;
 const required = [{ required: true, message: vi.common.required }];
@@ -63,8 +62,6 @@ function ProgramsTab() {
   const manage = can(P.careProgram.manage);
   const [editing, setEditing] = useState<Program | 'new' | null>(null);
   const [runsOf, setRunsOf] = useState<Program | null>(null);
-  const [filter, setFilter] = useState('');
-  const matches = <T,>(rows: T[], text: (x: T) => string) => rows.filter((x) => !filter.trim() || text(x).toLowerCase().includes(filter.trim().toLowerCase()));
   const q = useQuery({ queryKey: ['careProgram', 'list'], queryFn: () => unwrap(api.GET('/api/v1/Care_Program')) });
   const segments = useSegments();
   const segmentName = (id: string | null) => segments.data?.find((s) => s.rule.id === id)?.rule.name ?? '';
@@ -79,12 +76,8 @@ function ProgramsTab() {
     <Space direction="vertical" style={{ width: '100%' }}>
       <Alert type="info" showIcon message={t.hint} />
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Space wrap>
-        {manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t.add}</Button>}
-        <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onChange={(e) => setFilter(e.target.value)} aria-label={vi.common.search} />
-        <ExportButton type="Care_Program" />
-      </Space>
-      <Table<Program> rowKey="id" size="small" loading={q.isFetching} dataSource={matches(q.data ?? [], (p) => `${p.code} ${p.name}`)} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+      <ClientTable<Program> toolbar="full" onReload={() => void q.refetch()} exportType="Care_Program" onCreate={manage ? () => setEditing('new') : undefined} createLabel={t.add}
+        rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
         columns={[
           { title: t.code, dataIndex: 'code' },
           { title: t.name, dataIndex: 'name' },
@@ -171,7 +164,7 @@ function RunsDrawer({ program, onClose }: { program: Program | null; onClose: ()
   return (
     <Drawer open={program !== null} onClose={onClose} width={860} destroyOnHidden title={program ? `${t.runs} · ${program.name}` : ''}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<Schemas['CareProgramRunViewDto']> rowKey={(x) => x.run.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+      <ClientTable<Schemas['CareProgramRunViewDto']> rowKey={(x) => x.run.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
         columns={[
           { title: t.dueOn, render: (_, r) => formatDate(r.run.dueOn) },
           { title: t.customer, dataIndex: 'customerName' },
@@ -188,8 +181,6 @@ function SegmentsTab() {
   const manage = can(P.careProgram.manage);
   const [editing, setEditing] = useState<Segment | 'new' | null>(null);
   const [membersOf, setMembersOf] = useState<Segment | null>(null);
-  const [filter, setFilter] = useState('');
-  const matches = <T,>(rows: T[], text: (x: T) => string) => rows.filter((x) => !filter.trim() || text(x).toLowerCase().includes(filter.trim().toLowerCase()));
   const q = useSegments();
   const toggle = useApiMutation((s: Segment) => unwrap(api.PATCH('/api/v1/Customer_Segment_Rule/{id}', {
     params: { path: { id: s.rule.id }, query: { Active: s.rule.status !== 'Active' } },
@@ -206,11 +197,8 @@ function SegmentsTab() {
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Space wrap>
-        {manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t.segAdd}</Button>}
-        <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onChange={(e) => setFilter(e.target.value)} aria-label={vi.common.search} />
-      </Space>
-      <Table<Segment> rowKey={(s) => s.rule.id} size="small" loading={q.isFetching} dataSource={matches(q.data ?? [], (s) => `${s.rule.code} ${s.rule.name}`)} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+      <ClientTable<Segment> toolbar="full" onReload={() => void q.refetch()} onCreate={manage ? () => setEditing('new') : undefined} createLabel={t.segAdd}
+        rowKey={(s) => s.rule.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
         columns={[
           { title: t.code, render: (_, s) => s.rule.code },
           { title: t.name, render: (_, s) => s.rule.name },
@@ -269,7 +257,7 @@ function MembersDrawer({ segment, onClose }: { segment: Segment | null; onClose:
   return (
     <Drawer open={segment !== null} onClose={onClose} width={760} destroyOnHidden title={segment ? `${t.members} · ${segment.rule.name}` : ''}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<Schemas['SegmentMemberDto']> rowKey="contactId" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+      <ClientTable<Schemas['SegmentMemberDto']> rowKey="contactId" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
         columns={[
           { title: t.customer, dataIndex: 'customerName' },
           { title: t.contact, dataIndex: 'contactName' },
@@ -291,9 +279,10 @@ function SurveysTab() {
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
       <Alert type="info" showIcon message={t.surveyHint} />
-      <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<Schemas['SurveyResponseViewDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+      <ClientTable<Schemas['SurveyResponseViewDto']> toolbar="full" onReload={() => void q.refetch()}
+        filters={<DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />}
+        rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
         columns={[
           { title: s.sentAt, dataIndex: 'sentAt', render: (v: string) => formatDateTime(v) },
           { title: t.customer, dataIndex: 'customerName' },

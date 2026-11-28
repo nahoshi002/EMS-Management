@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, Typography } from "antd";
+import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Tabs, Tag, Typography } from "antd";
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -14,6 +14,7 @@ import { useDepartmentOptions } from '@/shared/lookups';
 import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Zone = Schemas['AttendanceGeofenceDto'];
 type Punch = Schemas['MobilePunchViewDto'];
@@ -46,18 +47,17 @@ export function GeofencesPage() {
       <Space direction="vertical" style={{ width: '100%' }}>
         <Alert type="info" showIcon message={t.geofenceHint} />
         {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-        <Space>
-          {manage && <Button type="primary" onClick={() => setEditing('new')}>{t.addGeofence}</Button>}
-          <Checkbox checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)}>{t.showInactive}</Checkbox>
-          <ExportButton type="Attendance_Geofence" params={{ Include_Inactive: showInactive }} />
-        </Space>
         <GoogleMap height={300} circles={(q.data ?? []).filter((z) => z.status === "Active").map((z) => ({ key: z.id, name: `${z.code} – ${z.name}`, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters }))} />
-        <Table<Zone>
+        <ClientTable<Zone>
+          toolbar="full"
+          onReload={() => void q.refetch()}
+          onCreate={manage ? () => setEditing('new') : undefined} createLabel={t.addGeofence}
+          exportType="Attendance_Geofence" exportParams={{ Include_Inactive: showInactive }}
+          filters={<Checkbox checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)}>{t.showInactive}</Checkbox>}
           rowKey="id"
           size="small"
           loading={q.isFetching}
           dataSource={q.data ?? []}
-          pagination={false}
           columns={[
             { title: t.code, dataIndex: 'code', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
             { title: t.name, render: (_, z) => <>{z.name}<div style={{ color: '#888', fontSize: 12 }}>{z.departmentId ? departments.name(z.departmentId) : ''}</div></> },
@@ -170,12 +170,12 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
           Pending_Only: pendingOnly, From: pendingOnly ? undefined : toDateOnly(range[0]), To: pendingOnly ? undefined : toDateOnly(range[1]), Employee_ID: employeeId,
         }} />
       </Space>
-      <Table<Punch>
+      <ClientTable<Punch>
         rowKey={(r) => r.punch.id}
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: t.occurredAt, render: (_, r) => formatDateTime(r.punch.occurredAt) },
           { title: t.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },

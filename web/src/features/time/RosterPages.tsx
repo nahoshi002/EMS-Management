@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag, Tooltip, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, DatePicker, Drawer, Form, Input, InputNumber, Select, Space, Tabs, Tag, Tooltip, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -9,11 +9,12 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
-import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { useSubmitLabel } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type RosterView = Schemas['RosterViewDto'];
 type ShiftSetting = Schemas['ShiftSettingViewDto'];
@@ -54,19 +55,18 @@ function RosterList() {
   });
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
-      <Space wrap>
-        <Select allowClear showSearch optionFilterProp="label" placeholder={r.department} style={{ width: 280 }} value={department} onChange={setDepartment}
-          options={departments.options} />
-        <ExportButton type="Roster" params={{ Department_ID: department }} />
-        {can(P.roster.manage) && <Button type="primary" onClick={() => setCreating(true)}>{r.create}</Button>}
-      </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<Schemas['RosterDto']>
+      <ClientTable<Schemas['RosterDto']>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={can(P.roster.manage) ? () => setCreating(true) : undefined} createLabel={r.create}
+        exportType="Roster" exportParams={{ Department_ID: department }}
+        filters={<Select allowClear showSearch optionFilterProp="label" placeholder={r.department} style={{ width: 280 }} value={department} onChange={setDepartment} options={departments.options} />}
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         onRow={(x) => ({ onClick: () => setSelected(x.id), style: { cursor: 'pointer' } })}
         columns={[
           { title: r.department, render: (_, x) => departments.name(x.departmentId) },
@@ -161,11 +161,12 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
           )}
           {d.shortages.length > 0 && <Alert type="warning" showIcon message={r.shortages(d.shortages.length)} />}
           <Typography.Text type="secondary">{r.legend}</Typography.Text>
-          <Table<Schemas['RosterEmployeeDto']>
+          <ClientTable<Schemas['RosterEmployeeDto']>
             rowKey="employeeId"
             size="small"
             bordered
-            pagination={false}
+            pageSize={50}
+
             scroll={{ x: 'max-content' }}
             dataSource={d.employees}
             columns={[
@@ -262,8 +263,8 @@ function RequirementsTab() {
           options={departments.options} />
         {can(P.roster.manage) && <Button type="primary" disabled={!department} onClick={() => setEditing('new')}>{r.addRequirement}</Button>}
       </Space>
-      <Table<Schemas['StaffingRequirementDto']>
-        rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={false}
+      <ClientTable<Schemas['StaffingRequirementDto']>
+        rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []}
         columns={[
           { title: r.department, render: (_, x) => departments.name(x.departmentId) },
           { title: r.shift, render: (_, x) => shifts.byId.get(x.workShiftId)?.shift.code ?? '' },
@@ -322,8 +323,8 @@ function PatternsTab() {
     <Space direction="vertical" style={{ width: '100%' }}>
       <Alert type="info" showIcon message={r.patternHint} />
       {can(P.roster.manage) && <Button type="primary" onClick={() => setEditing('new')}>{r.addPattern}</Button>}
-      <Table<Schemas['RotationPatternViewDto']>
-        rowKey={(x) => x.pattern.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={false}
+      <ClientTable<Schemas['RotationPatternViewDto']>
+        rowKey={(x) => x.pattern.id} size="small" loading={q.isFetching} dataSource={q.data ?? []}
         columns={[
           { title: r.code, render: (_, x) => x.pattern.code },
           { title: vi.common.name, render: (_, x) => x.pattern.name },
@@ -371,8 +372,8 @@ function ShiftSettingsTab() {
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
       <Alert type="info" showIcon message={r.settingHint} />
-      <Table<ShiftSetting>
-        rowKey={(x) => x.shift.id} size="small" loading={shifts.query.isFetching} dataSource={shifts.list} pagination={false}
+      <ClientTable<ShiftSetting>
+        rowKey={(x) => x.shift.id} size="small" loading={shifts.query.isFetching} dataSource={shifts.list}
         columns={[
           { title: r.code, render: (_, x) => x.shift.code },
           { title: vi.common.name, render: (_, x) => x.shift.name },

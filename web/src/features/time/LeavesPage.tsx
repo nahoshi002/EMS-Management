@@ -20,6 +20,7 @@ import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { AdvancedSearch } from '@/shared/columnFilters';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Leave = Schemas['LeaveRequestListItemDto'];
 type LeaveStatus = 'Draft' | 'Pending_Approval' | 'Approved' | 'Rejected' | 'Cancelled';
@@ -218,11 +219,10 @@ function BalancePanel() {
         <InputNumber min={2000} max={2100} value={year} onChange={(v) => setYear(v ?? dayjs().year())} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table
+      <ClientTable
         rowKey="type"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         columns={[
           { title: vi.time.leaveType, dataIndex: 'type', render: leaveTypeName },
           { title: vi.time.entitlement, dataIndex: 'entitlement', render: (n: number) => formatAmount(n) },

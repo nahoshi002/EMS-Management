@@ -1,6 +1,6 @@
-import { CheckOutlined, CloseOutlined, RollbackOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CheckOutlined, CloseOutlined, RollbackOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -10,6 +10,7 @@ import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag } from '@/shared/StatusTag';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ClientTable } from '@/shared/ClientTable';
 
 type QueueItem = Schemas['WorkflowTaskQueueItemDto'];
 export type Decision = 'Approved' | 'Rejected' | 'Returned';
@@ -33,10 +34,12 @@ export function ApprovalInboxPage() {
   });
 
   return (
-    <Card
-      title={vi.approval.title}
-      extra={
-        <Space>
+    <Card title={vi.approval.title}>
+      {tasks.error && <Alert type="error" showIcon message={errorMessage(tasks.error)} style={{ marginBottom: 16 }} />}
+      <ClientTable<QueueItem>
+        toolbar="full"
+        onReload={() => void tasks.refetch()}
+        filters={(
           <Segmented
             value={status}
             onChange={(v) => setStatus(v as typeof status)}
@@ -45,17 +48,12 @@ export function ApprovalInboxPage() {
               { value: 'Completed', label: vi.status.Completed },
             ]}
           />
-          <Button icon={<ReloadOutlined />} onClick={() => void tasks.refetch()}>{vi.common.reload}</Button>
-        </Space>
-      }
-    >
-      {tasks.error && <Alert type="error" showIcon message={errorMessage(tasks.error)} style={{ marginBottom: 16 }} />}
-      <Table<QueueItem>
+        )}
         rowKey={(r) => r.task.id}
         loading={tasks.isFetching}
         dataSource={tasks.data ?? []}
         locale={{ emptyText: vi.approval.empty }}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           {
             title: vi.approval.resourceType,

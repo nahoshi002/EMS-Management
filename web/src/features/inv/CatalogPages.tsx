@@ -17,6 +17,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters } from '@/shared/urlFilters';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Item = Schemas['ItemDto'];
 type ItemValues = Schemas['SaveItemRequest'];
@@ -137,7 +138,7 @@ function ItemDrawer({ itemId, onClose }: { itemId: string | null; onClose: () =>
               children: (
                 <>
                   {can(P.item.manage) && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setAdding(true)}>{vi.inv.addConversion}</Button>}
-                  <Table rowKey="id" size="small" dataSource={d.conversions} pagination={false}
+                  <ClientTable rowKey="id" size="small" dataSource={d.conversions}
                     columns={[
                       { title: vi.inv.unit, dataIndex: 'unit' },
                       { title: vi.inv.factor, dataIndex: 'factor', render: (n: number) => `1 = ${formatAmount(n)} ${d.item.baseUnit}` },
@@ -152,7 +153,7 @@ function ItemDrawer({ itemId, onClose }: { itemId: string | null; onClose: () =>
               key: 'lots',
               label: vi.inv.lots,
               children: (
-                <Table<Lot> rowKey="id" size="small" loading={lots.isFetching} dataSource={lots.data ?? []} pagination={false}
+                <ClientTable<Lot> rowKey="id" size="small" loading={lots.isFetching} dataSource={lots.data ?? []}
                   columns={[
                     { title: vi.pur.lotNumber, dataIndex: 'number' },
                     { title: vi.inv.expiry, dataIndex: 'expiryDate', width: 120, render: formatDate },
@@ -329,12 +330,12 @@ export function StockPage() {
             key: 'balance',
             label: vi.inv.stock,
             children: (
-              <Table
+              <ClientTable
                 rowKey={(r) => `${r.warehouseId}-${r.itemId}`}
                 size="small"
                 loading={balance.isFetching}
                 dataSource={balance.data ?? []}
-                pagination={{ pageSize: 50, hideOnSinglePage: true }}
+                pageSize={50}
                 expandable={{
                   rowExpandable: (r) => r.lots.length > 0,
                   expandedRowRender: (r) => (
@@ -371,7 +372,7 @@ export function StockPage() {
                 <Space style={{ marginBottom: 12 }}>
                   <Checkbox checked={allAlerts} onChange={(e) => setAllAlerts(e.target.checked)}>{vi.inv.allWarehouses}</Checkbox>
                   {vi.inv.referenceDate}<DatePicker format="DD/MM/YYYY" value={refDate} allowClear={false} onChange={(d) => d && setRefDate(d)} /></Space>
-                <Table rowKey={(a, i) => `${a.kind}-${a.itemId}-${a.stockLotId ?? ''}-${i}`} size="small" loading={alerts.isFetching} dataSource={alerts.data?.alerts ?? []} pagination={{ pageSize: 50, hideOnSinglePage: true }}
+                <ClientTable rowKey={(a, i) => `${a.kind}-${a.itemId}-${a.stockLotId ?? ''}-${i}`} size="small" loading={alerts.isFetching} dataSource={alerts.data?.alerts ?? []} pageSize={50}
                   columns={[
                     { title: vi.shared.type, dataIndex: 'kind', width: 140, render: (k: string) => <Tag color="orange">{vi.home.dashboard.points[k] ?? k}</Tag> },
                     { title: vi.inv.warehouse, dataIndex: 'warehouseId', render: (id: string) => warehouses.name(id) },
@@ -389,7 +390,7 @@ export function StockPage() {
             children: (
               <>
                 {can(P.item.manage) && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setSetting(true)}>{vi.inv.settings}</Button>}
-                <Table rowKey="id" size="small" loading={settings.isFetching} dataSource={settings.data ?? []} pagination={false}
+                <ClientTable rowKey="id" size="small" loading={settings.isFetching} dataSource={settings.data ?? []}
                   columns={[
                     { title: vi.inv.warehouse, dataIndex: 'warehouseId', render: (id: string) => warehouses.name(id) },
                     { title: vi.inv.item, dataIndex: 'itemId', render: (id: string) => items.name(id) },

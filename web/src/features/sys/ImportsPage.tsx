@@ -12,6 +12,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters } from '@/shared/urlFilters';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Batch = Schemas['ImportBatchDto'];
 type Result = Schemas['ImportBatchResultDto'];
@@ -30,7 +31,7 @@ function ResultPanel({ result }: { result: Result }) {
       </Descriptions>
       {result.hasErrorFile && <Button size="small" onClick={() => void downloadFile(errorsPath(result.batch.id), 'loi-nhap')}>{vi.sys.errorFile}</Button>}
       {result.errors.length > 0 && (
-        <Table size="small" rowKey="lineNumber" pagination={{ pageSize: 10 }} dataSource={result.errors} columns={[
+        <ClientTable size="small" rowKey="lineNumber" pageSize={10} dataSource={result.errors} columns={[
           { title: vi.sys.line, dataIndex: 'lineNumber', width: 80 },
           { title: vi.labels.loi, dataIndex: 'errors', render: (e: string[]) => e.join('; ') },
         ]} />

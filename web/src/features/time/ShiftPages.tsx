@@ -17,6 +17,7 @@ import { EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Shift = Schemas['WorkShiftDto'];
 type Assignment = Schemas['ShiftAssignmentDto'];
@@ -143,11 +144,11 @@ export function SchedulePage() {
           <ExportButton type="Shift_Assignment" params={{ Employee_ID: employeeId, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
         </div>
       </div>
-      <Table<Assignment>
+      <ClientTable<Assignment>
         rowKey="id"
         loading={q.isFetching}
         dataSource={[...(q.data ?? [])].sort((a, b) => a.workDate.localeCompare(b.workDate))}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: vi.time.workDate, dataIndex: 'workDate', width: 120, render: formatDate },
           { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },

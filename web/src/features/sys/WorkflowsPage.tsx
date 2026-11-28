@@ -1,6 +1,5 @@
-import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, AutoComplete, Button, Card, Descriptions, Drawer, Form, Input, Space, Table, Tag } from 'antd';
+import { Alert, AutoComplete, Button, Card, Descriptions, Drawer, Form, Input, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -11,11 +10,12 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { ConfirmButton, ExportButton } from '@/shared/PageParts';
+import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ApprovalModes } from './ApprovalModes';
 import { emptyPlan, jsonToPlan, PlanEditor, planToJson, type PlanValues } from './PlanEditor';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Definition = Schemas['WorkflowDefinitionDto'];
 type Version = Schemas['WorkflowVersionDto'];
@@ -47,18 +47,15 @@ export function WorkflowsPage() {
   const manage = can(P.workflowDefinition.manage);
   return (
     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-    <Card title={vi.sys.workflows} extra={manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">
+    <Card title={vi.sys.workflows}>
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+      <ClientTable<Definition> toolbar="full" onReload={() => void q.refetch()} onCreate={manage ? () => setCreating(true) : undefined}
+        exportType="Workflow_Definition" exportParams={{ Resource_Type: filter }}
+        filters={(
           <AutoComplete allowClear placeholder={vi.sys.resourceType} style={{ width: 280 }} options={resourceTypeOptions}
             onChange={(v?: string) => setFilter(v?.trim() || undefined)} filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())} />
-        </div>
-        <div className="ems-toolbar-actions">
-          <ExportButton type="Workflow_Definition" params={{ Resource_Type: filter }} />
-        </div>
-      </div>
-      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<Definition> rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
+        )}
+        rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} columns={[
         { title: vi.common.code, dataIndex: 'code', width: 160 },
         { title: vi.common.name, dataIndex: 'name' },
         { title: vi.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => <>{t} <span style={{ color: '#888' }}>({resourceTypeLabel(t)})</span></> },
@@ -135,7 +132,7 @@ function VersionsDrawer({ definition, onClose }: { definition: Definition | null
           <Alert type="info" showIcon message={vi.sys.activateVersionHint} />
           {manage && <Button onClick={() => setEditing('new')}>{vi.sys.newVersion}</Button>}
           {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-          <Table<Version> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
+          <ClientTable<Version> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} columns={[
             { title: 'v', dataIndex: 'versionNumber', width: 50 },
             { title: vi.sys.steps, dataIndex: 'definition', render: (d: string) => <PlanSummary definition={d} /> },
             { title: vi.sys.effectiveFrom, dataIndex: 'effectiveFrom', width: 150, render: formatDateTime },

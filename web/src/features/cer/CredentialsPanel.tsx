@@ -1,6 +1,6 @@
 import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Checkbox, Col, DatePicker, Descriptions, Drawer, Form, Input, Row, Select, Space, Table, Tag, type FormInstance } from 'antd';
+import { Alert, Button, Checkbox, Col, DatePicker, Descriptions, Drawer, Form, Input, Row, Select, Space, Tag, type FormInstance } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -18,6 +18,7 @@ import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Credential = Schemas['EmployeeCredentialDto'];
 type CredStatus = 'Draft' | 'Pending' | 'Verified' | 'Rejected';
@@ -89,12 +90,12 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
         </div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table<Credential>
+      <ClientTable<Credential>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         scroll={{ x: 900 }}
         columns={[
           ...(showEmployee || !employeeId ? [{ title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> }] : []),
@@ -237,12 +238,11 @@ function CredentialDrawer({ credentialId, onClose, onOpen }: { credentialId: str
               <Button size="small" onClick={() => setRenewing(true)}>{vi.cer.renew}</Button>
             )}
           </Space>
-          <Table
+          <ClientTable
             rowKey="id"
             size="small"
             title={() => vi.shared.history}
             dataSource={v.history}
-            pagination={false}
             columns={[
               { title: vi.cer.conclusion, dataIndex: 'conclusion', width: 140, render: (s: string) => <Tag>{vi.cer.conclusions[s] ?? s}</Tag> },
               { title: vi.cer.basis, dataIndex: 'basis' },

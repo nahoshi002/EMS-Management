@@ -1,6 +1,5 @@
-import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Col, DatePicker, Descriptions, Form, Input, InputNumber, Row, Select, Space, Table } from 'antd';
+import { Alert, Button, Card, Col, DatePicker, Descriptions, Form, Input, InputNumber, Row, Select, Space } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -16,6 +15,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_SLA_CALENDAR, summarizeSlaCalendar, parseSlaCalendar, PAUSABLE_STATUSES, pauseStatesProps, serializeSlaCalendar, SlaCalendarField, validateSlaCalendar } from './SlaCalendarField';
 import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type PolicyView = Schemas['SlaPolicyViewDto'];
 const required = [{ required: true, message: vi.common.required }];
@@ -45,9 +45,10 @@ export function SlaPoliciesPage() {
   const manage = can(P.slaPolicy.manage);
   const current = editing !== 'new' ? editing?.policy : undefined;
   return (
-    <Card title={vi.cs.slaPolicies} extra={manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{vi.common.create}</Button>}>
+    <Card title={vi.cs.slaPolicies}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<PolicyView> rowKey={(r) => r.policy.id} loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
+      <ClientTable<PolicyView> toolbar="full" onReload={() => void q.refetch()} onCreate={manage ? () => setEditing('new') : undefined}
+        rowKey={(r) => r.policy.id} loading={q.isFetching} dataSource={q.data ?? []} columns={[
         { title: vi.common.code, render: (_, r) => `${r.policy.code} v${r.policy.versionNumber}` },
         { title: vi.cs.responseMinutes, width: 150, render: (_, r) => r.policy.responseMinutes },
         { title: vi.cs.resolutionMinutes, width: 160, render: (_, r) => r.policy.resolutionMinutes },

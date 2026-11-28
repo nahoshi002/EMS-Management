@@ -8,6 +8,7 @@ import { errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
 import { SmartCaSignModal, useSigningAvailability } from '@/shared/SmartCaSign';
 import { AdvancedSearch, type ListField } from './columnFilters';
+import type { ClientListState } from './useClientList';
 import type { ListState } from './useListState';
 
 /** Thanh công cụ danh sách: tìm kiếm + bộ lọc + tải lại + thêm mới. */
@@ -16,6 +17,7 @@ export function ListToolbar({
   searchPlaceholder,
   onReload,
   onCreate,
+  createLabel,
   filters,
   exportType,
   exportParams,
@@ -27,14 +29,19 @@ export function ListToolbar({
   searchPlaceholder?: string;
   onReload: () => void;
   onCreate?: () => void;
+  /** Nhãn riêng cho nút thêm (mặc định "Thêm mới"). */
+  createLabel?: string;
   filters?: ReactNode;
   /** Loại dữ liệu xuất (/api/v1/Export/Types) – có thì hiện nút "Xuất Excel" theo bộ lọc hiện tại. */
   exportType?: string;
   exportParams?: Record<string, string | number | boolean | string[] | null | undefined>;
-  /** Danh sách có lọc theo cột (ADR-0011): hiện nút Tìm nâng cao + bộ lọc đã lưu. */
-  list?: ListState;
+  /** Danh sách có lọc theo cột (ADR-0011): hiện nút Tìm nâng cao + bộ lọc đã lưu. Danh sách trả mảng dùng useClientList. */
+  list?: ListState | ClientListState;
   fields?: ListField[] | null;
 }) {
+  // Danh sách lọc trên trình duyệt: trường lọc suy từ dữ liệu (đọc lúc render con, sau khi bảng đã gắn cột).
+  const client = list && 'kind' in list ? list : undefined;
+  const searchFields = fields ?? client?.clientFields();
   // Bộ lọc bên trái, nút thao tác bên phải (rà soát giao diện 2026-11-28) – CSS .ems-toolbar trong global.css.
   return (
     <div className="ems-toolbar">
@@ -43,18 +50,18 @@ export function ListToolbar({
           <Input.Search allowClear placeholder={searchPlaceholder ?? vi.common.searchPlaceholder} onSearch={onSearch} style={{ width: 260 }} />
         )}
         {filters}
-        {list && fields && fields.length > 0 && (
-          <AdvancedSearch fields={fields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
+        {list && searchFields && searchFields.length > 0 && (
+          <AdvancedSearch fields={searchFields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
         )}
       </div>
       <div className="ems-toolbar-actions">
         <Button icon={<ReloadOutlined />} onClick={onReload}>
           {vi.common.reload}
         </Button>
-        {exportType && <ExportButton type={exportType} params={exportParams} />}
+        {exportType && <ExportButton type={exportType} params={exportParams} clientFiltered={client?.active} />}
         {onCreate && (
           <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
-            {vi.common.create}
+            {createLabel ?? vi.common.create}
           </Button>
         )}
       </div>

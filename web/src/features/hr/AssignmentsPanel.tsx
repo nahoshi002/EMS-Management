@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Checkbox, DatePicker, Form, Modal, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, Checkbox, DatePicker, Form, Modal, Select, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -11,6 +11,7 @@ import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { filterOption, useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Employee = Schemas['EmployeeDto'];
 type Assignment = Schemas['EmployeeAssignmentDto'];
@@ -76,12 +77,11 @@ export function AssignmentsPanel({ employee }: { employee: Employee }) {
         </Button>
       )}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 16 }} />}
-      <Table<Assignment>
+      <ClientTable<Assignment>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         columns={[
           { title: vi.employee.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
           { title: vi.employee.position, dataIndex: 'positionId', render: (id: string) => positions.name(id) },

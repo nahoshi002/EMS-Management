@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, Radio, Select, Space, Table, Tag, type FormInstance } from 'antd';
+import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, Radio, Select, Space, Tag, type FormInstance } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -9,7 +9,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useEquipmentOptions, useEquipmentTypeOptions } from '@/shared/lookups';
-import { ListToolbar } from '@/shared/PageParts';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Requirement = Schemas['EquipmentRequirementDto'];
 type Kind = 'Inspection' | 'Calibration';
@@ -60,7 +60,8 @@ export function RequirementsPage() {
 
   return (
     <Card title={vi.eqc.requirementTitle}>
-      <ListToolbar
+      <ClientTable<Requirement>
+        toolbar="full"
         onReload={() => void q.refetch()}
         exportType="Equipment_Requirement" exportParams={{ Equipment_Type_ID: typeId, Equipment_ID: equipmentId, Kind: kind }}
         onCreate={canManage ? () => setAdding(true) : undefined}
@@ -72,12 +73,10 @@ export function RequirementsPage() {
               options={Object.entries(vi.eqc.kinds).map(([value, label]) => ({ value, label }))} onChange={(v) => setKind(v as Kind)} />
           </>
         }
-      />
-      <Table<Requirement>
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         scroll={{ x: 1000 }}
         columns={[
           {

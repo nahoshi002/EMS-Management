@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Descriptions, Select, Space, Table, Tabs } from 'antd';
+import { Alert, Button, Card, Descriptions, Select, Space, Tabs } from 'antd';
 import { useEffect, useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/problem';
@@ -10,6 +10,7 @@ import { ExportButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { ChangeRequestModal, ChangeRequestTable, type ChangeRequestView } from './ChangeRequests';
 import { PhotoEditor } from '@/shared/EmployeePhoto';
+import { ClientTable } from '@/shared/ClientTable';
 
 /** FR-HR-008 (chốt 2026-11-13): hồ sơ của tôi – theo tài khoản gắn nhân viên, không cần quyền HR; đề nghị sửa thông tin duyệt qua SYS. */
 export function MyProfilePage() {
@@ -45,7 +46,7 @@ export function MyProfilePage() {
             },
             {
               key: 'assignments', label: vi.self.assignments, children: (
-                <Table size="small" rowKey="id" pagination={false} dataSource={p.assignments} columns={[
+                <ClientTable size="small" rowKey="id" dataSource={p.assignments} columns={[
                   { title: vi.labels.donVi, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
                   { title: vi.labels.viTri, dataIndex: 'positionId', render: (id: string) => positions.name(id) },
                   { title: vi.labels.chinh, dataIndex: 'isPrimary', width: 80, render: (b: boolean) => (b ? '✓' : '') },
@@ -56,7 +57,7 @@ export function MyProfilePage() {
             },
             {
               key: 'contracts', label: vi.self.contracts, children: (
-                <Table size="small" rowKey="id" pagination={false} dataSource={p.contracts} columns={[
+                <ClientTable size="small" rowKey="id" dataSource={p.contracts} columns={[
                   { title: vi.labels.so, dataIndex: 'number' }, { title: vi.labels.loai, dataIndex: 'type' },
                   { title: vi.labels.tu, dataIndex: 'effectiveFrom', width: 120, render: formatDate },
                   { title: vi.labels.den, dataIndex: 'effectiveTo', width: 120, render: formatDate },
@@ -66,7 +67,7 @@ export function MyProfilePage() {
             },
             {
               key: 'decisions', label: vi.self.decisions, children: (
-                <Table size="small" rowKey="id" pagination={false} dataSource={p.decisions} columns={[
+                <ClientTable size="small" rowKey="id" dataSource={p.decisions} columns={[
                   { title: vi.labels.so, dataIndex: 'number' }, { title: vi.labels.loai, dataIndex: 'type' },
                   { title: vi.labels.hieuLuc, dataIndex: 'effectiveDate', width: 120, render: formatDate },
                 ]} />
@@ -74,7 +75,7 @@ export function MyProfilePage() {
             },
             {
               key: 'credentials', label: vi.self.credentials, children: (
-                <Table size="small" rowKey="id" pagination={false} dataSource={p.credentials} columns={[
+                <ClientTable size="small" rowKey="id" dataSource={p.credentials} columns={[
                   { title: vi.labels.so, dataIndex: 'number' }, { title: vi.labels.noiCap, dataIndex: 'issuer' },
                   { title: vi.labels.tu, dataIndex: 'validFrom', width: 120, render: formatDate },
                   { title: vi.labels.den, dataIndex: 'validTo', width: 120, render: formatDate },
@@ -84,7 +85,7 @@ export function MyProfilePage() {
             },
             {
               key: 'probations', label: vi.self.probations, children: (
-                <Table size="small" rowKey="id" pagination={false} dataSource={p.probations} columns={[
+                <ClientTable size="small" rowKey="id" dataSource={p.probations} columns={[
                   { title: vi.labels.batDau, dataIndex: 'startDate', width: 120, render: formatDate },
                   { title: vi.labels.duKienKetThuc, dataIndex: 'plannedEndDate', width: 140, render: formatDate },
                   { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },

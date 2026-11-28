@@ -20,6 +20,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { useSubmitLabel } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Movement = Schemas['StockMovementDto'];
 type MovementDetail = Schemas['StockMovementDetailDto'];
@@ -355,7 +356,7 @@ function MovementDrawer({ movementId, onClose, onOpen }: { movementId: string | 
             )}
             {m.status === 'Posted' && can(P.stockMovement.reverse) && <Button size="small" danger onClick={() => setReversing(true)}>{vi.inv.reverse}</Button>}
           </Space>
-          <Table rowKey="id" size="small" dataSource={d.lines} pagination={false}
+          <ClientTable rowKey="id" size="small" dataSource={d.lines}
             columns={[
               { title: vi.inv.item, dataIndex: 'itemId', render: (id: string) => items.name(id) },
               { title: vi.inv.quantity, dataIndex: 'quantity', align: 'right', render: (n: number) => formatAmount(n) },
@@ -405,11 +406,11 @@ export function ReservationsPage() {
         <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Stock_Reservation" params={{ Warehouse_ID: warehouseId, Status: status }} />
       </Space>
-      <Table
+      <ClientTable
         rowKey={(r) => r.reservation.id}
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: vi.inv.warehouse, render: (_, r) => warehouses.name(r.reservation.warehouseId) },
           { title: vi.inv.item, render: (_, r) => items.name(r.reservation.itemId) },
@@ -483,11 +484,11 @@ export function StockCountsPage() {
         <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Stock_Count" params={{ Warehouse_ID: warehouseId, Status: status }} />
       </Space>
-      <Table
+      <ClientTable
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           { title: vi.inv.number, dataIndex: 'number', width: 140 },
           { title: vi.inv.warehouse, dataIndex: 'warehouseId', render: (id: string) => warehouses.name(id) },
@@ -556,7 +557,7 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
               <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => cancel.mutate(c)}>{vi.shared.cancel}</ConfirmButton>
             </Space>
           )}
-          <Table rowKey={(l) => l.line.id} size="small" dataSource={d.lines} pagination={{ pageSize: 50, hideOnSinglePage: true }}
+          <ClientTable rowKey={(l) => l.line.id} size="small" dataSource={d.lines} pageSize={50}
             columns={[
               { title: vi.inv.item, dataIndex: 'itemCode' },
               { title: vi.pur.lotNumber, dataIndex: 'lotNumber' },

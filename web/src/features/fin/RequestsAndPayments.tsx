@@ -23,6 +23,7 @@ import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { ChartCard, GroupedColumns } from '@/shared/charts';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type FinanceRequest = Schemas['FinanceRequestDto'];
 type FinanceRequestDetail = Schemas['FinanceRequestDetailDto'];
@@ -273,12 +274,11 @@ function RecordPaymentModal({ open, request, remaining, onClose }: { open: boole
 
 function PaymentsTable({ rows, loading, onOpen }: { rows: Payment[]; loading: boolean; onOpen?: (id: string) => void }) {
   return (
-    <Table<Payment>
+    <ClientTable<Payment>
       rowKey="id"
       size="small"
       loading={loading}
       dataSource={rows}
-      pagination={false}
       columns={[
         { title: vi.fin.reference, dataIndex: 'reference' },
         { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, p) => formatAmount(n, p.currencyCode) },
@@ -302,12 +302,12 @@ function AdvanceBalancePanel() {
     <>
       <div style={{ width: 280, marginBottom: 12 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table
+      <ClientTable
         rowKey={(r) => `${r.employeeId}-${r.currencyCode}`}
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: vi.fin.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
           { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
@@ -399,12 +399,11 @@ function PaymentDrawer({ paymentId, onClose }: { paymentId: string | null; onClo
               <Button size="small" danger onClick={() => setCancelling(true)}>{vi.shared.cancel}</Button>
             </Space>
           )}
-          <Table
+          <ClientTable
             rowKey="id"
             size="small"
             title={() => vi.fin.settlements}
             dataSource={d.settlements}
-            pagination={false}
             columns={[
               { title: vi.fin.debts, dataIndex: 'debtId', render: shortId },
               { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number) => formatAmount(n, p.currencyCode) },
@@ -501,7 +500,7 @@ export function DebtsPage() {
 function Settlements({ debtId, currency }: { debtId: string; currency: string }) {
   const q = useQuery({ queryKey: ['debt', 'settlements', debtId], queryFn: () => unwrap(api.GET('/api/v1/Debt/{id}/Settlements', { params: { path: { id: debtId } } })) });
   return (
-    <Table rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={false}
+    <ClientTable rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []}
       columns={[
         { title: vi.fin.payments, dataIndex: 'paymentId', render: shortId },
         { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number) => formatAmount(n, currency) },
@@ -524,7 +523,7 @@ function AgingPanel() {
         <div className="ems-toolbar-actions"><ReportFileButtons path="/api/v1/Debt/Aging" params={{ As_Of: toDateOnly(asOf) }} name="tuoi-no" /></div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table rowKey={(r) => `${r.type}-${r.currencyCode}`} size="small" loading={q.isFetching} dataSource={q.data?.rows ?? []} pagination={false}
+      <ClientTable rowKey={(r) => `${r.type}-${r.currencyCode}`} size="small" loading={q.isFetching} dataSource={q.data?.rows ?? []}
         columns={[
           { title: vi.fin.debtType, dataIndex: 'type', render: (t: string) => vi.fin.debtTypes[t] ?? t },
           { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
@@ -564,7 +563,7 @@ function CashFlowPanel() {
           </ChartCard>
         );
       })}
-      <Table rowKey={(r) => `${r.month}-${r.currencyCode}`} size="small" loading={q.isFetching} dataSource={q.data?.rows ?? []} pagination={false}
+      <ClientTable rowKey={(r) => `${r.month}-${r.currencyCode}`} size="small" loading={q.isFetching} dataSource={q.data?.rows ?? []}
         columns={[
           { title: vi.fin.month, dataIndex: 'month', width: 100 },
           { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
@@ -572,7 +571,7 @@ function CashFlowPanel() {
           { title: vi.fin.outflow, dataIndex: 'outflow', align: 'right', render: m },
           { title: vi.fin.net, dataIndex: 'net', align: 'right', render: (n: number) => <strong style={{ color: n < 0 ? '#cf1322' : undefined }}>{m(n)}</strong> },
         ]} />
-      <Table rowKey="currencyCode" size="small" title={() => vi.fin.planned} dataSource={q.data?.planned ?? []} pagination={false}
+      <ClientTable rowKey="currencyCode" size="small" title={() => vi.fin.planned} dataSource={q.data?.planned ?? []}
         columns={[
           { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
           { title: vi.fin.inflow, dataIndex: 'plannedInflow', align: 'right', render: m },

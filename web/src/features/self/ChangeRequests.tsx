@@ -1,4 +1,4 @@
-import { App, Button, DatePicker, Form, Input, Space, Table, Tag, Upload } from 'antd';
+import { App, Button, DatePicker, Form, Input, Space, Tag, Upload } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, downloadFile, ifMatch, rawFetch, unwrap, type Schemas } from '@/api/client';
@@ -11,6 +11,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 export type ChangeRequestView = Schemas['EmployeeChangeRequestViewDto'];
 type Employee = Schemas['EmployeeDto'];
@@ -120,7 +121,7 @@ export function ChangeRequestTable({ rows, own, onEdit, loading }: {
     }
   };
   return (
-    <Table<ChangeRequestView> rowKey={(r) => r.request.id} size="small" loading={loading} pagination={false} dataSource={rows} columns={[
+    <ClientTable<ChangeRequestView> rowKey={(r) => r.request.id} size="small" loading={loading} dataSource={rows} columns={[
       ...(own ? [] : [{ title: vi.self.employee, render: (_: unknown, r: ChangeRequestView) => `${r.employeeCode} – ${r.employeeName}` }]),
       { title: vi.self.requests, render: (_, r) => <ChangeItems items={r.items} /> },
       { title: vi.self.reason, render: (_, r) => r.request.reason },

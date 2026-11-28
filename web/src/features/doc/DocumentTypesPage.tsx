@@ -1,15 +1,14 @@
-import { PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Form, Input, InputNumber, Space, Switch, Table } from 'antd';
+import { Button, Card, Form, Input, InputNumber, Space, Switch } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { FormModal } from '@/shared/FormModal';
-import { ExportButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useDocumentTypes } from './RegistryParts';
+import { ClientTable } from '@/shared/ClientTable';
 
 type DocType = Schemas['DocumentTypeDto'];
 const t = vi.document;
@@ -29,13 +28,10 @@ export function DocumentTypesPage() {
   );
   const current = editing === 'new' ? null : editing;
   return (
-    <Card title={t.types} extra={(
-      <Space>
-        <ExportButton type="Document_Type" params={{ Include_Inactive: true }} />
-        {manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t.addType}</Button>}
-      </Space>
-    )}>
-      <Table<DocType> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={false}
+    <Card title={t.types}>
+      <ClientTable<DocType> toolbar="full" onReload={() => void q.refetch()} exportType="Document_Type" exportParams={{ Include_Inactive: true }}
+        onCreate={manage ? () => setEditing('new') : undefined} createLabel={t.addType}
+        rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []}
         columns={[
           { title: t.typeCode, dataIndex: 'code', width: 120 },
           { title: t.symbol, dataIndex: 'symbol', width: 100 },

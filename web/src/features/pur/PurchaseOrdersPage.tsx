@@ -22,6 +22,7 @@ import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { useSubmitLabel } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Order = Schemas['PurchaseOrderDto'];
 type OrderDetail = Schemas['PurchaseOrderDetailDto'];
@@ -269,11 +270,10 @@ function OrderDrawer({ orderId, onClose, onOpen }: { orderId: string | null; onC
 function LinesTable({ rows, currency }: { rows: LineStatus[]; currency: string }) {
   const items = useItemOptions();
   return (
-    <Table<LineStatus>
+    <ClientTable<LineStatus>
       rowKey={(l) => l.line.id}
       size="small"
       dataSource={rows}
-      pagination={false}
       columns={[
         { title: vi.pur.description, render: (_, l) => l.line.description },
         { title: vi.inv.item, render: (_, l) => items.name(l.line.itemId) },
@@ -316,12 +316,11 @@ function ReceiptsTab({ order, lines, canPost }: { order: Order; lines: LineStatu
       {canPost && can(P.goodsReceipt.manage) && open.length > 0 && (
         <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setPosting(true)}>{vi.pur.newReceipt}</Button>
       )}
-      <Table
+      <ClientTable
         rowKey={(r) => r.receipt.id}
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         expandable={{
           expandedRowRender: (r) => (
             <Table rowKey="id" size="small" dataSource={r.lines} pagination={false}
@@ -413,12 +412,11 @@ function AcceptancesTab({ order, lines, canPost }: { order: Order; lines: LineSt
   return (
     <>
       {canPost && can(P.goodsReceipt.manage) && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>{vi.pur.newAcceptance}</Button>}
-      <Table
+      <ClientTable
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         columns={[
           { title: vi.pur.description, dataIndex: 'purchaseOrderLineId', render: lineLabel },
           { title: vi.pur.acceptedAmount, dataIndex: 'acceptedAmount', align: 'right', render: (n: number) => formatAmount(n, order.currencyCode) },
@@ -471,12 +469,11 @@ function InvoicesTab({ order }: { order: Order }) {
       {can(P.supplierInvoice.manage) && !['Draft', 'Cancelled', 'Superseded'].includes(order.status) && (
         <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>{vi.pur.newInvoice}</Button>
       )}
-      <Table<Invoice>
+      <ClientTable<Invoice>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         expandable={{ expandedRowRender: (i) => <InvoiceDetail id={i.id} currency={i.currencyCode} /> }}
         columns={[
           { title: vi.pur.number, dataIndex: 'number' },
@@ -542,7 +539,7 @@ function InvoiceDetail({ id, currency }: { id: string; currency: string }) {
         <Descriptions.Item label={vi.pur.tolerance}>{formatAmount(d.tolerance, currency)}</Descriptions.Item>
       </Descriptions>
       {d.payables.length > 0 && (
-        <Table rowKey="financeRequestId" size="small" title={() => vi.pur.payables} dataSource={d.payables} pagination={false}
+        <ClientTable rowKey="financeRequestId" size="small" title={() => vi.pur.payables} dataSource={d.payables}
           columns={[
             { title: vi.fin.requests, dataIndex: 'financeRequestId', render: shortId },
             { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number) => formatAmount(n, currency) },

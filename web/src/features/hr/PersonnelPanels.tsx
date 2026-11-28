@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Col, DatePicker, Descriptions, Form, Input, Row, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, Col, DatePicker, Descriptions, Form, Input, Row, Select, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState, type ReactNode } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -16,6 +16,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Contract = Schemas['EmployeeContractDto'];
 type DecisionView = Schemas['EmployeeDecisionViewDto'];
@@ -68,12 +69,11 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
     <>
       {canManage && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{vi.hr.newContract}</Button>}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table<Contract>
+      <ClientTable<Contract>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={contracts}
-        pagination={false}
         columns={[
           { title: vi.shared.number, dataIndex: 'number', width: 140 },
           { title: vi.hr.contractType, dataIndex: 'type' },
@@ -188,12 +188,11 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
     <>
       {canManage && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{vi.hr.newDecision}</Button>}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table<DecisionView>
+      <ClientTable<DecisionView>
         rowKey={(d) => d.decision.id}
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={false}
         expandable={{
           rowExpandable: (d) => d.tasks.length > 0,
           expandedRowRender: (d) => <TasksTable tasks={d.tasks} />,
@@ -281,11 +280,10 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
 function TasksTable({ tasks, actions, people }: { tasks: Task[]; actions?: (t: Task) => ReactNode; people?: Record<string, string> }) {
   const users = useUserOptions();
   return (
-    <Table<Task>
+    <ClientTable<Task>
       rowKey="id"
       size="small"
       dataSource={tasks}
-      pagination={false}
       columns={[
         { title: vi.hr.taskType, dataIndex: 'type' },
         { title: vi.shared.owner, dataIndex: 'ownerUserId', render: (id: string) => people?.[id] ?? (users.name(id) || shortId(id)) },

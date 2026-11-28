@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, DatePicker, Descriptions, Form, Input, List, Progress, Radio, Select, Space, Table, Tag, Typography } from 'antd';
+import { Alert, Button, DatePicker, Descriptions, Form, Input, List, Progress, Radio, Select, Space, Tag, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
@@ -11,6 +11,7 @@ import { FormModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
 import { DepartmentSelect, EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { DetailFields, DirectionTag, fromDetail, toDetailRequest, UrgencyTag, type DetailValues } from './RegistryParts';
+import { ClientTable } from '@/shared/ClientTable';
 
 const t = vi.document;
 const required = [{ required: true, message: vi.common.required }];
@@ -87,7 +88,7 @@ export function AssignmentTable({ rows, loading, onAction, canCancel, showDocume
   onOpen?: (documentId: string) => void;
 }) {
   return (
-    <Table<Assignment> rowKey={(a) => a.assignment.id} size="small" loading={loading} dataSource={rows} pagination={{ pageSize: 10, hideOnSinglePage: true }}
+    <ClientTable<Assignment> rowKey={(a) => a.assignment.id} size="small" loading={loading} dataSource={rows} pageSize={10}
       columns={[
         ...(showDocument ? [{
           title: t.title, render: (_: unknown, a: Assignment) => <Button type="link" size="small" onClick={() => onOpen?.(a.assignment.documentId)}>{`${a.documentCode} – ${a.documentName}`}</Button>,

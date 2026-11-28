@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, Popconfirm, Radio, Select, Space, Switch, Table, Tag, Typography } from 'antd';
+import { Alert, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, Popconfirm, Radio, Select, Space, Switch, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -12,6 +12,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { ExportButton } from '@/shared/PageParts';
+import { ClientTable } from '@/shared/ClientTable';
 
 const c = vi.crm.care;
 const required = [{ required: true, message: vi.common.required }];
@@ -60,7 +61,7 @@ export function ContactCareDrawer({ contact, onClose }: { contact: Schemas['Cont
               })}
             </Descriptions>
           </Card>
-          <Table<Schemas['ConsentStateDto']> size="small" rowKey={(x) => `${x.channel}${x.recordedAt}`} pagination={false} title={() => c.history}
+          <ClientTable<Schemas['ConsentStateDto']> size="small" rowKey={(x) => `${x.channel}${x.recordedAt}`} title={() => c.history}
             dataSource={d.history}
             columns={[
               { title: c.channel, dataIndex: 'channel', render: (v: string) => c.channels[v] ?? v },
@@ -94,7 +95,7 @@ export function CustomerMessagesTab({ customerId, contacts }: { customerId: stri
         <Alert type="info" showIcon closable onClose={() => setResult(null)} message={c.result}
           description={result.map((r) => `${name(r.contactId)}: ${c.outcomes[r.outcome] ?? r.outcome}`).join(' · ')} />
       )}
-      <Table<Schemas['CustomerMessageDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 10, hideOnSinglePage: true }}
+      <ClientTable<Schemas['CustomerMessageDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={10}
         columns={[
           { title: c.channel, dataIndex: 'channel', render: (v: string) => c.channels[v] ?? v },
           { title: c.to, render: (_, m) => `${m.contactName ?? ''} (${m.address})` },
@@ -156,7 +157,7 @@ export function ChannelMessagesPage() {
             options={['Queued', 'Sent', 'Failed', 'Cancelled'].map((x) => ({ value: x, label: (vi.status as Record<string, string>)[x] ?? x }))} />
           <ExportButton type="Channel_Message" params={{ Status: status }} />
         </Space>
-        <Table<Schemas['ChannelMessageDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20 }}
+        <ClientTable<Schemas['ChannelMessageDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
           columns={[
             { title: c.channel, dataIndex: 'channel', render: (v: string) => c.channels[v] ?? v },
             { title: c.to, dataIndex: 'address' },
@@ -291,7 +292,7 @@ export function ZaloTemplatesCard() {
       <Space direction="vertical" style={{ width: '100%' }}>
         <Alert type="info" showIcon message={z.templatesHint} />
         {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-        <Table<Schemas['ZaloTemplateViewDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 10, hideOnSinglePage: true }}
+        <ClientTable<Schemas['ZaloTemplateViewDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={10}
           columns={[
             { title: z.templateName, render: (_, t) => <>{t.name}<div style={{ fontSize: 12, color: '#8c8c8c' }}>ID {t.zaloId}</div></> },
             { title: z.zaloStatus, render: (_, t) => (t.status === 'Removed' ? <Tag>{z.removed}</Tag> : <Tag color={t.zaloStatus === 'ENABLE' ? 'green' : 'orange'}>{t.zaloStatus ?? '—'}</Tag>) },
@@ -357,7 +358,7 @@ export function ZaloFollowersPage() {
           <Input.Search allowClear placeholder={z.followerSearch} style={{ width: 320 }} onSearch={setSearch} aria-label={vi.common.search} />
           <ExportButton type="Zalo_Follower" params={{ Search: search }} />
         </Space>
-        <Table<Schemas['ZaloFollowerDto']> rowKey="userId" size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        <ClientTable<Schemas['ZaloFollowerDto']> rowKey="userId" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
           columns={[
             { title: z.follower, render: (_, f) => <>{f.sharedName ?? '—'}<div style={{ fontSize: 12, color: '#8c8c8c' }}>ID {f.userId}</div></> },
             { title: z.sharedPhone, dataIndex: 'sharedPhone', render: (v: string | null) => v ?? '—' },

@@ -1,6 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, DatePicker, Drawer, Form, Input, InputNumber, Progress, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, DatePicker, Drawer, Form, Input, InputNumber, Progress, Select, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -15,6 +15,7 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { UserSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Task = Schemas['ProjectTaskDto'];
 const required = [{ required: true, message: vi.common.required }];
@@ -44,12 +45,12 @@ export function TasksPanel({ projectId }: { projectId: string }) {
     <>
       {can(P.project.manage) && <Button type="primary" icon={<PlusOutlined />} style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{vi.common.create}</Button>}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<Task>
+      <ClientTable<Task>
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={tasks}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.prj.parentTask, dataIndex: 'parentTaskId', render: (id: string | null) => nameOf(id) },
@@ -149,14 +150,14 @@ function TaskDrawer({ taskId, tasks, onClose, listKey }: { taskId: string | null
             )}
             {can(P.project.manage) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" danger onClick={() => setCancelling(true)}>{vi.shared.cancel}</Button>}
           </Space>
-          <Table rowKey="id" size="small" title={() => vi.prj.dependencies} dataSource={d.dependencies.filter((x) => x.status === 'Active')} pagination={false}
+          <ClientTable rowKey="id" size="small" title={() => vi.prj.dependencies} dataSource={d.dependencies.filter((x) => x.status === 'Active')}
             columns={[
               { title: vi.prj.tasks, dataIndex: 'predecessorTaskId', render: nameOf },
               { title: '', width: 90, render: (_, dep) => can(P.project.manage) && (
                 <ConfirmButton title={vi.labels.goPhuThuoc} danger onConfirm={() => act.mutate({ action: 'RemoveDep', depId: dep.id, depVersion: dep.rowVersion })}>{vi.eml.remove}</ConfirmButton>
               ) },
             ]} />
-          <Table rowKey="id" size="small" title={() => vi.prj.updates} dataSource={[...d.updates].reverse()} pagination={{ pageSize: 10, hideOnSinglePage: true }}
+          <ClientTable rowKey="id" size="small" title={() => vi.prj.updates} dataSource={[...d.updates].reverse()} pageSize={10}
             columns={[
               { title: vi.common.createdAt, dataIndex: 'createdAt', width: 140, render: formatDateTime },
               { title: vi.prj.kind, dataIndex: 'kind', width: 140, render: (k: string) => <Tag color={k === 'Issue' ? 'red' : k === 'Issue_Resolved' ? 'green' : undefined}>{vi.prj.kinds[k] ?? k}</Tag> },

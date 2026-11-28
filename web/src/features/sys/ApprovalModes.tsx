@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, Select, Table, Tag, Typography } from 'antd';
+import { Alert, Card, Select, Tag, Typography } from 'antd';
 import { Link } from 'react-router-dom';
 import { api, ifMatch, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ClientTable } from '@/shared/ClientTable';
 
 const t = vi.approvalMode;
 
@@ -47,12 +48,13 @@ export function ApprovalModes({ resourceTypes }: { resourceTypes: { value: strin
           description={<Link to="/sys/settings">{t.openSettings}</Link>} />
       )}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table
+      <ClientTable
         rowKey="value"
+        pageSize={50}
+
         size="small"
         loading={q.isFetching}
         dataSource={rows}
-        pagination={false}
         columns={[
           { title: vi.sys.resourceType, dataIndex: 'label', render: (l: string, r) => <>{l} <Typography.Text type="secondary">({r.value})</Typography.Text></> },
           {

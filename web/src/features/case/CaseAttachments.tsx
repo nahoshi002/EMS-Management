@@ -1,11 +1,12 @@
 import { UploadOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { App, Button, Select, Space, Table, Tag, Upload } from 'antd';
+import { App, Button, Select, Space, Tag, Upload } from 'antd';
 import { useState } from 'react';
 import { downloadFile, rawFetch, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
+import { ClientTable } from '@/shared/ClientTable';
 
 /**
  * Tệp của hồ sơ (FR-CASE-001/005 – chốt 2026-11-14): bên xử lý chọn công khai/nội bộ; tệp người gửi (nhân viên tự gửi, khách hàng qua cổng) luôn công khai.
@@ -51,10 +52,9 @@ export function CaseAttachmentsTab({ caseId, rows, canUpload, requester }: {
           </Upload>
         </Space>
       )}
-      <Table<Schemas['CaseAttachmentDto']>
+      <ClientTable<Schemas['CaseAttachmentDto']>
         rowKey="id"
         size="small"
-        pagination={false}
         dataSource={rows}
         locale={{ emptyText: vi.cs.noAttachments }}
         columns={[

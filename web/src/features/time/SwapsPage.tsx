@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, Radio, Select, Space, Table, Tabs } from 'antd';
+import { Alert, Button, Card, Form, Input, Radio, Select, Space, Tabs } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -11,6 +11,7 @@ import { FormModal } from '@/shared/FormModal';
 import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Swap = Schemas['ShiftSwapViewDto'];
 const s = vi.time.swap;
@@ -46,8 +47,8 @@ function MySwaps() {
     <Space direction="vertical" style={{ width: '100%' }}>
       <Card size="small" title={s.myShifts}>
         {upcoming.error && <Alert type="error" showIcon message={errorMessage(upcoming.error)} />}
-        <Table<Schemas['ShiftAssignmentDto']>
-          rowKey="id" size="small" loading={upcoming.isFetching} pagination={{ pageSize: 10, hideOnSinglePage: true }}
+        <ClientTable<Schemas['ShiftAssignmentDto']>
+          rowKey="id" size="small" loading={upcoming.isFetching} pageSize={10}
           dataSource={(upcoming.data ?? []).filter((a) => a.status === 'Planned')}
           columns={[
             { title: s.date, dataIndex: 'workDate', render: (v: string) => formatDate(v) },
@@ -126,8 +127,8 @@ function SwapTable({ query }: { query: 'mine' | 'all' }) {
   return (
     <Card size="small" title={query === 'mine' ? s.myRequests : s.department} extra={query === 'all' && <ExportButton type="Shift_Swap_Request" />}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<Swap>
-        rowKey={(x) => x.request.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+      <ClientTable<Swap>
+        rowKey={(x) => x.request.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
         columns={[
           { title: s.type, render: (_, x) => s.types[x.request.type] ?? x.request.type },
           { title: s.requester, render: (_, x) => `${x.requesterName} (${shiftText(x.requesterShift)})` },

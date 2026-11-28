@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Descriptions, Drawer, Form, Input, Space, Table, Tabs, Typography } from 'antd';
+import { Alert, Button, Descriptions, Drawer, Form, Input, Space, Tabs, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -21,6 +21,7 @@ import { TasksPanel } from './TasksPanel';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { useSubmitLabel } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Detail = Schemas['ProjectDetailDto'];
 type Milestone = Schemas['ProjectMilestoneDto'];
@@ -122,7 +123,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
                 key: 'milestones',
                 label: vi.prj.milestones,
                 children: (
-                  <Table<Milestone> rowKey="id" size="small" dataSource={d.milestones} pagination={false}
+                  <ClientTable<Milestone> rowKey="id" size="small" dataSource={d.milestones}
                     columns={[
                       { title: vi.common.name, dataIndex: 'name' },
                       { title: vi.prj.dueAt, dataIndex: 'dueDate', width: 120, render: formatDate },

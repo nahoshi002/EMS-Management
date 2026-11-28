@@ -19,6 +19,7 @@ import { useListState } from '@/shared/useListState';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { ActionsTable } from './ActionsPage';
 import { useSubmitLabel } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Risk = Schemas['RiskDto'];
 type RiskStatus = 'Identified' | 'Assessed' | 'Pending_Decision' | 'Treating' | 'Monitoring' | 'Closed';
@@ -144,7 +145,7 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
           </Space>
           <Tabs items={[
             { key: 'assess', label: vi.rsk.assessments, children: (
-              <Table rowKey={(a) => a.assessment.id} size="small" dataSource={[...d.assessments].reverse()} pagination={false}
+              <ClientTable rowKey={(a) => a.assessment.id} size="small" dataSource={[...d.assessments].reverse()}
                 columns={[
                   { title: vi.common.createdAt, render: (_, a) => formatDateTime(a.assessment.assessedAt) },
                   { title: vi.rsk.criteria, render: (_, a) => a.assessment.criteriaVersion },
@@ -155,7 +156,7 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
                   { title: '', dataIndex: 'acceptable', render: (ok: boolean | null) => ok === false ? <Tag color="red">{vi.rsk.aboveThreshold}</Tag> : null },
                 ]} />) },
             { key: 'reviews', label: vi.rsk.reviews, children: (
-              <Table rowKey="id" size="small" dataSource={d.reviews} pagination={false}
+              <ClientTable rowKey="id" size="small" dataSource={d.reviews}
                 columns={[
                   { title: vi.approval.step, dataIndex: 'decision', render: (x: string) => <StatusTag status={x} /> },
                   { title: vi.shared.note, dataIndex: 'note' },
@@ -166,13 +167,13 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
             { key: 'actions', label: vi.rsk.actions, children: <ActionsTable rows={d.actions} /> },
             { key: 'links', label: vi.rsk.links, children: (
               <Space direction="vertical" style={{ width: '100%' }}>
-                <Table rowKey="id" size="small" dataSource={d.links.filter((l) => l.status === 'Active')} pagination={false}
+                <ClientTable rowKey="id" size="small" dataSource={d.links.filter((l) => l.status === 'Active')}
                   columns={[
                     { title: vi.cs.sourceType, dataIndex: 'sourceType', render: (t: string) => vi.rsk.linkTypes[t] ?? t },
                     { title: vi.cs.sourceId, dataIndex: 'sourceId' },
                     { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title={vi.labels.goLienKet} danger onConfirm={() => remove.mutate({ kind: 'link', id: l.id })}>{vi.eml.remove}</ConfirmButton> },
                   ]} />
-                <Table rowKey="id" size="small" title={() => vi.rsk.incidents} dataSource={d.incidents.filter((l) => l.status === 'Active')} pagination={false}
+                <ClientTable rowKey="id" size="small" title={() => vi.rsk.incidents} dataSource={d.incidents.filter((l) => l.status === 'Active')}
                   columns={[
                     { title: vi.rsk.incidents, dataIndex: 'incidentId' },
                     { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title={vi.labels.goLienKet} danger onConfirm={() => remove.mutate({ kind: 'incident', id: l.id })}>{vi.eml.remove}</ConfirmButton> },

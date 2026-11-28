@@ -20,6 +20,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Period = Schemas['AttendancePeriodDto'];
 type Attendance = Schemas['AttendanceListItemDto'];
@@ -61,11 +62,11 @@ export function AttendancePeriodsPage() {
         <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
         <ExportButton type="Attendance_Period" params={{ Code: code }} />
       </Space>
-      <Table<Period>
+      <ClientTable<Period>
         rowKey="id"
         loading={q.isFetching}
         dataSource={[...(q.data ?? [])].sort((a, b) => b.startDate.localeCompare(a.startDate) || b.versionNumber - a.versionNumber)}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           { title: vi.common.code, dataIndex: 'code', width: 140 },
           { title: vi.time.version, dataIndex: 'versionNumber', width: 90 },
@@ -286,12 +287,11 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
               <Tag key={i}>{typeof p === 'string' ? formatDateTime(p) : JSON.stringify(p)}</Tag>
             ))}
           </Space>
-          <Table
+          <ClientTable
             rowKey="id"
             size="small"
             title={() => vi.time.adjustments}
             dataSource={d.adjustments}
-            pagination={false}
             columns={[
               { title: vi.shared.reason, dataIndex: 'reason' },
               { title: vi.time.proposed, dataIndex: 'proposedValue', ellipsis: true },
@@ -377,12 +377,12 @@ export function RawPunchesPage() {
         </div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table
+      <ClientTable
         rowKey="id"
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 50, hideOnSinglePage: true }}
+        pageSize={50}
         columns={[
           { title: vi.time.occurredAt, dataIndex: 'occurredAt', width: 170, render: formatDateTime },
           { title: vi.time.source, dataIndex: 'source', width: 140 },

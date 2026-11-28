@@ -22,6 +22,7 @@ import { OrderFormModal } from './PurchaseOrdersPage';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type PurchaseRequest = Schemas['PurchaseRequestDto'];
 type RequestDetail = Schemas['PurchaseRequestDetailDto'];
@@ -222,12 +223,11 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
               <ConfirmButton title={`${vi.pur.close}?`} onConfirm={() => act.mutate({ x: r, action: 'Close' })}>{vi.pur.close}</ConfirmButton>
             )}
           </Space>
-          <Table
+          <ClientTable
             rowKey="id"
             size="small"
             title={() => vi.pur.lines}
             dataSource={d.lines}
-            pagination={false}
             columns={[
               { title: vi.pur.description, dataIndex: 'description' },
               { title: vi.pur.quantity, dataIndex: 'quantity', width: 100, align: 'right' },
@@ -239,11 +239,10 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
             <Typography.Text type="secondary">{vi.pur.requiredQuotations(d.requiredQuotations)}</Typography.Text>
             {r.status === 'Approved' && can(P.quotation.manage) && <Button size="small" type="primary" onClick={() => setQuoting(true)}>{vi.pur.addQuotation}</Button>}
           </Space>
-          <Table<Quotation>
+          <ClientTable<Quotation>
             rowKey="id"
             size="small"
             dataSource={d.quotations}
-            pagination={false}
             columns={[
               { title: vi.pur.supplier, dataIndex: 'supplierId', render: (id: string) => suppliers.name(id) },
               { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, x) => formatAmount(n, x.currencyCode) },

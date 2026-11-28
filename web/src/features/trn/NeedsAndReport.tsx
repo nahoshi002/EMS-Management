@@ -1,6 +1,6 @@
 import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Col, DatePicker, Form, Input, Row, Select, Space, Statistic, Table } from 'antd';
+import { Alert, Button, Card, Col, DatePicker, Form, Input, Row, Select, Space, Statistic } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -17,6 +17,7 @@ import { ExportButton, ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Need = Schemas['TrainingNeedDto'];
 type NeedStatus = 'Open' | 'Planned' | 'Closed' | 'Rejected';
@@ -55,11 +56,11 @@ export function NeedsPage() {
         <ExportButton type="Training_Need" params={{ Status: status }} />
       </Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table<Need>
+      <ClientTable<Need>
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           { title: vi.trn.objective, dataIndex: 'objective' },
           { title: vi.trn.target, render: (_, n) => target(n) },
@@ -177,7 +178,7 @@ export function TrainingReportPage() {
               {r.costs.map((c) => (
                 <RateMeter key={c.currencyCode} label={vi.charts.budgetUsed(c.currencyCode)} part={c.actual} total={c.budget} format={(n) => formatAmount(n)} />
               ))}
-              <Table rowKey="currencyCode" size="small" pagination={false} title={() => vi.trn.costs} dataSource={r.costs}
+              <ClientTable rowKey="currencyCode" size="small" title={() => vi.trn.costs} dataSource={r.costs}
                 columns={[
                   { title: vi.trn.currency, dataIndex: 'currencyCode', width: 90 },
                   { title: vi.trn.budget, dataIndex: 'budget', render: (n: number) => formatAmount(n) },

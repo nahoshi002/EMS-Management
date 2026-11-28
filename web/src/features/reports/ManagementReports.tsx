@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, Col, DatePicker, Empty, Row, Space, Statistic, Table, Tag } from 'antd';
+import { Alert, Card, Col, DatePicker, Empty, Row, Space, Statistic, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, downloadFile, unwrap } from '@/api/client';
@@ -12,6 +12,7 @@ import { DepartmentSelect } from '@/shared/pickers';
 import { ResourceSelect } from '@/shared/ResourceSelect';
 import { ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
+import { ClientTable } from '@/shared/ClientTable';
 
 /**
  * Báo cáo quản trị dạng biểu đồ (ui-gaps 2026-11-22) – dùng các API báo cáo đã có nhưng chưa có màn hình:
@@ -81,7 +82,7 @@ export function HrReportPage() {
             </Col>
           </Row>
           {d.incompleteProfiles.length > 0 && (
-            <Table rowKey="employeeId" size="small" title={() => r.incompleteTitle} dataSource={d.incompleteProfiles} pagination={{ pageSize: 10, hideOnSinglePage: true }}
+            <ClientTable rowKey="employeeId" size="small" title={() => r.incompleteTitle} dataSource={d.incompleteProfiles} pageSize={10}
               columns={[
                 { title: vi.common.code, dataIndex: 'code', width: 120 },
                 { title: vi.common.name, dataIndex: 'name' },
@@ -136,7 +137,7 @@ export function BudgetReportPage() {
               </ChartCard>
             );
           })}
-          <Table rowKey={(x) => `${x.budgetId}-${x.categoryCode}`} size="small" dataSource={rows} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+          <ClientTable rowKey={(x) => `${x.budgetId}-${x.categoryCode}`} size="small" dataSource={rows} pageSize={20}
             columns={[
               { title: r.budgetCode, render: (_, x) => `${x.budgetCode} v${x.versionNumber}`, width: 140 },
               { title: vi.labels.donVi, dataIndex: 'departmentName' },
@@ -201,8 +202,8 @@ export function EquipmentReportPage() {
             </Col>
           </Row>
           {d.maintenanceDue.length > 0 && (
-            <Table rowKey="requestId" size="small" title={() => r.maintenanceDueTitle(formatDate(d.dueBefore))} dataSource={d.maintenanceDue}
-              pagination={{ pageSize: 10, hideOnSinglePage: true }}
+            <ClientTable rowKey="requestId" size="small" title={() => r.maintenanceDueTitle(formatDate(d.dueBefore))} dataSource={d.maintenanceDue}
+              pageSize={10}
               columns={[
                 { title: vi.common.code, dataIndex: 'equipmentCode', width: 140 },
                 { title: vi.common.name, dataIndex: 'equipmentName' },

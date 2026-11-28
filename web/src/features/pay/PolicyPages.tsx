@@ -1,6 +1,5 @@
-import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, DatePicker, Drawer, Form, Input, InputNumber, Space, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, DatePicker, Drawer, Form, Input, InputNumber, Space, Tag, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -11,12 +10,13 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
-import { ExportButton, useOpenParam } from '@/shared/PageParts';
+import { useOpenParam } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_FORMULA, summarizeFormula, FormulaFields, FormulaView, fromFormulaValues, ItemAmountsField, itemsToRecord, toFormulaValues, type FormulaValues } from './FormulaEditor';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Policy = Schemas['SalaryPolicyDto'];
 type TestRun = Schemas['PolicyTestRunDto'];
@@ -26,10 +26,9 @@ const required = [{ required: true, message: vi.common.required }];
 
 export function ComponentsTable({ rows }: { rows: Component[] }) {
   return (
-    <Table
+    <ClientTable
       rowKey="code"
       size="small"
-      pagination={false}
       dataSource={rows}
       columns={[
         { title: vi.pay.components, dataIndex: 'code' },
@@ -43,7 +42,6 @@ export function ComponentsTable({ rows }: { rows: Component[] }) {
 /** FR-PAY-001/002: chính sách lương có phiên bản, công thức khai báo, chạy thử trước khi trình kích hoạt. */
 export function SalaryPoliciesPage() {
   const { can } = useAuth();
-  const [code, setCode] = useState('');
   const [creating, setCreating] = useState<{ code?: string } | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
@@ -56,22 +54,21 @@ export function SalaryPoliciesPage() {
   }, [openId]);
 
   const q = useQuery({
-    queryKey: ['salaryPolicy', 'list', code],
-    queryFn: () => unwrap(api.GET('/api/v1/Salary_Policy', { params: { query: code ? { Code: code } : {} } })),
+    queryKey: ['salaryPolicy', 'list'],
+    queryFn: () => unwrap(api.GET('/api/v1/Salary_Policy', { params: { query: {} } })),
   });
 
   return (
-    <Card title={vi.pay.policies} extra={can(P.salaryPolicy.manage) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating({})}>{vi.common.create}</Button>}>
-      <Space style={{ marginBottom: 12 }}>
-        <Input.Search allowClear placeholder={vi.common.code} onSearch={(v) => setCode(v.trim())} style={{ width: 220 }} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        <ExportButton type="Salary_Policy" params={{ Code: code }} />
-      </Space>
-      <Table<Policy>
+    <Card title={vi.pay.policies}>
+      <ClientTable<Policy>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        exportType="Salary_Policy"
+        onCreate={can(P.salaryPolicy.manage) ? () => setCreating({}) : undefined}
         rowKey="id"
         loading={q.isFetching}
         dataSource={[...(q.data ?? [])].sort((a, b) => a.code.localeCompare(b.code) || b.versionNumber - a.versionNumber)}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         columns={[
           { title: vi.common.code, dataIndex: 'code', width: 160 },
           { title: vi.time.version, dataIndex: 'versionNumber', width: 90 },
@@ -184,11 +181,10 @@ function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null
           {run && (
             <Space direction="vertical" style={{ width: '100%' }}>
               <Alert type={run.passed ? 'success' : 'error'} showIcon message={run.passed ? vi.pay.passed : vi.pay.failed} />
-              <Table
+              <ClientTable
                 rowKey="case"
                 size="small"
                 dataSource={run.cases}
-                pagination={false}
                 expandable={{ expandedRowRender: (c) => <ComponentsTable rows={c.components} /> }}
                 columns={[
                   { title: vi.pay.testCase, dataIndex: 'case', width: 70 },

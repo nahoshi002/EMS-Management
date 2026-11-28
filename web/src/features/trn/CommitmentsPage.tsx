@@ -1,6 +1,5 @@
-import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
+import { Alert, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Select, Space, Typography } from 'antd';
 import type { FormInstance } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
@@ -13,13 +12,14 @@ import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCourseOptions, useEmployeeOptions } from '@/shared/lookups';
-import { ExportButton, useOpenParam } from '@/shared/PageParts';
+import { useOpenParam } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { useSubmitLabel } from '@/shared/SubmitButton';
+import { ClientTable } from '@/shared/ClientTable';
 
 type View = Schemas['TrainingCommitmentViewDto'];
 type Repayment = Schemas['TrainingRepaymentDto'];
@@ -78,22 +78,26 @@ export function CommitmentsPage() {
   );
 
   return (
-    <Card title={t.title} extra={canManage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>{t.create}</Button>}>
-      <Space style={{ marginBottom: 12 }} wrap>
-        <Select allowClear placeholder={vi.common.status} style={{ width: 190 }} value={status} onChange={(v) => { setStatus(v); setHighlight(null); }}
-          options={statusOptions(['Draft', 'Active', 'Fulfilled', 'Breached', 'Waived'])} />
-        <div style={{ width: 280 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v ?? undefined); setHighlight(null); }} /></div>
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        <ExportButton type="Training_Commitment" params={{ Status: status, Employee_ID: employeeId }} />
-        {highlight && <Button onClick={() => setHighlight(null)}>{t.showAll}</Button>}
-      </Space>
+    <Card title={t.title}>
       <Alert type="info" showIcon style={{ marginBottom: 12 }} message={t.hint} />
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table<View>
+      <ClientTable<View>
+        toolbar="full"
+        onReload={() => void q.refetch()}
+        onCreate={canManage ? () => setEditing('new') : undefined} createLabel={t.create}
+        exportType="Training_Commitment" exportParams={{ Status: status, Employee_ID: employeeId }}
+        filters={(
+          <>
+            <Select allowClear placeholder={vi.common.status} style={{ width: 190 }} value={status} onChange={(v) => { setStatus(v); setHighlight(null); }}
+              options={statusOptions(['Draft', 'Active', 'Fulfilled', 'Breached', 'Waived'])} />
+            <div style={{ width: 280 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v ?? undefined); setHighlight(null); }} /></div>
+            {highlight && <Button onClick={() => setHighlight(null)}>{t.showAll}</Button>}
+          </>
+        )}
         rowKey={(r) => r.commitment.id}
         loading={q.isFetching}
         dataSource={rows}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         expandable={{ rowExpandable: (r) => !!r.repayment, expandedRowRender: (r) => r.repayment && (
           <RepaymentPanel repayment={r.repayment} canManage={canManage} onAdjust={setAdjusting} onSubmit={(x) => submit.mutate(x)}
             onCancel={setCancelling} onCollect={setCollecting} submitting={submit.isPending} />

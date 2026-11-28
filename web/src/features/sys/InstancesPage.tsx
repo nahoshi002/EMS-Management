@@ -17,6 +17,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { resourceTypeLabel, resourceTypeOptions } from './WorkflowsPage';
 import { BarList, ChartCard } from '@/shared/charts';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Instance = Schemas['WorkflowInstanceListItemDto'];
 type InstanceStatus = 'Draft' | 'Submitted' | 'In_Review' | 'Approved' | 'Rejected' | 'Needs_Revision' | 'Cancelled';
@@ -100,7 +101,7 @@ function InstanceDrawer({ instanceId, onClose }: { instanceId: string | null; on
               <ConfirmButton title={`${vi.sys.resolveApprovers}?`} onConfirm={() => resolve.mutate()}>{vi.sys.resolveApprovers}</ConfirmButton>
             )}
           </Space>
-          <Table size="small" rowKey="id" pagination={false} title={() => vi.sys.tasks} dataSource={q.data.tasks} columns={[
+          <ClientTable size="small" rowKey="id" title={() => vi.sys.tasks} dataSource={q.data.tasks} columns={[
             { title: vi.sys.stepCodeCol, dataIndex: 'stepCode', width: 120 },
             { title: vi.sys.assignee, dataIndex: 'assignedUserId', render: (id: string, t) => <>{users.name(id)}{t.delegationId && ` (${vi.approval.viaDelegation})`}</> },
             { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
@@ -168,18 +169,18 @@ export function WorkflowReportPage() {
             </Col>
           </Row>
           <Space align="start" wrap>
-            <Table size="small" rowKey={(x) => `${x.resourceType}-${x.status}`} pagination={false} title={() => `${vi.sys.resourceType} × ${vi.common.status}`} dataSource={r.statuses} columns={[
+            <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.status}`} title={() => `${vi.sys.resourceType} × ${vi.common.status}`} dataSource={r.statuses} columns={[
               { title: vi.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
               { title: vi.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
               { title: vi.sys.total, dataIndex: 'count', width: 80 },
             ]} />
-            <Table size="small" rowKey="resourceType" pagination={false} title={() => vi.shared.durations} dataSource={r.durations} columns={[
+            <ClientTable size="small" rowKey="resourceType" title={() => vi.shared.durations} dataSource={r.durations} columns={[
               { title: vi.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
               { title: vi.sys.completed, dataIndex: 'completed', width: 100 },
               { title: vi.sys.averageHours, dataIndex: 'averageHours', width: 100, render: (h: number) => h.toFixed(1) },
             ]} />
           </Space>
-          <Table size="small" rowKey={(x) => x.departmentId ?? 'none'} pagination={false} title={() => vi.shared.bySubmitterUnit} dataSource={r.units} columns={[
+          <ClientTable size="small" rowKey={(x) => x.departmentId ?? 'none'} title={() => vi.shared.bySubmitterUnit} dataSource={r.units} columns={[
             { title: vi.labels.donVi, render: (_, u) => (u.departmentId ? `${u.departmentCode ?? ''} – ${u.departmentName ?? departments.name(u.departmentId)}` : vi.shared.unknown) },
             { title: vi.sys.total, dataIndex: 'total', width: 80 },
             { title: vi.sys.running, dataIndex: 'running', width: 90 },
@@ -187,7 +188,7 @@ export function WorkflowReportPage() {
             { title: vi.sys.rejectedOrReturned, dataIndex: 'rejectedOrReturned', width: 120 },
             { title: vi.labels.daHuy, dataIndex: 'cancelled', width: 80 },
           ]} />
-          <Table size="small" rowKey={(x) => `${x.resourceType}-${x.stepCode}-${x.assignedUserId}`} pagination={false} title={() => vi.shared.currentQueue} dataSource={r.queue} columns={[
+          <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.stepCode}-${x.assignedUserId}`} title={() => vi.shared.currentQueue} dataSource={r.queue} columns={[
             { title: vi.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
             { title: vi.sys.stepCodeCol, dataIndex: 'stepCode', width: 120 },
             { title: vi.sys.assignee, dataIndex: 'assignedUserId', render: (id: string) => users.name(id) },

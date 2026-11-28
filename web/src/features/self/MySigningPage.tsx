@@ -1,11 +1,12 @@
-import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Table, Typography } from 'antd';
+import { Alert, App, Button, Card, Typography } from 'antd';
 import { api, downloadFile, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { SigningStatusTag, type SigningInfo } from '@/shared/SmartCaSign';
+import { ClientTable } from '@/shared/ClientTable';
 
 const t = vi.signing;
 
@@ -27,18 +28,14 @@ export function MySigningPage() {
   return (
     <Card title={t.mine}>
       <Typography.Paragraph type="secondary">{t.mineHint}</Typography.Paragraph>
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters" />
-        <div className="ems-toolbar-actions">
-          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
-        </div>
-      </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      <Table<SigningInfo>
+      <ClientTable<SigningInfo>
+        toolbar="full"
+        onReload={() => void q.refetch()}
         rowKey="id"
         loading={q.isFetching && !q.data}
         dataSource={q.data ?? []}
-        pagination={{ pageSize: 20, hideOnSinglePage: true }}
+        pageSize={20}
         scroll={{ x: 1100 }}
         columns={[
           { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },

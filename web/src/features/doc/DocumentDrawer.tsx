@@ -1,6 +1,6 @@
 import { DownloadOutlined, SafetyCertificateOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, AutoComplete, Button, DatePicker, Descriptions, Drawer, Form, Input, Modal, Space, Table, Tabs, Typography, Upload } from 'antd';
+import { Alert, App, AutoComplete, Button, DatePicker, Descriptions, Drawer, Form, Input, Modal, Space, Tabs, Typography, Upload } from 'antd';
 import { ResourceByTypeSelect } from '@/shared/ResourceSelect';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
@@ -18,6 +18,7 @@ import { useApprovalPolicy } from '@/shared/approvalPolicy';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { AssignmentsTab, ReadRequirementsTab, RegistryBlock } from './DocumentWork';
+import { ClientTable } from '@/shared/ClientTable';
 
 type DocumentDto = Schemas['DocumentDto'];
 type Version = Schemas['DocumentVersionDto'];
@@ -264,12 +265,11 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                         </Button>
                       </Form>
                     )}
-                    <Table<Version>
+                    <ClientTable<Version>
                       rowKey="id"
                       size="small"
                       loading={versions.isFetching}
                       dataSource={versions.data ?? []}
-                      pagination={false}
                       columns={[
                         { title: vi.document.versionNumber, dataIndex: 'versionNumber', width: 90 },
                         { title: vi.document.fileName, dataIndex: 'fileName' },
@@ -307,12 +307,11 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                         {vi.document.addLink}
                       </Button>
                     )}
-                    <Table<Link>
+                    <ClientTable<Link>
                       rowKey="id"
                       size="small"
                       loading={links.isFetching}
                       dataSource={links.data ?? []}
-                      pagination={false}
                       columns={[
                         { title: vi.document.sourceType, dataIndex: 'sourceType' },
                         { title: vi.document.sourceId, dataIndex: 'sourceId', render: (id: string) => <Typography.Text code>{id}</Typography.Text> },

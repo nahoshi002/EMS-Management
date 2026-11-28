@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Form, Input, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, Form, Input, Select, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -7,6 +7,7 @@ import { filterOption } from '@/shared/lookups';
 import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Account = Schemas['PortalAccountViewDto'];
 const required = [{ required: true, message: vi.common.required }];
@@ -27,10 +28,9 @@ export function PortalAccountsTab({ customerId, contacts, active }: { customerId
     <Space direction="vertical" style={{ width: '100%' }}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {active && <Button size="small" type="primary" onClick={() => setGranting(true)}>{vi.portal.grant}</Button>}
-      <Table<Account>
+      <ClientTable<Account>
         rowKey={(r) => r.account.id}
         size="small"
-        pagination={false}
         loading={q.isFetching}
         dataSource={q.data ?? []}
         columns={[

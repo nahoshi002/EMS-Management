@@ -18,6 +18,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { resourceTypeLabel, resourceTypeOptions } from './WorkflowsPage';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
+import { ClientTable } from '@/shared/ClientTable';
 
 type Delegation = Schemas['DelegationDto'];
 type Message = Schemas['IntegrationMessageDto'];
@@ -54,7 +55,7 @@ export function DelegationsPage() {
         </div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <Table<Delegation> rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} pagination={false} columns={[
+      <ClientTable<Delegation> rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} columns={[
         { title: vi.sys.from, dataIndex: 'fromUserId', render: (id: string) => users.name(id) },
         { title: vi.sys.to, dataIndex: 'toUserId', render: (id: string) => users.name(id) },
         { title: vi.sys.scope, dataIndex: 'scopeType', render: (s: string) => (s === 'All' ? vi.sys.scopeAll : resourceTypeLabel(s)) },
