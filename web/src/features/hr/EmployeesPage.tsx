@@ -16,6 +16,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { EmployeeDrawer, type EmployeeTab } from './EmployeeDrawer';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Employee = Schemas['EmployeeDto'];
 
@@ -100,7 +101,7 @@ export function EmployeesPage() {
 
   const submit = useApiMutation(
     (e: Employee) => unwrap(api.POST('/api/v1/Employee/{id}/Submit', { params: { path: { id: e.id } } })),
-    { invalidate: [['employee'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['employee'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   return (
@@ -154,7 +155,7 @@ export function EmployeesPage() {
           { title: vi.employee.email, dataIndex: 'email' },
           { title: vi.employee.phone, dataIndex: 'phone', width: 130 },
           { title: vi.employee.hireDate, dataIndex: 'hireDate', width: 120, render: formatDate },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: vi.common.status, dataIndex: 'status', width: 170, render: (s: string, e) => <><StatusTag status={s} />{s === 'Draft' && <WorkflowProgressButton resourceType="Employee" resourceId={e.id} />}</> },
           {
             title: vi.common.actions,
             width: 320,

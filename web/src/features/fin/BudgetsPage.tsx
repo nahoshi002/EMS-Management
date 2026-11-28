@@ -181,7 +181,7 @@ function BudgetDrawer({ budgetId, onClose, onOpen }: { budgetId: string | null; 
   const b = d?.budget;
 
   const submit = useApiMutation((id: string) => unwrap(api.POST('/api/v1/Budget/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [['budget'], ['workflowTask']], success: vi.common.submitted });
+    { invalidate: [['budget'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted });
   const revise = useApiMutation((id: string) => unwrap(api.POST('/api/v1/Budget/{id}/Revise', { params: { path: { id } } })),
     { invalidate: [['budget']], onSuccess: (x) => onOpen(x.budget.id) });
   const close = useApiMutation((x: Budget) => unwrap(api.POST('/api/v1/Budget/{id}/Close', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),

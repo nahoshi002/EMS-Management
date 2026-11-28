@@ -18,6 +18,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { PlanFields, planToRequest, planToValues, type PlanValues } from './PlanFields';
 import { ProjectCostPanel, ProjectRiskPanel } from './ProjectExtras';
 import { TasksPanel } from './TasksPanel';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Detail = Schemas['ProjectDetailDto'];
 type Milestone = Schemas['ProjectMilestoneDto'];
@@ -68,7 +69,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
       const pb = d!.pending!.baseline;
       return unwrap(api.POST('/api/v1/Project/{id}/Baseline/{baselineId}/Cancel', { params: { path: { id: p!.id, baselineId: pb.id } }, headers: ifMatch(pb.rowVersion) }));
     },
-    { invalidate: [['project'], ['workflowTask']] },
+    { invalidate: [['project'], ['workflowTask'], ['workflowProgress']] },
   );
 
   const pendingDraft = d?.pending?.baseline.status === 'Draft';
@@ -80,6 +81,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space wrap>
             <StatusTag status={p.status} />
+            <WorkflowProgressButton resourceType="Project" resourceId={p.id} />
             <span>{vi.prj.owner}: {users.name(p.ownerUserId)}</span>
             <span>{formatDate(p.startDate)} → {formatDate(p.endDate)}</span>
           </Space>
@@ -196,7 +198,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
             title={`${vi.prj.acceptance} · ${accepting?.name ?? ''}`}
             okText={vi.common.submit}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Project_Milestone/{id}/Submit', { params: { path: { id: accepting!.id } }, body: v }))}
-            invalidate={[['project'], ['workflowTask']]}
+            invalidate={[['project'], ['workflowTask'], ['workflowProgress']]}
             onClose={() => setAccepting(null)}
           >
             <Form.Item name="documentId" label={vi.prj.evidence} rules={required}><DocumentSelect /></Form.Item>

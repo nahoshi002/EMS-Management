@@ -19,6 +19,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { BudgetLineSelect } from '@/features/fin/BudgetLineSelect';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Order = Schemas['PurchaseOrderDto'];
 type OrderDetail = Schemas['PurchaseOrderDetailDto'];
@@ -224,6 +225,7 @@ function OrderDrawer({ orderId, onClose, onOpen }: { orderId: string | null; onC
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space size="large" wrap>
             <StatusTag status={o.status} />
+            <WorkflowProgressButton resourceType="Purchase_Order" resourceId={o.id} />
             <span>{suppliers.name(o.supplierId)}</span>
             <Statistic title={vi.pur.totalAmount} value={formatAmount(d.totalAmount, o.currencyCode)} />
             <Statistic title={vi.pur.receivedAmount} value={formatAmount(d.receivedAmount, o.currencyCode)} />
@@ -518,7 +520,7 @@ function InvoicesTab({ order }: { order: Order }) {
         okText={vi.common.submit}
         title={`${vi.pur.exception} · ${excepting?.number ?? ''}`}
         onSubmit={(reason) => unwrap(api.POST('/api/v1/Supplier_Invoice/{id}/Submit', { params: { path: { id: excepting!.id } }, body: { reason } }))}
-        invalidate={[key, ['workflowTask']]}
+        invalidate={[key, ['workflowTask'], ['workflowProgress']]}
         onClose={() => setExcepting(null)}
       />
     </>

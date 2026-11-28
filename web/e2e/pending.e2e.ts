@@ -47,7 +47,7 @@ test('đơn nghỉ đã trình hiện "Chờ duyệt", không còn nút Trình; 
   const row = page.locator('.ant-table-tbody tr').filter({ hasText: 'E2E chờ duyệt' });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Chờ duyệt');
-  await expect(row.getByRole('button', { name: 'Trình' })).toHaveCount(0); // SYS không cho trình lại khi quy trình đang chạy
+  await expect(row.getByRole('button', { name: 'Trình', exact: true })).toHaveCount(0); // SYS không cho trình lại khi quy trình đang chạy
   await expect(row.getByRole('button', { name: 'Sửa' })).toBeVisible(); // máy chủ vẫn cho sửa nháp (duyệt gắn phiên bản, BR-WF-01)
 
   await page.goto(`/time/leaves?open=${draft.id}`);

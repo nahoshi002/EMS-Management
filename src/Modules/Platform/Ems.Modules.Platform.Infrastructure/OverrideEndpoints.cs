@@ -88,7 +88,7 @@ internal static class OverrideEndpoints
 
         g.MapGet("/Log", async ([AsParameters] PageQueryParameters p, [FromQuery(Name = "From")] DateOnly? from, [FromQuery(Name = "To")] DateOnly? to,
                     [FromQuery(Name = "Action")] string? action, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListOverrideLogQuery(p.ToPageRequest(), from, to, action), ct)).ToOk(http))
+                (await sender.Send(new ListOverrideLogQuery(p.ToPageRequest(), from, to, action, p.Search), ct)).ToOk(http))
             .Produces<PagedResult<OverrideLogEntryDto>>()
             .WithSummary("Mức 1 · Nhật ký vượt quyền");
     }
@@ -97,7 +97,7 @@ internal static class OverrideEndpoints
 /// <summary>Đọc Audit_Log của công ty hiện tại, chỉ các dòng Admin_Override.*.</summary>
 internal sealed class OverrideLogReader(PlatformDbContext db, ICurrentUser currentUser) : IOverrideLogReader
 {
-    public async Task<(IReadOnlyList<OverrideLogEntryDto> Items, int Total)> ReadAsync(DateTimeOffset? from, DateTimeOffset? to, string? action,
+    public async Task<(IReadOnlyList<OverrideLogEntryDto> Items, int Total)> ReadAsync(DateTimeOffset? from, DateTimeOffset? to, string? action, string? search,
         int skip, int take, CancellationToken cancellationToken)
     {
         var company = currentUser.CompanyId;
@@ -106,6 +106,7 @@ internal sealed class OverrideLogReader(PlatformDbContext db, ICurrentUser curre
         if (from is { } f) query = query.Where(a => a.OccurredAt >= f);
         if (to is { } t) query = query.Where(a => a.OccurredAt < t);
         if (!string.IsNullOrWhiteSpace(action)) query = query.Where(a => a.Action == action);
+        if (!string.IsNullOrEmpty(search)) query = query.Where(a => a.ResourceType.Contains(search) || (a.BeforeAfter != null && a.BeforeAfter.Contains(search)));
         var total = await query.CountAsync(cancellationToken);
         var items = await query.OrderByDescending(a => a.OccurredAt).Skip(skip).Take(take)
             .Select(a => new OverrideLogEntryDto(a.Id, a.OccurredAt, a.ActorUserId, null, a.ResourceType, a.ResourceId, a.Action, a.BeforeAfter))

@@ -17,6 +17,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { CareTasksTab, InteractionsTab, OpportunitiesTab } from './CustomerTabs';
 import { PortalAccountsTab } from './PortalAccountsTab';
 import { ContactCareDrawer, CustomerMessagesTab } from './CareChannels';
+import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 
 type Contact = Schemas['ContactDto'];
 type Modal = 'edit' | 'activate' | 'deactivate' | 'merge' | null;
@@ -60,6 +61,7 @@ export function CustomerDrawer({ customerId, onClose }: { customerId: string | n
             <Descriptions.Item label={vi.pur.email}>{d.partner.email}</Descriptions.Item>
             <Descriptions.Item label={vi.crm.opportunities}>{d.openOpportunities} · {vi.crm.careTasks}: {d.openCareTasks}</Descriptions.Item>
           </Descriptions>
+          <WorkflowProgressLine resourceType="Customer" resourceId={c.id} />
           <Space wrap>
             {update && c.status !== 'Merged' && <Button size="small" onClick={() => setModal('edit')}>{vi.common.edit}</Button>}
             {can(P.customer.submit) && c.status === 'Draft' && <ConfirmButton title={`${vi.common.submit}?`} onConfirm={() => submit.mutate()}>{vi.common.submit}</ConfirmButton>}

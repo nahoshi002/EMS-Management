@@ -13,14 +13,16 @@ public sealed record OverrideLogEntryDto(Guid Id, DateTimeOffset OccurredAt, Gui
 
 /// <summary>Nhật ký vượt quyền (mức 1 trở lên): mọi lần mở/sửa/gỡ kẹt bằng công cụ, mới nhất trước.</summary>
 [AllowAuthenticated]
-public sealed record ListOverrideLogQuery(PageRequest Page, DateOnly? From, DateOnly? To, string? Action) : IQuery<PagedResult<OverrideLogEntryDto>>;
+public sealed record ListOverrideLogQuery(PageRequest Page, DateOnly? From, DateOnly? To, string? Action, string? Search = null)
+    : IQuery<PagedResult<OverrideLogEntryDto>>;
 
 /// <summary>Đọc Audit_Log (bảng dùng chung – cài ở Infrastructure).</summary>
 public interface IOverrideLogReader
 {
     public const string ActionPrefix = "Admin_Override.";
 
-    Task<(IReadOnlyList<OverrideLogEntryDto> Items, int Total)> ReadAsync(DateTimeOffset? from, DateTimeOffset? to, string? action, int skip, int take,
+    /// <param name="search">Chứa trong loại hồ sơ hoặc chi tiết (lý do, trước/sau).</param>
+    Task<(IReadOnlyList<OverrideLogEntryDto> Items, int Total)> ReadAsync(DateTimeOffset? from, DateTimeOffset? to, string? action, string? search, int skip, int take,
         CancellationToken cancellationToken);
 }
 
@@ -35,7 +37,7 @@ internal sealed class OverrideLogHandler(OverrideAccess access, IOverrideLogRead
         var (items, total) = await reader.ReadAsync(
             query.From is { } f ? EmsTime.StartOfLocalDayUtc(f) : null,
             query.To is { } t ? EmsTime.StartOfLocalDayUtc(t.AddDays(1)) : null,
-            query.Action, (number - 1) * size, size, cancellationToken);
+            query.Action, query.Search?.Trim(), (number - 1) * size, size, cancellationToken);
         var names = await humanResource.GetUserDisplayNamesAsync(items.Select(i => i.ActorUserId).OfType<Guid>().Distinct().ToList(), cancellationToken);
         return new PagedResult<OverrideLogEntryDto>(
             items.Select(i => i with { Actor = i.ActorUserId is { } a && names.TryGetValue(a, out var n) ? n.Name : null }).ToList(),

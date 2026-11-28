@@ -52,7 +52,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
 
   const submit = useApiMutation(
     (c: Contract) => unwrap(api.POST('/api/v1/Employee_Contract/{id}/Submit', { params: { path: { id: c.id } } })),
-    { invalidate: [key, ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   const toBody = (v: ContractValues) => ({
@@ -178,7 +178,7 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
 
   const submit = useApiMutation(
     (d: DecisionView) => unwrap(api.POST('/api/v1/Employee_Decision/{id}/Submit', { params: { path: { id: d.decision.id } } })),
-    { invalidate: [key, ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   const toBody = (v: DecisionValues) => ({ type: v.type, number: v.number, effectiveDate: toDateOnly(v.effectiveDate) ?? '', documentId: v.documentId ?? null });

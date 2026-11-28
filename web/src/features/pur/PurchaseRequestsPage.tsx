@@ -20,6 +20,7 @@ import { useListState } from '@/shared/useListState';
 import { BudgetLineSelect } from '@/features/fin/BudgetLineSelect';
 import { OrderFormModal } from './PurchaseOrdersPage';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
+import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 
 type PurchaseRequest = Schemas['PurchaseRequestDto'];
 type RequestDetail = Schemas['PurchaseRequestDetailDto'];
@@ -193,7 +194,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
       if (action === 'Cancel') return unwrap(api.POST('/api/v1/Purchase_Request/{id}/Cancel', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) }));
       return unwrap(api.POST('/api/v1/Purchase_Request/{id}/Close', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) }));
     },
-    { invalidate: [['purchaseRequest'], ['workflowTask']] },
+    { invalidate: [['purchaseRequest'], ['workflowTask'], ['workflowProgress']] },
   );
 
   return (
@@ -207,6 +208,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
             <Descriptions.Item label={vi.pur.estimatedTotal}>{formatAmount(d.estimatedTotal)}</Descriptions.Item>
             <Descriptions.Item label={vi.pur.reason} span={3}>{r.reason}</Descriptions.Item>
           </Descriptions>
+          <WorkflowProgressLine resourceType="Purchase_Request" resourceId={r.id} />
           <Space wrap>
             {r.status === 'Draft' && can(P.purchaseRequest.create) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
             {r.status === 'Draft' && can(P.purchaseRequest.submit) && (

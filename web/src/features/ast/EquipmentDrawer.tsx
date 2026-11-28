@@ -14,6 +14,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { CertificatesTab } from '@/features/eqc/CertificatesTab';
 import { AssignmentsTab, BookingsTab, EligibilityTab, MaintenanceTab } from './EquipmentTabs';
+import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 
 /** Chi tiết thiết bị và các nghiệp vụ gắn với thiết bị (CL07, SQ06). */
 export function EquipmentDrawer({ equipmentId, onClose }: { equipmentId: string | null; onClose: () => void }) {
@@ -30,11 +31,11 @@ export function EquipmentDrawer({ equipmentId, onClose }: { equipmentId: string 
 
   const submit = useApiMutation(
     (id: string) => unwrap(api.POST('/api/v1/Equipment/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [['equipment'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['equipment'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
   const submitDisposal = useApiMutation(
     (id: string) => unwrap(api.POST('/api/v1/Equipment/{id}/Submit_Disposal', { params: { path: { id } } })),
-    { invalidate: [['equipment'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['equipment'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   return (
@@ -54,6 +55,7 @@ export function EquipmentDrawer({ equipmentId, onClose }: { equipmentId: string 
             </Descriptions.Item>
             <Descriptions.Item label={vi.common.updatedAt}>{formatDateTime(e.updatedAt ?? e.createdAt)}</Descriptions.Item>
           </Descriptions>
+          <WorkflowProgressLine resourceType="Equipment" resourceId={e.id} />
           <Space wrap>
             {e.lifecycleStatus === 'Draft' && can(P.equipment.submit) && (
               <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(e.id)}>

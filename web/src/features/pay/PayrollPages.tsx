@@ -118,7 +118,7 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
   );
   const submit = useApiMutation(
     (id: string) => unwrap(api.POST('/api/v1/Payroll_Period/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [['payrollPeriod'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['payrollPeriod'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
   const close = useApiMutation(
     (x: Period) => unwrap(api.POST('/api/v1/Payroll_Period/{id}/Close', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
@@ -419,7 +419,7 @@ function AdjustmentsTab({ period, lines }: { period: Period; lines: Line[] }) {
   });
   const submit = useApiMutation(
     (a: Adjustment) => unwrap(api.POST('/api/v1/Payroll_Adjustment/{id}/Submit', { params: { path: { id: a.id } } })),
-    { invalidate: [key, ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
   const lineLabel = (id: string) => {
     const l = lines.find((x) => x.id === id);

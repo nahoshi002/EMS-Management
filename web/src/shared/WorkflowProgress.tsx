@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Space, Tooltip, Typography } from 'antd';
+import { NodeIndexOutlined } from '@ant-design/icons';
+import { Alert, Button, Popover, Space, Tooltip, Typography } from 'antd';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
@@ -58,5 +59,24 @@ export function WorkflowProgress({ resourceType, resourceId }: { resourceType: s
       </Space>
       {p.approversMissing && <Alert type="warning" showIcon message={t.missing} />}
     </Space>
+  );
+}
+
+/** Dòng "Quy trình duyệt: …" đặt dưới khối thông tin của drawer (không chen vào Descriptions để khỏi lệch cột). */
+export function WorkflowProgressLine({ resourceType, resourceId }: { resourceType: string; resourceId: string | null | undefined }) {
+  return (
+    <Space align="start" wrap>
+      <Typography.Text type="secondary">{t.label}:</Typography.Text>
+      <WorkflowProgress resourceType={resourceType} resourceId={resourceId} />
+    </Space>
+  );
+}
+
+/** Nút nhỏ trên dòng danh sách: bấm để xem hồ sơ đang chờ ai (chỉ tải khi mở). */
+export function WorkflowProgressButton({ resourceType, resourceId }: { resourceType: string; resourceId: string }) {
+  return (
+    <Popover trigger="click" destroyOnHidden title={t.label} content={<div style={{ maxWidth: 420 }}><WorkflowProgress resourceType={resourceType} resourceId={resourceId} /></div>}>
+      <Button size="small" type="link" icon={<NodeIndexOutlined />} aria-label={t.label} title={t.label} />
+    </Popover>
   );
 }

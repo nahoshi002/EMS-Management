@@ -16,6 +16,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { CaseClassFields } from './CasesPage';
 import { CaseLinksTab, CaseParticipantsTab, CaseSlaTab } from './CaseTabs';
+import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 
 type TextAction = 'Request_Info' | 'Supplement' | 'Continue' | 'Submit' | 'Close' | 'Reopen';
 type Modal = TextAction | 'edit' | 'receivePortal' | 'classify' | 'assign' | 'Message' | 'Note' | 'feedback' | null;
@@ -83,6 +84,7 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
               </Descriptions.Item>
             )}
           </Descriptions>
+          <WorkflowProgressLine resourceType="Case" resourceId={c.id} />
           <Space wrap>
             {c.status === 'Draft' && !d.portalSubmitted && <Button size="small" onClick={() => setModal('edit')}>{vi.common.edit}</Button>}
             {c.status === 'Draft' && !d.portalSubmitted && <ConfirmButton title={`${vi.cs.receive}?`} onConfirm={() => receive.mutate()}>{vi.cs.receive}</ConfirmButton>}

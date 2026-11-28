@@ -206,7 +206,7 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
           <FormModal<{ decision: string; note: string | null; nextReviewDate: Dayjs | null }> open={modal === 'decide'} title={vi.rsk.decision} okText={vi.common.submit}
             initialValues={{ decision: d.aboveThreshold ? 'Treat' : 'Accept' }}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Submit', { params: { path: { id: r.id } }, body: { decision: v.decision, note: v.note || null, nextReviewDate: toDateOnly(v.nextReviewDate) } }))}
-            invalidate={[['risk'], ['workflowTask']]} onClose={close}>
+            invalidate={[['risk'], ['workflowTask'], ['workflowProgress']]} onClose={close}>
             <Form.Item name="decision" label={vi.rsk.decision} rules={required}><Select options={Object.entries(vi.rsk.decisions).map(([value, label]) => ({ value, label }))} /></Form.Item>
             <Form.Item name="nextReviewDate" label={vi.rsk.nextReview}><DatePicker format="DD/MM/YYYY" /></Form.Item>
             <Form.Item name="note" label={vi.shared.note}><Input.TextArea rows={2} /></Form.Item>

@@ -169,7 +169,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string | null; onClose:
     async (action: 'Start' | 'Submit'): Promise<unknown> => action === 'Start'
       ? unwrap(api.POST('/api/v1/Corrective_Action/{id}/Start', { params: { path: { id: a!.id } }, headers: tag }))
       : unwrap(api.POST('/api/v1/Corrective_Action/{id}/Submit', { params: { path: { id: a!.id } } })),
-    { invalidate: [['correctiveAction'], ['workflowTask']] },
+    { invalidate: [['correctiveAction'], ['workflowTask'], ['workflowProgress']] },
   );
   const close = () => setModal(null);
   const isOwner = a?.ownerUserId === me?.userId;

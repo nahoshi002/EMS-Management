@@ -15,6 +15,7 @@ import { DocumentVersionSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { CertificateFormModal, type Certificate } from './CertificateForm';
+import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 
 type Scope = Schemas['EquipmentCertificateScopeDto'];
 type ScopeValues = Schemas['SaveCertificateScopeRequest'];
@@ -49,7 +50,7 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
 
   const submit = useApiMutation(
     (id: string) => unwrap(api.POST('/api/v1/Equipment_Certificate/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [['certificate'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['certificate'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   return (
@@ -71,6 +72,7 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
             <Descriptions.Item label={vi.eqc.acceptance}><StatusTag status={c.acceptanceResult} /></Descriptions.Item>
             <Descriptions.Item label={vi.eqc.lifecycle}><StatusTag status={c.lifecycleStatus} /></Descriptions.Item>
           </Descriptions>
+          <WorkflowProgressLine resourceType="Equipment_Certificate" resourceId={c.id} />
 
           <Space wrap>
             {isDraft && can(P.certificate.update) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}

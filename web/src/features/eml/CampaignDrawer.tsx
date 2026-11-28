@@ -17,6 +17,7 @@ import { DocumentVersionSelect, EmployeeMultiSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 
 type Campaign = Schemas['EmailCampaignDto'];
 type Recipient = Schemas['EmailRecipientDto'];
@@ -98,7 +99,7 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
       if (action === 'Submit') return unwrap(api.POST('/api/v1/Email_Campaign/{id}/Submit', path));
       return unwrap(api.POST('/api/v1/Email_Campaign/{id}/Cancel', { ...path, headers: ifMatch(x.rowVersion) }));
     },
-    { invalidate: [['campaign'], ['workflowTask']] },
+    { invalidate: [['campaign'], ['workflowTask'], ['workflowProgress']] },
   );
 
   const editable = c && ['Draft', 'Frozen', 'Approved'].includes(c.status);
@@ -114,6 +115,7 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
             <Descriptions.Item label={vi.eml.recipients}><Counts value={q.data.recipients} /></Descriptions.Item>
             <Descriptions.Item label={vi.eml.messages}><Counts value={q.data.messages} /></Descriptions.Item>
           </Descriptions>
+          <WorkflowProgressLine resourceType="Email_Campaign" resourceId={c.id} />
           <Space wrap>
             {editable && can(P.campaign.update) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
             {c.status === 'Draft' && can(P.campaign.approve) && (

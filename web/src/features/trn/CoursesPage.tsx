@@ -18,6 +18,7 @@ import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
+import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 
 type Course = Schemas['TrainingCourseDto'];
 type CourseView = Schemas['TrainingCourseViewDto'];
@@ -189,7 +190,7 @@ function CourseDrawer({ courseId, onClose }: { courseId: string | null; onClose:
       action === 'Submit'
         ? unwrap(api.POST('/api/v1/Training_Course/{id}/Submit', { params: { path: { id: x.id } } }))
         : unwrap(api.POST('/api/v1/Training_Course/{id}/Start', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
-    { invalidate: [['course'], ['workflowTask']] },
+    { invalidate: [['course'], ['workflowTask'], ['workflowProgress']] },
   );
 
   return (
@@ -207,6 +208,7 @@ function CourseDrawer({ courseId, onClose }: { courseId: string | null; onClose:
             <Descriptions.Item label={vi.trn.instructor}>{view.detail.instructor}</Descriptions.Item>
             <Descriptions.Item label={vi.trn.location} span={2}>{view.detail.location}</Descriptions.Item>
           </Descriptions>
+          <WorkflowProgressLine resourceType="Training_Course" resourceId={c.id} />
           {canManage && (
             <Space wrap>
               {['Draft', 'Approved'].includes(c.status) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
@@ -289,7 +291,7 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
 
   const submit = useApiMutation(
     (e: Enrollment) => unwrap(api.POST('/api/v1/Training_Enrollment/{id}/Submit', { params: { path: { id: e.enrollment.id } } })),
-    { invalidate: [key, ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   const options = (map: Record<string, string>) => Object.entries(map).map(([value, label]) => ({ value, label }));

@@ -17,6 +17,7 @@ import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Leave = Schemas['LeaveRequestListItemDto'];
 type LeaveStatus = 'Draft' | 'Pending_Approval' | 'Approved' | 'Rejected' | 'Cancelled';
@@ -131,7 +132,7 @@ export function LeavesPage() {
                     { title: vi.shared.reason, dataIndex: 'reason', ellipsis: true },
                     {
                       title: vi.common.status, dataIndex: 'status', width: 130,
-                      render: (s: string, l) => <Space size={4} wrap><StatusTag status={s} pending={l.pendingApproval} />{l.pendingCancellation && <StatusTag status="Pending_Cancellation" />}</Space>,
+                      render: (s: string, l) => <Space size={4} wrap><StatusTag status={s} pending={l.pendingApproval} />{l.pendingApproval && <WorkflowProgressButton resourceType="Leave_Request" resourceId={l.id} />}{l.pendingCancellation && <StatusTag status="Pending_Cancellation" />}</Space>,
                     },
                     {
                       title: vi.common.actions,

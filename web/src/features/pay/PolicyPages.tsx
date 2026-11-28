@@ -157,7 +157,7 @@ function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null
 
   const submit = useApiMutation(
     (id: string) => unwrap(api.POST('/api/v1/Salary_Policy/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [['salaryPolicy'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['salaryPolicy'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   return (

@@ -14,6 +14,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { EmployeeSelect } from '@/shared/pickers';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Department = Schemas['DepartmentDto'];
 type TreeNode = Schemas['DepartmentTreeNode'];
@@ -101,7 +102,7 @@ export function DepartmentsPage() {
 
   const submit = useApiMutation(
     (d: Department) => unwrap(api.POST('/api/v1/Department/{id}/Submit', { params: { path: { id: d.id } } })),
-    { invalidate: [['department'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['department'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   const listView = (
@@ -154,7 +155,7 @@ export function DepartmentsPage() {
           { title: vi.department.parent, dataIndex: 'parentDepartmentId', render: (id: string | null) => departments.name(id) },
           { title: vi.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 120, render: formatDate },
           { title: vi.common.effectiveTo, dataIndex: 'effectiveTo', width: 120, render: formatDate },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: vi.common.status, dataIndex: 'status', width: 170, render: (s: string, d) => <><StatusTag status={s} />{s === 'Draft' && <WorkflowProgressButton resourceType="Department" resourceId={d.id} />}</> },
           {
             title: vi.common.actions,
             width: 260,

@@ -598,7 +598,7 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
             title={vi.common.submit}
             okText={vi.common.submit}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Stock_Count/{id}/Submit', { params: { path: { id: c.id } }, body: { resultDocumentId: v.resultDocumentId ?? null } }))}
-            invalidate={[['stockCount'], ['workflowTask']]}
+            invalidate={[['stockCount'], ['workflowTask'], ['workflowProgress']]}
             onClose={() => setSubmitting(false)}
           >
             <Form.Item name="resultDocumentId" label={vi.inv.resultDocument}><DocumentSelect /></Form.Item>

@@ -100,7 +100,7 @@ export function ChangeRequestTable({ rows, own, onEdit, loading }: {
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['myProfile'] }), queryClient.invalidateQueries({ queryKey: ['changeRequest'] })]);
   const submit = useApiMutation(
     (r: ChangeRequestView) => unwrap(api.POST('/api/v1/Employee_Change_Request/{id}/Submit', { params: { path: { id: r.request.id } } })),
-    { invalidate: [['myProfile'], ['changeRequest'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['myProfile'], ['changeRequest'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
   const cancel = useApiMutation(
     (r: ChangeRequestView) => unwrap(api.POST('/api/v1/Employee_Change_Request/{id}/Cancel', { params: { path: { id: r.request.id } }, headers: ifMatch(r.request.rowVersion) })),

@@ -247,11 +247,11 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
 
   const submit = useApiMutation(
     (id: string) => unwrap(api.POST('/api/v1/Attendance/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [['attendance'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['attendance'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
   const submitAdjustment = useApiMutation(
     (id: string) => unwrap(api.POST('/api/v1/Attendance_Adjustment/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [key, ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   return (

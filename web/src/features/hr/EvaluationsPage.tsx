@@ -49,7 +49,7 @@ export function EvaluationsPage() {
 
   const submit = useApiMutation(
     (e: EvaluationView) => unwrap(api.POST('/api/v1/Employee_Evaluation/{id}/Submit', { params: { path: { id: e.evaluation.id } } })),
-    { invalidate: [['evaluation'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['evaluation'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   const rows = (q.data ?? []).filter((e) => !highlight || e.evaluation.id === highlight);

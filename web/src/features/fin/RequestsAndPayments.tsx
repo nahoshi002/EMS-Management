@@ -197,7 +197,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
   const r = d?.request;
 
   const submit = useApiMutation((id: string) => unwrap(api.POST('/api/v1/Finance_Request/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [['financeRequest'], ['workflowTask']], success: vi.common.submitted });
+    { invalidate: [['financeRequest'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted });
   const cancel = useApiMutation((x: FinanceRequest) => unwrap(api.POST('/api/v1/Finance_Request/{id}/Cancel', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
     { invalidate: [['financeRequest'], ['budget']] });
 
