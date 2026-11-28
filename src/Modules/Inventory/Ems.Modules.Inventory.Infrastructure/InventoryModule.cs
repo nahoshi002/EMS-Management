@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -34,6 +35,7 @@ namespace Ems.Modules.Inventory.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.InventoryDbContext>(configuration, Persistence.InventoryDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.InventoryDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IInventoryDbContext>(sp => sp.GetRequiredService<Persistence.InventoryDbContext>());
             services.AddInventoryApplication();
         }

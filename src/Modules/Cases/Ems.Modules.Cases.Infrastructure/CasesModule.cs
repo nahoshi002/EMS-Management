@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
@@ -34,6 +35,7 @@ namespace Ems.Modules.Cases.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.CasesDbContext>(configuration, Persistence.CasesDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.CasesDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<ICasesDbContext>(sp => sp.GetRequiredService<Persistence.CasesDbContext>());
             services.AddCasesApplication();
             services.AddOptions<CaseOptions>().Bind(configuration.GetSection(CaseOptions.SectionName));

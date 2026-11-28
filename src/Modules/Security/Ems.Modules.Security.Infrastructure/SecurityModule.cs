@@ -1,3 +1,4 @@
+using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Modules;
 using Ems.Modules.Security.Application;
@@ -18,6 +19,7 @@ public sealed class SecurityModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<SecurityDbContext>(configuration, SecurityDbContext.SchemaName);
+        services.AddDataCorrection<SecurityDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<ISecurityDbContext>(sp => sp.GetRequiredService<SecurityDbContext>());
         services.AddSecurityApplication();
         services.AddScoped<SecurityBootstrapper>();

@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -31,6 +32,7 @@ namespace Ems.Modules.Training.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.TrainingDbContext>(configuration, Persistence.TrainingDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.TrainingDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<ITrainingDbContext>(sp => sp.GetRequiredService<Persistence.TrainingDbContext>());
             services.AddTrainingApplication();
             services.AddOptions<TrainingOptions>().Bind(configuration.GetSection(TrainingOptions.SectionName));

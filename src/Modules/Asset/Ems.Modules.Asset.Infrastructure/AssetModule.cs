@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
@@ -31,6 +32,7 @@ public sealed class AssetModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<AssetDbContext>(configuration, AssetDbContext.SchemaName);
+        services.AddDataCorrection<AssetDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IAssetDbContext>(sp => sp.GetRequiredService<AssetDbContext>());
         services.AddAssetApplication();
         services.AddOptions<CertificateReminderOptions>().Bind(configuration.GetSection(CertificateReminderOptions.SectionName));

@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using System.Text.Json;
 using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
@@ -32,6 +33,7 @@ public sealed class PlatformModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<PlatformDbContext>(configuration, PlatformDbContext.SchemaName, PlatformDbContext.HistoryTable);
+        services.AddDataCorrection<PlatformDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IPlatformDbContext>(sp => sp.GetRequiredService<PlatformDbContext>());
         services.AddPlatformApplication();
         services.AddScoped<IOutboxMessageHandler, WorkflowCompletedOutboxHandler>();
@@ -43,6 +45,7 @@ public sealed class PlatformModule : IModule
         services.AddScoped<Signing.ISmartCaClient, Signing.HttpSmartCaClient>();
         services.AddSingleton<Signing.FakeSmartCaClient>();
         services.AddScoped<Signing.SigningExecutor>();
+        services.AddScoped<Application.Override.IOverrideLogReader, OverrideLogReader>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)
@@ -55,6 +58,7 @@ public sealed class PlatformModule : IModule
         MapExports(api);
         MapSettings(api);
         MapSigning(api);
+        OverrideEndpoints.MapOverride(api);
     }
 
     /// <summary>Module cấu hình (quyết định 2026-11-23): tham số tích hợp sửa trên màn hình, áp dụng ngay.</summary>

@@ -1,6 +1,10 @@
-﻿using Ems.Modules.Security.Application.Abstractions;
+﻿using Ems.BuildingBlocks.Application.Errors;
+using Ems.Modules.Security.Application.Abstractions;
 using Ems.Modules.Security.Contracts;
 using Ems.Modules.Security.Domain;
+using Ems.Modules.Security.Domain.Roles;
+using Ems.Modules.Security.Domain.Users;
+using Ems.SharedKernel.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ems.Modules.Security.Application.Services;
@@ -89,6 +93,53 @@ internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider cloc
                         && db.Users.Any(u => u.Id == d.FromUserId && u.Status == UserStatus.Active)) // người ủy quyền bị khóa → ủy quyền dừng
             .Select(d => new DelegationGrant(d.Id, d.FromUserId, d.ScopeType))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlySet<Guid>> GetActiveRoleIdsAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var now = clock.GetUtcNow();
+        var ids = await db.UserRoles.AsNoTracking()
+            .Where(ur => ur.UserId == userId && ur.EffectiveFrom <= now && (ur.EffectiveTo == null || ur.EffectiveTo > now))
+            .Select(ur => ur.RoleId).Distinct().ToListAsync(cancellationToken);
+        return ids.ToHashSet();
+    }
+
+    public async Task<Result> OverrideUnlockUserAsync(Guid userId, string reason, CancellationToken cancellationToken = default)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null) return CommonErrors.NotFound(nameof(User));
+        if (user.Status != UserStatus.Locked) return Error.BusinessRule("OVERRIDE_USER_NOT_LOCKED", "Tài khoản không ở trạng thái khóa.");
+        // FR-IAM-001: không mở lại thành tài khoản hoạt động thứ hai của cùng nhân viên.
+        if (user.EmployeeId is { } employee &&
+            await db.Users.AnyAsync(u => u.EmployeeId == employee && u.Status == UserStatus.Active && u.Id != user.Id, cancellationToken))
+            return SecurityErrors.EmployeeHasActiveUser;
+
+        user.Unlock();
+        var credential = await db.UserCredentials.FirstOrDefaultAsync(c => c.UserId == user.Id, cancellationToken);
+        credential?.ClearLock();
+        db.RecordAccess("User", user.Id, "Admin_Override.Edit", new { level = 3, tool = "Unlock", reason });
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<Result<Guid>> OverrideGrantRoleAsync(Guid userId, Guid roleId, DateTimeOffset effectiveTo, string reason,
+        CancellationToken cancellationToken = default)
+    {
+        var now = clock.GetUtcNow();
+        if (effectiveTo <= now) return Error.Validation("effectiveTo", "Thời hạn vai trò khẩn cấp phải sau thời điểm hiện tại.");
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user is null) return CommonErrors.NotFound(nameof(User));
+        if (user.Status != UserStatus.Active) return Error.BusinessRule("OVERRIDE_USER_NOT_ACTIVE", "Tài khoản đang khóa – mở khóa trước.");
+        var role = await db.Roles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken);
+        if (role is null) return CommonErrors.ReferenceNotFound(nameof(Role), "roleId");
+        if (role.Status != RoleStatus.Active) return SecurityErrors.RoleInactive;
+
+        var userRole = UserRole.Create(user.CompanyId, userId, roleId, RoleScopeType.Company, null, now, effectiveTo);
+        db.UserRoles.Add(userRole);
+        db.RecordAccess("User_Role", userRole.Id, "Admin_Override.Edit",
+            new { level = 3, tool = "Emergency_Role", userId, roleId, roleCode = role.Code, effectiveTo, reason });
+        await db.SaveChangesAsync(cancellationToken);
+        return userRole.Id;
+    }
 
     public Task<Guid?> FindActiveUserIdAsync(Guid companyId, string loginName, CancellationToken cancellationToken = default)
     {

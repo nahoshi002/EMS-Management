@@ -86,6 +86,7 @@ public static class DependencyInjection
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<WorkflowSubmission>();
         services.AddScoped<Instances.InstanceAccess>();
+        services.AddScoped<Override.OverrideAccess>();
         services.AddScoped<IWorkflowModuleApi, WorkflowModuleApi>();
         services.AddScoped<WorkflowOutcomeDispatcher>();
         services.AddScoped<Ems.BuildingBlocks.Application.Security.IResourceAccessProvider, WorkflowDefinitionResourceAccess>();

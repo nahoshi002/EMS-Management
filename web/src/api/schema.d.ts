@@ -7307,6 +7307,442 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Admin_Override/Tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 1 · Danh sách bảng tra cứu được */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OverrideTableDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 1 · Tìm bản ghi theo mã/tên/ID (tối đa 50) */
+        get: {
+            parameters: {
+                query: {
+                    Table: string;
+                    Search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OverrideRowDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 1 · Xem bản ghi (ghi nhật ký kèm lý do tra cứu) */
+        get: {
+            parameters: {
+                query: {
+                    Table: string;
+                    Reason: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OverrideRecordDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mức 3 · Sửa trường/trạng thái (If-Match, lý do bắt buộc; không chạy quy tắc nghiệp vụ) */
+        patch: {
+            parameters: {
+                query: {
+                    Table: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateOverrideRecordRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OverrideRecordDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Stuck_Workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 2 · Hồ sơ trình duyệt bị kẹt (thiếu người duyệt, người được giao bị khóa, chờ quá hạn) */
+        get: {
+            parameters: {
+                query?: {
+                    Overdue_Days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StuckWorkflowDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Workflow_Task/{id}/Reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 2 · Giao lại bước duyệt chưa quyết */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReassignWorkflowTaskRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StuckTaskDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Workflow_Instance/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 2 · Hủy quy trình đang chạy (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OverrideReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Workflow_Instance/{id}/Resolve_Approvers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 2 · Xác định lại người duyệt cho hồ sơ đang giữ chờ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OverrideReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/User/{id}/Unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 3 · Mở khóa tài khoản */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OverrideReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/User/{id}/Emergency_Role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 3 · Cấp vai trò khẩn cấp có thời hạn */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OverrideGrantRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 1 · Nhật ký vượt quyền */
+        get: {
+            parameters: {
+                query?: {
+                    Page_Number?: number;
+                    Page_Size?: number;
+                    Sort_By?: string;
+                    Search?: string;
+                    From?: string;
+                    To?: string;
+                    Action?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfOverrideLogEntryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Equipment_Type": {
         parameters: {
             query?: never;
@@ -28630,6 +29066,69 @@ export interface components {
             /** Format: date-time */
             startAt: string;
         };
+        OverrideFieldDto: {
+            column: string;
+            label: string;
+            kind: string;
+            nullable: boolean;
+            /** Format: int32 */
+            maxLength: null | number;
+            options: null | string[];
+            reference: null | string;
+            editable: boolean;
+            masked: boolean;
+        };
+        OverrideGrantRoleRequest: {
+            /** Format: uuid */
+            roleId: string;
+            /** Format: date-time */
+            effectiveTo: string;
+            reason: string;
+        };
+        OverrideLogEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: uuid */
+            actorUserId: null | string;
+            actor: null | string;
+            resourceType: string;
+            /** Format: uuid */
+            resourceId: null | string;
+            action: string;
+            details: null | string;
+        };
+        OverrideReasonRequest: {
+            reason: string;
+        };
+        OverrideRecordDto: {
+            table: components["schemas"]["OverrideTableDto"];
+            /** Format: uuid */
+            id: string;
+            rowVersion: string;
+            fields: components["schemas"]["OverrideFieldDto"][];
+            values: {
+                [key: string]: string;
+            };
+            protectedReason: null | string;
+        };
+        OverrideRowDto: {
+            /** Format: uuid */
+            id: string;
+            summary: string;
+            status: null | string;
+        };
+        OverrideTableDto: {
+            key: string;
+            schema: string;
+            table: string;
+            module: string;
+            purpose: string;
+            readOnlyReason: null | string;
+            requiredPermission: null | string;
+            accessible: boolean;
+        };
         PagedResultOfAttendanceListItemDto: {
             items: components["schemas"]["AttendanceListItemDto"][];
             /** Format: int32 */
@@ -28907,6 +29406,17 @@ export interface components {
         };
         PagedResultOfMyNotificationDto: {
             items: components["schemas"]["MyNotificationDto"][];
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResultOfOverrideLogEntryDto: {
+            items: components["schemas"]["OverrideLogEntryDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */
@@ -29976,6 +30486,11 @@ export interface components {
             people: components["schemas"]["ReadPersonDto"][];
         };
         ReasonRequest: {
+            reason: string;
+        };
+        ReassignWorkflowTaskRequest: {
+            /** Format: uuid */
+            newUserId: string;
             reason: string;
         };
         ReceivableDto: {
@@ -31396,6 +31911,32 @@ export interface components {
             openQuantity: number;
             rowVersion?: null | string;
         };
+        StuckTaskDto: {
+            /** Format: uuid */
+            taskId: string;
+            stepCode: string;
+            /** Format: uuid */
+            assignedUserId: string;
+            assignedTo: string;
+            assigneeActive: boolean;
+            status: string;
+        };
+        StuckWorkflowDto: {
+            /** Format: uuid */
+            instanceId: string;
+            resourceType: string;
+            /** Format: uuid */
+            resourceId: string;
+            status: string;
+            submittedBy: null | string;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            waitingSince: null | string;
+            pendingTasks: components["schemas"]["StuckTaskDto"][];
+            problems: string[];
+            rowVersion: string;
+        };
         SubmitAnalysisRequest: {
             rootCause: string;
             conclusion: string;
@@ -32020,6 +32561,12 @@ export interface components {
         UpdateManualAttendanceRequest: {
             /** Format: int32 */
             workedMinutes: number;
+        };
+        UpdateOverrideRecordRequest: {
+            changes: {
+                [key: string]: string;
+            };
+            reason: string;
         };
         UpdatePayrollPeriodRequest: {
             salaryPolicyCode: string;

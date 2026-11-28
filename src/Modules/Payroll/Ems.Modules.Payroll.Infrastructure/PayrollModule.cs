@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -32,6 +33,7 @@ public sealed class PayrollModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<PayrollDbContext>(configuration, PayrollDbContext.SchemaName);
+        services.AddDataCorrection<PayrollDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IPayrollDbContext>(sp => sp.GetRequiredService<PayrollDbContext>());
         services.AddPayrollApplication();
     }

@@ -176,4 +176,5 @@ export const P = {
   importBatch: { read: 'SYS.ImportBatch.Read', create: 'SYS.ImportBatch.Create' },
   integrationMessage: { read: 'SYS.IntegrationMessage.Read', reconcile: 'SYS.IntegrationMessage.Reconcile' },
   setting: { read: 'SYS.Setting.Read', manage: 'SYS.Setting.Manage' },
+  adminOverride: { read: 'SYS.Override.Read', workflow: 'SYS.Override.Workflow', edit: 'SYS.Override.Edit' },
 } as const;

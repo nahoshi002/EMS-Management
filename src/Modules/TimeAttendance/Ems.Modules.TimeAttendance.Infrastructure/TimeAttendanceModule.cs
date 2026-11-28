@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Exports;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
@@ -31,6 +32,7 @@ public sealed class TimeAttendanceModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<TimeDbContext>(configuration, TimeDbContext.SchemaName);
+        services.AddDataCorrection<TimeDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<ITimeDbContext>(sp => sp.GetRequiredService<TimeDbContext>());
         services.AddTimeAttendanceApplication();
         services.AddOptions<TimeOptions>().Bind(configuration.GetSection(TimeOptions.SectionName));

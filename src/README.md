@@ -127,6 +127,8 @@ dotnet run --project tools/ModelGen -- --verify     # CI: mã 1 nếu Generated/
 | Điểm | Đang làm | Chờ |
 | --- | --- | --- |
 | Xác thực | JWT HMAC + `POST /Auth/Dev-Token` chỉ ở Development; có `Auth:Jwt:Authority` cho OIDC | KT-01 |
+| Công cụ vượt quyền (ADR-0009) | 3 quyền SYS.Override.Read/Workflow/Edit, lý do + nhật ký, không duyệt thứ hai, không xóa | Chủ dự án chốt 2026-11-28 – chờ sổ 06 ghi nhận |
+| Duyệt theo cấp (ADR-0008) | ManagerLevel Unit/Parent/Top/Branch, bỏ qua cấp trùng người, điều kiện bước theo loại hồ sơ | Chủ dự án chốt 2026-11-28 – chờ sổ 06 ghi nhận |
 | Danh sách trạng thái ORG/IAM | `Active/Inactive`, User `Active/Locked` | sổ 06 / `status-values.json` |
 | Gỡ quyền khỏi vai trò | xóa dòng `Role_Permission` (có Audit_Log) – ngoại lệ quy tắc 10 | chủ nghiệp vụ |
 | Tên đăng nhập duy nhất trong công ty | kiểm tra ở use case | NV-01 |

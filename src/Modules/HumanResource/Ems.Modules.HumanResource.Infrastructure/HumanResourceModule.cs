@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
@@ -24,6 +25,7 @@ public sealed class HumanResourceModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<HumanResourceDbContext>(configuration, HumanResourceDbContext.SchemaName);
+        services.AddDataCorrection<HumanResourceDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IHumanResourceDbContext>(sp => sp.GetRequiredService<HumanResourceDbContext>());
         services.AddHumanResourceApplication();
         services.AddOptions<Application.Personnel.PersonnelOptions>().Bind(configuration.GetSection(Application.Personnel.PersonnelOptions.SectionName));

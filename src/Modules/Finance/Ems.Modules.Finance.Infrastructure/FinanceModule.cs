@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -32,6 +33,7 @@ namespace Ems.Modules.Finance.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.FinanceDbContext>(configuration, Persistence.FinanceDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.FinanceDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IFinanceDbContext>(sp => sp.GetRequiredService<Persistence.FinanceDbContext>());
             services.AddFinanceApplication();
         }

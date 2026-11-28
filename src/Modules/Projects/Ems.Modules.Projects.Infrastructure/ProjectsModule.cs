@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Exports;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
@@ -34,6 +35,7 @@ namespace Ems.Modules.Projects.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.ProjectsDbContext>(configuration, Persistence.ProjectsDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.ProjectsDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IProjectsDbContext>(sp => sp.GetRequiredService<Persistence.ProjectsDbContext>());
             services.AddProjectsApplication();
         }

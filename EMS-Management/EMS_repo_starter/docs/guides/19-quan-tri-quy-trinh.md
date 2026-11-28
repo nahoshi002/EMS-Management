@@ -192,6 +192,25 @@ Khi đã bật: các báo cáo có thêm nút **Ký số PDF** cạnh **Tải PD
 
 Không có trên màn hình (chỉ đặt ở biến môi trường vì liên quan khởi động và bảo mật lõi): chuỗi kết nối CSDL, khóa ký đăng nhập, cấu hình OIDC, thư mục tệp, khóa chủ.
 
+### Công cụ quản trị (vượt quyền)
+
+- **Đường dẫn:** Quản trị hệ thống → Công cụ quản trị
+- **Quyền** (nhạy cảm, chỉ tác dụng khi phạm vi **toàn công ty**, không vai trò nào có sẵn – một quản trị khác phải cấp):
+
+| Mức | Quyền | Làm được |
+| --- | --- | --- |
+| 1 – Tra cứu | `SYS.Override.Read` | Xem mọi bảng dữ liệu của công ty (chỉ đọc). |
+| 2 – Gỡ kẹt quy trình | `SYS.Override.Workflow` | Gồm mức 1; xem **Hồ sơ kẹt**, giao lại bước duyệt, hủy quy trình, tính lại người duyệt. |
+| 3 – Sửa dữ liệu | `SYS.Override.Edit` | Gồm mức 1–2; sửa trường và trạng thái của mọi bản ghi; **Tài khoản**: mở khóa, cấp vai trò khẩn cấp có thời hạn. |
+
+- **Làm gì được:**
+  - **Tra cứu dữ liệu**: chọn bảng (nhóm theo phân hệ, có mô tả tiếng Việt) → tìm theo mã, tên hoặc ID → **Mở**. Lần mở đầu tiên hỏi **Lý do tra cứu**; lý do này được ghi nhật ký mỗi lần mở bản ghi trong phiên. Trường nhạy cảm (vd số định danh) hiện "Bị che" nếu thiếu quyền riêng của phân hệ; bảng lương, khiếu nại, sự cố hạn chế cần quyền riêng mới mở được.
+  - **Sửa dữ liệu** (mức 3): trong bản ghi bấm **Sửa dữ liệu** → sửa các ô → nhập **Lý do sửa** → **Lưu**. Đổi trạng thái phải xác nhận thêm. Cảnh báo: sửa trực tiếp **không chạy quy tắc nghiệp vụ** (số dư, tổng tiền… không tự tính lại).
+  - **Hồ sơ kẹt** (mức 2): hồ sơ thiếu người duyệt, người được giao bị khóa, hoặc chờ quá số ngày (mặc định 3). Nút **Giao lại** (chọn người duyệt mới + lý do), **Tính lại người duyệt**, **Hủy quy trình**.
+  - **Tài khoản** (mức 3): **Mở khóa**, **Vai trò khẩn cấp** (chọn vai trò, **Hiệu lực đến** bắt buộc, lý do).
+  - **Nhật ký vượt quyền**: mọi lần xem/sửa/gỡ kẹt bằng công cụ, người thực hiện, lý do, giá trị trước/sau.
+- **Không làm được:** xóa bản ghi; sửa nhật ký kiểm toán, mật khẩu, khóa bí mật; sửa bảng chỉ thêm; sửa cấu hình hệ thống (dùng màn Cấu hình hệ thống); sửa tài khoản, vai trò, ủy quyền của **chính mình** hay quyền của vai trò mình đang giữ.
+
 ### Sổ tích hợp
 
 ![Sổ tích hợp](images/sys-integration.jpg)
@@ -209,6 +228,8 @@ Không có trên màn hình (chỉ đặt ở biến môi trường vì liên qu
 - **Trạng thái:** **Đang xử lý**, **Đã xử lý**, **Cần đối soát**, **Cho nạp lại**, **Đã giải quyết**.
 
 ## Quy tắc cần nhớ
+
+- Công cụ quản trị vượt quyền (chốt 2026-11-28, ADR-0009): mọi thao tác **bắt buộc lý do**, ghi **Nhật ký vượt quyền**, áp dụng ngay; không xóa, không sửa nhật ký kiểm toán; dữ liệu lương/hạn chế vẫn cần quyền riêng.
 
 - Duyệt gắn với **phiên bản hồ sơ** lúc trình: hồ sơ bị sửa sau khi trình thì không duyệt được bản cũ – phải trả bổ sung để trình lại (BR-WF-01).
 - Người lập hoặc người trình **không được tự duyệt bước cuối**, kể cả khi quyết thay theo ủy quyền (FR-SYS-004).

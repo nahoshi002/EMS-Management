@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -33,6 +34,7 @@ namespace Ems.Modules.Risks.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.RisksDbContext>(configuration, Persistence.RisksDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.RisksDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IRisksDbContext>(sp => sp.GetRequiredService<Persistence.RisksDbContext>());
             services.AddRisksApplication();
             services.AddOptions<RiskOptions>().Bind(configuration.GetSection(RiskOptions.SectionName));

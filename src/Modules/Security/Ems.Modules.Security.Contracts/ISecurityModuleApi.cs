@@ -66,6 +66,21 @@ public interface ISecurityModuleApi
     /// <summary>Các ủy quyền đang hiệu lực mà <paramref name="toUserId"/> được nhận (hàng đợi việc duyệt thay).</summary>
     Task<IReadOnlyList<DelegationGrant>> GetEffectiveDelegationsToAsync(Guid toUserId, DateTimeOffset at,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Vai trò đang hiệu lực của tài khoản (công cụ vượt quyền: chặn sửa vai trò mình đang giữ – chốt 2026-11-28).</summary>
+    Task<IReadOnlySet<Guid>> GetActiveRoleIdsAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Công cụ vượt quyền mức 3 (SYS kiểm quyền SYS.Override.Edit và chặn tự thao tác trên chính mình): mở khóa tài khoản như lệnh mở khóa thường
+    /// (về đầu thang khóa mật khẩu, vẫn giữ FR-IAM-001 một tài khoản hoạt động mỗi nhân viên), ghi nhật ký Admin_Override.Edit kèm lý do.
+    /// </summary>
+    Task<Ems.SharedKernel.Results.Result> OverrideUnlockUserAsync(Guid userId, string reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Công cụ vượt quyền mức 3: cấp vai trò khẩn cấp phạm vi toàn công ty từ bây giờ tới <paramref name="effectiveTo"/> (bắt buộc), kèm lý do.
+    /// </summary>
+    Task<Ems.SharedKernel.Results.Result<Guid>> OverrideGrantRoleAsync(Guid userId, Guid roleId, DateTimeOffset effectiveTo, string reason,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed record DelegationGrant(Guid DelegationId, Guid FromUserId, string ScopeType);

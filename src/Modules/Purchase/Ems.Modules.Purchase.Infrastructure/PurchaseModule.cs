@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -32,6 +33,7 @@ namespace Ems.Modules.Purchase.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.PurchaseDbContext>(configuration, Persistence.PurchaseDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.PurchaseDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IPurchaseDbContext>(sp => sp.GetRequiredService<Persistence.PurchaseDbContext>());
             services.AddPurchaseApplication();
             services.AddOptions<PurchaseOptions>().Bind(configuration.GetSection(PurchaseOptions.SectionName));

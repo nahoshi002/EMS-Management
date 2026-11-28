@@ -69,6 +69,7 @@ import { ImportsPage } from '@/features/sys/ImportsPage';
 import { InstancesPage, WorkflowReportPage } from '@/features/sys/InstancesPage';
 import { DelegationsPage, IntegrationPage } from '@/features/sys/SysPages';
 import { SettingsPage } from '@/features/sys/SettingsPage';
+import { AdminToolsPage } from '@/features/sys/AdminToolsPage';
 import { WorkflowsPage } from '@/features/sys/WorkflowsPage';
 import { AppLayout } from '@/layout/AppLayout';
 import { PortalLayout } from '@/layout/PortalLayout';
@@ -210,6 +211,7 @@ export const routes: RouteObject[] = [
       { path: 'sys/imports', element: guard([P.importBatch.read], <ImportsPage />) },
       { path: 'sys/integration', element: guard([P.integrationMessage.read], <IntegrationPage />) },
       { path: 'sys/settings', element: guard([P.setting.read], <SettingsPage />) },
+      { path: 'sys/admin-tools', element: guard([P.adminOverride.read, P.adminOverride.workflow, P.adminOverride.edit], <AdminToolsPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

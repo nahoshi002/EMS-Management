@@ -66,6 +66,20 @@ public static class PlatformPermissions
         public const string Manage = "SYS.Setting.Manage";
     }
 
+    /// <summary>
+    /// Công cụ quản trị vượt quyền 3 mức (chốt 2026-11-28, ADR-0009). Mức trên bao gồm mức dưới. Không gán sẵn cho vai trò nào; chỉ có tác dụng
+    /// toàn công ty; mọi thao tác bắt buộc lý do và ghi nhật ký Admin_Override.*. Không xóa cứng, không sửa nhật ký kiểm toán.
+    /// </summary>
+    public static class Override
+    {
+        [PermissionInfo("Tra cứu dữ liệu vượt phạm vi (mức 1)", "Xem mọi bảng nghiệp vụ trong công ty, chỉ đọc; lương, hồ sơ hạn chế, số định danh vẫn cần quyền riêng. Mỗi lần mở bản ghi ghi nhật ký kèm lý do.", Sensitive = true, CompanyWideOnly = true)]
+        public const string Read = "SYS.Override.Read";
+        [PermissionInfo("Gỡ kẹt quy trình duyệt (mức 2)", "Gồm mức 1; xem hồ sơ trình duyệt bị kẹt, giao lại bước duyệt, hủy quy trình, tính lại người duyệt – kèm lý do.", Sensitive = true, CompanyWideOnly = true)]
+        public const string Workflow = "SYS.Override.Workflow";
+        [PermissionInfo("Sửa dữ liệu vượt quyền (mức 3)", "Gồm mức 1–2; sửa trường và trạng thái của mọi bản ghi (kể cả lương, tài chính, kho, tài khoản) không qua quy tắc nghiệp vụ – kèm lý do, ghi nhật ký trước/sau.", Sensitive = true, CompanyWideOnly = true)]
+        public const string Edit = "SYS.Override.Edit";
+    }
+
     public static class Import
     {
         [PermissionInfo("Xem lô nhập dữ liệu", "Xem lô nhập, mẫu nhập và tải danh sách lỗi.")]
@@ -98,5 +112,6 @@ internal sealed class PlatformPermissionProvider : IPermissionDefinitionProvider
             PlatformPermissions.Import.Read, PlatformPermissions.Import.Create,
             PlatformPermissions.Integration.Read, PlatformPermissions.Integration.Receive, PlatformPermissions.Integration.Reconcile,
             PlatformPermissions.Setting.Read, PlatformPermissions.Setting.Manage,
+            PlatformPermissions.Override.Read, PlatformPermissions.Override.Workflow, PlatformPermissions.Override.Edit,
         }.Select(code => PermissionDefinition.FromCode(code));
 }

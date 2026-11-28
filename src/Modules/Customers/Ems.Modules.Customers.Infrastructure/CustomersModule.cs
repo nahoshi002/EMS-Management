@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -34,6 +35,7 @@ namespace Ems.Modules.Customers.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.CustomersDbContext>(configuration, Persistence.CustomersDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.CustomersDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<ICustomersDbContext>(sp => sp.GetRequiredService<Persistence.CustomersDbContext>());
             services.AddCustomersApplication();
             services.AddOptions<CrmOptions>().Bind(configuration.GetSection(CrmOptions.SectionName));
