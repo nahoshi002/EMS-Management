@@ -54,7 +54,7 @@ function PartnersTab() {
 
   return (
     <>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Partner" exportParams={{ ...list.query, Status: status }}
@@ -67,7 +67,7 @@ function PartnersTab() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 130 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.pur.partnerType, dataIndex: 'type', width: 130 },
@@ -89,7 +89,7 @@ function PartnersTab() {
               </Space>
             ),
           },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<Partner, Values>
         open={editing !== undefined}

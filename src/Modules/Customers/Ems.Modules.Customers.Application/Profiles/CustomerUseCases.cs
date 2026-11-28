@@ -175,7 +175,7 @@ internal sealed class CustomerHandlers(
                 profiles.TryGetValue(c.PartnerId, out var p) ? p.Code : string.Empty,
                 p?.Name ?? string.Empty,
                 owners.GetValueOrDefault(c.OwnerUserId)?.Name)).ToList(),
-            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
     public async Task<Result<CustomerDetailDto>> Handle(GetCustomerQuery query, CancellationToken cancellationToken)

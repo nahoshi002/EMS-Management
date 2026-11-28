@@ -69,7 +69,7 @@ export function UsersPage() {
 
   return (
     <Card title={vi.user.title}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.user.create) ? () => setEditing(null) : undefined}
@@ -107,7 +107,7 @@ export function UsersPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.user.loginName, dataIndex: 'loginName' },
           { title: vi.user.type, dataIndex: 'type', width: 130, render: (t: string) => vi.user.types[t] ?? t },
           { title: vi.user.employee, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
@@ -145,7 +145,7 @@ export function UsersPage() {
               </Space>
             ),
           },
-        ]}
+        ], q.data)}
       />
 
       <EntityFormModal<User, Values>

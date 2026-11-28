@@ -12,6 +12,7 @@ import { useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
 import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type RosterView = Schemas['RosterViewDto'];
 type ShiftSetting = Schemas['ShiftSettingViewDto'];
@@ -142,6 +143,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
         <Space direction="vertical" style={{ width: '100%' }}>
           <Space wrap>
             <StatusTag status={d.roster.status} />
+            <WorkflowProgressButton resourceType="Roster" resourceId={d.roster.id} />
             {manage && <Button onClick={() => generate.mutate()} loading={generate.isPending}>{r.generate}</Button>}
             {manage && <Button onClick={() => setPatternOpen(true)}>{r.applyPattern}</Button>}
             {draft && can(P.roster.submit) && (

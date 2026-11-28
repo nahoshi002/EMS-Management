@@ -18,6 +18,7 @@ import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters } from '@/shared/urlFilters';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type View = Schemas['TrainingCommitmentViewDto'];
 type Repayment = Schemas['TrainingRepaymentDto'];
@@ -193,7 +194,7 @@ function RepaymentPanel({ repayment: r, canManage, onAdjust, onSubmit, onCancel,
       <Descriptions.Item label={t.basisDate}>{formatDate(r.basisDate)}</Descriptions.Item>
       <Descriptions.Item label={t.calculated}>{formatAmount(r.calculatedAmount, r.currencyCode)}</Descriptions.Item>
       <Descriptions.Item label={t.finalAmount}>{formatAmount(r.amount, r.currencyCode)}</Descriptions.Item>
-      <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} /></Descriptions.Item>
+      <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} /><WorkflowProgressButton resourceType="Training_Repayment" resourceId={r.id} /></Descriptions.Item>
       <Descriptions.Item label={t.collectedOn}>{formatDate(r.collectedOn)}</Descriptions.Item>
       <Descriptions.Item label={vi.shared.note}>{r.note}</Descriptions.Item>
     </Descriptions>

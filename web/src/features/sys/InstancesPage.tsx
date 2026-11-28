@@ -39,7 +39,7 @@ export function InstancesPage() {
   });
   return (
     <Card title={vi.sys.instances}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         searchPlaceholder={vi.common.searchSubmitter} // phiên duyệt không có mã/tên – tìm theo người trình (ui-gaps 2026-11-22)
         exportType="Workflow_Instance"
@@ -55,14 +55,14 @@ export function InstancesPage() {
           </>
         )}
       />
-      <Table<Instance> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)} columns={[
+      <Table<Instance> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)} columns={list.columns([
         { title: vi.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => resourceTypeLabel(t) },
         { title: vi.sys.resourceId, render: (_, i) => <ResourceLink type={i.resourceType} id={i.resourceId} /> },
         { title: vi.common.submitter, dataIndex: 'submittedByUserId', render: (id: string | null) => users.name(id) },
         { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
         { title: vi.labels.taoLuc, dataIndex: 'createdAt', width: 150, render: formatDateTime },
         { title: '', width: 90, render: (_, i) => <Button size="small" onClick={() => setViewing(i.id)}>{vi.common.detail}</Button> },
-      ]} />
+      ], q.data)} />
       <InstanceDrawer instanceId={viewing} onClose={() => setViewing(null)} />
     </Card>
   );

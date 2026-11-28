@@ -18,6 +18,7 @@ import { useListState } from '@/shared/useListState';
 import { ComponentsTable } from './PolicyPages';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Period = Schemas['PayrollPeriodViewDto'];
 type Line = Schemas['PayrollLineDetailDto'];
@@ -54,7 +55,7 @@ export function PayrollPeriodsPage() {
   return (
     <Card title={vi.pay.periods}>
       <ViewFilterTag view={inProgress ? 'In_Progress' : undefined} onClear={() => { setInProgress(false); url.clear('In_Progress'); list.resetPage(); }} />
-<ListToolbar
+<ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Payroll_Period" exportParams={{ ...list.query, Status: status, In_Progress: inProgress || undefined }}
@@ -67,13 +68,13 @@ export function PayrollPeriodsPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 160 },
           { title: vi.time.version, dataIndex: 'versionNumber', width: 90 },
           { title: vi.common.status, dataIndex: 'status', width: 170, render: (s: string, p) => <StatusTag status={s} pending={p.pendingApproval} /> },
           { title: vi.common.updatedAt, width: 160, render: (_, p) => formatDateTime(p.updatedAt ?? p.createdAt) },
           { title: '', width: 90, render: (_, p) => <Button size="small" onClick={() => setViewing(p.id)}>{vi.common.detail}</Button> },
-        ]}
+        ], q.data)}
       />
       <FormModal<Schemas['CreatePayrollPeriodRequest']>
         open={creating}
@@ -144,6 +145,7 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space size="large" wrap>
             <StatusTag status={p.status} pending={p.pendingApproval} />
+            <WorkflowProgressButton resourceType="Payroll_Period" resourceId={p.id} />
             <Statistic title={vi.pay.lines} value={rows.length} />
             <Statistic title={vi.pay.gross} value={money(totals.gross)} />
             <Statistic title={vi.pay.deductions} value={money(totals.ded)} />
@@ -441,7 +443,7 @@ function AdjustmentsTab({ period, lines }: { period: Period; lines: Line[] }) {
           { title: vi.cer.employee, dataIndex: 'payrollLineId', render: lineLabel },
           { title: vi.pay.amount, dataIndex: 'amount', align: 'right', render: (n: number) => <span style={{ color: n < 0 ? '#cf1322' : undefined }}>{money(n)}</span> },
           { title: vi.shared.reason, dataIndex: 'reason' },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string, a) => <StatusTag status={s} pending={a.pendingApproval} /> },
+          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string, a) => <><StatusTag status={s} pending={a.pendingApproval} />{a.pendingApproval && <WorkflowProgressButton resourceType="Payroll_Adjustment" resourceId={a.id} />}</> },
           {
             title: '',
             width: 110,

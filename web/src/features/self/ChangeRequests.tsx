@@ -9,6 +9,7 @@ import { FormModal } from '@/shared/FormModal';
 import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 export type ChangeRequestView = Schemas['EmployeeChangeRequestViewDto'];
 type Employee = Schemas['EmployeeDto'];
@@ -127,7 +128,7 @@ export function ChangeRequestTable({ rows, own, onEdit, loading }: {
           ? <Button size="small" type="link" onClick={() => void downloadFile(`/api/v1/Employee_Change_Request/${r.request.id}/Evidence`, r.evidenceFileName!)}>{r.evidenceFileName}</Button>
           : r.needsEvidence ? <Tag color="orange">{vi.self.needsEvidence}</Tag> : null,
       },
-      { title: vi.common.status, width: 130, render: (_, r) => <StatusTag status={r.request.status} /> },
+      { title: vi.common.status, width: 160, render: (_, r) => <><StatusTag status={r.request.status} /><WorkflowProgressButton resourceType="Employee_Change_Request" resourceId={r.request.id} /></> },
       { title: vi.self.createdAt, width: 140, render: (_, r) => formatDateTime(r.request.createdAt) },
       {
         title: '', width: 300, render: (_, r) => own && r.request.status === 'Draft' && (

@@ -7,6 +7,8 @@ import { downloadFile, rawFetch, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { vi } from '@/i18n/vi';
 import { SmartCaSignModal, useSigningAvailability } from '@/shared/SmartCaSign';
+import { AdvancedSearch, type ListField } from './columnFilters';
+import type { ListState } from './useListState';
 
 /** Thanh công cụ danh sách: tìm kiếm + bộ lọc + tải lại + thêm mới. */
 export function ListToolbar({
@@ -17,6 +19,8 @@ export function ListToolbar({
   filters,
   exportType,
   exportParams,
+  list,
+  fields,
 }: {
   onSearch?: (value: string) => void;
   /** Gợi ý riêng khi màn không tìm theo mã/tên (vd người trình, loại dữ liệu). */
@@ -26,7 +30,10 @@ export function ListToolbar({
   filters?: ReactNode;
   /** Loại dữ liệu xuất (/api/v1/Export/Types) – có thì hiện nút "Xuất Excel" theo bộ lọc hiện tại. */
   exportType?: string;
-  exportParams?: Record<string, string | number | boolean | null | undefined>;
+  exportParams?: Record<string, string | number | boolean | string[] | null | undefined>;
+  /** Danh sách có lọc theo cột (ADR-0011): hiện nút Tìm nâng cao + bộ lọc đã lưu. */
+  list?: ListState;
+  fields?: ListField[] | null;
 }) {
   // Bộ lọc bên trái, nút thao tác bên phải (rà soát giao diện 2026-11-28) – CSS .ems-toolbar trong global.css.
   return (
@@ -36,6 +43,9 @@ export function ListToolbar({
           <Input.Search allowClear placeholder={searchPlaceholder ?? vi.common.searchPlaceholder} onSearch={onSearch} style={{ width: 260 }} />
         )}
         {filters}
+        {list && fields && fields.length > 0 && (
+          <AdvancedSearch fields={fields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
+        )}
       </div>
       <div className="ems-toolbar-actions">
         <Button icon={<ReloadOutlined />} onClick={onReload}>
@@ -90,13 +100,16 @@ export function useOpenParam(): [string | null, () => void] {
  * Nút "Xuất Excel" (quyết định 2026-11-23): máy chủ tạo xlsx theo đúng bộ lọc đang áp dụng và phạm vi quyền của danh sách, ghi nhật ký xuất.
  * <paramref name="params"/> = tham số lọc của API danh sách (bỏ phân trang).
  */
-export function ExportButton({ type, params, label }: { type: string; params?: Record<string, string | number | boolean | null | undefined>; label?: string }) {
+export function ExportButton({ type, params, label }: { type: string; params?: Record<string, string | number | boolean | string[] | null | undefined>; label?: string }) {
   const [busy, setBusy] = useState(false);
   const { message } = App.useApp();
   const run = async () => {
     const query = new URLSearchParams({ Type: type, Format: 'xlsx' });
+    // Lọc theo cột (ADR-0011) chưa áp cho tệp xuất: bỏ Filter và báo người dùng (máy chủ từ chối tham số lạ).
+    const columnFiltered = Array.isArray(params?.Filter) && params.Filter.length > 0;
     for (const [k, v] of Object.entries(params ?? {}))
-      if (v !== undefined && v !== null && v !== '' && k !== 'Page_Number' && k !== 'Page_Size') query.set(k, String(v));
+      if (k !== 'Filter' && !Array.isArray(v) && v !== undefined && v !== null && v !== '' && k !== 'Page_Number' && k !== 'Page_Size') query.set(k, String(v));
+    if (columnFiltered) message.warning(vi.listFilter.exportIgnoresColumns, 6);
     setBusy(true);
     try {
       await downloadFile(`/api/v1/Export?${query.toString()}`, `${type}.xlsx`);
@@ -113,14 +126,17 @@ export function ExportButton({ type, params, label }: { type: string; params?: R
  * Nút tải báo cáo dạng Excel và PDF (quyết định 2026-11-23): gọi đúng API báo cáo với tham số đang xem + Format=xlsx|pdf. Máy chủ dựng tệp
  * (mỗi phần báo cáo một trang tính / một bảng PDF).
  */
-export function ReportFileButtons({ path, params, name }: { path: string; params?: Record<string, string | number | boolean | null | undefined>; name: string }) {
+export function ReportFileButtons({ path, params, name }: { path: string; params?: Record<string, string | number | boolean | string[] | null | undefined>; name: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [signing, setSigning] = useState(false);
   const availability = useSigningAvailability();
   const { message } = App.useApp();
   const url = (format: 'xlsx' | 'pdf') => {
     const query = new URLSearchParams();
-    for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null && v !== '' && k !== 'Format' && k !== 'Section') query.set(k, String(v));
+    for (const [k, v] of Object.entries(params ?? {})) {
+      if (Array.isArray(v)) v.forEach((x) => query.append(k, x));
+      else if (v !== undefined && v !== null && v !== '' && k !== 'Format' && k !== 'Section') query.set(k, String(v));
+    }
     query.set('Format', format);
     return `${path}?${query.toString()}`;
   };

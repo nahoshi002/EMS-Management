@@ -67,7 +67,7 @@ export function PurchaseRequestsPage() {
   return (
     <Card title={vi.pur.requests}>
       <ViewFilterTag view={awaitingOrder ? 'Awaiting_Order' : undefined} onClear={() => { setAwaitingOrder(false); url.clear('Awaiting_Order'); list.resetPage(); }} />
-<ListToolbar
+<ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Purchase_Request" exportParams={{ ...list.query, Status: status, Department_ID: departmentId, Awaiting_Order: awaitingOrder || undefined }}
@@ -86,14 +86,14 @@ export function PurchaseRequestsPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.pur.number, dataIndex: 'number', width: 140 },
           { title: vi.pur.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
           { title: vi.pur.reason, dataIndex: 'reason', ellipsis: true },
           { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
           { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
           { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{vi.common.detail}</Button> },
-        ]}
+        ], q.data)}
       />
       <RequestFormModal open={creating} onClose={() => setCreating(false)} onSaved={setViewing} />
       <RequestDrawer requestId={viewing} onClose={() => setViewing(null)} />

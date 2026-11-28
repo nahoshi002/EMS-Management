@@ -15,6 +15,7 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Contract = Schemas['EmployeeContractDto'];
 type DecisionView = Schemas['EmployeeDecisionViewDto'];
@@ -79,7 +80,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
           { title: vi.hr.parentContract, dataIndex: 'parentContractId', render: (id: string | null) => (id ? numberOf(id) : '') },
           { title: vi.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
           { title: vi.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: vi.common.status, dataIndex: 'status', width: 160, render: (s: string, x) => <><StatusTag status={s} />{s === 'Draft' && <WorkflowProgressButton resourceType="Employee_Contract" resourceId={x.id} />}</> },
           {
             title: vi.common.actions,
             width: 230,
@@ -210,7 +211,7 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
             ),
           },
           { title: vi.hr.effectiveDate, width: 120, render: (_, d) => formatDate(d.decision.effectiveDate) },
-          { title: vi.common.status, width: 130, render: (_, d) => <StatusTag status={d.decision.status} /> },
+          { title: vi.common.status, width: 160, render: (_, d) => <><StatusTag status={d.decision.status} />{d.decision.status === 'Draft' && <WorkflowProgressButton resourceType="Employee_Decision" resourceId={d.decision.id} />}</> },
           {
             title: vi.common.actions,
             width: 230,

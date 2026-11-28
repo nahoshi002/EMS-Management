@@ -36,6 +36,8 @@ Quên mật khẩu: nhờ quản trị **Cấp mật khẩu tạm** (chương [0
   để thu gọn menu.
 - **Góc phải trên:** biểu tượng chuông (thông báo, có số chưa đọc) và tên đăng nhập (mở **Hồ sơ của tôi** – khi tài khoản gắn với nhân viên –, **Đổi mật khẩu** và **Đăng xuất**).
 - **Bảng danh sách:** ô tìm kiếm, bộ lọc, phân trang; bấm tiêu đề cột để sắp xếp nếu cột hỗ trợ; nút **Tải lại** lấy dữ liệu mới nhất.
+- **Lọc theo cột** (2026-11-28): cột có biểu tượng phễu ở tiêu đề lọc được. Cột chữ lọc **chứa**; cột trạng thái/loại chọn **một hoặc nhiều** giá trị; cột ngày/số lọc **từ – đến**. Bấm **Lọc** hoặc **Bỏ lọc**. Lọc chạy trên máy chủ nên đúng trên mọi trang.
+- **Tìm nâng cao:** nút trên thanh công cụ mở khung thêm nhiều điều kiện (mọi điều kiện đều phải đúng). Đặt tên rồi bấm **Lưu bộ lọc** để dùng lại; bộ lọc đã lưu nằm ở nút biểu tượng đĩa cạnh **Tìm nâng cao** và chỉ lưu trên trình duyệt của bạn. Nút thùng rác xóa mọi điều kiện đang áp.
 - **Biểu mẫu:** ô có dấu sao là bắt buộc; lỗi hiển thị ngay dưới ô sau khi bấm **Lưu**.
 - Mọi ngày giờ hiển thị theo giờ Việt Nam (Asia/Ho_Chi_Minh).
 
@@ -74,7 +76,7 @@ Menu tên đăng nhập → **Hồ sơ của tôi**: xem thông tin nhân viên 
 | Không xóa được hồ sơ nghiệp vụ | EMS không xóa cứng dữ liệu nghiệp vụ; dùng **Hủy**, **Ngừng sử dụng** hoặc **Thu hồi**. Hồ sơ đã phát hành/đã khóa thay đổi bằng phiên bản mới hoặc hồ sơ điều chỉnh. |
 | Nút bị mờ | Hồ sơ không còn ở trạng thái cho phép thao tác đó (vd đã trình duyệt) hoặc bạn thiếu quyền. |
 | Lỗi hệ thống kèm "mã tương quan" | Chụp lại thông báo (có mã tương quan) gửi bộ phận hỗ trợ để tra cứu. |
-| Nút **Xuất Excel** trên danh sách | Tải tệp xlsx gồm **mọi dòng** khớp bộ lọc và ô tìm kiếm đang dùng (không chỉ trang đang xem), trong phạm vi quyền của bạn; tên người, đơn vị, kho… hiện bằng tên. Mỗi lần xuất được ghi nhật ký. Quá 50.000 dòng thì hệ thống yêu cầu thu hẹp bộ lọc. |
+| Nút **Xuất Excel** trên danh sách | Tải tệp xlsx gồm **mọi dòng** khớp bộ lọc phía trên và ô tìm kiếm đang dùng (chưa áp điều kiện lọc theo cột / tìm nâng cao) (không chỉ trang đang xem), trong phạm vi quyền của bạn; tên người, đơn vị, kho… hiện bằng tên. Mỗi lần xuất được ghi nhật ký. Quá 50.000 dòng thì hệ thống yêu cầu thu hẹp bộ lọc. |
 | Nút **Tải Excel** / **Tải PDF** trên báo cáo | Tải báo cáo đang xem (cùng kỳ, cùng bộ lọc): Excel – mỗi bảng một trang tính để tính toán tiếp; PDF – khổ A4 để in, ký. Tệp Excel và PDF trình bày theo **thể thức văn bản hành chính (Nghị định 30/2020)**: tên cơ quan, quốc hiệu – tiêu ngữ, số và ký hiệu (để trống số cho văn thư ghi), địa danh – ngày, tên loại **BÁO CÁO** + trích yếu, bảng có cột STT, cuối văn bản có **Nơi nhận**, **Người lập biểu** (tên người xuất) và **chức vụ thủ trưởng** ký; phông Times New Roman, lề trên 20 – dưới 20 – trái 30 – phải 15 mm, từ trang 2 đánh số trang ở giữa phía trên; bảng nhiều hơn 7 cột in khổ ngang. Danh sách xuất Excel cũng có phần đầu và khối ký như vậy với tên loại **DANH SÁCH**. Nút **Tải CSV** cũ vẫn giữ cho phần mềm khác đọc. |
 
 ![Hộp so sánh khi hồ sơ đã được người khác thay đổi](images/conflict-dialog.jpg)

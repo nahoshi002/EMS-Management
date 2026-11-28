@@ -13,6 +13,7 @@ import { FormModal } from '@/shared/FormModal';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { Attempts } from './CampaignDrawer';
+import { AdvancedSearch } from '@/shared/columnFilters';
 
 type Item = Schemas['EmailQueueItemDto'];
 const t = vi.eml.queue;
@@ -58,6 +59,7 @@ export function EmailQueuePage() {
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
           <Input.Search allowClear placeholder={t.search} onSearch={list.setSearch} style={{ width: 280 }} />
+          <AdvancedSearch fields={q.data?.fields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
           <Select allowClear placeholder={vi.common.status} style={{ width: 220 }} value={status} onChange={pick}
             options={statusOptions(STATUSES)} />
           <DatePicker.RangePicker format="DD/MM/YYYY" value={range} onChange={(v) => { setRange(v && v[0] && v[1] ? [v[0], v[1]] : null); list.resetPage(); }} />
@@ -74,7 +76,7 @@ export function EmailQueuePage() {
         pagination={list.pagination(q.data)}
         scroll={{ x: 1400 }}
         expandable={{ expandedRowRender: (m) => <Attempts messageId={m.id} /> }}
-        columns={[
+        columns={list.columns([
           { title: t.createdAt, dataIndex: 'createdAt', width: 140, render: formatDateTime },
           { title: t.recipient, dataIndex: 'address', width: 220, ellipsis: true },
           { title: vi.eml.subject, dataIndex: 'subject', width: 260, ellipsis: true },
@@ -89,7 +91,7 @@ export function EmailQueuePage() {
               <Button size="small" danger onClick={() => setReconciling(m)}>{vi.eml.reconcile}</Button>
             ),
           },
-        ]}
+        ], q.data)}
       />
       <FormModal<{ outcome: string; reason: string }>
         open={reconciling !== null}

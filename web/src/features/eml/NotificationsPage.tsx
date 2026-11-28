@@ -17,6 +17,7 @@ import {
   useOpenNotification,
   type Notification,
 } from './NotificationCenter';
+import { AdvancedSearch } from '@/shared/columnFilters';
 
 /** FR-EML-012: thông báo của tôi – lọc chưa đọc/nhóm, chưa đọc nền xanh nhạt + chữ đậm, bấm dòng để mở hồ sơ nguồn. */
 export function NotificationsPage() {
@@ -52,6 +53,7 @@ export function NotificationsPage() {
     >
       <Space wrap style={{ marginBottom: 16 }}>
         <Input.Search allowClear placeholder={vi.common.searchTitle} onSearch={list.setSearch} style={{ width: 260 }} />
+        <AdvancedSearch fields={q.data?.fields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
         <Segmented
           value={unreadOnly ? 'unread' : 'all'}
           onChange={(v) => { setUnreadOnly(v === 'unread'); list.resetPage(); }}
@@ -89,7 +91,7 @@ export function NotificationsPage() {
           style: { cursor: 'pointer', background: n.readAt ? undefined : token.colorPrimaryBg },
           'data-unread': !n.readAt,
         } as React.HTMLAttributes<HTMLElement>)}
-        columns={[
+        columns={list.columns([
           {
             title: vi.notify.content,
             dataIndex: 'title',
@@ -126,7 +128,7 @@ export function NotificationsPage() {
                 </Button>
               ),
           },
-        ]}
+        ], q.data)}
       />
     </Card>
   );

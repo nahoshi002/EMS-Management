@@ -41,7 +41,7 @@ export function EquipmentTypesPage() {
 
   return (
     <Card title={vi.nav2.equipmentTypes}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Equipment_Type" exportParams={{ ...list.query, Status: status }}
@@ -65,7 +65,7 @@ export function EquipmentTypesPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 160 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.common.status, dataIndex: 'policyStatus', width: 150, render: (s: string) => <StatusTag status={s} /> },
@@ -88,7 +88,7 @@ export function EquipmentTypesPage() {
                 </Space>
               ),
           },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<EquipmentType, Values>
         open={editing !== undefined}

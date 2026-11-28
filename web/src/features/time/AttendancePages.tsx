@@ -18,6 +18,7 @@ import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Period = Schemas['AttendancePeriodDto'];
 type Attendance = Schemas['AttendanceListItemDto'];
@@ -195,15 +196,15 @@ export function AttendancePage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.time.workDate, dataIndex: 'workDate', width: 110, render: formatDate },
           { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
           { title: vi.time.workedTime, dataIndex: 'workedMinutes', width: 100, render: minutes },
           { title: vi.time.overtimeTime, dataIndex: 'approvedOvertimeMinutes', width: 150, render: minutes },
           { title: vi.time.period, dataIndex: 'periodId', width: 130, render: (id: string) => periods.name(id) },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string, r) => <StatusTag status={s} pending={r.pendingApproval} /> },
+          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string, r) => <><StatusTag status={s} pending={r.pendingApproval} />{r.pendingApproval && <WorkflowProgressButton resourceType="Attendance_Adjustment" resourceId={r.id} />}</> },
           { title: '', width: 90, render: (_, a) => <Button size="small" onClick={() => setViewing(a.id)}>{vi.common.detail}</Button> },
-        ]}
+        ], q.data)}
       />
       <FormModal<{ employeeId: string; workDate: Dayjs; workedMinutes: number }>
         open={creating}
@@ -261,7 +262,7 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
       {a && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={a.status} pending={d?.pendingApproval} /></Descriptions.Item>
+            <Descriptions.Item label={vi.common.status}><StatusTag status={a.status} pending={d?.pendingApproval} /><WorkflowProgressButton resourceType="Attendance" resourceId={a.id} /></Descriptions.Item>
             <Descriptions.Item label={vi.time.period}>{periods.name(a.periodId)}</Descriptions.Item>
             <Descriptions.Item label={vi.time.ruleVersion}>{a.ruleVersion}</Descriptions.Item>
             <Descriptions.Item label={vi.time.workedTime}>{minutes(a.workedMinutes)}</Descriptions.Item>

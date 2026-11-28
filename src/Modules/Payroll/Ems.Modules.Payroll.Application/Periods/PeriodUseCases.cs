@@ -124,7 +124,7 @@ internal sealed class PeriodHandlers(
         if (page.IsFailure) return page.Error;
         var pending = await workflow.GetPendingResourceIdsAsync(PeriodWorkflow.Type, page.Value.Items.Select(p => p.Id).ToList(), cancellationToken);
         return new PagedResult<PayrollPeriodViewDto>(page.Value.Items.Select(p => PayrollPeriodViewDto.From(p, pending.Contains(p.Id))).ToList(),
-            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
     public async Task<Result<PayrollPeriodViewDto>> Handle(GetPayrollPeriodQuery query, CancellationToken cancellationToken)

@@ -58,7 +58,7 @@ export function CustomersPage() {
   return (
     <Card title={vi.crm.customers}>
       <ViewFilterTag view={createdFrom ? 'This_Month' : undefined} onClear={() => { setCreatedFrom(undefined); url.clear('Created_From'); list.resetPage(); }} />
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Customer" exportParams={{ ...list.query, Status: status, Created_From: createdFrom }}
@@ -67,14 +67,14 @@ export function CustomersPage() {
           value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />}
       />
       <Table<Row> rowKey={(r) => r.customer.id} loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'partnerCode', width: 140 },
           { title: vi.crm.partner, dataIndex: 'partnerName' },
           { title: vi.crm.segment, width: 160, render: (_, r) => r.customer.segment },
           { title: vi.crm.owner, render: (_, r) => r.ownerName ?? users.name(r.customer.ownerUserId) },
           { title: vi.common.status, width: 140, render: (_, r) => <StatusTag status={r.customer.status} /> },
           { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.customer.id)}>{vi.common.detail}</Button> },
-        ]} />
+        ], q.data)} />
       <FormModal<CreateValues>
         open={creating}
         width={720}

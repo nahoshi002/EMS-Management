@@ -60,7 +60,7 @@ export function IncidentsPage() {
   return (
     <Card title={vi.rsk.incidents}>
       <ViewFilterTag view={occurredFrom ? 'This_Month' : undefined} onClear={() => { setOccurredFrom(undefined); url.clear('Occurred_From'); list.resetPage(); }} />
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Incident" exportParams={{ ...list.query, Status: status, Occurred_From: occurredFrom }}
@@ -69,13 +69,13 @@ export function IncidentsPage() {
           options={statusOptions(['Reported', 'Investigating', 'Pending_Confirmation', 'Resolved', 'Closed', 'Cancelled'])} />}
       />
       <Table<Incident> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.rsk.occurredAt, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
           { title: vi.rsk.description, dataIndex: 'description', ellipsis: true },
           { title: vi.eqc.equipment, dataIndex: 'equipmentId', render: (id: string | null) => equipment.name(id) },
           { title: vi.common.status, dataIndex: 'status', width: 160, render: (s: string) => <StatusTag status={s} /> },
           { title: '', width: 90, render: (_, i) => <Button size="small" onClick={() => setViewing(i.id)}>{vi.common.detail}</Button> },
-        ]} />
+        ], q.data)} />
       <FormModal<IncidentValues>
         open={creating}
         width={720}

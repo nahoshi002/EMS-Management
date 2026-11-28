@@ -54,7 +54,7 @@ export function TemplatesPage() {
 
   return (
     <Card title={vi.eml.templates}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Email_Template" exportParams={{ ...list.query, Status: status }}
@@ -69,7 +69,7 @@ export function TemplatesPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 180 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.eml.moduleCode, dataIndex: 'moduleCode', width: 110 },
@@ -89,7 +89,7 @@ export function TemplatesPage() {
               </Space>
             ),
           },
-        ]}
+        ], q.data)}
       />
       <FormModal<Schemas['CreateEmailTemplateRequest']>
         open={creating}

@@ -148,11 +148,15 @@ internal sealed class ActionHandlers(
             .WhereIf(query.Overdue, a => (a.Status == CorrectiveActionStatus.Open || a.Status == CorrectiveActionStatus.In_Progress) && a.DueDate < today)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Search),
                 a => db.CorrectiveActionDetails.Any(d => d.CorrectiveActionId == a.Id && d.Title.Contains(query.Search!.Trim())));
+        var columns = new SortMap<CorrectiveAction>().Add("status", a => a.Status).Add("dueDate", a => a.DueDate).Add("createdAt", a => a.CreatedAt);
+        var filtered = visible.ApplyFilters(query.Page.Filters, columns);
+        if (filtered.IsFailure) return filtered.Error;
+        visible = filtered.Value;
         var page = query.Page;
         var total = await visible.CountAsync(cancellationToken);
         var items = await ActionSummaries.ForAsync(db, visible.OrderBy(a => a.DueDate).ThenBy(a => a.CreatedAt)
             .Skip(page.Skip).Take(page.PageSize), today, cancellationToken);
-        return new PagedResult<CorrectiveActionSummary>(items, page.PageNumber, page.PageSize, total);
+        return new PagedResult<CorrectiveActionSummary>(items, page.PageNumber, page.PageSize, total) { Fields = columns.Describe() };
     }
 
     public async Task<Result<CorrectiveActionDetailViewDto>> Handle(GetCorrectiveActionQuery query, CancellationToken cancellationToken)

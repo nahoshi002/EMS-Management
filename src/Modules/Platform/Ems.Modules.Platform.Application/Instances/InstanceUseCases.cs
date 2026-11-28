@@ -120,7 +120,7 @@ internal sealed class InstanceQueryHandlers(IPlatformDbContext db, InstanceAcces
         var submittedBy = await db.WorkflowInstances.AsNoTracking().Where(i => ids.Contains(i.Id))
             .Select(i => new { i.Id, i.CreatedByUserId }).ToDictionaryAsync(x => x.Id, x => x.CreatedByUserId, cancellationToken);
         return new PagedResult<WorkflowInstanceListItemDto>(page.Items.Select(i => WorkflowInstanceListItemDto.From(i, submittedBy.GetValueOrDefault(i.Id))).ToList(),
-            page.PageNumber, page.PageSize, page.TotalCount);
+            page.PageNumber, page.PageSize, page.TotalCount) { Fields = page.Fields };
     }
 
     public async Task<Result<WorkflowInstanceDetailDto>> Handle(GetWorkflowInstanceQuery query, CancellationToken cancellationToken)

@@ -52,7 +52,7 @@ export function CasesPage() {
   });
   return (
     <Card title={vi.cs.cases}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Case" exportParams={{ ...list.query, Status: status, Mine: mine || undefined, Open_Only: openOnly || undefined }}
@@ -67,7 +67,7 @@ export function CasesPage() {
         )}
       />
       <Table<Row> rowKey={(r) => r.case.id} loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.cs.number, width: 150, render: (_, r) => r.case.number },
           { title: vi.cs.type, width: 120, render: (_, r) => r.case.type },
           { title: vi.cs.priority, width: 100, render: (_, r) => r.case.priority },
@@ -77,7 +77,7 @@ export function CasesPage() {
           { title: vi.common.status, width: 150, render: (_, r) => <StatusTag status={r.case.status} /> },
           { title: vi.labels.taoLuc, width: 140, render: (_, r) => formatDateTime(r.case.createdAt) },
           { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.case.id)}>{vi.common.detail}</Button> },
-        ]} />
+        ], q.data)} />
       <FormModal<Schemas['CreateCaseRequest']>
         open={creating}
         width={680}

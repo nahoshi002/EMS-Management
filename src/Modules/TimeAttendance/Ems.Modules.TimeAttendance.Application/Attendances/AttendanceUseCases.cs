@@ -93,7 +93,7 @@ internal sealed class AttendanceHandlers(
         var drafts = page.Value.Items.Where(a => a.Status == nameof(AttendanceStatus.Draft)).Select(a => a.Id).ToList();
         var pending = await workflow.GetPendingResourceIdsAsync(ManualAttendanceWorkflow.Type, drafts, cancellationToken);
         return new PagedResult<AttendanceListItemDto>(page.Value.Items.Select(a => AttendanceListItemDto.From(a, pending.Contains(a.Id))).ToList(),
-            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
     public async Task<Result<AttendanceDetailDto>> Handle(GetAttendanceQuery query, CancellationToken cancellationToken)

@@ -290,7 +290,7 @@ internal sealed class PaymentHandlers(
                 var balance = d.Status == nameof(DebtStatus.Cancelled) ? 0 : d.Amount - s;
                 return new DebtBalanceDto(d, s, balance, balance > 0 && d.DueDate < today ? today.DayNumber - d.DueDate.DayNumber : 0);
             }).ToList(),
-            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
     public async Task<Result<IReadOnlyList<DebtSettlementDto>>> Handle(ListDebtSettlementsQuery query, CancellationToken cancellationToken)

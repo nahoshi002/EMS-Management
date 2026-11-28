@@ -38,7 +38,7 @@ export function RolesPage() {
 
   return (
     <Card title={vi.role.title}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.role.create) ? () => setEditing(null) : undefined}
@@ -63,7 +63,7 @@ export function RolesPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 180 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
@@ -92,7 +92,7 @@ export function RolesPage() {
               </Space>
             ),
           },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<Role, Values>
         open={editing !== undefined}

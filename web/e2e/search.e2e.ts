@@ -42,3 +42,27 @@ test('Sổ rủi ro: gõ mã vào ô tìm kiếm → chỉ còn rủi ro đó', 
   await expect(rows.first()).toContainText(risk.code);
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('mọi API danh sách có cột lọc: điều kiện không khớp → 0 bản ghi, cột lạ → 400 (ADR-0011)', async ({ request }) => {
+  test.setTimeout(120_000);
+  const headers = bearer(await devToken(request, fullUser));
+  const spec = await (await request.get(`${apiUrl}/openapi/v1.json`)).json();
+  const problems: string[] = [];
+  let checked = 0;
+  for (const [path, ops] of Object.entries<{ get?: { parameters?: { name: string; required?: boolean }[] } }>(spec.paths)) {
+    const params = ops.get?.parameters ?? [];
+    if (path.includes('{') || !params.some((p) => p.name === 'Filter') || params.some((p) => p.required)) continue;
+    const all = await request.get(`${apiUrl}${path}?Page_Size=1`, { headers });
+    if (!all.ok()) continue;
+    const body = await all.json();
+    const text = (body.fields as { name: string; kind: string }[] | undefined)?.find((f) => f.kind === 'Text');
+    if (!body.totalCount || !text) continue;
+    checked++;
+    const none = await request.get(`${apiUrl}${path}?Page_Size=1&Filter=${encodeURIComponent(`${text.name}~zzqqxx-khong-khop`)}`, { headers });
+    if (!none.ok() || (await none.json()).totalCount !== 0) problems.push(`${path}: lọc ${text.name} không về 0 (${none.status()})`);
+    const bad = await request.get(`${apiUrl}${path}?Filter=${encodeURIComponent('khongCoCot~x')}`, { headers });
+    if (bad.status() !== 400) problems.push(`${path}: cột lạ → ${bad.status()}`);
+  }
+  expect(checked).toBeGreaterThan(10);
+  expect(problems).toEqual([]);
+});

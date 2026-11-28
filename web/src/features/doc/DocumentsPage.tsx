@@ -15,6 +15,7 @@ import { useListState } from '@/shared/useListState';
 import { DocumentDrawer } from './DocumentDrawer';
 import { DetailFields, DIRECTIONS, DirectionTag, toDetailRequest, URGENCIES, UrgencyTag, useDocumentTypes, type DetailValues } from './RegistryParts';
 import { useUrlFilters } from '@/shared/urlFilters';
+import { AdvancedSearch } from '@/shared/columnFilters';
 
 type Entry = Schemas['RegistryEntryDto'];
 type DocStatus = 'Draft' | 'Reviewed' | 'Signed' | 'Published' | 'Superseded' | 'Archived';
@@ -126,6 +127,7 @@ export function DocumentsPage() {
           <div className="ems-toolbar">
             <div className="ems-toolbar-filters">
               <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onSearch={list.setSearch} onChange={(e) => !e.target.value && list.setSearch('')} />
+              <AdvancedSearch fields={q.data?.fields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
               <Select allowClear placeholder={t.direction} style={{ width: 150 }} value={direction} onChange={(v) => { setDirection(v); list.resetPage(); }}
                 options={DIRECTIONS.map((d) => ({ value: d, label: t.directions[d] }))} />
               <Select allowClear placeholder={t.urgency} style={{ width: 130 }} value={urgency} onChange={(v) => { setUrgency(v); list.resetPage(); }}
@@ -147,7 +149,7 @@ export function DocumentsPage() {
             dataSource={q.data?.items ?? []}
             pagination={list.pagination(q.data)}
             onRow={(e) => ({ onClick: () => setViewingId(e.document.id), style: { cursor: 'pointer' } })}
-            columns={[
+            columns={list.columns([
               { title: t.number, width: 150, render: (_, e) => <>{e.detail?.number ?? <Typography.Text type="secondary">{e.document.code}</Typography.Text>}</> },
               { title: t.documentDate, width: 110, render: (_, e) => formatDate(e.detail?.documentDate) },
               {
@@ -164,7 +166,7 @@ export function DocumentsPage() {
               { title: t.department, width: 180, render: (_, e) => e.departmentName },
               { title: t.direction, width: 110, render: (_, e) => <DirectionTag value={e.detail?.direction} /> },
               { title: vi.common.status, width: 130, render: (_, e) => <StatusTag status={e.document.status} /> },
-            ]}
+            ], q.data)}
           />
         </Card>
       </Col>

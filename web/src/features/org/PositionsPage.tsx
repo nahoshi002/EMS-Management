@@ -44,7 +44,7 @@ export function PositionsPage() {
 
   return (
     <Card title={vi.position.title}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.position.create) ? () => setEditing(null) : undefined}
@@ -84,7 +84,7 @@ export function PositionsPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 120 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.position.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
@@ -109,7 +109,7 @@ export function PositionsPage() {
                 </Space>
               ),
           },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<Position, Values>
         open={editing !== undefined}

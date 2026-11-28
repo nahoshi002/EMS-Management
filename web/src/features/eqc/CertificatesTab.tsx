@@ -8,6 +8,7 @@ import { vi } from '@/i18n/vi';
 import { StatusTag } from '@/shared/StatusTag';
 import { CertificateDrawer, validity } from './CertificateDrawer';
 import { CertificateFormModal, type Certificate } from './CertificateForm';
+import type { ColumnsType } from 'antd/es/table';
 
 /** Giấy kiểm định/hiệu chuẩn của một thiết bị (trong chi tiết thiết bị). */
 export function CertificatesTab({ equipmentId }: { equipmentId: string }) {
@@ -38,12 +39,15 @@ export function CertificateTable({
   onOpen,
   equipmentName,
   pagination,
+  decorate,
 }: {
   rows: Certificate[];
   loading: boolean;
   onOpen: (id: string) => void;
   equipmentName?: (id: string) => string;
   pagination?: false | object;
+  /** Gắn ô lọc trên cột (danh sách chính – ADR-0011). */
+  decorate?: (cols: ColumnsType<Certificate>) => ColumnsType<Certificate>;
 }) {
   return (
     <Table<Certificate>
@@ -53,7 +57,7 @@ export function CertificateTable({
       dataSource={rows}
       pagination={pagination ?? false}
       scroll={{ x: 900 }}
-      columns={[
+      columns={(decorate ?? ((c: ColumnsType<Certificate>) => c))([
         ...(equipmentName ? [{ title: vi.eqc.equipment, dataIndex: 'equipmentId', render: (id: string) => equipmentName(id) }] : []),
         { title: vi.eqc.kind, dataIndex: 'kind', width: 110, render: (k: string) => vi.eqc.kinds[k] ?? k },
         { title: vi.shared.number, dataIndex: 'number', width: 130 },
@@ -70,7 +74,7 @@ export function CertificateTable({
             </Button>
           ),
         },
-      ]}
+      ])}
     />
   );
 }

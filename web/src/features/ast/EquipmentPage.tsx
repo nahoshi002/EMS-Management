@@ -87,7 +87,7 @@ export function EquipmentPage() {
       }
     >
       <ViewFilterTag view={notOperational ? 'Not_Operational' : undefined} onClear={() => { setNotOperational(false); url.clear('Not_Operational'); list.resetPage(); }} />
-<ListToolbar
+<ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Equipment" exportParams={{ ...list.query, Type_ID: typeId, Department_ID: departmentId, Lifecycle_Status: lifecycle, Technical_Status: technical, Not_Operational: notOperational || undefined }}
@@ -111,7 +111,7 @@ export function EquipmentPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         scroll={{ x: 1000 }}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 130 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.ast.type, dataIndex: 'typeId', render: (id: string) => types.name(id) },
@@ -135,7 +135,7 @@ export function EquipmentPage() {
               </Space>
             ),
           },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<Equipment, Values>
         open={editing !== undefined}

@@ -137,7 +137,7 @@ internal sealed class LeaveHandlers(
         var cancelling = await workflow.GetPendingResourceIdsAsync(LeaveCancellationWorkflow.Type, ids, cancellationToken);
         return new PagedResult<LeaveRequestListItemDto>(
             page.Value.Items.Select(l => LeaveRequestListItemDto.From(l, pending.Contains(l.Id), cancelling.Contains(l.Id))).ToList(),
-            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
     public async Task<Result<IReadOnlyList<LeaveBalanceDto>>> Handle(GetLeaveBalanceQuery query, CancellationToken cancellationToken)

@@ -264,7 +264,7 @@ internal sealed class CaseHandlers(
         return new PagedResult<CaseListItemDto>(page.Value.Items.Select(c => new CaseListItemDto(c,
                 c.OwnerUserId is { } owner ? owners.GetValueOrDefault(owner)?.Name : null,
                 c.CustomerId is { } customer ? customerNames.GetValueOrDefault(customer)?.Name : null)).ToList(),
-            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
     public async Task<Result<CaseDetailDto>> Handle(GetCaseQuery query, CancellationToken cancellationToken)

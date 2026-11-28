@@ -154,6 +154,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -427,6 +428,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -749,6 +751,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -1028,6 +1031,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -1419,6 +1423,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -4032,6 +4037,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -4430,6 +4436,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -5292,6 +5299,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -6163,6 +6171,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -6662,6 +6671,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -6930,6 +6940,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -7714,6 +7725,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                     From?: string;
                     To?: string;
                     Action?: string;
@@ -7759,6 +7771,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -7935,6 +7948,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -8436,6 +8450,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path: {
@@ -8601,6 +8616,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -9056,6 +9072,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -9815,6 +9832,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -10081,6 +10099,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -10674,6 +10693,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path: {
@@ -10720,6 +10740,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -10879,6 +10900,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -12848,6 +12870,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -13324,6 +13347,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -13610,6 +13634,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -14016,6 +14041,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -14747,6 +14773,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -15135,6 +15162,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -15463,6 +15491,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -16250,6 +16279,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -16537,6 +16567,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -16782,6 +16813,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -17003,6 +17035,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -17162,6 +17195,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -17554,6 +17588,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -17804,6 +17839,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -18481,6 +18517,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -19862,6 +19899,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -21779,6 +21817,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -23134,6 +23173,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -23635,6 +23675,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -24009,6 +24050,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -28699,6 +28741,11 @@ export interface components {
             /** Format: uuid */
             contactId: null | string;
         };
+        ListField: {
+            name: string;
+            kind: string;
+            options: null | string[];
+        };
         LockUserRequest: {
             reason: string;
         };
@@ -29139,6 +29186,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfBranchDto: {
             items: components["schemas"]["BranchDto"][];
@@ -29150,6 +29198,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfBudgetDto: {
             items: components["schemas"]["BudgetDto"][];
@@ -29161,6 +29210,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfCaseListItemDto: {
             items: components["schemas"]["CaseListItemDto"][];
@@ -29172,6 +29222,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfCorrectiveActionSummary: {
             items: components["schemas"]["CorrectiveActionSummary"][];
@@ -29183,6 +29234,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfCustomerListItemDto: {
             items: components["schemas"]["CustomerListItemDto"][];
@@ -29194,6 +29246,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfDebtBalanceDto: {
             items: components["schemas"]["DebtBalanceDto"][];
@@ -29205,6 +29258,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfDepartmentDto: {
             items: components["schemas"]["DepartmentDto"][];
@@ -29216,6 +29270,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfDocumentDto: {
             items: components["schemas"]["DocumentDto"][];
@@ -29227,6 +29282,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEmailCampaignDto: {
             items: components["schemas"]["EmailCampaignDto"][];
@@ -29238,6 +29294,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEmailMessageDto: {
             items: components["schemas"]["EmailMessageDto"][];
@@ -29249,6 +29306,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEmailQueueItemDto: {
             items: components["schemas"]["EmailQueueItemDto"][];
@@ -29260,6 +29318,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEmailTemplateDto: {
             items: components["schemas"]["EmailTemplateDto"][];
@@ -29271,6 +29330,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEmployeeDto: {
             items: components["schemas"]["EmployeeDto"][];
@@ -29282,6 +29342,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEquipmentCertificateDto: {
             items: components["schemas"]["EquipmentCertificateDto"][];
@@ -29293,6 +29354,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEquipmentDto: {
             items: components["schemas"]["EquipmentDto"][];
@@ -29304,6 +29366,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEquipmentEligibilityLogDto: {
             items: components["schemas"]["EquipmentEligibilityLogDto"][];
@@ -29315,6 +29378,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEquipmentTypeDto: {
             items: components["schemas"]["EquipmentTypeDto"][];
@@ -29326,6 +29390,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfFinanceRequestDto: {
             items: components["schemas"]["FinanceRequestDto"][];
@@ -29337,6 +29402,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfImportBatchDto: {
             items: components["schemas"]["ImportBatchDto"][];
@@ -29348,6 +29414,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfIncidentDto: {
             items: components["schemas"]["IncidentDto"][];
@@ -29359,6 +29426,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfIntegrationMessageDto: {
             items: components["schemas"]["IntegrationMessageDto"][];
@@ -29370,6 +29438,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfItemDto: {
             items: components["schemas"]["ItemDto"][];
@@ -29381,6 +29450,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfLeaveRequestListItemDto: {
             items: components["schemas"]["LeaveRequestListItemDto"][];
@@ -29392,6 +29462,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfMaintenanceRequestListItemDto: {
             items: components["schemas"]["MaintenanceRequestListItemDto"][];
@@ -29403,6 +29474,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfMyNotificationDto: {
             items: components["schemas"]["MyNotificationDto"][];
@@ -29414,6 +29486,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfOverrideLogEntryDto: {
             items: components["schemas"]["OverrideLogEntryDto"][];
@@ -29425,6 +29498,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPartnerDto: {
             items: components["schemas"]["PartnerDto"][];
@@ -29436,6 +29510,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPaymentDto: {
             items: components["schemas"]["PaymentDto"][];
@@ -29447,6 +29522,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPayrollPeriodViewDto: {
             items: components["schemas"]["PayrollPeriodViewDto"][];
@@ -29458,6 +29534,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPositionDto: {
             items: components["schemas"]["PositionDto"][];
@@ -29469,6 +29546,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfProjectDto: {
             items: components["schemas"]["ProjectDto"][];
@@ -29480,6 +29558,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPurchaseOrderDto: {
             items: components["schemas"]["PurchaseOrderDto"][];
@@ -29491,6 +29570,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPurchaseRequestDto: {
             items: components["schemas"]["PurchaseRequestDto"][];
@@ -29502,6 +29582,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfRegistryEntryDto: {
             items: components["schemas"]["RegistryEntryDto"][];
@@ -29513,6 +29594,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfRiskDto: {
             items: components["schemas"]["RiskDto"][];
@@ -29524,6 +29606,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfRoleDto: {
             items: components["schemas"]["RoleDto"][];
@@ -29535,6 +29618,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfStockMovementDto: {
             items: components["schemas"]["StockMovementDto"][];
@@ -29546,6 +29630,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfUserDto: {
             items: components["schemas"]["UserDto"][];
@@ -29557,6 +29642,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfWarehouseDto: {
             items: components["schemas"]["WarehouseDto"][];
@@ -29568,6 +29654,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfWorkflowInstanceListItemDto: {
             items: components["schemas"]["WorkflowInstanceListItemDto"][];
@@ -29579,6 +29666,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfWorkShiftDto: {
             items: components["schemas"]["WorkShiftDto"][];
@@ -29590,6 +29678,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PartnerDto: {
             /** Format: uuid */

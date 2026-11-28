@@ -107,7 +107,7 @@ export function DepartmentsPage() {
 
   const listView = (
     <>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.department.create) ? () => setEditing(null) : undefined}
@@ -148,7 +148,7 @@ export function DepartmentsPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         scroll={{ x: 900 }}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 120 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.department.branch, dataIndex: 'branchId', render: (id: string | null) => branches.name(id) },
@@ -183,7 +183,7 @@ export function DepartmentsPage() {
               </Space>
             ),
           },
-        ]}
+        ], q.data)}
       />
     </>
   );

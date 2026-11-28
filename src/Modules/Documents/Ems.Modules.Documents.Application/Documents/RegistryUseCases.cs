@@ -171,11 +171,19 @@ internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser curr
             .WhereIf(query.Unpublished, r => r.d.Status == DocumentStatus.Reviewed || r.d.Status == DocumentStatus.Signed)
             .WhereIf(query.AssignmentsOverdue, r => db.DocumentAssignments.Any(a => a.DocumentId == r.d.Id && a.Status == DocumentAssignmentStatus.Open
                 && a.DueDate != null && a.DueDate < today));
+        // Lọc theo cột (2026-11-28): các cột của sổ văn bản.
+        var columns = SortMaps.For(rows).Add("code", r => r.d.Code).Add("name", r => r.d.Name).Add("status", r => r.d.Status)
+            .Add("number", r => r.x!.Number).Add("documentDate", r => r.x!.DocumentDate).Add("receivedDate", r => r.x!.ReceivedDate)
+            .Add("direction", r => r.x!.Direction).Add("urgency", r => r.x!.Urgency).Add("counterparty", r => r.x!.Counterparty)
+            .Add("summary", r => r.x!.Summary).Add("createdAt", r => r.d.CreatedAt);
+        var filtered = rows.ApplyFilters(query.Page.Filters, columns);
+        if (filtered.IsFailure) return filtered.Error;
+        rows = filtered.Value;
         var total = await rows.CountAsync(cancellationToken);
         var page = await rows.OrderByDescending(r => r.x != null ? r.x.DocumentDate : null).ThenByDescending(r => r.d.CreatedAt)
             .Skip(query.Page.Skip).Take(query.Page.PageSize).Select(r => new { r.d, r.x }).AsNoTracking().ToListAsync(cancellationToken);
         var items = await EnrichAsync(page.Select(p => (p.d, p.x)).ToList(), cancellationToken);
-        return new PagedResult<RegistryEntryDto>(items, query.Page.PageNumber, query.Page.PageSize, total);
+        return new PagedResult<RegistryEntryDto>(items, query.Page.PageNumber, query.Page.PageSize, total) { Fields = columns.Describe() };
     }
 
     public async Task<Result<RegistryCountsDto>> Handle(GetRegistryCountsQuery query, CancellationToken cancellationToken)

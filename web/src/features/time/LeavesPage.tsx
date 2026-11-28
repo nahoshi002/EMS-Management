@@ -18,6 +18,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
+import { AdvancedSearch } from '@/shared/columnFilters';
 
 type Leave = Schemas['LeaveRequestListItemDto'];
 type LeaveStatus = 'Draft' | 'Pending_Approval' | 'Approved' | 'Rejected' | 'Cancelled';
@@ -108,6 +109,7 @@ export function LeavesPage() {
                   <div className="ems-toolbar-filters">
                     <ViewFilterTag view={onDate ? 'Today' : undefined} onClear={() => { setOnDate(undefined); url.clear('On_Date'); list.resetPage(); }} />
                     <Input.Search allowClear placeholder={vi.common.searchLeave} onSearch={list.setSearch} style={{ width: 260 }} />
+                    <AdvancedSearch fields={q.data?.fields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
                     <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
                     <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
                       options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'Rejected', 'Cancelled'])} />
@@ -124,7 +126,7 @@ export function LeavesPage() {
                   loading={q.isFetching}
                   dataSource={rows}
                   pagination={list.pagination(q.data)}
-                  columns={[
+                  columns={list.columns([
                     { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
                     { title: vi.time.leaveType, dataIndex: 'type', width: 140, render: leaveTypeName },
                     { title: vi.ast.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
@@ -149,7 +151,7 @@ export function LeavesPage() {
                         </Space>
                       ),
                     },
-                  ]}
+                  ], q.data)}
                 />
               </>
             ),

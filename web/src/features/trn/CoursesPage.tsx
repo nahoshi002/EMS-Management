@@ -18,7 +18,7 @@ import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
-import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
+import { WorkflowProgressButton, WorkflowProgressLine } from '@/shared/WorkflowProgress';
 
 type Course = Schemas['TrainingCourseDto'];
 type CourseView = Schemas['TrainingCourseViewDto'];
@@ -314,6 +314,7 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
             render: (_, e) => (
               <Space direction="vertical" size={0}>
                 <StatusTag status={e.state} />
+                <WorkflowProgressButton resourceType="Training_Enrollment" resourceId={e.enrollment.id} />
                 {e.withdrawReason && <span style={{ fontSize: 12, color: '#888' }}>{e.withdrawReason}</span>}
               </Space>
             ),

@@ -71,7 +71,7 @@ export function PurchaseOrdersPage() {
     <Card title={vi.pur.orders}>
       <Alert type="info" showIcon style={{ marginBottom: 12 }} message={vi.labels.lapDonMuaTuBaoGia} />
       <ViewFilterTag view={awaitingReceipt ? 'Awaiting_Receipt' : undefined} onClear={() => { setAwaitingReceipt(false); url.clear('Awaiting_Receipt'); list.resetPage(); }} />
-<ListToolbar
+<ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Purchase_Order" exportParams={{ ...list.query, Status: status, Awaiting_Receipt: awaitingReceipt || undefined }}
@@ -83,7 +83,7 @@ export function PurchaseOrdersPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.pur.number, dataIndex: 'number', width: 140 },
           { title: vi.time.version, dataIndex: 'versionNumber', width: 90 },
           { title: vi.pur.supplier, dataIndex: 'supplierId', render: (id: string) => suppliers.name(id) },
@@ -91,7 +91,7 @@ export function PurchaseOrdersPage() {
           { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
           { title: vi.common.updatedAt, width: 150, render: (_, o) => formatDateTime(o.updatedAt ?? o.createdAt) },
           { title: '', width: 90, render: (_, o) => <Button size="small" onClick={() => setViewing(o.id)}>{vi.common.detail}</Button> },
-        ]}
+        ], q.data)}
       />
       <OrderDrawer orderId={viewing} onClose={() => setViewing(null)} onOpen={setViewing} />
     </Card>

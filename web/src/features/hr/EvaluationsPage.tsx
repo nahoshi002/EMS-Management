@@ -16,6 +16,7 @@ import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type EvaluationView = Schemas['EmployeeEvaluationViewDto'];
 const required = [{ required: true, message: vi.common.required }];
@@ -88,7 +89,7 @@ export function EvaluationsPage() {
           { title: vi.cer.employee, render: (_, e) => <EmployeeName id={e.evaluation.employeeId} /> },
           { title: vi.hr.evalPeriod, render: (_, e) => e.evaluation.period, width: 140 },
           { title: vi.hr.evaluator, render: (_, e) => e.evaluatorName ?? (users.name(e.evaluation.evaluatorUserId) || shortId(e.evaluation.evaluatorUserId)) },
-          { title: vi.common.status, width: 130, render: (_, e) => <StatusTag status={e.evaluation.status} /> },
+          { title: vi.common.status, width: 160, render: (_, e) => <><StatusTag status={e.evaluation.status} /><WorkflowProgressButton resourceType="Employee_Evaluation" resourceId={e.evaluation.id} /></> },
           { title: vi.common.updatedAt, width: 150, render: (_, e) => formatDateTime(e.evaluation.updatedAt ?? e.evaluation.createdAt) },
           {
             title: vi.common.actions,

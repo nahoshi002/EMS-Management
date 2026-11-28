@@ -45,7 +45,7 @@ export function ProjectsPage() {
 
   return (
     <Card title={vi.prj.projects}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Project" exportParams={{ ...list.query, Status: status }}
@@ -58,7 +58,7 @@ export function ProjectsPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 130 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.prj.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
@@ -67,7 +67,7 @@ export function ProjectsPage() {
           { title: vi.time.version, dataIndex: 'baselineVersion', width: 90 },
           { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
           { title: '', width: 90, render: (_, p) => <Button size="small" onClick={() => setViewing(p.id)}>{vi.common.detail}</Button> },
-        ]}
+        ], q.data)}
       />
       <FormModal<PlanValues & { code: string; name: string; ownerUserId: string }>
         open={creating}

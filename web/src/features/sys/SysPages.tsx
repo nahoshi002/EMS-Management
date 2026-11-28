@@ -106,7 +106,7 @@ export function IntegrationPage() {
   return (
     <Card title={vi.sys.integration}>
       <ViewFilterTag view={needsAttention ? 'Attention' : undefined} onClear={() => { setNeedsAttention(false); url.clear('Needs_Attention'); list.resetPage(); }} />
-<ListToolbar
+<ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Integration_Message"
@@ -120,7 +120,7 @@ export function IntegrationPage() {
           </>
         )}
       />
-      <Table<Message> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)} columns={[
+      <Table<Message> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)} columns={list.columns([
         { title: vi.sys.systemCode, dataIndex: 'systemCode', width: 130 },
         { title: vi.sys.externalEventId, dataIndex: 'externalEventId' },
         { title: vi.sys.direction, dataIndex: 'direction', width: 100, render: (d: string) => vi.sys.directions[d] ?? d },
@@ -132,7 +132,7 @@ export function IntegrationPage() {
             <Button size="small" onClick={() => setReconciling(m)}>{vi.sys.reconcile}</Button>
           ),
         },
-      ]} />
+      ], q.data)} />
       <FormModal<Schemas['ReconcileIntegrationMessageRequest']> open={reconciling !== null} title={vi.sys.reconcile} initialValues={{ allowRetry: true }}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Integration_Message/{id}/Reconcile', {
           params: { path: { id: reconciling!.id } }, body: { allowRetry: v.allowRetry ?? false, reason: v.reason }, headers: ifMatch(reconciling!.rowVersion),

@@ -87,7 +87,7 @@ export function CertificatesPage() {
       }
     >
       <ViewFilterTag view={expiry} onClear={() => { setExpiry(undefined); url.clear('Expiry'); list.resetPage(); }} />
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Equipment_Certificate" exportParams={{ ...list.query, Equipment_ID: equipmentId, Kind: kind, Lifecycle_Status: lifecycle, Verification_Status: verification }}
@@ -111,6 +111,7 @@ export function CertificatesPage() {
         onOpen={setViewing}
         equipmentName={equipment.name}
         pagination={list.pagination(q.data)}
+        decorate={(c) => list.columns(c, q.data)}
       />
       <CertificateFormModal open={creating} onClose={() => setCreating(false)} />
       <CertificateDrawer certificateId={viewing} onClose={() => setViewing(null)} />

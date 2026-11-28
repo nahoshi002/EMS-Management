@@ -107,7 +107,7 @@ export function EmployeesPage() {
   return (
     <Card title={vi.employee.title}>
       <ViewFilterTag view={contractDays ? 'Contract_Expiring' : undefined} onClear={() => { setContractDays(undefined); url.clear('Contract_Expiring_Days'); list.resetPage(); }} />
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.employee.create) ? () => setEditing(null) : undefined}
@@ -148,7 +148,7 @@ export function EmployeesPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         scroll={{ x: 1000 }}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 110 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.employee.birthDate, dataIndex: 'birthDate', width: 110, render: formatDate },
@@ -186,7 +186,7 @@ export function EmployeesPage() {
               </Space>
             ),
           },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<Employee, Values>
         open={editing !== undefined}

@@ -432,13 +432,13 @@ export function EligibilityTab({ equipment }: { equipment: Equipment }) {
         loading={logs.isFetching}
         dataSource={logs.data?.items ?? []}
         pagination={list.pagination(logs.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.ast.evaluatedAt, dataIndex: 'evaluatedAt', width: 140, render: formatDateTime },
           { title: vi.ast.startAt, dataIndex: 'useFrom', width: 140, render: formatDateTime },
           { title: vi.ast.endAt, dataIndex: 'useTo', width: 140, render: formatDateTime },
           { title: vi.shared.result, dataIndex: 'result', width: 150, render: (s: string) => <StatusTag status={s} /> },
           { title: vi.ast.reasons, dataIndex: 'reasons', render: (raw: string) => reasonText(raw) },
-        ]}
+        ], logs.data)}
       />
     </Space>
   );

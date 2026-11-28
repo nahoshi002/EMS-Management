@@ -53,6 +53,6 @@ internal sealed class MaintenanceListHandler(IAssetDbContext db, AssetAccess acc
             names.TryGetValue(r.EquipmentId, out var n) ? n.Name : string.Empty,
             (r.Status == nameof(MaintenanceRequestStatus.Open) || r.Status == nameof(MaintenanceRequestStatus.In_Progress)) && r.DueDate is { } due && due < today))
             .ToList();
-        return new PagedResult<MaintenanceRequestListItemDto>(items, page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount);
+        return new PagedResult<MaintenanceRequestListItemDto>(items, page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 }

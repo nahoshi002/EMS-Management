@@ -18,6 +18,7 @@ import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Movement = Schemas['StockMovementDto'];
 type MovementDetail = Schemas['StockMovementDetailDto'];
@@ -97,7 +98,7 @@ export function MovementsPage() {
         )
       }
     >
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Stock_Movement" exportParams={{ ...list.query, Type: type, Status: status, Warehouse_ID: warehouseId }}
@@ -118,7 +119,7 @@ export function MovementsPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.inv.number, dataIndex: 'number', width: 140 },
           { title: vi.inv.type, dataIndex: 'type', width: 120, render: (t: string) => vi.inv.types[t] ?? t },
           { title: vi.inv.warehouse, dataIndex: 'warehouseId', render: (id: string) => warehouses.name(id) },
@@ -126,7 +127,7 @@ export function MovementsPage() {
           { title: vi.inv.occurredAt, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
           { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
           { title: '', width: 90, render: (_, m) => <Button size="small" onClick={() => setViewing(m.id)}>{vi.common.detail}</Button> },
-        ]}
+        ], q.data)}
       />
       <MovementFormModal open={creating} onClose={() => setCreating(false)} onSaved={setViewing} />
       <MovementDrawer movementId={viewing} onClose={() => setViewing(null)} onOpen={setViewing} />
@@ -542,6 +543,7 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space wrap>
             <StatusTag status={c.status} />
+            <WorkflowProgressButton resourceType="Stock_Count" resourceId={c.id} />
             <span>{vi.inv.countDate}: {formatDate(c.countDate)}</span>
             {d.adjustmentMovementId && <span>{vi.inv.movements}: {shortId(d.adjustmentMovementId)}</span>}
           </Space>

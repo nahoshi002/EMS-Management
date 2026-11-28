@@ -15,6 +15,7 @@ import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_FORMULA, summarizeFormula, FormulaFields, FormulaView, fromFormulaValues, ItemAmountsField, itemsToRecord, toFormulaValues, type FormulaValues } from './FormulaEditor';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Policy = Schemas['SalaryPolicyDto'];
 type TestRun = Schemas['PolicyTestRunDto'];
@@ -166,6 +167,7 @@ function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space wrap>
             <StatusTag status={p.status} />
+            <WorkflowProgressButton resourceType="Salary_Policy" resourceId={p.id} />
             <span>{vi.common.effectiveFrom}: {formatDate(p.effectiveFrom)}</span>
             {p.effectiveTo && <span>{vi.common.effectiveTo}: {formatDate(p.effectiveTo)}</span>}
             <span style={{ color: '#888' }}>{vi.common.updatedAt}: {formatDateTime(p.updatedAt ?? p.createdAt)}</span>

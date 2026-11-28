@@ -18,6 +18,7 @@ import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type Budget = Schemas['BudgetDto'];
 type BudgetDetail = Schemas['BudgetDetailDto'];
@@ -59,7 +60,7 @@ export function BudgetsPage() {
 
   return (
     <Card title={vi.fin.budgets}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Budget" exportParams={{ ...list.query, Status: status }}
@@ -72,7 +73,7 @@ export function BudgetsPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 150 },
           { title: vi.time.version, dataIndex: 'versionNumber', width: 90 },
           { title: vi.pur.department, dataIndex: 'departmentId', render: (id: string | null) => departments.name(id) },
@@ -81,7 +82,7 @@ export function BudgetsPage() {
           { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
           { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
           { title: '', width: 90, render: (_, b) => <Button size="small" onClick={() => setViewing(b.id)}>{vi.common.detail}</Button> },
-        ]}
+        ], q.data)}
       />
       <BudgetFormModal open={creating} onClose={() => setCreating(false)} onSaved={setViewing} />
       <BudgetDrawer budgetId={viewing} onClose={() => setViewing(null)} onOpen={setViewing} />
@@ -205,6 +206,7 @@ function BudgetDrawer({ budgetId, onClose, onOpen }: { budgetId: string | null; 
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space wrap>
             <StatusTag status={b.status} />
+            <WorkflowProgressButton resourceType="Budget" resourceId={b.id} />
             <span>{departments.name(b.departmentId)}</span>
             <span>{formatDate(b.startDate)} → {formatDate(b.endDate)}</span>
             <span>{b.currencyCode}</span>

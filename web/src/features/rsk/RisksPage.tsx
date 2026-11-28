@@ -45,7 +45,7 @@ export function RisksPage() {
 
   return (
     <Card title={vi.rsk.risks}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Risk" exportParams={{ ...list.query, Status: status, ...(reviewDue ? { ReviewDue: true } : {}) }}
@@ -57,13 +57,13 @@ export function RisksPage() {
         </>}
       />
       <Table<Risk> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 130 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.rsk.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
           { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
           { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{vi.common.detail}</Button> },
-        ]} />
+        ], q.data)} />
       <FormModal<RiskValues>
         open={creating}
         width={720}

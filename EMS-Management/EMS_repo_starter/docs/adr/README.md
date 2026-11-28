@@ -14,3 +14,4 @@ Trạng thái: Đề xuất → Đã chấp nhận → (Thay thế bởi NNNN). 
 | [0007](0007-vnpt-smartca-signing.md) | Ký số VNPT SmartCA (API SP769) cho văn bản DOC và báo cáo PDF | Đã chấp nhận |
 | [0008](0008-manager-level-approval.md) | Duyệt theo cấp quản lý, điều kiện theo loại hồ sơ, "Đang chờ ai" | Đã chấp nhận |
 | [0009](0009-admin-override-tools.md) | Công cụ quản trị vượt quyền 3 mức (tra cứu, gỡ kẹt quy trình, sửa dữ liệu) | Đã chấp nhận |
+| [0011](0011-column-filters.md) | Lọc theo cột và tìm nâng cao cho danh sách | Đã chấp nhận |

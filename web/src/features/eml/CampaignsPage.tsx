@@ -73,7 +73,7 @@ export function CampaignsPage() {
         )
       }
     >
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Email_Campaign" exportParams={{ ...list.query, Status: status }}
@@ -88,13 +88,13 @@ export function CampaignsPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.eml.subject, dataIndex: 'subject' },
           { title: vi.eml.scheduleAt, dataIndex: 'scheduledAt', width: 160, render: formatDateTime },
           { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
           { title: vi.common.updatedAt, width: 150, render: (_, c) => formatDateTime(c.updatedAt ?? c.createdAt) },
           { title: '', width: 100, render: (_, c) => <Button size="small" onClick={() => setViewing(c.id)}>{vi.common.detail}</Button> },
-        ]}
+        ], q.data)}
       />
       <CreateCampaignModal open={creating} onClose={() => setCreating(false)} onCreated={setViewing} />
       <CampaignDrawer campaignId={viewing} onClose={() => setViewing(null)} />

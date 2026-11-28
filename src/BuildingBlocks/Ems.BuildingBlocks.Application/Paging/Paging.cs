@@ -8,8 +8,9 @@ public sealed record PageRequest
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 200;
 
-    public PageRequest(int? pageNumber = null, int? pageSize = null, string? sortBy = null)
+    public PageRequest(int? pageNumber = null, int? pageSize = null, string? sortBy = null, IReadOnlyList<ListFilter>? filters = null)
     {
+        Filters = filters ?? [];
         PageNumber = Math.Max(1, pageNumber ?? 1);
         PageSize = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
         SortBy = string.IsNullOrWhiteSpace(sortBy) ? null : sortBy.Trim();
@@ -22,11 +23,17 @@ public sealed record PageRequest
     public string? SortBy { get; }
 
     public int Skip => (PageNumber - 1) * PageSize;
+
+    /// <summary>Lọc theo cột (2026-11-28): áp trên các trường của <see cref="SortMap{T}"/> – xem <see cref="ListFilter"/>.</summary>
+    public IReadOnlyList<ListFilter> Filters { get; }
 }
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int PageNumber, int PageSize, int TotalCount)
 {
     public int TotalPages => PageSize == 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
+
+    /// <summary>Các cột lọc/sắp xếp được của danh sách (tên, kiểu, giá trị) – để giao diện dựng ô lọc trên cột và tìm nâng cao.</summary>
+    public IReadOnlyList<ListField>? Fields { get; init; }
 }
 
 /// <summary>Danh sách trường được phép sắp xếp (whitelist) cho một loại entity.</summary>
@@ -50,6 +57,10 @@ public sealed class SortMap<T>
     }
 
     public IReadOnlyCollection<string> Fields => _keys.Keys;
+
+    /// <summary>Mô tả các trường để lọc theo cột (kiểu suy từ biểu thức khóa).</summary>
+    public IReadOnlyList<ListField> Describe() =>
+        _keys.Select(k => ListFilters.Describe(k.Key, k.Value.ReturnType)).OfType<ListField>().ToList();
 
     internal bool TryGet(string name, out LambdaExpression key) => _keys.TryGetValue(name, out key!);
 }

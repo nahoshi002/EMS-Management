@@ -405,7 +405,7 @@ function MessagesTab({ campaign }: { campaign: Campaign }) {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         expandable={{ expandedRowRender: (m) => <Attempts messageId={m.id} /> }}
-        columns={[
+        columns={list.columns([
           { title: vi.eml.subject, dataIndex: 'renderedSubject', ellipsis: true },
           { title: vi.common.status, dataIndex: 'status', width: 200, render: (s: string) => <StatusTag status={s} /> },
           { title: vi.common.updatedAt, width: 150, render: (_, m) => formatDateTime(m.updatedAt ?? m.createdAt) },
@@ -417,7 +417,7 @@ function MessagesTab({ campaign }: { campaign: Campaign }) {
                 <Button size="small" danger onClick={() => setReconciling(m)}>{vi.eml.reconcile}</Button>
               ),
           },
-        ]}
+        ], q.data)}
       />
       <FormModal<{ outcome: string; reason: string }>
         open={reconciling !== null}

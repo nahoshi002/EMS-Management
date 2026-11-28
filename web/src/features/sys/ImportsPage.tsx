@@ -127,12 +127,12 @@ export function ImportsPage() {
         </Card>
       )}
       <Card title={vi.labels.loNhap}>
-        <ListToolbar onSearch={list.setSearch} searchPlaceholder={vi.common.searchImportType} onReload={() => void q.refetch()}
+        <ListToolbar list={list} fields={q.data?.fields} onSearch={list.setSearch} searchPlaceholder={vi.common.searchImportType} onReload={() => void q.refetch()}
           exportType="Import_Batch" exportParams={{ ...list.query, Status: status }}
           filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
             options={statusOptions(['Validated', 'Importing', 'Completed', 'Cancelled'])} />} />
         {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-        <Table<Batch> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)} columns={[
+        <Table<Batch> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)} columns={list.columns([
           { title: vi.sys.importType, dataIndex: 'type', width: 160 },
           { title: vi.sys.rowsTotal, dataIndex: 'rowsTotal', width: 100 },
           { title: vi.sys.rowsAccepted, dataIndex: 'rowsAccepted', width: 110 },
@@ -148,7 +148,7 @@ export function ImportsPage() {
               </Space>
             ),
           },
-        ]} />
+        ], q.data)} />
       </Card>
     </Space>
   );

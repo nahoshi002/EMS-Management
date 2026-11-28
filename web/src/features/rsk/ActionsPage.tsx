@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Checkbox, Col, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Row, Select, Space, Table } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import type { Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -35,17 +36,21 @@ interface ActionValues {
   currencyCode: string | null;
 }
 
-export function ActionsTable({ rows, onOpen, loading, pagination }: { rows: Summary[]; onOpen?: (id: string) => void; loading?: boolean; pagination?: false | object }) {
+export function ActionsTable({ rows, onOpen, loading, pagination, decorate }: {
+  rows: Summary[]; onOpen?: (id: string) => void; loading?: boolean; pagination?: false | object;
+  /** Gắn ô lọc trên cột (danh sách chính – ADR-0011). */
+  decorate?: (cols: ColumnsType<Summary>) => ColumnsType<Summary>;
+}) {
   const users = useUserOptions();
   return (
     <Table<Summary> rowKey="id" size="small" loading={loading} dataSource={rows} pagination={pagination ?? false}
-      columns={[
+      columns={(decorate ?? ((c: ColumnsType<Summary>) => c))([
         { title: vi.rsk.title, dataIndex: 'title' },
         { title: vi.rsk.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
         { title: vi.rsk.dueDate, dataIndex: 'dueDate', width: 110, render: (d: string, a) => <span style={{ color: a.overdue ? '#cf1322' : undefined }}>{formatDate(d)}</span> },
         { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
         ...(onOpen ? [{ title: '', width: 90, render: (_: unknown, a: Summary) => <Button size="small" onClick={() => onOpen(a.id)}>{vi.common.detail}</Button> }] : []),
-      ]} />
+      ])} />
   );
 }
 
@@ -69,7 +74,7 @@ export function ActionsPage() {
   });
   return (
     <Card title={vi.rsk.actions}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Corrective_Action" exportParams={{ ...list.query, Status: status, ...(mine ? { Mine: true } : {}), ...(overdue ? { Overdue: true } : {}) }}
@@ -81,7 +86,7 @@ export function ActionsPage() {
           <Checkbox checked={overdue} onChange={(e) => setOverdue(e.target.checked)}>{vi.prj.overdue}</Checkbox>
         </>}
       />
-      <ActionsTable rows={q.data?.items ?? []} loading={q.isFetching} onOpen={setViewing} pagination={list.pagination(q.data)} />
+      <ActionsTable rows={q.data?.items ?? []} loading={q.isFetching} onOpen={setViewing} pagination={list.pagination(q.data)} decorate={(c) => list.columns(c, q.data)} />
       <ActionFormModal open={creating} onClose={() => setCreating(false)} onSaved={setViewing} />
       <ActionDrawer actionId={viewing} onClose={() => setViewing(null)} />
     </Card>

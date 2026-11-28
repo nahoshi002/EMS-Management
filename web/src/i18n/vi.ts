@@ -7,6 +7,41 @@ const LEAVE_TYPES: Record<string, string> = { Annual: 'Phép năm', Sick: 'Ngh�
 
 export const vi = {
   /** Ký số VNPT SmartCA (2026-11-28). */
+  // Lọc theo cột + tìm nâng cao (chốt 2026-11-28, ADR-0011).
+  listFilter: {
+    contains: 'Chứa…',
+    apply: 'Lọc',
+    reset: 'Bỏ lọc',
+    from: 'Từ',
+    to: 'Đến',
+    yes: 'Có',
+    no: 'Không',
+    advanced: 'Tìm nâng cao',
+    advancedTitle: 'Tìm nâng cao',
+    advancedHint: 'Mọi điều kiện đều phải đúng (VÀ). Tìm theo cột lưu ở máy chủ nên đúng trên mọi trang của danh sách.',
+    field: 'Cột',
+    operator: 'Điều kiện',
+    value: 'Giá trị',
+    ops: { '~': 'chứa', '=': 'là một trong', '>=': 'từ', '<=': 'đến' } as Record<string, string>,
+    addCondition: 'Thêm điều kiện',
+    removeCondition: 'Bỏ điều kiện',
+    clearAll: 'Xóa mọi điều kiện lọc',
+    active: (n: number) => `${n} điều kiện lọc`,
+    saved: 'Bộ lọc đã lưu',
+    saveAs: 'Lưu bộ lọc',
+    saveName: 'Tên bộ lọc',
+    savedHint: 'Lưu trên trình duyệt này, chỉ bạn thấy.',
+    deleteSaved: 'Xóa bộ lọc đã lưu',
+    noFields: 'Danh sách này chưa hỗ trợ tìm theo cột.',
+    exportIgnoresColumns: 'Tệp Excel xuất theo ô tìm kiếm và bộ lọc phía trên; chưa áp điều kiện lọc theo cột / tìm nâng cao.',
+    fieldNames: {
+      code: 'Mã', name: 'Tên', status: 'Trạng thái', createdAt: 'Ngày tạo', updatedAt: 'Ngày cập nhật', type: 'Loại',
+      startDate: 'Ngày bắt đầu', endDate: 'Ngày kết thúc', dueDate: 'Hạn', effectiveFrom: 'Hiệu lực từ', effectiveTo: 'Hiệu lực đến',
+      loginName: 'Tên đăng nhập', amount: 'Số tiền', startAt: 'Bắt đầu', endAt: 'Kết thúc', number: 'Số, ký hiệu',
+      documentDate: 'Ngày văn bản', receivedDate: 'Ngày đến', direction: 'Hướng', urgency: 'Độ khẩn', counterparty: 'Nơi gửi/nhận',
+      summary: 'Trích yếu', title: 'Tiêu đề', priority: 'Mức ưu tiên', segment: 'Phân khúc', hireDate: 'Ngày vào làm',
+    } as Record<string, string>,
+  },
   // Công cụ quản trị vượt quyền 3 mức (chốt 2026-11-28, ADR-0009).
   adminTools: {
     title: 'Công cụ quản trị',

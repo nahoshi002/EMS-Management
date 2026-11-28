@@ -37,7 +37,7 @@ export function BranchesPage() {
 
   return (
     <Card title={vi.branch.title}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         onCreate={can(P.branch.create) ? () => setEditing(null) : undefined}
@@ -62,7 +62,7 @@ export function BranchesPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 140 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.branch.address, dataIndex: 'address' },
@@ -89,7 +89,7 @@ export function BranchesPage() {
                 </Space>
               ),
           },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<Branch, Values>
         open={editing !== undefined}

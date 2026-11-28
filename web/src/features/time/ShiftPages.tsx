@@ -50,13 +50,13 @@ export function WorkShiftsPage() {
   });
   return (
     <Card title={vi.time.shifts}>
-      <ListToolbar onSearch={list.setSearch} onReload={() => void q.refetch()} exportType="Work_Shift" exportParams={list.query} onCreate={can(P.workShift.manage) ? () => setEditing(null) : undefined} />
+      <ListToolbar list={list} fields={q.data?.fields} onSearch={list.setSearch} onReload={() => void q.refetch()} exportType="Work_Shift" exportParams={list.query} onCreate={can(P.workShift.manage) ? () => setEditing(null) : undefined} />
       <Table<Shift>
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 120 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.time.startTime, dataIndex: 'startTime', width: 100, render: shortTime },
@@ -64,7 +64,7 @@ export function WorkShiftsPage() {
           { title: vi.time.crossesMidnight, dataIndex: 'crossesMidnight', width: 100, render: (b: boolean) => (b ? vi.common.yes : '') },
           { title: vi.time.breakMinutes, dataIndex: 'breakMinutes', width: 150 },
           { title: '', width: 90, render: (_, s) => can(P.workShift.manage) && <Button size="small" onClick={() => setEditing(s)}>{vi.common.edit}</Button> },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<Shift, ShiftValues>
         open={editing !== undefined}

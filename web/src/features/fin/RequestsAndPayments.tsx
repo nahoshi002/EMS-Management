@@ -21,6 +21,7 @@ import { useListState } from '@/shared/useListState';
 import { BudgetLineSelect } from './BudgetLineSelect';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { ChartCard, GroupedColumns } from '@/shared/charts';
+import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 type FinanceRequest = Schemas['FinanceRequestDto'];
 type FinanceRequestDetail = Schemas['FinanceRequestDetailDto'];
@@ -77,7 +78,7 @@ export function FinanceRequestsPage() {
             children: (
               <>
                 <ViewFilterTag view={unpaid ? 'Unpaid' : undefined} onClear={() => { setUnpaid(false); url.clear('Unpaid'); list.resetPage(); }} />
-<ListToolbar
+<ListToolbar list={list} fields={q.data?.fields}
                   onSearch={list.setSearch}
                   onReload={() => void q.refetch()}
                   exportType="Finance_Request" exportParams={{ ...list.query, Type: type, Status: status, Unpaid: unpaid || undefined }}
@@ -95,7 +96,7 @@ export function FinanceRequestsPage() {
                   loading={q.isFetching}
                   dataSource={q.data?.items ?? []}
                   pagination={list.pagination(q.data)}
-                  columns={[
+                  columns={list.columns([
                     { title: vi.fin.requestType, dataIndex: 'type', width: 170, render: (t: string) => vi.fin.requestTypes[t] ?? t },
                     { title: `${vi.fin.employee} / ${vi.fin.partner}`, render: (_, r) => (r.employeeId ? <EmployeeName id={r.employeeId} /> : partners.name(r.partnerId)) },
                     { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, r) => formatAmount(n, r.currencyCode) },
@@ -103,7 +104,7 @@ export function FinanceRequestsPage() {
                     { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string, r) => <StatusTag status={s} labels={r.type === 'Receipt_Request' ? vi.shared.receiptStatus : undefined} /> },
                     { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
                     { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{vi.common.detail}</Button> },
-                  ]}
+                  ], q.data)}
                 />
               </>
             ),
@@ -207,7 +208,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
       {r && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} labels={r.type === 'Receipt_Request' ? vi.shared.receiptStatus : undefined} /></Descriptions.Item>
+            <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} labels={r.type === 'Receipt_Request' ? vi.shared.receiptStatus : undefined} /><WorkflowProgressButton resourceType="Finance_Request" resourceId={r.id} /></Descriptions.Item>
             <Descriptions.Item label={vi.fin.employee}><EmployeeName id={r.employeeId} /></Descriptions.Item>
             <Descriptions.Item label={vi.fin.partner}>{partners.name(r.partnerId)}</Descriptions.Item>
             <Descriptions.Item label={vi.fin.amount}>{formatAmount(r.amount, r.currencyCode)}</Descriptions.Item>
@@ -354,7 +355,7 @@ export function PaymentsPage() {
 
   return (
     <Card title={vi.fin.payments} extra={can(P.payment.export) && <Button icon={<DownloadOutlined />} onClick={() => void exportAccounting()}>{vi.fin.accountingExport}</Button>}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Payment" exportParams={{ ...list.query, Status: status }}
@@ -467,14 +468,14 @@ export function DebtsPage() {
                     </>
                   }
                 />
-                <Table
+                <Table<Schemas['DebtBalanceDto']>
                   rowKey={(r) => r.debt.id}
                   size="small"
                   loading={q.isFetching}
                   dataSource={q.data?.items ?? []}
                   pagination={list.pagination(q.data)}
                   expandable={{ expandedRowRender: (r) => <Settlements debtId={r.debt.id} currency={r.debt.currencyCode} /> }}
-                  columns={[
+                  columns={list.columns([
                     { title: vi.fin.debtType, render: (_, r) => vi.fin.debtTypes[r.debt.type] ?? r.debt.type, width: 110 },
                     { title: vi.fin.partner, render: (_, r) => partners.name(r.debt.partnerId) },
                     { title: vi.fin.source, render: (_, r) => `${r.debt.sourceType} ${shortId(r.debt.sourceId)}` },
@@ -483,7 +484,7 @@ export function DebtsPage() {
                     { title: vi.fin.dueDate, width: 110, render: (_, r) => formatDate(r.debt.dueDate) },
                     { title: vi.fin.daysOverdue, dataIndex: 'daysOverdue', width: 110, render: (n: number) => (n > 0 ? <span style={{ color: '#cf1322' }}>{n}</span> : '') },
                     { title: vi.common.status, width: 150, render: (_, r) => <StatusTag status={r.debt.status} /> },
-                  ]}
+                  ], q.data)}
                 />
               </>
             ),

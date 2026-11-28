@@ -46,7 +46,7 @@ export function ItemsPage() {
   );
   return (
     <Card title={vi.inv.items}>
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Item" exportParams={{ ...list.query, Status: status }}
@@ -59,7 +59,7 @@ export function ItemsPage() {
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 140 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.inv.baseUnit, dataIndex: 'baseUnit', width: 110 },
@@ -80,7 +80,7 @@ export function ItemsPage() {
               </Space>
             ),
           },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<Item, ItemValues>
         open={editing !== undefined}
@@ -224,14 +224,14 @@ export function WarehousesPage() {
   );
   return (
     <Card title={vi.inv.warehouses}>
-      <ListToolbar onSearch={list.setSearch} onReload={() => void q.refetch()} exportType="Warehouse" exportParams={list.query}
+      <ListToolbar list={list} fields={q.data?.fields} onSearch={list.setSearch} onReload={() => void q.refetch()} exportType="Warehouse" exportParams={list.query}
         onCreate={canManage ? () => setEditing(null) : undefined} />
       <Table<Warehouse>
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
-        columns={[
+        columns={list.columns([
           { title: vi.common.code, dataIndex: 'code', width: 140 },
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.inv.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
@@ -248,7 +248,7 @@ export function WarehousesPage() {
               </Space>
             ),
           },
-        ]}
+        ], q.data)}
       />
       <EntityFormModal<Warehouse, Schemas['SaveWarehouseRequest']>
         open={editing !== undefined}

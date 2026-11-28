@@ -47,7 +47,7 @@ export function MaintenancePage() {
   return (
     <Card title={vi.ast.maintenanceList}>
       <ViewFilterTag view={openOnly ? 'Open' : undefined} onClear={() => { setOpenOnly(false); url.clear('Open_Only'); list.resetPage(); }} />
-      <ListToolbar
+      <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         searchPlaceholder={vi.ast.searchEquipment}
@@ -69,7 +69,7 @@ export function MaintenancePage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         scroll={{ x: 1000 }}
-        columns={[
+        columns={list.columns([
           { title: vi.nav2.equipment, render: (_, r) => `${r.equipmentCode} – ${r.equipmentName}` },
           { title: vi.ast.maintenanceType, width: 170, render: (_, r) => vi.ast.maintenanceTypes[r.request.type] ?? r.request.type },
           {
@@ -89,7 +89,7 @@ export function MaintenancePage() {
             title: vi.common.actions, width: 110,
             render: (_, r) => <Button size="small" onClick={() => setViewingId(r.request.equipmentId)}>{vi.nav2.equipment}</Button>,
           },
-        ]}
+        ], q.data)}
       />
       <EquipmentDrawer equipmentId={viewingId} onClose={() => { setViewingId(null); void q.refetch(); }} />
     </Card>
