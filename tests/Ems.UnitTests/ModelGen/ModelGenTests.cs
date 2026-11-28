@@ -101,7 +101,7 @@ public class ModelGenTests
             "Onboarding_Task", "Project_Baseline", "Project_Labor_Rate", "Project_Task_Dependency", "Project_Task_Update", "Risk_Incident", "Risk_Link", "Risk_Review", "Roster", "Roster_Entry", "Rotation_Pattern", "Shift_Swap_Request", "Signing_Request", "SLA_Policy_State", "Staffing_Requirement",
             "Stock_Count_Line", "Survey_Invitation", "System_Setting", "Time_Clock_Batch", "Time_Clock_Device", "Time_Clock_Enrollment", "Training_Commitment", "Training_Course_Detail",
             "Training_Enrollment_State", "Training_Need",
-            "Training_Repayment", "User_Credential", "Work_Shift_Setting", "Zalo_OA_Connection", "Zalo_OA_Follower", "Zalo_Template"], extensions.Select(e => e.Name).Order());
+            "Training_Repayment", "User_Credential", "Work_Shift_Setting", "Workflow_Policy", "Zalo_OA_Connection", "Zalo_OA_Follower", "Zalo_Template"], extensions.Select(e => e.Name).Order());
         Assert.All(extensions, e => Assert.False(string.IsNullOrWhiteSpace(e.Extension)));
         Assert.All(extensions, e => Assert.Equal(BaseKind.CompanyScoped, Planner.Plan(e, config, []).Kind)); // đủ trường kỹ thuật theo quy ước
 

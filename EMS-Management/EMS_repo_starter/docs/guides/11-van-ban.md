@@ -56,6 +56,16 @@ Khung chi tiết gồm phần thông tin sổ văn bản (số, ngày, loại, �
 2. Bấm **Trình duyệt** → xác nhận. Hồ sơ được chuyển vào quy trình duyệt; người duyệt thấy trong **Việc cần duyệt**. Dòng **Quy trình duyệt** trong chi tiết cho biết văn bản **đang chờ ai** (bước n/N); duyệt theo cấp thì cấp dưới duyệt xong mới tới cấp trên.
 3. Khi quy trình duyệt xong, văn bản chuyển sang **Đã duyệt**.
 4. Nếu văn bản cần chữ ký: người có quyền ký bấm **Ghi nhận đã ký** → trạng thái **Đã ký**. Văn bản không cần ký có thể phát hành thẳng từ **Đã duyệt**.
+
+**Rút gọn theo cấu hình** (Cấu hình hệ thống → Trình duyệt & trình ký; Quy trình duyệt → Chế độ duyệt):
+
+| Cấu hình | Luồng văn bản |
+| --- | --- |
+| Duyệt bật, **Trình ký văn bản = Optional** (mặc định) | Như trên: Trình duyệt → Đã duyệt → (Ghi nhận đã ký / Ký số tùy chọn) → Phát hành. |
+| Trình ký = **Required** | Phải **Đã ký** (ghi nhận hoặc ký số) mới **Phát hành** được. |
+| Trình ký = **Off** | Không có nút Ghi nhận đã ký, Ký số; Đã duyệt → Phát hành. |
+| Chế độ duyệt Văn bản = **Tắt duyệt** | Nút **Xác nhận** thay cho Trình duyệt; văn bản thành **Đã duyệt** ngay. |
+| Tắt duyệt **và** Trình ký = Off | Một nút **Phát hành** ngay từ Nháp (hệ thống tự ghi bước duyệt và phát hành). |
 5. Bấm **Phát hành** → **Đã phát hành**. Văn bản đi phải có số và ngày văn bản trước bước này.
 
 **Các bước – Ký số VNPT SmartCA** (khi quản trị đã bật ở Cấu hình hệ thống → Ký số VNPT SmartCA)

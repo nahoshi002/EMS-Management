@@ -14,6 +14,7 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { SigningStatusTag, SmartCaSignModal, useSigningAvailability } from '@/shared/SmartCaSign';
 import { WorkflowProgress } from '@/shared/WorkflowProgress';
+import { useApprovalPolicy } from '@/shared/approvalPolicy';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { AssignmentsTab, ReadRequirementsTab, RegistryBlock } from './DocumentWork';
@@ -74,6 +75,8 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
   });
   // Ký số VNPT SmartCA (2026-11-28): trạng thái ký số riêng, không đổi trạng thái quy trình.
   const [signing, setSigning] = useState(false);
+  // Chế độ trình duyệt / trình ký (ADR-0010): đổi nhãn Trình → Xác nhận, ẩn bước ký, phát hành một bước.
+  const policy = useApprovalPolicy('Document');
   const signingAvailability = useSigningAvailability();
   const digital = useQuery({
     queryKey: ['document', 'signing', documentId],
@@ -89,6 +92,13 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
   const d = doc.data;
   const isDraft = d?.status === 'Draft';
   const canUpdate = can(P.document.update) && isDraft;
+
+  /** Tắt cả trình duyệt lẫn trình ký: một nút Phát hành từ Nháp (Publish_Direct). */
+  const oneStep = !policy.approvalEnabled && policy.signingMode === 'Off';
+  const publishDirect = useApiMutation(
+    (x: DocumentDto) => unwrap(api.POST('/api/v1/Document/{id}/Publish_Direct', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
+    { invalidate: [['document'], ['workflowProgress']], success: vi.common.done },
+  );
 
   const submit = useApiMutation(
     (x: DocumentDto) => unwrap(api.POST('/api/v1/Document/{id}/Submit', { params: { path: { id: x.id } } })),
@@ -180,19 +190,26 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
           </Descriptions>
 
           <Space wrap>
-            {isDraft && can(P.document.submit) && (
-              <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => submit.mutate(d)} loading={submit.isPending}>
-                {vi.common.submit}
+            {isDraft && can(P.document.submit) && !(oneStep && can(P.document.publish)) && (
+              <ConfirmButton title={policy.approvalEnabled ? vi.common.submitConfirm : vi.approvalMode.confirmHint} onConfirm={() => submit.mutate(d)} loading={submit.isPending}>
+                {policy.approvalEnabled ? vi.common.submit : vi.approvalMode.confirm}
+              </ConfirmButton>
+            )}
+            {isDraft && oneStep && can(P.document.submit) && can(P.document.publish) && (
+              <ConfirmButton title={vi.approvalMode.publishDirectConfirm} onConfirm={() => publishDirect.mutate(d)} loading={publishDirect.isPending}>
+                {vi.approvalMode.publishDirect}
               </ConfirmButton>
             )}
             {(TRANSITIONS[d.status] ?? [])
               .filter((a) => can(TRANSITION_PERMISSION[a]))
+              // Tắt trình ký: ẩn Ghi nhận đã ký; bắt buộc ký: chưa ký thì chưa hiện Phát hành.
+              .filter((a) => !(a === 'Sign' && policy.signingMode === 'Off') && !(a === 'Publish' && d.status === 'Reviewed' && policy.signingMode === 'Required'))
               .map((a) => (
                 <ConfirmButton key={a} title={`${TRANSITION_LABEL[a]} ${d.code}?`} danger={a === 'Archive'} onConfirm={() => transition.mutate({ x: d, action: a })}>
                   {TRANSITION_LABEL[a]}
                 </ConfirmButton>
               ))}
-            {(d.status === 'Reviewed' || d.status === 'Signed') && can(P.document.sign) && signingAvailability.data?.enabled && (
+            {(d.status === 'Reviewed' || d.status === 'Signed') && can(P.document.sign) && signingAvailability.data?.enabled && policy.signingMode !== 'Off' && (
               <Button size="small" icon={<SafetyCertificateOutlined />} onClick={() => setSigning(true)}>{vi.signing.sign}</Button>
             )}
           </Space>

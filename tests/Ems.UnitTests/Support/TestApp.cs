@@ -43,6 +43,18 @@ public sealed class FixedClock(DateTimeOffset now) : TimeProvider
     public override DateTimeOffset GetUtcNow() => Now;
 }
 
+/// <summary>Giá trị cấu hình hệ thống trong test (vd Workflow:GlobalMode, Document:SigningMode).</summary>
+public sealed class TestSettings : Ems.BuildingBlocks.Application.Settings.ISettingsReloader
+{
+    public Dictionary<string, string?> Values { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public void Reload() { }
+
+    public IReadOnlyCollection<string> StoredKeys() => Values.Keys;
+
+    public string? Current(string key) => Values.GetValueOrDefault(key);
+}
+
 public sealed class FakePermissionService : IPermissionService
 {
     public bool AllowAll { get; set; } = true;
@@ -259,6 +271,8 @@ public sealed class TestApp : IDisposable
         services.Configure<DocumentOptions>(o => o.MaxFileSizeBytes = MaxFileSizeBytes);
         if (!useRealPermissionService) services.AddSingleton<IPermissionService>(Permissions);
 
+        // Cấu hình đang áp dụng (trình duyệt / trình ký – ADR-0010): giá trị đặt trong test qua TestApp.Settings.
+        services.AddSingleton<Ems.BuildingBlocks.Application.Settings.ISettingsReloader>(Settings);
         configure?.Invoke(services);
         _provider = services.BuildServiceProvider(validateScopes: true);
     }
@@ -266,6 +280,8 @@ public sealed class TestApp : IDisposable
     public FakeCurrentUser User { get; } = new();
     public FixedClock Clock { get; } = new(new DateTimeOffset(2026, 11, 10, 3, 0, 0, TimeSpan.Zero));
     public FakePermissionService Permissions { get; } = new();
+
+    public TestSettings Settings { get; } = new();
     public RecordingAccessDeniedRecorder Denied { get; } = new();
 
     /// <summary>Thư mục kho tệp của lần chạy test này; xóa khi Dispose.</summary>

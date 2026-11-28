@@ -36,6 +36,18 @@ public static class DocumentErrors
     public static readonly Error FileIntegrityFailed = Error.Failure(
         "DOC_FILE_INTEGRITY_FAILED", "Tệp trong kho không khớp checksum đã lưu; đã chặn tải và cần kiểm tra kho tệp.");
 
+    /// <summary>Cấu hình "Trình ký văn bản" = Off (chốt 2026-11-28, ADR-0010).</summary>
+    public static readonly Error SigningDisabled = Error.Conflict("DOC_SIGNING_DISABLED",
+        "Bước ký văn bản đang tắt trong Cấu hình hệ thống (Trình duyệt & trình ký).");
+
+    /// <summary>Cấu hình "Trình ký văn bản" = Required: phải Đã ký mới phát hành.</summary>
+    public static readonly Error SignatureRequired = Error.Conflict("DOC_SIGNATURE_REQUIRED",
+        "Văn bản phải được ký (ghi nhận đã ký hoặc ký số) trước khi phát hành.");
+
+    /// <summary>Phát hành một bước chỉ dùng được khi trình duyệt văn bản đang tắt.</summary>
+    public static readonly Error ApprovalRequired = Error.Conflict("DOC_APPROVAL_REQUIRED",
+        "Văn bản đang phải trình duyệt – trình duyệt trước rồi mới phát hành.");
+
     public static readonly Error DigitalSignNotAllowed = Error.Conflict("DOC_DIGITAL_SIGN_NOT_ALLOWED",
         "Chỉ ký số văn bản đã duyệt và chưa phát hành.");
 

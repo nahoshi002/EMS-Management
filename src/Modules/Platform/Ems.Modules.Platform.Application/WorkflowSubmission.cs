@@ -23,7 +23,8 @@ internal sealed class WorkflowSubmission(
     IEnumerable<IWorkflowResourceProvider> resources,
     ISecurityModuleApi security,
     IHumanResourceModuleApi humanResource,
-    IOrganizationModuleApi organization)
+    IOrganizationModuleApi organization,
+    Policies.WorkflowPolicyResolver policies)
 {
     public IWorkflowResourceProvider? Resource(string resourceType) => resources.FirstOrDefault(r => r.ResourceType == resourceType);
 
@@ -71,10 +72,25 @@ internal sealed class WorkflowSubmission(
 
         var version = await SelectVersionAsync(instance.ResourceType, cancellationToken);
         if (version is null) return PlatformErrors.NoActiveVersion;
-        var steps = version.GetPlan().ApplicableSteps(snapshot.Value.Amount, snapshot.Value.Category);
-        if (steps.Count == 0) return PlatformErrors.NoApplicableStep;
+        // Chế độ trình duyệt (chốt 2026-11-28, ADR-0010): tắt duyệt → duyệt ngay; "tối đa N cấp" → chỉ N nhóm bước đầu.
+        var policy = await policies.GetAsync(instance.ResourceType, cancellationToken);
+        var steps = Policies.WorkflowPolicyResolver.Limit(version.GetPlan().ApplicableSteps(snapshot.Value.Amount, snapshot.Value.Category), policy.MaxLevels);
+        if (policy.ApprovalEnabled && steps.Count == 0) return PlatformErrors.NoApplicableStep;
 
         instance.Submit(version.Id, snapshot.Value.Version);
+        if (!policy.ApprovalEnabled)
+        {
+            // Mọi kiểm tra nghiệp vụ khi trình đã chạy (GetSnapshotAsync của phân hệ); kết quả Approved đi Outbox như duyệt thường.
+            instance.StartReview();
+            instance.Complete(WorkflowInstanceStatus.Approved);
+            db.RecordAccess("Workflow_Instance", instance.Id, "Auto_Approve", new
+            {
+                reason = policy.GlobalOff ? "Tắt trình duyệt toàn hệ thống" : "Tắt trình duyệt cho loại hồ sơ này",
+                resourceType = instance.ResourceType,
+                resourceId = instance.ResourceId,
+            });
+            return Result.Success();
+        }
         return await AssignApproversAsync(instance, version.GetPlan(), steps, snapshot.Value, cancellationToken);
     }
 
@@ -90,7 +106,9 @@ internal sealed class WorkflowSubmission(
 
         var version = await db.WorkflowVersions.FirstAsync(v => v.Id == instance.WorkflowVersionId, cancellationToken);
         var plan = version.GetPlan();
-        return await AssignApproversAsync(instance, plan, plan.ApplicableSteps(snapshot.Value.Amount, snapshot.Value.Category), snapshot.Value, cancellationToken);
+        var policy = await policies.GetAsync(instance.ResourceType, cancellationToken);
+        var steps = Policies.WorkflowPolicyResolver.Limit(plan.ApplicableSteps(snapshot.Value.Amount, snapshot.Value.Category), policy.MaxLevels);
+        return await AssignApproversAsync(instance, plan, steps, snapshot.Value, cancellationToken);
     }
 
     private async Task<Result> AssignApproversAsync(WorkflowInstance instance, WorkflowPlan plan, IReadOnlyList<WorkflowStep> steps,

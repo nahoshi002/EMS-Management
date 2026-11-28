@@ -19,6 +19,7 @@ import { useListState } from '@/shared/useListState';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { AdvancedSearch } from '@/shared/columnFilters';
+import { useApprovalPolicy } from '@/shared/approvalPolicy';
 
 type Leave = Schemas['LeaveRequestListItemDto'];
 type LeaveStatus = 'Draft' | 'Pending_Approval' | 'Approved' | 'Rejected' | 'Cancelled';
@@ -41,6 +42,7 @@ const leaveTypeName = (code: string) => vi.time.leaveTypes[code] ?? code;
 /** API-TIME-08, FR-TIME-004: đơn nghỉ (nháp, trình, hủy có duyệt) và quỹ phép năm. */
 export function LeavesPage() {
   const { can } = useAuth();
+  const approval = useApprovalPolicy('Leave_Request'); // ADR-0010: tắt duyệt → nút "Xác nhận"
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const list = useListState();
@@ -143,7 +145,7 @@ export function LeavesPage() {
                         <Space wrap>
                           {l.status === 'Draft' && can(P.leave.create) && <Button size="small" onClick={() => setEditing(l)}>{vi.common.edit}</Button>}
                           {l.status === 'Draft' && !l.pendingApproval && can(P.leave.submit) && (
-                            <ConfirmButton title={vi.common.submitConfirm} onConfirm={() => void submit(l)}>{vi.common.submit}</ConfirmButton>
+                            <ConfirmButton title={approval.approvalEnabled ? vi.common.submitConfirm : vi.approvalMode.confirmHint} onConfirm={() => void submit(l)}>{approval.approvalEnabled ? vi.common.submit : vi.approvalMode.confirm}</ConfirmButton>
                           )}
                           {['Draft', 'Approved'].includes(l.status) && !l.pendingCancellation && can(P.leave.cancel) && (
                             <ConfirmButton title={vi.time.cancelLeaveConfirm} danger onConfirm={() => void cancel(l)}>{vi.shared.cancel}</ConfirmButton>

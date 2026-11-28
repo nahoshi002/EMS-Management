@@ -367,3 +367,44 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261128115025_WorkflowPolicy'
+)
+BEGIN
+    CREATE TABLE [Platform].[Workflow_Policy] (
+        [Workflow_Policy_ID] uniqueidentifier NOT NULL,
+        [Workflow_Policy_Resource_Type] nvarchar(100) NOT NULL,
+        [Workflow_Policy_Mode] nvarchar(30) NOT NULL,
+        [Workflow_Policy_Max_Levels] int NULL,
+        [Workflow_Policy_Created_At] datetimeoffset NOT NULL,
+        [Workflow_Policy_Created_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Policy_Updated_At] datetimeoffset NULL,
+        [Workflow_Policy_Updated_By_User_ID] uniqueidentifier NULL,
+        [Workflow_Policy_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Workflow_Policy] PRIMARY KEY ([Workflow_Policy_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261128115025_WorkflowPolicy'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Workflow_Policy_Company_ID_Workflow_Policy_Resource_Type] ON [Platform].[Workflow_Policy] ([Company_ID], [Workflow_Policy_Resource_Type]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261128115025_WorkflowPolicy'
+)
+BEGIN
+    INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
+    VALUES (N'20261128115025_WorkflowPolicy', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

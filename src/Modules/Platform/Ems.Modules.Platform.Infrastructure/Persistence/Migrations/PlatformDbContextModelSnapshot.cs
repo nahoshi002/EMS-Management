@@ -640,6 +640,64 @@ namespace Ems.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("Workflow_Instance", "Platform");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Platform.Domain.WorkflowPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Workflow_Policy_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Workflow_Policy_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Workflow_Policy_Created_By_User_ID");
+
+                    b.Property<int?>("MaxLevels")
+                        .HasColumnType("int")
+                        .HasColumnName("Workflow_Policy_Max_Levels");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Workflow_Policy_Mode");
+
+                    b.Property<string>("ResourceType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Workflow_Policy_Resource_Type");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Workflow_Policy_Row_Version");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Workflow_Policy_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Workflow_Policy_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "ResourceType")
+                        .IsUnique();
+
+                    b.ToTable("Workflow_Policy", "Platform");
+                });
+
             modelBuilder.Entity("Ems.Modules.Platform.Domain.WorkflowTask", b =>
                 {
                     b.Property<Guid>("Id")

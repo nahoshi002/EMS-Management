@@ -15,6 +15,7 @@ public interface IPlatformDbContext : IUnitOfWork
     DbSet<IntegrationMessage> IntegrationMessages { get; }
     DbSet<SystemSetting> SystemSettings { get; }
     DbSet<SigningRequest> SigningRequests { get; }
+    DbSet<WorkflowPolicy> WorkflowPolicies { get; }
 }
 
 /// <summary>

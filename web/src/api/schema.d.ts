@@ -4729,6 +4729,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Document/{id}/Publish_Direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phát hành một bước từ Nháp khi tắt trình duyệt văn bản (ADR-0010, If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Document/{id}/Supersede": {
         parameters: {
             query?: never;
@@ -7743,6 +7781,104 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PagedResultOfOverrideLogEntryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Workflow_Policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chế độ duyệt của các loại hồ sơ đã cấu hình + công tắc chung */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowPoliciesDto"];
+                    };
+                };
+            };
+        };
+        /** Đặt chế độ duyệt cho một loại hồ sơ: Workflow (có thể tối đa 1–3 cấp) hoặc Off (trình là duyệt ngay) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveWorkflowPolicyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowPolicyRowDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Workflow_Policy/Effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chế độ duyệt đang áp dụng cho loại hồ sơ + chế độ trình ký văn bản (để giao diện đổi nút) */
+        get: {
+            parameters: {
+                query: {
+                    Resource_Type: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectiveWorkflowPolicyDto"];
                     };
                 };
             };
@@ -27609,6 +27745,14 @@ export interface components {
             scopeId: null | string;
             scopeName: null | string;
         };
+        EffectiveWorkflowPolicyDto: {
+            resourceType: string;
+            approvalEnabled: boolean;
+            /** Format: int32 */
+            maxLevels: null | number;
+            globalOff: boolean;
+            documentSigningMode: string;
+        };
         EligibilityReasonDto: {
             code: string;
             message: string;
@@ -31478,6 +31622,12 @@ export interface components {
             code: string;
             name: string;
         };
+        SaveWorkflowPolicyRequest: {
+            resourceType: string;
+            mode: string;
+            /** Format: int32 */
+            maxLevels: null | number;
+        };
         SaveWorkflowVersionRequest: {
             definition: components["schemas"]["JsonElement"];
             /** Format: date-time */
@@ -32870,6 +33020,17 @@ export interface components {
         };
         /** @enum {unknown} */
         WorkflowInstanceStatus: "Draft" | "Submitted" | "In_Review" | "Approved" | "Rejected" | "Needs_Revision" | "Cancelled" | null;
+        WorkflowPoliciesDto: {
+            globalOff: boolean;
+            policies: components["schemas"]["WorkflowPolicyRowDto"][];
+        };
+        WorkflowPolicyRowDto: {
+            resourceType: string;
+            mode: string;
+            /** Format: int32 */
+            maxLevels: null | number;
+            rowVersion: null | string;
+        };
         WorkflowProgressAssigneeDto: {
             name: string;
             status: string;

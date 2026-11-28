@@ -41,7 +41,7 @@
       // SYS – quy trình duyệt dùng chung. Audit_Log (cũng ở schema Platform) do SharedDbContext sở hữu.
       "module": "Platform",
       "schema": "Platform",
-      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message", "System_Setting", "Signing_Request" ]
+      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message", "System_Setting", "Signing_Request", "Workflow_Policy" ]
     },
     {
       // AST + EQC dùng chung schema Asset (D02: EQC là nghiệp vụ con của trang thiết bị) → một phân hệ mã nguồn, một DbContext.
@@ -792,6 +792,16 @@
       ]
     },
     {
+      "module": "SYS", "schema": "Platform", "name": "Workflow_Policy",
+      "purpose": "Chế độ trình duyệt theo loại hồ sơ: theo quy trình, tắt duyệt (duyệt ngay khi trình) hoặc giới hạn số cấp",
+      "decision": "2026-11-28 (chủ dự án): cấu hình bật/tắt trình duyệt theo loại hồ sơ + số cấp tối đa, kèm công tắc chung; tắt duyệt thì Trình = duyệt ngay có ghi nhật ký",
+      "fields": [
+        { "name": "Workflow_Policy_Resource_Type", "type": "nvarchar(100)", "required": true, "meaning": "Loại hồ sơ (Workflow_Instance_Resource_Type), duy nhất trong công ty" },
+        { "name": "Workflow_Policy_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Workflow = theo quy trình; Off = tắt duyệt (tự duyệt khi trình)" },
+        { "name": "Workflow_Policy_Max_Levels", "type": "int", "required": false, "meaning": "Số nhóm bước tối đa áp dụng (1–3); trống = mọi bước của quy trình" }
+      ]
+    },
+    {
       "module": "SYS", "schema": "Platform", "name": "Signing_Request",
       "purpose": "Lượt ký số tệp PDF bằng VNPT SmartCA (văn bản DOC, báo cáo PDF): tệp nguồn, mã hiển thị trên app, giao dịch phía CA, người ký theo chứng thư, trạng thái, tệp đã ký",
       "decision": "2026-11-28 (chủ dự án): ký số VNPT SmartCA API SP769 cho văn bản DOC và báo cáo PDF; người ký nhập số định danh mỗi lần (chỉ giữ mã hóa trong lúc ký, xóa khi kết thúc); khung chữ ký hiện; văn bản giữ trạng thái quy trình, chỉ thêm trạng thái ký số",
@@ -1423,6 +1433,10 @@
       "note": "Email vẫn dùng đợt email (FR-EML). Zalo = tin Tư vấn OA (Zalo user id); Zalo_Template = tin mẫu ZBS qua số điện thoại (tính phí – 2026-11-23)."
     },
     "Zalo_Template.Zalo_Template_Status": { "values": [ "Active", "Removed" ], "note": "Removed: không còn trong danh sách mẫu Zalo trả về khi đồng bộ (không xóa)." },
+    "Workflow_Policy.Workflow_Policy_Mode": {
+      "values": [ "Workflow", "Off" ],
+      "note": "2026-11-28: Workflow = theo quy trình đang áp dụng (có thể giới hạn số cấp); Off = tắt duyệt – trình là duyệt ngay, ghi Audit Auto_Approve."
+    },
     "Signing_Request.Signing_Request_Status": {
       "values": [ "Pending", "Waiting_Confirm", "Signed", "Rejected", "Expired", "Failed" ],
       "note": "2026-11-28: Pending (chờ Worker gửi CA) → Waiting_Confirm (chờ người ký xác nhận trên app) → Signed / Rejected (người ký từ chối) / Expired (quá hạn xác nhận) / Failed (lỗi CA, chứng thư, chữ ký không khớp)."

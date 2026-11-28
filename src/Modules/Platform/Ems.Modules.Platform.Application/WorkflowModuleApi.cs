@@ -11,8 +11,11 @@ using Microsoft.Extensions.Logging;
 namespace Ems.Modules.Platform.Application;
 
 /// <summary>Phân hệ sở hữu hồ sơ trình duyệt qua đây (vd API-DOC-05); quyền "trình" do phân hệ đó kiểm tra.</summary>
-internal sealed class WorkflowModuleApi(IPlatformDbContext db, WorkflowSubmission submission) : IWorkflowModuleApi
+internal sealed class WorkflowModuleApi(IPlatformDbContext db, WorkflowSubmission submission, Policies.WorkflowPolicyResolver policies) : IWorkflowModuleApi
 {
+    public Task<WorkflowPolicyInfo> GetPolicyAsync(string resourceType, CancellationToken cancellationToken = default) =>
+        policies.GetAsync(resourceType, cancellationToken);
+
     public async Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, CancellationToken cancellationToken = default)
     {
         var created = await submission.CreateDraftAsync(resourceType, resourceId, cancellationToken);
@@ -87,6 +90,7 @@ public static class DependencyInjection
         services.AddScoped<WorkflowSubmission>();
         services.AddScoped<Instances.InstanceAccess>();
         services.AddScoped<Override.OverrideAccess>();
+        services.AddScoped<Policies.WorkflowPolicyResolver>();
         services.AddScoped<IWorkflowModuleApi, WorkflowModuleApi>();
         services.AddScoped<WorkflowOutcomeDispatcher>();
         services.AddScoped<Ems.BuildingBlocks.Application.Security.IResourceAccessProvider, WorkflowDefinitionResourceAccess>();

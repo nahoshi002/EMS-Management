@@ -76,6 +76,18 @@ Không có ảnh chụp riêng.
 
 - **Trạng thái phiên bản:** **Nháp** (sửa được), **Đang hoạt động** (bất biến), **Ngừng dùng**.
 
+**Chế độ duyệt theo loại hồ sơ** (chốt 2026-11-28, cuối màn Quy trình duyệt):
+
+| Chế độ | Ý nghĩa |
+| --- | --- |
+| Theo quy trình | Dùng đủ các bước của quy trình đang hoạt động (mặc định). |
+| Tối đa 1 / 2 / 3 cấp | Chỉ dùng 1, 2 hoặc 3 cấp đầu của quy trình. |
+| Tắt duyệt | Nút **Trình duyệt** đổi thành **Xác nhận**; hồ sơ được duyệt ngay (vẫn kiểm tra nghiệp vụ, ghi nhật ký "Auto_Approve"). |
+
+- Công tắc chung **Trình duyệt (toàn hệ thống)** ở **Cấu hình hệ thống → Trình duyệt & trình ký**: chọn **Off** thì mọi loại hồ sơ đều duyệt ngay.
+- Đổi chế độ chỉ áp dụng cho hồ sơ trình **sau đó**; hồ sơ đang duyệt vẫn theo quy trình cũ.
+- Loại hồ sơ vẫn cần một quy trình đang hoạt động (kể cả khi tắt duyệt) để ghi dấu vết.
+
 ### Hồ sơ đang trình
 
 ![Hồ sơ trong quy trình](images/sys-instances.jpg)

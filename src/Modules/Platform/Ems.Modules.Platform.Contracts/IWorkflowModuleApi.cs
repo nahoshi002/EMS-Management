@@ -19,6 +19,24 @@ public interface IWorkflowModuleApi
     /// </summary>
     Task<IReadOnlySet<Guid>> GetPendingResourceIdsAsync(string resourceType, IReadOnlyCollection<Guid>? resourceIds,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Chế độ trình duyệt đang áp dụng cho loại hồ sơ (chốt 2026-11-28, ADR-0010): công tắc chung + chế độ của loại.</summary>
+    Task<WorkflowPolicyInfo> GetPolicyAsync(string resourceType, CancellationToken cancellationToken = default);
+}
+
+/// <param name="ApprovalEnabled">false = tắt duyệt: trình là duyệt ngay (ghi nhật ký Auto_Approve).</param>
+/// <param name="MaxLevels">Số nhóm bước tối đa áp dụng; null = mọi bước.</param>
+/// <param name="GlobalOff">Tắt do công tắc chung (Workflow:GlobalMode = Off).</param>
+public sealed record WorkflowPolicyInfo(bool ApprovalEnabled, int? MaxLevels, bool GlobalOff);
+
+/// <summary>Khóa cấu hình chung của trình duyệt / trình ký (Cấu hình hệ thống → Trình duyệt &amp; trình ký).</summary>
+public static class WorkflowSettingKeys
+{
+    public const string GlobalMode = "Workflow:GlobalMode";
+    public const string DocumentSigningMode = "Document:SigningMode";
+
+    /// <summary>Chế độ trình ký văn bản: Optional (mặc định) / Required / Off.</summary>
+    public static string SigningMode(string? configured) => configured is "Required" or "Off" ? configured : "Optional";
 }
 
 /// <summary>Quy trình kèm các bước đã giao (API-SYS-03).</summary>

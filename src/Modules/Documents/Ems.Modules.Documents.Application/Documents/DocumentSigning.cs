@@ -21,7 +21,8 @@ public sealed record StartDocumentSigningCommand(Guid DocumentId, string SignerI
 [RequirePermission(DocumentPermissions.Read)]
 public sealed record GetDocumentSigningQuery(Guid DocumentId) : IQuery<IReadOnlyList<SigningRequestInfo>>;
 
-internal sealed class DocumentSigningHandlers(IDocumentsDbContext db, DocumentAccess access, IFileStore files, IDigitalSigningService signing) :
+internal sealed class DocumentSigningHandlers(IDocumentsDbContext db, DocumentAccess access, IFileStore files, IDigitalSigningService signing,
+    Ems.BuildingBlocks.Application.Settings.ISettingsReloader settings) :
     ICommandHandler<StartDocumentSigningCommand, SigningRequestInfo>,
     IQueryHandler<GetDocumentSigningQuery, IReadOnlyList<SigningRequestInfo>>
 {
@@ -29,6 +30,7 @@ internal sealed class DocumentSigningHandlers(IDocumentsDbContext db, DocumentAc
     {
         var document = await access.FindAsync(DocumentPermissions.Sign, command.DocumentId, cancellationToken);
         if (document is null) return CommonErrors.NotFound(nameof(Document));
+        if (WorkflowSettingKeys.SigningMode(settings.Current(WorkflowSettingKeys.DocumentSigningMode)) == "Off") return DocumentErrors.SigningDisabled;
         document.EnsureCanDigitallySign();
 
         var version = await db.DocumentVersions.AsNoTracking().Where(v => v.DocumentId == document.Id).OrderByDescending(v => v.VersionNumber)

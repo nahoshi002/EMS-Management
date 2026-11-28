@@ -24,6 +24,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
 
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
     public DbSet<SigningRequest> SigningRequests => Set<SigningRequest>();
+    public DbSet<WorkflowPolicy> WorkflowPolicies => Set<WorkflowPolicy>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);

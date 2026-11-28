@@ -7,6 +7,26 @@ const LEAVE_TYPES: Record<string, string> = { Annual: 'Phép năm', Sick: 'Ngh�
 
 export const vi = {
   /** Ký số VNPT SmartCA (2026-11-28). */
+  // Bật/tắt trình duyệt theo loại hồ sơ (chốt 2026-11-28, ADR-0010).
+  approvalMode: {
+    title: 'Chế độ duyệt theo loại hồ sơ',
+    hint: 'Theo quy trình = dùng đủ các bước của quy trình đang hoạt động; Tối đa N cấp = chỉ N cấp đầu; Tắt duyệt = bấm Xác nhận là duyệt ngay (vẫn kiểm tra nghiệp vụ, có ghi nhật ký). Chỉ áp dụng cho hồ sơ trình sau khi đổi; hồ sơ đang duyệt giữ quy trình cũ.',
+    mode: 'Chế độ duyệt',
+    choices: {
+      Workflow: 'Theo quy trình',
+      'Workflow:1': 'Tối đa 1 cấp',
+      'Workflow:2': 'Tối đa 2 cấp',
+      'Workflow:3': 'Tối đa 3 cấp',
+      Off: 'Tắt duyệt',
+    } as Record<string, string>,
+    saved: 'Đã lưu chế độ duyệt',
+    globalOff: 'Trình duyệt đang TẮT cho toàn hệ thống – mọi loại hồ sơ đều duyệt ngay khi bấm Xác nhận, bất kể chế độ bên dưới.',
+    openSettings: 'Mở Cấu hình hệ thống → Trình duyệt & trình ký',
+    confirm: 'Xác nhận',
+    confirmHint: 'Đang tắt trình duyệt – xác nhận là hồ sơ được duyệt ngay.',
+    publishDirect: 'Phát hành',
+    publishDirectConfirm: 'Phát hành ngay văn bản này? (đang tắt trình duyệt và trình ký)',
+  },
   // Lọc theo cột + tìm nâng cao (chốt 2026-11-28, ADR-0011).
   listFilter: {
     contains: 'Chứa…',

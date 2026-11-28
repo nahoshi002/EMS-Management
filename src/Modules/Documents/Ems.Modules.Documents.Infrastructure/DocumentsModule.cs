@@ -82,6 +82,10 @@ public sealed class DocumentsModule : IModule
                 sender.SendVersionedAsync(http, v => new PublishDocumentCommand(id, v), ct))
             .WithSummary("SQ11 · Phát hành bản bất biến (If-Match)");
 
+        documents.MapPost("/{id:guid}/Publish_Direct", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new PublishDirectDocumentCommand(id, v), ct))
+            .WithSummary("Phát hành một bước từ Nháp khi tắt trình duyệt văn bản (ADR-0010, If-Match)");
+
         documents.MapPost("/{id:guid}/Supersede", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new SupersedeDocumentCommand(id, v), ct))
             .WithSummary("AC08 · Đánh dấu đã bị thay thế (If-Match)");

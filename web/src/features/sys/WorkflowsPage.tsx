@@ -14,11 +14,16 @@ import { useUserOptions } from '@/shared/lookups';
 import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { ApprovalModes } from './ApprovalModes';
 import { emptyPlan, jsonToPlan, PlanEditor, planToJson, type PlanValues } from './PlanEditor';
 
 type Definition = Schemas['WorkflowDefinitionDto'];
 type Version = Schemas['WorkflowVersionDto'];
 const required = [{ required: true, message: vi.common.required }];
+
+/** Loại hồ sơ có quy trình duyệt (bỏ các loại chỉ dùng làm liên kết) – cho mục Chế độ duyệt (ADR-0010). */
+const NOT_APPROVABLE = new Set(["Employee_Credential", "Training_Commitment", "Time_Clock_Device", "Portal_Case", "Workflow_Definition"]);
+const approvalTypes = Object.entries(vi.approval.resourceTypes).filter(([value]) => !NOT_APPROVABLE.has(value)).map(([value, label]) => ({ value, label }));
 
 export const resourceTypeOptions = Object.entries(vi.approval.resourceTypes).map(([value, label]) => ({ value, label: `${value} – ${label}` }));
 export const resourceTypeLabel = (t: string) => (vi.approval.resourceTypes as Record<string, string>)[t] ?? t;
@@ -41,6 +46,7 @@ export function WorkflowsPage() {
   );
   const manage = can(P.workflowDefinition.manage);
   return (
+    <Space direction="vertical" size="middle" style={{ width: "100%" }}>
     <Card title={vi.sys.workflows} extra={manage && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
@@ -79,6 +85,8 @@ export function WorkflowsPage() {
       </FormModal>
       <VersionsDrawer definition={viewing} onClose={() => setViewing(null)} />
     </Card>
+    <ApprovalModes resourceTypes={approvalTypes} />
+    </Space>
   );
 }
 

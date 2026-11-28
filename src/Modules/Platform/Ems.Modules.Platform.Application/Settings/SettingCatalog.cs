@@ -1,3 +1,4 @@
+using Ems.Modules.Platform.Contracts;
 namespace Ems.Modules.Platform.Application.Settings;
 
 /// <summary>Kiểu nhập của một tham số trên màn hình Cấu hình.</summary>
@@ -30,6 +31,7 @@ public static class SettingCatalog
 
     public static readonly IReadOnlyList<(string Group, string Description)> Groups =
     [
+        ("Trình duyệt & trình ký", "Bật/tắt trình duyệt cho toàn hệ thống và chế độ trình ký văn bản. Chế độ duyệt của từng loại hồ sơ đặt ở Quy trình duyệt → Chế độ duyệt (chốt 2026-11-28)."),
         ("Văn bản báo cáo", "Phần đầu và khối ký của báo cáo, danh sách xuất PDF/Excel theo thể thức Nghị định 30/2020/NĐ-CP."),
         ("Ký số VNPT SmartCA", "Ký số văn bản và báo cáo PDF qua VNPT SmartCA (API SP769). Bệnh viện đăng ký đối tác với VNPT để nhận sp_id, sp_password; người ký xác nhận trên app VNPT SmartCA."),
         ("Email (SMTP)", "Máy chủ gửi thư của bệnh viện – đợt gửi email, thư hệ thống."),
@@ -45,6 +47,13 @@ public static class SettingCatalog
 
     public static readonly IReadOnlyList<SettingDefinition> All =
     [
+        new(WorkflowSettingKeys.GlobalMode, "Trình duyệt & trình ký", "Trình duyệt (toàn hệ thống)", SettingKind.Select,
+            "On = theo chế độ của từng loại hồ sơ; Off = TẮT duyệt cho mọi loại hồ sơ – bấm Trình là duyệt ngay (ghi nhật ký). Chỉ áp dụng cho hồ sơ trình sau khi đổi.",
+            "On", ["On", "Off"]),
+        new(WorkflowSettingKeys.DocumentSigningMode, "Trình duyệt & trình ký", "Trình ký văn bản", SettingKind.Select,
+            "Optional = có bước ký, phát hành không bắt buộc đã ký; Required = phải ký (ghi nhận hoặc ký số) mới phát hành; Off = tắt bước ký.",
+            "Optional", ["Optional", "Required", "Off"]),
+
         new("Reports:ParentOrganization", "Văn bản báo cáo", "Cơ quan chủ quản", SettingKind.Text, "Dòng trên tên bệnh viện, vd SỞ Y TẾ … (trống = không in)."),
         new("Reports:OrganizationName", "Văn bản báo cáo", "Tên cơ quan ban hành", SettingKind.Text, "Trống = tên công ty trong EMS."),
         new("Reports:OrganizationAbbreviation", "Văn bản báo cáo", "Chữ viết tắt trong ký hiệu", SettingKind.Text, "Vd BV → Số: …/BC-BV."),

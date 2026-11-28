@@ -1798,6 +1798,19 @@ public static partial class ModelCatalog
             ["Workflow_Instance_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Workflow_Instance_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
+        ["Platform.Workflow_Policy"] = new("SYS", "Chế độ trình duyệt theo loại hồ sơ: theo quy trình, tắt duyệt (duyệt ngay khi trình) hoặc giới hạn số cấp", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Workflow_Policy_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Workflow_Policy_Resource_Type"] = new("Loại hồ sơ (Workflow_Instance_Resource_Type), duy nhất trong công ty", null, null, false),
+            ["Workflow_Policy_Mode"] = new("Workflow = theo quy trình; Off = tắt duyệt (tự duyệt khi trình)", null, null, false),
+            ["Workflow_Policy_Max_Levels"] = new("Số nhóm bước tối đa áp dụng (1–3); trống = mọi bước của quy trình", null, null, false),
+            ["Workflow_Policy_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Workflow_Policy_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Workflow_Policy_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Workflow_Policy_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Workflow_Policy_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Platform.Workflow_Task"] = new("SYS", "Bước giao xử lý và quyết định", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Workflow_Task_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
