@@ -71,6 +71,13 @@ public sealed class CommunicationModule : IModule
 
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
+        var deliveryTest = api.MapResource("Delivery_Test", "EML");
+        deliveryTest.MapPost("/", async (DeliveryTestRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Channels.SendDeliveryTestCommand(body.Channel ?? "", body.Address ?? "", body.ZaloTemplateId), ct)).ToOk(http))
+            .RequirePermissionOf<Application.Channels.SendDeliveryTestCommand>()
+            .Produces<Application.Channels.DeliveryTestResult>()
+            .WithSummary("Gửi thử cấu hình Email/SMS/Zalo tới một địa chỉ (nội dung cố định, xếp hàng cho Worker gửi)");
+
         var channels = api.MapResource("Channel_Message", "EML");
         channels.MapGet("/", async ([Microsoft.AspNetCore.Mvc.FromQuery(Name = "Channel")] ChannelMessageChannel? channel,
                 [Microsoft.AspNetCore.Mvc.FromQuery(Name = "Status")] ChannelMessageStatus? status, ISender sender, HttpContext http, CancellationToken ct) =>

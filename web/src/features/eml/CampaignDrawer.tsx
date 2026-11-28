@@ -1,3 +1,4 @@
+import { PaperClipOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, DatePicker, Descriptions, Drawer, Form, Input, List, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -220,13 +221,17 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
 
   return (
     <>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
-          options={statusOptions(['Included', 'Removed', 'Invalid_Address', 'Duplicate', 'Test'])} />
-        {canUpdate && <Button type="primary" onClick={() => setAdding(true)}>{vi.eml.addRecipients}</Button>}
-        {canUpdate && <Button onClick={() => setAttaching(true)}>{vi.eml.attachments}</Button>}
-        {can(P.campaign.testSend) && <Button onClick={() => setTesting(true)}>{vi.eml.testSend}</Button>}
-      </Space>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
+            options={statusOptions(['Included', 'Removed', 'Invalid_Address', 'Duplicate', 'Test'])} />
+        </div>
+        <div className="ems-toolbar-actions">
+          {can(P.campaign.testSend) && <Button icon={<SendOutlined />} onClick={() => setTesting(true)}>{vi.eml.testSend}</Button>}
+          {canUpdate && <Button icon={<PaperClipOutlined />} onClick={() => setAttaching(true)}>{vi.eml.attachments}</Button>}
+          {canUpdate && <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>{vi.eml.addRecipients}</Button>}
+        </div>
+      </div>
       <Table<Recipient>
         rowKey="id"
         size="small"

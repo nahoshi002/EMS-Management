@@ -8676,6 +8676,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Delivery_Test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi thử cấu hình Email/SMS/Zalo tới một địa chỉ (nội dung cố định, xếp hàng cho Worker gửi) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DeliveryTestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliveryTestResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Channel_Message": {
         parameters: {
             query?: never;
@@ -26381,6 +26421,17 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             rowVersion: string;
+        };
+        DeliveryTestRequest: {
+            channel: string;
+            address: string;
+            /** Format: uuid */
+            zaloTemplateId: null | string;
+        };
+        DeliveryTestResult: {
+            /** Format: uuid */
+            id: string;
+            channel: string;
         };
         DepartmentDto: {
             /** Format: uuid */

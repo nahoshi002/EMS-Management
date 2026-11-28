@@ -956,7 +956,7 @@ Chi tiết chức năng: [`mobile/README.md`](../../../../mobile/README.md), [ch
 | 9 | Đăng nhập `admin`, đã đổi mật khẩu | Thủ công | [ ] |
 | 10 | Đã xóa `Bootstrap__AdminInitialPassword` | `preflight.sh` báo "Không còn mật khẩu khởi tạo" / kiểm biến mức máy | [ ] |
 | 11 | Ghi được kho tệp | Tải lên một văn bản thử, tải về lại được | [ ] |
-| 12 | Gửi email | Gửi thư thử; xem trạng thái thư trên màn Email | [ ] |
+| 12 | Gửi email, SMS, Zalo (kênh nào bật) | Cấu hình hệ thống → thẻ Email (SMTP) / SMS / Zalo OA → **Gửi thử** tới địa chỉ, số của CNTT; thư tới hộp thư, tin tới máy; trạng thái ở Email → Đợt gửi email và Tin SMS / Zalo OA | [ ] |
 | 13 | Báo cáo PDF có tiếng Việt | Xuất một báo cáo PDF | [ ] |
 | 14 | Worker chạy tác vụ định kỳ | Log Worker có dòng "Dọn OIDC" trong 48 giờ | [ ] |
 | 15 | Máy chấm công | Máy hiện "đang kết nối" trên EMS; có lượt chấm mới | [ ] |

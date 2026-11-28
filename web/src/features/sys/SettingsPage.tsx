@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, Form, Input, InputNumber, Select, Space, Switch, Tag, Tooltip, Typography } from 'antd';
+import { SendOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Checkbox, Form, Input, InputNumber, Modal, Select, Space, Switch, Tag, Tooltip, Typography } from 'antd';
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
@@ -81,9 +82,56 @@ function GroupCard({ group, manage, canSecret }: { group: Group; manage: boolean
             </Form.Item>
           ))}
         </div>
-        {manage && <Button type="primary" htmlType="submit" loading={save.isPending}>{vi.common.save}</Button>}
+        {manage && (
+          <Space>
+            <Button type="primary" htmlType="submit" loading={save.isPending}>{vi.common.save}</Button>
+            {TEST_CHANNELS[group.group] && <DeliveryTestButton channels={TEST_CHANNELS[group.group]} />}
+          </Space>
+        )}
       </Form>
     </Card>
+  );
+}
+
+/** Nhóm cấu hình có nút "Gửi thử" → kênh gửi (tên nhóm theo SettingCatalog phía máy chủ). */
+const TEST_CHANNELS: Record<string, string[]> = { 'Email (SMTP)': ['Email'], SMS: ['Sms'], 'Zalo OA': ['Zalo', 'Zalo_Template'] };
+
+/** Gửi thử cấu hình đã lưu (bàn giao 2026-11-28): nội dung cố định, máy chủ chỉ xếp hàng – Worker gửi như mọi tin. */
+function DeliveryTestButton({ channels }: { channels: string[] }) {
+  const [open, setOpen] = useState(false);
+  const [form] = Form.useForm<{ channel: string; address: string; zaloTemplateId?: string }>();
+  const channel = Form.useWatch('channel', form) ?? channels[0];
+  const templates = useQuery({
+    queryKey: ['zaloTemplate', 'list'],
+    queryFn: () => unwrap(api.GET('/api/v1/Zalo_Template')),
+    enabled: open && channel === 'Zalo_Template',
+  });
+  const send = useApiMutation((body: { channel: string; address: string; zaloTemplateId?: string }) =>
+    unwrap(api.POST('/api/v1/Delivery_Test', { body: { channel: body.channel, address: body.address.trim(), zaloTemplateId: body.zaloTemplateId ?? null } })),
+  { success: t.test.queued, onSuccess: () => setOpen(false) });
+  return (
+    <>
+      <Button icon={<SendOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>{t.test.button}</Button>
+      <Modal open={open} title={t.test.title} okText={t.test.button} cancelText={vi.common.cancel} confirmLoading={send.isPending}
+        onCancel={() => setOpen(false)} onOk={() => form.submit()} destroyOnHidden>
+        <Typography.Paragraph type="secondary">{t.test.hint}</Typography.Paragraph>
+        <Form form={form} layout="vertical" initialValues={{ channel: channels[0] }} onFinish={(v) => send.mutate({ ...v, channel: v.channel ?? channels[0] })}>
+          {channels.length > 1 && (
+            <Form.Item name="channel" label={t.test.channel}>
+              <Select options={channels.map((c) => ({ value: c, label: t.test.channels[c] ?? c }))} />
+            </Form.Item>
+          )}
+          <Form.Item name="address" label={t.test.address[channel] ?? t.test.address.Email} rules={[{ required: true, whitespace: true, message: vi.common.required }]}>
+            <Input autoComplete="off" />
+          </Form.Item>
+          {channel === 'Zalo_Template' && (
+            <Form.Item name="zaloTemplateId" label={t.test.template} rules={[{ required: true, message: vi.common.required }]}>
+              <Select loading={templates.isFetching} options={(templates.data ?? []).filter((x) => x.usable).map((x) => ({ value: x.id, label: x.name }))} />
+            </Form.Item>
+          )}
+        </Form>
+      </Modal>
+    </>
   );
 }
 

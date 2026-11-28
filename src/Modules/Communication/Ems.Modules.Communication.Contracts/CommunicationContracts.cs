@@ -197,3 +197,6 @@ public sealed record UnregisterMobileDeviceRequest(string PushToken);
 
 /// <summary>Trạng thái đăng ký trả cho app (không trả token); <paramref name="PushEnabled"/> = máy chủ đang bật đẩy thông báo.</summary>
 public sealed record MobileDeviceStateDto(bool Registered, bool PushEnabled);
+
+/// <summary>Gửi thử cấu hình: <paramref name="Channel"/> Email, Sms, Zalo hoặc Zalo_Template (kèm <paramref name="ZaloTemplateId"/>).</summary>
+public sealed record DeliveryTestRequest(string Channel, string Address, Guid? ZaloTemplateId);

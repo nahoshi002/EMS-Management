@@ -65,6 +65,13 @@ test('cấu hình hệ thống: lưu tham số áp dụng ngay, khóa bí mật 
   await expect(page.getByText('Cấu hình hệ thống').first()).toBeVisible();
   await expect(page.locator('.ant-card').filter({ hasText: 'Thông báo đẩy (app)' }).getByText('Đặt trên màn hình').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/settings-page.png', fullPage: true });
+  // Gửi thử (bàn giao 2026-11-28): thẻ SMS/Zalo/Email có nút mở hộp thoại nhập địa chỉ – chỉ mở rồi đóng, không gửi.
+  await page.locator('.ant-card').filter({ hasText: 'Nhà cung cấp SMS' }).getByRole('button', { name: 'Gửi thử' }).click();
+  await expect(page.getByRole('dialog').getByText('Số điện thoại nhận thử')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: /Hủy/ }).click();
+  // Không có quyền sửa cấu hình → không gửi thử được.
+  const anon = await request.post(`${apiUrl}/api/v1/Delivery_Test`, { data: { channel: 'Sms', address: '0912345678' } });
+  expect(anon.status()).toBe(401);
 
   // Dọn: bỏ giá trị trên màn hình.
   expect((await put([{ key: 'Push:Title', value: null, reset: true }, { key: 'Push:AccessToken', value: null, reset: true }])).status()).toBe(200);

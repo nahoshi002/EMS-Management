@@ -151,6 +151,7 @@ Không có ảnh chụp riêng.
 1. Sửa các ô cần đổi trong một nhóm → bấm **Lưu** của nhóm đó. Giá trị sai kiểu (vd cổng ngoài 1–65535, địa chỉ không phải http/https, email sai) bị báo lỗi ngay, không lưu gì.
 2. Muốn dùng lại biến môi trường / mặc định: tích **Bỏ giá trị trên màn hình** dưới tham số → **Lưu**.
 3. Mỗi lần lưu được ghi nhật ký (giá trị thường ghi đầy đủ, khóa bí mật chỉ ghi "đã đổi").
+4. **Gửi thử** (thẻ Email (SMTP), SMS, Zalo OA): sau khi **Lưu**, bấm **Gửi thử** → nhập địa chỉ email / số điện thoại / Zalo user id nhận thử (Zalo theo số điện thoại cần chọn một mẫu ZBS đã được Zalo duyệt – tính phí) → **Gửi thử**. Hệ thống gửi một tin nội dung cố định "EMS gửi thử cấu hình lúc …" qua đúng cấu hình đã lưu; Worker gửi trong khoảng 1 phút. Kết quả: thư xem ở **Email → Đợt gửi email** (đợt "[EMS] Thư gửi thử cấu hình"), tin SMS/Zalo xem ở **Tin SMS / Zalo OA** (lỗi của nhà cung cấp hiện ở cột lỗi). Cần quyền `SYS.Setting.Manage`.
 
 **Nhóm Văn bản báo cáo** (thể thức Nghị định 30/2020 cho báo cáo, danh sách xuất Excel/PDF):
 
