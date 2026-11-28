@@ -279,6 +279,12 @@ public sealed class PlatformModule : IModule
                     p.CreatedFrom, p.CreatedTo, p.Search), ct)).ToOk(http))
             .WithSummary("API-SYS-01 · Danh sách quy trình trong phạm vi quyền (Created_From/Created_To để xem chi tiết từ báo cáo)");
 
+        instances.MapGet("/Progress", async ([FromQuery(Name = "Resource_Type")] string resourceType, [FromQuery(Name = "Resource_ID")] Guid resourceId,
+                    ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetWorkflowProgressQuery(resourceType, resourceId), ct)).ToOk(http))
+            .Produces<WorkflowProgressResult>()
+            .WithSummary("Tiến trình duyệt của một hồ sơ: bước, người đang chờ (ai xem được hồ sơ thì xem được)");
+
         instances.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly? from, [FromQuery(Name = "To")] DateOnly? to,
                     [FromQuery(Name = "Resource_Type")] string? resourceType, [FromQuery(Name = "Format")] string? format,
                     [FromQuery(Name = "Section")] string? section, ISender sender, Ems.Modules.HumanResource.Contracts.IHumanResourceModuleApi humanResource,

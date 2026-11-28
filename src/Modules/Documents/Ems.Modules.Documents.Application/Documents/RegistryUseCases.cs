@@ -363,7 +363,8 @@ internal sealed class AssignmentHandlers(IDocumentsDbContext db, ICurrentUser cu
         var rows = await db.DocumentAssignments.AsNoTracking()
             .Where(a => (employee != null && a.EmployeeId == employee) || (department != null && a.DepartmentId == department))
             .Where(a => a.Status == DocumentAssignmentStatus.Open || (a.Status == DocumentAssignmentStatus.Done && a.CompletedAt >= since))
-            .OrderBy(a => a.Status).ThenBy(a => a.DueDate).ToListAsync(cancellationToken);
+            // Trạng thái lưu dạng chữ ("Done" < "Open"): sắp tường minh để việc đang mở luôn lên đầu, không bị đẩy xuống trang cuối.
+            .OrderBy(a => a.Status == DocumentAssignmentStatus.Open ? 0 : 1).ThenBy(a => a.DueDate).ThenByDescending(a => a.CreatedAt).ToListAsync(cancellationToken);
         return Result.Success(await ViewAsync(rows, cancellationToken));
     }
 

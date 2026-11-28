@@ -12,3 +12,4 @@ Trạng thái: Đề xuất → Đã chấp nhận → (Thay thế bởi NNNN). 
 | [0005](0005-file-store.md) | Kho tệp bằng chứng sau giao diện IFileStore | Đề xuất |
 | [0006](0006-oidc-server-in-api.md) | Máy chủ đăng nhập OIDC trong Ems.Api (OpenIddict), tài khoản riêng của EMS | Đã chấp nhận |
 | [0007](0007-vnpt-smartca-signing.md) | Ký số VNPT SmartCA (API SP769) cho văn bản DOC và báo cáo PDF | Đã chấp nhận |
+| [0008](0008-manager-level-approval.md) | Duyệt theo cấp quản lý, điều kiện theo loại hồ sơ, "Đang chờ ai" | Đã chấp nhận |

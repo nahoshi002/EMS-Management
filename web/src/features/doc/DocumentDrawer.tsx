@@ -13,6 +13,7 @@ import { formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { SigningStatusTag, SmartCaSignModal, useSigningAvailability } from '@/shared/SmartCaSign';
+import { WorkflowProgress } from '@/shared/WorkflowProgress';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { AssignmentsTab, ReadRequirementsTab, RegistryBlock } from './DocumentWork';
@@ -91,7 +92,7 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
 
   const submit = useApiMutation(
     (x: DocumentDto) => unwrap(api.POST('/api/v1/Document/{id}/Submit', { params: { path: { id: x.id } } })),
-    { invalidate: [['document'], ['workflowTask']], success: vi.common.submitted },
+    { invalidate: [['document'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
   );
 
   const transition = useApiMutation(
@@ -164,6 +165,9 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
             </Descriptions.Item>
             <Descriptions.Item label={vi.document.typeCode}>{d.type}</Descriptions.Item>
             <Descriptions.Item label={vi.document.classification}>{d.classification}</Descriptions.Item>
+            <Descriptions.Item label={vi.workflowProgress.label} span={2}>
+              <WorkflowProgress resourceType="Document" resourceId={d.id} />
+            </Descriptions.Item>
             <Descriptions.Item label={vi.signing.status} span={2}>
               <Space wrap>
                 <SigningStatusTag info={digital.data?.[0]} />

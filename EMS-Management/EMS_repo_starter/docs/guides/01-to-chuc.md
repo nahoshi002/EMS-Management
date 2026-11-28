@@ -20,6 +20,7 @@ Phân hệ Tổ chức lưu khung cơ cấu của bệnh viện: các **chi nhá
   2. Nhập **Mã** (tối đa 50 ký tự, không trùng trong công ty), **Tên**, và **Địa chỉ** nếu có.
   3. Bấm **Lưu**. Chi nhánh mới ở trạng thái **Đang hoạt động**.
 - **Các bước ngừng / dùng lại:** ở dòng chi nhánh bấm **Ngừng sử dụng** (hoặc **Kích hoạt**) → **Xác nhận**.
+- **Người phụ trách (trưởng chi nhánh):** ở dòng chi nhánh bấm **Người phụ trách** → chọn nhân viên → **OK** (để trống = chưa có). Đây là người duyệt cấp **Trưởng chi nhánh** trong quy trình duyệt theo cấp (chương 19); quy trình đang chạy giữ người duyệt đã xác định.
 - **Trạng thái:**
 
 | Nhãn | Ý nghĩa |

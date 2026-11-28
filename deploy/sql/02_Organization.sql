@@ -177,7 +177,55 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Organization].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261110161204_InitialCreate', N'10.0.14');
+    VALUES (N'20261110161204_InitialCreate', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128084913_BranchManager'
+)
+BEGIN
+    CREATE TABLE [Organization].[Branch_Manager] (
+        [Branch_Manager_ID] uniqueidentifier NOT NULL,
+        [Branch_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NULL,
+        [Branch_Manager_Created_At] datetimeoffset NOT NULL,
+        [Branch_Manager_Created_By_User_ID] uniqueidentifier NULL,
+        [Branch_Manager_Updated_At] datetimeoffset NULL,
+        [Branch_Manager_Updated_By_User_ID] uniqueidentifier NULL,
+        [Branch_Manager_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Branch_Manager] PRIMARY KEY ([Branch_Manager_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128084913_BranchManager'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Branch_Manager_Branch_ID] ON [Organization].[Branch_Manager] ([Branch_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128084913_BranchManager'
+)
+BEGIN
+    CREATE INDEX [IX_Branch_Manager_Employee_ID] ON [Organization].[Branch_Manager] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128084913_BranchManager'
+)
+BEGIN
+    INSERT INTO [Organization].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261128084913_BranchManager', N'10.0.15');
 END;
 
 COMMIT;

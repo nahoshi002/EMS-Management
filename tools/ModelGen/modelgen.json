@@ -16,6 +16,12 @@
       "entities": [ "User_Credential" ]
     },
     {
+      // ORG viết tay (GĐ 1); chỉ bảng mở rộng Branch_Manager (chốt 2026-11-28: duyệt theo cấp – trưởng chi nhánh) được sinh phần lặp lại.
+      "module": "Organization",
+      "schema": "Organization",
+      "entities": [ "Branch_Manager" ]
+    },
+    {
       "module": "HumanResource",
       "schema": "Human_Resource",
       // HR + CER cùng schema Human_Resource (sổ 06). GĐ 3 (chốt 2026-11-12): hợp đồng, quyết định, đánh giá, bàn giao; CER + 2 bảng mở rộng.
@@ -654,6 +660,15 @@
         { "name": "Shift_Swap_Request_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do" },
         { "name": "Shift_Swap_Request_Responded_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm đồng nghiệp trả lời" },
         { "name": "Shift_Swap_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đề nghị" }
+      ]
+    },
+    {
+      "module": "ORG", "schema": "Organization", "name": "Branch_Manager",
+      "purpose": "Người phụ trách (trưởng) chi nhánh – nguồn người duyệt cấp chi nhánh",
+      "decision": "Chốt 2026-11-28: duyệt theo cấp quản lý (trưởng khoa/phòng, đơn vị cấp trên, cấp cao nhất, chi nhánh); sổ 06 Branch chưa có người phụ trách",
+      "fields": [
+        { "name": "Branch_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Branch", "meaning": "Chi nhánh (1–1)" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee", "meaning": "Nhân viên phụ trách chi nhánh (trống = chưa có)" }
       ]
     },
     {

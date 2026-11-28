@@ -56,7 +56,19 @@ Không có ảnh chụp riêng.
    - **Mã bước** (không trùng), **Tên bước**;
    - **Thứ tự** – các bước **cùng thứ tự chạy song song** và đều phải duyệt;
    - **Áp dụng khi số tiền ≥** – bỏ trống nếu luôn áp dụng (dùng cho hồ sơ có số tiền);
-   - **Người duyệt**: **Theo vai trò** (chọn **Vai trò**), **Quản lý đơn vị người trình**, hoặc **Tài khoản cụ thể** (chọn **Tài khoản**).
+   - **Chỉ áp dụng cho loại** – bỏ trống nếu áp dụng cho mọi loại. Với văn bản, nhập **mã loại văn bản** (vd `QD`, `CV`) để loại quan trọng đi nhiều cấp hơn;
+   - **Người duyệt**: **Theo cấp quản lý** (chọn **Cấp**), **Theo vai trò** (chọn **Vai trò**), **Quản lý đơn vị người trình**, hoặc **Tài khoản cụ thể** (chọn **Tài khoản**).
+
+   Các **Cấp** tính theo đơn vị công tác chính của người trình lúc trình:
+
+   | Cấp | Người duyệt |
+   | --- | --- |
+   | Trưởng khoa/phòng | Người phụ trách đơn vị của người trình. |
+   | Trưởng đơn vị cấp trên | Người phụ trách đơn vị cha gần nhất **có** người phụ trách (cấp trống thì đi tiếp lên trên). |
+   | Trưởng đơn vị cấp cao nhất | Người phụ trách đơn vị gốc trên cây tổ chức (vd Ban Giám đốc). |
+   | Trưởng chi nhánh | Người phụ trách chi nhánh của đơn vị (đặt ở **Tổ chức → Chi nhánh → Người phụ trách**). |
+
+   Nút **Mẫu: duyệt theo cấp** (cạnh **Thêm bước**) tạo sẵn chuỗi 1–4 cấp tuần tự, thay các bước đang có: cấp dưới duyệt xong mới chuyển lên cấp trên.
 5. **Lưu**. Kiểm tra lại rồi bấm **Kích hoạt** trên phiên bản nháp.
 6. Muốn đổi quy trình: tạo phiên bản nháp mới rồi kích hoạt. Phiên bản không dùng nữa: **Ngừng áp dụng**.
 
@@ -202,8 +214,10 @@ Không có trên màn hình (chỉ đặt ở biến môi trường vì liên qu
 - Người lập hoặc người trình **không được tự duyệt bước cuối**, kể cả khi quyết thay theo ủy quyền (FR-SYS-004).
 - **Từ chối** hoặc **Trả bổ sung** phải có lý do; không duyệt lặp một bước (FR-SYS-003).
 - Người duyệt được xác định cho mọi bước **ngay lúc trình**; thiếu người duyệt ở bất kỳ bước nào thì hồ sơ **giữ chờ** và báo quản trị (FR-SYS-004).
+- Duyệt **theo cấp quản lý** (chốt 2026-11-28): cấp mà người được xác định **là chính người trình**, hoặc **đã duyệt ở cấp trước**, thì tự bỏ qua (vd trưởng khoa tự trình → đi thẳng lên cấp trên). Bỏ qua hết các cấp → giữ chờ như thiếu người duyệt.
+- Hồ sơ đã trình hiện dòng **Quy trình duyệt – Đang chờ: (người duyệt) (bước n/N)** trong chi tiết; rê chuột để xem từng bước. Thông báo "Chưa xác định được người duyệt" nghĩa là cấu hình thiếu người phụ trách hoặc vai trò chưa có ai.
 - Phiên bản quy trình đã kích hoạt là bất biến; thay đổi bằng phiên bản mới, có ngày hiệu lực; hồ sơ đang chạy giữ phiên bản cũ (FR-SYS-002). Mỗi loại hồ sơ một quy trình đang dùng.
-- Ma trận người duyệt theo vai trò / quản lý đơn vị người trình / tài khoản cụ thể, có điều kiện theo số tiền (NV-02).
+- Ma trận người duyệt theo cấp quản lý / vai trò / quản lý đơn vị người trình / tài khoản cụ thể, có điều kiện theo số tiền và theo loại hồ sơ (NV-02, chốt 2026-11-28).
 - Ủy quyền có thời hạn, phạm vi `All` hoặc một loại hồ sơ; không ủy quyền cho chính mình; thu hồi không xóa (FR-IAM-006).
 - Nhập dữ liệu: hai bước kiểm tra → ghi; tệp ghi phải trùng mã băm với tệp đã kiểm tra; một tệp không nạp hai lần (FR-SYS-006).
 - Tin tích hợp lỗi phải qua đối soát có lý do trước khi nạp lại hoặc đóng (BR-INT-01, NFR-INT-001).

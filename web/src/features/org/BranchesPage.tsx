@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Form, Input, Select, Space, Table } from 'antd';
+import { Button, Card, Form, Input, Modal, Select, Space, Table } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { EntityFormModal } from '@/shared/EntityFormModal';
+import { EmployeeSelect } from '@/shared/pickers';
 import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -19,6 +20,7 @@ export function BranchesPage() {
   const list = useListState();
   const [status, setStatus] = useState<'Active' | 'Inactive'>();
   const [editing, setEditing] = useState<Branch | null | undefined>(undefined);
+  const [managerOf, setManagerOf] = useState<Branch | null>(null);
 
   const q = useQuery({
     queryKey: ['branch', 'list', list.query, status],
@@ -67,12 +69,15 @@ export function BranchesPage() {
           { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
           {
             title: vi.common.actions,
-            width: 220,
+            width: 320,
             render: (_, b) =>
               can(P.branch.update) && (
                 <Space>
                   <Button size="small" onClick={() => setEditing(b)}>
                     {vi.common.edit}
+                  </Button>
+                  <Button size="small" onClick={() => setManagerOf(b)}>
+                    {vi.branch.manager}
                   </Button>
                   <ConfirmButton
                     title={`${b.status === 'Active' ? vi.common.deactivate : vi.common.activate} ${b.code}?`}
@@ -116,6 +121,32 @@ export function BranchesPage() {
           </>
         )}
       </EntityFormModal>
+      {managerOf && <BranchManagerModal branch={managerOf} onClose={() => setManagerOf(null)} />}
     </Card>
+  );
+}
+
+/** Người phụ trách chi nhánh (bảng mở rộng Branch_Manager, 2026-11-28) – nguồn người duyệt cấp chi nhánh. */
+function BranchManagerModal({ branch, onClose }: { branch: Branch; onClose: () => void }) {
+  const [form] = Form.useForm<{ employeeId?: string | null }>();
+  const q = useQuery({
+    queryKey: ['branch', 'manager', branch.id],
+    queryFn: () => unwrap(api.GET('/api/v1/Branch/{id}/Manager', { params: { path: { id: branch.id } } })),
+  });
+  const save = useApiMutation(
+    (v: { employeeId?: string | null }) =>
+      unwrap(api.PUT('/api/v1/Branch/{id}/Manager', { params: { path: { id: branch.id } }, body: { employeeId: v.employeeId ?? null } })),
+    { invalidate: [['branch', 'manager']], success: vi.branch.managerSaved, onSuccess: onClose },
+  );
+  return (
+    <Modal open title={vi.branch.managerTitle(branch.code)} onCancel={onClose} onOk={() => form.submit()} confirmLoading={save.isPending} destroyOnHidden>
+      {q.data && (
+        <Form form={form} layout="vertical" initialValues={{ employeeId: q.data.employeeId ?? null }} onFinish={(v) => save.mutate(v)}>
+          <Form.Item name="employeeId" label={vi.branch.manager} extra={vi.branch.managerHint}>
+            <EmployeeSelect />
+          </Form.Item>
+        </Form>
+      )}
+    </Modal>
   );
 }

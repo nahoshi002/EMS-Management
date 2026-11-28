@@ -26,7 +26,8 @@ internal sealed class DocumentWorkflowResource(IDocumentsDbContext db) : IWorkfl
         if (!document.IsDraft) return DocumentErrors.NotEditable;
         if (!await db.DocumentVersions.AnyAsync(v => v.DocumentId == resourceId, cancellationToken)) return DocumentErrors.NoVersion;
 
-        return new WorkflowResourceSnapshot(VersionOf(document), document.CreatedByUserId, Amount: null);
+        // Loại văn bản (Document_Type mã) cho điều kiện bước "chỉ áp dụng cho loại" (chốt 2026-11-28).
+        return new WorkflowResourceSnapshot(VersionOf(document), document.CreatedByUserId, Amount: null, Category: document.Type);
     }
 
     public static string VersionOf(Document document) =>

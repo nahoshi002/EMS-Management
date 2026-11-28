@@ -71,7 +71,7 @@ internal sealed class WorkflowSubmission(
 
         var version = await SelectVersionAsync(instance.ResourceType, cancellationToken);
         if (version is null) return PlatformErrors.NoActiveVersion;
-        var steps = version.GetPlan().ApplicableSteps(snapshot.Value.Amount);
+        var steps = version.GetPlan().ApplicableSteps(snapshot.Value.Amount, snapshot.Value.Category);
         if (steps.Count == 0) return PlatformErrors.NoApplicableStep;
 
         instance.Submit(version.Id, snapshot.Value.Version);
@@ -90,15 +90,36 @@ internal sealed class WorkflowSubmission(
 
         var version = await db.WorkflowVersions.FirstAsync(v => v.Id == instance.WorkflowVersionId, cancellationToken);
         var plan = version.GetPlan();
-        return await AssignApproversAsync(instance, plan, plan.ApplicableSteps(snapshot.Value.Amount), snapshot.Value, cancellationToken);
+        return await AssignApproversAsync(instance, plan, plan.ApplicableSteps(snapshot.Value.Amount, snapshot.Value.Category), snapshot.Value, cancellationToken);
     }
 
     private async Task<Result> AssignApproversAsync(WorkflowInstance instance, WorkflowPlan plan, IReadOnlyList<WorkflowStep> steps,
         WorkflowResourceSnapshot snapshot, CancellationToken cancellationToken)
     {
         var submitter = instance.CreatedByUserId ?? currentUser.UserId;
-        var firstOrder = steps.Min(s => s.Order);
-        var finalOrder = steps.Max(s => s.Order);
+
+        // Duyệt theo cấp (chốt 2026-11-28): cấp quản lý mà người được xác định là chính người trình, hoặc đã là người duyệt ở cấp quản lý
+        // trước đó, thì bỏ qua cấp đó (vd trưởng khoa tự trình → lên thẳng cấp trên). Bỏ qua hết → thiếu người duyệt như cũ.
+        var resolved = new List<(WorkflowStep Step, IReadOnlyList<Guid> Users)>();
+        var managerApprovers = new HashSet<Guid>();
+        foreach (var step in steps)
+        {
+            var users = (await CandidatesAsync(step.Approver, submitter, cancellationToken)).Distinct().ToList();
+            var isManagerStep = step.Approver.Type is ApproverTypes.ManagerLevel or ApproverTypes.DepartmentManager;
+            if (step.Approver.Type == ApproverTypes.ManagerLevel && users.Count == 1
+                && (users[0] == submitter || managerApprovers.Contains(users[0])))
+                continue;
+            if (isManagerStep) managerApprovers.UnionWith(users);
+            resolved.Add((step, users));
+        }
+        if (resolved.Count == 0)
+        {
+            instance.HoldForApprovers(steps.Select(s => s.Code).ToList());
+            return Result.Success();
+        }
+
+        var firstOrder = resolved.Min(s => s.Step.Order);
+        var finalOrder = resolved.Max(s => s.Step.Order);
         // FR-SYS-004: nhóm cuối không giao cho người trình/người lập khi chính sách cấm tự duyệt.
         var excluded = plan.ForbidSelfFinalApproval
             ? new HashSet<Guid> { submitter, snapshot.PreparedByUserId ?? Guid.Empty }
@@ -106,10 +127,9 @@ internal sealed class WorkflowSubmission(
 
         var assignments = new List<(WorkflowStep Step, IReadOnlyList<Guid> Users)>();
         var missing = new List<string>();
-        foreach (var step in steps)
+        foreach (var (step, candidates) in resolved)
         {
-            var users = (await CandidatesAsync(step.Approver, submitter, cancellationToken))
-                .Where(u => step.Order != finalOrder || !excluded.Contains(u)).Distinct().ToList();
+            var users = candidates.Where(u => step.Order != finalOrder || !excluded.Contains(u)).ToList();
             if (users.Count == 0) missing.Add(step.Code);
             assignments.Add((step, users));
         }
@@ -143,6 +163,26 @@ internal sealed class WorkflowSubmission(
                 var placement = await humanResource.GetPrimaryPlacementAsync(employee.Value, clock.GetLocalToday(), cancellationToken);
                 if (placement is null) return [];
                 var manager = await organization.GetDepartmentManagerEmployeeIdAsync(placement.DepartmentId, cancellationToken);
+                if (manager is null) return [];
+                var user = await security.FindActiveUserIdByEmployeeAsync(manager.Value, cancellationToken);
+                return user is null ? [] : [user.Value];
+            }
+            case ApproverTypes.ManagerLevel:
+            {
+                // Người trình → nhân viên → đơn vị công tác chính hôm nay → người phụ trách theo cấp → tài khoản.
+                var employee = await security.GetLinkedEmployeeIdAsync(submitter, cancellationToken);
+                if (employee is null) return [];
+                var placement = await humanResource.GetPrimaryPlacementAsync(employee.Value, clock.GetLocalToday(), cancellationToken);
+                if (placement is null) return [];
+                var chain = await organization.GetManagerChainAsync(placement.DepartmentId, cancellationToken);
+                var manager = rule.Level switch
+                {
+                    ManagerLevels.Unit => chain.Unit,
+                    ManagerLevels.Parent => chain.Parent,
+                    ManagerLevels.Top => chain.Top,
+                    ManagerLevels.Branch => chain.Branch,
+                    _ => null,
+                };
                 if (manager is null) return [];
                 var user = await security.FindActiveUserIdByEmployeeAsync(manager.Value, cancellationToken);
                 return user is null ? [] : [user.Value];

@@ -66,6 +66,16 @@ internal static class OrganizationEndpoints
         group.MapPost("/{id:guid}/Activate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new ChangeBranchStatusCommand(id, v, OrganizationStatus.Active), ct))
             .WithSummary("Kích hoạt lại chi nhánh (If-Match)");
+
+        group.MapGet("/{id:guid}/Manager", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetBranchManagerQuery(id), ct)).ToOk(http))
+            .Produces<BranchManagerInfo>()
+            .WithSummary("Người phụ trách chi nhánh (nguồn người duyệt cấp chi nhánh)");
+
+        group.MapPut("/{id:guid}/Manager", async (Guid id, SetBranchManagerRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SetBranchManagerCommand(id, body.EmployeeId), ct)).ToOk(http))
+            .Produces<BranchManagerInfo>()
+            .WithSummary("Gán / bỏ người phụ trách chi nhánh");
     }
 
     private static void MapDepartments(IEndpointRouteBuilder api)

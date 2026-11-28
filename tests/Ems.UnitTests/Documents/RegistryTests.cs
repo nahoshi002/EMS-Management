@@ -177,6 +177,23 @@ public sealed class RegistryTests : IDisposable
     }
 
     [Fact]
+    public async Task My_assignments_list_open_work_before_completed_work()
+    {
+        // Lỗi 2026-11-28: sắp theo cột trạng thái dạng chữ ("Done" < "Open") đẩy việc đang mở xuống trang cuối.
+        await SeedAsync();
+        var first = (await Create("Công văn cũ", Detail(_knoi, _letter))).Value;
+        var second = (await Create("Công văn mới", Detail(_knoi, _letter))).Value;
+        var old = (await _app.Send(new AssignDocumentCommand(first.Document.Id, new CreateDocumentAssignmentRequest(null, _kcc, "Phổ biến", null)))).Value;
+        await _app.Send(new AssignDocumentCommand(second.Document.Id, new CreateDocumentAssignmentRequest(null, _kcc, "Triển khai", null)));
+        _app.User.UserId = _user1;
+        Assert.True((await _app.Send(new CompleteAssignmentCommand(old.Assignment.Id, "Đã phổ biến"))).IsSuccess);
+
+        var mine = (await _app.Send(new ListMyAssignmentsQuery())).Value;
+        Assert.Equal(["Open", "Done"], mine.Select(m => m.Assignment.Status));
+        Assert.Equal(second.Document.Id, mine[0].Assignment.DocumentId);
+    }
+
+    [Fact]
     public async Task Read_requirements_track_confirmation_of_the_requested_version()
     {
         await SeedAsync();

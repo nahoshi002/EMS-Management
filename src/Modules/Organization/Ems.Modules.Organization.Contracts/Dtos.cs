@@ -29,6 +29,9 @@ public sealed record UpdateCompanyRequest(string Code, string Name, string TimeZ
 
 public sealed record SaveBranchRequest(string Code, string Name, string? Address);
 
+/// <summary>Gán người phụ trách chi nhánh (null = bỏ) – chốt 2026-11-28.</summary>
+public sealed record SetBranchManagerRequest(Guid? EmployeeId);
+
 public sealed record SaveDepartmentRequest(
     string Code, string Name, Guid? BranchId, Guid? ParentDepartmentId,
     DateOnly EffectiveFrom, DateOnly? EffectiveTo, Guid? ManagerEmployeeId);

@@ -27,7 +27,18 @@ public interface IOrganizationModuleApi
 
     /// <summary>Các công ty đang hoạt động – tác vụ định kỳ của Worker chạy lần lượt theo từng công ty (chưa có phiên).</summary>
     Task<IReadOnlyList<Guid>> GetActiveCompanyIdsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Người phụ trách theo từng cấp của một đơn vị (duyệt theo cấp – chốt 2026-11-28). Chỉ tính đơn vị/chi nhánh đang hoạt động.
+    /// </summary>
+    Task<ManagerChain> GetManagerChainAsync(Guid departmentId, CancellationToken cancellationToken = default);
 }
+
+/// <param name="Unit">Trưởng chính đơn vị đó.</param>
+/// <param name="Parent">Trưởng của đơn vị cha gần nhất CÓ người phụ trách (cha trống thì đi tiếp lên trên).</param>
+/// <param name="Top">Trưởng của đơn vị gốc trên cây (đơn vị không có cha); gốc chưa có người phụ trách → null.</param>
+/// <param name="Branch">Trưởng chi nhánh của đơn vị (đơn vị không gắn chi nhánh thì lấy chi nhánh của đơn vị cha gần nhất có gắn).</param>
+public sealed record ManagerChain(Guid? Unit, Guid? Parent, Guid? Top, Guid? Branch);
 
 public sealed record DepartmentInfo(Guid Id, string Code, string Name);
 

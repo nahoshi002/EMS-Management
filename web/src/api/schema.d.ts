@@ -344,6 +344,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Branch/{id}/Manager": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Người phụ trách chi nhánh (nguồn người duyệt cấp chi nhánh) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchManagerInfo"];
+                    };
+                };
+            };
+        };
+        /** Gán / bỏ người phụ trách chi nhánh */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBranchManagerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchManagerInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Department": {
         parameters: {
             query?: never;
@@ -6143,6 +6207,45 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Workflow_Instance/Progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tiến trình duyệt của một hồ sơ: bước, người đang chờ (ai xem được hồ sơ thì xem được) */
+        get: {
+            parameters: {
+                query: {
+                    Resource_Type: string;
+                    Resource_ID: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowProgressResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -25304,6 +25407,12 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        BranchManagerInfo: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            employeeId: null | string;
+        };
         BudgetDetailDto: {
             budget: components["schemas"]["BudgetDto"];
             lines: components["schemas"]["BudgetLineFigureDto"][];
@@ -30830,6 +30939,10 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        SetBranchManagerRequest: {
+            /** Format: uuid */
+            employeeId: null | string;
+        };
         SetLotQualityRequest: {
             qualityStatus: string;
             reason: string;
@@ -32121,6 +32234,36 @@ export interface components {
         };
         /** @enum {unknown} */
         WorkflowInstanceStatus: "Draft" | "Submitted" | "In_Review" | "Approved" | "Rejected" | "Needs_Revision" | "Cancelled" | null;
+        WorkflowProgressAssigneeDto: {
+            name: string;
+            status: string;
+            decision: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+        };
+        WorkflowProgressDto: {
+            /** Format: uuid */
+            instanceId: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            submittedBy: null | string;
+            approversMissing: boolean;
+            steps: components["schemas"]["WorkflowProgressStepDto"][];
+        };
+        WorkflowProgressResult: {
+            current: null | components["schemas"]["WorkflowProgressDto"];
+        };
+        WorkflowProgressStepDto: {
+            code: string;
+            name: null | string;
+            /** Format: int32 */
+            order: number;
+            state: string;
+            assignees: components["schemas"]["WorkflowProgressAssigneeDto"][];
+        };
         WorkflowQueueRowDto: {
             resourceType: string;
             stepCode: string;

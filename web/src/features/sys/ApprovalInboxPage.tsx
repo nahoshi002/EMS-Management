@@ -114,7 +114,7 @@ export function DecideModal({ target, onClose }: { target: { item: QueueItem; de
           body: { decision: v.decision, reason: v.reason },
         }),
       ),
-    { invalidate: [['workflowTask']], success: vi.approval.decided, onSuccess: onClose },
+    { invalidate: [['workflowTask'], ['workflowProgress']], success: vi.approval.decided, onSuccess: onClose },
   );
 
   const requireReason = target?.decision !== 'Approved';

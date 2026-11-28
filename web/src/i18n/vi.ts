@@ -7,6 +7,15 @@ const LEAVE_TYPES: Record<string, string> = { Annual: 'Phép năm', Sick: 'Ngh�
 
 export const vi = {
   /** Ký số VNPT SmartCA (2026-11-28). */
+  workflowProgress: {
+    label: 'Quy trình duyệt',
+    none: 'Chưa trình duyệt',
+    waitingFor: 'Đang chờ',
+    step: (n: number, total: number) => `bước ${n}/${total}`,
+    missing: 'Chưa xác định được người duyệt – báo quản trị hệ thống kiểm tra cấu hình quy trình duyệt.',
+    submittedBy: 'Người trình',
+    stepStates: { Done: 'Đã duyệt', Current: 'Đang chờ', Upcoming: 'Chưa tới', Cancelled: 'Đã hủy' } as Record<string, string>,
+  },
   signing: {
     sign: 'Ký số SmartCA',
     signPdf: 'Ký số PDF',
@@ -375,6 +384,10 @@ export const vi = {
   branch: {
     title: 'Chi nhánh',
     address: 'Địa chỉ',
+    manager: 'Người phụ trách',
+    managerTitle: (code: string) => `Người phụ trách chi nhánh ${code}`,
+    managerHint: 'Trưởng chi nhánh – người duyệt cấp "Trưởng chi nhánh" trong quy trình duyệt theo cấp. Để trống nếu chưa có. Quy trình đang chạy giữ người duyệt đã xác định.',
+    managerSaved: 'Đã lưu người phụ trách chi nhánh',
   },
   department: {
     title: 'Đơn vị',
@@ -2130,7 +2143,19 @@ export const vi = {
     order: 'Thứ tự',
     orderHint: 'Cùng thứ tự = song song, đều phải duyệt',
     approverType: 'Người duyệt',
-    approverTypes: { Role: 'Theo vai trò', DepartmentManager: 'Quản lý đơn vị người trình', Users: 'Tài khoản cụ thể' } as Record<string, string>,
+    approverTypes: { ManagerLevel: 'Theo cấp quản lý', Role: 'Theo vai trò', DepartmentManager: 'Quản lý đơn vị người trình', Users: 'Tài khoản cụ thể' } as Record<string, string>,
+    managerLevel: 'Cấp',
+    managerLevels: {
+      Unit: 'Trưởng khoa/phòng',
+      Parent: 'Trưởng đơn vị cấp trên',
+      Top: 'Trưởng đơn vị cấp cao nhất',
+      Branch: 'Trưởng chi nhánh',
+    } as Record<string, string>,
+    categories: 'Chỉ áp dụng cho loại',
+    categoriesHint: 'Để trống = mọi loại. Với văn bản: nhập mã loại văn bản (vd QD, CV). Dùng để loại quan trọng đi nhiều cấp hơn.',
+    levelTemplate: 'Mẫu: duyệt theo cấp',
+    levelTemplateHint: 'Thay các bước hiện có bằng chuỗi duyệt tuần tự: cấp dưới duyệt xong mới chuyển lên cấp trên. Cấp mà người được xác định là chính người trình hoặc đã duyệt ở cấp trước sẽ tự bỏ qua.',
+    levelTemplates: (n: number) => `${n} cấp`,
     roleCode: 'Vai trò',
     userIds: 'Tài khoản',
     minAmount: 'Áp dụng khi số tiền ≥',
