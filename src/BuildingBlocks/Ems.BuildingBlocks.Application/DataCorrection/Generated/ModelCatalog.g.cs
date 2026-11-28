@@ -1610,6 +1610,18 @@ public static partial class ModelCatalog
             ["Position_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Position_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
+        ["Organization.Position_Leadership"] = new("ORG", "Vai trò lãnh đạo của chức danh (Trưởng / Phó) – ai giữ chức danh này trong đơn vị là lãnh đạo đơn vị, nguồn người duyệt theo cấp", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Position_Leadership_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Position_ID"] = new("Chức danh (1–1)", "Position", null, false),
+            ["Position_Leadership_Role"] = new("Head = trưởng, Deputy = phó; trống = không phải lãnh đạo", null, null, false),
+            ["Position_Leadership_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Position_Leadership_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Position_Leadership_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Position_Leadership_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Position_Leadership_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Payroll.Payment_Batch"] = new("PAY", "Lô đề nghị và kết quả trả lương", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Payment_Batch_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),

@@ -32,7 +32,22 @@ public interface IOrganizationModuleApi
     /// Người phụ trách theo từng cấp của một đơn vị (duyệt theo cấp – chốt 2026-11-28). Chỉ tính đơn vị/chi nhánh đang hoạt động.
     /// </summary>
     Task<ManagerChain> GetManagerChainAsync(Guid departmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Chuỗi đơn vị để tìm lãnh đạo theo chức danh (chốt 2026-11-28): đơn vị, các đơn vị cha đang hoạt động (gần → xa), gốc, người phụ trách
+    /// (Manager_Employee_ID) của từng đơn vị và trưởng chi nhánh. Đơn vị không có → null.
+    /// </summary>
+    Task<DepartmentChain?> GetDepartmentChainAsync(Guid departmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>Chức danh có vai trò lãnh đạo (Head/Deputy) và đơn vị của chức danh.</summary>
+    Task<IReadOnlyList<LeadershipPosition>> GetLeadershipPositionsAsync(CancellationToken cancellationToken = default);
 }
+
+/// <param name="Managers">Người phụ trách (Manager_Employee_ID) của các đơn vị trong chuỗi đang hoạt động; dùng khi đơn vị chưa có ai giữ chức danh Trưởng.</param>
+public sealed record DepartmentChain(Guid Unit, IReadOnlyList<Guid> Ancestors, Guid Root, IReadOnlyDictionary<Guid, Guid?> Managers, Guid? BranchManager);
+
+/// <param name="Role">Head hoặc Deputy.</param>
+public sealed record LeadershipPosition(Guid PositionId, Guid DepartmentId, string Role);
 
 /// <param name="Unit">Trưởng chính đơn vị đó.</param>
 /// <param name="Parent">Trưởng của đơn vị cha gần nhất CÓ người phụ trách (cha trống thì đi tiếp lên trên).</param>

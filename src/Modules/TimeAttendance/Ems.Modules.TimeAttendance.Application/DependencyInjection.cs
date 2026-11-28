@@ -120,6 +120,7 @@ public static class DependencyInjection
         services.AddScoped<TimeAccess>();
         services.AddScoped<AttendanceEngine>();
         services.AddScoped<LeavePolicy>();
+        services.AddScoped<Ems.Modules.Platform.Contracts.IApproverAbsenceProvider, LeaveAbsenceProvider>();
         services.AddScoped<RawIngestion>();
         services.AddScoped<TimeClocks.TimeClockReceiver>();
         services.AddScoped<TimeClocks.TimeClockPuller>();

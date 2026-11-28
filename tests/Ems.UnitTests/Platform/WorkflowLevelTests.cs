@@ -76,9 +76,12 @@ public sealed class WorkflowLevelTests : IDisposable
         Assert.True((await _app.Send(new ActivateWorkflowVersionCommand(draft.Value.Id, Convert.FromBase64String(draft.Value.RowVersion)))).IsSuccess);
     }
 
-    private static string Levels(params string[] levels) =>
+    private static string Levels(params string[] levels) => Levels(false, levels);
+
+    /// <param name="requiredForLeaders">Mọi bước "bắt buộc cả khi lãnh đạo trình" (chốt 2026-11-28) – để lãnh đạo trình vẫn qua các cấp.</param>
+    private static string Levels(bool requiredForLeaders, params string[] levels) =>
         "{ \"steps\": [" + string.Join(",", levels.Select((l, i) =>
-            $$"""{ "code": "CAP_{{i + 1}}", "order": {{i + 1}}, "approver": { "type": "ManagerLevel", "level": "{{l}}" } }""")) + "] }";
+            $$"""{ "code": "CAP_{{i + 1}}", "order": {{i + 1}}, "requiredForLeaders": {{(requiredForLeaders ? "true" : "false")}}, "approver": { "type": "ManagerLevel", "level": "{{l}}" } }""")) + "] }";
 
     private async Task<WorkflowInstance> SubmitAs(string login, string type = "Quy_Trinh")
     {
@@ -141,7 +144,8 @@ public sealed class WorkflowLevelTests : IDisposable
     public async Task Level_whose_manager_is_the_submitter_or_an_earlier_approver_is_skipped()
     {
         await Organization(branchManagerIsDirector: true);
-        await Process(Levels("Unit", "Parent", "Top", "Branch"));
+        // Chốt 2026-11-28: lãnh đạo tự trình thì duyệt luôn, trừ bước bắt buộc → các bước ở đây đều bắt buộc để quy tắc bỏ qua cấp vẫn được kiểm.
+        await Process(Levels(true, "Unit", "Parent", "Top", "Branch"));
 
         // Trưởng khoa tự trình: bỏ cấp khoa; giám đốc kiêm trưởng chi nhánh: bỏ cấp chi nhánh (đã duyệt ở cấp cao nhất).
         var instance = await SubmitAs("truongkhoa");

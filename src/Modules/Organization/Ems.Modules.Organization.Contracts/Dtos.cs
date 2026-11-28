@@ -36,4 +36,7 @@ public sealed record SaveDepartmentRequest(
     string Code, string Name, Guid? BranchId, Guid? ParentDepartmentId,
     DateOnly EffectiveFrom, DateOnly? EffectiveTo, Guid? ManagerEmployeeId);
 
+/// <summary>Vai trò lãnh đạo của chức danh (chốt 2026-11-28): Head = trưởng, Deputy = phó, null = không phải lãnh đạo.</summary>
+public sealed record SetPositionLeadershipRequest(string? Role);
+
 public sealed record SavePositionRequest(Guid DepartmentId, string Code, string Name, int Headcount, string? Description);

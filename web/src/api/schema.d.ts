@@ -802,6 +802,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Position/Leadership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vai trò lãnh đạo (Head/Deputy) của các chức danh */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PositionLeadershipInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Position/{id}/Leadership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Gán vai trò lãnh đạo cho chức danh: Head = trưởng, Deputy = phó, null = bỏ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetPositionLeadershipRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PositionLeadershipInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Position/{id}": {
         parameters: {
             query?: never;
@@ -30251,6 +30329,11 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        PositionLeadershipInfo: {
+            /** Format: uuid */
+            positionId: string;
+            role: null | string;
+        };
         PositionRequirementDto: {
             /** Format: uuid */
             id: string;
@@ -31703,6 +31786,9 @@ export interface components {
         };
         SetPayrollItemsRequest: {
             items: components["schemas"]["PayrollItemRequest"][];
+        };
+        SetPositionLeadershipRequest: {
+            role: null | string;
         };
         SetRecipientValuesRequest: {
             values: {

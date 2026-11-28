@@ -16,10 +16,11 @@
       "entities": [ "User_Credential" ]
     },
     {
-      // ORG viết tay (GĐ 1); chỉ bảng mở rộng Branch_Manager (chốt 2026-11-28: duyệt theo cấp – trưởng chi nhánh) được sinh phần lặp lại.
+      // ORG viết tay (GĐ 1); chỉ bảng mở rộng Branch_Manager (chốt 2026-11-28: duyệt theo cấp – trưởng chi nhánh) và Position_Leadership
+      // (chốt 2026-11-28: lãnh đạo đơn vị xác định theo chức danh Trưởng/Phó) được sinh phần lặp lại.
       "module": "Organization",
       "schema": "Organization",
-      "entities": [ "Branch_Manager" ]
+      "entities": [ "Branch_Manager", "Position_Leadership" ]
     },
     {
       "module": "HumanResource",
@@ -669,6 +670,15 @@
       "fields": [
         { "name": "Branch_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Branch", "meaning": "Chi nhánh (1–1)" },
         { "name": "Employee_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee", "meaning": "Nhân viên phụ trách chi nhánh (trống = chưa có)" }
+      ]
+    },
+    {
+      "module": "ORG", "schema": "Organization", "name": "Position_Leadership",
+      "purpose": "Vai trò lãnh đạo của chức danh (Trưởng / Phó) – ai giữ chức danh này trong đơn vị là lãnh đạo đơn vị, nguồn người duyệt theo cấp",
+      "decision": "Chốt 2026-11-28: lãnh đạo theo chức danh; giao trưởng, phó chỉ nhận khi trưởng vắng; lãnh đạo tự trình thì duyệt luôn trừ bước bắt buộc. Sổ 06 Position chưa có cột này",
+      "fields": [
+        { "name": "Position_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Position", "meaning": "Chức danh (1–1)" },
+        { "name": "Position_Leadership_Role", "type": "nvarchar(20)", "required": false, "meaning": "Head = trưởng, Deputy = phó; trống = không phải lãnh đạo" }
       ]
     },
     {

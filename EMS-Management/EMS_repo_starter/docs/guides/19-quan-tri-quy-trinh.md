@@ -63,10 +63,12 @@ Không có ảnh chụp riêng.
 
    | Cấp | Người duyệt |
    | --- | --- |
-   | Trưởng khoa/phòng | Người phụ trách đơn vị của người trình. |
-   | Trưởng đơn vị cấp trên | Người phụ trách đơn vị cha gần nhất **có** người phụ trách (cấp trống thì đi tiếp lên trên). |
-   | Trưởng đơn vị cấp cao nhất | Người phụ trách đơn vị gốc trên cây tổ chức (vd Ban Giám đốc). |
+   | Trưởng khoa/phòng | Trưởng đơn vị của người trình: người giữ chức danh **Trưởng** (Tổ chức → Chức danh → Vai trò lãnh đạo); chưa có thì người phụ trách đơn vị. Trưởng vắng → mọi **Phó**, một người duyệt là xong. |
+   | Trưởng đơn vị cấp trên | Trưởng (hoặc phó khi trưởng vắng) của đơn vị cha gần nhất **có** lãnh đạo (cấp trống thì đi tiếp lên trên). |
+   | Trưởng đơn vị cấp cao nhất | Trưởng (hoặc phó khi trưởng vắng) của đơn vị gốc trên cây tổ chức (vd Ban Giám đốc). |
    | Trưởng chi nhánh | Người phụ trách chi nhánh của đơn vị (đặt ở **Tổ chức → Chi nhánh → Người phụ trách**). |
+
+   **Lãnh đạo tự trình** (chốt 2026-11-28): trưởng hoặc phó của đơn vị công tác chính tự trình thì hồ sơ được **duyệt luôn** (ghi nhật ký "Auto_Approve – Lãnh đạo đơn vị trình"). Bật **Bắt buộc cả khi lãnh đạo trình** ở bước nào thì bước đó vẫn phải duyệt; kết hợp **Chỉ áp dụng cho loại** = `QD` để Quyết định luôn trình lên cấp trên.
 
    Nút **Mẫu: duyệt theo cấp** (cạnh **Thêm bước**) tạo sẵn chuỗi 1–4 cấp tuần tự, thay các bước đang có: cấp dưới duyệt xong mới chuyển lên cấp trên.
 5. **Lưu**. Kiểm tra lại rồi bấm **Kích hoạt** trên phiên bản nháp.

@@ -69,6 +69,12 @@ Phân hệ Tổ chức lưu khung cơ cấu của bệnh viện: các **chi nhá
   4. Bấm **Lưu**.
 - **Ngừng / dùng lại:** bấm **Ngừng sử dụng** hoặc **Kích hoạt** ở dòng chức danh → **Xác nhận**.
 - **Trạng thái:** **Đang hoạt động** / **Ngừng sử dụng** (như Chi nhánh).
+- **Vai trò lãnh đạo** (chốt 2026-11-28): cột **Vai trò lãnh đạo** chọn **Trưởng**, **Phó** hoặc **Không** (quyền `ORG.Position.Update`; lưu ngay).
+  - Ai đang giữ chức danh **Trưởng** trong một đơn vị (phân công chính hoặc kiêm nhiệm) là trưởng đơn vị. Người đó nhận các bước duyệt theo cấp của đơn vị.
+  - **Phó** chỉ nhận bước duyệt khi trưởng **vắng**: không có trưởng, trưởng không có tài khoản hoạt động, hoặc trưởng có đơn nghỉ đã duyệt trong ngày trình. Một phó duyệt là xong bước.
+  - Đơn vị chưa ai giữ chức danh Trưởng thì dùng **Người phụ trách** của đơn vị như trước.
+  - Trưởng/phó tự trình hồ sơ của đơn vị mình thì hồ sơ được **duyệt luôn**, trừ bước có đánh dấu **Bắt buộc cả khi lãnh đạo trình** (xem Quản trị quy trình).
+  - Đổi vai trò chỉ áp dụng cho hồ sơ trình sau đó.
 
 ## Quy tắc cần nhớ
 

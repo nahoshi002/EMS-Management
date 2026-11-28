@@ -94,3 +94,13 @@ public sealed record WorkflowReasonRequest(string Reason);
 
 /// <summary><paramref name="Decision"/>: Approved, Rejected hoặc Returned (trả bổ sung).</summary>
 public sealed record DecideWorkflowTaskRequest(string Decision, string? Reason);
+
+/// <summary>
+/// Nguồn "người duyệt vắng" (chốt 2026-11-28: giao trưởng, phó chỉ nhận khi trưởng vắng). Phân hệ có dữ liệu vắng mặt (TIME – đơn nghỉ đã
+/// duyệt) cài đặt; SYS không phụ thuộc trực tiếp TIME. Không có cài đặt nào → coi như không ai vắng.
+/// </summary>
+public interface IApproverAbsenceProvider
+{
+    /// <summary>Các nhân viên trong <paramref name="employeeIds"/> vắng (nghỉ đã duyệt) trong ngày <paramref name="day"/> (giờ Việt Nam).</summary>
+    Task<IReadOnlySet<Guid>> GetAbsentEmployeeIdsAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly day, CancellationToken cancellationToken = default);
+}

@@ -146,6 +146,17 @@ internal static class OrganizationEndpoints
                 (await sender.Send(new ListPositionsQuery(p.ToPageRequest(), p.Search, p.Status, p.DepartmentId), ct)).ToOk(http))
             .WithSummary("Danh sách vị trí");
 
+        // Chốt 2026-11-28: lãnh đạo đơn vị theo chức danh (Trưởng / Phó) – nguồn người duyệt theo cấp.
+        group.MapGet("/Leadership", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListPositionLeadershipQuery(), ct)).ToOk(http))
+            .Produces<IReadOnlyList<PositionLeadershipInfo>>()
+            .WithSummary("Vai trò lãnh đạo (Head/Deputy) của các chức danh");
+
+        group.MapPut("/{id:guid}/Leadership", async (Guid id, SetPositionLeadershipRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SetPositionLeadershipCommand(id, body.Role), ct)).ToOk(http))
+            .Produces<PositionLeadershipInfo>()
+            .WithSummary("Gán vai trò lãnh đạo cho chức danh: Head = trưởng, Deputy = phó, null = bỏ");
+
         group.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetPositionQuery(id), ct)).ToOkWithETag(http))
             .WithSummary("Chi tiết vị trí");

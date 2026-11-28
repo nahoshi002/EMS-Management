@@ -30,6 +30,13 @@ public interface IHumanResourceModuleApi
     Task<IReadOnlyList<Guid>> GetPrimaryEmployeeIdsAsync(Guid departmentId, DateOnly on, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Nhân viên đang làm việc có phân công hiệu lực ngày <paramref name="on"/> (chính hoặc kiêm nhiệm) ở đơn vị <paramref name="departmentId"/>
+    /// vào một trong các chức danh <paramref name="positionIds"/> – tìm trưởng/phó đơn vị theo chức danh (chốt 2026-11-28).
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetEmployeesInPositionsAsync(Guid departmentId, IReadOnlyCollection<Guid> positionIds, DateOnly on,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Nhân viên có mã hoặc họ tên chứa <paramref name="search"/> (tối đa <paramref name="take"/>) – để danh sách ở phân hệ khác (chấm công, đề nghị tài
     /// chính) tìm theo người (ô tìm kiếm, ui-gaps 2026-11-22). Chỉ trả mã nhân viên; danh sách gọi vẫn giới hạn theo phạm vi quyền của mình.
     /// </summary>

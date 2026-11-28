@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Checkbox, DatePicker, Dropdown, Form, Input, InputNumber, Select, Space } from 'antd';
+import { Button, Card, Checkbox, DatePicker, Dropdown, Form, Input, InputNumber, Select, Space, Switch } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
@@ -24,6 +24,8 @@ export interface StepValues {
   level?: ManagerLevel;
   minAmount?: number | null;
   categories?: string[];
+  /** Chốt 2026-11-28: lãnh đạo đơn vị tự trình vẫn phải qua bước này (mặc định: lãnh đạo trình thì duyệt luôn). */
+  requiredForLeaders?: boolean;
 }
 
 export type ManagerLevel = 'Unit' | 'Parent' | 'Top' | 'Branch';
@@ -38,7 +40,7 @@ export interface PlanValues {
 interface PlanJson {
   forbidSelfFinalApproval?: boolean;
   steps?: {
-    code: string; name?: string | null; order: number; minAmount?: number | null; categories?: string[] | null;
+    code: string; name?: string | null; order: number; minAmount?: number | null; categories?: string[] | null; requiredForLeaders?: boolean;
     approver: { type: StepValues['approverType']; roleCode?: string | null; userIds?: string[]; level?: ManagerLevel | null };
   }[];
 }
@@ -52,6 +54,7 @@ export function planToJson(v: PlanValues): PlanJson {
       order: s.order,
       minAmount: s.minAmount ?? null,
       ...(s.categories?.length ? { categories: s.categories.map((c) => c.trim()).filter(Boolean) } : {}),
+      ...(s.requiredForLeaders ? { requiredForLeaders: true } : {}),
       approver: {
         type: s.approverType,
         ...(s.approverType === 'Role' ? { roleCode: s.roleCode } : {}),
@@ -70,7 +73,7 @@ export function jsonToPlan(definition: string, effectiveFrom: string): PlanValue
     forbidSelfFinalApproval: doc.forbidSelfFinalApproval ?? true,
     effectiveFrom: dayjs(effectiveFrom),
     steps: (doc.steps ?? []).map((s) => ({
-      code: s.code, name: s.name ?? undefined, order: s.order, minAmount: s.minAmount ?? null, categories: s.categories ?? [],
+      code: s.code, name: s.name ?? undefined, order: s.order, minAmount: s.minAmount ?? null, categories: s.categories ?? [], requiredForLeaders: s.requiredForLeaders ?? false,
       approverType: s.approver.type, roleCode: s.approver.roleCode ?? undefined, userIds: s.approver.userIds ?? [],
       level: s.approver.level ?? undefined,
     })),
@@ -126,6 +129,9 @@ export function PlanEditor() {
                   <Form.Item preserve name={[f.name, 'minAmount']} label={vi.sys.minAmount}><InputNumber min={0} style={{ width: 160 }} /></Form.Item>
                   <Form.Item preserve name={[f.name, 'categories']} label={vi.sys.categories} tooltip={vi.sys.categoriesHint}>
                     <Select mode="tags" style={{ minWidth: 200 }} tokenSeparators={[',', ' ']} open={false} />
+                  </Form.Item>
+                  <Form.Item preserve name={[f.name, 'requiredForLeaders']} valuePropName="checked" label={vi.sys.requiredForLeaders} tooltip={vi.sys.requiredForLeadersHint}>
+                    <Switch />
                   </Form.Item>
                 </Space>
                 <Space wrap align="start">

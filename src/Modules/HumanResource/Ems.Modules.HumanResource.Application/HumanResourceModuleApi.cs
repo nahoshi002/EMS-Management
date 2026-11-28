@@ -88,6 +88,17 @@ internal sealed class HumanResourceModuleApi(
                         && active.Contains(a.EmployeeId))
             .Select(a => a.EmployeeId).Distinct().ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Guid>> GetEmployeesInPositionsAsync(Guid departmentId, IReadOnlyCollection<Guid> positionIds, DateOnly on,
+        CancellationToken cancellationToken = default)
+    {
+        if (positionIds.Count == 0) return [];
+        var active = db.Employees.Where(e => e.Status == Domain.EmployeeStatus.Active).Select(e => e.Id);
+        return await db.EmployeeAssignments.AsNoTracking()
+            .Where(a => a.DepartmentId == departmentId && positionIds.Contains(a.PositionId) && a.EffectiveFrom <= on
+                        && (a.EffectiveTo == null || a.EffectiveTo > on) && active.Contains(a.EmployeeId))
+            .Select(a => a.EmployeeId).Distinct().ToListAsync(cancellationToken);
+    }
 }
 
 public static class DependencyInjection

@@ -49,9 +49,11 @@ public sealed record ApproverRule(string Type, string? RoleCode, IReadOnlyList<G
 /// Một bước duyệt. Các bước cùng <see cref="Order"/> chạy song song và đều phải được duyệt; bước có <see cref="MinAmount"/>
 /// chỉ áp dụng khi hồ sơ có số tiền ≥ mức đó (FR-SYS-002); bước có <see cref="Categories"/> chỉ áp dụng cho hồ sơ thuộc một trong các loại đó
 /// (vd mã loại văn bản – chốt 2026-11-28 "tùy loại mà cần nhiều hay ít cấp").
+/// <see cref="RequiredForLeaders"/> (chốt 2026-11-28): lãnh đạo đơn vị (trưởng/phó) tự trình thì hồ sơ được duyệt luôn, trừ các bước có cờ này
+/// (vd quyết định phải trình lên cấp cao hơn).
 /// </summary>
 public sealed record WorkflowStep(string Code, string? Name, int Order, ApproverRule Approver, decimal? MinAmount,
-    IReadOnlyList<string>? Categories = null);
+    IReadOnlyList<string>? Categories = null, bool RequiredForLeaders = false);
 
 /// <summary>
 /// Nội dung có cấu trúc của Workflow_Version_Definition (JSON). Ví dụ:
@@ -111,7 +113,7 @@ public sealed record WorkflowPlan(bool ForbidSelfFinalApproval, IReadOnlyList<Wo
 
             steps.Add(new WorkflowStep(code, s.Name?.Trim(), s.Order,
                 new ApproverRule(type, roleCode, users.Distinct().ToList(), type == ApproverTypes.ManagerLevel ? level : null), s.MinAmount,
-                categories is { Count: > 0 } ? categories : null));
+                categories is { Count: > 0 } ? categories : null, s.RequiredForLeaders ?? false));
         }
 
         return new WorkflowPlan(document.ForbidSelfFinalApproval ?? true, steps.OrderBy(s => s.Order).ToList());
@@ -145,6 +147,7 @@ public sealed record WorkflowPlan(bool ForbidSelfFinalApproval, IReadOnlyList<Wo
         public int Order { get; set; }
         public decimal? MinAmount { get; set; }
         public List<string?>? Categories { get; set; }
+        public bool? RequiredForLeaders { get; set; }
         public ApproverDocument? Approver { get; set; }
     }
 

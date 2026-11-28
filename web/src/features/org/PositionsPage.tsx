@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Form, Input, InputNumber, Select, Space, Table } from 'antd';
+import { Button, Card, Form, Input, InputNumber, Select, Space, Table, Tag, Tooltip } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
@@ -33,6 +33,18 @@ export function PositionsPage() {
         }),
       ),
   });
+
+  // Chốt 2026-11-28: lãnh đạo đơn vị theo chức danh (Trưởng / Phó) – bảng mở rộng Position_Leadership.
+  const leadership = useQuery({
+    queryKey: ['position', 'leadership'],
+    queryFn: () => unwrap(api.GET('/api/v1/Position/Leadership')),
+  });
+  const roleOf = (id: string) => leadership.data?.find((l) => l.positionId === id)?.role ?? null;
+  const setRole = useApiMutation(
+    ({ id, role }: { id: string; role: string | null }) =>
+      unwrap(api.PUT('/api/v1/Position/{id}/Leadership', { params: { path: { id } }, body: { role } })),
+    { invalidate: [['position', 'leadership']], success: vi.position.leadershipSaved },
+  );
 
   const toggle = useApiMutation(
     (p: Position) =>
@@ -89,6 +101,18 @@ export function PositionsPage() {
           { title: vi.common.name, dataIndex: 'name' },
           { title: vi.position.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
           { title: vi.position.headcount, dataIndex: 'headcount', width: 100, align: 'right' },
+          {
+            title: <Tooltip title={vi.position.leadershipHint}>{vi.position.leadership}</Tooltip>,
+            key: 'leadership',
+            width: 160,
+            render: (_, p) => can(P.position.update)
+              ? (
+                <Select size="small" style={{ width: 130 }} value={roleOf(p.id) ?? ''} aria-label={`${vi.position.leadership} ${p.code}`}
+                  onChange={(v: string) => setRole.mutate({ id: p.id, role: v || null })}
+                  options={[{ value: '', label: vi.position.leadershipNone }, ...Object.entries(vi.position.leadershipRoles).map(([value, label]) => ({ value, label }))]} />
+              )
+              : roleOf(p.id) && <Tag color={roleOf(p.id) === 'Head' ? 'blue' : 'cyan'}>{vi.position.leadershipRoles[roleOf(p.id)!]}</Tag>,
+          },
           { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
           {
             title: vi.common.actions,

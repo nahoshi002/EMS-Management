@@ -231,3 +231,43 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128150239_PositionLeadership'
+)
+BEGIN
+    CREATE TABLE [Organization].[Position_Leadership] (
+        [Position_Leadership_ID] uniqueidentifier NOT NULL,
+        [Position_ID] uniqueidentifier NOT NULL,
+        [Position_Leadership_Role] nvarchar(20) NULL,
+        [Position_Leadership_Created_At] datetimeoffset NOT NULL,
+        [Position_Leadership_Created_By_User_ID] uniqueidentifier NULL,
+        [Position_Leadership_Updated_At] datetimeoffset NULL,
+        [Position_Leadership_Updated_By_User_ID] uniqueidentifier NULL,
+        [Position_Leadership_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Position_Leadership] PRIMARY KEY ([Position_Leadership_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128150239_PositionLeadership'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Position_Leadership_Position_ID] ON [Organization].[Position_Leadership] ([Position_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261128150239_PositionLeadership'
+)
+BEGIN
+    INSERT INTO [Organization].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261128150239_PositionLeadership', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

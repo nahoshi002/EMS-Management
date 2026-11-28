@@ -27,7 +27,7 @@ Hai script dựng lại DB dev `EMS_NAH_Management` với ít dòng để dễ t
 
 | Nhóm | Tài khoản | Vai trò |
 | --- | --- | --- |
-| Lãnh đạo | `giamdoc`, `pgdcm` (khối Lâm sàng), `pgdhc` (khối Hành chính), `tknoi`, `tkngoai`, `tptc` | LANH_DAO: duyệt, ký, xem |
+| Lãnh đạo | `giamdoc`, `pgdcm` (khối Lâm sàng), `pgdhc` (khối Hành chính), `tknoi`, `pknoi` (Phó khoa Nội), `tkngoai`, `tptc` | LANH_DAO: duyệt, ký, xem |
 | Nhân viên | `bsnoi`, `ddnoi`, `bsngoai`, `an58450`, `cvtc` | NHAN_VIEN: văn bản, đơn nghỉ |
 | Toàn quyền | `toanquyen` | TOAN_QUYEN; nhân viên TQ0001 thuộc Khoa Nội |
 | Kiểm thử E2E | `xl8889` (CRM/CASE/EML), `rm95984` (PRJ/RSK/CASE), `nhap24467` (nhập nhân viên) | Hai tài khoản đầu gắn nhân viên Phòng Tổ chức |
@@ -37,9 +37,10 @@ Hai script dựng lại DB dev `EMS_NAH_Management` với ít dòng để dễ t
 
 **Danh mục và hồ sơ mẫu**
 - Loại văn bản: QD, CV, QT, TB.
-- Quy trình duyệt **2 cấp** cho 38 loại hồ sơ: Trưởng khoa/phòng → Trưởng đơn vị cấp trên. Sửa từng loại trên màn Quy trình duyệt.
+- Chức danh lãnh đạo: **Trưởng** = GD, TK-NOI, TK-NGOAI, TP-TC; **Phó** = PGD, PK-NOI.
+- Quy trình duyệt **2 cấp** cho các loại hồ sơ: Trưởng khoa/phòng → Trưởng đơn vị cấp trên. Văn bản: Quyết định (QD) có bước cấp trên **bắt buộc cả khi lãnh đạo trình**. Sửa từng loại trên màn Quy trình duyệt.
 - Khách hàng KH001 (đã duyệt), dự án DA001 (nháp), rủi ro RR001 (nháp).
 
-**Ví dụ một vòng duyệt:** `bsnoi` trình văn bản → `tknoi` duyệt cấp 1 → `pgdcm` duyệt cấp 2.
+**Ví dụ một vòng duyệt:** `bsnoi` trình văn bản → `tknoi` duyệt cấp 1 (nếu `tknoi` có đơn nghỉ đã duyệt hôm đó thì `pknoi` nhận) → `pgdcm` duyệt cấp 2. `tknoi` tự trình Công văn → duyệt luôn; tự trình Quyết định → lên thẳng `pgdcm`.
 
 Cấu hình hệ thống (SMTP, ký số…) trở về mặc định sau khi xóa trắng; nhập lại trên màn Cấu hình hệ thống nếu cần.

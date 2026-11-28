@@ -94,7 +94,7 @@ $people = [ordered]@{
     TKNOI = Employee 'NV004' 'Phạm Thị Nội'; TKNGOAI = Employee 'NV005' 'Hoàng Văn Ngoại'; TPTC = Employee 'NV006' 'Vũ Thị Tổ'
     BSNOI = Employee 'NV007' 'Đỗ Văn Bình'; DDNOI = Employee 'NV008' 'Ngô Thị Dung'; BSNGOAI = Employee 'NV009' 'Bùi Văn Sơn'
     DDNGOAI = Employee 'NV58450' 'Đặng Thị An'; CVTC = Employee 'NV010' 'Mai Văn Cường'; CSKH = Employee 'NV011' 'Lý Thị Xuân'
-    QLRR = Employee 'NV012' 'Phan Văn Minh'
+    QLRR = Employee 'NV012' 'Phan Văn Minh'; PKNOI = Employee 'NV013' 'Trịnh Văn Phó'
 }
 
 # ---------- 4. Chi nhánh, đơn vị (cha trước con), chức danh, phân công ----------
@@ -121,13 +121,18 @@ $pos = @{
     TKNOI = Position $knoi 'TK-NOI' 'Trưởng khoa Nội' 1; BSNOI = Position $knoi 'BS-NOI' 'Bác sĩ Nội' 5; DDNOI = Position $knoi 'DD-NOI' 'Điều dưỡng Nội' 8
     TKNGOAI = Position $kngoai 'TK-NGOAI' 'Trưởng khoa Ngoại' 1; BSNGOAI = Position $kngoai 'BS-NGOAI' 'Bác sĩ Ngoại' 5; DDNGOAI = Position $kngoai 'DD-NGOAI' 'Điều dưỡng Ngoại' 8
     TPTC = Position $ptc 'TP-TC' 'Trưởng phòng Tổ chức' 1; CVTC = Position $ptc 'CV-TC' 'Chuyên viên Tổ chức' 6
+    PKNOI = Position $knoi 'PK-NOI' 'Phó khoa Nội' 2
 }
-'Chức danh: 10'
+# Lãnh đạo theo chức danh (chốt 2026-11-28): Trưởng nhận bước duyệt theo cấp, Phó chỉ nhận khi trưởng vắng.
+foreach ($l in @(@('GD', 'Head'), @('PGD', 'Deputy'), @('TKNOI', 'Head'), @('PKNOI', 'Deputy'), @('TKNGOAI', 'Head'), @('TPTC', 'Head'))) {
+    Must (Call PUT "/Position/$($pos[$l[0]])/Leadership" @{ role = $l[1] } $seed) "leadership $($l[0])" | Out-Null
+}
+'Chức danh: 11 (Trưởng: GD, TK-NOI, TK-NGOAI, TP-TC; Phó: PGD, PK-NOI)'
 
 $placement = @(
     @('GD', 'GD', $bgd), @('PGDCM', 'PGD', $bgd), @('PGDHC', 'PGD', $bgd), @('TKNOI', 'TKNOI', $knoi), @('TKNGOAI', 'TKNGOAI', $kngoai),
     @('TPTC', 'TPTC', $ptc), @('BSNOI', 'BSNOI', $knoi), @('DDNOI', 'DDNOI', $knoi), @('BSNGOAI', 'BSNGOAI', $kngoai),
-    @('DDNGOAI', 'DDNGOAI', $kngoai), @('CVTC', 'CVTC', $ptc), @('CSKH', 'CVTC', $ptc), @('QLRR', 'CVTC', $ptc)
+    @('DDNGOAI', 'DDNGOAI', $kngoai), @('CVTC', 'CVTC', $ptc), @('CSKH', 'CVTC', $ptc), @('QLRR', 'CVTC', $ptc), @('PKNOI', 'PKNOI', $knoi)
 )
 foreach ($p in $placement) {
     Must (Call POST "/Employee/$($people[$p[0]].id)/Assignments" @{ positionId = $pos[$p[1]]; departmentId = $p[2]; isPrimary = $true; effectiveFrom = '2026-01-01'; effectiveTo = $null } $seed) "assign $($p[0])" | Out-Null
@@ -143,12 +148,12 @@ $staffCodes = @($allCodes | Where-Object { $_ -match '^DOC\.Document\.(Read|Crea
 $leaderCodes = @($readCodes + $staffCodes + @('SYS.WorkflowTask.Decide', 'DOC.Document.Sign', 'DOC.Document.Publish') | Select-Object -Unique)
 $leader = NewRole 'LANH_DAO' 'Lãnh đạo đơn vị (duyệt, xem)' $leaderCodes $seed
 $staff = NewRole 'NHAN_VIEN' 'Nhân viên (văn bản, đơn nghỉ)' $staffCodes $seed
-foreach ($a in @(@('giamdoc', 'GD', $leader), @('pgdcm', 'PGDCM', $leader), @('pgdhc', 'PGDHC', $leader), @('tknoi', 'TKNOI', $leader),
+foreach ($a in @(@('giamdoc', 'GD', $leader), @('pgdcm', 'PGDCM', $leader), @('pgdhc', 'PGDHC', $leader), @('tknoi', 'TKNOI', $leader), @('pknoi', 'PKNOI', $leader),
         @('tkngoai', 'TKNGOAI', $leader), @('tptc', 'TPTC', $leader), @('bsnoi', 'BSNOI', $staff), @('ddnoi', 'DDNOI', $staff),
         @('bsngoai', 'BSNGOAI', $staff), @('an58450', 'DDNGOAI', $staff), @('cvtc', 'CVTC', $staff))) {
     NewUser $a[0] 'Employee' $people[$a[1]].id @($a[2]) $seed | Out-Null
 }
-'Tài khoản: giamdoc, pgdcm, pgdhc, tknoi, tkngoai, tptc (LANH_DAO); bsnoi, ddnoi, bsngoai, an58450, cvtc (NHAN_VIEN)'
+'Tài khoản: giamdoc, pgdcm, pgdhc, tknoi, pknoi, tkngoai, tptc (LANH_DAO); bsnoi, ddnoi, bsngoai, an58450, cvtc (NHAN_VIEN)'
 
 # Tài khoản E2E (giữ đúng nhóm quyền cũ – web/e2e/helpers.ts).
 $e2e = @{
@@ -181,6 +186,11 @@ foreach ($t in @($tempDepartment, $tempEmployee)) {
 $levelPlan = @{ forbidSelfFinalApproval = $true; steps = @(
     @{ code = 'CAP_1'; name = 'Trưởng khoa/phòng'; order = 1; approver = @{ type = 'ManagerLevel'; level = 'Unit' } },
     @{ code = 'CAP_2'; name = 'Trưởng đơn vị cấp trên'; order = 2; approver = @{ type = 'ManagerLevel'; level = 'Parent' } }) }
+# Văn bản: Quyết định (QD) phải lên cấp trên cả khi lãnh đạo trình; loại khác lãnh đạo trình thì duyệt luôn (chốt 2026-11-28).
+$docPlan = @{ forbidSelfFinalApproval = $true; steps = @(
+    @{ code = 'CAP_1'; name = 'Trưởng khoa/phòng'; order = 1; approver = @{ type = 'ManagerLevel'; level = 'Unit' } },
+    @{ code = 'CAP_2'; name = 'Trưởng đơn vị cấp trên'; order = 2; categories = @('CV', 'QT', 'TB'); approver = @{ type = 'ManagerLevel'; level = 'Parent' } },
+    @{ code = 'CAP_2_QD'; name = 'Cấp trên – Quyết định'; order = 2; categories = @('QD'); requiredForLeaders = $true; approver = @{ type = 'ManagerLevel'; level = 'Parent' } }) }
 $types = @('Employee_Change_Request', 'Department', 'Employee', 'Document', 'Equipment', 'Equipment_Disposal', 'Equipment_Certificate', 'Employee_Contract',
     'Employee_Decision', 'Employee_Evaluation', 'Employee_Credential', 'Training_Course', 'Training_Enrollment', 'Email_Campaign', 'Attendance',
     'Attendance_Adjustment', 'Leave_Request', 'Leave_Request_Cancellation', 'Payroll_Period', 'Payroll_Adjustment', 'Salary_Policy', 'Budget',
@@ -191,7 +201,8 @@ $created = 0
 foreach ($type in $types) {
     $code = ('QT-' + $type.Replace('_', '-')).ToUpperInvariant()
     if ($code.Length -gt 50) { $code = $code.Substring(0, 50) }
-    if (NewWorkflow $type $levelPlan $code "Duyệt theo cấp – $type") { $created++ }
+    $plan = if ($type -eq 'Document') { $docPlan } else { $levelPlan }
+    if (NewWorkflow $type $plan $code "Duyệt theo cấp – $type") { $created++ }
 }
 "Quy trình 2 cấp (Trưởng khoa/phòng → Trưởng đơn vị cấp trên): $created loại hồ sơ"
 
