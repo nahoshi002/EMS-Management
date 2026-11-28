@@ -20,6 +20,7 @@ import { CampaignsPage } from '@/features/eml/CampaignsPage';
 import { NotificationsPage } from '@/features/eml/NotificationsPage';
 import { TemplatesPage } from '@/features/eml/TemplatesPage';
 import { ChannelMessagesPage, ZaloFollowersPage } from '@/features/crm/CareChannels';
+import { EmailQueuePage } from '@/features/eml/EmailQueuePage';
 import { CertificatesPage } from '@/features/eqc/CertificatesPage';
 import { RequirementsPage } from '@/features/eqc/RequirementsPage';
 import { EvaluationsPage } from '@/features/hr/EvaluationsPage';
@@ -154,6 +155,7 @@ export const routes: RouteObject[] = [
       { path: 'eqc/requirements', element: guard([P.requirement.read], <RequirementsPage />) },
       { path: 'eml/campaigns', element: guard([P.campaign.read], <CampaignsPage />) },
       { path: 'eml/templates', element: guard([P.emailTemplate.read], <TemplatesPage />) },
+      { path: 'eml/queue', element: guard([P.emailMessage.read], <EmailQueuePage />) },
       { path: 'eml/channel-messages', element: guard([P.channelMessage.read], <ChannelMessagesPage />) },
       { path: 'notifications', element: <NotificationsPage /> },
       { path: 'time/attendance', element: guard([P.attendance.read], <AttendancePage />) },

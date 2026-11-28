@@ -274,6 +274,16 @@ public sealed class CommunicationModule : IModule
     {
         var messages = api.MapResource("Email_Message", "EML");
 
+        // Hàng chờ email (2026-11-28): mọi thư trong phạm vi được xem – lọc trạng thái, người nhận/tiêu đề, thời gian tạo.
+        messages.MapGet("/", async ([AsParameters] EmailQueueParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Sending.ListEmailQueueQuery(p.ToPageRequest(), p.Status, p.Search, p.From, p.To), ct)).ToOk(http))
+            .Produces<Ems.BuildingBlocks.Application.Paging.PagedResult<Application.Sending.EmailQueueItemDto>>()
+            .WithSummary("Hàng chờ email: mọi thư (đợt gửi, thư hệ thống, gửi thử) – trạng thái, số lần thử, lỗi gần nhất");
+        messages.MapGet("/Summary", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Sending.GetEmailQueueSummaryQuery(), ct)).ToOk(http))
+            .Produces<IReadOnlyList<Application.Sending.EmailQueueCountDto>>()
+            .WithSummary("Hàng chờ email: số thư theo trạng thái");
+
         messages.MapGet("/{id:guid}/Attempts", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListEmailAttemptsQuery(id), ct)).ToOk(http))
             .WithSummary("FR-EML-011 · Các lần gửi và kết quả");
@@ -372,6 +382,18 @@ internal sealed class MessageListParameters : PageQueryParameters
 {
     [FromQuery(Name = "Status")]
     public EmailMessageStatus? Status { get; set; }
+}
+
+internal sealed class EmailQueueParameters : PageQueryParameters
+{
+    [FromQuery(Name = "Status")]
+    public EmailMessageStatus? Status { get; set; }
+
+    [FromQuery(Name = "From")]
+    public DateTimeOffset? From { get; set; }
+
+    [FromQuery(Name = "To")]
+    public DateTimeOffset? To { get; set; }
 }
 
 internal sealed class NotificationListParameters : PageQueryParameters

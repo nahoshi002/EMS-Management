@@ -65,6 +65,16 @@ Menu **Email** gồm: **Đợt gửi email**, **Mẫu email**, **Tin SMS / Zalo 
 | **Chưa rõ – cần đối soát** | Mất phản hồi sau khi gửi; **không tự gửi lại**, phải đối soát. |
 | **Đã hủy** | Đợt bị hủy trước khi gửi thư này. |
 
+### Hàng chờ email
+
+- **Đường dẫn:** Email → Hàng chờ email
+- **Quyền:** `EML.EmailMessage.Read` để xem (trong phạm vi đợt gửi được giao); `EML.EmailMessage.Reconcile` để đối soát thư **Chưa rõ – cần đối soát**.
+- **Làm gì được:** xem MỌI thư hệ thống tạo ra – thư của các đợt gửi, thư hệ thống (cổng khách hàng…), thư **Gửi thử** từ Cấu hình hệ thống – trong một danh sách, thư mới nhất lên đầu, tự làm mới mỗi 15 giây.
+  - Hàng nhãn trên cùng đếm số thư theo trạng thái (**Chờ gửi**, **Đang gửi**, **Chờ gửi lại**, **Nhà cung cấp đã nhận**, **Thất bại**, **Chưa rõ – cần đối soát**…); bấm một nhãn để lọc.
+  - Tìm theo người nhận hoặc tiêu đề, lọc theo ngày tạo.
+  - Cột **Lần thử** và **Lỗi gần nhất** (vd máy chủ thư từ chối đăng nhập); bấm dấu **+** đầu dòng để xem từng lần thử và mã phản hồi.
+  - Thư **Chưa rõ** có nút **Đối soát** như ở thẻ Thư đã tạo của đợt gửi – hệ thống không tự gửi lại thư này.
+
 ### Mẫu email
 
 ![Mẫu email](images/eml-templates.jpg)

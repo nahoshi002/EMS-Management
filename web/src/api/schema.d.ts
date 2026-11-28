@@ -9923,6 +9923,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Email_Message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hàng chờ email: mọi thư (đợt gửi, thư hệ thống, gửi thử) – trạng thái, số lần thử, lỗi gần nhất */
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["EmailMessageStatus"];
+                    From?: null | string;
+                    To?: null | string;
+                    Page_Number?: number;
+                    Page_Size?: number;
+                    Sort_By?: string;
+                    Search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfEmailQueueItemDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Email_Message/Summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hàng chờ email: số thư theo trạng thái */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailQueueCountDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Email_Message/{id}/Attempts": {
         parameters: {
             query?: never;
@@ -26805,6 +26885,28 @@ export interface components {
             missingVariables: string[];
             attachments: string[];
         };
+        EmailQueueCountDto: {
+            status: string;
+            /** Format: int32 */
+            count: number;
+        };
+        EmailQueueItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            emailCampaignId: string;
+            address: string;
+            subject: string;
+            status: string;
+            /** Format: int32 */
+            attempts: number;
+            lastError: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
         EmailRecipientDto: {
             /** Format: uuid */
             id: string;
@@ -28291,6 +28393,17 @@ export interface components {
         };
         PagedResultOfEmailMessageDto: {
             items: components["schemas"]["EmailMessageDto"][];
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        PagedResultOfEmailQueueItemDto: {
+            items: components["schemas"]["EmailQueueItemDto"][];
             /** Format: int32 */
             pageNumber: number;
             /** Format: int32 */

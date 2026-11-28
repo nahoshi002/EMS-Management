@@ -440,7 +440,8 @@ function MessagesTab({ campaign }: { campaign: Campaign }) {
   );
 }
 
-function Attempts({ messageId }: { messageId: string }) {
+/** Các lần gửi một thư (dùng ở thẻ Thư đã tạo và màn Hàng chờ email). */
+export function Attempts({ messageId }: { messageId: string }) {
   const q = useQuery({
     queryKey: ['emailMessage', 'attempts', messageId],
     queryFn: () => unwrap(api.GET('/api/v1/Email_Message/{id}/Attempts', { params: { path: { id: messageId } } })),
