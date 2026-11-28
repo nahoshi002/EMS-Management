@@ -75,7 +75,8 @@ internal sealed class CertificateQueryHandlers(IAssetDbContext db, AssetAccess a
     IQueryHandler<ListEquipmentCertificatesQuery, PagedResult<EquipmentCertificateDto>>,
     IQueryHandler<GetEquipmentCertificateQuery, EquipmentCertificateDetailDto>
 {
-    private static readonly SortMap<EquipmentCertificate> Sort = new SortMap<EquipmentCertificate>()
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<EquipmentCertificate> Sort = new SortMap<EquipmentCertificate>()
         .Add("number", c => c.Number).Add("validFrom", c => c.ValidFromAt).Add("validUntil", c => c.ValidUntilAt)
         .Add("kind", c => c.Kind).Add("createdAt", c => c.CreatedAt).Default("-validFrom");
 

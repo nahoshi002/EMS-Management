@@ -16,6 +16,8 @@ internal sealed class DocumentExportHandler(IDocumentsDbContext db, DocumentAcce
 
     public string RequiredPermission => DocumentPermissions.Read;
 
+    public bool SupportsColumnFilters => true;
+
     public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Type", "Classification"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
@@ -27,7 +29,10 @@ internal sealed class DocumentExportHandler(IDocumentsDbContext db, DocumentAcce
         var classification = filters.Text("Classification");
         var versions = db.DocumentVersions;
 
-        var rows = await (await access.VisibleAsync(DocumentPermissions.Read, cancellationToken)).AsNoTracking()
+        var columns = (await access.VisibleAsync(DocumentPermissions.Read, cancellationToken)).AsNoTracking()
+            .ApplyFilters(filters.Columns, Documents.ListDocumentsHandler.Sort);
+        if (columns.IsFailure) return columns.Error;
+        var rows = await columns.Value
             .WhereIf(search is not null, d => d.Code.Contains(search!) || d.Name.Contains(search!))
             .WhereIf(status.Value.HasValue, d => d.Status == status.Value)
             .WhereIf(type is not null, d => d.Type == type)

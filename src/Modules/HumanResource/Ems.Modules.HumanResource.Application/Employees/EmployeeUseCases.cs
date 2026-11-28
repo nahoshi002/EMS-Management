@@ -24,7 +24,8 @@ public sealed record ListEmployeesQuery(PageRequest Page, string? Search, Employ
 internal sealed class ListEmployeesHandler(IHumanResourceDbContext db, EmployeeAccess access, TimeProvider clock)
     : IQueryHandler<ListEmployeesQuery, PagedResult<EmployeeDto>>
 {
-    private static readonly SortMap<Employee> Sort = new SortMap<Employee>()
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<Employee> Sort = new SortMap<Employee>()
         .Add("code", e => e.Code).Add("name", e => e.Name).Add("status", e => e.Status)
         .Add("hireDate", e => e.HireDate).Add("createdAt", e => e.CreatedAt)
         .Default("code");

@@ -39,5 +39,13 @@ test('lọc trên cột Mã, tìm nâng cao theo Tên, lưu và áp bộ lọc �
   await page.getByRole('button', { name: 'Bộ lọc đã lưu' }).hover();
   await page.getByRole('menuitem', { name: 'Khoa Ngoại E2E' }).click();
   await expect(rows).toHaveCount(1);
+
+  // Xuất Excel áp đúng bộ lọc cột đang dùng: gửi Filter, tệp có đúng 1 dòng dữ liệu.
+  const exported = page.waitForResponse((r) => r.url().includes('/api/v1/Export?'));
+  await page.getByRole('button', { name: 'Xuất Excel' }).click();
+  const response = await exported;
+  expect(response.status()).toBe(200);
+  expect(decodeURIComponent(response.url())).toContain('Filter=name~Ngoại');
+  expect(response.headers()['x-export-rows']).toBe('1');
   expect(errors).toEqual([]);
 });

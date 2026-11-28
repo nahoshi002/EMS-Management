@@ -24,7 +24,8 @@ public sealed record ListDocumentsQuery(PageRequest Page, string? Search, Docume
 
 internal sealed class ListDocumentsHandler(DocumentAccess access) : IQueryHandler<ListDocumentsQuery, PagedResult<DocumentDto>>
 {
-    private static readonly SortMap<Document> Sort = new SortMap<Document>()
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<Document> Sort = new SortMap<Document>()
         .Add("code", d => d.Code).Add("name", d => d.Name).Add("type", d => d.Type).Add("status", d => d.Status)
         .Add("createdAt", d => d.CreatedAt).Add("updatedAt", d => d.UpdatedAt)
         .Default("code");

@@ -72,7 +72,8 @@ internal sealed class AttendanceHandlers(
     ICommandHandler<SubmitAttendanceAdjustmentCommand, WorkflowInstanceDto>,
     IQueryHandler<GetAttendanceReportQuery, AttendanceReportDto>
 {
-    private static readonly SortMap<Attendance> Sort = new SortMap<Attendance>()
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<Attendance> Sort = new SortMap<Attendance>()
         .Add("workDate", a => a.WorkDate).Add("status", a => a.Status).Add("workedMinutes", a => a.WorkedMinutes).Default("workDate");
 
     public async Task<Result<PagedResult<AttendanceListItemDto>>> Handle(ListAttendancesQuery query, CancellationToken cancellationToken)

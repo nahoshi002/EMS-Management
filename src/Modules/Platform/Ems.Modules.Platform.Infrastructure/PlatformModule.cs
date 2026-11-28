@@ -127,9 +127,13 @@ public sealed class PlatformModule : IModule
                     || parsed == Ems.BuildingBlocks.Application.Exports.ExportFormat.Pdf)
                     return ProblemFactory.ToProblem(http, Ems.SharedKernel.Results.Error.Validation("Format", "Format phải là csv hoặc xlsx."));
                 // Mọi tham số khác Type/Format là bộ lọc của loại dữ liệu (giống API danh sách tương ứng).
-                var filters = http.Request.Query.Where(q => !q.Key.Equals("Type", StringComparison.OrdinalIgnoreCase) && !q.Key.Equals("Format", StringComparison.OrdinalIgnoreCase))
+                // Filter (lặp được) = lọc theo cột như màn danh sách (ADR-0011), tách riêng vì một khóa có nhiều giá trị.
+                var filters = http.Request.Query.Where(q => !q.Key.Equals("Type", StringComparison.OrdinalIgnoreCase) && !q.Key.Equals("Format", StringComparison.OrdinalIgnoreCase)
+                        && !q.Key.Equals("Filter", StringComparison.OrdinalIgnoreCase))
                     .ToDictionary(q => q.Key, q => (string?)q.Value.ToString(), StringComparer.OrdinalIgnoreCase);
-                var result = await sender.Send(new Application.Exports.ExportDataQuery(type, filters, parsed), ct);
+                var columnFilters = http.Request.Query.Where(q => q.Key.Equals("Filter", StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(q => q.Value).OfType<string>().ToList();
+                var result = await sender.Send(new Application.Exports.ExportDataQuery(type, filters, parsed, columnFilters), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
                 http.Response.Headers.CacheControl = "no-store";
                 http.Response.Headers["X-Export-Rows"] = result.Value.Rows.ToString();

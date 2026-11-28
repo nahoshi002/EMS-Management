@@ -177,7 +177,8 @@ internal sealed class EquipmentQueryHandlers(IAssetDbContext db, AssetAccess acc
     IQueryHandler<ListEquipmentQuery, PagedResult<EquipmentDto>>,
     IQueryHandler<GetEquipmentQuery, EquipmentDto>
 {
-    private static readonly SortMap<Equipment> Sort = new SortMap<Equipment>()
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<Equipment> Sort = new SortMap<Equipment>()
         .Add("code", e => e.Code).Add("name", e => e.Name).Add("technicalStatus", e => e.TechnicalStatus)
         .Add("lifecycleStatus", e => e.LifecycleStatus).Add("createdAt", e => e.CreatedAt).Default("code");
 

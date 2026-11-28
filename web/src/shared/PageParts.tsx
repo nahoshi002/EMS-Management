@@ -98,18 +98,23 @@ export function useOpenParam(): [string | null, () => void] {
 }
 /**
  * Nút "Xuất Excel" (quyết định 2026-11-23): máy chủ tạo xlsx theo đúng bộ lọc đang áp dụng và phạm vi quyền của danh sách, ghi nhật ký xuất.
- * <paramref name="params"/> = tham số lọc của API danh sách (bỏ phân trang).
+ * <paramref name="params"/> = tham số lọc của API danh sách (bỏ phân trang), kể cả Filter (lọc theo cột, ADR-0011).
+ * <paramref name="clientFiltered"/> = danh sách lọc ngay trên trình duyệt (useClientList) đang có điều kiện: tệp xuất không áp được → báo.
  */
-export function ExportButton({ type, params, label }: { type: string; params?: Record<string, string | number | boolean | string[] | null | undefined>; label?: string }) {
+export function ExportButton({ type, params, label, clientFiltered }: {
+  type: string; params?: Record<string, string | number | boolean | string[] | null | undefined>; label?: string; clientFiltered?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const { message } = App.useApp();
   const run = async () => {
     const query = new URLSearchParams({ Type: type, Format: 'xlsx' });
-    // Lọc theo cột (ADR-0011) chưa áp cho tệp xuất: bỏ Filter và báo người dùng (máy chủ từ chối tham số lạ).
-    const columnFiltered = Array.isArray(params?.Filter) && params.Filter.length > 0;
-    for (const [k, v] of Object.entries(params ?? {}))
-      if (k !== 'Filter' && !Array.isArray(v) && v !== undefined && v !== null && v !== '' && k !== 'Page_Number' && k !== 'Page_Size') query.set(k, String(v));
-    if (columnFiltered) message.warning(vi.listFilter.exportIgnoresColumns, 6);
+    for (const [k, v] of Object.entries(params ?? {})) {
+      if (k === 'Page_Number' || k === 'Page_Size') continue;
+      // Filter lặp được: máy chủ áp cùng điều kiện lọc cột như danh sách (ADR-0011).
+      if (Array.isArray(v)) v.forEach((x) => query.append(k, x));
+      else if (v !== undefined && v !== null && v !== '') query.set(k, String(v));
+    }
+    if (clientFiltered) message.warning(vi.listFilter.exportIgnoresColumns, 6);
     setBusy(true);
     try {
       await downloadFile(`/api/v1/Export?${query.toString()}`, `${type}.xlsx`);

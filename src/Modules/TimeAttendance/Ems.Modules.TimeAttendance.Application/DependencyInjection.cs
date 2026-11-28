@@ -1,3 +1,4 @@
+using Ems.BuildingBlocks.Application.Paging;
 using System.Globalization;
 using Ems.BuildingBlocks.Application;
 using Ems.BuildingBlocks.Application.Exports;
@@ -59,6 +60,8 @@ internal sealed class AttendanceExportHandler(ITimeDbContext db, TimeAccess acce
 
     public string RequiredPermission => TimePermissions.AttendanceRead;
 
+    public bool SupportsColumnFilters => true;
+
     public IReadOnlyList<string> Filters { get; } = ["Attendance_Period_ID", "Employee_ID", "Status"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
@@ -74,7 +77,9 @@ internal sealed class AttendanceExportHandler(ITimeDbContext db, TimeAccess acce
                 new Dictionary<string, string[]> { ["Attendance_Period_ID"] = ["Bắt buộc."] });
 
         var allowed = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
-        var rows = await (from a in db.Attendances.AsNoTracking()
+        var columns = db.Attendances.AsNoTracking().ApplyFilters(filters.Columns, Attendances.AttendanceHandlers.Sort);
+        if (columns.IsFailure) return columns.Error;
+        var rows = await (from a in columns.Value
                           join p in db.AttendancePeriods.AsNoTracking() on a.PeriodId equals p.Id
                           where a.PeriodId == period.Value && (allowed == null || allowed.Contains(a.EmployeeId))
                                 && (employee.Value == null || a.EmployeeId == employee.Value) && (status.Value == null || a.Status == status.Value)

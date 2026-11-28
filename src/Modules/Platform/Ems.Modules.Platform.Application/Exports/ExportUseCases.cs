@@ -2,6 +2,7 @@ using Ems.BuildingBlocks.Application.Errors;
 using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Imports;
 using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Application.Paging;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.SharedKernel.Results;
@@ -34,7 +35,9 @@ public sealed record ListExportTypesQuery : IQuery<IReadOnlyList<ExportTypeDto>>
 /// dữ liệu; bộ xuất danh sách gọi lại chính truy vấn danh sách nên cùng phạm vi).
 /// </summary>
 [AllowAuthenticated]
-public sealed record ExportDataQuery(string Type, IReadOnlyDictionary<string, string?> Filters, ExportFormat Format = ExportFormat.Csv) : IQuery<ExportFile>;
+/// <param name="ColumnFilters">Tham số <c>Filter</c> lặp được (lọc theo cột như màn danh sách, ADR-0011).</param>
+public sealed record ExportDataQuery(string Type, IReadOnlyDictionary<string, string?> Filters, ExportFormat Format = ExportFormat.Csv,
+    IReadOnlyList<string>? ColumnFilters = null) : IQuery<ExportFile>;
 
 internal sealed class ExportHandlers(
     IPlatformDbContext db,
@@ -79,15 +82,23 @@ internal sealed class ExportHandlers(
             return Error.Validation("EXPORT_FILTER_INVALID", message, unknown.ToDictionary(k => k, _ => new[] { message }));
         }
 
+        // Lọc theo cột (ADR-0011): bộ xuất đi qua truy vấn danh sách áp cùng whitelist; bộ xuất khác từ chối thay vì bỏ qua lặng lẽ.
+        var columns = ListFilter.ParseAll(query.ColumnFilters);
+        if (columns.Count > 0 && !handler.SupportsColumnFilters)
+        {
+            var message = $"{handler.ExportType} chưa hỗ trợ xuất theo bộ lọc cột; hãy bỏ lọc cột rồi xuất.";
+            return Error.Validation("EXPORT_FILTER_INVALID", message, new Dictionary<string, string[]> { ["Filter"] = [message] });
+        }
+
         var maxRows = options.Value.MaxRows;
-        var table = await handler.ExportAsync(new ExportFilters(query.Filters), maxRows, cancellationToken);
+        var table = await handler.ExportAsync(new ExportFilters(query.Filters, columns), maxRows, cancellationToken);
         if (table.IsFailure) return table.Error;
         if (table.Value.Rows.Count > maxRows)
             return Error.BusinessRule("EXPORT_TOO_LARGE", $"Kết quả vượt {maxRows} dòng; hãy thu hẹp bộ lọc.");
 
         // FR-SYS-007: nhật ký xuất tệp – loại, bộ lọc, số dòng. Ghi trước khi trả tệp.
         db.RecordAccess($"Export:{handler.ExportType}", null, "Export",
-            new { type = handler.ExportType, filters = query.Filters, rows = table.Value.Rows.Count, format = query.Format.ToString() });
+            new { type = handler.ExportType, filters = query.Filters, columnFilters = query.ColumnFilters, rows = table.Value.Rows.Count, format = query.Format.ToString() });
         await db.SaveChangesAsync(cancellationToken);
 
         var name = $"{handler.ExportType}-{clock.GetLocalToday():yyyyMMdd}.{ExportFormats.Extension(query.Format)}";

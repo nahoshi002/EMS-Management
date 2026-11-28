@@ -31,6 +31,6 @@ Trước đây mỗi danh sách chỉ có một ô tìm chung (mã/tên) và và
 ## Hệ quả
 
 - Cột tính toán không có trong `SortMap` (tên người, tên đơn vị ghép từ phân hệ khác…) chưa lọc được. Muốn lọc thì thêm khóa vào `SortMap` của danh sách đó.
-- **Xuất Excel chưa áp điều kiện lọc theo cột.** API xuất có danh sách tham số riêng và từ chối tham số lạ. Nút xuất bỏ điều kiện lọc cột và báo cho người dùng.
+- **Xuất Excel áp cùng điều kiện lọc theo cột** (bổ sung 2026-11-28). `GET /Export` nhận `Filter` lặp được. Bộ xuất đi qua truy vấn danh sách (`AddListExport`) chuyển điều kiện vào `PageRequest`; 7 bộ xuất tự viết (Thiết bị, Giấy kiểm định, Văn bản, Nhân viên, Đơn vị, Chức danh, Chấm công) áp `ApplyFilters` với SortMap của danh sách. Cột lạ → 400 `INVALID_FILTER_FIELD` như danh sách. Bộ xuất chưa hỗ trợ (danh sách trả mảng) từ chối `EXPORT_FILTER_INVALID` thay vì lặng lẽ bỏ qua.
 - Bảng nhỏ không phân trang trong drawer chưa có lọc cột; để đợt sau.
 - E2E `search.e2e` quét mọi API có `Filter`: lọc không khớp phải về 0, cột lạ phải trả 400.

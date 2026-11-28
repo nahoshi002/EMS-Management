@@ -17,6 +17,8 @@ internal sealed class DepartmentExportHandler(IOrganizationDbContext db) : IExpo
 
     public string RequiredPermission => OrganizationPermissions.Department.Read;
 
+    public bool SupportsColumnFilters => true;
+
     public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Branch_ID", "Effective_On"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
@@ -30,7 +32,9 @@ internal sealed class DepartmentExportHandler(IOrganizationDbContext db) : IExpo
         var search = filters.Text("Search");
         var day = on.Value ?? default;
 
-        var rows = await db.Departments.AsNoTracking()
+        var columns = db.Departments.AsNoTracking().ApplyFilters(filters.Columns, Departments.ListDepartmentsHandler.Sort);
+        if (columns.IsFailure) return columns.Error;
+        var rows = await columns.Value
             .WhereIf(search is not null, d => d.Code.Contains(search!) || d.Name.Contains(search!))
             .WhereIf(status.Value.HasValue, d => d.Status == status.Value)
             .WhereIf(branch.Value.HasValue, d => d.BranchId == branch.Value)
@@ -60,6 +64,8 @@ internal sealed class PositionExportHandler(IOrganizationDbContext db) : IExport
 
     public string RequiredPermission => OrganizationPermissions.Position.Read;
 
+    public bool SupportsColumnFilters => true;
+
     public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Department_ID"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
@@ -70,7 +76,9 @@ internal sealed class PositionExportHandler(IOrganizationDbContext db) : IExport
         if (department.IsFailure) return department.Error;
         var search = filters.Text("Search");
 
-        var rows = await (from p in db.Positions.AsNoTracking()
+        var columns = db.Positions.AsNoTracking().ApplyFilters(filters.Columns, Positions.ListPositionsHandler.Sort);
+        if (columns.IsFailure) return columns.Error;
+        var rows = await (from p in columns.Value
                           join d in db.Departments.AsNoTracking() on p.DepartmentId equals d.Id
                           select new { p, DepartmentCode = d.Code })
             .WhereIf(search is not null, x => x.p.Code.Contains(search!) || x.p.Name.Contains(search!))

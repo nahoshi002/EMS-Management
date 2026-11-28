@@ -94,6 +94,8 @@ public sealed class ListExportHandler<T>(
 
     public IReadOnlyList<string> Filters => filters;
 
+    public bool SupportsColumnFilters => true;
+
     public IReadOnlyList<CellKind> Kinds => columns.Select(c => c.Kind).ToList();
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
@@ -101,7 +103,7 @@ public sealed class ListExportHandler<T>(
         var rows = new List<IReadOnlyList<string?>>();
         for (var page = 1; rows.Count <= maxRows; page++)
         {
-            var request = build(filters, new PageRequest(page, PageRequest.MaxPageSize, filters.Text("Sort_By")));
+            var request = build(filters, new PageRequest(page, PageRequest.MaxPageSize, filters.Text("Sort_By"), filters.Columns));
             if (request.IsFailure) return request.Error;
             var result = await sender.Send(request.Value, cancellationToken);
             if (result.IsFailure) return result.Error;

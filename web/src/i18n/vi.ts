@@ -53,7 +53,7 @@ export const vi = {
     savedHint: 'Lưu trên trình duyệt này, chỉ bạn thấy.',
     deleteSaved: 'Xóa bộ lọc đã lưu',
     noFields: 'Danh sách này chưa hỗ trợ tìm theo cột.',
-    exportIgnoresColumns: 'Tệp Excel xuất theo ô tìm kiếm và bộ lọc phía trên; chưa áp điều kiện lọc theo cột / tìm nâng cao.',
+    exportIgnoresColumns: 'Tệp Excel xuất toàn bộ danh sách này; điều kiện tìm / lọc trên bảng chỉ áp khi xem.',
     fieldNames: {
       code: 'Mã', name: 'Tên', status: 'Trạng thái', createdAt: 'Ngày tạo', updatedAt: 'Ngày cập nhật', type: 'Loại',
       startDate: 'Ngày bắt đầu', endDate: 'Ngày kết thúc', dueDate: 'Hạn', effectiveFrom: 'Hiệu lực từ', effectiveTo: 'Hiệu lực đến',

@@ -1,4 +1,5 @@
 using System.Text;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.Modules.Documents.Application;
 using Ems.Modules.Documents.Application.Documents;
@@ -148,6 +149,55 @@ public sealed class ExportTests : IDisposable
         Assert.Equal(2, lines.Length);
         Assert.DoesNotContain(lines, l => l.Contains("Tài liệu mật"));
         Assert.StartsWith("QT-CUA-TOI,", lines[1]);
+    }
+
+    // ADR-0011: tệp xuất áp cùng điều kiện lọc theo cột (tham số Filter) như màn danh sách.
+    private async Task<Result<ExportFile>> ExportFiltered(string type, params string[] columnFilters) =>
+        await _app.Send(new ExportDataQuery(type, F(), ExportFormat.Csv, columnFilters));
+
+    private static string[] Lines(ExportFile file) =>
+        Encoding.UTF8.GetString(file.Content).TrimStart('﻿').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+
+    [Fact]
+    public async Task ADR_0011_custom_export_applies_column_filters_like_the_list()
+    {
+        await Employee("NV01");
+        await Employee("NV02");
+        await Employee("KT03");
+
+        var lines = Lines((await ExportFiltered("Employee", "code~NV")).Value);
+        Assert.Equal(3, lines.Length); // tiêu đề + NV01, NV02
+        Assert.DoesNotContain(lines, l => l.StartsWith("KT03,"));
+
+        var exact = Lines((await ExportFiltered("Employee", "code~NV", "name~NV02")).Value);
+        Assert.Equal(2, exact.Length);
+        Assert.StartsWith("NV02,", exact[1]);
+    }
+
+    [Fact]
+    public async Task ADR_0011_list_based_export_passes_column_filters_to_the_list_query()
+    {
+        await _app.Send(new Ems.Modules.Organization.Application.Branches.CreateBranchCommand("CN1", "Chi nhánh Một", null));
+        await _app.Send(new Ems.Modules.Organization.Application.Branches.CreateBranchCommand("CN2", "Chi nhánh Hai", null));
+
+        var lines = Lines((await ExportFiltered("Branch", "name~Hai")).Value);
+        Assert.Equal(2, lines.Length);
+        Assert.Contains("CN2", lines[1]);
+    }
+
+    [Fact]
+    public async Task ADR_0011_unknown_column_is_rejected_like_the_list()
+    {
+        await Employee("NV01");
+        Assert.Equal("INVALID_FILTER_FIELD", (await ExportFiltered("Employee", "identityNumber~001")).Error.Code);
+        Assert.Equal("INVALID_FILTER_FIELD", (await ExportFiltered("Branch", "address~x")).Error.Code);
+    }
+
+    [Fact]
+    public async Task ADR_0011_export_without_column_filter_support_refuses_instead_of_ignoring()
+    {
+        var result = await ExportFiltered("Equipment_Requirement", "code~x");
+        Assert.Equal("EXPORT_FILTER_INVALID", result.Error.Code);
     }
 
     public void Dispose() => _app.Dispose();

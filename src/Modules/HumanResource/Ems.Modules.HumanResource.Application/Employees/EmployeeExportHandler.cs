@@ -17,6 +17,8 @@ internal sealed class EmployeeExportHandler(IHumanResourceDbContext db, Employee
 
     public string RequiredPermission => HumanResourcePermissions.Employee.Read;
 
+    public bool SupportsColumnFilters => true;
+
     public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Department_ID", "Effective_On", "Contract_Expiring_Days"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
@@ -39,7 +41,9 @@ internal sealed class EmployeeExportHandler(IHumanResourceDbContext db, Employee
         var contractUntil = today.AddDays(contractDays ?? 0);
 
         var visible = await access.VisibleAsync(HumanResourcePermissions.Employee.Read, cancellationToken);
-        var rows = await EmployeeListFilter.Apply(visible.AsNoTracking(), db.EmployeeAssignments, filters.Text("Search"), status.Value,
+        var columnFilter = visible.AsNoTracking().ApplyFilters(filters.Columns, ListEmployeesHandler.Sort);
+        if (columnFilter.IsFailure) return columnFilter.Error;
+        var rows = await EmployeeListFilter.Apply(columnFilter.Value, db.EmployeeAssignments, filters.Text("Search"), status.Value,
                 department.Value, on.Value ?? clock.GetLocalToday())
             .WhereIf(contractDays is not null, e => db.EmployeeContracts.Any(c => c.EmployeeId == e.Id && c.Status == EmployeeContractStatus.Active
                 && c.EffectiveTo != null && c.EffectiveTo >= today && c.EffectiveTo <= contractUntil))

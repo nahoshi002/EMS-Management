@@ -16,6 +16,8 @@ internal sealed class EquipmentExportHandler(IAssetDbContext db, AssetAccess acc
 
     public string RequiredPermission => AssetPermissions.Equipment.Read;
 
+    public bool SupportsColumnFilters => true;
+
     public IReadOnlyList<string> Filters { get; } = ["Search", "Type_ID", "Lifecycle_Status", "Technical_Status", "Department_ID", "Not_Operational"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
@@ -31,7 +33,9 @@ internal sealed class EquipmentExportHandler(IAssetDbContext db, AssetAccess acc
         if (department.IsFailure) return department.Error;
 
         var visible = await access.VisibleAsync(AssetPermissions.Equipment.Read, cancellationToken);
-        var rows = await (from e in EquipmentListFilter.Apply(visible.AsNoTracking(), db, clock.GetUtcNow(), filters.Text("Search"), type.Value,
+        var columns = visible.AsNoTracking().ApplyFilters(filters.Columns, EquipmentQueryHandlers.Sort);
+        if (columns.IsFailure) return columns.Error;
+        var rows = await (from e in EquipmentListFilter.Apply(columns.Value, db, clock.GetUtcNow(), filters.Text("Search"), type.Value,
                               lifecycle.Value, technical.Value, department.Value)
                               // Như danh sách (thẻ trang chủ AST.Equipment_Not_Operational).
                               .WhereIf(notOperational, e => e.LifecycleStatus == EquipmentLifecycleStatus.Active
@@ -55,6 +59,8 @@ internal sealed class CertificateExportHandler(IAssetDbContext db, AssetAccess a
 
     public string RequiredPermission => CertificatePermissions.Read;
 
+    public bool SupportsColumnFilters => true;
+
     public IReadOnlyList<string> Filters { get; } = ["Search", "Equipment_ID", "Kind", "Lifecycle_Status", "Verification_Status"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
@@ -70,7 +76,9 @@ internal sealed class CertificateExportHandler(IAssetDbContext db, AssetAccess a
         var search = filters.Text("Search");
 
         var visible = await access.VisibleCertificatesAsync(CertificatePermissions.Read, cancellationToken);
-        var rows = await (from c in visible.AsNoTracking()
+        var columns = visible.AsNoTracking().ApplyFilters(filters.Columns, Certificates.CertificateQueryHandlers.Sort);
+        if (columns.IsFailure) return columns.Error;
+        var rows = await (from c in columns.Value
                               .WhereIf(search is not null, c => c.Number.Contains(search!) || c.Issuer.Contains(search!))
                               .WhereIf(equipmentId.Value.HasValue, c => c.EquipmentId == equipmentId.Value)
                               .WhereIf(kind.Value.HasValue, c => c.Kind == kind.Value)
