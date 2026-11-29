@@ -26,15 +26,25 @@ services:
     depends_on:
       sqlserver:
         condition: service_healthy
+    env_file: &ems-env-file
+      # Tham số nghiệp vụ/tích hợp tùy chọn (mẫu đầy đủ: deploy/prod/ems.env.example – new-env tạo sẵn bản sao). Giá trị dưới "environment" thắng.
+      - path: ./ems.env
+        required: false
     environment:
       <<: *ems-env
+      # Máy thử dùng chứng chỉ token OIDC tự sinh của Development (bỏ đường dẫn .pfx nếu ems.env chép từ mẫu production).
+      Auth__Oidc__SigningCertificatePath: ""
+      Auth__Oidc__EncryptionCertificatePath: ""
       # Mật khẩu ban đầu của tài khoản admin (đăng nhập bằng tài khoản EMS, buộc đổi lần đầu). Để trống: chỉ đăng nhập nhanh Dev-Token.
       Bootstrap__AdminInitialPassword: "${EMS_ADMIN_INITIAL_PASSWORD:-}"
       # Đăng nhập OIDC từ web chạy trong container: địa chỉ công khai như production (nginx không chuyển cổng trong Host),
       # thêm địa chỉ callback vào client ems-web (cạnh địa chỉ Vite 5173 có sẵn trong appsettings.Development.json).
       Auth__Oidc__Issuer: "https://${EMS_TEST_HOST:-localhost}:${EMS_WEB_HTTPS_PORT:-8443}/"
-      Auth__Oidc__Clients__0__RedirectUris__1: "https://${EMS_TEST_HOST:-localhost}:${EMS_WEB_HTTPS_PORT:-8443}/auth/callback"
-      Auth__Oidc__Clients__0__PostLogoutRedirectUris__1: "https://${EMS_TEST_HOST:-localhost}:${EMS_WEB_HTTPS_PORT:-8443}/login"
+      Auth__Oidc__Clients__0__ClientId: ems-web
+      Auth__Oidc__Clients__0__RedirectUris__0: "https://${EMS_TEST_HOST:-localhost}:${EMS_WEB_HTTPS_PORT:-8443}/auth/callback"
+      Auth__Oidc__Clients__0__PostLogoutRedirectUris__0: "https://${EMS_TEST_HOST:-localhost}:${EMS_WEB_HTTPS_PORT:-8443}/login"
+      Auth__Oidc__Clients__0__RedirectUris__1: http://localhost:5173/auth/callback
+      Auth__Oidc__Clients__0__PostLogoutRedirectUris__1: http://localhost:5173/login
     volumes:
       - ems-files:/data/files
     ports:
@@ -56,6 +66,7 @@ services:
     depends_on:
       ems-api:
         condition: service_healthy   # API tạo bảng trước; Worker chạy cùng lúc sẽ khóa lẫn nhau khi tạo CSDL
+    env_file: *ems-env-file
     environment:
       <<: *ems-env
       Email__Smtp__Host: mailpit

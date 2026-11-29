@@ -42,3 +42,10 @@ EMS_WEB_HTTPS_PORT=8443
 # UTF-8 không BOM, xuống dòng LF – docker compose đọc chuẩn trên mọi hệ điều hành.
 [System.IO.File]::WriteAllText($path, ($text -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding $false))
 "Đã tạo $path (EMS_TEST_HOST=$TestHost). Mật khẩu admin ban đầu nằm ở dòng EMS_ADMIN_INITIAL_PASSWORD."
+
+# Tham số nghiệp vụ/tích hợp đầy đủ (tùy chọn): bản sao mẫu production – compose máy thử tự ghi đè phần không hợp máy thử. Không ghi đè bản đã có.
+$appEnv = Join-Path $PSScriptRoot 'ems.env'
+if (-not (Test-Path $appEnv)) {
+    Copy-Item (Join-Path $PSScriptRoot 'prod/ems.env.example') $appEnv
+    "Đã tạo $appEnv từ mẫu deploy/prod/ems.env.example (điền dần các tham số khi có dữ liệu)."
+}

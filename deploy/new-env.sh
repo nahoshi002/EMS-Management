@@ -32,3 +32,10 @@ EMS_WEB_HTTP_PORT=8080
 EMS_WEB_HTTPS_PORT=8443
 EOF
 echo "Đã tạo $path (EMS_TEST_HOST=$host). Mật khẩu admin ban đầu nằm ở dòng EMS_ADMIN_INITIAL_PASSWORD."
+
+# Tham số nghiệp vụ/tích hợp đầy đủ (tùy chọn): bản sao mẫu production – compose máy thử tự ghi đè phần không hợp máy thử. Không ghi đè bản đã có.
+dir="$(dirname "$path")"
+if [ ! -f "$dir/ems.env" ]; then
+  cp "$dir/prod/ems.env.example" "$dir/ems.env"
+  echo "Đã tạo $dir/ems.env từ mẫu deploy/prod/ems.env.example (điền dần các tham số khi có dữ liệu)."
+fi

@@ -52,6 +52,11 @@ EMS": `admin` + mật khẩu ở dòng `EMS_ADMIN_INITIAL_PASSWORD` trong `deplo
 "healthy" và ems-worker đang chạy, trên Windows chạy `powershell -File tools/dev-seed/seed-dev.ps1` (Linux/macOS: `pwsh`). Script gọi API
 `http://localhost:5080`; chỉ chạy một lần trên CSDL mới.
 
+**Tham số nghiệp vụ / tích hợp:** `new-env` tạo thêm `deploy/ems.env`. Đây là bản sao mẫu đầy đủ `deploy/prod/ems.env.example`, gồm mọi
+tham số API và Worker đọc. Điền dần khi có dữ liệu: SMTP, Zalo, SmartCA, Google Maps, danh mục loại hồ sơ, loại hợp đồng… rồi chạy lại
+`up -d`. Các tham số riêng của máy thử (CSDL, đăng nhập, Mailpit) do compose đặt và luôn thắng giá trị trong tệp này. Tham số đánh dấu
+[màn hình] cũng sửa được ở Quản trị → Cấu hình hệ thống. Giá trị lưu trên màn hình thắng giá trị trong tệp.
+
 **Cho máy khác trong LAN cùng thử:** đặt `EMS_TEST_HOST=<IP máy chạy Docker>` trong `deploy/.env`, chạy lại lệnh `up -d`, mở tường lửa cổng
 8443 (web) và 5080 (app). Người thử mở `https://<IP>:8443`.
 
