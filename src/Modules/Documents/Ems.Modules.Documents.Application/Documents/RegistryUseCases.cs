@@ -112,11 +112,11 @@ internal sealed class CreateRegisteredDocumentValidator : AbstractValidator<Crea
         RuleFor(x => x.Name).RequiredText(255);
         RuleFor(x => x.Classification).RequiredText(100);
         RuleFor(x => x.Code).MaximumLength(50);
-        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage("Chọn tệp văn bản.")
-            .Must(n => Path.GetFileName(n ?? "").Length <= 300).WithMessage("Tên tệp tối đa 300 ký tự.");
-        RuleFor(x => x.Content).Must(s => s.CanSeek && s.CanRead).WithMessage("Nội dung tệp không đọc được.");
+        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage(_ => Texts.T("Chọn tệp văn bản."))
+            .Must(n => Path.GetFileName(n ?? "").Length <= 300).WithMessage(_ => Texts.T("Tên tệp tối đa 300 ký tự."));
+        RuleFor(x => x.Content).Must(s => s.CanSeek && s.CanRead).WithMessage(_ => Texts.T("Nội dung tệp không đọc được."));
         RuleFor(x => x.EffectiveTo).GreaterThan(x => x.EffectiveFrom).When(x => x.EffectiveFrom.HasValue && x.EffectiveTo.HasValue)
-            .WithMessage("Ngày hết hiệu lực phải sau ngày bắt đầu hiệu lực.");
+            .WithMessage(_ => Texts.T("Ngày hết hiệu lực phải sau ngày bắt đầu hiệu lực."));
         RuleFor(x => x.Detail).SetValidator(new DetailValidator());
     }
 }
@@ -130,8 +130,8 @@ internal sealed class DetailValidator : AbstractValidator<SaveDocumentDetailRequ
 {
     public DetailValidator()
     {
-        RuleFor(x => x.DepartmentId).NotEqual(Guid.Empty).WithMessage("Chọn đơn vị quản lý.");
-        RuleFor(x => x.DocumentTypeId).NotEqual(Guid.Empty).WithMessage("Chọn loại văn bản.");
+        RuleFor(x => x.DepartmentId).NotEqual(Guid.Empty).WithMessage(_ => Texts.T("Chọn đơn vị quản lý."));
+        RuleFor(x => x.DocumentTypeId).NotEqual(Guid.Empty).WithMessage(_ => Texts.T("Chọn loại văn bản."));
         RuleFor(x => x.Direction).IsEnumName(typeof(DocumentDetailDirection), caseSensitive: true);
         RuleFor(x => x.Urgency).IsEnumName(typeof(DocumentDetailUrgency), caseSensitive: true);
         RuleFor(x => x.Number).MaximumLength(50);

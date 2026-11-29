@@ -53,7 +53,7 @@ internal sealed class AssignUserRoleValidator : AbstractValidator<AssignUserRole
         RuleFor(x => x.ScopeType).IsEnumName(typeof(RoleScopeType), caseSensitive: false);
         RuleFor(x => x.EffectiveTo).GreaterThan(x => x.EffectiveFrom)
             .When(x => x.EffectiveFrom.HasValue && x.EffectiveTo.HasValue)
-            .WithMessage("Thời điểm kết thúc phải sau thời điểm bắt đầu.");
+            .WithMessage(_ => Texts.T("Thời điểm kết thúc phải sau thời điểm bắt đầu."));
     }
 }
 

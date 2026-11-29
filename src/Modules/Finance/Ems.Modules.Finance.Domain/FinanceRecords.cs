@@ -500,5 +500,5 @@ public static class FinanceErrors
         "Bỏ qua cảnh báo trùng cần quyền FIN.Duplicate.Override (FR-FIN-006).");
 
     public static Error DuplicateSuspected(string what, IEnumerable<Guid> ids) => Error.Conflict("FIN_DUPLICATE_SUSPECTED",
-        $"Nghi trùng {what}: {string.Join(", ", ids)}. Kiểm tra lại; nếu đúng là chứng từ khác, gửi lý do bỏ qua (FR-FIN-006).");
+        Texts.F("Nghi trùng {0}: {1}. Kiểm tra lại; nếu đúng là chứng từ khác, gửi lý do bỏ qua (FR-FIN-006).", what, string.Join(", ", ids)));
 }

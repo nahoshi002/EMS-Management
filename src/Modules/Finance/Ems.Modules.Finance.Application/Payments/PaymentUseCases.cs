@@ -84,8 +84,8 @@ internal sealed class GetCashFlowValidator : AbstractValidator<GetCashFlowQuery>
 {
     public GetCashFlowValidator()
     {
-        RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("Đến ngày không được trước từ ngày.");
-        RuleFor(x => x).Must(x => x.To.DayNumber - x.From.DayNumber <= 366 * 3).WithName("To").WithMessage("Tối đa 3 năm mỗi lần.");
+        RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage(_ => Texts.T("Đến ngày không được trước từ ngày."));
+        RuleFor(x => x).Must(x => x.To.DayNumber - x.From.DayNumber <= 366 * 3).WithName("To").WithMessage(_ => Texts.T("Tối đa 3 năm mỗi lần."));
     }
 }
 

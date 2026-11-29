@@ -44,7 +44,7 @@ internal sealed class CreateSalaryPolicyValidator : AbstractValidator<CreateSala
 
 internal sealed class TestSalaryPolicyValidator : AbstractValidator<TestSalaryPolicyCommand>
 {
-    public TestSalaryPolicyValidator() => RuleFor(x => x.Cases).NotEmpty().WithMessage("Cần ít nhất một trường hợp kiểm thử.");
+    public TestSalaryPolicyValidator() => RuleFor(x => x.Cases).NotEmpty().WithMessage(_ => Texts.T("Cần ít nhất một trường hợp kiểm thử."));
 }
 
 internal sealed class PolicyHandlers(IPayrollDbContext db, ICurrentUser currentUser, IWorkflowModuleApi workflow) :

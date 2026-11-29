@@ -44,6 +44,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Public/Translation/{scope}/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thư viện ngôn ngữ: bản sửa chữ giao diện web/app theo ngôn ngữ (vi | en) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scope: string;
+                    language: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Public/Zalo/Webhook": {
         parameters: {
             query?: never;
@@ -1049,6 +1090,46 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Me/Language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đổi ngôn ngữ giao diện của tài khoản hiện tại (vi | en) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetMyLanguageRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -27265,6 +27346,7 @@ export interface components {
             permissions: string[];
             /** Format: uuid */
             employeeId: null | string;
+            language: string;
         };
         CustomerCareTaskDto: {
             /** Format: uuid */
@@ -31783,6 +31865,9 @@ export interface components {
         SetLotQualityRequest: {
             qualityStatus: string;
             reason: string;
+        };
+        SetMyLanguageRequest: {
+            language: null | string;
         };
         SetPayrollItemsRequest: {
             items: components["schemas"]["PayrollItemRequest"][];

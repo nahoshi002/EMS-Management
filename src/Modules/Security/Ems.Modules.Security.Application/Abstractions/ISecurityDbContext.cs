@@ -17,4 +17,5 @@ public interface ISecurityDbContext : IUnitOfWork
     DbSet<SessionRevocation> SessionRevocations { get; }
     DbSet<Delegation> Delegations { get; }
     DbSet<UserCredential> UserCredentials { get; }
+    DbSet<UserPreference> UserPreferences { get; }
 }

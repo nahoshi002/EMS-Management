@@ -86,7 +86,7 @@ internal sealed class SubmitRiskDecisionValidator : AbstractValidator<SubmitRisk
 {
     public SubmitRiskDecisionValidator()
     {
-        RuleFor(x => x.Decision).Must(d => d is "Accept" or "Treat").WithMessage("Accept (chấp nhận) hoặc Treat (xử lý).");
+        RuleFor(x => x.Decision).Must(d => d is "Accept" or "Treat").WithMessage(_ => Texts.T("Accept (chấp nhận) hoặc Treat (xử lý)."));
         RuleFor(x => x.Note).MaximumLength(2000);
     }
 }

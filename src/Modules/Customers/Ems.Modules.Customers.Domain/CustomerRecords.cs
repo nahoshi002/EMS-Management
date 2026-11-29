@@ -239,7 +239,7 @@ public static class CustomerErrors
     public static readonly Error ProbabilityInvalid = Error.Validation("probability", "Xác suất từ 0 đến 100 (%).");
 
     public static Error StageNotConfigured(string stage) => Error.Validation("stage",
-        $"Giai đoạn '{stage}' không có trong danh mục cấu hình Crm:OpportunityStages (FR-CRM-004).");
+        Texts.F("Giai đoạn '{0}' không có trong danh mục cấu hình Crm:OpportunityStages (FR-CRM-004).", stage));
 
     public static readonly Error EmailTypeMismatch = Error.Validation("emailMessageId", "Chỉ tương tác loại Email gắn thư EML.");
 

@@ -285,7 +285,7 @@ internal sealed class RosterHandlers(
         var codes = days.Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d!.Trim()).Distinct().ToList();
         var known = await db.WorkShifts.AsNoTracking().Where(s => codes.Contains(s.Code)).Select(s => s.Code).ToListAsync(cancellationToken);
         var missing = codes.Except(known).ToList();
-        return missing.Count == 0 ? null : Error.Validation("days", $"Mã ca không có trong danh mục: {string.Join(", ", missing)}.");
+        return missing.Count == 0 ? null : Error.Validation("days", Texts.F("Mã ca không có trong danh mục: {0}.", string.Join(", ", missing)));
     }
 
     private static RotationPatternViewDto PatternView(RotationPattern p) => new(p.ToDto(), p.Days);
@@ -430,7 +430,7 @@ internal sealed class RosterHandlers(
                     }
                     continue;
                 }
-                if (!shiftsByCode.TryGetValue(code, out var shiftId)) return Error.Validation("rotationPatternId", $"Mã ca '{code}' của mẫu không còn trong danh mục.");
+                if (!shiftsByCode.TryGetValue(code, out var shiftId)) return Error.Validation("rotationPatternId", Texts.F("Mã ca '{0}' của mẫu không còn trong danh mục.", code));
                 if (entry is null)
                 {
                     var created = RosterEntry.Create(roster.CompanyId, roster.Id, employeeId, date, shiftId, RosterEntrySource.Pattern);

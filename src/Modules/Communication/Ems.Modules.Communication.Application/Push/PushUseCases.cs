@@ -59,7 +59,7 @@ internal sealed class RegisterMobileDeviceValidator : AbstractValidator<Register
     {
         RuleFor(x => x.PushToken).RequiredText(200);
         RuleFor(x => x.DeviceName).MaximumLength(200);
-        RuleFor(x => x.Platform).Must(p => Enum.TryParse<MobileDevicePlatform>(p, true, out _)).WithMessage("Nền tảng là Android hoặc Ios.");
+        RuleFor(x => x.Platform).Must(p => Enum.TryParse<MobileDevicePlatform>(p, true, out _)).WithMessage(_ => Texts.T("Nền tảng là Android hoặc Ios."));
     }
 }
 

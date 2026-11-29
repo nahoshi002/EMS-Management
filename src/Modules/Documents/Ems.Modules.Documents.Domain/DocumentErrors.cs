@@ -25,11 +25,11 @@ public static class DocumentErrors
 
     /// <summary>NAH thiết kế mục DOC: kiểm soát loại tệp và dung lượng khi tiếp nhận.</summary>
     public static Error FileTypeNotAllowed(string mimeType) => Error.Validation("DOC_FILE_TYPE_NOT_ALLOWED",
-        $"Loại tệp '{mimeType}' không được phép hoặc nội dung tệp không khớp loại đã khai báo.",
+        Texts.F("Loại tệp '{0}' không được phép hoặc nội dung tệp không khớp loại đã khai báo.", mimeType),
         new Dictionary<string, string[]> { ["file"] = ["Loại tệp không được phép."] });
 
     public static Error FileTooLarge(long maxBytes) => Error.Validation("DOC_FILE_TOO_LARGE",
-        $"Tệp vượt dung lượng cho phép ({maxBytes / (1024 * 1024)} MB).",
+        Texts.F("Tệp vượt dung lượng cho phép ({0} MB).", maxBytes / (1024 * 1024)),
         new Dictionary<string, string[]> { ["file"] = ["Tệp vượt dung lượng cho phép."] });
 
     /// <summary>BR-DOC-01: checksum lưu cùng phiên bản không khớp nội dung đọc từ kho tệp.</summary>

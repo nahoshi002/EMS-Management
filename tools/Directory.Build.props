@@ -1,3 +1,7 @@
 <Project>
   <Import Project="..\src\Directory.Build.props" />
+  <PropertyGroup>
+    <!-- Công cụ không tham chiếu SharedKernel (trừ RestoreCheck) → không thêm global using Ems.SharedKernel.Localization. -->
+    <EmsSharedKernelUsing Condition="'$(MSBuildProjectName)' != 'RestoreCheck'">false</EmsSharedKernelUsing>
+  </PropertyGroup>
 </Project>

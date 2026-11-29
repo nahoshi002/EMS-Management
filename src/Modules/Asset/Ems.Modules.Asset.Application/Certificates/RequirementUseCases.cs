@@ -42,7 +42,7 @@ internal sealed class CreateEquipmentRequirementValidator : AbstractValidator<Cr
         RuleFor(x => x.Scope).RequiredText(500);
         RuleFor(x => x.Basis).RequiredText(1000);
         RuleFor(x => x.EffectiveTo).GreaterThan(x => x.EffectiveFrom).When(x => x.EffectiveTo.HasValue)
-            .WithMessage("Ngày kết thúc áp dụng phải sau ngày bắt đầu.");
+            .WithMessage(_ => Texts.T("Ngày kết thúc áp dụng phải sau ngày bắt đầu."));
     }
 }
 

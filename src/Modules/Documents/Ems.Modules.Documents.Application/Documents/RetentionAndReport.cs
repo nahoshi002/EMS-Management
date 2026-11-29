@@ -61,7 +61,7 @@ public sealed record GetDocumentReportQuery(DateOnly From, DateOnly To, Guid? De
 
 internal sealed class GetDocumentReportValidator : AbstractValidator<GetDocumentReportQuery>
 {
-    public GetDocumentReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("To phải không trước From.");
+    public GetDocumentReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage(_ => Texts.T("To phải không trước From."));
 }
 
 internal sealed class DocumentReportHandler(IDocumentsDbContext db, DocumentAccess access, DocumentPeople people, TimeProvider clock)

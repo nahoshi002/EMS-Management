@@ -31,6 +31,7 @@ public static class DependencyInjection
     public static WebApplication UseEmsWebCore(this WebApplication app)
     {
         app.UseMiddleware<CorrelationIdMiddleware>();
+        app.UseMiddleware<Http.RequestLanguageMiddleware>();
         app.UseExceptionHandler();
         return app;
     }

@@ -310,9 +310,9 @@ public static class CaseErrors
     public static readonly Error LinkExists = Error.Conflict("CASE_LINK_EXISTS", "Hồ sơ đã liên kết nguồn này.");
 
     public static Error SourceAlreadyOpen(string caseNumber) => Error.Conflict("CASE_SOURCE_ALREADY_OPEN",
-        $"Yêu cầu nguồn đã là nguồn phát sinh của hồ sơ {caseNumber} chưa đóng: không lập hai hồ sơ tính SLA cho một yêu cầu (FR-CASE-007).");
+        Texts.F("Yêu cầu nguồn đã là nguồn phát sinh của hồ sơ {0} chưa đóng: không lập hai hồ sơ tính SLA cho một yêu cầu (FR-CASE-007).", caseNumber));
 
-    public static Error SourceTypeNotSupported(string type) => Error.Validation("sourceType", $"Loại hồ sơ nguồn '{type}' chưa được hỗ trợ liên kết.");
+    public static Error SourceTypeNotSupported(string type) => Error.Validation("sourceType", Texts.F("Loại hồ sơ nguồn '{0}' chưa được hỗ trợ liên kết.", type));
 
     public static readonly Error SatisfactionInvalid = Error.Validation("satisfaction", "Mức hài lòng từ 1 đến 5.");
 
@@ -320,7 +320,7 @@ public static class CaseErrors
 
     public static readonly Error MinutesInvalid = Error.Validation("minutes", "Thời hạn phản hồi/giải quyết phải dương, giải quyết không ngắn hơn phản hồi.");
 
-    public static Error CalendarInvalid(string detail) => Error.Validation("calendarDefinition", $"Lịch làm việc không hợp lệ: {detail}");
+    public static Error CalendarInvalid(string detail) => Error.Validation("calendarDefinition", Texts.F("Lịch làm việc không hợp lệ: {0}", detail));
 
     public static readonly Error PauseStatesInvalid = Error.Validation("pauseStates", "Trạng thái được dừng: mảng JSON tên trạng thái hồ sơ, vd [\"Waiting_Info\"].");
 
@@ -331,13 +331,13 @@ public static class CaseErrors
 
     public static readonly Error PolicyPendingExists = Error.Conflict("CASE_POLICY_PENDING_EXISTS", "Mã chính sách đã có phiên bản nháp.");
 
-    public static Error TypeNotConfigured(string value) => Error.Validation("type", $"Loại hồ sơ '{value}' không có trong danh mục cấu hình Case:Types.");
+    public static Error TypeNotConfigured(string value) => Error.Validation("type", Texts.F("Loại hồ sơ '{0}' không có trong danh mục cấu hình Case:Types.", value));
 
     public static Error PriorityNotConfigured(string value) => Error.Validation("priority",
-        $"Mức ưu tiên '{value}' không có trong danh mục cấu hình Case:Priorities.");
+        Texts.F("Mức ưu tiên '{0}' không có trong danh mục cấu hình Case:Priorities.", value));
 
     public static Error CauseNotConfigured(string value) => Error.Validation("causeCategory",
-        $"Nhóm nguyên nhân '{value}' không có trong danh mục cấu hình Case:CauseCategories.");
+        Texts.F("Nhóm nguyên nhân '{0}' không có trong danh mục cấu hình Case:CauseCategories.", value));
 
     public static readonly Error CustomerNotActive = Error.BusinessRule("CASE_CUSTOMER_NOT_ACTIVE", "Khách hàng chưa được duyệt hoặc đã ngừng.");
 

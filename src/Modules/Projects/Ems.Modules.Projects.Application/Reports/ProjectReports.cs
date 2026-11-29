@@ -27,7 +27,7 @@ public sealed record GetProjectReportQuery(DateOnly From, DateOnly To, Guid? Pro
 
 internal sealed class GetProjectReportValidator : AbstractValidator<GetProjectReportQuery>
 {
-    public GetProjectReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("To phải không trước From.");
+    public GetProjectReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage(_ => Texts.T("To phải không trước From."));
 }
 
 internal sealed class ProjectReportHandlers(

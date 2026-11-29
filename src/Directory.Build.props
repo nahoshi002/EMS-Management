@@ -8,4 +8,10 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Bản dịch gốc của chữ máy chủ (ADR-0013): Localization/<lang>.json nhúng vào assembly. -->
+    <EmbeddedResource Include="Localization/*.json" />
+    <!-- Texts.T / Texts.F dùng ở mọi tầng (ADR-0013). -->
+    <Using Include="Ems.SharedKernel.Localization" Condition="'$(EmsSharedKernelUsing)' != 'false'" />
+  </ItemGroup>
 </Project>

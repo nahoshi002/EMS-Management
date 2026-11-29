@@ -32,12 +32,14 @@ public static class ProblemFactory
         var problem = new ProblemDetails
         {
             Status = status,
-            Title = TitleFor(status),
-            Detail = error.Message,
+            // Đa ngôn ngữ (ADR-0013): câu tiếng Việt gốc tra bản dịch theo ngôn ngữ request; câu có tham số đã dịch lúc tạo (Texts.F).
+            Title = Texts.T(TitleFor(status)),
+            Detail = Texts.T(error.Message),
             Instance = context.Request.Path,
         };
         problem.Extensions["errorCode"] = error.Code;
-        if (error.FieldErrors is { Count: > 0 }) problem.Extensions["fieldErrors"] = error.FieldErrors;
+        if (error.FieldErrors is { Count: > 0 })
+            problem.Extensions["fieldErrors"] = error.FieldErrors.ToDictionary(f => f.Key, f => f.Value.Select(Texts.T).ToArray());
         problem.Extensions["correlationId"] = context.RequestServices.GetService<ICorrelationContext>()?.CorrelationId;
         problem.Extensions["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier;
         return problem;

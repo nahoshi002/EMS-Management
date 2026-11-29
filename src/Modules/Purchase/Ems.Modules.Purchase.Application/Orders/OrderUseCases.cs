@@ -77,16 +77,16 @@ internal sealed class OrderLinesValidator : AbstractValidator<IReadOnlyList<Purc
 {
     public OrderLinesValidator()
     {
-        RuleFor(x => x).NotEmpty().WithMessage("Đơn mua cần ít nhất một dòng.");
+        RuleFor(x => x).NotEmpty().WithMessage(_ => Texts.T("Đơn mua cần ít nhất một dòng."));
         RuleForEach(x => x).ChildRules(l =>
         {
             l.RuleFor(x => x.Description).RequiredText(500);
             l.RuleFor(x => x.Quantity).GreaterThanOrEqualTo(0);
             l.RuleFor(x => x.UnitPrice).GreaterThanOrEqualTo(0);
-            l.RuleFor(x => x.BudgetLineId).RequiredId().WithMessage("Mỗi dòng đơn mua phải có khoản mục ngân sách (giữ cam kết – FR-FIN-002).");
+            l.RuleFor(x => x.BudgetLineId).RequiredId().WithMessage(_ => Texts.T("Mỗi dòng đơn mua phải có khoản mục ngân sách (giữ cam kết – FR-FIN-002)."));
         });
         RuleFor(x => x).Must(l => l.Select(x => x.Description?.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() == l.Count)
-            .WithMessage("Mô tả dòng trùng: mô tả là khóa của dòng qua các phiên bản.");
+            .WithMessage(_ => Texts.T("Mô tả dòng trùng: mô tả là khóa của dòng qua các phiên bản."));
     }
 }
 
@@ -110,7 +110,7 @@ internal sealed class PostGoodsReceiptValidator : AbstractValidator<PostGoodsRec
     public PostGoodsReceiptValidator()
     {
         RuleFor(x => x.Lines).Cascade(CascadeMode.Stop).NotEmpty()
-            .Must(l => l.Select(x => x.PurchaseOrderLineId).Distinct().Count() == l.Count).WithMessage("Dòng đơn mua lặp lại.");
+            .Must(l => l.Select(x => x.PurchaseOrderLineId).Distinct().Count() == l.Count).WithMessage(_ => Texts.T("Dòng đơn mua lặp lại."));
     }
 }
 

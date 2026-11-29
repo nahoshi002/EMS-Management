@@ -48,7 +48,7 @@ internal sealed class EvaluateEligibilityValidator : AbstractValidator<EvaluateE
     public EvaluateEligibilityValidator()
     {
         RuleFor(x => x.EquipmentId).RequiredId();
-        RuleFor(x => x.UseTo).GreaterThan(x => x.UseFrom).WithMessage("Thời điểm kết thúc phải sau thời điểm bắt đầu (khoảng [đầu, cuối)).");
+        RuleFor(x => x.UseTo).GreaterThan(x => x.UseFrom).WithMessage(_ => Texts.T("Thời điểm kết thúc phải sau thời điểm bắt đầu (khoảng [đầu, cuối))."));
     }
 }
 
@@ -57,7 +57,7 @@ internal sealed class CreateEquipmentBookingValidator : AbstractValidator<Create
     public CreateEquipmentBookingValidator()
     {
         RuleFor(x => x.EquipmentId).RequiredId();
-        RuleFor(x => x.EndAt).GreaterThan(x => x.StartAt).WithMessage("Thời điểm kết thúc phải sau thời điểm bắt đầu (khoảng [đầu, cuối)).");
+        RuleFor(x => x.EndAt).GreaterThan(x => x.StartAt).WithMessage(_ => Texts.T("Thời điểm kết thúc phải sau thời điểm bắt đầu (khoảng [đầu, cuối))."));
     }
 }
 

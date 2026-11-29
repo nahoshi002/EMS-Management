@@ -38,7 +38,7 @@ internal sealed class CreateAttendancePeriodValidator : AbstractValidator<Create
     public CreateAttendancePeriodValidator()
     {
         RuleFor(x => x.Code).RequiredText(30);
-        RuleFor(x => x.EndDate).GreaterThanOrEqualTo(x => x.StartDate).WithMessage("Ngày kết thúc kỳ không được trước ngày bắt đầu.");
+        RuleFor(x => x.EndDate).GreaterThanOrEqualTo(x => x.StartDate).WithMessage(_ => Texts.T("Ngày kết thúc kỳ không được trước ngày bắt đầu."));
     }
 }
 

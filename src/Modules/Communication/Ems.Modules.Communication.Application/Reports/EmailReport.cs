@@ -22,8 +22,8 @@ internal sealed class GetEmailReportValidator : AbstractValidator<GetEmailReport
 {
     public GetEmailReportValidator()
     {
-        RuleFor(x => x.To).GreaterThan(x => x.From).When(x => x.From.HasValue && x.To.HasValue).WithMessage("Đến ngày phải sau từ ngày.");
-        RuleFor(x => x).Must(x => x.From.HasValue == x.To.HasValue).WithName("From").WithMessage("Nhập đủ cả từ ngày và đến ngày.");
+        RuleFor(x => x.To).GreaterThan(x => x.From).When(x => x.From.HasValue && x.To.HasValue).WithMessage(_ => Texts.T("Đến ngày phải sau từ ngày."));
+        RuleFor(x => x).Must(x => x.From.HasValue == x.To.HasValue).WithName("From").WithMessage(_ => Texts.T("Nhập đủ cả từ ngày và đến ngày."));
     }
 }
 

@@ -67,7 +67,7 @@ internal sealed class CreateActionValidator : AbstractValidator<CreateCorrective
     {
         RuleFor(x => x.OwnerUserId).RequiredId();
         RuleFor(x => x.Title).RequiredText(300);
-        RuleFor(x => x.Description).Must(d => !string.IsNullOrWhiteSpace(d)).WithMessage("Nhập nội dung biện pháp.");
+        RuleFor(x => x.Description).Must(d => !string.IsNullOrWhiteSpace(d)).WithMessage(_ => Texts.T("Nhập nội dung biện pháp."));
     }
 }
 
@@ -77,7 +77,7 @@ internal sealed class UpdateActionValidator : AbstractValidator<UpdateCorrective
     {
         RuleFor(x => x.OwnerUserId).RequiredId();
         RuleFor(x => x.Title).RequiredText(300);
-        RuleFor(x => x.Description).Must(d => !string.IsNullOrWhiteSpace(d)).WithMessage("Nhập nội dung biện pháp.");
+        RuleFor(x => x.Description).Must(d => !string.IsNullOrWhiteSpace(d)).WithMessage(_ => Texts.T("Nhập nội dung biện pháp."));
     }
 }
 
@@ -88,7 +88,7 @@ internal sealed class CompleteActionValidator : AbstractValidator<CompleteCorrec
 
 internal sealed class VerifyActionValidator : AbstractValidator<VerifyCorrectiveActionCommand>
 {
-    public VerifyActionValidator() => RuleFor(x => x.Result).Must(r => !string.IsNullOrWhiteSpace(r)).WithMessage("Ghi kết quả kiểm tra hiệu quả.");
+    public VerifyActionValidator() => RuleFor(x => x.Result).Must(r => !string.IsNullOrWhiteSpace(r)).WithMessage(_ => Texts.T("Ghi kết quả kiểm tra hiệu quả."));
 }
 
 internal sealed class RescheduleActionValidator : AbstractValidator<RescheduleCorrectiveActionCommand>

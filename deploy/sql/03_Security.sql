@@ -243,7 +243,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Security].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261110161210_InitialCreate', N'10.0.14');
+    VALUES (N'20261110161210_InitialCreate', N'10.0.15');
 END;
 
 COMMIT;
@@ -305,7 +305,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Security].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111012044_AddDelegation', N'10.0.14');
+    VALUES (N'20261111012044_AddDelegation', N'10.0.15');
 END;
 
 COMMIT;
@@ -361,7 +361,56 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Security].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261121185918_UserCredentials', N'10.0.14');
+    VALUES (N'20261121185918_UserCredentials', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129155048_UserPreferences'
+)
+BEGIN
+    CREATE TABLE [Security].[User_Preference] (
+        [User_Preference_ID] uniqueidentifier NOT NULL,
+        [User_ID] uniqueidentifier NOT NULL,
+        [User_Preference_Language] nvarchar(10) NOT NULL,
+        [User_Preference_Created_At] datetimeoffset NOT NULL,
+        [User_Preference_Created_By_User_ID] uniqueidentifier NULL,
+        [User_Preference_Updated_At] datetimeoffset NULL,
+        [User_Preference_Updated_By_User_ID] uniqueidentifier NULL,
+        [User_Preference_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_User_Preference] PRIMARY KEY ([User_Preference_ID]),
+        CONSTRAINT [FK_User_Preference_User_Company_ID_User_ID] FOREIGN KEY ([Company_ID], [User_ID]) REFERENCES [Security].[User] ([Company_ID], [User_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129155048_UserPreferences'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_User_Preference_Company_ID_User_ID] ON [Security].[User_Preference] ([Company_ID], [User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129155048_UserPreferences'
+)
+BEGIN
+    CREATE INDEX [IX_User_Preference_User_ID] ON [Security].[User_Preference] ([User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129155048_UserPreferences'
+)
+BEGIN
+    INSERT INTO [Security].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129155048_UserPreferences', N'10.0.15');
 END;
 
 COMMIT;

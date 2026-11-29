@@ -76,7 +76,7 @@ internal sealed class SaveItemValidator : AbstractValidator<CreateItemCommand>
         RuleFor(x => x.Code).RequiredText(30);
         RuleFor(x => x.Name).RequiredText(200);
         RuleFor(x => x.BaseUnit).RequiredText(30);
-        RuleFor(x => x.TrackingType).IsEnumName(typeof(ItemTrackingType), caseSensitive: true).WithMessage("Quantity, Lot hoặc Serial.");
+        RuleFor(x => x.TrackingType).IsEnumName(typeof(ItemTrackingType), caseSensitive: true).WithMessage(_ => Texts.T("Quantity, Lot hoặc Serial."));
     }
 }
 
@@ -86,7 +86,7 @@ internal sealed class UpdateItemValidator : AbstractValidator<UpdateItemCommand>
     {
         RuleFor(x => x.Name).RequiredText(200);
         RuleFor(x => x.BaseUnit).RequiredText(30);
-        RuleFor(x => x.TrackingType).IsEnumName(typeof(ItemTrackingType), caseSensitive: true).WithMessage("Quantity, Lot hoặc Serial.");
+        RuleFor(x => x.TrackingType).IsEnumName(typeof(ItemTrackingType), caseSensitive: true).WithMessage(_ => Texts.T("Quantity, Lot hoặc Serial."));
     }
 }
 
@@ -95,7 +95,7 @@ internal sealed class AddUnitConversionValidator : AbstractValidator<AddUnitConv
     public AddUnitConversionValidator()
     {
         RuleFor(x => x.Unit).RequiredText(30);
-        RuleFor(x => x.Factor).GreaterThan(0).WithMessage("Hệ số quy đổi phải dương (FR-INV-001).");
+        RuleFor(x => x.Factor).GreaterThan(0).WithMessage(_ => Texts.T("Hệ số quy đổi phải dương (FR-INV-001)."));
     }
 }
 
@@ -113,7 +113,7 @@ internal sealed class SetLotQualityValidator : AbstractValidator<SetLotQualityCo
 {
     public SetLotQualityValidator()
     {
-        RuleFor(x => x.QualityStatus).IsEnumName(typeof(StockLotQualityStatus), caseSensitive: true).WithMessage("Available, Quarantine hoặc Rejected.");
+        RuleFor(x => x.QualityStatus).IsEnumName(typeof(StockLotQualityStatus), caseSensitive: true).WithMessage(_ => Texts.T("Available, Quarantine hoặc Rejected."));
         RuleFor(x => x.Reason).RequiredText(500);
     }
 }

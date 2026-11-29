@@ -21,10 +21,10 @@ public static class CommonErrors
         Error.PreconditionRequired("IF_MATCH_REQUIRED", "Thiếu header If-Match chứa phiên bản hồ sơ (ETag).");
 
     public static Error NotFound(string resource) =>
-        Error.NotFound($"{ToCode(resource)}_NOT_FOUND", $"Không tìm thấy {resource} trong phạm vi quyền.");
+        Error.NotFound($"{ToCode(resource)}_NOT_FOUND", Texts.F("Không tìm thấy {0} trong phạm vi quyền.", resource));
 
     public static Error DuplicateCode(string resource, string code) =>
-        Error.Conflict($"{ToCode(resource)}_DUPLICATE_CODE", $"Mã '{code}' đã tồn tại trong công ty.");
+        Error.Conflict($"{ToCode(resource)}_DUPLICATE_CODE", Texts.F("Mã '{0}' đã tồn tại trong công ty.", code));
 
     /// <summary>
     /// 409 trùng chỉ mục duy nhất. Tên ràng buộc (schema/bảng) KHÔNG đưa vào thông điệp trả về (rà soát bảo mật 2026-11-15 – lộ cấu trúc CSDL);
@@ -35,9 +35,9 @@ public static class CommonErrors
 
     /// <summary>422: tham chiếu tới bản ghi không tồn tại trong cùng công ty (BR-DATA-01).</summary>
     public static Error ReferenceNotFound(string resource, string field) =>
-        new($"{ToCode(resource)}_REFERENCE_NOT_FOUND", $"{resource} được tham chiếu không tồn tại trong công ty.", ErrorType.BusinessRule)
+        new($"{ToCode(resource)}_REFERENCE_NOT_FOUND", Texts.F("{0} được tham chiếu không tồn tại trong công ty.", resource), ErrorType.BusinessRule)
         {
-            FieldErrors = new Dictionary<string, string[]> { [field] = [$"{resource} không tồn tại trong công ty."] },
+            FieldErrors = new Dictionary<string, string[]> { [field] = [Texts.F("{0} không tồn tại trong công ty.", resource)] },
         };
 
     /// <summary>"EquipmentCertificate" → "EQUIPMENT_CERTIFICATE".</summary>

@@ -368,7 +368,7 @@ internal static class AssetHttp
             error = Error.None;
             return true;
         }
-        error = Error.Validation(field, $"Giá trị phải là một trong: {string.Join(", ", Enum.GetNames<T>())}.");
+        error = Error.Validation(field, Texts.F("Giá trị phải là một trong: {0}.", string.Join(", ", Enum.GetNames<T>())));
         return false;
     }
 

@@ -371,7 +371,7 @@ public static class DependencyInjection
     private static Ems.SharedKernel.Results.Result<bool> Flag(ExportFilters f, string name) =>
         f.Text(name) is not { } s ? false
         : bool.TryParse(s, out var b) ? b
-        : Ems.SharedKernel.Results.Error.Validation("EXPORT_FILTER_INVALID", $"Tham số {name} phải là true hoặc false.",
+        : Ems.SharedKernel.Results.Error.Validation("EXPORT_FILTER_INVALID", Texts.F("Tham số {0} phải là true hoặc false.", name),
             new Dictionary<string, string[]> { [name] = ["true/false."] });
 
     private static void AddResource(IServiceCollection services, string type, string permission,

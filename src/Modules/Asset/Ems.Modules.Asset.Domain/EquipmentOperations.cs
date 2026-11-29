@@ -148,7 +148,7 @@ public sealed partial class EquipmentBooking
 
     /// <summary>Kiểm tra trước khi đánh giá lại lúc bắt đầu: chỉ lịch đang Booked mới bắt đầu được.</summary>
     public void EnsureCanStart() => Guard.Against(!Transitions.CanMove(Status, EquipmentBookingStatus.In_Use),
-        Ems.SharedKernel.Results.Error.Conflict("AST_BOOKING_INVALID_STATUS_TRANSITION", $"Không thể bắt đầu lịch đang ở trạng thái {Status}."));
+        Ems.SharedKernel.Results.Error.Conflict("AST_BOOKING_INVALID_STATUS_TRANSITION", Texts.F("Không thể bắt đầu lịch đang ở trạng thái {0}.", Status)));
 
     /// <summary>CL07 <c>Equipment_Booking_Start()</c> – chỉ gọi sau khi đánh giá lại Eligible.</summary>
     public void Start() => Status = Transitions.Move(Status, EquipmentBookingStatus.In_Use);

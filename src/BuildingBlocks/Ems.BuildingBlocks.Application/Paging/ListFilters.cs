@@ -67,7 +67,7 @@ public static class ListFilters
         {
             if (!map.TryGet(filter.Field, out var key) || Describe(filter.Field, key.ReturnType) is not { } field)
                 return Invalid("INVALID_FILTER_FIELD", filter.Field,
-                    $"Không lọc được theo '{filter.Field}'. Trường cho phép: {string.Join(", ", map.Fields)}.");
+                    Texts.F("Không lọc được theo '{0}'. Trường cho phép: {1}.", filter.Field, string.Join(", ", map.Fields)));
             var predicate = Build(key, field, filter);
             if (predicate.IsFailure) return predicate.Error;
             query = query.Where((Expression<Func<T, bool>>)predicate.Value);
@@ -158,7 +158,7 @@ public static class ListFilters
     }
 
     private static Result<LambdaExpression> Bad(ListFilter filter) =>
-        Invalid("INVALID_FILTER_VALUE", filter.Field, $"Điều kiện lọc '{filter.Field}{filter.Op}{filter.Value}' không hợp lệ.");
+        Invalid("INVALID_FILTER_VALUE", filter.Field, Texts.F("Điều kiện lọc '{0}{1}{2}' không hợp lệ.", filter.Field, filter.Op, filter.Value));
 
     private static Error Invalid(string code, string field, string message) =>
         Error.Validation(code, message, new Dictionary<string, string[]> { ["filter"] = [$"{field}: {message}"] });

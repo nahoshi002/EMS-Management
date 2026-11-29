@@ -70,11 +70,11 @@ internal sealed class PlanValidator : AbstractValidator<SavePlanRequest>
         RuleFor(x => x.Deliverables).RequiredText(4000);
         RuleFor(x => x.ChangeReason).MaximumLength(1000);
         RuleFor(x => x.BudgetAmount).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.Milestones).NotEmpty().WithMessage("Kế hoạch cần ít nhất một mốc nghiệm thu (đầu ra – FR-PRJ-001).");
+        RuleFor(x => x.Milestones).NotEmpty().WithMessage(_ => Texts.T("Kế hoạch cần ít nhất một mốc nghiệm thu (đầu ra – FR-PRJ-001)."));
         RuleForEach(x => x.Milestones).ChildRules(m => m.RuleFor(x => x.Name).RequiredText(200));
         RuleFor(x => x.Milestones).Must(m => m is null || m.Where(x => x.MilestoneId is not null).Select(x => x.MilestoneId).Distinct().Count()
                 == m.Count(x => x.MilestoneId is not null))
-            .WithMessage("Mốc trùng nhau.");
+            .WithMessage(_ => Texts.T("Mốc trùng nhau."));
     }
 }
 

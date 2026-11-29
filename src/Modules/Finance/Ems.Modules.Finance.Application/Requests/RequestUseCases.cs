@@ -55,7 +55,7 @@ internal sealed class CreateFinanceRequestValidator : AbstractValidator<CreateFi
     public CreateFinanceRequestValidator()
     {
         RuleFor(x => x.Type).Must(t => Enum.TryParse<FinanceRequestType>(t, true, out _))
-            .WithMessage($"Loại đề nghị: {string.Join(", ", Enum.GetNames<FinanceRequestType>())}.");
+            .WithMessage(_ => Texts.F("Loại đề nghị: {0}.", string.Join(", ", Enum.GetNames<FinanceRequestType>())));
         RuleFor(x => x.Amount).GreaterThan(0);
         RuleFor(x => x.DuplicateOverrideReason).MaximumLength(1000);
     }

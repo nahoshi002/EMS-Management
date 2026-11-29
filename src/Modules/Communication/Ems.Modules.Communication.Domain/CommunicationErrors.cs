@@ -18,7 +18,7 @@ public static class CommunicationErrors
 
     /// <summary>FR-EML-003: chỉ dùng biến trong danh sách được phép.</summary>
     public static Error VariablesNotAllowed(IEnumerable<string> names) => Error.Validation("EML_VARIABLE_NOT_ALLOWED",
-        $"Biến không nằm trong danh sách được phép: {string.Join(", ", names)} (FR-EML-003).",
+        Texts.F("Biến không nằm trong danh sách được phép: {0} (FR-EML-003).", string.Join(", ", names)),
         Field("body", "Có biến không được phép."));
 
     public static readonly Error VariableNameInvalid = Error.Validation("EML_VARIABLE_NAME_INVALID",
@@ -67,7 +67,7 @@ public static class CommunicationErrors
     public static readonly Error ChannelMessageNotFailed = Error.Conflict("EML_CHANNEL_MESSAGE_NOT_FAILED", "Chỉ gửi lại tin đã thất bại.");
 
     public static Error ChannelDisabled(string channel) => Error.BusinessRule("EML_CHANNEL_DISABLED",
-        $"Kênh {channel} chưa được cấu hình (Channels:{channel}:Mode) – chưa gửi được.");
+        Texts.F("Kênh {0} chưa được cấu hình (Channels:{1}:Mode) – chưa gửi được.", channel, channel));
 
     public static readonly Error ZaloTemplateRequired = Error.Validation("templateId", "Chọn mẫu tin ZBS cho kênh Zalo mẫu.");
 

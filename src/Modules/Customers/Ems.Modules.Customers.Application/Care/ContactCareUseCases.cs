@@ -48,11 +48,11 @@ internal sealed class SendCareMessageValidator : AbstractValidator<SendCareMessa
 {
     public SendCareMessageValidator()
     {
-        RuleFor(x => x.Channel).Must(c => c is "Sms" or "Zalo" or "Zalo_Template").WithMessage("Kênh Sms, Zalo hoặc Zalo_Template (email dùng đợt email).");
-        RuleFor(x => x.ContactIds).NotEmpty().WithMessage("Chọn người nhận.");
+        RuleFor(x => x.Channel).Must(c => c is "Sms" or "Zalo" or "Zalo_Template").WithMessage(_ => Texts.T("Kênh Sms, Zalo hoặc Zalo_Template (email dùng đợt email)."));
+        RuleFor(x => x.ContactIds).NotEmpty().WithMessage(_ => Texts.T("Chọn người nhận."));
         RuleFor(x => x.Body).RequiredText(1000).When(x => x.Channel != "Zalo_Template");
         RuleFor(x => x.Body).MaximumLength(1000).When(x => x.Channel == "Zalo_Template");
-        RuleFor(x => x.ZaloTemplateId).NotNull().WithMessage("Chọn mẫu tin ZBS.").When(x => x.Channel == "Zalo_Template");
+        RuleFor(x => x.ZaloTemplateId).NotNull().WithMessage(_ => Texts.T("Chọn mẫu tin ZBS.")).When(x => x.Channel == "Zalo_Template");
     }
 }
 

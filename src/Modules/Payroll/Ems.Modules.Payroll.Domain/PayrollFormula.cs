@@ -85,7 +85,7 @@ public sealed record DeductionRule(string Code, decimal Rate, DeductionBase Base
 
 public static class PayrollErrors
 {
-    public static Error FormulaInvalid(string detail) => Error.Validation("PAY_FORMULA_INVALID", $"Công thức lương không hợp lệ: {detail}",
+    public static Error FormulaInvalid(string detail) => Error.Validation("PAY_FORMULA_INVALID", Texts.F("Công thức lương không hợp lệ: {0}", detail),
         new Dictionary<string, string[]> { ["formulaDefinition"] = [detail] });
 
     public static readonly Error PolicyNotEditable = Error.Conflict("PAY_POLICY_NOT_EDITABLE",

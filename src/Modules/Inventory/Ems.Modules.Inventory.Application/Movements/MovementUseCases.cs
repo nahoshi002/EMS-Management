@@ -48,7 +48,7 @@ internal sealed class MovementLinesValidator : AbstractValidator<IReadOnlyList<S
 {
     public MovementLinesValidator()
     {
-        RuleFor(x => x).NotEmpty().WithMessage("Chứng từ cần ít nhất một dòng.");
+        RuleFor(x => x).NotEmpty().WithMessage(_ => Texts.T("Chứng từ cần ít nhất một dòng."));
         RuleForEach(x => x).ChildRules(l =>
         {
             l.RuleFor(x => x.ItemId).RequiredId();
@@ -66,7 +66,7 @@ internal sealed class CreateStockMovementValidator : AbstractValidator<CreateSto
     {
         RuleFor(x => x.Type).Must(t => Enum.TryParse<StockMovementType>(t, false, out var type)
                                        && type is StockMovementType.Receipt or StockMovementType.Issue or StockMovementType.Return or StockMovementType.Transfer)
-            .WithMessage("Loại: Receipt, Issue, Return, Transfer (điều chỉnh qua kiểm kê, đảo qua Reverse).");
+            .WithMessage(_ => Texts.T("Loại: Receipt, Issue, Return, Transfer (điều chỉnh qua kiểm kê, đảo qua Reverse)."));
         RuleFor(x => x.WarehouseId).RequiredId();
         RuleFor(x => x.Number).RequiredText(50);
         RuleFor(x => x.Lines).SetValidator(new MovementLinesValidator());

@@ -82,6 +82,14 @@ internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider cloc
         return rows.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.First().Id);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, string>> GetUserLanguagesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0) return new Dictionary<Guid, string>();
+        var ids = userIds.Distinct().ToList();
+        return await db.UserPreferences.IgnoreQueryFilters().AsNoTracking().Where(p => ids.Contains(p.UserId))
+            .ToDictionaryAsync(p => p.UserId, p => p.Language, cancellationToken);
+    }
+
     public async Task<Guid?> FindEffectiveDelegationAsync(Guid fromUserId, Guid toUserId, string resourceType, DateTimeOffset at,
         CancellationToken cancellationToken = default)
     {

@@ -53,7 +53,7 @@ internal sealed class NotificationHandlers(
         new(n.Id, n.SourceType, n.SourceId, n.Title, n.CreatedAt, n.ReadAt, Convert.ToBase64String(n.RowVersion), NotificationCategories.Of(n.SourceType));
 
     private static Error InvalidCategory(string category) =>
-        Error.Validation("Category", $"Nhóm thông báo '{category}' không hợp lệ ({string.Join(", ", NotificationCategories.All)}).");
+        Error.Validation("Category", Texts.F("Nhóm thông báo '{0}' không hợp lệ ({1}).", category, string.Join(", ", NotificationCategories.All)));
 
     private IQueryable<Notification> Mine(string? category)
     {

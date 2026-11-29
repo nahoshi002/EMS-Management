@@ -18,7 +18,7 @@ namespace Ems.Modules.Security.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Security")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -408,7 +408,8 @@ namespace Ems.Modules.Security.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)")
-                        .HasColumnName("User_Credential_Password_Hash");
+                        .HasColumnName("User_Credential_Password_Hash")
+                        .HasAnnotation("Ems:AuditRedacted", true);
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -437,6 +438,60 @@ namespace Ems.Modules.Security.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("User_Credential", "Security");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Security.Domain.UserPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("User_Preference_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("User_Preference_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("User_Preference_Created_By_User_ID");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("User_Preference_Language");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("User_Preference_Row_Version");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("User_Preference_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("User_Preference_Updated_By_User_ID");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CompanyId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("User_Preference", "Security");
                 });
 
             modelBuilder.Entity("Ems.Modules.Security.Domain.Users.Delegation", b =>
@@ -715,6 +770,16 @@ namespace Ems.Modules.Security.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Ems.Modules.Security.Domain.UserCredential", b =>
+                {
+                    b.HasOne("Ems.Modules.Security.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "UserId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.Security.Domain.UserPreference", b =>
                 {
                     b.HasOne("Ems.Modules.Security.Domain.Users.User", null)
                         .WithMany()

@@ -143,7 +143,7 @@ public sealed class TimeAttendanceModule : IModule
                 if (!string.IsNullOrWhiteSpace(b.Status))
                 {
                     if (!Enum.TryParse<AttendanceStatus>(b.Status.Trim(), true, out var parsed) || !Enum.IsDefined(parsed))
-                        return ProblemFactory.ToResult(http, Error.Validation("status", $"Giá trị phải là một trong: {string.Join(", ", Enum.GetNames<AttendanceStatus>())}."));
+                        return ProblemFactory.ToResult(http, Error.Validation("status", Texts.F("Giá trị phải là một trong: {0}.", string.Join(", ", Enum.GetNames<AttendanceStatus>()))));
                     status = parsed;
                 }
                 return (await sender.Send(new CreateAttendanceAdjustmentCommand(id, b.Reason, new AdjustmentValue(b.WorkedMinutes, b.ApprovedOvertimeMinutes, status)), ct))

@@ -49,7 +49,7 @@ internal sealed class RecordInteractionValidator : AbstractValidator<RecordInter
     public RecordInteractionValidator()
     {
         RuleFor(x => x.CustomerId).RequiredId();
-        RuleFor(x => x.Type).IsEnumName(typeof(InteractionType), caseSensitive: true).WithMessage("Call, Meeting, Email hoặc Survey.");
+        RuleFor(x => x.Type).IsEnumName(typeof(InteractionType), caseSensitive: true).WithMessage(_ => Texts.T("Call, Meeting, Email hoặc Survey."));
         RuleFor(x => x.NextAction!.Title).RequiredText(300).When(x => x.NextAction is not null);
         RuleFor(x => x.NextAction!.OwnerEmployeeId).RequiredId().When(x => x.NextAction is not null);
     }
@@ -59,8 +59,8 @@ internal sealed class CompleteCareTaskValidator : AbstractValidator<CompleteCare
 {
     public CompleteCareTaskValidator()
     {
-        RuleFor(x => x.Type).IsEnumName(typeof(InteractionType), caseSensitive: true).WithMessage("Call, Meeting, Email hoặc Survey.");
-        RuleFor(x => x.Result).Must(r => !string.IsNullOrWhiteSpace(r)).WithMessage("Ghi kết quả phản hồi (FR-CRM-007).");
+        RuleFor(x => x.Type).IsEnumName(typeof(InteractionType), caseSensitive: true).WithMessage(_ => Texts.T("Call, Meeting, Email hoặc Survey."));
+        RuleFor(x => x.Result).Must(r => !string.IsNullOrWhiteSpace(r)).WithMessage(_ => Texts.T("Ghi kết quả phản hồi (FR-CRM-007)."));
         RuleFor(x => x.NextAction!.Title).RequiredText(300).When(x => x.NextAction is not null);
         RuleFor(x => x.NextAction!.OwnerEmployeeId).RequiredId().When(x => x.NextAction is not null);
     }

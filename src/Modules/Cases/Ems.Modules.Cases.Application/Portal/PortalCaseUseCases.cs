@@ -50,21 +50,21 @@ internal sealed class CreatePortalCaseValidator : AbstractValidator<CreatePortal
     public CreatePortalCaseValidator()
     {
         RuleFor(x => x.Type).RequiredText(50);
-        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung hồ sơ.");
+        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung hồ sơ."));
     }
 }
 
 internal sealed class AddPortalMessageValidator : AbstractValidator<AddPortalMessageCommand>
 {
-    public AddPortalMessageValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung.");
+    public AddPortalMessageValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung."));
 }
 
 internal sealed class UploadPortalAttachmentValidator : AbstractValidator<UploadPortalAttachmentCommand>
 {
     public UploadPortalAttachmentValidator()
     {
-        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage("Thiếu tên tệp.");
-        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage("Nội dung tệp không đọc được.");
+        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage(_ => Texts.T("Thiếu tên tệp."));
+        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage(_ => Texts.T("Nội dung tệp không đọc được."));
     }
 }
 
@@ -72,7 +72,7 @@ internal sealed class RecordPortalFeedbackValidator : AbstractValidator<RecordPo
 {
     public RecordPortalFeedbackValidator()
     {
-        RuleFor(x => x.Satisfaction).InclusiveBetween(1, 5).When(x => x.Satisfaction is not null).WithMessage("Mức hài lòng từ 1 đến 5.");
+        RuleFor(x => x.Satisfaction).InclusiveBetween(1, 5).When(x => x.Satisfaction is not null).WithMessage(_ => Texts.T("Mức hài lòng từ 1 đến 5."));
         RuleFor(x => x.Note).MaximumLength(2000);
     }
 }

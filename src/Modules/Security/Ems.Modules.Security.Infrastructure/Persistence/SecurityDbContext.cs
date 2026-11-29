@@ -23,6 +23,7 @@ public sealed class SecurityDbContext(DbContextOptions<SecurityDbContext> option
     public DbSet<SessionRevocation> SessionRevocations => Set<SessionRevocation>();
     public DbSet<Delegation> Delegations => Set<Delegation>();
     public DbSet<UserCredential> UserCredentials => Set<UserCredential>();
+    public DbSet<UserPreference> UserPreferences => Set<UserPreference>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SecurityDbContext).Assembly);

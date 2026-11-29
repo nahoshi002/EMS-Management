@@ -15,7 +15,7 @@ public static class WorkflowProgress
 {
     public static int OrderOf(WorkflowPlan plan, string stepCode) =>
         plan.Find(stepCode)?.Order ?? throw new Ems.SharedKernel.Domain.DomainException(
-            Error.Failure("WORKFLOW_STEP_UNKNOWN", $"Bước '{stepCode}' không có trong phiên bản quy trình."));
+            Error.Failure("WORKFLOW_STEP_UNKNOWN", Texts.F("Bước '{0}' không có trong phiên bản quy trình.", stepCode)));
 
     /// <summary>Task thuộc nhóm bước cuối của quy trình này (sau khi đã lọc bước theo mức tiền lúc trình).</summary>
     public static bool IsFinalGroup(WorkflowPlan plan, IReadOnlyCollection<WorkflowTask> tasks, WorkflowTask task) =>

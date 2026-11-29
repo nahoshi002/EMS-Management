@@ -60,7 +60,7 @@ internal sealed class RecordStockCountValidator : AbstractValidator<RecordStockC
         {
             l.RuleFor(x => x.CountedQuantity).GreaterThanOrEqualTo(0);
             l.RuleFor(x => x.Reason).MaximumLength(500);
-            l.RuleFor(x => x.ItemId).NotNull().When(x => x.LineId is null).WithMessage("Dòng phát sinh cần vật tư.");
+            l.RuleFor(x => x.ItemId).NotNull().When(x => x.LineId is null).WithMessage(_ => Texts.T("Dòng phát sinh cần vật tư."));
         });
     }
 }

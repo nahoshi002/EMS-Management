@@ -45,7 +45,7 @@ internal sealed class PersonNameHandlers(PeopleDirectory people) :
     {
         var ids = query.Ids.Where(id => id != Guid.Empty).Distinct().ToList();
         if (ids.Count > ListPersonNamesQuery.MaxIds)
-            return Error.Validation("ids", $"Tối đa {ListPersonNamesQuery.MaxIds} tài khoản mỗi lần.");
+            return Error.Validation("ids", Texts.F("Tối đa {0} tài khoản mỗi lần.", ListPersonNamesQuery.MaxIds));
         var names = await people.NamesAsync(ids, cancellationToken);
         return names.Select(n => new PersonNameDto(n.Key, n.Value)).ToList();
     }

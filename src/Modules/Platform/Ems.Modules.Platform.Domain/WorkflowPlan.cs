@@ -84,7 +84,7 @@ public sealed record WorkflowPlan(bool ForbidSelfFinalApproval, IReadOnlyList<Wo
         }
         catch (JsonException ex)
         {
-            throw Invalid($"JSON không hợp lệ: {ex.Message}");
+            throw Invalid(Texts.F("JSON không hợp lệ: {0}", ex.Message));
         }
         if (document?.Steps is not { Count: > 0 }) throw Invalid("Quy trình phải có ít nhất một bước (steps).");
 
@@ -93,23 +93,23 @@ public sealed record WorkflowPlan(bool ForbidSelfFinalApproval, IReadOnlyList<Wo
         {
             var code = s.Code?.Trim();
             if (string.IsNullOrEmpty(code) || code.Length > 50) throw Invalid("Mỗi bước cần code (tối đa 50 ký tự).");
-            if (steps.Any(x => x.Code == code)) throw Invalid($"Trùng mã bước '{code}'.");
-            if (s.Order < 1) throw Invalid($"Bước '{code}': order phải từ 1.");
-            if (s.MinAmount < 0) throw Invalid($"Bước '{code}': minAmount không được âm.");
+            if (steps.Any(x => x.Code == code)) throw Invalid(Texts.F("Trùng mã bước '{0}'.", code));
+            if (s.Order < 1) throw Invalid(Texts.F("Bước '{0}': order phải từ 1.", code));
+            if (s.MinAmount < 0) throw Invalid(Texts.F("Bước '{0}': minAmount không được âm.", code));
             var categories = s.Categories?.Select(c => c?.Trim()).Where(c => !string.IsNullOrEmpty(c)).Select(c => c!).Distinct().ToList();
-            if (categories?.Any(c => c.Length > 100) == true) throw Invalid($"Bước '{code}': mã loại tối đa 100 ký tự.");
+            if (categories?.Any(c => c.Length > 100) == true) throw Invalid(Texts.F("Bước '{0}': mã loại tối đa 100 ký tự.", code));
 
             var type = s.Approver?.Type?.Trim();
             if (type is null || !ApproverTypes.All.Contains(type))
-                throw Invalid($"Bước '{code}': approver.type phải là Role, DepartmentManager, Users hoặc ManagerLevel.");
+                throw Invalid(Texts.F("Bước '{0}': approver.type phải là Role, DepartmentManager, Users hoặc ManagerLevel.", code));
             var roleCode = s.Approver!.RoleCode?.Trim();
             var users = s.Approver.UserIds ?? [];
-            if (type == ApproverTypes.Role && string.IsNullOrEmpty(roleCode)) throw Invalid($"Bước '{code}': thiếu approver.roleCode.");
+            if (type == ApproverTypes.Role && string.IsNullOrEmpty(roleCode)) throw Invalid(Texts.F("Bước '{0}': thiếu approver.roleCode.", code));
             if (type == ApproverTypes.Users && (users.Count == 0 || users.Contains(Guid.Empty)))
-                throw Invalid($"Bước '{code}': approver.userIds phải có ít nhất một tài khoản.");
+                throw Invalid(Texts.F("Bước '{0}': approver.userIds phải có ít nhất một tài khoản.", code));
             var level = s.Approver.Level?.Trim();
             if (type == ApproverTypes.ManagerLevel && (level is null || !ManagerLevels.All.Contains(level)))
-                throw Invalid($"Bước '{code}': approver.level phải là Unit, Parent, Top hoặc Branch.");
+                throw Invalid(Texts.F("Bước '{0}': approver.level phải là Unit, Parent, Top hoặc Branch.", code));
 
             steps.Add(new WorkflowStep(code, s.Name?.Trim(), s.Order,
                 new ApproverRule(type, roleCode, users.Distinct().ToList(), type == ApproverTypes.ManagerLevel ? level : null), s.MinAmount,

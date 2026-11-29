@@ -62,8 +62,8 @@ internal sealed class AssignShiftsValidator : AbstractValidator<AssignShiftsComm
     {
         RuleFor(x => x.EmployeeIds).NotEmpty();
         RuleFor(x => x.WorkShiftId).RequiredId();
-        RuleFor(x => x.ToDate).GreaterThanOrEqualTo(x => x.FromDate).WithMessage("Đến ngày không được trước từ ngày.");
-        RuleFor(x => x).Must(x => x.ToDate.DayNumber - x.FromDate.DayNumber < 366).WithName("ToDate").WithMessage("Phân ca tối đa 366 ngày mỗi lần.");
+        RuleFor(x => x.ToDate).GreaterThanOrEqualTo(x => x.FromDate).WithMessage(_ => Texts.T("Đến ngày không được trước từ ngày."));
+        RuleFor(x => x).Must(x => x.ToDate.DayNumber - x.FromDate.DayNumber < 366).WithName("ToDate").WithMessage(_ => Texts.T("Phân ca tối đa 366 ngày mỗi lần."));
     }
 }
 
@@ -72,7 +72,7 @@ internal sealed class ImportAttendanceRawValidator : AbstractValidator<ImportAtt
     public ImportAttendanceRawValidator()
     {
         RuleFor(x => x.Source).RequiredText(100);
-        RuleFor(x => x.Events).Cascade(CascadeMode.Stop).NotEmpty().Must(e => e.Count <= 10_000).WithMessage("Tối đa 10.000 lượt mỗi lô.");
+        RuleFor(x => x.Events).Cascade(CascadeMode.Stop).NotEmpty().Must(e => e.Count <= 10_000).WithMessage(_ => Texts.T("Tối đa 10.000 lượt mỗi lô."));
     }
 }
 

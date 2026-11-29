@@ -362,7 +362,7 @@ public static class PersonnelErrors
 
     public static readonly Error ReasonRequired = Error.Validation("reason", "Ghi lý do.");
 
-    public static Error TypeNotConfigured(string field, string value) => Error.Validation(field, $"'{value}' không có trong danh mục cấu hình HumanResource.");
+    public static Error TypeNotConfigured(string field, string value) => Error.Validation(field, Texts.F("'{0}' không có trong danh mục cấu hình HumanResource.", value));
 
     public static readonly Error UserNotActive = Error.Validation("userId", "Người được giao phải là tài khoản đang hoạt động.");
 

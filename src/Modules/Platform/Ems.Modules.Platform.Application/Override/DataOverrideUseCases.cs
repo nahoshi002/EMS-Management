@@ -55,7 +55,7 @@ internal sealed class UpdateOverrideRecordValidator : AbstractValidator<UpdateOv
     {
         RuleFor(x => x.Table).RequiredText(200);
         RuleFor(x => x.Reason).Reason(1000);
-        RuleFor(x => x.Changes).Must(c => c is { Count: > 0 and <= 50 }).WithMessage("Cần ít nhất một trường thay đổi (tối đa 50).");
+        RuleFor(x => x.Changes).Must(c => c is { Count: > 0 and <= 50 }).WithMessage(_ => Texts.T("Cần ít nhất một trường thay đổi (tối đa 50)."));
     }
 }
 
@@ -119,7 +119,7 @@ internal sealed class DataOverrideHandlers(IEnumerable<IDataCorrectionSource> so
         {
             var field = fields.FirstOrDefault(f => string.Equals(f.Column, column, StringComparison.OrdinalIgnoreCase));
             if (field is null || !field.Editable)
-                return Error.Validation("OVERRIDE_FIELD_NOT_EDITABLE", $"Cột {column} không sửa được bằng công cụ (trường hệ thống, ẩn hoặc nhạy cảm).",
+                return Error.Validation("OVERRIDE_FIELD_NOT_EDITABLE", Texts.F("Cột {0} không sửa được bằng công cụ (trường hệ thống, ẩn hoặc nhạy cảm).", column),
                     new Dictionary<string, string[]> { [column] = ["Không sửa được."] });
             // Khóa ngoại: bản ghi được tham chiếu phải tồn tại trong công ty (BR-DATA-01) – kể cả bảng của phân hệ khác.
             if (field.Reference is { } reference && Guid.TryParse(value, out var target) && !await ReferenceExistsAsync(reference, target, cancellationToken))

@@ -64,7 +64,7 @@ public static class PlatformErrors
 
     /// <summary>FR-SYS-006: nạp lại lô đã có (cùng loại, cùng nội dung tệp) không sinh bản ghi trùng.</summary>
     public static Error ImportBatchDuplicate(Guid existingId) => Error.Conflict(
-        "IMPORT_BATCH_DUPLICATE", $"Tệp này đã được nạp trong lô {existingId}; không nạp lại.");
+        "IMPORT_BATCH_DUPLICATE", Texts.F("Tệp này đã được nạp trong lô {0}; không nạp lại.", existingId));
 
     public static readonly Error ImportFileMismatch = Error.BusinessRule(
         "IMPORT_FILE_MISMATCH", "Tệp gửi khi xác nhận khác tệp đã kiểm tra (mã băm không khớp); tải lên và kiểm tra lại.");

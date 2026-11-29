@@ -110,7 +110,7 @@ internal sealed class CreateDepartmentValidator : AbstractValidator<CreateDepart
         RuleFor(x => x.BranchId).OptionalId();
         RuleFor(x => x.ParentDepartmentId).OptionalId();
         RuleFor(x => x.EffectiveTo).GreaterThan(x => x.EffectiveFrom).When(x => x.EffectiveTo.HasValue)
-            .WithMessage("Ngày kết thúc phải sau ngày bắt đầu.");
+            .WithMessage(_ => Texts.T("Ngày kết thúc phải sau ngày bắt đầu."));
     }
 }
 
@@ -123,7 +123,7 @@ internal sealed class UpdateDepartmentValidator : AbstractValidator<UpdateDepart
         RuleFor(x => x.BranchId).OptionalId();
         RuleFor(x => x.ParentDepartmentId).OptionalId();
         RuleFor(x => x.EffectiveTo).GreaterThan(x => x.EffectiveFrom).When(x => x.EffectiveTo.HasValue)
-            .WithMessage("Ngày kết thúc phải sau ngày bắt đầu.");
+            .WithMessage(_ => Texts.T("Ngày kết thúc phải sau ngày bắt đầu."));
     }
 }
 

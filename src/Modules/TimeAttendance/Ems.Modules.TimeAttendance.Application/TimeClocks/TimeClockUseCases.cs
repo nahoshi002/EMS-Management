@@ -107,7 +107,7 @@ internal sealed class SaveDeviceValidator : AbstractValidator<CreateTimeClockDev
     public SaveDeviceValidator()
     {
         RuleFor(x => x.SerialNumber).RequiredText(50).When(x => x.Mode == TimeClockDeviceConnectionMode.Push);
-        RuleFor(x => x.SerialNumber).MaximumLength(50).Matches("^[A-Za-z0-9_-]+$").WithMessage("Số serial chỉ gồm chữ, số, '-' và '_'.")
+        RuleFor(x => x.SerialNumber).MaximumLength(50).Matches("^[A-Za-z0-9_-]+$").WithMessage(_ => Texts.T("Số serial chỉ gồm chữ, số, '-' và '_'."))
             .When(x => !string.IsNullOrWhiteSpace(x.SerialNumber));
         RuleFor(x => x.Name).RequiredText(200);
     }

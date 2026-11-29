@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.SharedKernel.Localization;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.Modules.Risks.Contracts;
 using Ems.Modules.Risks.Domain;
@@ -18,7 +19,7 @@ public sealed record GetRiskReportQuery(DateOnly From, DateOnly To) : IQuery<Ris
 
 internal sealed class GetRiskReportValidator : AbstractValidator<GetRiskReportQuery>
 {
-    public GetRiskReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("To phải không trước From.");
+    public GetRiskReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage(_ => Texts.T("To phải không trước From."));
 }
 
 internal sealed class RiskReportHandler(IRisksDbContext db, RiskAccess access, IOptions<RiskOptions> riskOptions, TimeProvider clock) : IQueryHandler<GetRiskReportQuery, RiskReportDto>

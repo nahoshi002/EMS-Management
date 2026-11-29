@@ -399,7 +399,7 @@ public static class PurchaseErrors
     public static readonly Error QuotationExpired = Error.BusinessRule("PUR_QUOTATION_EXPIRED", "Báo giá đã hết hiệu lực.");
 
     public static Error QuotationsRequired(int required, int actual) => Error.BusinessRule("PUR_QUOTATIONS_REQUIRED",
-        $"Chính sách yêu cầu tối thiểu {required} báo giá còn hiệu lực, hiện có {actual} (FR-PUR-003).");
+        Texts.F("Chính sách yêu cầu tối thiểu {0} báo giá còn hiệu lực, hiện có {1} (FR-PUR-003).", required, actual));
 
     public static readonly Error QuotationNotSelected = Error.BusinessRule("PUR_QUOTATION_NOT_SELECTED",
         "Đơn mua theo nhu cầu phải dùng nhà cung cấp và tiền tệ của báo giá đã chọn (FR-PUR-003).");

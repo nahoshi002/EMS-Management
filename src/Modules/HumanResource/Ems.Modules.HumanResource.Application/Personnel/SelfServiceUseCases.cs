@@ -66,7 +66,7 @@ internal sealed class ChangeRequestValidator : AbstractValidator<CreateMyChangeR
     public ChangeRequestValidator()
     {
         RuleFor(x => x.Reason).RequiredText(1000);
-        RuleFor(x => x.Changes).Cascade(CascadeMode.Stop).NotNull().Must(c => c.Count > 0).WithMessage("Chọn ít nhất một trường cần sửa.");
+        RuleFor(x => x.Changes).Cascade(CascadeMode.Stop).NotNull().Must(c => c.Count > 0).WithMessage(_ => Texts.T("Chọn ít nhất một trường cần sửa."));
         RuleForEach(x => x.Changes).Must(kv => ChangeValueRules.Problem(kv.Key, kv.Value) is null)
             .WithMessage((_, kv) => ChangeValueRules.Problem(kv.Key, kv.Value)).When(x => x.Changes is not null);
     }
@@ -77,7 +77,7 @@ internal sealed class UpdateChangeRequestValidator : AbstractValidator<UpdateMyC
     public UpdateChangeRequestValidator()
     {
         RuleFor(x => x.Reason).RequiredText(1000);
-        RuleFor(x => x.Changes).Cascade(CascadeMode.Stop).NotNull().Must(c => c.Count > 0).WithMessage("Chọn ít nhất một trường cần sửa.");
+        RuleFor(x => x.Changes).Cascade(CascadeMode.Stop).NotNull().Must(c => c.Count > 0).WithMessage(_ => Texts.T("Chọn ít nhất một trường cần sửa."));
         RuleForEach(x => x.Changes).Must(kv => ChangeValueRules.Problem(kv.Key, kv.Value) is null)
             .WithMessage((_, kv) => ChangeValueRules.Problem(kv.Key, kv.Value)).When(x => x.Changes is not null);
     }
@@ -87,7 +87,7 @@ internal sealed class AttachEvidenceValidator : AbstractValidator<AttachChangeRe
 {
     public AttachEvidenceValidator()
     {
-        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage("Thiếu tên tệp.");
-        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage("Nội dung tệp không đọc được.");
+        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage(_ => Texts.T("Thiếu tên tệp."));
+        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage(_ => Texts.T("Nội dung tệp không đọc được."));
     }
 }

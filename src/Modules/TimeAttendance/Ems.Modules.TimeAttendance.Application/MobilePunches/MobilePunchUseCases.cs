@@ -69,7 +69,7 @@ internal sealed class RecordMobilePunchValidator : AbstractValidator<RecordMobil
     public RecordMobilePunchValidator()
     {
         RuleFor(x => x.ClientEventId).RequiredText(100);
-        RuleFor(x => x).Must(x => (x.Latitude is null) == (x.Longitude is null)).WithName("latitude").WithMessage("Gửi đủ cả vĩ độ và kinh độ.");
+        RuleFor(x => x).Must(x => (x.Latitude is null) == (x.Longitude is null)).WithName("latitude").WithMessage(_ => Texts.T("Gửi đủ cả vĩ độ và kinh độ."));
         RuleFor(x => x.DeviceInfo).MaximumLength(200);
     }
 }

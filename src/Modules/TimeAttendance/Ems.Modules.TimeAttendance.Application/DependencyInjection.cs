@@ -381,17 +381,17 @@ public static class DependencyInjection
     private static Result<T> Required<T>(Result<T?> value, string name) where T : struct =>
         value.IsFailure ? value.Error
         : value.Value is { } v ? Result.Success(v)
-        : Error.Validation("EXPORT_FILTER_INVALID", $"Cần tham số {name}.", new Dictionary<string, string[]> { [name] = ["Bắt buộc."] });
+        : Error.Validation("EXPORT_FILTER_INVALID", Texts.F("Cần tham số {0}.", name), new Dictionary<string, string[]> { [name] = ["Bắt buộc."] });
 
     private static Result<bool?> Bool(ExportFilters f, string name) =>
         f.Text(name) is not { } s ? Result.Success<bool?>(null)
         : bool.TryParse(s, out var b) ? Result.Success<bool?>(b)
-        : Error.Validation("EXPORT_FILTER_INVALID", $"Tham số {name} phải là true hoặc false.", new Dictionary<string, string[]> { [name] = ["true/false."] });
+        : Error.Validation("EXPORT_FILTER_INVALID", Texts.F("Tham số {0} phải là true hoặc false.", name), new Dictionary<string, string[]> { [name] = ["true/false."] });
 
     private static Result<DateTimeOffset?> Offset(ExportFilters f, string name) =>
         f.Text(name) is not { } s ? Result.Success<DateTimeOffset?>(null)
         : DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? Result.Success<DateTimeOffset?>(d)
-        : Error.Validation("EXPORT_FILTER_INVALID", $"Tham số {name} phải là thời điểm ISO 8601.", new Dictionary<string, string[]> { [name] = ["ISO 8601."] });
+        : Error.Validation("EXPORT_FILTER_INVALID", Texts.F("Tham số {0} phải là thời điểm ISO 8601.", name), new Dictionary<string, string[]> { [name] = ["ISO 8601."] });
 
     private static void AddAccess(IServiceCollection services, string type, string permission, Func<ITimeDbContext, Guid, Task<Guid?>> employeeOf) =>
         services.AddScoped<IResourceAccessProvider>(sp => new TimeResourceAccess(type, permission, employeeOf, sp.GetRequiredService<ITimeDbContext>(),

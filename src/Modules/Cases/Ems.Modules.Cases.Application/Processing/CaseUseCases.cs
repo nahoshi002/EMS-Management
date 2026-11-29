@@ -116,7 +116,7 @@ internal sealed class CreateCaseValidator : AbstractValidator<CreateCaseCommand>
         RuleFor(x => x.Type).RequiredText(50);
         RuleFor(x => x.Priority).RequiredText(30);
         RuleFor(x => x.Classification).IsEnumName(typeof(CaseClassification), caseSensitive: true).When(x => x.Classification is not null);
-        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung hồ sơ.");
+        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung hồ sơ."));
     }
 }
 
@@ -134,8 +134,8 @@ internal sealed class UploadAttachmentValidator : AbstractValidator<UploadCaseAt
 {
     public UploadAttachmentValidator()
     {
-        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage("Thiếu tên tệp.");
-        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage("Nội dung tệp không đọc được.");
+        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage(_ => Texts.T("Thiếu tên tệp."));
+        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage(_ => Texts.T("Nội dung tệp không đọc được."));
         RuleFor(x => x.Visibility).IsEnumName(typeof(CaseAttachmentVisibility), caseSensitive: true).When(x => x.Visibility is not null);
     }
 }
@@ -153,12 +153,12 @@ internal sealed class ClassifyCaseValidator : AbstractValidator<ClassifyCaseComm
 
 internal sealed class TextCommandValidator : AbstractValidator<RequestCaseInfoCommand>
 {
-    public TextCommandValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung.");
+    public TextCommandValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung."));
 }
 
 internal sealed class SupplementValidator : AbstractValidator<SupplementCaseCommand>
 {
-    public SupplementValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung bổ sung.");
+    public SupplementValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung bổ sung."));
 }
 
 internal sealed class ContinueValidator : AbstractValidator<ContinueCaseCommand>
@@ -168,12 +168,12 @@ internal sealed class ContinueValidator : AbstractValidator<ContinueCaseCommand>
 
 internal sealed class SubmitResolutionValidator : AbstractValidator<SubmitCaseResolutionCommand>
 {
-    public SubmitResolutionValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập kết quả xử lý.");
+    public SubmitResolutionValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập kết quả xử lý."));
 }
 
 internal sealed class CloseCaseValidator : AbstractValidator<CloseCaseCommand>
 {
-    public CloseCaseValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung phản hồi.");
+    public CloseCaseValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung phản hồi."));
 }
 
 internal sealed class ReopenCaseValidator : AbstractValidator<ReopenCaseCommand>
@@ -185,8 +185,8 @@ internal sealed class AddActivityValidator : AbstractValidator<AddCaseActivityCo
 {
     public AddActivityValidator()
     {
-        RuleFor(x => x.Type).Must(t => t is "Message" or "Note").WithMessage("Message (công khai) hoặc Note (nội bộ).");
-        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung.");
+        RuleFor(x => x.Type).Must(t => t is "Message" or "Note").WithMessage(_ => Texts.T("Message (công khai) hoặc Note (nội bộ)."));
+        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung."));
     }
 }
 
