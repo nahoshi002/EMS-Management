@@ -1,6 +1,6 @@
 import { FileExcelOutlined, FilePdfOutlined, PlusOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { App, Button, Input, Popconfirm, Space } from 'antd';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { downloadFile, rawFetch, type Schemas } from '@/api/client';
@@ -51,7 +51,8 @@ export function ListToolbar({
         )}
         {filters}
         {list && searchFields && searchFields.length > 0 && (
-          <AdvancedSearch fields={searchFields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
+          <AdvancedSearch fields={searchFields} filters={list.filters} setFilters={list.setFilters} labels={list.labels}
+            scope={`${window.location.pathname}#${exportType ?? searchFields.map((f) => f.name).join(',')}`} />
         )}
       </div>
       <div className="ems-toolbar-actions">
@@ -90,6 +91,22 @@ export function ConfirmButton({
       </Button>
     </Popconfirm>
   );
+}
+
+/**
+ * Mở thẳng hồ sơ theo ?open=<id> rồi xóa tham số (gộp 2026-11-29 – mẫu useOpenParam + useEffect lặp ở nhiều trang).
+ * Trả mã đang mở (null nếu không có).
+ */
+export function useOpenParamEffect(onOpen: (id: string) => void): string | null {
+  const [id, clear] = useOpenParam();
+  const handler = useRef(onOpen);
+  handler.current = onOpen;
+  useEffect(() => {
+    if (!id) return;
+    handler.current(id);
+    clear();
+  }, [id]); // chỉ chạy khi mã đổi; clear/onOpen đọc qua ref
+  return id;
 }
 
 /** Tham số ?open=<id> (từ hộp việc duyệt) để mở thẳng hồ sơ. */

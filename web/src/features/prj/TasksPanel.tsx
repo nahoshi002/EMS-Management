@@ -16,9 +16,9 @@ import { UserSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Task = Schemas['ProjectTaskDto'];
-const required = [{ required: true, message: vi.common.required }];
 
 interface TaskValues {
   parentTaskId: string | null;

@@ -41,7 +41,6 @@ export function EquipmentPage() {
     if (!openId) return;
     setViewingId(openId);
     clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
 
   const q = useQuery({

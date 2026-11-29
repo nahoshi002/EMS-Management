@@ -19,10 +19,10 @@ import { useListState } from '@/shared/useListState';
 import { resourceTypeLabel, resourceTypeOptions } from './WorkflowsPage';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Delegation = Schemas['DelegationDto'];
 type Message = Schemas['IntegrationMessageDto'];
-const required = [{ required: true, message: vi.common.required }];
 const dateTime = { showTime: { format: 'HH:mm' }, format: 'DD/MM/YYYY HH:mm' } as const;
 
 interface DelegationValues { fromUserId: string; toUserId: string; scopeType: string; range: [Dayjs, Dayjs] }

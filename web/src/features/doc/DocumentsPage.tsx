@@ -2,14 +2,14 @@ import { InboxOutlined, ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Badge, Button, Card, Col, DatePicker, Form, Input, Menu, Modal, Row, Select, Space, Table, Tabs, Typography, Upload } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api, rawFetch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage, toFormFieldErrors } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { formatDate, toDateOnly } from '@/shared/dates';
-import { ExportButton, useOpenParam } from '@/shared/PageParts';
+import { ExportButton, useOpenParamEffect } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { DocumentDrawer } from './DocumentDrawer';
@@ -43,14 +43,7 @@ export function DocumentsPage() {
   const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
   const [creating, setCreating] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewingId(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewingId(id));
 
   const filters = {
     ...list.query,

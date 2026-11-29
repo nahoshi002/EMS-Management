@@ -17,12 +17,12 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Contract = Schemas['EmployeeContractDto'];
 type DecisionView = Schemas['EmployeeDecisionViewDto'];
 type Task = Schemas['OffboardingTaskDto'];
 
-const required = [{ required: true, message: vi.common.required }];
 
 const contractValues = (c: Schemas['EmployeeContractDto']) => ({
   parentContractId: c.parentContractId, number: c.number, type: c.type, effectiveFrom: fromDateOnly(c.effectiveFrom), effectiveTo: fromDateOnly(c.effectiveTo), documentId: c.documentId,

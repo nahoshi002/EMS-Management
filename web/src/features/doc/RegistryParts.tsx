@@ -5,9 +5,9 @@ import { api, unwrap, type Schemas } from '@/api/client';
 import { vi } from '@/i18n/vi';
 import { fromDateOnly, toDateOnly } from '@/shared/dates';
 import { DepartmentSelect } from '@/shared/pickers';
+import { required } from '@/shared/forms';
 
 const t = vi.document;
-const required = [{ required: true, message: vi.common.required }];
 export const DIRECTIONS = ['Outgoing', 'Incoming', 'Internal'] as const;
 export const URGENCIES = ['Normal', 'Urgent', 'Flash'] as const;
 

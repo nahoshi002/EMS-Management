@@ -14,11 +14,11 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Partner = Schemas['PartnerDto'];
 type Values = Schemas['SavePartnerRequest'];
 type SupplierView = Schemas['SupplierViewDto'];
-const required = [{ required: true, message: vi.common.required }];
 
 /** Đối tác dùng chung (GĐ 1 – PUR) và vai trò nhà cung cấp, đánh giá FR-PUR-007. */
 export function PartnersPage() {

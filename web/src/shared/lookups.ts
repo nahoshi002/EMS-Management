@@ -1,9 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { usePersonNames } from './personNames';
+import { fold } from './text';
+
+/**
+ * Danh mục tham chiếu (đơn vị, nhân viên, tài khoản…) giữ 10 phút (tối ưu 2026-11-29; trước đây 30–60 giây → mỗi lần chuyển trang tải lại tới 200 dòng
+ * mỗi danh mục). Thêm/sửa/ngừng qua giao diện vẫn làm mới ngay vì mutation invalidate theo nhánh khóa của thực thể.
+ */
+const LOOKUP_STALE = 10 * 60_000;
 
 export interface Option {
   value: string;
@@ -21,7 +28,7 @@ export function useBranchOptions() {
     queryKey: ['branch', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Branch', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.branch.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -32,7 +39,7 @@ export function useDepartmentOptions() {
     queryKey: ['department', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Department', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.department.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -48,7 +55,7 @@ export function usePositionOptions(departmentId?: string | null) {
         }),
       ),
     enabled: can(P.position.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -59,7 +66,7 @@ export function useEmployeeOptions() {
     queryKey: ['employee', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Employee', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.employee.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   const options = useOptions(q.data?.items);
   return useMemo(() => ({ ...options, loaded: q.isSuccess }), [options, q.isSuccess]);
@@ -71,7 +78,7 @@ export function useRoleOptions() {
     queryKey: ['role', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Role', { params: { query: { Page_Size: MAX, Sort_By: 'code', Status: 'Active' } } })),
     enabled: can(P.role.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -82,12 +89,12 @@ export function useUserOptions() {
     queryKey: ['user', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/User', { params: { query: { Page_Size: MAX, Sort_By: 'loginName' } } })),
     enabled: can(P.user.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
-  const base = useOptions(q.data?.items.map((u) => ({ id: u.id, code: u.loginName, name: u.type })));
+  const base = useOptions(q.data?.items, (u) => ({ id: u.id, code: u.loginName, name: u.type }));
   // Tên hiển thị lấy từ /Person_Name (không cần IAM.User.Read) – lỗi UI 2026-11-22; danh sách chọn vẫn theo IAM.User.Read.
   const person = usePersonNames();
-  return { options: base.options, name: (id: string | null | undefined) => (id ? (person(id) ?? base.name(id)) : '') };
+  return useMemo(() => ({ options: base.options, name: (id: string | null | undefined) => (id ? (person(id) ?? base.name(id)) : '') }), [base, person]);
 }
 
 export function useEquipmentTypeOptions() {
@@ -96,7 +103,7 @@ export function useEquipmentTypeOptions() {
     queryKey: ['equipmentType', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Equipment_Type', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.equipmentType.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -107,7 +114,7 @@ export function useEquipmentOptions() {
     queryKey: ['equipment', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Equipment', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.equipment.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -118,7 +125,7 @@ export function useCredentialTypeOptions() {
     queryKey: ['credentialType', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Credential_Type')),
     enabled: can(P.credential.read) || can(P.credentialType.manage) || can(P.course.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data);
 }
@@ -129,7 +136,7 @@ export function useCourseOptions() {
     queryKey: ['course', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Training_Course')),
     enabled: can(P.course.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data);
 }
@@ -140,7 +147,7 @@ export function useWorkShiftOptions() {
     queryKey: ['workShift', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Work_Shift', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.workShift.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -152,9 +159,9 @@ export function useAttendancePeriodOptions() {
     queryKey: ['attendancePeriod', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Attendance_Period')),
     enabled: can(P.attendancePeriod.read),
-    staleTime: 30_000,
+    staleTime: LOOKUP_STALE,
   });
-  return useOptions(q.data?.map((p) => ({ id: p.id, code: p.code, name: `v${p.versionNumber}` })));
+  return useOptions(q.data, (p) => ({ id: p.id, code: p.code, name: `v${p.versionNumber}` }));
 }
 
 export function usePartnerOptions() {
@@ -163,7 +170,7 @@ export function usePartnerOptions() {
     queryKey: ['partner', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Partner', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.partner.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -175,9 +182,9 @@ export function useSupplierOptions() {
     queryKey: ['supplier', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Supplier')),
     enabled: can(P.supplier.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
-  return useOptions(q.data?.map((s) => ({ id: s.supplier.id, code: s.partnerCode, name: s.partnerName })));
+  return useOptions(q.data, (s) => ({ id: s.supplier.id, code: s.partnerCode, name: s.partnerName }));
 }
 
 export function useItemOptions() {
@@ -186,7 +193,7 @@ export function useItemOptions() {
     queryKey: ['item', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Item', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.item.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -197,7 +204,7 @@ export function useWarehouseOptions() {
     queryKey: ['warehouse', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Warehouse', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.warehouse.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -208,7 +215,7 @@ export function useProjectOptions() {
     queryKey: ['project', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Project', { params: { query: { Page_Size: MAX, Sort_By: 'code' } } })),
     enabled: can(P.project.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
   return useOptions(q.data?.items);
 }
@@ -220,21 +227,32 @@ export function useCustomerOptions() {
     queryKey: ['customer', 'options'],
     queryFn: () => unwrap(api.GET('/api/v1/Customer', { params: { query: { Page_Size: MAX } } })),
     enabled: can(P.customer.read),
-    staleTime: 60_000,
+    staleTime: LOOKUP_STALE,
   });
-  return useOptions(q.data?.items.map((c) => ({ id: c.customer.id, code: c.partnerCode, name: c.partnerName })));
+  return useOptions(q.data?.items, (c) => ({ id: c.customer.id, code: c.partnerCode, name: c.partnerName }));
 }
 
-function useOptions(items: { id: string; code: string; name: string }[] | undefined) {
+type LookupRow = { id: string; code: string; name: string };
+
+/** Danh sách chọn + tra tên theo mã; chỉ tính lại khi dữ liệu gốc đổi (<paramref name="map"/> là hàm ánh xạ, không cần ổn định). */
+function useOptions<T = LookupRow>(rows: readonly T[] | undefined, map?: (row: T) => LookupRow) {
+  const mapRef = useRef(map);
+  mapRef.current = map;
   return useMemo(() => {
-    const options: Option[] = (items ?? []).map((x) => ({ value: x.id, label: label(x) }));
+    const items = (rows ?? []).map((r) => (mapRef.current ? mapRef.current(r) : (r as unknown as LookupRow)));
+    const options: Option[] = items.map((x) => ({ value: x.id, label: label(x) }));
     const byId = new Map(options.map((o) => [o.value, o.label]));
-    return { options, name: (id: string | null | undefined) => (id ? (byId.get(id) ?? id.slice(0, 8)) : '') };
-  }, [items]);
+    return {
+      options,
+      name: (id: string | null | undefined) => (id ? (byId.get(id) ?? id.slice(0, 8)) : ''),
+      /** Nhãn khi có trong danh mục, không có → undefined (để tra thêm). */
+      byId: (id: string) => byId.get(id),
+    };
+  }, [rows]);
 }
 
 /** Lọc Select theo nhãn (không phân biệt hoa thường, bỏ dấu). */
 export function filterOption(input: string, option?: { label?: unknown }): boolean {
-  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-  return norm(String(option?.label ?? '')).includes(norm(input));
+  // fold bỏ dấu cả "đ" (sửa lỗi 2026-11-29: gõ "dong" trước đây không ra "Đông").
+  return fold(String(option?.label ?? '')).includes(fold(input));
 }

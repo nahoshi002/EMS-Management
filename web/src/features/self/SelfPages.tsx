@@ -107,7 +107,7 @@ export function ChangeRequestsPage() {
   const [status, setStatus] = useState<Status | undefined>('Pending_Approval');
   const [highlight, setHighlight] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
-  useEffect(() => { if (openId) { setHighlight(openId); setStatus(undefined); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
+  useEffect(() => { if (openId) { setHighlight(openId); setStatus(undefined); clearOpen(); } }, [openId]);
   const q = useQuery({
     queryKey: ['changeRequest', 'list', status],
     queryFn: () => unwrap(api.GET('/api/v1/Employee_Change_Request', { params: { query: status ? { Status: status } : {} } })),

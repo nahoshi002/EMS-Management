@@ -17,10 +17,10 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Need = Schemas['TrainingNeedDto'];
 type NeedStatus = 'Open' | 'Planned' | 'Closed' | 'Rejected';
-const required = [{ required: true, message: vi.common.required }];
 
 /** FR-TRN-001, UI-TRN-01: đề nghị đào tạo – gắn khóa học đáp ứng, đóng hoặc từ chối có lý do. */
 export function NeedsPage() {

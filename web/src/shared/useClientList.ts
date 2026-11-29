@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import { useMemo, useRef, useState } from 'react';
 import { vi } from '@/i18n/vi';
 import { columnField, decorateColumns, type ColumnFilter, type ListField } from './columnFilters';
+import { fold, UUID_RE } from './text';
 
 /**
  * Danh sách trả mảng (không phân trang ở máy chủ) – cùng bề mặt với useListState (ô tìm, lọc theo cột, tìm nâng cao, phân trang) nhưng
@@ -11,14 +12,11 @@ import { columnField, decorateColumns, type ColumnFilter, type ListField } from 
  * Kiểu cột suy từ dữ liệu: chữ → chứa; mã trạng thái/loại → chọn nhiều; ngày, thời điểm, số → khoảng; đúng/sai → chọn.
  */
 
-/** Bỏ dấu tiếng Việt + chữ thường để tìm "nguyen" khớp "Nguyễn". */
-export function fold(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
-}
+export { fold } from './text';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const GUID = UUID_RE;
 const CODE = /^[A-Z][A-Za-z0-9_]*$/;
 /** Tên cột dạng mã liệt kê (trạng thái, loại…) – cột "code" chữ hoa thường không phải liệt kê. */
 const ENUM_NAME = /(status|state|type|kind|mode|level|category|classification|role|result|channel|severity|source|basis|action|decision)$/i;
@@ -92,18 +90,24 @@ export function useClientList<T>(rows: readonly T[] | undefined, options?: { pag
   const setField = (field: string, next: ColumnFilter[]) => setFilters([...filters.filter((f) => f.field !== field), ...next]);
 
   const all = useMemo(() => (rows ?? []) as T[], [rows]);
-  const sample = all.slice(0, 200);
+  // Chuỗi tìm đã bỏ dấu của từng dòng – tính một lần khi dữ liệu đổi, không phải mỗi lần gõ / lọc (tối ưu 2026-11-29).
+  const index = useMemo(() => all.map((row) => fold(searchText(row))), [all]);
 
   const filtered = useMemo(() => {
     const kinds = new Map(fieldsRef.current.map((f) => [f.name, f.kind]));
     const q = fold(search);
-    return all.filter((row) =>
-      (!q || fold(searchText(row)).includes(q))
+    return all.filter((row, i) =>
+      (!q || index[i].includes(q))
       && filters.every((f) => matchesFilter(valueAt(row, paths.current[f.field] ?? [f.field]), kinds.get(f.field) ?? 'Text', f)));
-  }, [all, search, filters]);
+  }, [all, index, search, filters]);
+
+  // Kiểu cột suy từ mẫu dữ liệu: nhớ theo (dữ liệu, cột) – trước đây suy lại ở mỗi lần vẽ của mọi bảng.
+  const inferred = useRef<{ rows: unknown; byName: Map<string, ListField | null> }>({ rows: undefined, byName: new Map() });
 
   /** Gắn ô lọc cho các cột có dataIndex (kiểu suy từ dữ liệu đã tải). */
   const columns = <R,>(cols: NoInfer<ColumnsType<R>>): ColumnsType<R> => {
+    if (inferred.current.rows !== all) inferred.current = { rows: all, byName: new Map() };
+    const cache = inferred.current.byName;
     const fields: ListField[] = [];
     for (const col of cols as { dataIndex?: unknown; key?: unknown }[]) {
       const name = columnField(col);
@@ -111,7 +115,9 @@ export function useClientList<T>(rows: readonly T[] | undefined, options?: { pag
       if (!name || (typeof d !== 'string' && !Array.isArray(d))) continue;
       const path = Array.isArray(d) ? (d as (string | number)[]) : [d];
       paths.current[name] = path;
-      const field = inferField(name, sample.map((r) => valueAt(r, path)));
+      const cacheKey = `${name}|${path.join('.')}`;
+      if (!cache.has(cacheKey)) cache.set(cacheKey, inferField(name, all.slice(0, 200).map((r) => valueAt(r, path))));
+      const field = cache.get(cacheKey);
       if (field) fields.push(field);
     }
     // Giữ kiểu của cột đang lọc dù dữ liệu mới không còn mẫu.

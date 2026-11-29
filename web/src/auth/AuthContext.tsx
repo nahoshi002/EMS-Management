@@ -107,9 +107,3 @@ export function useAuth(): AuthState {
   return ctx;
 }
 
-/** Ẩn/hiện theo quyền chỉ để tiện dùng – máy chủ vẫn là nơi quyết định quyền. */
-export function Can({ perm, children, fallback = null }: { perm: string | readonly string[]; children: ReactNode; fallback?: ReactNode }) {
-  const { canAny } = useAuth();
-  const list = typeof perm === 'string' ? [perm] : perm;
-  return <>{canAny(list) ? children : fallback}</>;
-}

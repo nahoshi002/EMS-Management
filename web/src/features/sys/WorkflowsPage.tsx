@@ -16,10 +16,10 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { ApprovalModes } from './ApprovalModes';
 import { emptyPlan, jsonToPlan, PlanEditor, planToJson, type PlanValues } from './PlanEditor';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Definition = Schemas['WorkflowDefinitionDto'];
 type Version = Schemas['WorkflowVersionDto'];
-const required = [{ required: true, message: vi.common.required }];
 
 /** Loại hồ sơ có quy trình duyệt (bỏ các loại chỉ dùng làm liên kết) – cho mục Chế độ duyệt (ADR-0010). */
 const NOT_APPROVABLE = new Set(["Employee_Credential", "Training_Commitment", "Time_Clock_Device", "Portal_Case", "Workflow_Definition"]);

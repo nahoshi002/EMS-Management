@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Checkbox, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, useOpenParamEffect } from '@/shared/PageParts';
 import { UserSelect, uuidRule } from '@/shared/pickers';
 import { ResourceByTypeSelect, ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -20,10 +20,10 @@ import { useUrlFilters } from '@/shared/urlFilters';
 import { ActionsTable } from './ActionsPage';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Risk = Schemas['RiskDto'];
 type RiskStatus = 'Identified' | 'Assessed' | 'Pending_Decision' | 'Treating' | 'Monitoring' | 'Closed';
-const required = [{ required: true, message: vi.common.required }];
 
 interface RiskValues { code: string; name: string; ownerUserId: string; context: string; cause: string; consequence: string }
 
@@ -37,8 +37,7 @@ export function RisksPage() {
   const [reviewDue, setReviewDue] = useState(() => url.flag('ReviewDue'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-  useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['risk', 'list', list.query, status, reviewDue],

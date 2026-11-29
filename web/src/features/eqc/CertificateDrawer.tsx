@@ -17,11 +17,11 @@ import { CertificateFormModal, type Certificate } from './CertificateForm';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Scope = Schemas['EquipmentCertificateScopeDto'];
 type ScopeValues = Schemas['SaveCertificateScopeRequest'];
 
-const required = [{ required: true, message: vi.common.required }];
 
 /** Hiệu lực hiển thị theo cách tính (ngày hoặc thời điểm). */
 export function validity(c: Certificate): string {

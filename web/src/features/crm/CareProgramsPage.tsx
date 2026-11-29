@@ -14,9 +14,9 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { ZaloTemplateSelect } from './CareChannels';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 const t = vi.crm.programs;
-const required = [{ required: true, message: vi.common.required }];
 const TRIGGERS = ['Birthday', 'Segment_Periodic', 'Case_Closed'];
 const CHANNELS = ['Email', 'Sms', 'Zalo', 'Zalo_Template', 'Care_Task'];
 const OUTCOME_COLORS: Record<string, string> = { Sent: 'green', Task_Created: 'blue', Scheduled: 'default', Failed: 'red' };

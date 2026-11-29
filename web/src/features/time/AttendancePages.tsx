@@ -2,7 +2,7 @@ import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -13,7 +13,7 @@ import { useUrlFilters } from '@/shared/urlFilters';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useAttendancePeriodOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, ExportButton, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -21,11 +21,11 @@ import { useListState } from '@/shared/useListState';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Period = Schemas['AttendancePeriodDto'];
 type Attendance = Schemas['AttendanceListItemDto'];
 type AttendanceStatus = 'Draft' | 'Present' | 'Late_Or_Early' | 'Incomplete' | 'Absent' | 'Leave';
-const required = [{ required: true, message: vi.common.required }];
 const minutes = (m: number) => vi.time.minutes(m);
 
 /** Kỳ công có phiên bản: tạo, tính/tính lại (CL03), khóa có kiểm tra, mở khóa có lý do → phiên bản mới (FR-TIME-007). */
@@ -151,14 +151,7 @@ export function AttendancePage() {
   });
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['attendance', 'list', list.query, periodId, employeeId, status, range && toDateOnly(range[0]), range && toDateOnly(range[1])],

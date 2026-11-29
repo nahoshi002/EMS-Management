@@ -18,9 +18,9 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type EvaluationView = Schemas['EmployeeEvaluationViewDto'];
-const required = [{ required: true, message: vi.common.required }];
 
 /** FR-HR-005: mở kỳ đánh giá, người được giao ghi mục tiêu/kết quả, trình duyệt; duyệt xong khóa kết quả. */
 export function EvaluationsPage() {
@@ -40,7 +40,6 @@ export function EvaluationsPage() {
     setHighlight(openId);
     setMine(false);
     clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
 
   const q = useQuery({

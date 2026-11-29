@@ -1,7 +1,7 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Card, Form, Input, Radio, Select, Space, Table, type FormInstance } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, downloadFile, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption } from '@/shared/lookups';
-import { ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { CampaignDrawer } from './CampaignDrawer';
@@ -35,14 +35,7 @@ export function CampaignsPage() {
   const [status, setStatus] = useState<CampaignStatus>();
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['campaign', 'list', list.query, status],

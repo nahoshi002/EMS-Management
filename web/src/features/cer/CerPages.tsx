@@ -15,8 +15,8 @@ import { useUrlFilters } from '@/shared/urlFilters';
 import { StatusTag } from '@/shared/StatusTag';
 import { CredentialsPanel } from './CredentialsPanel';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
-const required = [{ required: true, message: vi.common.required }];
 
 /** API-CER-01, UI-CER-03: hồ sơ bằng cấp và danh sách sắp hết hạn. */
 export function CredentialsPage() {

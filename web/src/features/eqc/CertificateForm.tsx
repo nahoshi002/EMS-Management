@@ -5,6 +5,7 @@ import { vi } from '@/i18n/vi';
 import { fromDateOnly, toDateOnly, toIsoOffset, dayjs } from '@/shared/dates';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { filterOption, useEquipmentOptions } from '@/shared/lookups';
+import { required } from '@/shared/forms';
 
 export type Certificate = Schemas['EquipmentCertificateDto'];
 
@@ -24,7 +25,6 @@ export interface CertificateValues {
   noExpiry: boolean;
 }
 
-const required = [{ required: true, message: vi.common.required }];
 
 const toRequest = (v: CertificateValues): Schemas['SaveEquipmentCertificateRequest'] => {
   const exact = v.timeBasis === 'Exact_Time';

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Checkbox, Form, Input, Select, Table } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
@@ -8,15 +8,15 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useCustomerOptions, useUserOptions } from '@/shared/lookups';
-import { ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ListToolbar, useOpenParamEffect } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { CaseDrawer } from './CaseDrawer';
+import { required } from '@/shared/forms';
 
 type Row = Schemas['CaseListItemDto'];
 type CaseStatus = 'Draft' | 'Received' | 'In_Progress' | 'Waiting_Info' | 'Pending_Approval' | 'Resolved' | 'Closed';
-const required = [{ required: true, message: vi.common.required }];
 export const classificationOptions = Object.entries(vi.cs.classifications).map(([value, label]) => ({ value, label }));
 
 /** Loại / ưu tiên / phân loại bảo mật – loại và ưu tiên theo danh mục cấu hình máy chủ (FR-CASE-001). */
@@ -42,8 +42,7 @@ export function CasesPage() {
   const [openOnly, setOpenOnly] = useState(() => url.flag('Open_Only'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-  useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
   const q = useQuery({
     queryKey: ['case', 'list', list.query, status, mine, openOnly],
     queryFn: () => unwrap(api.GET('/api/v1/Case', {

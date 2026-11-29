@@ -12,10 +12,10 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Swap = Schemas['ShiftSwapViewDto'];
 const s = vi.time.swap;
-const required = [{ required: true, message: vi.common.required }];
 const shiftText = (x?: Schemas['SwapShiftInfoDto'] | null) => (x ? `${formatDate(x.workDate)} · ${x.shiftCode}` : '');
 
 /** Đổi ca / nhờ làm thay (chốt 2026-11-14): đồng nghiệp đồng ý → trưởng khoa duyệt qua SYS → lịch làm việc cập nhật. */

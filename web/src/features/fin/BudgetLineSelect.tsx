@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Input, Select, Space } from 'antd';
 import { useEffect, useState } from 'react';
 import { api, unwrap } from '@/api/client';
@@ -20,6 +20,7 @@ interface Props {
  */
 export function BudgetLineSelect({ value, onChange, disabled }: Props) {
   const { can } = useAuth();
+  const queryClient = useQueryClient();
   const [budgetId, setBudgetId] = useState<string | null>(null);
   const budgets = useQuery({
     queryKey: ['budget', 'active'],
@@ -31,21 +32,34 @@ export function BudgetLineSelect({ value, onChange, disabled }: Props) {
     queryKey: ['budget', 'detail', budgetId],
     queryFn: () => unwrap(api.GET('/api/v1/Budget/{id}', { params: { path: { id: budgetId! } } })),
     enabled: !!budgetId,
+    staleTime: 60_000,
   });
 
   // Đang có giá trị (sửa phiếu): tìm ngân sách chứa khoản mục đó để hiện đúng nhãn.
+  // Sửa lỗi 2026-11-29: trước đây gọi tuần tự tới 200 API cho MỖI dòng đơn, không qua bộ nhớ đệm và không hủy khi đóng/đổi giá trị.
+  // Nay: dùng chung bộ nhớ đệm ['budget','detail',id] (các dòng cùng phiếu dùng lại), mỗi lượt 8 yêu cầu song song, dừng khi tìm thấy hoặc khi hủy.
   useEffect(() => {
     if (!value || budgetId || !budgets.data) return;
+    let cancelled = false;
+    const items = budgets.data.items;
+    const detailOf = (id: string) => queryClient.fetchQuery({
+      queryKey: ['budget', 'detail', id],
+      queryFn: () => unwrap(api.GET('/api/v1/Budget/{id}', { params: { path: { id } } })),
+      staleTime: 60_000,
+    }).catch(() => null);
     void (async () => {
-      for (const b of budgets.data.items) {
-        const d = await unwrap(api.GET('/api/v1/Budget/{id}', { params: { path: { id: b.id } } }));
-        if (d.lines.some((l) => l.id === value)) {
-          setBudgetId(b.id);
+      for (let i = 0; i < items.length && !cancelled; i += 8) {
+        const chunk = items.slice(i, i + 8);
+        const details = await Promise.all(chunk.map((b) => detailOf(b.id)));
+        const hit = details.findIndex((d) => d?.lines.some((l) => l.id === value));
+        if (hit >= 0) {
+          if (!cancelled) setBudgetId(chunk[hit].id);
           return;
         }
       }
     })();
-  }, [value, budgetId, budgets.data]);
+    return () => { cancelled = true; };
+  }, [value, budgetId, budgets.data, queryClient]);
 
   if (!can(P.budget.read)) {
     return <Input value={value ?? ''} disabled={disabled} placeholder={vi.shared.uuidHint} onChange={(e) => onChange?.(e.target.value.trim() || null)} />;

@@ -2,7 +2,7 @@ import { DownloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Col, DatePicker, Drawer, Form, Input, InputNumber, Row, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,7 +12,7 @@ import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { uuidRule } from '@/shared/pickers';
 import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -20,6 +20,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { required } from '@/shared/forms';
 
 type Budget = Schemas['BudgetDto'];
 type BudgetDetail = Schemas['BudgetDetailDto'];
@@ -35,7 +36,6 @@ interface BudgetValues {
   lines: { categoryCode: string; approvedAmount: number; adjustmentAmount: number }[];
 }
 
-const required = [{ required: true, message: vi.common.required }];
 
 /** API-FIN-01..06: ngân sách có phiên bản – gốc, điều chỉnh, cam kết, đã chi, khả dụng; so sánh thực hiện. */
 export function BudgetsPage() {
@@ -45,14 +45,7 @@ export function BudgetsPage() {
   const [status, setStatus] = useState<BudgetStatus>();
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['budget', 'list', list.query, status],

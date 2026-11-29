@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Checkbox, Col, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Row, Select, Space, Tabs, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,7 +12,7 @@ import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCredentialTypeOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, useOpenParamEffect } from '@/shared/PageParts';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -20,13 +20,13 @@ import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton, WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Course = Schemas['TrainingCourseDto'];
 type CourseView = Schemas['TrainingCourseViewDto'];
 type Enrollment = Schemas['TrainingEnrollmentViewDto'];
 type CourseStatus = 'Draft' | 'Pending_Approval' | 'Approved' | 'In_Progress' | 'Completed' | 'Cancelled';
 
-const required = [{ required: true, message: vi.common.required }];
 
 interface CourseValues {
   code: string;
@@ -47,14 +47,7 @@ export function CoursesPage() {
   const [startingWithin, setStartingWithin] = useState(() => (url.get('Starting_Within_Days') ? Number(url.get('Starting_Within_Days')) : undefined));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['course', 'list', status, startingWithin],

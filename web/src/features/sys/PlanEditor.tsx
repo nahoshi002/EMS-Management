@@ -7,8 +7,8 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { dayjs } from '@/shared/dates';
 import { filterOption, useUserOptions } from '@/shared/lookups';
+import { required } from '@/shared/forms';
 
-const required = [{ required: true, message: vi.common.required }];
 
 /**
  * Một bước theo cấu trúc WorkflowPlan (NV-02): nguồn người duyệt Role / DepartmentManager / Users / ManagerLevel (theo cấp – 2026-11-28),

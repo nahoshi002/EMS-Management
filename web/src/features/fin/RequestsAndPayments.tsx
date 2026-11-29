@@ -2,7 +2,7 @@ import { DownloadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Col, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Row, Select, Space, Table, Tabs } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, ifMatch, rawFetch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -13,7 +13,7 @@ import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, usePartnerOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -24,6 +24,7 @@ import { ChartCard, GroupedColumns } from '@/shared/charts';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type FinanceRequest = Schemas['FinanceRequestDto'];
 type FinanceRequestDetail = Schemas['FinanceRequestDetailDto'];
@@ -31,7 +32,6 @@ type Payment = Schemas['PaymentDto'];
 type RequestType = 'Payment_Request' | 'Receipt_Request' | 'Advance' | 'Advance_Settlement';
 type RequestStatus = 'Draft' | 'Approved' | 'Rejected' | 'Partially_Paid' | 'Paid' | 'Cancelled';
 
-const required = [{ required: true, message: vi.common.required }];
 const typeOptions = Object.entries(vi.fin.requestTypes).map(([value, label]) => ({ value, label }));
 
 interface RequestValues {
@@ -56,14 +56,7 @@ export function FinanceRequestsPage() {
   const [unpaid, setUnpaid] = useState(() => url.flag('Unpaid'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['financeRequest', 'list', list.query, type, status, unpaid],

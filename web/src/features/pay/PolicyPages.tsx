@@ -10,18 +10,18 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
-import { useOpenParam } from '@/shared/PageParts';
+import { useOpenParamEffect } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_FORMULA, summarizeFormula, FormulaFields, FormulaView, fromFormulaValues, ItemAmountsField, itemsToRecord, toFormulaValues, type FormulaValues } from './FormulaEditor';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Policy = Schemas['SalaryPolicyDto'];
 type TestRun = Schemas['PolicyTestRunDto'];
 type Component = Schemas['PayComponentDto'];
-const required = [{ required: true, message: vi.common.required }];
 
 
 export function ComponentsTable({ rows }: { rows: Component[] }) {
@@ -44,14 +44,7 @@ export function SalaryPoliciesPage() {
   const { can } = useAuth();
   const [creating, setCreating] = useState<{ code?: string } | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['salaryPolicy', 'list'],

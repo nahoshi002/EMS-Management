@@ -20,6 +20,7 @@ import { useListState } from '@/shared/useListState';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Campaign = Schemas['EmailCampaignDto'];
 type Recipient = Schemas['EmailRecipientDto'];
@@ -28,7 +29,6 @@ type Preview = Schemas['EmailPreviewDto'];
 type MessageStatus = 'Queued' | 'Sending' | 'Retry_Scheduled' | 'Accepted_By_Provider' | 'Delivered' | 'Bounced' | 'Failed' | 'Unknown' | 'Cancelled';
 type RecipientStatus = 'Included' | 'Removed' | 'Invalid_Address' | 'Duplicate' | 'Test';
 
-const required = [{ required: true, message: vi.common.required }];
 
 /** Đếm theo trạng thái (object từ API) → các thẻ. */
 function Counts({ value }: { value: unknown }) {

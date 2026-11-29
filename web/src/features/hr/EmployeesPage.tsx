@@ -81,7 +81,6 @@ export function EmployeesPage() {
       setProfile({ employee, tab: contractId ? 'contracts' : 'decisions' });
     };
     void load().finally(() => setParams({}, { replace: true }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
   useEffect(() => {
@@ -89,7 +88,6 @@ export function EmployeesPage() {
     void unwrap(api.GET('/api/v1/Employee/{id}', { params: { path: { id: openId } } }))
       .then((e) => setEditing(e))
       .finally(clearOpen);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
 
   const toggle = useApiMutation(

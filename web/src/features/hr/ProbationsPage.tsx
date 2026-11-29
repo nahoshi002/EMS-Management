@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Checkbox, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -10,16 +10,16 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { useOpenParam } from '@/shared/PageParts';
+import { useOpenParamEffect } from '@/shared/PageParts';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type View = Schemas['EmployeeProbationViewDto'];
 type Task = Schemas['OnboardingTaskDto'];
 type Status = 'Ongoing' | 'Passed' | 'Failed' | 'Cancelled';
-const required = [{ required: true, message: vi.common.required }];
 
 interface OpenValues { employeeId: string; mentorEmployeeId: string; start: Dayjs; plannedEnd: Dayjs }
 interface EditValues { mentorEmployeeId: string; plannedEnd: Dayjs; reason?: string }
@@ -35,8 +35,7 @@ export function ProbationsPage() {
   const [mine, setMine] = useState(!manage);
   const [opening, setOpening] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-  useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['probation', 'list', status, ending, mine],

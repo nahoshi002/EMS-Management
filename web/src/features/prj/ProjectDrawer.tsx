@@ -22,10 +22,10 @@ import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Detail = Schemas['ProjectDetailDto'];
 type Milestone = Schemas['ProjectMilestoneDto'];
-const required = [{ required: true, message: vi.common.required }];
 
 function PlanView({ view }: { view: Schemas['BaselineViewDto'] }) {
   const b = view.baseline;

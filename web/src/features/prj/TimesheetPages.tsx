@@ -18,10 +18,10 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { InlineBar } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Timesheet = Schemas['TimesheetDto'];
 type TsStatus = 'Draft' | 'Submitted' | 'Approved' | 'Cancelled';
-const required = [{ required: true, message: vi.common.required }];
 
 /** FR-PRJ-004: ghi thời gian theo công việc, trình, duyệt/trả lại (không cộng vào chấm công/lương – BR-TIME-02). */
 export function TimesheetsPage() {

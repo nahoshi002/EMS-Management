@@ -18,12 +18,12 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Item = Schemas['ItemDto'];
 type ItemValues = Schemas['SaveItemRequest'];
 type Warehouse = Schemas['WarehouseDto'];
 type Lot = Schemas['StockLotDto'];
-const required = [{ required: true, message: vi.common.required }];
 const trackingOptions = Object.entries(vi.inv.trackingTypes).map(([value, label]) => ({ value, label }));
 
 /** FR-INV-001/004: vật tư, đơn vị cơ sở, cách theo dõi, quy đổi đơn vị, lô/sê-ri và chất lượng lô. */

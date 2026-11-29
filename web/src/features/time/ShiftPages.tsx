@@ -18,6 +18,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Shift = Schemas['WorkShiftDto'];
 type Assignment = Schemas['ShiftAssignmentDto'];
@@ -31,7 +32,6 @@ interface ShiftValues {
   breakMinutes: number;
 }
 
-const required = [{ required: true, message: vi.common.required }];
 /** "08:00:00" ⇄ Dayjs (giờ trong ngày, không múi giờ). */
 const fromTime = (t: string) => dayjs(`2000-01-01T${t}`);
 const toTime = (d: Dayjs | null) => (d ? d.format('HH:mm:ss') : '');

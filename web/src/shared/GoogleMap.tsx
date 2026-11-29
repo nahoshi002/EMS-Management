@@ -89,7 +89,6 @@ export function GoogleMap({ circles = [], points = [], height = 360, editable, o
       draw();
     }).catch((e: Error) => setError(e.message));
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   // Vẽ lại khi dữ liệu đổi.

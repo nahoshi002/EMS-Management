@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Checkbox, Form, Input, Radio, Select, Table } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { ApiError } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -8,17 +8,17 @@ import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, usePartnerOptions, useUserOptions } from '@/shared/lookups';
-import { ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ListToolbar, useOpenParamEffect } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { CustomerDrawer } from './CustomerDrawer';
+import { required } from '@/shared/forms';
 
 type Row = Schemas['CustomerListItemDto'];
 type Duplicate = Schemas['DuplicateCandidateDto'];
 type CustomerStatus = 'Draft' | 'Active' | 'Inactive' | 'Merged';
-const required = [{ required: true, message: vi.common.required }];
 
 interface CreateValues {
   mode: 'existing' | 'new';
@@ -45,8 +45,7 @@ export function CustomersPage() {
   const [creating, setCreating] = useState(false);
   const [duplicates, setDuplicates] = useState<Duplicate[]>([]);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-  useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['customer', 'list', list.query, status, createdFrom],

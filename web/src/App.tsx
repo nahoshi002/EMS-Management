@@ -1,83 +1,119 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { Spin } from 'antd';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { ApiError } from '@/api/problem';
 import { emsTheme } from '@/shared/theme';
 import { AuthProvider } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { EquipmentPage } from '@/features/ast/EquipmentPage';
-import { MaintenancePage } from '@/features/ast/MaintenancePage';
-import { EquipmentTypesPage } from '@/features/ast/EquipmentTypesPage';
-import { CompetencyPage, CredentialsPage, CredentialTypesPage, PositionRequirementsPage } from '@/features/cer/CerPages';
-import { DocumentsPage } from '@/features/doc/DocumentsPage';
-import { DocumentReportPage } from '@/features/doc/DocumentReportPage';
-import { BudgetReportPage, EquipmentReportPage, HrReportPage } from '@/features/reports/ManagementReports';
-import { DocumentTypesPage } from '@/features/doc/DocumentTypesPage';
-import { MyDocumentsPage } from '@/features/doc/MyDocumentsPage';
-import { CampaignsPage } from '@/features/eml/CampaignsPage';
-import { NotificationsPage } from '@/features/eml/NotificationsPage';
-import { TemplatesPage } from '@/features/eml/TemplatesPage';
-import { ChannelMessagesPage, ZaloFollowersPage } from '@/features/crm/CareChannels';
-import { EmailQueuePage } from '@/features/eml/EmailQueuePage';
-import { MySigningPage } from '@/features/self/MySigningPage';
-import { CertificatesPage } from '@/features/eqc/CertificatesPage';
-import { RequirementsPage } from '@/features/eqc/RequirementsPage';
-import { EvaluationsPage } from '@/features/hr/EvaluationsPage';
-import { ProbationsPage } from '@/features/hr/ProbationsPage';
-import { ChangeRequestsPage, MyProfilePage } from '@/features/self/SelfPages';
-import { CoursesPage } from '@/features/trn/CoursesPage';
-import { NeedsPage, TrainingReportPage } from '@/features/trn/NeedsAndReport';
-import { CommitmentsPage } from '@/features/trn/CommitmentsPage';
-import { AttendancePage, AttendancePeriodsPage, RawPunchesPage } from '@/features/time/AttendancePages';
-import { LeavesPage } from '@/features/time/LeavesPage';
-import { TimeClocksPage } from '@/features/time/TimeClocksPage';
-import { GeofencesPage, MobilePunchesPage } from '@/features/time/MobilePunchPages';
-import { RostersPage } from '@/features/time/RosterPages';
-import { SwapsPage } from '@/features/time/SwapsPage';
-import { SchedulePage, WorkShiftsPage } from '@/features/time/ShiftPages';
-import { PayrollPeriodsPage, PayslipsPage } from '@/features/pay/PayrollPages';
-import { SalaryPoliciesPage } from '@/features/pay/PolicyPages';
-import { BudgetsPage } from '@/features/fin/BudgetsPage';
-import { DebtsPage, FinanceRequestsPage, PaymentsPage } from '@/features/fin/RequestsAndPayments';
-import { CaseReportPage, SlaPoliciesPage } from '@/features/case/CasePages';
-import { CasesPage } from '@/features/case/CasesPage';
-import { CareProgramsPage } from '@/features/crm/CareProgramsPage';
-import { PublicSurveyPage } from '@/features/crm/PublicSurveyPage';
-import { CareTasksPage, CrmReportPage } from '@/features/crm/CrmPages';
-import { CustomersPage } from '@/features/crm/CustomersPage';
-import { ProjectsPage } from '@/features/prj/ProjectsPage';
-import { ProjectReportPage, TimesheetsPage } from '@/features/prj/TimesheetPages';
-import { ActionsPage } from '@/features/rsk/ActionsPage';
-import { IncidentsPage } from '@/features/rsk/IncidentsPage';
-import { RiskReportPage } from '@/features/rsk/RiskReportPage';
-import { RisksPage } from '@/features/rsk/RisksPage';
-import { PartnersPage } from '@/features/pur/PartnersPage';
-import { PurchaseOrdersPage } from '@/features/pur/PurchaseOrdersPage';
-import { PurchaseRequestsPage } from '@/features/pur/PurchaseRequestsPage';
-import { ItemsPage, StockPage, WarehousesPage } from '@/features/inv/CatalogPages';
-import { MovementsPage, ReservationsPage, StockCountsPage } from '@/features/inv/StockOperations';
-import { EmployeesPage } from '@/features/hr/EmployeesPage';
-import { RolesPage } from '@/features/iam/RolesPage';
-import { UsersPage } from '@/features/iam/UsersPage';
-import { BranchesPage } from '@/features/org/BranchesPage';
-import { DepartmentsPage } from '@/features/org/DepartmentsPage';
-import { PositionsPage } from '@/features/org/PositionsPage';
-import { ApprovalInboxPage } from '@/features/sys/ApprovalInboxPage';
-import { ImportsPage } from '@/features/sys/ImportsPage';
-import { InstancesPage, WorkflowReportPage } from '@/features/sys/InstancesPage';
-import { DelegationsPage, IntegrationPage } from '@/features/sys/SysPages';
-import { SettingsPage } from '@/features/sys/SettingsPage';
-import { AdminToolsPage } from '@/features/sys/AdminToolsPage';
-import { WorkflowsPage } from '@/features/sys/WorkflowsPage';
 import { AppLayout } from '@/layout/AppLayout';
 import { PortalLayout } from '@/layout/PortalLayout';
-import { PortalCaseDetailPage, PortalCasesPage, PortalNotificationsPage, PortalProfilePage } from '@/features/portal/PortalPages';
 import { NotFound, RequireAuth, RequirePermission } from '@/layout/guards';
 import { HomePage } from '@/pages/HomePage';
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { LoginPage } from '@/pages/LoginPage';
+
+// Tách mã theo trang (tối ưu 2026-11-29): mỗi trang tính năng là một gói riêng, nạp khi mở lần đầu – trang đăng nhập / khảo sát
+// công khai không phải tải toàn bộ ứng dụng.
+const EquipmentPage = lazy(() => import('@/features/ast/EquipmentPage').then((m) => ({ default: m.EquipmentPage })));
+const MaintenancePage = lazy(() => import('@/features/ast/MaintenancePage').then((m) => ({ default: m.MaintenancePage })));
+const EquipmentTypesPage = lazy(() => import('@/features/ast/EquipmentTypesPage').then((m) => ({ default: m.EquipmentTypesPage })));
+const CompetencyPage = lazy(() => import('@/features/cer/CerPages').then((m) => ({ default: m.CompetencyPage })));
+const CredentialsPage = lazy(() => import('@/features/cer/CerPages').then((m) => ({ default: m.CredentialsPage })));
+const CredentialTypesPage = lazy(() => import('@/features/cer/CerPages').then((m) => ({ default: m.CredentialTypesPage })));
+const PositionRequirementsPage = lazy(() => import('@/features/cer/CerPages').then((m) => ({ default: m.PositionRequirementsPage })));
+const DocumentsPage = lazy(() => import('@/features/doc/DocumentsPage').then((m) => ({ default: m.DocumentsPage })));
+const DocumentReportPage = lazy(() => import('@/features/doc/DocumentReportPage').then((m) => ({ default: m.DocumentReportPage })));
+const BudgetReportPage = lazy(() => import('@/features/reports/ManagementReports').then((m) => ({ default: m.BudgetReportPage })));
+const EquipmentReportPage = lazy(() => import('@/features/reports/ManagementReports').then((m) => ({ default: m.EquipmentReportPage })));
+const HrReportPage = lazy(() => import('@/features/reports/ManagementReports').then((m) => ({ default: m.HrReportPage })));
+const DocumentTypesPage = lazy(() => import('@/features/doc/DocumentTypesPage').then((m) => ({ default: m.DocumentTypesPage })));
+const MyDocumentsPage = lazy(() => import('@/features/doc/MyDocumentsPage').then((m) => ({ default: m.MyDocumentsPage })));
+const CampaignsPage = lazy(() => import('@/features/eml/CampaignsPage').then((m) => ({ default: m.CampaignsPage })));
+const NotificationsPage = lazy(() => import('@/features/eml/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
+const TemplatesPage = lazy(() => import('@/features/eml/TemplatesPage').then((m) => ({ default: m.TemplatesPage })));
+const ChannelMessagesPage = lazy(() => import('@/features/crm/CareChannels').then((m) => ({ default: m.ChannelMessagesPage })));
+const ZaloFollowersPage = lazy(() => import('@/features/crm/CareChannels').then((m) => ({ default: m.ZaloFollowersPage })));
+const EmailQueuePage = lazy(() => import('@/features/eml/EmailQueuePage').then((m) => ({ default: m.EmailQueuePage })));
+const MySigningPage = lazy(() => import('@/features/self/MySigningPage').then((m) => ({ default: m.MySigningPage })));
+const CertificatesPage = lazy(() => import('@/features/eqc/CertificatesPage').then((m) => ({ default: m.CertificatesPage })));
+const RequirementsPage = lazy(() => import('@/features/eqc/RequirementsPage').then((m) => ({ default: m.RequirementsPage })));
+const EvaluationsPage = lazy(() => import('@/features/hr/EvaluationsPage').then((m) => ({ default: m.EvaluationsPage })));
+const ProbationsPage = lazy(() => import('@/features/hr/ProbationsPage').then((m) => ({ default: m.ProbationsPage })));
+const ChangeRequestsPage = lazy(() => import('@/features/self/SelfPages').then((m) => ({ default: m.ChangeRequestsPage })));
+const MyProfilePage = lazy(() => import('@/features/self/SelfPages').then((m) => ({ default: m.MyProfilePage })));
+const CoursesPage = lazy(() => import('@/features/trn/CoursesPage').then((m) => ({ default: m.CoursesPage })));
+const NeedsPage = lazy(() => import('@/features/trn/NeedsAndReport').then((m) => ({ default: m.NeedsPage })));
+const TrainingReportPage = lazy(() => import('@/features/trn/NeedsAndReport').then((m) => ({ default: m.TrainingReportPage })));
+const CommitmentsPage = lazy(() => import('@/features/trn/CommitmentsPage').then((m) => ({ default: m.CommitmentsPage })));
+const AttendancePage = lazy(() => import('@/features/time/AttendancePages').then((m) => ({ default: m.AttendancePage })));
+const AttendancePeriodsPage = lazy(() => import('@/features/time/AttendancePages').then((m) => ({ default: m.AttendancePeriodsPage })));
+const RawPunchesPage = lazy(() => import('@/features/time/AttendancePages').then((m) => ({ default: m.RawPunchesPage })));
+const LeavesPage = lazy(() => import('@/features/time/LeavesPage').then((m) => ({ default: m.LeavesPage })));
+const TimeClocksPage = lazy(() => import('@/features/time/TimeClocksPage').then((m) => ({ default: m.TimeClocksPage })));
+const GeofencesPage = lazy(() => import('@/features/time/MobilePunchPages').then((m) => ({ default: m.GeofencesPage })));
+const MobilePunchesPage = lazy(() => import('@/features/time/MobilePunchPages').then((m) => ({ default: m.MobilePunchesPage })));
+const RostersPage = lazy(() => import('@/features/time/RosterPages').then((m) => ({ default: m.RostersPage })));
+const SwapsPage = lazy(() => import('@/features/time/SwapsPage').then((m) => ({ default: m.SwapsPage })));
+const SchedulePage = lazy(() => import('@/features/time/ShiftPages').then((m) => ({ default: m.SchedulePage })));
+const WorkShiftsPage = lazy(() => import('@/features/time/ShiftPages').then((m) => ({ default: m.WorkShiftsPage })));
+const PayrollPeriodsPage = lazy(() => import('@/features/pay/PayrollPages').then((m) => ({ default: m.PayrollPeriodsPage })));
+const PayslipsPage = lazy(() => import('@/features/pay/PayrollPages').then((m) => ({ default: m.PayslipsPage })));
+const SalaryPoliciesPage = lazy(() => import('@/features/pay/PolicyPages').then((m) => ({ default: m.SalaryPoliciesPage })));
+const BudgetsPage = lazy(() => import('@/features/fin/BudgetsPage').then((m) => ({ default: m.BudgetsPage })));
+const DebtsPage = lazy(() => import('@/features/fin/RequestsAndPayments').then((m) => ({ default: m.DebtsPage })));
+const FinanceRequestsPage = lazy(() => import('@/features/fin/RequestsAndPayments').then((m) => ({ default: m.FinanceRequestsPage })));
+const PaymentsPage = lazy(() => import('@/features/fin/RequestsAndPayments').then((m) => ({ default: m.PaymentsPage })));
+const CaseReportPage = lazy(() => import('@/features/case/CasePages').then((m) => ({ default: m.CaseReportPage })));
+const SlaPoliciesPage = lazy(() => import('@/features/case/CasePages').then((m) => ({ default: m.SlaPoliciesPage })));
+const CasesPage = lazy(() => import('@/features/case/CasesPage').then((m) => ({ default: m.CasesPage })));
+const CareProgramsPage = lazy(() => import('@/features/crm/CareProgramsPage').then((m) => ({ default: m.CareProgramsPage })));
+const PublicSurveyPage = lazy(() => import('@/features/crm/PublicSurveyPage').then((m) => ({ default: m.PublicSurveyPage })));
+const CareTasksPage = lazy(() => import('@/features/crm/CrmPages').then((m) => ({ default: m.CareTasksPage })));
+const CrmReportPage = lazy(() => import('@/features/crm/CrmPages').then((m) => ({ default: m.CrmReportPage })));
+const CustomersPage = lazy(() => import('@/features/crm/CustomersPage').then((m) => ({ default: m.CustomersPage })));
+const ProjectsPage = lazy(() => import('@/features/prj/ProjectsPage').then((m) => ({ default: m.ProjectsPage })));
+const ProjectReportPage = lazy(() => import('@/features/prj/TimesheetPages').then((m) => ({ default: m.ProjectReportPage })));
+const TimesheetsPage = lazy(() => import('@/features/prj/TimesheetPages').then((m) => ({ default: m.TimesheetsPage })));
+const ActionsPage = lazy(() => import('@/features/rsk/ActionsPage').then((m) => ({ default: m.ActionsPage })));
+const IncidentsPage = lazy(() => import('@/features/rsk/IncidentsPage').then((m) => ({ default: m.IncidentsPage })));
+const RiskReportPage = lazy(() => import('@/features/rsk/RiskReportPage').then((m) => ({ default: m.RiskReportPage })));
+const RisksPage = lazy(() => import('@/features/rsk/RisksPage').then((m) => ({ default: m.RisksPage })));
+const PartnersPage = lazy(() => import('@/features/pur/PartnersPage').then((m) => ({ default: m.PartnersPage })));
+const PurchaseOrdersPage = lazy(() => import('@/features/pur/PurchaseOrdersPage').then((m) => ({ default: m.PurchaseOrdersPage })));
+const PurchaseRequestsPage = lazy(() => import('@/features/pur/PurchaseRequestsPage').then((m) => ({ default: m.PurchaseRequestsPage })));
+const ItemsPage = lazy(() => import('@/features/inv/CatalogPages').then((m) => ({ default: m.ItemsPage })));
+const StockPage = lazy(() => import('@/features/inv/CatalogPages').then((m) => ({ default: m.StockPage })));
+const WarehousesPage = lazy(() => import('@/features/inv/CatalogPages').then((m) => ({ default: m.WarehousesPage })));
+const MovementsPage = lazy(() => import('@/features/inv/StockOperations').then((m) => ({ default: m.MovementsPage })));
+const ReservationsPage = lazy(() => import('@/features/inv/StockOperations').then((m) => ({ default: m.ReservationsPage })));
+const StockCountsPage = lazy(() => import('@/features/inv/StockOperations').then((m) => ({ default: m.StockCountsPage })));
+const EmployeesPage = lazy(() => import('@/features/hr/EmployeesPage').then((m) => ({ default: m.EmployeesPage })));
+const RolesPage = lazy(() => import('@/features/iam/RolesPage').then((m) => ({ default: m.RolesPage })));
+const UsersPage = lazy(() => import('@/features/iam/UsersPage').then((m) => ({ default: m.UsersPage })));
+const BranchesPage = lazy(() => import('@/features/org/BranchesPage').then((m) => ({ default: m.BranchesPage })));
+const DepartmentsPage = lazy(() => import('@/features/org/DepartmentsPage').then((m) => ({ default: m.DepartmentsPage })));
+const PositionsPage = lazy(() => import('@/features/org/PositionsPage').then((m) => ({ default: m.PositionsPage })));
+const ApprovalInboxPage = lazy(() => import('@/features/sys/ApprovalInboxPage').then((m) => ({ default: m.ApprovalInboxPage })));
+const ImportsPage = lazy(() => import('@/features/sys/ImportsPage').then((m) => ({ default: m.ImportsPage })));
+const InstancesPage = lazy(() => import('@/features/sys/InstancesPage').then((m) => ({ default: m.InstancesPage })));
+const WorkflowReportPage = lazy(() => import('@/features/sys/InstancesPage').then((m) => ({ default: m.WorkflowReportPage })));
+const DelegationsPage = lazy(() => import('@/features/sys/SysPages').then((m) => ({ default: m.DelegationsPage })));
+const IntegrationPage = lazy(() => import('@/features/sys/SysPages').then((m) => ({ default: m.IntegrationPage })));
+const SettingsPage = lazy(() => import('@/features/sys/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const AdminToolsPage = lazy(() => import('@/features/sys/AdminToolsPage').then((m) => ({ default: m.AdminToolsPage })));
+const WorkflowsPage = lazy(() => import('@/features/sys/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })));
+const PortalCaseDetailPage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalCaseDetailPage })));
+const PortalCasesPage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalCasesPage })));
+const PortalNotificationsPage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalNotificationsPage })));
+const PortalProfilePage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalProfilePage })));
+
+/** Chờ nạp gói của trang (bên trong layout nên menu, thanh tiêu đề không nháy). */
+export function PageFallback() {
+  return <Spin size="large" style={{ display: 'block', marginTop: 120 }} />;
+}
 
 export function createQueryClient() {
   return new QueryClient({
@@ -99,7 +135,7 @@ export const routes: RouteObject[] = [
   // KT-01: máy chủ OIDC chuyển về kèm mã ủy quyền.
   { path: '/auth/callback', element: <AuthCallbackPage /> },
   // Khảo sát hài lòng công khai (chốt 2026-11-14): không đăng nhập.
-  { path: '/survey/:token', element: <PublicSurveyPage /> },
+  { path: '/survey/:token', element: <Suspense fallback={<PageFallback />}><PublicSurveyPage /></Suspense> },
   {
     // Cổng EXT (chốt 2026-11-14): tài khoản đối tác chỉ dùng khu này.
     path: '/portal',

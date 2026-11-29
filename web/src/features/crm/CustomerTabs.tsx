@@ -13,11 +13,11 @@ import { useUserOptions } from '@/shared/lookups';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Contact = Schemas['ContactDto'];
 type CareTask = Schemas['CustomerCareTaskDto'];
 type CareView = Schemas['CustomerCareTaskViewDto'];
-const required = [{ required: true, message: vi.common.required }];
 const dateTime = { showTime: { format: 'HH:mm' }, format: 'DD/MM/YYYY HH:mm' } as const;
 
 export interface InteractionValues {

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Form, Input, Select, Table } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
@@ -8,17 +8,17 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDate } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ListToolbar, useOpenParamEffect } from '@/shared/PageParts';
 import { UserSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { PlanFields, planToRequest, type PlanValues } from './PlanFields';
 import { ProjectDrawer } from './ProjectDrawer';
 import { useUrlFilters } from '@/shared/urlFilters';
+import { required } from '@/shared/forms';
 
 type Project = Schemas['ProjectDto'];
 type ProjectStatus = 'Draft' | 'Active' | 'Closed' | 'Cancelled';
-const required = [{ required: true, message: vi.common.required }];
 
 /** API-PRJ-01/02: danh mục dự án; đề xuất (nháp) kèm kế hoạch phiên bản 1. */
 export function ProjectsPage() {
@@ -29,14 +29,7 @@ export function ProjectsPage() {
   const [status, setStatus] = useState<ProjectStatus | undefined>(() => url.get('Status') as ProjectStatus | undefined);
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['project', 'list', list.query, status],

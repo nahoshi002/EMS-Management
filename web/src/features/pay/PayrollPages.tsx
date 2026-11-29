@@ -1,7 +1,7 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Descriptions, Drawer, Empty, Form, Input, InputNumber, Select, Space, Statistic, Table, Tabs, Tag, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -11,7 +11,7 @@ import { formatDateTime } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -21,6 +21,7 @@ import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Period = Schemas['PayrollPeriodViewDto'];
 type Line = Schemas['PayrollLineDetailDto'];
@@ -28,7 +29,6 @@ type Batch = Schemas['PaymentBatchDto'];
 type Adjustment = Schemas['PayrollAdjustmentViewDto'];
 type PeriodStatus = 'Draft' | 'Approved' | 'Payment_Requested' | 'Partially_Paid' | 'Paid' | 'Closed';
 const STATUSES: PeriodStatus[] = ['Draft', 'Approved', 'Payment_Requested', 'Partially_Paid', 'Paid', 'Closed'];
-const required = [{ required: true, message: vi.common.required }];
 const money = (n: number | null | undefined) => formatAmount(n);
 
 /** API-PAY-01..07: kỳ lương từ kỳ công đã khóa và chính sách Active – tính, rà soát, trình duyệt, chi trả, khóa. */
@@ -40,14 +40,7 @@ export function PayrollPeriodsPage() {
   const [inProgress, setInProgress] = useState(() => url.flag('In_Progress'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['payrollPeriod', 'list', list.query, status, inProgress],

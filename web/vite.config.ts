@@ -15,13 +15,13 @@ export default defineConfig({
     ),
   },
   build: {
-    // antd ~1 MB đã nén tối thiểu – tách vendor để trình duyệt cache lâu dài.
-    chunkSizeWarningLimit: 1400,
+    // Tách mã theo trang (2026-11-29): antd không ép vào một gói 1,3 MB nữa – Rollup chia theo thành phần mà từng trang dùng,
+    // lần đầu chỉ tải phần cần cho trang đang mở. react / query vẫn tách riêng để cache lâu dài.
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],
-          antd: ['antd', '@ant-design/icons', 'dayjs'],
           query: ['@tanstack/react-query', 'openapi-fetch'],
         },
       },

@@ -1,3 +1,4 @@
+import { vi } from '@/i18n/vi';
 import type { FormInstance } from 'antd';
 
 /**
@@ -15,3 +16,6 @@ export function onValid<T>(form: FormInstance<T>, action: (values: T) => void | 
     await action(values);
   };
 }
+
+/** Quy tắc "bắt buộc" của Form.Item dùng chung (gộp 2026-11-29 – trước đây 56 tệp tự khai báo lại). */
+export const required = [{ required: true, message: vi.common.required }];

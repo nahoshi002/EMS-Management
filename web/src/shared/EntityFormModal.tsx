@@ -47,7 +47,6 @@ export function EntityFormModal<TEntity extends Versioned, TValues extends objec
 
   // Giá trị ban đầu truyền qua initialValues: Form nằm trong Modal (destroyOnHidden) chỉ được gắn sau khi mở,
   // nên không thể setFieldsValue trong effect lúc mở.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const initialValues = useMemo(() => (entity ? toValues(entity) : (defaults ?? {})), [open, entity]);
 
   useEffect(() => {

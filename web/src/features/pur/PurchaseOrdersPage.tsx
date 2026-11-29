@@ -2,7 +2,7 @@ import { DownloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Statistic, Table, Tabs, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,7 +12,7 @@ import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/sh
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useItemOptions, useSupplierOptions, useWarehouseOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -23,6 +23,7 @@ import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Order = Schemas['PurchaseOrderDto'];
 type OrderDetail = Schemas['PurchaseOrderDetailDto'];
@@ -30,7 +31,6 @@ type LineStatus = Schemas['PurchaseOrderLineStatusDto'];
 type Invoice = Schemas['SupplierInvoiceDto'];
 type OrderStatus = 'Draft' | 'Approved' | 'Partially_Received' | 'Received' | 'Closed' | 'Cancelled' | 'Superseded';
 const STATUSES: OrderStatus[] = ['Draft', 'Approved', 'Partially_Received', 'Received', 'Closed', 'Cancelled', 'Superseded'];
-const required = [{ required: true, message: vi.common.required }];
 const money = (n: number) => formatAmount(n);
 
 interface OrderLine {
@@ -56,14 +56,7 @@ export function PurchaseOrdersPage() {
   const url = useUrlFilters();
   const [awaitingReceipt, setAwaitingReceipt] = useState(() => url.flag('Awaiting_Receipt'));
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['purchaseOrder', 'list', list.query, status, awaitingReceipt],

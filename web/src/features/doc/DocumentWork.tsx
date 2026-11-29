@@ -12,9 +12,9 @@ import { filterOption, useDepartmentOptions } from '@/shared/lookups';
 import { DepartmentSelect, EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { DetailFields, DirectionTag, fromDetail, toDetailRequest, UrgencyTag, type DetailValues } from './RegistryParts';
 import { ClientTable, type ClientToolbarProps } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 const t = vi.document;
-const required = [{ required: true, message: vi.common.required }];
 type Assignment = Schemas['AssignmentViewDto'];
 
 /** Thông tin văn bản đến/đi + sửa (trước khi phát hành; sau khi duyệt khóa loại và đơn vị) hoặc phân loại văn bản cũ. */

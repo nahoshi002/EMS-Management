@@ -15,11 +15,11 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Zone = Schemas['AttendanceGeofenceDto'];
 type Punch = Schemas['MobilePunchViewDto'];
 const t = vi.time.mobile;
-const required = [{ required: true, message: vi.common.required }];
 // Google Maps (quyết định 2026-11-23): liên kết mở Google Maps không cần API key; bản đồ nhúng dùng key ở Cấu hình hệ thống.
 const mapUrl = (lat: number, lon: number) => `https://www.google.com/maps?q=${lat},${lon}`;
 

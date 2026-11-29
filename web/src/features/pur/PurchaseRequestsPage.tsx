@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,7 +12,7 @@ import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { ResourceSelect } from '@/shared/ResourceSelect';
 import { filterOption, useDepartmentOptions, useSupplierOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, useOpenParamEffect } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -23,12 +23,12 @@ import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type PurchaseRequest = Schemas['PurchaseRequestDto'];
 type RequestDetail = Schemas['PurchaseRequestDetailDto'];
 type Quotation = Schemas['SupplierQuotationDto'];
 type RequestStatus = 'Draft' | 'Approved' | 'Rejected' | 'Cancelled' | 'Closed';
-const required = [{ required: true, message: vi.common.required }];
 
 interface RequestValues {
   departmentId: string;
@@ -49,14 +49,7 @@ export function PurchaseRequestsPage() {
   const [departmentId, setDepartmentId] = useState<string>();
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['purchaseRequest', 'list', list.query, status, departmentId, awaitingOrder],

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useEquipmentOptions, useUserOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, useOpenParamEffect } from '@/shared/PageParts';
 import { uuidRule } from '@/shared/pickers';
 import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -18,10 +18,10 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { ActionFormModal, ActionsTable } from './ActionsPage';
+import { required } from '@/shared/forms';
 
 type Incident = Schemas['IncidentDto'];
 type IncStatus = 'Reported' | 'Investigating' | 'Pending_Confirmation' | 'Resolved' | 'Closed' | 'Cancelled';
-const required = [{ required: true, message: vi.common.required }];
 
 interface IncidentValues { equipmentId: string | null; caseId: string | null; occurredAt: Dayjs; description: string; impact: string; initialResponse: string }
 
@@ -49,8 +49,7 @@ export function IncidentsPage() {
   const [occurredFrom, setOccurredFrom] = useState(() => url.get('Occurred_From'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-  useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
   const q = useQuery({
     queryKey: ['incident', 'list', list.query, status, occurredFrom],
     queryFn: () => unwrap(api.GET('/api/v1/Incident', {

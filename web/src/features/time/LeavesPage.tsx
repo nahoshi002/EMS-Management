@@ -2,7 +2,7 @@ import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, AutoComplete, Button, Card, DatePicker, Form, Input, InputNumber, Select, Space, Table, Tabs } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, ifMatch, rawFetch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,7 +12,7 @@ import { dayjs, formatDateTime, toIsoOffset } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
 import { EmployeeName } from '@/shared/EmployeeName';
-import { ConfirmButton, ExportButton, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ExportButton, useOpenParamEffect } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
@@ -21,6 +21,7 @@ import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { AdvancedSearch } from '@/shared/columnFilters';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Leave = Schemas['LeaveRequestListItemDto'];
 type LeaveStatus = 'Draft' | 'Pending_Approval' | 'Approved' | 'Rejected' | 'Cancelled';
@@ -35,7 +36,6 @@ interface LeaveValues {
   reason: string | null;
 }
 
-const required = [{ required: true, message: vi.common.required }];
 /** Gợi ý loại nghỉ – giá trị thật do cấu hình máy chủ quyết định (Attendance:LeaveTypes). */
 const TYPE_SUGGESTIONS = Object.entries(vi.time.leaveTypes).map(([value, label]) => ({ value, label: `${label} (${value})` }));
 const leaveTypeName = (code: string) => vi.time.leaveTypes[code] ?? code;
@@ -52,14 +52,7 @@ export function LeavesPage() {
   const [status, setStatus] = useState<LeaveStatus>();
   const [editing, setEditing] = useState<Leave | null | undefined>(undefined);
   const [highlight, setHighlight] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setHighlight(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setHighlight(id));
 
   const q = useQuery({
     queryKey: ['leave', 'list', list.query, employeeId, status, onDate],

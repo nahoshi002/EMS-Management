@@ -13,10 +13,10 @@ import { ConfirmButton, ExportButton } from '@/shared/PageParts';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Device = Schemas['TimeClockDeviceViewDto'];
 type Enrollment = Schemas['TimeClockEnrollmentViewDto'];
-const required = [{ required: true, message: vi.common.required }];
 const t = vi.time.clock;
 
 /** Máy chấm công LAN (chốt 2026-11-23: EMS kết nối máy qua IP tĩnh và tải lượt – mặc định; máy tự đẩy ADMS vẫn dùng được) và mã chấm công của nhân viên. */

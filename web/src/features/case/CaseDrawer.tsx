@@ -17,10 +17,10 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { CaseClassFields } from './CasesPage';
 import { CaseLinksTab, CaseParticipantsTab, CaseSlaTab } from './CaseTabs';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
+import { required } from '@/shared/forms';
 
 type TextAction = 'Request_Info' | 'Supplement' | 'Continue' | 'Submit' | 'Close' | 'Reopen';
 type Modal = TextAction | 'edit' | 'receivePortal' | 'classify' | 'assign' | 'Message' | 'Note' | 'feedback' | null;
-const required = [{ required: true, message: vi.common.required }];
 const textTitles: Record<TextAction, string> = {
   Request_Info: vi.cs.requestInfo, Supplement: vi.cs.supplement, Continue: vi.cs.continueWork,
   Submit: vi.cs.submitResult, Close: vi.cs.close, Reopen: vi.cs.reopen,

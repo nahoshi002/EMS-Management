@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AutoComplete, Button, Card, Col, DatePicker, Descriptions, Drawer, Row, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -10,7 +10,7 @@ import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { ReasonModal } from '@/shared/FormModal';
 import { useDepartmentOptions, useUserOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -30,8 +30,7 @@ export function InstancesPage() {
   const [status, setStatus] = useState<InstanceStatus>();
   const [resourceType, setResourceType] = useState<string>();
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-  useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
   const q = useQuery({
     queryKey: ['workflowInstance', 'list', list.query, status, resourceType],
     queryFn: () => unwrap(api.GET('/api/v1/Workflow_Instance', {

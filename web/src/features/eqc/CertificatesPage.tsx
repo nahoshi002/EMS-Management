@@ -1,14 +1,14 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { App, Button, Card, Select, Space } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, downloadFile, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { filterOption, useEquipmentOptions } from '@/shared/lookups';
-import { ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
@@ -34,14 +34,7 @@ export function CertificatesPage() {
   const [expiry, setExpiry] = useState(() => url.get('Expiry'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['certificate', 'list', list.query, equipmentId, kind, lifecycle, verification, expiry],

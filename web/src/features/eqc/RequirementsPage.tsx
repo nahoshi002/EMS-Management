@@ -10,6 +10,7 @@ import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useEquipmentOptions, useEquipmentTypeOptions } from '@/shared/lookups';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Requirement = Schemas['EquipmentRequirementDto'];
 type Kind = 'Inspection' | 'Calibration';
@@ -27,7 +28,6 @@ interface AddValues {
   basis: string;
 }
 
-const required = [{ required: true, message: vi.common.required }];
 
 /** FR-EQC-001, BR-EQC-01: yêu cầu giấy theo nhóm hoặc từng thiết bị, có phiên bản và ngày hiệu lực. */
 export function RequirementsPage() {

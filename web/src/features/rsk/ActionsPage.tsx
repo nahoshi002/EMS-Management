@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Checkbox, Col, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Row, Select, Space, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,7 +12,7 @@ import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, useOpenParamEffect } from '@/shared/PageParts';
 import { UserSelect, uuidRule } from '@/shared/pickers';
 import { ProjectTaskSelect, ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -20,10 +20,10 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { required } from '@/shared/forms';
 
 type Summary = Schemas['CorrectiveActionSummary'];
 type ActionStatus = 'Draft' | 'Pending_Approval' | 'Open' | 'In_Progress' | 'Completed' | 'Closed' | 'Cancelled';
-const required = [{ required: true, message: vi.common.required }];
 
 interface ActionValues {
   riskId?: string | null;
@@ -65,8 +65,7 @@ export function ActionsPage() {
   const [overdue, setOverdue] = useState(() => url.flag('Overdue'));
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-  useEffect(() => { if (openId) { setViewing(openId); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
   const q = useQuery({
     queryKey: ['correctiveAction', 'list', list.query, status, mine, overdue],
     queryFn: () => unwrap(api.GET('/api/v1/Corrective_Action', {

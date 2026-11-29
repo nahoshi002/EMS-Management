@@ -1,6 +1,6 @@
 import { IdcardOutlined, KeyOutlined, LogoutOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Dropdown, Layout, Menu, Space, Spin, Typography, theme, type MenuProps } from 'antd';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, Suspense } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { changePasswordUrl } from '@/auth/oidc';
@@ -149,7 +149,9 @@ export function AppLayout() {
           </Space>
         </Header>
         <Content style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: 24 }}>
-          {meLoading ? <Spin size="large" style={{ display: 'block', marginTop: 120 }} /> : <Outlet />}
+          {meLoading ? <Spin size="large" style={{ display: 'block', marginTop: 120 }} /> : (
+          <Suspense fallback={<Spin size="large" style={{ display: 'block', marginTop: 120 }} />}><Outlet /></Suspense>
+        )}
         </Content>
       </Layout>
     </Layout>

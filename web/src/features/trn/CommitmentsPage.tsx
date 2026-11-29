@@ -20,11 +20,11 @@ import { useUrlFilters } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type View = Schemas['TrainingCommitmentViewDto'];
 type Repayment = Schemas['TrainingRepaymentDto'];
 type Status = 'Draft' | 'Active' | 'Fulfilled' | 'Breached' | 'Waived';
-const required = [{ required: true, message: vi.common.required }];
 const t = vi.trn.commitment;
 const commitmentValues = (x: Schemas['TrainingCommitmentViewDto']) => ({
   trainingEnrollmentId: x.commitment.trainingEnrollmentId, serviceMonths: x.commitment.serviceMonths, amount: x.commitment.amount,
@@ -53,7 +53,7 @@ export function CommitmentsPage() {
   const [employeeId, setEmployeeId] = useState<string>();
   const [highlight, setHighlight] = useState<string | null>(null);
   const [openId, clearOpen] = useOpenParam();
-  useEffect(() => { if (openId) { setHighlight(openId); setStatus(undefined); clearOpen(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [openId]);
+  useEffect(() => { if (openId) { setHighlight(openId); setStatus(undefined); clearOpen(); } }, [openId]);
   const [editing, setEditing] = useState<View | 'new' | null>(null);
   const [waiving, setWaiving] = useState<View | null>(null);
   const [adjusting, setAdjusting] = useState<Repayment | null>(null);

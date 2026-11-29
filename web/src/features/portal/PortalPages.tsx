@@ -11,8 +11,8 @@ import { FormModal } from '@/shared/FormModal';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { NotificationItem, useMarkAllNotificationsRead, useMarkNotificationRead, useOpenNotification } from '@/features/eml/NotificationCenter';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
-const required = [{ required: true, message: vi.common.required }];
 const statusColor: Record<string, string> = {
   Draft: 'default', Received: 'blue', In_Progress: 'processing', Pending_Approval: 'processing', Waiting_Info: 'warning', Resolved: 'success', Closed: 'default',
 };

@@ -12,9 +12,9 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 const c = vi.crm.care;
-const required = [{ required: true, message: vi.common.required }];
 const CHANNELS = ['Email', 'Sms', 'Zalo'] as const;
 
 /** Chăm sóc người liên hệ (chốt 2026-11-14): ngày sinh, Zalo user id, đồng ý nhận tin theo kênh (giữ lịch sử ghi nhận). */

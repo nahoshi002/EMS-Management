@@ -180,7 +180,14 @@ export function AdvancedSearch({ fields, filters, setFilters, labels, scope }: {
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<ColumnFilter[]>([]);
-  const [saved, setSaved] = useState<SavedFilter[]>(() => readSaved(scope));
+  // Bộ lọc đã lưu theo từng bảng (sửa lỗi 2026-11-29: các tab cùng trang dùng chung một danh sách, có bộ lọc với cột không tồn tại).
+  // Chưa có bản theo bảng thì lấy bản cũ (theo trang), chỉ giữ bộ lọc có mọi cột còn trong bảng này.
+  const [saved, setSaved] = useState<SavedFilter[]>(() => {
+    const own = readSaved(scope);
+    if (own.length > 0 || !scope.includes('#')) return own;
+    const names = new Set((fields ?? []).map((f) => f.name));
+    return readSaved(scope.split('#')[0]).filter((s) => s.filters.every((f) => names.has(f.field)));
+  });
   const [name, setName] = useState('');
   const usable = (fields ?? []).filter((f) => f.kind !== 'Guid');
 

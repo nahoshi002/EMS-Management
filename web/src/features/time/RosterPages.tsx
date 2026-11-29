@@ -15,11 +15,11 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type RosterView = Schemas['RosterViewDto'];
 type ShiftSetting = Schemas['ShiftSettingViewDto'];
 const r = vi.time.roster;
-const required = [{ required: true, message: vi.common.required }];
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 function useShiftSettings() {
@@ -130,12 +130,29 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
     for (let x = dayjs(d.roster.startDate); !x.isAfter(dayjs(d.roster.endDate)); x = x.add(1, 'day')) out.push(x.format('YYYY-MM-DD'));
     return out;
   }, [d]);
-  const cell = (employeeId: string, date: string) => d?.entries.find((e) => e.employeeId === employeeId && e.workDate === date);
-  const external = (employeeId: string, date: string) => d?.external.find((e) => e.employeeId === employeeId && e.workDate === date);
-  const violation = (employeeId: string, date: string) => d?.violations.filter((v) => v.employeeId === employeeId && v.date === date) ?? [];
+  // Tra ô theo (nhân viên, ngày) bằng Map dựng một lần mỗi khi dữ liệu đổi (tối ưu 2026-11-29: 50 người × 31 ngày trước đây quét toàn bộ mảng mỗi ô).
+  const lookup = useMemo(() => {
+    const key = (employeeId: string, date: string) => `${employeeId}|${date}`;
+    const entries = new Map((d?.entries ?? []).map((e) => [key(e.employeeId, e.workDate), e]));
+    const externals = new Map((d?.external ?? []).map((e) => [key(e.employeeId, e.workDate), e]));
+    const violations = new Map<string, Schemas['RosterViolationDto'][]>();
+    (d?.violations ?? []).forEach((v) => violations.set(key(v.employeeId, v.date), [...(violations.get(key(v.employeeId, v.date)) ?? []), v]));
+    const shortages = new Map<string, Schemas['RosterShortageDto'][]>();
+    (d?.shortages ?? []).forEach((x) => shortages.set(x.date, [...(shortages.get(x.date) ?? []), x]));
+    const loads = new Map((d?.loads ?? []).map((l) => [l.employeeId, l]));
+    return { key, entries, externals, violations, shortages, loads };
+  }, [d]);
+  const cell = (employeeId: string, date: string) => lookup.entries.get(lookup.key(employeeId, date));
+  const external = (employeeId: string, date: string) => lookup.externals.get(lookup.key(employeeId, date));
+  const violation = (employeeId: string, date: string) => lookup.violations.get(lookup.key(employeeId, date)) ?? [];
   const code = (shiftId?: string | null) => (shiftId ? (shifts.byId.get(shiftId)?.shift.code ?? '?') : '');
-  const shortagesByDate = (date: string) => d?.shortages.filter((s) => s.date === date) ?? [];
-  const options = shifts.list.map((s: ShiftSetting) => ({ value: s.shift.id, label: `${s.shift.code}${s.kind === 'Duty' ? vi.shared.duty : ''}` }));
+  const shortagesByDate = (date: string) => lookup.shortages.get(date) ?? [];
+  const options = useMemo(
+    () => shifts.list.map((s: ShiftSetting) => ({ value: s.shift.id, label: `${s.shift.code}${s.kind === 'Duty' ? vi.shared.duty : ''}` })),
+    [shifts.list],
+  );
+  // Chỉ ô đang sửa mới là ô chọn (trước đây mọi ô đều là Select – hàng nghìn ô chọn trên một bảng).
+  const [editing, setEditing] = useState<string | null>(null);
 
   return (
     <Drawer open={id !== null} onClose={onClose} width="95%" destroyOnHidden
@@ -189,19 +206,28 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
                     const bad = violation(e.employeeId, date);
                     const style = { background: bad.length ? '#fff1f0' : undefined, outline: bad.length ? '1px solid #ff4d4f' : undefined };
                     if (other && !entry) return <Tooltip title={r.external}><Typography.Text type="secondary" italic>{code(other.workShiftId)}</Typography.Text></Tooltip>;
-                    const content = manage
+                    const cellKey = lookup.key(e.employeeId, date);
+                    const text = <span>{code(entry?.workShiftId)}{entry?.source === 'Auto' ? '*' : ''}</span>;
+                    const content = manage && editing === cellKey
                       ? (
-                        <Select size="small" variant="borderless" style={{ width: 66 }} allowClear value={entry?.workShiftId ?? undefined} options={options}
-                          aria-label={`${e.code} ${date}`}
-                          onChange={(value) => setCell.mutate({ employeeId: e.employeeId, workDate: date, workShiftId: value ?? null })} />
+                        <Select size="small" variant="borderless" style={{ width: 66 }} allowClear autoFocus defaultOpen value={entry?.workShiftId ?? undefined}
+                          options={options} aria-label={`${e.code} ${date}`} onBlur={() => setEditing(null)}
+                          onChange={(value) => { setEditing(null); setCell.mutate({ employeeId: e.employeeId, workDate: date, workShiftId: value ?? null }); }} />
                       )
-                      : <span>{code(entry?.workShiftId)}{entry?.source === 'Auto' ? '*' : ''}</span>;
+                      : manage
+                        ? (
+                          <div role="button" tabIndex={0} aria-label={`${e.code} ${date}`} style={{ minHeight: 22, cursor: 'pointer' }}
+                            onClick={() => setEditing(cellKey)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') setEditing(cellKey); }}>
+                            {text}
+                          </div>
+                        )
+                        : text;
                     return <Tooltip title={bad.map((b) => b.message).join(' ')}><div style={style}>{content}</div></Tooltip>;
                   },
                 };
               }),
               { title: r.load, fixed: 'right', width: 140, render: (_, e) => {
-                const l = d.loads.find((x) => x.employeeId === e.employeeId);
+                const l = lookup.loads.get(e.employeeId);
                 return l ? `${l.shifts} ca · ${l.nights} đêm · ${l.duties} trực` : '';
               } },
             ]}

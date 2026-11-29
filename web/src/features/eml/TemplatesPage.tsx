@@ -12,12 +12,12 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Template = Schemas['EmailTemplateDto'];
 type Version = Schemas['EmailTemplateVersionDto'];
 type VersionValues = { subject: string; body: string; allowedVariables: string[] };
 
-const required = [{ required: true, message: vi.common.required }];
 
 /** Biến cho phép lưu dạng chuỗi (JSON mảng hoặc phân tách dấu phẩy) → mảng. */
 export function parseVariables(raw: string | null | undefined): string[] {

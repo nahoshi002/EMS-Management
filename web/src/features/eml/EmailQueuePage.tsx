@@ -14,11 +14,11 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { Attempts } from './CampaignDrawer';
 import { AdvancedSearch } from '@/shared/columnFilters';
+import { required } from '@/shared/forms';
 
 type Item = Schemas['EmailQueueItemDto'];
 const t = vi.eml.queue;
 const STATUSES = ['Queued', 'Sending', 'Retry_Scheduled', 'Accepted_By_Provider', 'Delivered', 'Bounced', 'Failed', 'Unknown', 'Cancelled'];
-const required = [{ required: true, message: vi.common.required }];
 
 /** Hàng chờ email (2026-11-28): mọi thư trong phạm vi được xem, trạng thái gửi, số lần thử, lỗi gần nhất; đối soát thư "Chưa rõ" (SQ08). */
 export function EmailQueuePage() {

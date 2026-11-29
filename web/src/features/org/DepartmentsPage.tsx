@@ -90,7 +90,6 @@ export function DepartmentsPage() {
     void unwrap(api.GET('/api/v1/Department/{id}', { params: { path: { id: openId } } }))
       .then((d) => setEditing(d))
       .finally(clearOpen);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId]);
 
   const toggle = useApiMutation(

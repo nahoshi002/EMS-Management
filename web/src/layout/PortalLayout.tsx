@@ -1,5 +1,6 @@
 import { FileTextOutlined, KeyOutlined, LogoutOutlined, ShopOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Dropdown, Layout, Menu, Spin, Typography, theme } from 'antd';
+import { Suspense } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { changePasswordUrl } from '@/auth/oidc';
@@ -56,7 +57,9 @@ export function PortalLayout() {
         </Dropdown>
       </Header>
       <Content style={{ padding: 24, width: '100%', maxWidth: 1100, margin: '0 auto' }}>
-        {meLoading ? <Spin size="large" style={{ display: 'block', marginTop: 120 }} /> : <Outlet />}
+        {meLoading ? <Spin size="large" style={{ display: 'block', marginTop: 120 }} /> : (
+          <Suspense fallback={<Spin size="large" style={{ display: 'block', marginTop: 120 }} />}><Outlet /></Suspense>
+        )}
       </Content>
     </Layout>
   );

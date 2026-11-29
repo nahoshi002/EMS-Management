@@ -20,10 +20,10 @@ import { ContactCareDrawer, CustomerMessagesTab } from './CareChannels';
 import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Contact = Schemas['ContactDto'];
 type Modal = 'edit' | 'activate' | 'deactivate' | 'merge' | null;
-const required = [{ required: true, message: vi.common.required }];
 const customerValues = (x: Schemas['CustomerDetailDto']) => ({ ownerEmployeeId: x.ownerEmployeeId ?? undefined, segment: x.customer.segment });
 
 /** UI-CRM-01, FR-CRM-001..004: hồ sơ khách hàng, người liên hệ, tương tác, cơ hội, lịch chăm sóc, hợp đồng/công nợ. */

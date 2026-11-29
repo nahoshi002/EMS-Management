@@ -3,6 +3,7 @@ import type { Dayjs } from 'dayjs';
 import type { Schemas } from '@/api/client';
 import { vi } from '@/i18n/vi';
 import { dayjs, fromDateOnly, toDateOnly } from '@/shared/dates';
+import { required } from '@/shared/forms';
 
 export interface PlanValues {
   objective: string;
@@ -15,7 +16,6 @@ export interface PlanValues {
   milestones: { milestoneId?: string | null; name: string; dueDate: Dayjs }[];
 }
 
-const required = [{ required: true, message: vi.common.required }];
 
 export function planToRequest(v: PlanValues): Schemas['SavePlanRequest'] {
   return {

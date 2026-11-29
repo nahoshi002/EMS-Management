@@ -16,9 +16,9 @@ import { DEFAULT_SLA_CALENDAR, summarizeSlaCalendar, parseSlaCalendar, PAUSABLE_
 import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type PolicyView = Schemas['SlaPolicyViewDto'];
-const required = [{ required: true, message: vi.common.required }];
 const calendarRule = {
   validator: (_: unknown, v?: string) => {
     const error = validateSlaCalendar(parseSlaCalendar(v));

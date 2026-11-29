@@ -19,6 +19,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Credential = Schemas['EmployeeCredentialDto'];
 type CredStatus = 'Draft' | 'Pending' | 'Verified' | 'Rejected';
@@ -34,7 +35,6 @@ interface CredentialValues {
   documentId: string | null;
 }
 
-const required = [{ required: true, message: vi.common.required }];
 
 const details = (v: CredentialValues) => ({
   number: v.number,

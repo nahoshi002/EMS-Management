@@ -9,10 +9,10 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useDocumentTypes } from './RegistryParts';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type DocType = Schemas['DocumentTypeDto'];
 const t = vi.document;
-const required = [{ required: true, message: vi.common.required }];
 
 /** Danh mục loại văn bản (chốt 2026-11-14): mã, tên, ký hiệu trong số văn bản, thời hạn lưu mặc định; ngừng thay xóa. */
 export function DocumentTypesPage() {

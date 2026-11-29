@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { vi } from '@/i18n/vi';
 import { formatAmount } from '@/shared/format';
+import { required } from '@/shared/forms';
 
 /**
  * Công thức lương khai báo (PayrollFormula, FR-PAY-002) nhập bằng form thay cho JSON thô (ui-gaps 2026-11-22). Máy chủ vẫn nhận/lưu đúng JSON cũ:
@@ -94,7 +95,6 @@ function usePositionCodes() {
 }
 
 const t = () => vi.pay.formulaForm;
-const required = [{ required: true, message: vi.common.required }];
 
 /** Các ô của công thức, đặt dưới tên trường <paramref name="name"/> của form cha. */
 export function FormulaFields({ name }: { name: string }) {

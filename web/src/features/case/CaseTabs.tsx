@@ -13,11 +13,11 @@ import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Sla = Schemas['CaseSlaDto'];
 type Participant = Schemas['CaseParticipantDto'];
 type CaseLink = Schemas['CaseLinkDto'];
-const required = [{ required: true, message: vi.common.required }];
 
 function Due({ at, breached, done }: { at: string | null; breached: boolean; done: number | null }) {
   return (

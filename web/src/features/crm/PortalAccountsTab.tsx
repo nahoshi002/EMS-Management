@@ -8,9 +8,9 @@ import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Account = Schemas['PortalAccountViewDto'];
-const required = [{ required: true, message: vi.common.required }];
 
 /**
  * Cổng EXT (chốt 2026-11-14): cấp tài khoản cổng (loại Partner, IAM tạo trước) cho người liên hệ của khách hàng Active; một tài khoản/một người liên hệ

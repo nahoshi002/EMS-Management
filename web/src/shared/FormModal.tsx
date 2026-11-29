@@ -47,7 +47,6 @@ export function FormModal<TValues extends object>(props: Props<TValues>) {
     if (!open) return;
     setRowVersion(versioned?.rowVersion);
     setLatest(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const submit = async (rowVersionOverride?: string) => {

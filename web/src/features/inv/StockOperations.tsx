@@ -2,7 +2,7 @@ import { DownloadOutlined } from '@ant-design/icons';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Alert, App, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,7 +12,7 @@ import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/sh
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions, useItemOptions, useWarehouseOptions } from '@/shared/lookups';
-import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
 import { ResourceSelect } from '@/shared/ResourceSelect';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -21,12 +21,12 @@ import { useListState } from '@/shared/useListState';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
+import { required } from '@/shared/forms';
 
 type Movement = Schemas['StockMovementDto'];
 type MovementDetail = Schemas['StockMovementDetailDto'];
 type MovementType = 'Receipt' | 'Issue' | 'Return' | 'Transfer' | 'Adjustment' | 'Reversal';
 type MovementStatus = 'Draft' | 'Posted' | 'Reversed' | 'Cancelled';
-const required = [{ required: true, message: vi.common.required }];
 /** Loại chứng từ lập tay (Điều chỉnh do kiểm kê sinh, Đảo do thao tác đảo). */
 const CREATABLE: MovementType[] = ['Receipt', 'Issue', 'Return', 'Transfer'];
 const typeOptions = (types: MovementType[]) => types.map((t) => ({ value: t, label: vi.inv.types[t] }));
@@ -467,14 +467,7 @@ export function StockCountsPage() {
   const [status, setStatus] = useState<CountStatus>();
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [openId, clearOpen] = useOpenParam();
-
-  useEffect(() => {
-    if (!openId) return;
-    setViewing(openId);
-    clearOpen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openId]);
+  useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['stockCount', warehouseId, status],
