@@ -29,7 +29,9 @@ chạy qua giả lập (bật Rosetta trong Docker Desktop), chậm hơn.
 ```bash
 git clone <địa-chỉ-repo> EMS && cd EMS
 git checkout develop
-cp deploy/.env.example deploy/.env        # Windows: copy deploy\.env.example deploy\.env – rồi sửa các giá trị
+powershell -ExecutionPolicy Bypass -File deploy/new-env.ps1   # Linux/macOS: bash deploy/new-env.sh
+#   → tạo deploy/.env với mật khẩu SQL, khóa ký, khóa chủ, mật khẩu admin ngẫu nhiên (không lên GitHub). Cho máy khác trong LAN thử:
+#     thêm -TestHost <IP máy này> (bash: bash deploy/new-env.sh <IP>). Tự điền tay thì chép deploy/.env.example thành deploy/.env.
 docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env up -d --build
 docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env ps   # chờ ems-api "healthy"
 ```
@@ -43,8 +45,8 @@ Lần đầu dựng image mất khoảng 5–15 phút; API khởi động lần 
 | http://localhost:8025 | Mailpit – xem thư Worker gửi |
 | http://localhost:5341 | Seq (xem log, nếu cần) |
 
-**Đăng nhập:** "Đăng nhập nhanh (Dev-Token)" với mã công ty `NAH`, tên đăng nhập `admin` (không mật khẩu). Muốn thử đăng nhập thật bằng
-tài khoản EMS: đặt `EMS_ADMIN_INITIAL_PASSWORD` trong `deploy/.env` **trước lần chạy đầu**, rồi bấm "Đăng nhập bằng tài khoản EMS".
+**Đăng nhập:** "Đăng nhập nhanh (Dev-Token)" với mã công ty `NAH`, tên đăng nhập `admin` (không mật khẩu). Hoặc "Đăng nhập bằng tài khoản
+EMS": `admin` + mật khẩu ở dòng `EMS_ADMIN_INITIAL_PASSWORD` trong `deploy/.env` (buộc đổi ở lần đầu; chỉ áp khi chạy lần đầu trên CSDL mới).
 
 **Dữ liệu mẫu** (đơn vị, nhân viên, tài khoản lãnh đạo/nhân viên, quy trình duyệt 2 cấp – xem `tools/dev-seed/README.md`): sau khi ems-api
 "healthy" và ems-worker đang chạy, trên Windows chạy `powershell -File tools/dev-seed/seed-dev.ps1` (Linux/macOS: `pwsh`). Script gọi API
