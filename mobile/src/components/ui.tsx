@@ -324,8 +324,6 @@ export function InfoLine({ label, value, strong }: { label: string; value: strin
   );
 }
 
-export const loadingText = vi.common.loading;
-
 const shadow = Platform.select({
   web: { boxShadow: '0 1px 3px rgba(15, 39, 68, 0.08)' } as object,
   default: { shadowColor: '#0f2744', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },

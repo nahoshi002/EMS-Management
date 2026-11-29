@@ -191,8 +191,13 @@ it('thông báo: nhóm + chưa đọc nổi bật; ✓ đánh dấu đã đọc;
   expect(await screen.findByText('Văn bản · 5 phút trước')).toBeTruthy();
   expect(screen.getByText('Văn bản · 5 phút trước · Đã đọc')).toBeTruthy(); // đã đọc ghi rõ, không chỉ dựa vào màu
 
+  const listLoads = () => calls.filter((c) => c.method === 'GET' && c.path === '/api/v1/Notification').length;
+  const loadsBefore = listLoads();
   await fireEvent.press(screen.getByTestId('notification-read-n1')); // nút ✓: chỉ đánh dấu đã đọc, không rời màn
   await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/v1/Notification/n1/Read')).toBe(true));
+  // Tối ưu 2026-11-29: mục cập nhật ngay trong bộ nhớ (hết nút ✓), không tải lại danh sách.
+  await waitFor(() => expect(screen.queryByTestId('notification-read-n1')).toBeNull());
+  expect(listLoads()).toBe(loadsBefore);
 
   await fireEvent.press(screen.getByTestId('notification-category-Document'));
   await waitFor(() => expect(screen.getByText('Đọc cả nhóm')).toBeTruthy());
@@ -207,6 +212,20 @@ it('thông báo: nhóm + chưa đọc nổi bật; ✓ đánh dấu đã đọc;
   routes['GET /api/v1/Document_Assignment/Mine'] = () => [];
   await fireEvent.press(await screen.findByTestId('notification-n3'));
   expect(await screen.findByText('Không có văn bản cần đọc.')).toBeTruthy();
+});
+
+it('đổi ca: tài khoản chưa gắn nhân viên → thông báo, không văng (L1 – hook trước return sớm)', async () => {
+  const me = routes['GET /api/v1/Me'];
+  routes['GET /api/v1/Me'] = () => ({ ...(me(new Request('http://x'), undefined) as object), employeeId: null, permissions: ['TIME.ShiftSwap.Create'] });
+  routes['GET /api/v1/Shift_Swap_Request/Mine'] = () => [];
+  try {
+    await login();
+    await fireEvent.press(screen.getByRole('button', { name: 'Đổi ca' }));
+    expect(await screen.findByText('Tài khoản chưa gắn với hồ sơ nhân viên.')).toBeTruthy();
+    expect(calls.some((c) => c.path === '/api/v1/Shift_Assignment')).toBe(false);
+  } finally {
+    routes['GET /api/v1/Me'] = me;
+  }
 });
 
 it('đổi ca: đề nghị chờ tôi trả lời hiện ở màn Đổi ca, "Đồng ý" gửi accept kèm If-Match', async () => {

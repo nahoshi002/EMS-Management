@@ -8,7 +8,10 @@ import { PunchCard } from '@/components/PunchCard';
 import { PunchMapCard } from '@/components/PunchMapCard';
 import { Button, Card, colors, Empty, ErrorText, Loading, Row, Screen, Tag } from '@/components/ui';
 import { addDays, formatDate, formatDateTime, todayVn, weekday } from '@/lib/dates';
-import { useShiftNames } from '@/lib/shifts';
+import { useMemo } from 'react';
+import { usePullRefresh } from '@/lib/listSearch';
+import { useMyShifts, useShiftNames } from '@/lib/shifts';
+import { punchTone } from '@/lib/tones';
 import { vi } from '@/i18n/vi';
 
 /** Tab Chấm công: nút chấm công GPS, lối vào đơn nghỉ / đổi ca, lịch ca 14 ngày tới, lượt chấm 7 ngày. */
@@ -20,19 +23,17 @@ export default function TimeScreen() {
     queryFn: () => unwrap(api.GET('/api/v1/Mobile_Punch/Mine')),
     enabled: can(P.mobilePunch.use),
   });
-  const shifts = useQuery({
-    queryKey: ['myShifts', today],
-    queryFn: () => unwrap(api.GET('/api/v1/Shift_Assignment', { params: { query: { Employee_ID: me!.employeeId!, From: today, To: addDays(today, 13) } } })),
-    enabled: can(P.shift.read) && !!me?.employeeId,
-  });
-  const shiftName = useShiftNames((shifts.data?.length ?? 0) > 0);
-  const planned = (shifts.data ?? []).filter((s) => s.status === 'Planned').sort((a, b) => a.workDate.localeCompare(b.workDate));
+  // Lịch ca dùng chung với Trang chủ / Đổi ca (một truy vấn 45 ngày) – màn này hiện 14 ngày tới.
+  const shifts = useMyShifts(me?.employeeId, can(P.shift.read));
+  const last = addDays(today, 13);
+  const planned = useMemo(() => (shifts.data ?? []).filter((s) => s.status === 'Planned' && s.workDate <= last), [shifts.data, last]);
+  const shiftName = useShiftNames(planned.length > 0);
   const canLeave = can(P.leave.create) || can(P.leave.read);
   const canSwap = can(P.shiftSwap.create);
+  const pull = usePullRefresh(punches.refetch, shifts.refetch);
 
-  const refreshing = punches.isFetching || shifts.isFetching;
   return (
-    <Screen refreshing={refreshing} onRefresh={() => { void punches.refetch(); void shifts.refetch(); }}>
+    <Screen {...pull}>
       <PunchCard />
       <PunchMapCard />
       {(canLeave || canSwap) && (
@@ -77,12 +78,12 @@ export default function TimeScreen() {
               key={p.punch.id}
               last={i === (punches.data?.length ?? 0) - 1}
               icon={p.punch.status === 'Accepted' ? 'checkmark' : p.punch.status === 'Rejected' ? 'close' : 'hourglass-outline'}
-              iconTone={p.punch.status === 'Accepted' ? 'success' : p.punch.status === 'Rejected' ? 'danger' : 'warning'}
+              iconTone={punchTone(p.punch.status)}
               title={formatDateTime(p.punch.occurredAt)}
               subtitle={[p.geofenceName, p.punch.distanceMeters != null ? vi.punch.distance(p.punch.distanceMeters) : null,
                 p.punch.reviewReason ? vi.punch.reasons[p.punch.reviewReason] : null].filter(Boolean).join(' · ')}
               right={<Tag text={vi.punch.statuses[p.punch.status] ?? p.punch.status}
-                tone={p.punch.status === 'Accepted' ? 'success' : p.punch.status === 'Rejected' ? 'danger' : 'warning'} />}
+                tone={punchTone(p.punch.status)} />}
             />
           ))}
         </Card>

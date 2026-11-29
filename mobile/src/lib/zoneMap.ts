@@ -37,29 +37,50 @@ export function nearestZone(position: MapPosition, zones: MapZone[]): { zone: Ma
 /** JSON nhúng an toàn trong thẻ script (không thể đóng thẻ sớm). */
 const embed = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
+/**
+ * Trang bản đồ. Vị trí người dùng cập nhật sau bằng window.setMe(...) (xem zoneMapPositionScript) – bấm "Định vị" không tải lại Google Maps
+ * (mỗi lần tải lại là một lượt tính phí; tối ưu 2026-11-29).
+ */
 export function zoneMapHtml(apiKey: string, mapId: string | null, zones: MapZone[], position: MapPosition | null): string {
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>html,body,#map{margin:0;padding:0;height:100%;width:100%;font-family:-apple-system,Segoe UI,Roboto,sans-serif}</style></head>
 <body><div id="map"></div><script>
-var zones=${embed(zones)},me=${embed(position)},mapId=${embed(mapId)};
+var zones=${embed(zones)},me=${embed(position)},mapId=${embed(mapId)},map=null,zoneBounds=null,meMarker=null,meCircle=null;
+function drawMe(){
+  if(!map||!me)return;
+  var p={lat:me.latitude,lng:me.longitude};
+  if(meMarker)meMarker.setPosition(p);
+  else meMarker=new google.maps.Marker({map:map,position:p,title:'Vị trí của bạn',icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#52c41a',fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+  if(me.accuracy){
+    if(meCircle){meCircle.setCenter(p);meCircle.setRadius(me.accuracy);}
+    else meCircle=new google.maps.Circle({map:map,center:p,radius:me.accuracy,strokeOpacity:0,fillColor:'#52c41a',fillOpacity:0.15});
+  }else if(meCircle){meCircle.setMap(null);meCircle=null;}
+  if(zones.length){var b=new google.maps.LatLngBounds();b.union(zoneBounds);b.extend(p);map.fitBounds(b,24);}
+  else map.setCenter(p);
+}
+window.setMe=function(p){
+  me=p;
+  if(!p){if(meMarker){meMarker.setMap(null);meMarker=null;}if(meCircle){meCircle.setMap(null);meCircle=null;}return;}
+  drawMe();
+};
 function init(){
   var center=me?{lat:me.latitude,lng:me.longitude}:zones.length?{lat:zones[0].latitude,lng:zones[0].longitude}:{lat:16.047,lng:108.206};
   var opts={center:center,zoom:16,disableDefaultUI:true,zoomControl:true,gestureHandling:'greedy'};
   if(mapId)opts.mapId=mapId;
-  var map=new google.maps.Map(document.getElementById('map'),opts),bounds=new google.maps.LatLngBounds();
+  map=new google.maps.Map(document.getElementById('map'),opts);zoneBounds=new google.maps.LatLngBounds();
   zones.forEach(function(z){
     var c=new google.maps.Circle({map:map,center:{lat:z.latitude,lng:z.longitude},radius:z.radiusMeters,strokeColor:'#1677ff',strokeWeight:2,fillColor:'#1677ff',fillOpacity:0.12});
     new google.maps.Marker({map:map,position:{lat:z.latitude,lng:z.longitude},title:z.name,label:{text:z.name,fontSize:'11px'}});
-    bounds.union(c.getBounds());
+    zoneBounds.union(c.getBounds());
   });
-  if(me){
-    var p={lat:me.latitude,lng:me.longitude};
-    new google.maps.Marker({map:map,position:p,title:'Vị trí của bạn',icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#52c41a',fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
-    if(me.accuracy)new google.maps.Circle({map:map,center:p,radius:me.accuracy,strokeOpacity:0,fillColor:'#52c41a',fillOpacity:0.15});
-    bounds.extend(p);
-  }
-  if(!bounds.isEmpty()&&(zones.length+(me?1:0))>1)map.fitBounds(bounds,24);
+  if(me)drawMe();
+  else if(zones.length>1)map.fitBounds(zoneBounds,24);
 }
 window.gm_authFailure=function(){document.body.innerHTML='<p style="padding:12px;color:#cf1322">Google Maps từ chối API key (kiểm tra key và tên miền được phép).</p>';};
 </script><script async src="https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=init&language=vi&region=VN"></script></body></html>`;
+}
+
+/** Lệnh JS gửi vị trí mới vào trang bản đồ đang mở (WebView.injectJavaScript); trang chưa sẵn sàng thì bỏ qua – vị trí gửi lại khi tải xong. */
+export function zoneMapPositionScript(position: MapPosition | null): string {
+  return `window.setMe&&window.setMe(${embed(position)});true;`;
 }

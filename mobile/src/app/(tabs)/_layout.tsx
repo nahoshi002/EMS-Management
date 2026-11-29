@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 import { useEffect } from 'react';
 import { Platform, type ColorValue } from 'react-native';
@@ -7,7 +8,7 @@ import { api, unwrap } from '@/api/client';
 import { colors, type IconName } from '@/components/ui';
 import { headerOptions } from '@/components/headerOptions';
 import { vi } from '@/i18n/vi';
-import { setBadge } from '@/lib/push';
+import { setBadge, subscribePush } from '@/lib/push';
 
 /** Biểu tượng tab: đặc khi đang chọn, viền khi không. */
 const icon = (name: IconName, active: IconName) => ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => (
@@ -25,6 +26,19 @@ export default function TabsLayout() {
   useEffect(() => {
     void setBadge(count);
   }, [count]);
+  // Push tới khi app đang mở → làm mới thông báo + trang chủ ngay; chạm vào push → mở màn Thông báo.
+  const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      subscribePush(
+        () => {
+          void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+          void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        },
+        () => router.navigate('/notifications'),
+      ),
+    [queryClient],
+  );
 
   return (
     <Tabs

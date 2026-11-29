@@ -6,9 +6,11 @@ import { ApiError, errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { DateField, TimeField } from '@/components/DateTimeField';
-import { Button, ButtonRow, Card, Chip, colors, Empty, ErrorText, Field, IconBubble, Loading, Notice, Screen, Tag, type Tone } from '@/components/ui';
+import { Button, ButtonRow, Card, Chip, colors, Empty, ErrorText, Field, IconBubble, Loading, Notice, Screen, Tag } from '@/components/ui';
 import { addDays, formatDate, formatDateTime, formatTime, isTime, parseVnDate, todayVn, vnDateTime } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
+import { usePullRefresh } from '@/lib/listSearch';
+import { bookingTone, technicalTone } from '@/lib/tones';
 
 type Booking = Schemas['MyEquipmentBookingDto'];
 type Equipment = Schemas['EquipmentDto'];
@@ -23,8 +25,6 @@ export function eligibilityMessage(error: unknown): string {
   return errorMessage(error);
 }
 
-const bookingTone = (s: string): Tone => (s === 'In_Use' ? 'success' : s === 'Booked' ? 'primary' : 'default');
-const technicalTone = (s: string): Tone => (s === 'Operational' ? 'success' : s === 'Under_Maintenance' ? 'warning' : 'danger');
 
 /** Thiết bị (KT-05): lịch đặt của tôi (bắt đầu – kiểm tra điều kiện lại, kết thúc, hủy), tìm thiết bị để đặt lịch hoặc báo hỏng (hỏi lại trước khi báo). */
 export default function EquipmentScreen() {
@@ -34,6 +34,7 @@ export default function EquipmentScreen() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<{ id: string; action: 'book' | 'fault' } | null>(null);
   const mine = useQuery({ queryKey: ['myBookings'], queryFn: () => unwrap(api.GET('/api/v1/Equipment_Booking/Mine')) });
+  const pull = usePullRefresh(mine.refetch);
   const found = useQuery({
     queryKey: ['equipmentSearch', search.trim()],
     queryFn: () => unwrap(api.GET('/api/v1/Equipment', { params: { query: { Search: search.trim(), Page_Size: 20 } } })),
@@ -70,7 +71,7 @@ export default function EquipmentScreen() {
   const past = (mine.data ?? []).filter((b) => !active.includes(b)).slice(0, 5);
 
   return (
-    <Screen refreshing={mine.isFetching} onRefresh={() => void mine.refetch()}>
+    <Screen {...pull}>
       <Notice text={message?.text ?? null} tone={message?.tone ?? 'success'} />
       <Card title={vi.equipment.myBookings} icon="calendar">
         {mine.isLoading && <Loading />}

@@ -1,7 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { headerOptions } from '@/components/headerOptions';
@@ -34,8 +35,21 @@ function RootNavigator() {
   );
 }
 
+/**
+ * App quay lại nền trước → TanStack Query coi như "trang được focus": tải lại dữ liệu đã cũ; khi chạy nền thì dừng hỏi định kỳ
+ * (refetchInterval) – tối ưu 2026-11-29. Bản web xem thử đã có sự kiện focus của trình duyệt.
+ */
+function useAppStateFocus() {
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = AppState.addEventListener('change', (state: AppStateStatus) => focusManager.setFocused(state === 'active'));
+    return () => sub.remove();
+  }, []);
+}
+
 export default function RootLayout() {
   const [client] = useState(createQueryClient);
+  useAppStateFocus();
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={client}>

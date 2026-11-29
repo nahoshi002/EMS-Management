@@ -1,22 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { Button, ButtonRow, Card, Chip, colors, Empty, ErrorText, Field, InfoLine, Loading, Notice, Row, Screen, Tag, type Tone, SearchBox, Muted, ShowMore } from '@/components/ui';
-import { addDays, formatDate, todayVn, weekday } from '@/lib/dates';
-import { useShiftNames } from '@/lib/shifts';
+import { Button, ButtonRow, Card, Chip, colors, Empty, ErrorText, Field, InfoLine, Loading, Notice, Row, Screen, Tag, SearchBox, Muted, ShowMore } from '@/components/ui';
+import { formatDate, weekday } from '@/lib/dates';
+import { useMyShifts, useShiftNames } from '@/lib/shifts';
 import { vi } from '@/i18n/vi';
-import { useSearchList } from '@/lib/listSearch';
+import { usePullRefresh, useSearchList } from '@/lib/listSearch';
+import { approvalTone } from '@/lib/tones';
 
 type Swap = Schemas['ShiftSwapViewDto'];
 type Shift = Schemas['ShiftAssignmentDto'];
 type Kind = 'Cover' | 'Swap';
 
-const statusTone = (s: string): Tone =>
-  s === 'Approved' ? 'success' : s === 'Declined' || s === 'Rejected' ? 'danger' : s === 'Cancelled' ? 'default' : 'warning';
+const statusTone = approvalTone;
 const shiftText = (x?: Schemas['SwapShiftInfoDto'] | null) => (x ? `${formatDate(x.workDate)} · ${x.shiftCode}` : '');
 
 /**
@@ -27,24 +27,29 @@ export default function SwapsScreen() {
   const { me, can } = useAuth();
   const queryClient = useQueryClient();
   const params = useLocalSearchParams<{ shift?: string }>();
-  const today = todayVn();
   const [selectedId, setSelectedId] = useState<string | null>(params.shift ?? null);
   const [message, setMessage] = useState<string | null>(null);
 
   const swaps = useQuery({ queryKey: ['mySwaps'], queryFn: () => unwrap(api.GET('/api/v1/Shift_Swap_Request/Mine')), enabled: can(P.shiftSwap.create) });
-  const upcoming = useQuery({
-    queryKey: ['myShifts', 'swap', today],
-    queryFn: () => unwrap(api.GET('/api/v1/Shift_Assignment', { params: { query: { Employee_ID: me!.employeeId!, From: addDays(today, 1), To: addDays(today, 45) } } })),
-    enabled: !!me?.employeeId,
-  });
-  const shiftName = useShiftNames((upcoming.data?.length ?? 0) > 0);
-  const shifts = (upcoming.data ?? []).filter((s) => s.status === 'Planned').sort((a, b) => a.workDate.localeCompare(b.workDate));
+  // Lịch ca dùng chung với Trang chủ / Chấm công (một truy vấn) – đổi được các ca từ ngày mai.
+  const upcoming = useMyShifts(me?.employeeId);
+  const today = upcoming.today;
+  const shifts = useMemo(() => (upcoming.data ?? []).filter((s) => s.status === 'Planned' && s.workDate > today), [upcoming.data, today]);
+  const shiftName = useShiftNames(shifts.length > 0);
   const selected = shifts.find((s) => s.id === selectedId) ?? null;
+  // Mọi hook phải gọi trước lệnh return sớm bên dưới (L1, 2026-11-29: trước đây useSearchList nằm sau return → app văng khi `me` thành null).
+  const toAnswer = useMemo(() => (swaps.data ?? []).filter((s) => s.iAmCounterpart && s.request.status === 'Pending_Counterpart'), [swaps.data]);
+  const others = useMemo(() => (swaps.data ?? []).filter((s) => !toAnswer.includes(s)), [swaps.data, toAnswer]);
+  const history = useSearchList(others, { text: (s) => `${vi.swaps.types[s.request.type] ?? ''} ${vi.swaps.statuses[s.request.status] ?? ''}` });
+  const pull = usePullRefresh(swaps.refetch, upcoming.refetch);
 
   const refresh = async (text: string) => {
     setMessage(text);
-    await queryClient.invalidateQueries({ queryKey: ['mySwaps'] });
-    await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['mySwaps'] }),
+      queryClient.invalidateQueries({ queryKey: ['myShifts'] }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+    ]);
   };
   const respond = useMutation({
     mutationFn: ({ s, accept }: { s: Swap; accept: boolean }) =>
@@ -57,12 +62,9 @@ export default function SwapsScreen() {
   });
 
   if (!me?.employeeId) return <Screen><Notice tone="primary" text={vi.me.noEmployee} /></Screen>;
-  const toAnswer = (swaps.data ?? []).filter((s) => s.iAmCounterpart && s.request.status === 'Pending_Counterpart');
-  const others = (swaps.data ?? []).filter((s) => !toAnswer.includes(s));
-  const history = useSearchList(others, { text: (s) => `${vi.swaps.types[s.request.type] ?? ''} ${vi.swaps.statuses[s.request.status] ?? ''}` });
 
   return (
-    <Screen refreshing={swaps.isFetching} onRefresh={() => { void swaps.refetch(); void upcoming.refetch(); }}>
+    <Screen {...pull}>
       <Notice tone="success" text={message} />
       <ErrorText error={respond.error ?? cancel.error} />
 

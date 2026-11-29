@@ -5,10 +5,11 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { DateField, vnTextToDate } from '@/components/DateTimeField';
-import { Button, Card, Chip, colors, Empty, ErrorText, Field, IconBubble, Loading, Notice, Screen, StatTile, Tag, type Tone, SearchBox, Muted, ShowMore } from '@/components/ui';
+import { Button, Card, Chip, colors, Empty, ErrorText, Field, IconBubble, Loading, Notice, Screen, StatTile, Tag, SearchBox, Muted, ShowMore } from '@/components/ui';
 import { addDays, formatDate, formatDateTime, parseVnDate, todayVn, vnDateTime } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
-import { useSearchList } from '@/lib/listSearch';
+import { approvalTone } from '@/lib/tones';
+import { useSearchList, usePullRefresh } from '@/lib/listSearch';
 
 const TYPES = ['Annual', 'Sick', 'Unpaid'] as const;
 type Leave = Schemas['LeaveRequestListItemDto'];
@@ -16,7 +17,6 @@ type Leave = Schemas['LeaveRequestListItemDto'];
 /** Đơn đã trình vẫn ở trạng thái Nháp trong lúc duyệt (sổ 06) – máy chủ báo bằng pendingApproval / pendingCancellation. */
 const shownStatus = (l: { status: string; pendingApproval?: boolean; pendingCancellation?: boolean }) =>
   l.pendingCancellation ? 'Pending_Cancellation' : l.pendingApproval && l.status === 'Draft' ? 'Pending_Approval' : l.status;
-const statusTone = (s: string): Tone => (s === 'Approved' ? 'success' : s === 'Rejected' ? 'danger' : s === 'Cancelled' || s === 'Draft' ? 'default' : 'warning');
 
 /** Khoảng nghỉ [đầu ngày bắt đầu, đầu ngày sau ngày kết thúc) theo giờ Việt Nam (NFR-TIME-001). */
 export function leaveRange(fromText: string, toText: string): { startAt: string; endAt: string } | null {
@@ -56,6 +56,7 @@ export default function LeaveScreen() {
   });
   // Tìm + "Xem thêm" đồng nhất (2026-11-28): tìm cả tên loại nghỉ, trạng thái tiếng Việt.
   const history = useSearchList(mine.data?.items, { text: (l) => `${vi.leave.types[l.type] ?? ''} ${vi.leave.statuses[shownStatus(l)] ?? ''}` });
+  const pull = usePullRefresh(mine.refetch, balance.refetch);
   const refresh = async (text: string) => {
     setMessage(text);
     await queryClient.invalidateQueries({ queryKey: ['myLeaves'] });
@@ -88,7 +89,7 @@ export default function LeaveScreen() {
 
   if (!employeeId) return <Screen><Notice tone="primary" text={vi.me.noEmployee} /></Screen>;
   return (
-    <Screen refreshing={mine.isFetching} onRefresh={() => { void mine.refetch(); void balance.refetch(); }}>
+    <Screen {...pull}>
       {balances.length > 0 && (
         <View style={styles.tiles}>
           {balances.map((b) => (
@@ -136,11 +137,11 @@ export default function LeaveScreen() {
           const cancellable = can(P.leave.cancel) && ((l.status === 'Draft' && !l.pendingApproval) || (l.status === 'Approved' && !l.pendingCancellation));
           return (
             <View key={l.id} style={styles.item}>
-              <IconBubble name={l.type === 'Sick' ? 'medkit' : 'calendar'} tone={statusTone(st)} />
+              <IconBubble name={l.type === 'Sick' ? 'medkit' : 'calendar'} tone={approvalTone(st)} />
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={styles.itemHead}>
                   <Text style={styles.itemTitle}>{vi.leave.types[l.type] ?? l.type}</Text>
-                  <Tag text={vi.leave.statuses[st] ?? l.status} tone={statusTone(st)} />
+                  <Tag text={vi.leave.statuses[st] ?? l.status} tone={approvalTone(st)} />
                 </View>
                 <Text style={styles.sub}>{`${formatDateTime(l.startAt)} → ${formatDateTime(l.endAt)}`}</Text>
                 {l.reason ? <Text style={styles.sub}>{l.reason}</Text> : null}

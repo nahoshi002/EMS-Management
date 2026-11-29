@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
 import { SearchBox, ShowMore } from '@/components/ui';
 import { vi } from '@/i18n/vi';
-import { fold, useSearchList } from '@/lib/listSearch';
+import { fold, usePullRefresh, useSearchList } from '@/lib/listSearch';
 
 /** Tìm + "Xem thêm" đồng nhất cho mọi danh sách trên app (2026-11-28). */
 describe('listSearch', () => {
@@ -37,5 +37,39 @@ describe('listSearch', () => {
 
     await fireEvent.changeText(screen.getByTestId('search'), 'm3');
     expect(screen.getAllByText(/^Đơn /).map((t) => t.props.children)).toEqual(['Đơn 3']);
+  });
+
+  it('tìm cả theo chữ hiển thị (options.text) – chuỗi tìm tính sẵn theo dữ liệu', async () => {
+    const items = [{ id: 'a', status: 'Approved' }, { id: 'b', status: 'Pending' }];
+    const label: Record<string, string> = { Approved: 'Đã duyệt', Pending: 'Chờ duyệt' };
+    function Labelled() {
+      const list = useSearchList(items, { text: (x) => label[x.status] });
+      return (
+        <View>
+          <SearchBox testID="search" value={list.search} onChangeText={list.setSearch} />
+          {list.visible.map((r) => <Text key={r.id}>{r.id}</Text>)}
+        </View>
+      );
+    }
+    await render(<Labelled />);
+    await fireEvent.changeText(screen.getByTestId('search'), 'cho duyet');
+    expect(screen.getAllByText(/^[ab]$/).map((t) => t.props.children)).toEqual(['b']);
+  });
+
+  it('kéo làm mới: vòng xoay chỉ trong lúc người dùng kéo, chạy mọi truy vấn', async () => {
+    const done: (() => void)[] = [];
+    const refetch = jest.fn(() => new Promise<void>((resolve) => done.push(resolve)));
+    let state: ReturnType<typeof usePullRefresh> | null = null;
+    function Pull() {
+      state = usePullRefresh(refetch, refetch);
+      return <Text>{state.refreshing ? 'on' : 'off'}</Text>;
+    }
+    await render(<Pull />);
+    expect(screen.getByText('off')).toBeTruthy();
+    await act(async () => state!.onRefresh());
+    expect(screen.getByText('on')).toBeTruthy();
+    expect(refetch).toHaveBeenCalledTimes(2);
+    await act(async () => done.forEach((d) => d()));
+    expect(screen.getByText('off')).toBeTruthy();
   });
 });

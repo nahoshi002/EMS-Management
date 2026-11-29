@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { Card, colors, Empty, ErrorText, InfoLine, Loading, Screen, Tag, SearchBox, Muted, ShowMore } from '@/components/ui';
 import { vi } from '@/i18n/vi';
-import { useSearchList } from '@/lib/listSearch';
+import { useSearchList, usePullRefresh } from '@/lib/listSearch';
 
 const money = (v: number) => `${Math.round(v).toLocaleString('vi-VN')} đ`;
 type Slip = Schemas['PayslipDto'];
@@ -13,9 +13,10 @@ type Slip = Schemas['PayslipDto'];
 /** Phiếu lương của tôi (FR-PAY-006, GET /Payslip/Mine – chỉ kỳ đã được phép xem): thực lĩnh nổi bật, mở rộng để xem từng khoản. */
 export default function PayslipsScreen() {
   const slips = useQuery({ queryKey: ['payslips'], queryFn: () => unwrap(api.GET('/api/v1/Payslip/Mine')) });
+  const pull = usePullRefresh(slips.refetch);
   const list = useSearchList(slips.data);
   return (
-    <Screen refreshing={slips.isFetching} onRefresh={() => void slips.refetch()}>
+    <Screen {...pull}>
       {slips.isLoading && <Loading />}
       <ErrorText error={slips.error} />
       {slips.data?.length === 0 && <Card><Empty text={vi.me.noPayslips} icon="wallet-outline" /></Card>}

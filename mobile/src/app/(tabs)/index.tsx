@@ -5,9 +5,12 @@ import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { ActionTile, Avatar, Card, colors, Empty, ErrorText, IconBubble, Loading, Screen, Section, StatTile, type IconName, type Tone } from '@/components/ui';
-import { useShiftNames } from '@/lib/shifts';
+import { useMemo } from 'react';
+import { usePullRefresh } from '@/lib/listSearch';
+import { useMyShifts, useShiftNames } from '@/lib/shifts';
 import { formatDate, todayVn, weekday } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
+import { severityTone } from '@/lib/tones';
 
 /** Ô "Việc của tôi" → màn hình tương ứng trong app (ô không có màn trên app thì chỉ hiện số). */
 const WIDGET_ROUTES: Record<string, Href> = {
@@ -19,7 +22,6 @@ const WIDGET_ROUTES: Record<string, Href> = {
   'TIME.My_Attendance_Month': '/time',
   'TIME.My_Swaps_To_Answer': '/swaps',
 };
-const severityTone = (s: string): Tone => (s === 'Danger' ? 'danger' : s === 'Warning' ? 'warning' : 'primary');
 
 /** Trang chủ: lời chào + ngày, ca hôm nay, thao tác nhanh theo quyền, các ô "Việc của tôi" (GET /Me/Dashboard) bấm để mở màn liên quan. */
 export default function HomeScreen() {
@@ -27,12 +29,11 @@ export default function HomeScreen() {
   const today = todayVn();
   const dashboard = useQuery({ queryKey: ['dashboard'], queryFn: () => unwrap(api.GET('/api/v1/Me/Dashboard')) });
   const profile = useQuery({ queryKey: ['myProfile'], queryFn: () => unwrap(api.GET('/api/v1/My_Profile')), enabled: !!me?.employeeId, retry: false });
-  const todayShifts = useQuery({
-    queryKey: ['myShifts', 'today', today],
-    queryFn: () => unwrap(api.GET('/api/v1/Shift_Assignment', { params: { query: { Employee_ID: me!.employeeId!, From: today, To: today } } })),
-    enabled: can(P.shift.read) && !!me?.employeeId,
-  });
-  const shiftName = useShiftNames((todayShifts.data?.length ?? 0) > 0);
+  // Lịch ca dùng chung với Chấm công / Đổi ca (một truy vấn) – trang chủ chỉ lấy ca hôm nay.
+  const myShifts = useMyShifts(me?.employeeId, can(P.shift.read));
+  const todayShifts = useMemo(() => (myShifts.data ?? []).filter((s) => s.workDate === today), [myShifts.data, today]);
+  const shiftName = useShiftNames(todayShifts.length > 0);
+  const pull = usePullRefresh(dashboard.refetch, myShifts.refetch);
   const mine = (dashboard.data?.widgets ?? []).filter((w) => w.group === 'Me' && vi.home.widgets[w.key]);
   const swapsToAnswer = mine.find((w) => w.key === 'TIME.My_Swaps_To_Answer')?.value ?? 0;
   const name = profile.data?.employee.name ?? me?.loginName ?? '';
@@ -46,10 +47,10 @@ export default function HomeScreen() {
     { title: vi.home.documents, icon: 'document-text', href: '/work', show: can(P.document.read) },
     { title: vi.home.profile, icon: 'id-card', href: '/profile', show: !!me?.employeeId, tone: 'default' },
   ];
-  const planned = (todayShifts.data ?? []).filter((s) => s.status === 'Planned');
+  const planned = todayShifts.filter((s) => s.status === 'Planned');
 
   return (
-    <Screen refreshing={dashboard.isFetching} onRefresh={() => { void dashboard.refetch(); void todayShifts.refetch(); }}>
+    <Screen {...pull}>
       <View style={styles.hero}>
         <Avatar name={name || '?'} size={52} />
         <View style={{ flex: 1 }}>
@@ -66,7 +67,7 @@ export default function HomeScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.todayLabel}>{vi.home.todayShift}</Text>
               <Text style={styles.todayValue}>
-                {todayShifts.isLoading ? vi.common.loading : planned.length > 0 ? planned.map((s) => shiftName(s.workShiftId) || vi.home.hasShift).join(' · ') : vi.home.noShiftToday}
+                {myShifts.isLoading ? vi.common.loading : planned.length > 0 ? planned.map((s) => shiftName(s.workShiftId) || vi.home.hasShift).join(' · ') : vi.home.noShiftToday}
               </Text>
             </View>
           </View>

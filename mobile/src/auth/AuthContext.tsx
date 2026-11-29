@@ -126,10 +126,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (session?.idToken) await signOutOnServer(serverRef.current, session.idToken);
   }, [signOutLocal]);
 
-  const value = useMemo<AuthState>(
-    () => ({ status, me, sessionExpired, signIn, login, logout, can: (p) => me?.permissions.includes(p) ?? false }),
-    [status, me, sessionExpired, signIn, login, logout],
-  );
+  const value = useMemo<AuthState>(() => {
+    // Tra quyền bằng Set (tối ưu 2026-11-29: can() gọi nhiều lần mỗi lần vẽ, trước đây quét cả mảng quyền).
+    const granted = new Set(me?.permissions ?? []);
+    return { status, me, sessionExpired, signIn, login, logout, can: (p) => granted.has(p) };
+  }, [status, me, sessionExpired, signIn, login, logout]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

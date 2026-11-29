@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
@@ -8,7 +8,7 @@ import { Button, ButtonRow, Card, colors, Empty, ErrorText, Field, IconBubble, I
 import { formatDate, formatDateTime, formatRelative } from '@/lib/dates';
 import { DocumentOpenError, formatSize, openDocumentVersion } from '@/lib/documents';
 import { vi } from '@/i18n/vi';
-import { useSearchList } from '@/lib/listSearch';
+import { useSearchList, usePullRefresh } from '@/lib/listSearch';
 
 type Task = Schemas['WorkflowTaskQueueItemDto'];
 type Decision = 'Approved' | 'Rejected' | 'Returned';
@@ -29,7 +29,7 @@ export default function WorkScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [picked, setPicked] = useState<Tab | null>(null);
 
-  const open = (assignments.data ?? []).filter((a) => a.assignment.status === 'Open');
+  const open = useMemo(() => (assignments.data ?? []).filter((a) => a.assignment.status === 'Open'), [assignments.data]);
   const counts: Record<Tab, number> = { approvals: tasks.data?.length ?? 0, reads: reads.data?.length ?? 0, assignments: open.length };
   const tabs: Tab[] = canDecide ? ['approvals', 'reads', 'assignments'] : ['reads', 'assignments'];
   const tab = picked ?? tabs.find((t) => counts[t] > 0) ?? tabs[0];
@@ -38,6 +38,7 @@ export default function WorkScreen() {
   const readList = useSearchList(reads.data);
   const assignList = useSearchList(open);
   const current = tab === 'approvals' ? taskList : tab === 'reads' ? readList : assignList;
+  const pull = usePullRefresh(tasks.refetch, reads.refetch, assignments.refetch);
 
   const done = async (text: string, key: string) => {
     setMessage(text);
@@ -50,8 +51,7 @@ export default function WorkScreen() {
   });
 
   return (
-    <Screen refreshing={tasks.isFetching || reads.isFetching || assignments.isFetching}
-      onRefresh={() => { void tasks.refetch(); void reads.refetch(); void assignments.refetch(); }}>
+    <Screen {...pull}>
       <Segmented value={tab} onChange={(t) => { setPicked(t); setMessage(null); }}
         options={tabs.map((t) => ({ value: t, label: counts[t] > 0 ? `${vi.work.tabs[t]} (${counts[t]})` : vi.work.tabs[t] }))} />
       <Notice tone="success" text={message} />

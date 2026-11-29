@@ -1,4 +1,4 @@
-import { distanceMeters, nearestZone, zoneMapHtml } from '@/lib/zoneMap';
+import { distanceMeters, nearestZone, zoneMapHtml, zoneMapPositionScript } from '@/lib/zoneMap';
 
 // Bản đồ vùng chấm công (Google Maps – 2026-11-23): báo trước trong/ngoài vùng (máy chủ vẫn quyết định), trang HTML nhúng an toàn.
 const zones = [
@@ -23,4 +23,12 @@ test('trang bản đồ nhúng dữ liệu an toàn (không đóng thẻ script 
   expect(html).not.toContain('</script><b>');
   expect(html).toContain('key=KEY%261');
   expect(html).toContain('maps.googleapis.com/maps/api/js');
+});
+
+test('vị trí mới gửi vào trang đang mở qua setMe (không dựng lại bản đồ), dữ liệu nhúng an toàn', () => {
+  const html = zoneMapHtml('K', null, [], null);
+  expect(html).toContain('window.setMe=function');
+  const js = zoneMapPositionScript({ latitude: 1, longitude: 2, accuracy: 5 });
+  expect(js).toBe('window.setMe&&window.setMe({"latitude":1,"longitude":2,"accuracy":5});true;');
+  expect(zoneMapPositionScript(null)).toContain('window.setMe(null)');
 });

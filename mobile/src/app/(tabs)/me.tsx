@@ -7,12 +7,14 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { Avatar, Button, ButtonRow, Card, colors, ErrorText, Loading, Muted, Notice, Row, Screen, Tag } from '@/components/ui';
 import { vi } from '@/i18n/vi';
+import { usePullRefresh } from '@/lib/listSearch';
 
 /** Cá nhân: thẻ nhân viên, lối vào hồ sơ / phiếu lương / đơn nghỉ / đổi ca, máy chủ đang dùng, đăng xuất (hỏi lại trước khi đăng xuất). */
 export default function MeScreen() {
   const { me, can, logout } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const profile = useQuery({ queryKey: ['myProfile'], queryFn: () => unwrap(api.GET('/api/v1/My_Profile')), enabled: !!me?.employeeId, retry: false });
+  const pull = usePullRefresh(profile.refetch);
   const e = profile.data?.employee;
   const name = e?.name ?? me?.loginName ?? '';
 
@@ -24,7 +26,7 @@ export default function MeScreen() {
   ].filter((l) => l.show);
 
   return (
-    <Screen refreshing={profile.isFetching} onRefresh={() => void profile.refetch()}>
+    <Screen {...pull}>
       <Card>
         <View style={styles.head}>
           <Avatar name={name || '?'} size={64} />

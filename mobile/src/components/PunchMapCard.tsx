@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
@@ -21,9 +21,12 @@ export function PunchMapCard() {
   const [busy, setBusy] = useState(false);
   const config = useQuery({ queryKey: ['mapConfig'], queryFn: () => unwrap(api.GET('/api/v1/Map_Config')), enabled: allowed, staleTime: 10 * 60_000 });
   const zones = useQuery({ queryKey: ['myGeofences'], queryFn: () => unwrap(api.GET('/api/v1/Attendance_Geofence/Mine')), enabled: allowed, staleTime: 5 * 60_000 });
+  const mapZones = useMemo(
+    () => (zones.data ?? []).map((z) => ({ name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters })),
+    [zones.data],
+  );
   if (!allowed || !config.data?.googleApiKey) return null;
 
-  const mapZones = (zones.data ?? []).map((z) => ({ name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters }));
   const locate = async () => {
     setBusy(true);
     try {

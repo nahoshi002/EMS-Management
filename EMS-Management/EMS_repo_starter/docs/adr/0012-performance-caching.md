@@ -28,6 +28,8 @@ Chủ dự án yêu cầu rà soát và tối ưu toàn bộ hệ thống. Rà m
 | Worker / Outbox | Lô đầy thì xử lý tiếp ngay. Đọc cấu hình Outbox mỗi vòng. Chọn bộ xử lý theo bảng tra (không tạo mọi bộ xử lý). Sự kiện không có bộ xử lý được đánh dấu Done theo lô bằng một lệnh. **Không xóa dòng Outbox.** |
 | Sửa lỗi | Push chỉ chọn máy có thông báo mới (trước đây máy thứ 1.001 trở đi không bao giờ được đẩy). Tin kênh lưu sau từng tin (trước đây dừng giữa lô thì gửi lại). `CompanyJobs.ForEachCompanyAsync` tách lỗi theo công ty cho 13 việc định kỳ. Phát thông báo lưu cả nhóm người nhận một lần; trùng khóa mới quay về lưu từng dòng, bỏ dòng nhật ký treo. |
 | API | Nén phản hồi Brotli/Gzip cho `/api`. Nhật ký use case thành công nhanh ghi mức Debug; chậm ≥ 500 ms ghi Warning. |
+| Web | Tách mã theo trang (lazy route): JS tải lần đầu ≈1,72 MB → ≈1,2 MB. Danh mục tham chiếu giữ 10 phút. Tên nhân viên tra theo lô (`GET /Employee?Filter=id=a\|b`), không tra từng ô. Chọn dòng ngân sách chạy song song, hủy được. Lưới phân ca tra ô bằng Map và chỉ hiện ô chọn khi bấm. Ô chọn bỏ dấu cả chữ "đ". Bộ lọc đã lưu tách theo từng bảng. Gộp `required`, `useOpenParamEffect`, `fold`/`UUID_RE`. |
+| App | Màn Đổi ca gọi mọi hook trước `return` sớm (L1). Một truy vấn lịch ca 45 ngày dùng chung cho Trang chủ, Chấm công và Đổi ca. App quay lại thì tải lại dữ liệu; khi chạy nền thì dừng hỏi định kỳ (`focusManager` + `AppState`). Thông báo dùng `FlatList`; đánh dấu đã đọc thì sửa thẳng dữ liệu đang có. Push nhận khi app mở → làm mới; chạm push → mở màn Thông báo. Bản đồ chấm công gửi vị trí vào trang đang mở (`setMe`), không tải lại Google Maps (tính phí theo lượt tải). Vòng xoay chỉ hiện khi người dùng kéo. `can()` dùng Set. Màu trạng thái gộp vào `lib/tones.ts`. |
 
 ## Không làm (ghi nhận)
 
@@ -49,3 +51,5 @@ Chủ dự án yêu cầu rà soát và tối ưu toàn bộ hệ thống. Rà m
 
 - Số liệu trang chủ có thể trễ tối đa 30 giây. Quyền có thể trễ tối đa 60 giây giữa các tiến trình API khác nhau.
 - Test: `BatchLookupTests`, `PermissionCacheTests` (P1–P8), `OutboxProcessorTests` (SQL), push không bỏ sót, kênh không gửi lại.
+- Web: `EmployeeName.test` kiểm tra tra theo lô. App: Đổi ca khi chưa gắn nhân viên, đánh dấu đã đọc không tải lại danh sách, `usePullRefresh`, tìm theo nhãn hiển thị, `zoneMapPositionScript`.
+- App không tải lại khi có mạng trở lại: cần thêm `@react-native-community/netinfo`, nên chưa làm.

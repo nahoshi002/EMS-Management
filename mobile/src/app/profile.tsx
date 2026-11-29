@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { Card, colors, Empty, ErrorText, InfoLine, Loading, Notice, Screen, Tag, type Tone } from '@/components/ui';
 import { addDays, formatDate, todayVn } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
+import { usePullRefresh } from '@/lib/listSearch';
 
 const SOON_DAYS = 30;
 
@@ -21,11 +22,12 @@ export default function ProfileScreen() {
   const { me } = useAuth();
   const today = todayVn();
   const profile = useQuery({ queryKey: ['myProfile'], queryFn: () => unwrap(api.GET('/api/v1/My_Profile')), enabled: !!me?.employeeId, retry: false });
+  const pull = usePullRefresh(profile.refetch);
   const p = profile.data;
 
   if (!me?.employeeId) return <Screen><Notice tone="primary" text={vi.me.noEmployee} /></Screen>;
   return (
-    <Screen refreshing={profile.isFetching} onRefresh={() => void profile.refetch()}>
+    <Screen {...pull}>
       {profile.isLoading && <Loading />}
       <ErrorText error={profile.error} />
       {p && (

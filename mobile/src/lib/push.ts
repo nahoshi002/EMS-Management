@@ -51,6 +51,27 @@ export async function unregisterPush(): Promise<void> {
   }
 }
 
+/**
+ * Nghe thông báo đẩy khi app đang mở (2026-11-29): nhận được → onReceive (làm mới danh sách / số chưa đọc ngay, không chờ lần hỏi mỗi phút);
+ * người dùng chạm vào thông báo → onOpen (mở màn Thông báo). Trả hàm hủy. Bản web xem thử không có push → không làm gì.
+ */
+export function subscribePush(onReceive: () => void, onOpen: () => void): () => void {
+  if (Platform.OS === 'web') return () => {};
+  try {
+    const received = Notifications.addNotificationReceivedListener(() => onReceive());
+    const response = Notifications.addNotificationResponseReceivedListener(() => {
+      onReceive();
+      onOpen();
+    });
+    return () => {
+      received.remove();
+      response.remove();
+    };
+  } catch {
+    return () => {};
+  }
+}
+
 /** Cập nhật số trên biểu tượng app theo số thông báo chưa đọc. */
 export async function setBadge(count: number): Promise<void> {
   try {

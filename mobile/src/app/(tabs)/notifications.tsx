@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, unwrap, type Schemas } from '@/api/client';
-import { Button, Card, Chip, colors, Empty, ErrorText, Loading, Screen, Segmented, type IconName, SearchBox } from '@/components/ui';
+import { Button, Card, Chip, colors, Empty, ErrorText, Loading, Segmented, type IconName, SearchBox } from '@/components/ui';
 import { formatDateTime, formatRelative } from '@/lib/dates';
 import { vi } from '@/i18n/vi';
-import { useDebounced } from '@/lib/listSearch';
+import { useDebounced, usePullRefresh } from '@/lib/listSearch';
 
 const PAGE = 30;
 type Notification = Schemas['MyNotificationDto'];
+type NotificationPage = { items: Notification[]; pageNumber: number; pageSize: number; totalCount: number };
 
 /** Nhóm thông báo theo thứ tự cố định (máy chủ: NotificationCategories) – biểu tượng + nhãn chữ + màu nhận diện, giống bản web. */
 const CATEGORIES = ['Case', 'Document', 'Personnel', 'Schedule', 'Equipment', 'Other'] as const;
@@ -64,7 +66,15 @@ export default function NotificationsScreen() {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['notifications'] });
   const markRead = useMutation({
     mutationFn: (id: string) => unwrap(api.POST('/api/v1/Notification/{id}/Read', { params: { path: { id } } })),
-    onSuccess: invalidate,
+    // Sửa thẳng mục trong các trang đã tải (tối ưu 2026-11-29 – trước đây tải lại mọi trang của mọi bộ lọc); chỉ hỏi lại số chưa đọc.
+    onSuccess: (updated, id) => {
+      queryClient.setQueriesData<InfiniteData<NotificationPage>>({ queryKey: ['notifications', 'list'] }, (old) => old && {
+        ...old,
+        pages: old.pages.map((p) => ({ ...p, items: p.items.map((x) => (x.id === id ? { ...x, readAt: updated.readAt ?? new Date().toISOString() } : x)) })),
+      });
+      void queryClient.invalidateQueries({ queryKey: ['notifications', 'summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
   });
   const markAll = useMutation({
     mutationFn: () => unwrap(api.POST('/api/v1/Notification/Read_All', { params: { query: category ? { Category: category } : {} } })),
@@ -75,13 +85,16 @@ export default function NotificationsScreen() {
     const route = routeOfNotification(n.sourceType);
     if (route) router.push(route);
   };
-  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const items = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
   const unread = summary.data?.unread ?? 0;
   const byCategory = summary.data?.unreadByCategory ?? {};
   const pending = category ? (byCategory[category] ?? 0) : unread;
+  const pull = usePullRefresh(list.refetch, summary.refetch);
+  const onMarkRead = useCallback((x: Notification) => markRead.mutate(x.id), [markRead.mutate]);
 
-  return (
-    <Screen refreshing={list.isRefetching} onRefresh={() => { void list.refetch(); void summary.refetch(); }}>
+  // FlatList (cuộn ảo, tối ưu 2026-11-29): chỉ vẽ các mục đang thấy; cuộn gần cuối tự tải trang kế tiếp (vẫn giữ nút "Xem thêm").
+  const header = (
+    <View style={styles.header}>
       <Card
         title={unread > 0 ? `${vi.notifications.title} · ${vi.notifications.unreadCount(unread)}` : vi.notifications.title}
         right={
@@ -107,23 +120,40 @@ export default function NotificationsScreen() {
       {!list.isLoading && items.length === 0 && (
         <Card><Empty icon="notifications-off-outline" text={term ? vi.common.noMatch : unreadOnly ? vi.notifications.noneUnread : vi.notifications.none} /></Card>
       )}
-      {items.length > 0 && (
-        <View style={styles.list}>
-          {items.map((n, i) => <Item key={n.id} n={n} last={i === items.length - 1} onOpen={open} onMarkRead={(x) => markRead.mutate(x.id)} />)}
-        </View>
-      )}
-      {list.hasNextPage && <Button title={vi.notifications.more} icon="chevron-down" onPress={() => void list.fetchNextPage()} loading={list.isFetchingNextPage} />}
-    </Screen>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['left', 'right']}>
+      <FlatList
+        data={items}
+        keyExtractor={(n) => n.id}
+        renderItem={({ item, index }) => (
+          <Item n={item} first={index === 0} last={index === items.length - 1} onOpen={open} onMarkRead={onMarkRead} />
+        )}
+        ListHeaderComponent={header}
+        ListFooterComponent={list.hasNextPage
+          ? <View style={styles.footer}><Button title={vi.notifications.more} icon="chevron-down" onPress={() => void list.fetchNextPage()} loading={list.isFetchingNextPage} /></View>
+          : undefined}
+        onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); }}
+        onEndReachedThreshold={0.5}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl {...pull} colors={[colors.primary]} />}
+      />
+    </SafeAreaView>
   );
 }
 
-function Item({ n, last, onOpen, onMarkRead }: { n: Notification; last: boolean; onOpen: (n: Notification) => void; onMarkRead: (n: Notification) => void }) {
+function Item({ n, first, last, onOpen, onMarkRead }: {
+  n: Notification; first: boolean; last: boolean; onOpen: (n: Notification) => void; onMarkRead: (n: Notification) => void;
+}) {
   const isUnread = !n.readAt;
   const { color, icon } = metaOf(n.category);
   const route = routeOfNotification(n.sourceType);
   // Nút ✓ đứng cạnh (không lồng trong) vùng bấm chính: trên web một <button> không được chứa <button> khác.
   return (
-    <View style={[styles.item, isUnread && styles.itemUnread, last && { borderBottomWidth: 0 }]}>
+    <View style={[styles.item, isUnread && styles.itemUnread, first && styles.itemFirst, last && styles.itemLast]}>
       <Pressable testID={`notification-${n.id}`} accessibilityRole="button"
         accessibilityLabel={`${isUnread ? `${vi.notifications.unread}: ` : ''}${n.title}, ${formatDateTime(n.createdAt)}`}
         accessibilityHint={route ? vi.notifications.openHint : isUnread ? vi.notifications.markRead : undefined}
@@ -154,12 +184,18 @@ function Item({ n, last, onOpen, onMarkRead }: { n: Notification; last: boolean;
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  // Cùng khổ với <Screen>: lề 16, tối đa 640 (bản web).
+  content: { padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  header: { gap: 12, marginBottom: 12 },
+  footer: { marginTop: 12 },
   chips: { gap: 8, paddingVertical: 2 },
-  list: { backgroundColor: colors.card, borderRadius: 14, overflow: 'hidden' },
   item: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, paddingHorizontal: 14,
+    flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: colors.card,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, borderLeftWidth: 3, borderLeftColor: 'transparent',
   },
+  itemFirst: { borderTopLeftRadius: 14, borderTopRightRadius: 14 },
+  itemLast: { borderBottomLeftRadius: 14, borderBottomRightRadius: 14, borderBottomWidth: 0 },
   itemUnread: { backgroundColor: colors.primarySoft, borderLeftColor: colors.primary },
   main: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   badge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
