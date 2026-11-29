@@ -64,3 +64,5 @@
 
 # Script shell ch?y tr?n Linux (deploy/backup) lu?n xu?ng d?ng LF.
 *.sh text eol=lf
+# Tệp env mẫu và compose đọc trên Linux/Docker – luôn LF (CRLF có thể lọt ký tự \r vào giá trị).
+*.env.example text eol=lf
