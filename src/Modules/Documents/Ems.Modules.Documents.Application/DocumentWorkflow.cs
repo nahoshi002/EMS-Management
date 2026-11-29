@@ -31,7 +31,7 @@ internal sealed class DocumentWorkflowResource(IDocumentsDbContext db) : IWorkfl
     }
 
     public static string VersionOf(Document document) =>
-        $"{Convert.ToBase64String(document.RowVersion)}|{(document.UpdatedAt ?? document.CreatedAt).UtcTicks}";
+        document.WorkflowVersion();
 }
 
 /// <summary>

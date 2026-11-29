@@ -158,13 +158,11 @@ internal sealed class RiskAccess(IPermissionService permissions, ICurrentUser cu
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
         var assigned = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToList();
-        var users = new HashSet<Guid>();
-        foreach (var department in scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct())
-            foreach (var employee in await humanResource.GetPrimaryEmployeeIdsAsync(department, Today, cancellationToken))
-                if (await security.FindActiveUserIdByEmployeeAsync(employee, cancellationToken) is { } user)
-                    users.Add(user);
-        return new Scope(scopes.Any(s => s.ScopeType == ScopeTypes.Company), assigned, users, scopes.Any(s => s.ScopeType == ScopeTypes.Self),
-            scopes.Count == 0);
+        var company = scopes.Any(s => s.ScopeType == ScopeTypes.Company);
+        // Toàn công ty thì không cần dựng danh sách người của đơn vị (trước đây luôn dựng, mỗi nhân viên một truy vấn).
+        var departments = company ? [] : scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct().ToList();
+        var users = departments.Count == 0 ? [] : (await humanResource.GetDepartmentUserIdsAsync(departments, Today, cancellationToken)).ToHashSet();
+        return new Scope(company, assigned, users, scopes.Any(s => s.ScopeType == ScopeTypes.Self), scopes.Count == 0);
     }
 
     public async Task<IQueryable<Risk>> RisksAsync(IRisksDbContext db, string permissionCode, CancellationToken cancellationToken)

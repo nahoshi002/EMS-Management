@@ -947,3 +947,32 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129014526_PerformanceIndexes'
+)
+BEGIN
+    CREATE INDEX [IX_Leave_Request_Company_ID_Leave_Request_Status_Leave_Request_Start_At] ON [Attendance].[Leave_Request] ([Company_ID], [Leave_Request_Status], [Leave_Request_Start_At]) INCLUDE ([Leave_Request_End_At], [Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129014526_PerformanceIndexes'
+)
+BEGIN
+    CREATE INDEX [IX_Attendance_Company_ID_Attendance_Work_Date] ON [Attendance].[Attendance] ([Company_ID], [Attendance_Work_Date]) INCLUDE ([Attendance_Status], [Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129014526_PerformanceIndexes'
+)
+BEGIN
+    INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129014526_PerformanceIndexes', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

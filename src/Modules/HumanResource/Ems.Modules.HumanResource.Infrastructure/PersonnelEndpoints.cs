@@ -306,15 +306,13 @@ internal sealed class PersonnelLifecycleJob(IOrganizationModuleApi organization,
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var changed = await scope.ServiceProvider.GetRequiredService<PersonnelLifecycleService>().RunAsync(cancellationToken);
             // FR-HR-002: quyết định kết luận thử việc tới ngày hiệu lực → Passed/Failed.
             changed += await scope.ServiceProvider.GetRequiredService<ProbationService>().ApplyConclusionsAsync(cancellationToken);
             if (changed > 0) logger.LogInformation("HR công ty {CompanyId}: {Count} thay đổi theo ngày hiệu lực.", companyId, changed);
-        }
+        }, cancellationToken);
     }
 }
 
@@ -329,13 +327,11 @@ internal sealed class CredentialReminderJob(IOrganizationModuleApi organization,
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var created = await scope.ServiceProvider.GetRequiredService<CredentialReminderService>().RunAsync(cancellationToken);
             if (created > 0) logger.LogInformation("Đã tạo {Count} thông báo nhắc hạn chứng chỉ cho công ty {CompanyId}.", created, companyId);
-        }
+        }, cancellationToken);
     }
 }
 
@@ -350,12 +346,10 @@ internal sealed class ProbationReminderJob(IOrganizationModuleApi organization, 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var created = await scope.ServiceProvider.GetRequiredService<ProbationService>().RemindAsync(cancellationToken);
             if (created > 0) logger.LogInformation("Đã tạo {Count} thông báo nhắc hạn thử việc cho công ty {CompanyId}.", created, companyId);
-        }
+        }, cancellationToken);
     }
 }

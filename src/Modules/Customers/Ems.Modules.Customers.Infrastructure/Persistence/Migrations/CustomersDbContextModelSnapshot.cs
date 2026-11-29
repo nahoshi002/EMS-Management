@@ -751,6 +751,8 @@ namespace Ems.Modules.Customers.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CompanyId", "ResultInteractionId");
 
+                    b.HasIndex("CompanyId", "Status", "DueAt");
+
                     b.ToTable("Customer_Care_Task", "Customer");
                 });
 

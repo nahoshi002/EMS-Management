@@ -88,5 +88,39 @@ public sealed class CareChannelTests : IDisposable
 
     private Task<int> Dispatch() => _app.WithScope(sp => sp.GetRequiredService<ChannelDispatcher>().RunAsync(50, default));
 
+    /// <summary>Sửa lỗi 2026-11-29: dừng giữa lô (Worker tắt) – tin đã gửi phải được lưu là Sent, không còn Queued để bị gửi lại.</summary>
+    [Fact]
+    public async Task Stopping_mid_batch_keeps_already_sent_messages_as_sent()
+    {
+        var (customer, agreed, notAsked) = await SeedAsync();
+        await _app.Send(new RecordConsentCommand(agreed, "Sms", true, "Đồng ý"));
+        await _app.Send(new RecordConsentCommand(notAsked, "Sms", true, "Đồng ý"));
+        Assert.True((await _app.Send(new SendCareMessageCommand(customer, "Sms", [agreed, notAsked], "Tin thử"))).IsSuccess);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _app.WithScope(sp =>
+        {
+            var options = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ChannelOptions>>();
+            var provider = new StopAfterFirst(options.Value.For(ChannelMessageChannel.Sms).Mode);
+            return new ChannelDispatcher(sp.GetRequiredService<Ems.Modules.Communication.Application.ICommunicationDbContext>(), [provider], options,
+                _app.Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ChannelDispatcher>.Instance).RunAsync(50, default);
+        }));
+
+        var after = await Messages();
+        Assert.Equal(1, after.Count(m => m.Status == ChannelMessageStatus.Sent));
+        Assert.Equal(1, after.Count(m => m.Status == ChannelMessageStatus.Queued));
+    }
+
+    private sealed class StopAfterFirst(string mode) : IChannelProvider
+    {
+        private int _calls;
+
+        public ChannelMessageChannel Channel => ChannelMessageChannel.Sms;
+
+        public string Mode => mode;
+
+        public Task<ChannelSendResult> SendAsync(ChannelMessage message, ChannelProviderOptions options, CancellationToken cancellationToken) =>
+            ++_calls == 1 ? Task.FromResult(new ChannelSendResult(true, "p-1", null)) : throw new OperationCanceledException("Worker dừng");
+    }
+
     public void Dispose() => _app.Dispose();
 }

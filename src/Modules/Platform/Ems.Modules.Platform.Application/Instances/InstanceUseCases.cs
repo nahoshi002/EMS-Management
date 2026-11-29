@@ -113,13 +113,11 @@ internal sealed class InstanceQueryHandlers(IPlatformDbContext db, InstanceAcces
             .WhereIf(query.Status.HasValue, i => i.Status == query.Status)
             .WhereIf(!string.IsNullOrWhiteSpace(query.ResourceType), i => i.ResourceType == query.ResourceType)
             .WhereIf(query.ResourceId.HasValue, i => i.ResourceId == query.ResourceId)
-            .ToPageAsync(query.Page, Sort, WorkflowInstanceMappings.Projection, cancellationToken);
+            // Lấy luôn thực thể (đã AsNoTracking) để có người trình – không cần lượt truy vấn thứ hai.
+            .ToPageAsync(query.Page, Sort, i => i, cancellationToken);
         if (paged.IsFailure) return paged.Error;
         var page = paged.Value;
-        var ids = page.Items.Select(i => i.Id).ToList();
-        var submittedBy = await db.WorkflowInstances.AsNoTracking().Where(i => ids.Contains(i.Id))
-            .Select(i => new { i.Id, i.CreatedByUserId }).ToDictionaryAsync(x => x.Id, x => x.CreatedByUserId, cancellationToken);
-        return new PagedResult<WorkflowInstanceListItemDto>(page.Items.Select(i => WorkflowInstanceListItemDto.From(i, submittedBy.GetValueOrDefault(i.Id))).ToList(),
+        return new PagedResult<WorkflowInstanceListItemDto>(page.Items.Select(i => WorkflowInstanceListItemDto.From(i.ToDto(), i.CreatedByUserId)).ToList(),
             page.PageNumber, page.PageSize, page.TotalCount) { Fields = page.Fields };
     }
 

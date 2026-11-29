@@ -29,7 +29,7 @@ public static class ProjectReportDocument
             [
                 $"Kỳ: {Day(report.From)} – {Day(report.To)}",
                 $"Cơ sở tính %: {report.ProgressBasis}",
-                $"Lập lúc: {TimeZoneInfo.ConvertTime(report.GeneratedAt, EmsTime.Vietnam).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
+                $"Lập lúc: {EmsTime.FormatLocal(report.GeneratedAt)}",
             ],
             [
                 new DocumentSection("Tiến độ dự án", new ExportTable(

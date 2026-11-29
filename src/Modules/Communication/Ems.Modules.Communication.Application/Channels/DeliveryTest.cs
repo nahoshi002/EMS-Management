@@ -28,7 +28,7 @@ internal sealed class DeliveryTestHandler(ISystemEmailSender email, IChannelMess
 
     public async Task<Result<DeliveryTestResult>> Handle(SendDeliveryTestCommand command, CancellationToken cancellationToken)
     {
-        var at = clock.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm");
+        var at = Ems.SharedKernel.Time.EmsTime.FormatLocal(clock.GetUtcNow());
         var text = $"EMS gửi thử cấu hình lúc {at}. Nhận được tin này nghĩa là cấu hình gửi đang hoạt động.";
         if (string.Equals(command.Channel, "Email", StringComparison.OrdinalIgnoreCase))
         {

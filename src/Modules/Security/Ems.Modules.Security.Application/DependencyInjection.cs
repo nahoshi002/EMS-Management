@@ -20,6 +20,9 @@ public static class DependencyInjection
         services.AddSingleton<Services.PermissionDirectory>();
         services.AddScoped<Services.GrantResolver>();
         services.AddScoped<IPermissionService, PermissionService>();
+        // Bộ nhớ tạm quyền 60 giây, tự xóa khi bảng quyền/phân công đổi (chốt 2026-11-29).
+        services.AddSingleton<Services.PermissionCache>();
+        services.AddSingleton<Ems.BuildingBlocks.Application.Persistence.IEntityChangeListener>(sp => sp.GetRequiredService<Services.PermissionCache>());
         services.AddScoped<ISecurityModuleApi, SecurityModuleApi>();
         services.AddScoped<Credentials.PasswordSignInService>(); // KT-01
         AddExports(services);

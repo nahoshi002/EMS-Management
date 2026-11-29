@@ -132,10 +132,27 @@ internal sealed class NotificationPublisher(ICommunicationDbContext db, ICurrent
         var existing = (await db.Notifications.IgnoreQueryFilters().Where(n => values.Contains(n.DeduplicationKey))
             .Select(n => n.DeduplicationKey).ToListAsync(cancellationToken)).ToHashSet();
 
-        var created = 0;
-        foreach (var (userId, key) in keys.Where(k => !existing.Contains(k.Value)))
+        var fresh = keys.Where(k => !existing.Contains(k.Value))
+            .Select(k => Notification.Create(currentUser.CompanyId, k.Key, request.SourceType, request.SourceId, request.Title, k.Value)).ToList();
+        if (fresh.Count == 0) return 0;
+
+        // Thường không trùng: lưu cả nhóm người nhận trong một lần (tối ưu 2026-11-29 – trước đây mỗi người một lần lưu).
+        db.Notifications.AddRange(fresh);
+        try
         {
-            var notification = Notification.Create(currentUser.CompanyId, userId, request.SourceType, request.SourceId, request.Title, key);
+            await db.SaveChangesAsync(cancellationToken);
+            return fresh.Count;
+        }
+        catch (UniqueConstraintViolationException)
+        {
+            // Worker khác vừa tạo một phần: bỏ cả nhóm rồi lưu từng thông báo như trước để giữ phần chưa có.
+            DetachPending();
+        }
+
+        var created = 0;
+        foreach (var notification in fresh)
+        {
+            var key = notification.DeduplicationKey;
             db.Notifications.Add(notification);
             try
             {
@@ -145,9 +162,20 @@ internal sealed class NotificationPublisher(ICommunicationDbContext db, ICurrent
             catch (UniqueConstraintViolationException)
             {
                 logger.LogDebug("Thông báo {Key} đã được tạo song song; bỏ qua.", key);
-                ((Microsoft.EntityFrameworkCore.DbContext)db).Entry(notification).State = EntityState.Detached;
+                DetachPending();
             }
         }
         return created;
+    }
+
+    /// <summary>
+    /// Lần lưu bị trùng khóa: bỏ thông báo chưa lưu CÙNG dòng nhật ký kiểm toán / Outbox đã sinh cho lần lưu đó (nếu không, lần lưu sau ghi thừa các dòng này).
+    /// </summary>
+    private void DetachPending()
+    {
+        var context = (Microsoft.EntityFrameworkCore.DbContext)db;
+        foreach (var entry in context.ChangeTracker.Entries().Where(e => e.State == EntityState.Added
+                     && e.Metadata.ClrType.Name is nameof(Notification) or "AuditLog" or "OutboxEvent").ToList())
+            entry.State = EntityState.Detached;
     }
 }

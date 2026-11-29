@@ -444,6 +444,8 @@ namespace Ems.Modules.Platform.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SourceType", "SourceId");
 
+                    b.HasIndex("Status", "ExpiresAt", "CreatedAt");
+
                     b.ToTable("Signing_Request", "Platform");
                 });
 
@@ -627,6 +629,10 @@ namespace Ems.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnName("Workflow_Version_ID");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "CreatedAt");
+
+                    b.HasIndex("CompanyId", "CreatedByUserId");
 
                     b.HasIndex("CompanyId", "WorkflowVersionId");
 

@@ -22,12 +22,10 @@ internal sealed class CommitmentLifecycleJob(
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var changed = await scope.ServiceProvider.GetRequiredService<CommitmentLifecycleService>().RunAsync(cancellationToken);
             if (changed > 0) logger.LogInformation("Đã cập nhật {Count} cam kết đào tạo cho công ty {CompanyId}.", changed, companyId);
-        }
+        }, cancellationToken);
     }
 }

@@ -250,6 +250,10 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CompanyId", "ShiftAssignmentId");
 
+                    b.HasIndex("CompanyId", "WorkDate");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CompanyId", "WorkDate"), new[] { "Status", "EmployeeId" });
+
                     b.HasIndex("CompanyId", "PeriodId", "EmployeeId", "WorkDate")
                         .IsUnique();
 
@@ -590,6 +594,10 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                     b.HasIndex("EmployeeId");
 
                     b.HasIndex("CompanyId", "EmployeeId", "StartAt");
+
+                    b.HasIndex("CompanyId", "Status", "StartAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CompanyId", "Status", "StartAt"), new[] { "EndAt", "EmployeeId" });
 
                     b.ToTable("Leave_Request", "Attendance");
                 });

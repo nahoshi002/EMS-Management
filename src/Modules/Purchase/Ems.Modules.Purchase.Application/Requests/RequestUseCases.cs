@@ -323,7 +323,7 @@ internal sealed class RequestWorkflow(IPurchaseDbContext db, IFinanceModuleApi f
 
     public string ResourceType => Type;
 
-    public static string VersionOf(PurchaseRequest r) => $"{Convert.ToBase64String(r.RowVersion)}|{(r.UpdatedAt ?? r.CreatedAt).UtcTicks}";
+    public static string VersionOf(PurchaseRequest r) => r.WorkflowVersion();
 
     public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
     {

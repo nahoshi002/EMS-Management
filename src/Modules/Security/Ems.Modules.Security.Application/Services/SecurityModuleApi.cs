@@ -23,17 +23,16 @@ internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider cloc
     public async Task<SessionValidationResult> ValidateSessionAsync(Guid userId, Guid companyId, DateTimeOffset issuedAt,
         CancellationToken cancellationToken = default)
     {
-        var status = await db.Users.IgnoreQueryFilters().AsNoTracking()
+        // Một truy vấn cho mỗi request (trước đây hai): trạng thái tài khoản + có thu hồi phiên sau thời điểm cấp token.
+        var revocations = db.SessionRevocations.IgnoreQueryFilters();
+        var row = await db.Users.IgnoreQueryFilters().AsNoTracking()
             .Where(u => u.Id == userId && u.CompanyId == companyId)
-            .Select(u => (UserStatus?)u.Status)
+            .Select(u => new { u.Status, Revoked = revocations.Any(r => r.UserId == userId && r.CompanyId == companyId && r.RevokedAt >= issuedAt) })
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (status is null) return SessionValidationResult.UserNotFound;
-        if (status != UserStatus.Active) return SessionValidationResult.UserLocked;
-
-        var revoked = await db.SessionRevocations.IgnoreQueryFilters().AsNoTracking()
-            .AnyAsync(r => r.UserId == userId && r.CompanyId == companyId && r.RevokedAt >= issuedAt, cancellationToken);
-        return revoked ? SessionValidationResult.SessionRevoked : SessionValidationResult.Valid;
+        if (row is null) return SessionValidationResult.UserNotFound;
+        if (row.Status != UserStatus.Active) return SessionValidationResult.UserLocked;
+        return row.Revoked ? SessionValidationResult.SessionRevoked : SessionValidationResult.Valid;
     }
 
     public Task<Guid?> GetLinkedEmployeeIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
@@ -71,6 +70,17 @@ internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider cloc
     public Task<Guid?> FindActiveUserIdByEmployeeAsync(Guid employeeId, CancellationToken cancellationToken = default) =>
         db.Users.AsNoTracking().Where(u => u.EmployeeId == employeeId && u.Status == UserStatus.Active)
             .Select(u => (Guid?)u.Id).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, Guid>> GetActiveUserIdsByEmployeesAsync(IReadOnlyCollection<Guid> employeeIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (employeeIds.Count == 0) return new Dictionary<Guid, Guid>();
+        var ids = employeeIds.Distinct().ToList();
+        var rows = await db.Users.AsNoTracking().Where(u => u.EmployeeId != null && ids.Contains(u.EmployeeId.Value) && u.Status == UserStatus.Active)
+            .Select(u => new { EmployeeId = u.EmployeeId!.Value, u.Id }).ToListAsync(cancellationToken);
+        // FR-IAM-001: tối đa một tài khoản hoạt động mỗi nhân viên – vẫn chọn một nếu dữ liệu cũ lệch.
+        return rows.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.First().Id);
+    }
 
     public async Task<Guid?> FindEffectiveDelegationAsync(Guid fromUserId, Guid toUserId, string resourceType, DateTimeOffset at,
         CancellationToken cancellationToken = default)

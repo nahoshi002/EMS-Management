@@ -200,7 +200,16 @@ public sealed class LeaveTypeOptions
 internal sealed class TimeAccess(IPermissionService permissions, ICurrentUser currentUser, ISecurityModuleApi security,
     IHumanResourceModuleApi humanResource, TimeProvider clock)
 {
+    private readonly Dictionary<string, IReadOnlyCollection<Guid>?> _employees = new(StringComparer.Ordinal);
+
+    /// <summary>Nhân viên trong phạm vi quyền (null = toàn công ty); nhớ theo mã quyền trong một request.</summary>
     public async Task<IReadOnlyCollection<Guid>?> EmployeesAsync(string permissionCode, CancellationToken cancellationToken)
+    {
+        if (_employees.TryGetValue(permissionCode, out var cached)) return cached;
+        return _employees[permissionCode] = await ResolveEmployeesAsync(permissionCode, cancellationToken);
+    }
+
+    private async Task<IReadOnlyCollection<Guid>?> ResolveEmployeesAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
         if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
@@ -208,8 +217,8 @@ internal sealed class TimeAccess(IPermissionService permissions, ICurrentUser cu
         var ids = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
         if (scopes.Any(s => s.ScopeType == ScopeTypes.Self) && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
             ids.Add(self);
-        foreach (var department in scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct())
-            ids.UnionWith(await humanResource.GetPrimaryEmployeeIdsAsync(department, clock.GetLocalToday(), cancellationToken));
+        var departments = scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct().ToList();
+        if (departments.Count > 0) ids.UnionWith(await humanResource.GetPrimaryEmployeeIdsAsync(departments, clock.GetLocalToday(), cancellationToken));
         return ids;
     }
 

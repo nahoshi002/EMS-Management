@@ -42,8 +42,7 @@ internal sealed class CustomersDashboard(ICustomersDbContext db, IPermissionServ
         if (await permissions.HasPermissionAsync(CustomerPermissions.ReportRead, cancellationToken))
         {
             var scope = await access.CustomerIdsAsync(db, CustomerPermissions.ReportRead, cancellationToken);
-            var customers = scope?.ToList() ?? await db.Customers.AsNoTracking().Select(c => c.Id).ToListAsync(cancellationToken);
-            var stats = await SurveyStats.ComputeAsync(db, customers, now.AddDays(-30), now, cancellationToken);
+            var stats = await SurveyStats.ComputeAsync(db, scope?.ToList(), now.AddDays(-30), now, cancellationToken);
             widgets.Add(new("CRM.Satisfaction_30d", "Customer", stats.AverageScore,
                 stats.AverageScore is null ? DashboardSeverity.Info : stats.AverageScore < 3 ? DashboardSeverity.Danger : stats.AverageScore < 4 ? DashboardSeverity.Warning
                     : DashboardSeverity.Ok, "/crm/care-programs", 5, stats.ByScore.Select(s => new DashboardPointDto(s.Key, s.Value)).ToList()));

@@ -23,6 +23,12 @@ public abstract class AuditableEntity : Entity, IAuditable, IHasRowVersion
     public Guid? UpdatedByUserId { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
 
+    /// <summary>
+    /// Phiên bản hồ sơ chụp khi trình duyệt (BR-WF-01): Row_Version + thời điểm sửa cuối. Dùng chung cho mọi bộ cung cấp hồ sơ quy trình
+    /// (trước đây mỗi phân hệ tự viết lại cùng một công thức – gộp 2026-11-29).
+    /// </summary>
+    public string WorkflowVersion() => $"{Convert.ToBase64String(RowVersion)}|{(UpdatedAt ?? CreatedAt).UtcTicks}";
+
     void ICreationAudited.MarkCreated(DateTimeOffset at, Guid? userId)
     {
         CreatedAt = at;

@@ -1,7 +1,19 @@
 namespace Ems.Modules.HumanResource.Contracts;
 
 /// <summary>Nơi công tác chính của nhân viên tại một ngày (FR-HR-004).</summary>
-public sealed record EmployeePlacement(Guid EmployeeId, Guid DepartmentId, Guid PositionId, DateOnly EffectiveFrom, DateOnly? EffectiveTo);
+public sealed record EmployeePlacement(Guid EmployeeId, Guid DepartmentId, Guid PositionId, DateOnly EffectiveFrom, DateOnly? EffectiveTo)
+{
+    /// <summary>Hiệu lực tại ngày <paramref name="day"/> – khoảng [từ, đến) (D16).</summary>
+    public bool Covers(DateOnly day) => EffectiveFrom <= day && (EffectiveTo == null || EffectiveTo > day);
+}
+
+/// <summary>Tra phân công chính theo (nhân viên, ngày) trên danh sách đã nạp một lần (thay cho mỗi ngày một truy vấn).</summary>
+public sealed class PlacementTimeline(IEnumerable<EmployeePlacement> placements)
+{
+    private readonly ILookup<Guid, EmployeePlacement> _byEmployee = placements.ToLookup(p => p.EmployeeId);
+
+    public EmployeePlacement? At(Guid employeeId, DateOnly day) => _byEmployee[employeeId].FirstOrDefault(p => p.Covers(day));
+}
 
 /// <summary>Cổng công khai của HR cho phân hệ khác (ORG kiểm tra người phụ trách, IAM kiểm tra tài khoản nhân viên…).</summary>
 public interface IHumanResourceModuleApi
@@ -9,7 +21,27 @@ public interface IHumanResourceModuleApi
     /// <summary>Nhân viên có tồn tại trong công ty của phiên hiện tại (kiểm tra tham chiếu, không theo phạm vi hồ sơ).</summary>
     Task<bool> EmployeeExistsAsync(Guid employeeId, CancellationToken cancellationToken = default);
 
+    /// <summary>Các mã trong <paramref name="employeeIds"/> là hồ sơ nhân viên có thật (một truy vấn).</summary>
+    Task<IReadOnlySet<Guid>> GetExistingEmployeeIdsAsync(IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken = default);
+
     Task<EmployeePlacement?> GetPrimaryPlacementAsync(Guid employeeId, DateOnly on, CancellationToken cancellationToken = default);
+
+    /// <summary>Như <see cref="GetPrimaryPlacementAsync"/> cho nhiều nhân viên trong một truy vấn (không có phân công chính thì vắng mặt).</summary>
+    Task<IReadOnlyDictionary<Guid, EmployeePlacement>> GetPrimaryPlacementsAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly on,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Như <see cref="GetPrimaryEmployeeIdsAsync(Guid, DateOnly, CancellationToken)"/> cho nhiều đơn vị trong một truy vấn.</summary>
+    Task<IReadOnlyList<Guid>> GetPrimaryEmployeeIdsAsync(IReadOnlyCollection<Guid> departmentIds, DateOnly on, CancellationToken cancellationToken = default);
+
+    /// <summary>Mọi phân công chính của các nhân viên có hiệu lực giao với [<paramref name="from"/>, <paramref name="to"/>] – dùng với <see cref="PlacementTimeline"/>.</summary>
+    Task<PlacementTimeline> GetPrimaryPlacementTimelineAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tài khoản đang hoạt động của nhân viên đang làm việc có phân công chính ở các đơn vị (phạm vi quyền "Đơn vị" theo người phụ trách hồ sơ).
+    /// Hai truy vấn bất kể số người (trước đây mỗi nhân viên một truy vấn).
+    /// </summary>
+    Task<IReadOnlySet<Guid>> GetDepartmentUserIdsAsync(IReadOnlyCollection<Guid> departmentIds, DateOnly on, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Số người theo đơn vị/vị trí tại ngày (FR-ORG-004, FR-ORG-008) – chỉ hồ sơ đã phát hành (Active) mà người gọi được xem

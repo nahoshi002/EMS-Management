@@ -55,7 +55,7 @@ internal sealed class EmployeeWorkflowResource(IHumanResourceDbContext db, TimeP
     }
 
     public static string VersionOf(Employee employee) =>
-        $"{Convert.ToBase64String(employee.RowVersion)}|{(employee.UpdatedAt ?? employee.CreatedAt).UtcTicks}";
+        employee.WorkflowVersion();
 }
 
 /// <summary>Worker: quy trình Approved → hồ sơ Active (phát hành). Idempotent; hồ sơ đã đổi sau khi trình thì bỏ qua.</summary>

@@ -165,13 +165,8 @@ internal sealed class CustomerAccess(IPermissionService permissions, ICurrentUse
 
     private async Task<HashSet<Guid>> DepartmentOwnersAsync(IReadOnlyList<PermissionScope> scopes, CancellationToken cancellationToken)
     {
-        var users = new HashSet<Guid>();
-        var today = clock.GetLocalToday();
-        foreach (var department in scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct())
-            foreach (var employee in await humanResource.GetPrimaryEmployeeIdsAsync(department, today, cancellationToken))
-                if (await security.FindActiveUserIdByEmployeeAsync(employee, cancellationToken) is { } user)
-                    users.Add(user);
-        return users;
+        var departments = scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct().ToList();
+        return departments.Count == 0 ? [] : (await humanResource.GetDepartmentUserIdsAsync(departments, clock.GetLocalToday(), cancellationToken)).ToHashSet();
     }
 }
 

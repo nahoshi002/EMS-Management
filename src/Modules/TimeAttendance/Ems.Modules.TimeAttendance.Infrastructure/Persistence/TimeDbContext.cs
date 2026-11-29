@@ -55,8 +55,12 @@ internal sealed partial class AttendanceRawConfiguration
 internal sealed partial class AttendanceConfiguration
 {
     // Một dòng công cho mỗi nhân viên – ngày trong một phiên bản kỳ (tính song song không tạo trùng).
-    partial void ConfigureCustom(EntityTypeBuilder<Attendance> builder) =>
+    partial void ConfigureCustom(EntityTypeBuilder<Attendance> builder)
+    {
         builder.HasIndex(x => new { x.CompanyId, x.PeriodId, x.EmployeeId, x.WorkDate }).IsUnique();
+        // Bảng công theo ngày / khoảng ngày toàn công ty (danh sách, trang chủ "hôm nay") – tối ưu 2026-11-29.
+        builder.HasIndex(x => new { x.CompanyId, x.WorkDate }).IncludeProperties(x => new { x.Status, x.EmployeeId });
+    }
 }
 
 internal sealed partial class ShiftAssignmentConfiguration
@@ -68,8 +72,12 @@ internal sealed partial class ShiftAssignmentConfiguration
 
 internal sealed partial class LeaveRequestConfiguration
 {
-    partial void ConfigureCustom(EntityTypeBuilder<LeaveRequest> builder) =>
+    partial void ConfigureCustom(EntityTypeBuilder<LeaveRequest> builder)
+    {
         builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.StartAt });
+        // "Đang nghỉ hôm nay" toàn công ty, người duyệt vắng (đơn đã duyệt phủ ngày) – tối ưu 2026-11-29.
+        builder.HasIndex(x => new { x.CompanyId, x.Status, x.StartAt }).IncludeProperties(x => new { x.EndAt, x.EmployeeId });
+    }
 }
 
 internal sealed partial class TimeClockDeviceConfiguration

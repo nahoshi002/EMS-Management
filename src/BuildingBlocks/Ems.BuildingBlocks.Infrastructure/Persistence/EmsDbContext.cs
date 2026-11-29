@@ -15,7 +15,8 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 namespace Ems.BuildingBlocks.Infrastructure.Persistence;
 
 /// <summary>Dịch vụ mà DbContext gốc cần, gom lại để constructor của DbContext phân hệ gọn.</summary>
-public sealed record EmsDbContextServices(ICurrentUser CurrentUser, TimeProvider Clock, ICorrelationContext Correlation);
+public sealed record EmsDbContextServices(ICurrentUser CurrentUser, TimeProvider Clock, ICorrelationContext Correlation,
+    IEnumerable<Ems.BuildingBlocks.Application.Persistence.IEntityChangeListener>? ChangeListeners = null);
 
 /// <summary>
 /// DbContext gốc cho mọi phân hệ. Mỗi phân hệ có DbContext riêng theo schema (sẵn sàng tách dịch vụ),
@@ -105,10 +106,12 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        BeforeSave();
+        var changes = BeforeSave();
         try
         {
-            return base.SaveChanges(acceptAllChangesOnSuccess);
+            var saved = base.SaveChanges(acceptAllChangesOnSuccess);
+            AfterSave(changes);
+            return saved;
         }
         catch (DbUpdateException ex) when (TryGetUniqueViolation(ex, out var constraint))
         {
@@ -118,10 +121,12 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        BeforeSave();
+        var changes = BeforeSave();
         try
         {
-            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            var saved = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            AfterSave(changes);
+            return saved;
         }
         catch (DbUpdateException ex) when (TryGetUniqueViolation(ex, out var constraint))
         {
@@ -151,14 +156,34 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
             foreignKey.DeleteBehavior = DeleteBehavior.NoAction;
     }
 
-    private void BeforeSave()
+    /// <summary>Báo người nghe (bộ nhớ tạm) sau khi lưu thành công; lỗi của người nghe không làm hỏng thao tác đã lưu.</summary>
+    private void AfterSave(IReadOnlyCollection<Ems.BuildingBlocks.Application.Persistence.EntityChange> changes)
     {
+        if (changes.Count == 0 || _services.ChangeListeners is not { } listeners) return;
+        foreach (var listener in listeners)
+        {
+            try
+            {
+                listener.OnSaved(changes);
+            }
+            catch
+            {
+                // Bộ nhớ tạm hết hạn theo thời gian – không chặn nghiệp vụ.
+            }
+        }
+    }
+
+    private IReadOnlyCollection<Ems.BuildingBlocks.Application.Persistence.EntityChange> BeforeSave()
+    {
+        var changes = new HashSet<Ems.BuildingBlocks.Application.Persistence.EntityChange>();
         var now = _services.Clock.GetUtcNow();
         Guid? userId = _services.CurrentUser.IsAuthenticated ? _services.CurrentUser.UserId : null;
         var correlationId = _services.Correlation.CorrelationId;
 
+        // Một lượt phát hiện thay đổi cho cả hai vòng (nhật ký + sự kiện) – trước đây mỗi vòng gọi Entries() một lần, mỗi lần quét toàn bộ.
+        var tracked = ChangeTracker.Entries().ToList();
         var audits = new List<AuditLog>();
-        foreach (var entry in ChangeTracker.Entries().ToList())
+        foreach (var entry in tracked)
         {
             if (entry.Entity is AuditLog or OutboxEvent) continue;
             if (entry.State is EntityState.Unchanged or EntityState.Detached) continue;
@@ -168,6 +193,7 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
             if (entry.State == EntityState.Modified && entry.Entity is IAppendOnly)
                 throw new InvalidOperationException($"{entry.Metadata.ClrType.Name} là bảng chỉ thêm, không được sửa.");
 
+            changes.Add(new(entry.Metadata.ClrType.Name, ResolveCompanyId(entry.Entity)));
             if (entry.State == EntityState.Added && entry.Entity is ICreationAudited created) created.MarkCreated(now, userId);
             if (entry.State == EntityState.Modified && entry.Entity is IAuditable updated) updated.MarkUpdated(now, userId);
 
@@ -183,9 +209,10 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
         }
 
         var outbox = new List<OutboxEvent>();
-        foreach (var entry in ChangeTracker.Entries<Entity>().ToList())
+        foreach (var entry in tracked)
         {
-            var events = entry.Entity.GetDomainEvents();
+            if (entry.Entity is not Entity entity) continue;
+            var events = entity.GetDomainEvents();
             if (events.Count == 0) continue;
 
             var sourceType = entry.Metadata.GetTableName() ?? entry.Metadata.ClrType.Name;
@@ -196,22 +223,23 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
                     eventType = domainEvent.EventType,
                     eventId = domainEvent.EventId,
                     sourceType,
-                    sourceId = entry.Entity.Id,
+                    sourceId = entity.Id,
                     occurredAt = now,
                     correlationId,
                     data = (object)domainEvent,
                 }, JsonOptions);
 
                 outbox.Add(OutboxEvent.Create(
-                    ResolveCompanyId(entry.Entity), sourceType, entry.Entity.Id,
+                    ResolveCompanyId(entity), sourceType, entity.Id,
                     domainEvent.DeduplicationKey ?? $"{domainEvent.EventType}:{domainEvent.EventId:N}",
                     payload, now, userId, domainEvent.NotBefore));
             }
-            entry.Entity.ClearDomainEvents();
+            entity.ClearDomainEvents();
         }
 
         AuditLogs.AddRange(audits);
         OutboxEvents.AddRange(outbox);
+        return changes;
     }
 
     private Guid ResolveCompanyId(object entity) => entity switch

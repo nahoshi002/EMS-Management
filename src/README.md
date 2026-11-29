@@ -131,6 +131,7 @@ dotnet run --project tools/ModelGen -- --verify     # CI: mã 1 nếu Generated/
 | Bật/tắt trình duyệt, trình ký (ADR-0010) | Workflow_Policy theo loại (Off / tối đa 1–3 cấp) + Workflow:GlobalMode; tắt → Auto_Approve qua Outbox; Document:SigningMode Optional/Required/Off; Publish_Direct | Chủ dự án chốt 2026-11-28 – chờ sổ 06 ghi nhận |
 | Lọc theo cột (ADR-0011) | Filter theo khóa SortMap; xuất Excel áp cùng Filter | Chủ dự án chốt 2026-11-28 |
 | Trưởng/phó theo chức danh (ADR-0008 bổ sung) | Position_Leadership Head/Deputy; giao trưởng, trưởng vắng (nghỉ đã duyệt, không tài khoản) → mọi phó; lãnh đạo tự trình → Auto_Approve trừ bước requiredForLeaders | Chủ dự án chốt 2026-11-28 – chờ sổ 06 ghi nhận |
+| Tối ưu hiệu năng (ADR-0012) | Quyền giữ 60 giây (Security:PermissionCacheSeconds, xóa khi bảng quyền/phân công đổi), trang chủ 30 giây (Dashboard:CacheSeconds), Outbox lô đầy chạy tiếp, không xóa Outbox | Chủ dự án chốt 2026-11-29 |
 | Duyệt theo cấp (ADR-0008) | ManagerLevel Unit/Parent/Top/Branch, bỏ qua cấp trùng người, điều kiện bước theo loại hồ sơ | Chủ dự án chốt 2026-11-28 – chờ sổ 06 ghi nhận |
 | Danh sách trạng thái ORG/IAM | `Active/Inactive`, User `Active/Locked` | sổ 06 / `status-values.json` |
 | Gỡ quyền khỏi vai trò | xóa dòng `Role_Permission` (có Audit_Log) – ngoại lệ quy tắc 10 | chủ nghiệp vụ |

@@ -192,6 +192,7 @@ public sealed class ChannelDispatcher(ICommunicationDbContext db, IEnumerable<IC
             if (provider is null)
             {
                 message.AttemptFailed($"Kênh {message.Channel} chưa cấu hình nhà cung cấp (Mode={settings.Mode}).", now, options.Value.MaxAttempts, permanent: false);
+                await db.SaveChangesAsync(CancellationToken.None);
                 continue;
             }
             try
@@ -206,8 +207,10 @@ public sealed class ChannelDispatcher(ICommunicationDbContext db, IEnumerable<IC
                 logger.LogWarning(ex, "Gửi tin {Channel} {MessageId} lỗi.", message.Channel, message.Id);
                 message.AttemptFailed(ex.Message, clock.GetUtcNow(), options.Value.MaxAttempts, permanent: false);
             }
+            // Lưu ngay sau mỗi tin (sửa lỗi 2026-11-29): trước đây chỉ lưu sau cả lô – dừng/hủy giữa lô thì tin đã gửi vẫn là Queued và bị GỬI LẠI.
+            // Không truyền token hủy: tin đã gửi ra ngoài phải được ghi nhận.
+            await db.SaveChangesAsync(CancellationToken.None);
         }
-        if (due.Count > 0) await db.SaveChangesAsync(cancellationToken);
         return due.Count;
     }
 

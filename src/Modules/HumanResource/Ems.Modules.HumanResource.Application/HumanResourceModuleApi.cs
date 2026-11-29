@@ -13,7 +13,8 @@ internal sealed class HumanResourceModuleApi(
     IPermissionService permissions,
     Reports.HeadcountCalculator headcount,
     Personnel.PeopleDirectory people,
-    Microsoft.Extensions.Options.IOptions<Personnel.PersonnelOptions> personnelOptions) : IHumanResourceModuleApi
+    Microsoft.Extensions.Options.IOptions<Personnel.PersonnelOptions> personnelOptions,
+    Ems.Modules.Security.Contracts.ISecurityModuleApi security) : IHumanResourceModuleApi
 {
     public async Task<IReadOnlyDictionary<Guid, EmployeeTermination>> GetTerminationsAsync(IReadOnlyCollection<Guid> employeeIds,
         CancellationToken cancellationToken = default)
@@ -47,11 +48,30 @@ internal sealed class HumanResourceModuleApi(
     public Task<bool> EmployeeExistsAsync(Guid employeeId, CancellationToken cancellationToken = default) =>
         db.Employees.AnyAsync(e => e.Id == employeeId, cancellationToken);
 
+    public async Task<IReadOnlySet<Guid>> GetExistingEmployeeIdsAsync(IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken = default)
+    {
+        if (employeeIds.Count == 0) return new HashSet<Guid>();
+        var ids = employeeIds.Distinct().ToList();
+        return (await db.Employees.AsNoTracking().Where(e => ids.Contains(e.Id)).Select(e => e.Id).ToListAsync(cancellationToken)).ToHashSet();
+    }
+
     public Task<EmployeePlacement?> GetPrimaryPlacementAsync(Guid employeeId, DateOnly on, CancellationToken cancellationToken = default) =>
         db.EmployeeAssignments.AsNoTracking()
             .Where(a => a.EmployeeId == employeeId && a.IsPrimary && a.EffectiveFrom <= on && (a.EffectiveTo == null || a.EffectiveTo > on))
             .Select(a => new EmployeePlacement(a.EmployeeId, a.DepartmentId, a.PositionId, a.EffectiveFrom, a.EffectiveTo))
             .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, EmployeePlacement>> GetPrimaryPlacementsAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly on,
+        CancellationToken cancellationToken = default)
+    {
+        if (employeeIds.Count == 0) return new Dictionary<Guid, EmployeePlacement>();
+        var ids = employeeIds.Distinct().ToList();
+        var rows = await db.EmployeeAssignments.AsNoTracking()
+            .Where(a => ids.Contains(a.EmployeeId) && a.IsPrimary && a.EffectiveFrom <= on && (a.EffectiveTo == null || a.EffectiveTo > on))
+            .Select(a => new EmployeePlacement(a.EmployeeId, a.DepartmentId, a.PositionId, a.EffectiveFrom, a.EffectiveTo))
+            .ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.First());
+    }
 
     public async Task<IReadOnlyList<EmployeeContact>> GetEmployeeContactsAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly on,
         CancellationToken cancellationToken = default)
@@ -87,6 +107,38 @@ internal sealed class HumanResourceModuleApi(
             .Where(a => a.DepartmentId == departmentId && a.IsPrimary && a.EffectiveFrom <= on && (a.EffectiveTo == null || a.EffectiveTo > on)
                         && active.Contains(a.EmployeeId))
             .Select(a => a.EmployeeId).Distinct().ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetPrimaryEmployeeIdsAsync(IReadOnlyCollection<Guid> departmentIds, DateOnly on,
+        CancellationToken cancellationToken = default)
+    {
+        if (departmentIds.Count == 0) return [];
+        var ids = departmentIds.Distinct().ToList();
+        var active = db.Employees.Where(e => e.Status == Domain.EmployeeStatus.Active).Select(e => e.Id);
+        return await db.EmployeeAssignments.AsNoTracking()
+            .Where(a => ids.Contains(a.DepartmentId) && a.IsPrimary && a.EffectiveFrom <= on && (a.EffectiveTo == null || a.EffectiveTo > on)
+                        && active.Contains(a.EmployeeId))
+            .Select(a => a.EmployeeId).Distinct().ToListAsync(cancellationToken);
+    }
+
+    public async Task<PlacementTimeline> GetPrimaryPlacementTimelineAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        if (employeeIds.Count == 0) return new PlacementTimeline([]);
+        var ids = employeeIds.Distinct().ToList();
+        var rows = await db.EmployeeAssignments.AsNoTracking()
+            .Where(a => ids.Contains(a.EmployeeId) && a.IsPrimary && a.EffectiveFrom <= to && (a.EffectiveTo == null || a.EffectiveTo > from))
+            .Select(a => new EmployeePlacement(a.EmployeeId, a.DepartmentId, a.PositionId, a.EffectiveFrom, a.EffectiveTo))
+            .ToListAsync(cancellationToken);
+        return new PlacementTimeline(rows);
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetDepartmentUserIdsAsync(IReadOnlyCollection<Guid> departmentIds, DateOnly on,
+        CancellationToken cancellationToken = default)
+    {
+        if (departmentIds.Count == 0) return new HashSet<Guid>();
+        var employees = await GetPrimaryEmployeeIdsAsync(departmentIds, on, cancellationToken);
+        return (await security.GetActiveUserIdsByEmployeesAsync(employees, cancellationToken)).Values.ToHashSet();
     }
 
     public async Task<IReadOnlyList<Guid>> GetEmployeesInPositionsAsync(Guid departmentId, IReadOnlyCollection<Guid> positionIds, DateOnly on,

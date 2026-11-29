@@ -408,3 +408,40 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261129014545_PerformanceIndexes'
+)
+BEGIN
+    CREATE INDEX [IX_Workflow_Instance_Company_ID_Workflow_Instance_Created_At] ON [Platform].[Workflow_Instance] ([Company_ID], [Workflow_Instance_Created_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261129014545_PerformanceIndexes'
+)
+BEGIN
+    CREATE INDEX [IX_Workflow_Instance_Company_ID_Workflow_Instance_Created_By_User_ID] ON [Platform].[Workflow_Instance] ([Company_ID], [Workflow_Instance_Created_By_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261129014545_PerformanceIndexes'
+)
+BEGIN
+    CREATE INDEX [IX_Signing_Request_Signing_Request_Status_Signing_Request_Expires_At_Signing_Request_Created_At] ON [Platform].[Signing_Request] ([Signing_Request_Status], [Signing_Request_Expires_At], [Signing_Request_Created_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261129014545_PerformanceIndexes'
+)
+BEGIN
+    INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129014545_PerformanceIndexes', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

@@ -169,11 +169,16 @@ internal sealed class PeriodHandlers(
         var period = await db.PayrollPeriods.FirstOrDefaultAsync(p => p.Id == command.PeriodId, cancellationToken);
         if (period is null) return CommonErrors.NotFound(nameof(PayrollPeriod));
         period.EnsureDraft();
-        foreach (var employee in command.Items.Select(i => i.EmployeeId).Distinct())
+        var employees = command.Items.Select(i => i.EmployeeId).Distinct().ToList();
+        var existing = await humanResource.GetExistingEmployeeIdsAsync(employees, cancellationToken);
+        var scope = await access.EmployeesAsync(PayrollPermissions.PeriodManage, cancellationToken);
+        var lines = (await db.PayrollLines.Where(l => l.PayrollPeriodId == period.Id && employees.Contains(l.EmployeeId)).ToListAsync(cancellationToken))
+            .GroupBy(l => l.EmployeeId).ToDictionary(g => g.Key, g => g.First());
+        foreach (var employee in employees)
         {
-            if (!await humanResource.EmployeeExistsAsync(employee, cancellationToken)) return CommonErrors.ReferenceNotFound("Employee", "employeeId");
-            if (!await access.CanAccessAsync(PayrollPermissions.PeriodManage, employee, cancellationToken)) return CommonErrors.NotFound("Employee");
-            var line = await db.PayrollLines.FirstOrDefaultAsync(l => l.PayrollPeriodId == period.Id && l.EmployeeId == employee, cancellationToken);
+            if (!existing.Contains(employee)) return CommonErrors.ReferenceNotFound("Employee", "employeeId");
+            if (scope is not null && !scope.Contains(employee)) return CommonErrors.NotFound("Employee");
+            var line = lines.GetValueOrDefault(employee);
             if (line is null)
             {
                 line = PayrollLine.Create(currentUser.CompanyId, period.Id, employee);
@@ -357,7 +362,7 @@ internal sealed class PeriodWorkflow(IPayrollDbContext db, PayrollEngine engine,
 
     public string ResourceType => Type;
 
-    public static string VersionOf(PayrollPeriod p) => $"{Convert.ToBase64String(p.RowVersion)}|{(p.UpdatedAt ?? p.CreatedAt).UtcTicks}";
+    public static string VersionOf(PayrollPeriod p) => p.WorkflowVersion();
 
     public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
     {

@@ -114,21 +114,27 @@ public sealed class PushDispatcher(ICommunicationDbContext db, IEnumerable<IPush
             return 0;
         }
 
-        var devices = await db.MobileDevices.Where(d => d.Status == MobileDeviceStatus.Active).OrderBy(d => d.NotifiedUntil).Take(batchSize)
+        // Chỉ máy có thông báo chưa đọc MỚI hơn mốc đã đẩy (tối ưu + sửa lỗi 2026-11-29): trước đây lấy 1.000 máy có mốc cũ nhất bất kể có gì mới –
+        // máy không có gì mới không dời mốc nên bị chọn lại mãi, máy thứ 1.001 trở đi không bao giờ được đẩy.
+        var notifications = db.Notifications;
+        var devices = await db.MobileDevices
+            .Where(d => d.Status == MobileDeviceStatus.Active
+                        && notifications.Any(n => n.UserId == d.UserId && n.ReadAt == null && n.CreatedAt > (d.NotifiedUntil ?? d.LastSeenAt)))
+            .OrderBy(d => d.NotifiedUntil).Take(batchSize)
             .ToListAsync(cancellationToken);
         if (devices.Count == 0) return 0;
         var userIds = devices.Select(d => d.UserId).Distinct().ToList();
         var since = devices.Min(d => d.NotifiedUntil ?? d.LastSeenAt);
         var totals = await db.Notifications.AsNoTracking().Where(n => userIds.Contains(n.UserId) && n.ReadAt == null)
             .GroupBy(n => n.UserId).Select(g => new { UserId = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.UserId, x => x.Count, cancellationToken);
-        var recent = await db.Notifications.AsNoTracking().Where(n => userIds.Contains(n.UserId) && n.ReadAt == null && n.CreatedAt > since)
-            .Select(n => new { n.UserId, n.CreatedAt }).ToListAsync(cancellationToken);
+        var recent = (await db.Notifications.AsNoTracking().Where(n => userIds.Contains(n.UserId) && n.ReadAt == null && n.CreatedAt > since)
+            .Select(n => new { n.UserId, n.CreatedAt }).ToListAsync(cancellationToken)).ToLookup(n => n.UserId);
 
         var pending = new List<(MobileDevice Device, PushMessage Message, DateTimeOffset Until)>();
         foreach (var device in devices)
         {
             var mark = device.NotifiedUntil ?? device.LastSeenAt;
-            var fresh = recent.Where(n => n.UserId == device.UserId && n.CreatedAt > mark).ToList();
+            var fresh = recent[device.UserId].Where(n => n.CreatedAt > mark).ToList();
             if (fresh.Count == 0) continue;
             pending.Add((device, new PushMessage(device.PushToken, settings.Title, $"Bạn có {fresh.Count} thông báo mới", totals.GetValueOrDefault(device.UserId, fresh.Count)), fresh.Max(n => n.CreatedAt)));
         }

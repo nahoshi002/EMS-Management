@@ -63,12 +63,10 @@ internal sealed class ChannelDispatchJob(IOrganizationModuleApi organization, IS
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var sent = await scope.ServiceProvider.GetRequiredService<ChannelDispatcher>().RunAsync(200, cancellationToken);
             if (sent > 0) logger.LogInformation("Đã xử lý {Count} tin SMS/Zalo cho công ty {CompanyId}.", sent, companyId);
-        }
+        }, cancellationToken);
     }
 }

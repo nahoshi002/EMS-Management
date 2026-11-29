@@ -509,7 +509,7 @@ internal sealed class OrderWorkflow(IPurchaseDbContext db, OrderBook book, ILogg
 
     public string ResourceType => Type;
 
-    public static string VersionOf(PurchaseOrder o) => $"{Convert.ToBase64String(o.RowVersion)}|{(o.UpdatedAt ?? o.CreatedAt).UtcTicks}";
+    public static string VersionOf(PurchaseOrder o) => o.WorkflowVersion();
 
     /// <summary>Nháp có dòng; bản điều chỉnh không bỏ dòng/giảm dưới phần đã nhận, nghiệm thu (FR-PUR-004 "duyệt lại phần ảnh hưởng").</summary>
     public static async Task<Result> CheckReadyAsync(IPurchaseDbContext db, OrderBook book, PurchaseOrder order, CancellationToken cancellationToken)

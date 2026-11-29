@@ -253,7 +253,12 @@ namespace Ems.Modules.Cases.Infrastructure.Persistence
     internal sealed partial class CaseConfiguration
     {
         // Số hồ sơ tự sinh duy nhất trong công ty (hai lệnh tạo song song cùng số → một bên 409).
-        partial void ConfigureCustom(EntityTypeBuilder<Case> builder) => builder.HasCompanyUniqueIndex(nameof(Case.Number));
+        partial void ConfigureCustom(EntityTypeBuilder<Case> builder)
+        {
+            builder.HasCompanyUniqueIndex(nameof(Case.Number));
+            // Hồ sơ đang mở theo trạng thái (danh sách, trang chủ) – tối ưu 2026-11-29.
+            builder.HasIndex(x => new { x.CompanyId, x.Status });
+        }
     }
 
     internal sealed partial class SLAPolicyStateConfiguration

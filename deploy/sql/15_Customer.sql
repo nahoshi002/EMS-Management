@@ -655,3 +655,24 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129014624_PerformanceIndexes'
+)
+BEGIN
+    CREATE INDEX [IX_Customer_Care_Task_Company_ID_Customer_Care_Task_Status_Customer_Care_Task_Due_At] ON [Customer].[Customer_Care_Task] ([Company_ID], [Customer_Care_Task_Status], [Customer_Care_Task_Due_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Customer].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129014624_PerformanceIndexes'
+)
+BEGIN
+    INSERT INTO [Customer].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129014624_PerformanceIndexes', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

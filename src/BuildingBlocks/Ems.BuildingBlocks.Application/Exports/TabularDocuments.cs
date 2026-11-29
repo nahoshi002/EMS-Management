@@ -100,16 +100,12 @@ public sealed class ListExportHandler<T>(
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
     {
-        var rows = new List<IReadOnlyList<string?>>();
-        for (var page = 1; rows.Count <= maxRows; page++)
-        {
-            var request = build(filters, new PageRequest(page, PageRequest.MaxPageSize, filters.Text("Sort_By"), filters.Columns));
-            if (request.IsFailure) return request.Error;
-            var result = await sender.Send(request.Value, cancellationToken);
-            if (result.IsFailure) return result.Error;
-            rows.AddRange(result.Value.Items.Select(item => (IReadOnlyList<string?>)columns.Select(c => ListExportValues.Format(c.Value(item), c.Kind)).ToList()));
-            if (result.Value.Items.Count < PageRequest.MaxPageSize || page >= result.Value.TotalPages) break;
-        }
+        // Một lần lấy tối đa maxRows + 1 dòng (dòng thừa để SYS báo vượt giới hạn).
+        var request = build(filters, PageRequest.ForExport(maxRows + 1, filters.Text("Sort_By"), filters.Columns));
+        if (request.IsFailure) return request.Error;
+        var result = await sender.Send(request.Value, cancellationToken);
+        if (result.IsFailure) return result.Error;
+        var rows = result.Value.Items.Select(item => (IReadOnlyList<string?>)columns.Select(c => ListExportValues.Format(c.Value(item), c.Kind)).ToList()).ToList();
         await ExportNames.ResolveAsync(rows, columns.Select(c => c.RefKind).ToList(), lookups, cancellationToken);
         return new ExportTable(columns.Select(c => c.Header).ToList(), rows);
     }

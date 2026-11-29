@@ -18,7 +18,7 @@ namespace Ems.Modules.Cases.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Service")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -266,6 +266,8 @@ namespace Ems.Modules.Cases.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("CompanyId", "SLAPolicyId");
+
+                    b.HasIndex("CompanyId", "Status");
 
                     b.ToTable("Case", "Service");
                 });

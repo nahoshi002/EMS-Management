@@ -136,7 +136,7 @@ internal sealed class PolicyWorkflow(IPayrollDbContext db, ILogger<PolicyWorkflo
 
     public string ResourceType => Type;
 
-    public static string VersionOf(SalaryPolicy p) => $"{Convert.ToBase64String(p.RowVersion)}|{(p.UpdatedAt ?? p.CreatedAt).UtcTicks}";
+    public static string VersionOf(SalaryPolicy p) => p.WorkflowVersion();
 
     public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
     {

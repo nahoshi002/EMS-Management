@@ -22,14 +22,12 @@ internal sealed class NotificationRetentionJob(
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.RetentionEnabled) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var removed = await scope.ServiceProvider.GetRequiredService<NotificationRetention>().RunAsync(cancellationToken);
             if (removed > 0)
                 logger.LogInformation("Đã dọn {Count} thông báo đã đọc quá {Months} tháng của công ty {CompanyId}.", removed, options.Value.RetentionMonths,
                     companyId);
-        }
+        }, cancellationToken);
     }
 }

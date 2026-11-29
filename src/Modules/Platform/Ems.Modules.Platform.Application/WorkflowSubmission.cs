@@ -67,18 +67,31 @@ internal sealed class WorkflowSubmission(
 
         var instance = WorkflowInstance.CreateDraft(currentUser.CompanyId, version.Id, resourceType, resourceId, snapshot.Value.Version);
         db.WorkflowInstances.Add(instance);
+        _prepared = (instance, snapshot.Value, version);
         return instance;
     }
+
+    /// <summary>Ảnh chụp hồ sơ + phiên bản quy trình vừa đọc khi tạo nháp – trình ngay trong cùng request thì dùng lại, không đọc lại lần hai.</summary>
+    private (WorkflowInstance Instance, WorkflowResourceSnapshot Snapshot, WorkflowVersion Version)? _prepared;
 
     /// <summary>Draft → Submitted → (đủ người duyệt) In_Review. Người trình = người tạo quy trình.</summary>
     public async Task<Result> SubmitAsync(WorkflowInstance instance, CancellationToken cancellationToken)
     {
         var provider = Resource(instance.ResourceType);
         if (provider is null) return PlatformErrors.ResourceTypeNotSupported(instance.ResourceType);
-        var snapshot = await provider.GetSnapshotAsync(instance.ResourceId, cancellationToken);
-        if (snapshot.IsFailure) return snapshot.Error;
-
-        var version = await SelectVersionAsync(instance.ResourceType, cancellationToken);
+        Result<WorkflowResourceSnapshot> snapshot;
+        WorkflowVersion? version;
+        if (_prepared is { } p && ReferenceEquals(p.Instance, instance))
+        {
+            (snapshot, version) = (p.Snapshot, p.Version);
+            _prepared = null;
+        }
+        else
+        {
+            snapshot = await provider.GetSnapshotAsync(instance.ResourceId, cancellationToken);
+            if (snapshot.IsFailure) return snapshot.Error;
+            version = await SelectVersionAsync(instance.ResourceType, cancellationToken);
+        }
         if (version is null) return PlatformErrors.NoActiveVersion;
         // Chế độ trình duyệt (chốt 2026-11-28, ADR-0010): tắt duyệt → duyệt ngay; "tối đa N cấp" → chỉ N nhóm bước đầu.
         var policy = await policies.GetAsync(instance.ResourceType, cancellationToken);
@@ -312,10 +325,10 @@ internal sealed class WorkflowSubmission(
 
         private async Task<IReadOnlyList<Guid>> UsersAsync(IEnumerable<Guid> employees, CancellationToken cancellationToken)
         {
-            var users = new List<Guid>();
-            foreach (var e in employees)
-                if (await owner.Security.FindActiveUserIdByEmployeeAsync(e, cancellationToken) is { } u) users.Add(u);
-            return users;
+            // Giữ thứ tự nhân viên; một truy vấn cho cả nhóm (trước đây mỗi người một truy vấn).
+            var list = employees.ToList();
+            var map = await owner.Security.GetActiveUserIdsByEmployeesAsync(list, cancellationToken);
+            return list.Where(map.ContainsKey).Select(e => map[e]).ToList();
         }
     }
 }

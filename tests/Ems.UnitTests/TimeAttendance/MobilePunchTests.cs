@@ -188,9 +188,31 @@ public sealed class MobilePunchTests : IDisposable
         Assert.False(tickets[2].Success);
     }
 
-    private Task<int> Dispatch(IPushProvider provider) => _app.WithScope(sp =>
+    private Task<int> Dispatch(IPushProvider provider, int batch = 100) => _app.WithScope(sp =>
         new PushDispatcher(sp.GetRequiredService<ICommunicationDbContext>(), [provider], Options.Create(new PushOptions { Mode = "Test" }), _app.Clock,
-            NullLogger<PushDispatcher>.Instance).RunAsync(100, CancellationToken.None));
+            NullLogger<PushDispatcher>.Instance).RunAsync(batch, CancellationToken.None));
+
+    /// <summary>Sửa lỗi 2026-11-29: máy không có thông báo mới không chiếm chỗ trong lô – trước đây lô lấy N máy mốc cũ nhất, máy sau không bao giờ được đẩy.</summary>
+    [Fact]
+    public async Task Push_batch_only_picks_devices_with_new_notifications()
+    {
+        var idle = new List<Guid>();
+        foreach (var code in new[] { "DD01", "DD02", "DD03" })
+        {
+            var (_, u) = await EmployeeWithAccountAsync(code);
+            _app.User.UserId = u;
+            Assert.True((await _app.Send(new RegisterMobileDeviceCommand($"ExponentPushToken[{code}]", "Android", null))).IsSuccess);
+            idle.Add(u);
+        }
+        var busy = idle[^1];
+        _app.Clock.Now = _app.Clock.Now.AddMinutes(1);
+        await _app.WithScope(sp => sp.GetRequiredService<INotificationPublisher>().PublishAsync(
+            new NotificationRequest([busy], "Equipment", Guid.NewGuid(), "Mới", "BATCH:1")));
+
+        var provider = new RecordingPushProvider();
+        Assert.Equal(1, await Dispatch(provider, batch: 1)); // lô 1 máy vẫn trúng máy có thông báo mới
+        Assert.Equal("ExponentPushToken[DD03]", Assert.Single(provider.Sent).Token);
+    }
 
     private sealed class RecordingPushProvider : IPushProvider
     {

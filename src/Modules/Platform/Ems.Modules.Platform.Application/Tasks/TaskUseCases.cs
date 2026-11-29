@@ -45,10 +45,14 @@ internal sealed class TaskHandlers(
         var grants = await security.GetEffectiveDelegationsToAsync(me, clock.GetUtcNow(), cancellationToken);
         var delegators = grants.Select(g => g.FromUserId).Distinct().ToList();
         var status = query.Status ?? WorkflowTaskStatus.Pending;
+        // Việc đã xong của người ủy quyền: chỉ việc chính mình quyết qua ủy quyền đó – lọc ngay trong SQL (trước đây nạp cả lịch sử của người ủy quyền).
+        var pending = status == WorkflowTaskStatus.Pending;
+        var delegationIds = grants.Select(g => (Guid?)g.DelegationId).Distinct().ToList();
 
         var rows = await (from t in db.WorkflowTasks
                           join i in db.WorkflowInstances on t.WorkflowInstanceId equals i.Id
-                          where t.Status == status && (t.AssignedUserId == me || delegators.Contains(t.AssignedUserId))
+                          where t.Status == status && (t.AssignedUserId == me
+                                || (pending ? delegators.Contains(t.AssignedUserId) : delegationIds.Contains(t.DelegationId)))
                           orderby t.CreatedAt
                           select new { Task = t, i.ResourceType, i.ResourceId })
             .AsNoTracking().ToListAsync(cancellationToken);

@@ -16,6 +16,20 @@ public sealed record PageRequest
         SortBy = string.IsNullOrWhiteSpace(sortBy) ? null : sortBy.Trim();
     }
 
+    private PageRequest(int pageSize, string? sortBy, IReadOnlyList<ListFilter>? filters)
+    {
+        Filters = filters ?? [];
+        PageNumber = 1;
+        PageSize = pageSize;
+        SortBy = string.IsNullOrWhiteSpace(sortBy) ? null : sortBy.Trim();
+    }
+
+    /// <summary>
+    /// Một trang lớn cho bộ xuất tệp (chỉ mã máy chủ gọi, không nhận từ người dùng): lấy tối đa <paramref name="rows"/> dòng trong một lần chạy truy vấn
+    /// danh sách, thay vì lặp từng trang 200 dòng (mỗi trang chạy lại kiểm quyền, COUNT và OFFSET).
+    /// </summary>
+    public static PageRequest ForExport(int rows, string? sortBy, IReadOnlyList<ListFilter>? filters) => new(Math.Max(1, rows), sortBy, filters);
+
     public int PageNumber { get; }
     public int PageSize { get; }
 

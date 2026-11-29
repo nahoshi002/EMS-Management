@@ -137,10 +137,12 @@ internal sealed class ShiftHandlers(ITimeDbContext db, ICurrentUser currentUser,
         if (!await db.WorkShifts.AnyAsync(s => s.Id == command.WorkShiftId, cancellationToken))
             return CommonErrors.ReferenceNotFound(nameof(WorkShift), "workShiftId");
         var employees = command.EmployeeIds.Distinct().ToList();
+        var existing = await humanResource.GetExistingEmployeeIdsAsync(employees, cancellationToken);
+        var scope = await access.EmployeesAsync(TimePermissions.ShiftAssignmentManage, cancellationToken);
         foreach (var employee in employees)
         {
-            if (!await humanResource.EmployeeExistsAsync(employee, cancellationToken)) return CommonErrors.ReferenceNotFound("Employee", "employeeIds");
-            if (!await access.CanAccessAsync(TimePermissions.ShiftAssignmentManage, employee, cancellationToken)) return CommonErrors.NotFound("Employee");
+            if (!existing.Contains(employee)) return CommonErrors.ReferenceNotFound("Employee", "employeeIds");
+            if (scope is not null && !scope.Contains(employee)) return CommonErrors.NotFound("Employee");
         }
         // Kỳ đã khóa giữ nguyên (FR-TIME-007): không phân ca mới vào ngày thuộc kỳ đang khóa.
         if (await db.AttendancePeriods.AnyAsync(p => p.Status == AttendancePeriodStatus.Locked && p.StartDate <= command.ToDate && p.EndDate >= command.FromDate,

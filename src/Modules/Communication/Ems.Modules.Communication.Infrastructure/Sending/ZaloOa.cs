@@ -263,12 +263,10 @@ internal sealed class ZaloTokenRefreshJob(IOrganizationModuleApi organization, I
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             if (await scope.ServiceProvider.GetRequiredService<ZaloTokenProvider>().KeepAliveAsync(cancellationToken))
                 logger.LogInformation("Đã làm mới token Zalo OA cho công ty {CompanyId}.", companyId);
-        }
+        }, cancellationToken);
     }
 }

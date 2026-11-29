@@ -22,6 +22,7 @@ public sealed class SecurityModule : IModule
         services.AddDataCorrection<SecurityDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<ISecurityDbContext>(sp => sp.GetRequiredService<SecurityDbContext>());
         services.AddSecurityApplication();
+        services.AddOptions<Application.Services.PermissionCacheOptions>().Bind(configuration.GetSection(Application.Services.PermissionCacheOptions.SectionName));
         services.AddScoped<SecurityBootstrapper>();
         services.AddSingleton<Application.Credentials.IPasswordHasher, Auth.AspNetPasswordHasher>(); // KT-01, cả API và Worker
     }

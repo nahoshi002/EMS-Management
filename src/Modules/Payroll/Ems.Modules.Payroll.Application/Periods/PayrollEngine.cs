@@ -47,9 +47,8 @@ internal sealed class PayrollEngine(
         var employees = locked.Rows.Select(r => r.EmployeeId).Concat(lines.Select(l => l.EmployeeId)).Distinct().ToList();
 
         // Vị trí công tác chính cuối kỳ → mã vị trí (bậc lương theo vị trí).
-        var placements = new Dictionary<Guid, Guid?>();
-        foreach (var employee in employees)
-            placements[employee] = (await humanResource.GetPrimaryPlacementAsync(employee, info.EndDate, cancellationToken))?.PositionId;
+        var found = await humanResource.GetPrimaryPlacementsAsync(employees, info.EndDate, cancellationToken);
+        var placements = employees.ToDictionary(e => e, e => found.GetValueOrDefault(e)?.PositionId);
         var positions = await organization.GetPositionsAsync(placements.Values.OfType<Guid>().Distinct().ToList(), cancellationToken);
 
         // Điều chỉnh đã duyệt của kỳ gốc khác, chưa hạch toán.
@@ -59,9 +58,10 @@ internal sealed class PayrollEngine(
                              select new { l.EmployeeId, Adjustment = new CarriedAdjustment(a.Id, l.Id, a.Amount) }).ToListAsync(cancellationToken);
 
         var errors = 0;
+        var lineOf = lines.GroupBy(l => l.EmployeeId).ToDictionary(g => g.Key, g => g.First());
         foreach (var employee in employees)
         {
-            var line = lines.FirstOrDefault(l => l.EmployeeId == employee);
+            var line = lineOf.GetValueOrDefault(employee);
             if (line is null)
             {
                 line = PayrollLine.Create(currentUser.CompanyId, period.Id, employee);

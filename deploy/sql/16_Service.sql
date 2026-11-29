@@ -325,7 +325,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Service].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261112024534_InitialCreate', N'10.0.14');
+    VALUES (N'20261112024534_InitialCreate', N'10.0.15');
 END;
 
 COMMIT;
@@ -377,7 +377,28 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Service].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114000042_CaseAttachments', N'10.0.14');
+    VALUES (N'20261114000042_CaseAttachments', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Service].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129014604_PerformanceIndexes'
+)
+BEGIN
+    CREATE INDEX [IX_Case_Company_ID_Case_Status] ON [Service].[Case] ([Company_ID], [Case_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Service].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261129014604_PerformanceIndexes'
+)
+BEGIN
+    INSERT INTO [Service].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129014604_PerformanceIndexes', N'10.0.15');
 END;
 
 COMMIT;

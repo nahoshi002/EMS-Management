@@ -1,3 +1,4 @@
+using Ems.BuildingBlocks.Infrastructure.Jobs;
 using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
@@ -152,7 +153,8 @@ internal sealed class RegistryCreateForm
 
 /// <summary>Worker: chuyển lưu trữ văn bản hết hạn lưu (từng công ty một scope) – FR-DOC-007, chốt 2026-11-14.</summary>
 internal sealed class DocumentRetentionJob(Ems.Modules.Organization.Contracts.IOrganizationModuleApi organization,
-    Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes, Microsoft.Extensions.Options.IOptions<DocumentRetentionOptions> options)
+    Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes, Microsoft.Extensions.Options.IOptions<DocumentRetentionOptions> options,
+    Microsoft.Extensions.Logging.ILogger<DocumentRetentionJob> logger)
     : Ems.BuildingBlocks.Infrastructure.Jobs.IScheduledJob
 {
     public string Name => "DOC.RetentionArchive";
@@ -162,13 +164,10 @@ internal sealed class DocumentRetentionJob(Ems.Modules.Organization.Contracts.IO
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            (scope.ServiceProvider.GetService(typeof(Ems.BuildingBlocks.Infrastructure.Security.BackgroundCurrentUser))
-                as Ems.BuildingBlocks.Infrastructure.Security.BackgroundCurrentUser)?.RunAs(companyId, null);
             var archiver = (RetentionArchiver)scope.ServiceProvider.GetService(typeof(RetentionArchiver))!;
             await archiver.RunAsync(cancellationToken);
-        }
+        }, cancellationToken);
     }
 }

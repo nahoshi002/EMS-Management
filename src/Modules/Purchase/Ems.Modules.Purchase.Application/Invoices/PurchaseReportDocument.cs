@@ -13,7 +13,7 @@ public static class PurchaseReportDocument
     public static TabularDocument Build(PurchaseReportDto d) =>
         new("Báo cáo mua sắm",
             [
-                $"Số liệu tại: {TimeZoneInfo.ConvertTime(d.AsOf, EmsTime.Vietnam).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
+                $"Số liệu tại: {EmsTime.FormatLocal(d.AsOf)}",
                 $"Tính các chứng từ ở trạng thái: {string.Join(", ", d.CountedStatuses.Select(s => StatusLabels.Of(s)))}",
             ],
             [

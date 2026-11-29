@@ -33,12 +33,9 @@ public sealed class DocumentPeople(ICurrentUser currentUser, IServiceProvider se
     public async Task<IReadOnlyList<Guid>> UsersAsync(IEnumerable<Guid> employeeIds, IEnumerable<Guid> departmentIds, CancellationToken cancellationToken)
     {
         var employees = employeeIds.ToHashSet();
-        foreach (var department in departmentIds.Distinct())
-            employees.UnionWith(await Hr.GetPrimaryEmployeeIdsAsync(department, Today, cancellationToken));
-        var users = new List<Guid>();
-        foreach (var employee in employees)
-            if (await Security.FindActiveUserIdByEmployeeAsync(employee, cancellationToken) is { } user) users.Add(user);
-        return users.Distinct().ToList();
+        var departments = departmentIds.Distinct().ToList();
+        if (departments.Count > 0) employees.UnionWith(await Hr.GetPrimaryEmployeeIdsAsync(departments, Today, cancellationToken));
+        return (await Security.GetActiveUserIdsByEmployeesAsync(employees, cancellationToken)).Values.Distinct().ToList();
     }
 
     public async Task<IReadOnlyList<Guid>> EmployeesOfDepartmentAsync(Guid departmentId, CancellationToken cancellationToken) =>

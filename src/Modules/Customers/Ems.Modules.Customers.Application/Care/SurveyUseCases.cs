@@ -133,10 +133,11 @@ internal sealed class SurveyQueryHandlers(ICustomersDbContext db, CustomerAccess
 /// <summary>Thống kê khảo sát cho báo cáo CRM (lời mời tạo trong kỳ, thuộc tập khách hàng được tính).</summary>
 internal static class SurveyStats
 {
-    public static async Task<SurveyStatsDto> ComputeAsync(ICustomersDbContext db, IReadOnlyCollection<Guid> customerIds, DateTimeOffset from, DateTimeOffset to,
+    /// <param name="customerIds">null = mọi khách hàng (phạm vi toàn công ty) – không gửi danh sách mã về máy chủ CSDL.</param>
+    public static async Task<SurveyStatsDto> ComputeAsync(ICustomersDbContext db, IReadOnlyCollection<Guid>? customerIds, DateTimeOffset from, DateTimeOffset to,
         CancellationToken cancellationToken)
     {
-        var rows = await db.SurveyInvitations.AsNoTracking().Where(s => customerIds.Contains(s.CustomerId) && s.CreatedAt >= from && s.CreatedAt < to)
+        var rows = await db.SurveyInvitations.AsNoTracking().Where(s => (customerIds == null || customerIds.Contains(s.CustomerId)) && s.CreatedAt >= from && s.CreatedAt < to)
             .Select(s => new { s.Status, s.Score }).ToListAsync(cancellationToken);
         var scores = rows.Where(r => r.Status == SurveyInvitationStatus.Answered && r.Score is not null).Select(r => r.Score!.Value).ToList();
         return new SurveyStatsDto(rows.Count, scores.Count, scores.Count == 0 ? null : Math.Round((decimal)scores.Average(), 2),

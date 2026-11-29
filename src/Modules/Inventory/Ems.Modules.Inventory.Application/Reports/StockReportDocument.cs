@@ -17,7 +17,7 @@ public static class StockReportDocument
         var notes = new List<string>
         {
             $"Kỳ: {Day(d.From)} – {Day(d.To)}",
-            $"Số liệu tại: {TimeZoneInfo.ConvertTime(d.AsOf, EmsTime.Vietnam).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
+            $"Số liệu tại: {EmsTime.FormatLocal(d.AsOf)}",
             $"Kho: {warehouse ?? "Tất cả kho trong phạm vi"}",
         };
         return new TabularDocument("Nhập xuất tồn", notes,

@@ -303,9 +303,8 @@ internal sealed class SwapWorkflow(ITimeDbContext db, SwapPlanner planner, ISecu
         db.RecordAccess(Type, request.Id, ok ? "Apply" : "Reject", new { outcome = completion.Outcome.ToString() });
         await db.SaveChangesAsync(cancellationToken);
 
-        var users = new List<Guid>();
-        foreach (var e in new[] { request.RequesterEmployeeId, request.CounterpartEmployeeId })
-            if (await security.FindActiveUserIdByEmployeeAsync(e, cancellationToken) is { } u) users.Add(u);
+        var users = (await security.GetActiveUserIdsByEmployeesAsync([request.RequesterEmployeeId, request.CounterpartEmployeeId], cancellationToken))
+            .Values.ToList();
         if (users.Count > 0)
             await notifications.PublishAsync(new NotificationRequest(users, Type, request.Id,
                 ok ? "Đề nghị đổi ca đã được duyệt – lịch làm việc đã cập nhật" : "Đề nghị đổi ca không được chấp thuận", $"Swap_Result:{request.Id:N}"), cancellationToken);

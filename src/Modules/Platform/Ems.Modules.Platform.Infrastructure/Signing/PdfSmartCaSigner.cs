@@ -78,7 +78,7 @@ internal static class PdfSmartCaSigner
         var width = Mm(75);
         var height = Mm(22);
         var rect = new XRect(page.Width.Point - Mm(15) - width, Mm(20), width, height);
-        var local = signingTime.ToOffset(TimeSpan.FromHours(7));
+        var local = Ems.SharedKernel.Time.EmsTime.ToLocal(signingTime);
         var options = new DigitalSignatureOptions
         {
             PageIndex = pageIndex,

@@ -52,7 +52,7 @@ internal sealed class DepartmentWorkflowResource(IOrganizationDbContext db) : IW
     }
 
     public static string VersionOf(Department department) =>
-        $"{Convert.ToBase64String(department.RowVersion)}|{(department.UpdatedAt ?? department.CreatedAt).UtcTicks}";
+        department.WorkflowVersion();
 }
 
 /// <summary>Worker: quy trình Approved → đơn vị Active (áp dụng từ Effective_From). Idempotent; phương án đã đổi sau khi trình thì bỏ qua.</summary>

@@ -34,3 +34,12 @@ public interface IDashboardContributor
 
     Task<IReadOnlyList<DashboardWidgetDto>> GetWidgetsAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>Cấu hình "Dashboard": <see cref="CacheSeconds"/> = giữ kết quả trang tổng quan theo người dùng (0 = luôn tính lại).</summary>
+public sealed class DashboardOptions
+{
+    public const string SectionName = "Dashboard";
+
+    /// <summary>Mặc định 30 giây (tối ưu 2026-11-29): trang chủ gọi mọi phân hệ, số liệu tổng quan trễ tối đa 30 giây là chấp nhận được.</summary>
+    public int CacheSeconds { get; set; } = 30;
+}

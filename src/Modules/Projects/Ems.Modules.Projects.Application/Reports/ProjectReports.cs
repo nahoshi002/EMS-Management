@@ -80,10 +80,14 @@ internal sealed class ProjectReportHandlers(
         var rates = await db.ProjectLaborRates.AsNoTracking().ToListAsync(cancellationToken);
         var amounts = new Dictionary<string, decimal>();
         var gaps = new List<LaborGapDto>();
+        // Phân công chính theo ngày: nạp một lần cho mọi người trong khoảng ngày của bảng công (trước đây mỗi (người, ngày) một truy vấn).
+        var timeline = approved.Count == 0 ? new PlacementTimeline([])
+            : await humanResource.GetPrimaryPlacementTimelineAsync(approved.Select(t => t.EmployeeId).Distinct().ToList(),
+                approved.Min(t => t.WorkDate), approved.Max(t => t.WorkDate), cancellationToken);
         foreach (var day in approved.GroupBy(t => (t.EmployeeId, t.WorkDate)))
         {
             var minutes = day.Sum(t => t.Minutes);
-            var placement = await humanResource.GetPrimaryPlacementAsync(day.Key.EmployeeId, day.Key.WorkDate, cancellationToken);
+            var placement = timeline.At(day.Key.EmployeeId, day.Key.WorkDate);
             if (placement is null)
             {
                 gaps.Add(new LaborGapDto(day.Key.EmployeeId, day.Key.WorkDate, minutes, "Không có phân công chính tại ngày làm việc"));

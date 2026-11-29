@@ -476,6 +476,7 @@ public sealed class CredentialReminderService(IHumanResourceDbContext db, ISecur
             .ToListAsync(cancellationToken);
         if (expiring.Count == 0) return 0;
         var hr = await security.GetActiveUserIdsInRoleAsync(settings.RecipientRoleCode, clock.GetUtcNow(), cancellationToken);
+        var owners = await security.GetActiveUserIdsByEmployeesAsync(expiring.Select(c => c.EmployeeId).Distinct().ToList(), cancellationToken);
         var created = 0;
         foreach (var credential in expiring)
         {
@@ -483,7 +484,7 @@ public sealed class CredentialReminderService(IHumanResourceDbContext db, ISecur
             var milestone = days.Where(d => left <= d).DefaultIfEmpty(-1).Min();
             if (milestone < 0) continue;
             var recipients = hr.ToList();
-            if (await security.FindActiveUserIdByEmployeeAsync(credential.EmployeeId, cancellationToken) is { } owner) recipients.Add(owner);
+            if (owners.TryGetValue(credential.EmployeeId, out var owner)) recipients.Add(owner);
             if (recipients.Count == 0) continue;
             created += await notifications.PublishAsync(new NotificationRequest(recipients.Distinct().ToList(), CredentialHandlers.SourceType, credential.Id,
                 $"Chứng chỉ {credential.Number} hết hiệu lực sau ngày {credential.ValidTo:dd/MM/yyyy} (còn {left} ngày) – lập kế hoạch gia hạn/đào tạo.",

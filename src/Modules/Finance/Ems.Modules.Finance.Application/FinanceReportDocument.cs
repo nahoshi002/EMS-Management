@@ -78,7 +78,7 @@ public static class FinanceReportDocument
 
     private static string Day(DateOnly d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
-    private static string At(DateTimeOffset t) => TimeZoneInfo.ConvertTime(t, EmsTime.Vietnam).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+    private static string At(DateTimeOffset t) => EmsTime.FormatLocal(t);
 }
 
 /// <summary>Dựng phần (bảng) của tài liệu báo cáo: cột tiếng Việt, kiểu ô, giá trị định dạng như tệp xuất danh sách.</summary>

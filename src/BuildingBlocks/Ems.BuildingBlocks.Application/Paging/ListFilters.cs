@@ -86,20 +86,20 @@ public static class ListFilters
         {
             case ("Text", ListFilter.Contains):
                 test = Expression.AndAlso(Expression.NotEqual(body, Expression.Constant(null, type)),
-                    Expression.Call(body, typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!, Expression.Constant(filter.Value)));
+                    Expression.Call(body, typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!, Param(filter.Value, typeof(string))));
                 break;
             case (_, ListFilter.In):
                 foreach (var raw in filter.Value.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 {
                     if (!TryConvert(underlying, raw, upperBound: false, out var value)) return Bad(filter);
-                    var eq = Expression.Equal(body, Expression.Constant(value, type));
+                    var eq = Expression.Equal(body, Param(value, type));
                     test = test is null ? eq : Expression.OrElse(test, eq);
                 }
                 break;
             case ("Date" or "DateTime" or "Number", ListFilter.AtLeast or ListFilter.AtMost):
                 var upper = filter.Op == ListFilter.AtMost;
                 if (!TryConvert(underlying, filter.Value, upper, out var bound)) return Bad(filter);
-                var constant = Expression.Constant(bound, type);
+                var constant = Param(bound, type);
                 // Ngày nhập không có giờ cho cột thời điểm: "đến ngày D" = trước 00:00 ngày D+1 (giờ Việt Nam) – quy ước [đầu, cuối) D16.
                 test = upper && field.Kind == "DateTime" && IsDateOnly(filter.Value)
                     ? Expression.LessThan(body, constant)
@@ -109,6 +109,21 @@ public static class ListFilters
 
         if (test is null) return Bad(filter);
         return Expression.Lambda(test, key.Parameters);
+    }
+
+    /// <summary>
+    /// Giá trị lọc dạng tham số SQL (truy cập thuộc tính của đối tượng giữ giá trị) thay cho hằng số: EF Core và SQL Server dùng lại câu lệnh và kế hoạch
+    /// thực thi cho mọi giá trị lọc (Expression.Constant làm mỗi giá trị sinh một câu SQL và một kế hoạch mới).
+    /// </summary>
+    private static Expression Param(object? value, Type type)
+    {
+        var holder = Activator.CreateInstance(typeof(Box<>).MakeGenericType(type), [value])!; // mảng tường minh: value null vẫn là một đối số
+        return Expression.Property(Expression.Constant(holder), nameof(Box<int>.Value));
+    }
+
+    private sealed class Box<T>(T value)
+    {
+        public T Value { get; } = value;
     }
 
     private static bool IsDateOnly(string raw) => DateOnly.TryParseExact(raw.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);

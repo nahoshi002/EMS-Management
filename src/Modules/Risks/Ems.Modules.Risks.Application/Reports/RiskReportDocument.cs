@@ -18,7 +18,7 @@ public static class RiskReportDocument
             [
                 $"Kỳ: {Day(report.From)} – {Day(report.To)}",
                 $"Cơ sở tính: {report.Basis}",
-                $"Lập lúc: {TimeZoneInfo.ConvertTime(report.GeneratedAt, EmsTime.Vietnam).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
+                $"Lập lúc: {EmsTime.FormatLocal(report.GeneratedAt)}",
             ],
             [
                 new DocumentSection("Tổng hợp", new ExportTable(["Chỉ tiêu", "Giá trị"],

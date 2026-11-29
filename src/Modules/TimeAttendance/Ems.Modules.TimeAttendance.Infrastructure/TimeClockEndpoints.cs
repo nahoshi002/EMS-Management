@@ -205,13 +205,11 @@ internal sealed class TimeClockPullJob(
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.TimeClock.PullEnabled) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var created = await scope.ServiceProvider.GetRequiredService<TimeClockPuller>().PullAllAsync(cancellationToken);
             if (created > 0) logger.LogInformation("Đã nhận {Count} lượt mới từ máy chấm công của công ty {CompanyId}.", created, companyId);
-        }
+        }, cancellationToken);
     }
 }
 
@@ -229,12 +227,10 @@ internal sealed class TimeClockMonitorJob(
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.TimeClock.MonitorEnabled || string.IsNullOrWhiteSpace(options.Value.TimeClock.AlertRoleCode)) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var sent = await scope.ServiceProvider.GetRequiredService<TimeClockMonitor>().RunAsync(cancellationToken);
             if (sent > 0) logger.LogInformation("Đã gửi {Count} cảnh báo máy chấm công mất kết nối cho công ty {CompanyId}.", sent, companyId);
-        }
+        }, cancellationToken);
     }
 }

@@ -11,7 +11,8 @@ namespace Ems.Modules.Documents.Application;
 /// Trang tổng quan – DOC (trong phạm vi văn bản được xem): văn bản đã soát/ký chưa phát hành, đến hạn lưu (FR-DOC-007), việc giao xử lý quá hạn (người có quyền
 /// giao). Của tôi: văn bản được giao xử lý, văn bản cần xác nhận đã đọc (chốt 2026-11-14).
 /// </summary>
-internal sealed class DocumentsDashboard(IDocumentsDbContext db, IPermissionService permissions, DocumentAccess access, DocumentPeople people, ISender sender)
+internal sealed class DocumentsDashboard(IDocumentsDbContext db, IPermissionService permissions, DocumentAccess access, DocumentPeople people, ISender sender,
+    TimeProvider clock)
     : IDashboardContributor
 {
     public string Module => "DOC";
@@ -19,12 +20,24 @@ internal sealed class DocumentsDashboard(IDocumentsDbContext db, IPermissionServ
     public async Task<IReadOnlyList<DashboardWidgetDto>> GetWidgetsAsync(CancellationToken cancellationToken)
     {
         var widgets = new List<DashboardWidgetDto>();
-        var myAssignments = await sender.Send(new ListMyAssignmentsQuery(), cancellationToken);
-        if (myAssignments.IsSuccess && myAssignments.Value.Count > 0)
+        // Đếm ngay trong SQL (cùng điều kiện với ListMyAssignmentsQuery) – không nạp danh sách việc kèm tên văn bản chỉ để đếm.
+        var (employee, department) = await people.MeAsync(cancellationToken);
+        if (employee is not null || department is not null)
         {
-            var open = myAssignments.Value.Where(a => a.Assignment.Status == nameof(DocumentAssignmentStatus.Open)).ToList();
-            widgets.Add(new("DOC.My_Assignments", "Me", open.Count, open.Any(a => a.Overdue) ? DashboardSeverity.Danger : DashboardSeverity.When(open.Count),
-                "/doc/my"));
+            var since = clock.GetUtcNow().AddDays(-30);
+            var day = people.Today;
+            var mine = await db.DocumentAssignments.AsNoTracking()
+                .Where(a => (employee != null && a.EmployeeId == employee) || (department != null && a.DepartmentId == department))
+                .Where(a => a.Status == DocumentAssignmentStatus.Open || (a.Status == DocumentAssignmentStatus.Done && a.CompletedAt >= since))
+                .GroupBy(_ => 1)
+                .Select(g => new
+                {
+                    Open = g.Count(a => a.Status == DocumentAssignmentStatus.Open),
+                    Overdue = g.Count(a => a.Status == DocumentAssignmentStatus.Open && a.DueDate != null && a.DueDate < day),
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (mine is not null)
+                widgets.Add(new("DOC.My_Assignments", "Me", mine.Open, mine.Overdue > 0 ? DashboardSeverity.Danger : DashboardSeverity.When(mine.Open), "/doc/my"));
         }
         var myReads = await sender.Send(new ListMyReadsQuery(), cancellationToken);
         if (myReads.IsSuccess && myReads.Value.Count > 0)

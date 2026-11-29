@@ -357,9 +357,9 @@ internal sealed class CustomerHandlers(
         var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (contact is null) return null;
         var customerIds = await db.Customers.AsNoTracking().Where(c => c.PartnerId == contact.PartnerId).Select(c => c.Id).ToListAsync(cancellationToken);
-        foreach (var customerId in customerIds)
-            if (await access.CanAccessAsync(db, CustomerPermissions.ContactManage, customerId, cancellationToken)) return contact;
-        return null;
+        if (customerIds.Count == 0) return null;
+        var scope = await access.CustomerIdsAsync(db, CustomerPermissions.ContactManage, cancellationToken);
+        return scope is null || customerIds.Any(scope.Contains) ? contact : null;
     }
 
     /// <summary>

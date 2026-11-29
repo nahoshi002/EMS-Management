@@ -259,7 +259,7 @@ internal sealed class FinanceRequestWorkflow(IFinanceDbContext db, BudgetLedger 
 
     public string ResourceType => Type;
 
-    public static string VersionOf(FinanceRequest r) => $"{Convert.ToBase64String(r.RowVersion)}|{(r.UpdatedAt ?? r.CreatedAt).UtcTicks}";
+    public static string VersionOf(FinanceRequest r) => r.WorkflowVersion();
 
     public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
     {

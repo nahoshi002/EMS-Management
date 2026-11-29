@@ -38,7 +38,7 @@ internal sealed class EquipmentSubmitHandlers(AssetAccess access, IWorkflowModul
 
 internal static class EquipmentVersion
 {
-    public static string Of(Equipment e) => $"{Convert.ToBase64String(e.RowVersion)}|{(e.UpdatedAt ?? e.CreatedAt).UtcTicks}";
+    public static string Of(Equipment e) => e.WorkflowVersion();
 }
 
 /// <summary>Thiết bị là hồ sơ nguồn của quy trình phát hành (Resource_Type = "Equipment"): trình được khi còn nháp.</summary>

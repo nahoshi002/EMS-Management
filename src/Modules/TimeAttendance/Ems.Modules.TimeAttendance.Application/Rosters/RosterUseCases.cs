@@ -153,11 +153,14 @@ public sealed class RosterSupport(ITimeDbContext db, IPermissionService permissi
         var ids = (await humanResource.GetPrimaryEmployeeIdsAsync(departmentId, start, cancellationToken))
             .Union(await humanResource.GetPrimaryEmployeeIdsAsync(departmentId, end, cancellationToken)).Union(extra).Distinct().ToList();
         var contacts = (await humanResource.GetEmployeeContactsAsync(ids, start, cancellationToken)).ToDictionary(c => c.EmployeeId);
+        // Phân công chính đầu kỳ, thiếu thì cuối kỳ – hai truy vấn cho cả khoa (trước đây 1–2 truy vấn mỗi nhân viên).
+        var atStart = await humanResource.GetPrimaryPlacementsAsync(ids, start, cancellationToken);
+        var missing = ids.Where(id => !atStart.ContainsKey(id)).ToList();
+        var atEnd = missing.Count == 0 ? new Dictionary<Guid, EmployeePlacement>() : await humanResource.GetPrimaryPlacementsAsync(missing, end, cancellationToken);
         var result = new List<PlanEmployee>();
         foreach (var id in ids)
         {
-            var placement = await humanResource.GetPrimaryPlacementAsync(id, start, cancellationToken)
-                            ?? await humanResource.GetPrimaryPlacementAsync(id, end, cancellationToken);
+            var placement = atStart.GetValueOrDefault(id) ?? atEnd.GetValueOrDefault(id);
             var contact = contacts.GetValueOrDefault(id);
             result.Add(new PlanEmployee(id, contact?.Code ?? id.ToString()[..8], contact?.Name ?? "", placement?.PositionId));
         }
@@ -656,9 +659,7 @@ internal sealed class RosterWorkflow(ITimeDbContext db, ISecurityModuleApi secur
         roster.Publish();
         await db.SaveChangesAsync(cancellationToken);
 
-        var users = new List<Guid>();
-        foreach (var employee in employeeIds)
-            if (await security.FindActiveUserIdByEmployeeAsync(employee, cancellationToken) is { } user) users.Add(user);
+        var users = (await security.GetActiveUserIdsByEmployeesAsync(employeeIds.ToList(), cancellationToken)).Values.ToList();
         if (users.Count > 0)
             await notifications.PublishAsync(new NotificationRequest(users, RosterWorkflow.Type, roster.Id,
                 $"Đã công bố bảng phân ca {roster.StartDate:dd/MM}–{roster.EndDate:dd/MM/yyyy} (phiên bản {roster.VersionNumber})",

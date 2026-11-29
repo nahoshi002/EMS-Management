@@ -45,9 +45,14 @@ internal sealed class PayrollItemImportHandler(IPayrollDbContext db, IHumanResou
     public async Task<IReadOnlyList<ImportRowResult>> ImportAsync(IReadOnlyList<ImportRow> rows, CancellationToken cancellationToken = default)
     {
         var checkedRows = await CheckAsync(rows, cancellationToken);
-        foreach (var group in checkedRows.Where(r => r.Result.IsValid).GroupBy(r => (r.Period!.Id, r.EmployeeId)))
+        var groups = checkedRows.Where(r => r.Result.IsValid).GroupBy(r => (r.Period!.Id, r.EmployeeId)).ToList();
+        var periodIds = groups.Select(g => g.Key.Id).Distinct().ToList();
+        var employeeIds = groups.Select(g => g.Key.EmployeeId).Distinct().ToList();
+        var existingLines = (await db.PayrollLines.Where(l => periodIds.Contains(l.PayrollPeriodId) && employeeIds.Contains(l.EmployeeId)).ToListAsync(cancellationToken))
+            .GroupBy(l => (l.PayrollPeriodId, l.EmployeeId)).ToDictionary(g => g.Key, g => g.First());
+        foreach (var group in groups)
         {
-            var line = await db.PayrollLines.FirstOrDefaultAsync(l => l.PayrollPeriodId == group.Key.Id && l.EmployeeId == group.Key.EmployeeId, cancellationToken);
+            var line = existingLines.GetValueOrDefault((group.Key.Id, group.Key.EmployeeId));
             if (line is null)
             {
                 line = PayrollLine.Create(currentUser.CompanyId, group.Key.Id, group.Key.EmployeeId);

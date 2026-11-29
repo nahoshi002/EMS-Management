@@ -115,13 +115,11 @@ namespace Ems.Modules.Customers.Infrastructure
         public async Task RunAsync(CancellationToken cancellationToken)
         {
             if (!options.Value.Enabled) return;
-            foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+            await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
             {
-                using var scope = scopes.CreateScope();
-                scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
                 var done = await scope.ServiceProvider.GetRequiredService<CareProgramEngine>().RunAsync(cancellationToken);
                 if (done > 0) logger.LogInformation("Chương trình chăm sóc: đã xử lý {Count} lần chạy cho công ty {CompanyId}.", done, companyId);
-            }
+            }, cancellationToken);
         }
     }
 }

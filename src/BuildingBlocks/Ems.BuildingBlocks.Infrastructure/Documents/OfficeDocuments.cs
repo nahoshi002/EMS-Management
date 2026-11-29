@@ -393,7 +393,7 @@ public sealed class ClosedXmlSpreadsheetReader : ISpreadsheetReader
 
     private static string Text(DateTime d) => d.TimeOfDay == TimeSpan.Zero
         ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-        : new DateTimeOffset(d, TimeSpan.FromHours(7)).ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
+        : new DateTimeOffset(d, Ems.SharedKernel.Time.EmsTime.Vietnam.GetUtcOffset(d)).ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
 
     public byte[] Template(string title, IReadOnlyList<(string Name, bool Required, string? Description)> columns)
     {

@@ -99,12 +99,10 @@ internal sealed class PushDispatchJob(IOrganizationModuleApi organization, IServ
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var sent = await scope.ServiceProvider.GetRequiredService<PushDispatcher>().RunAsync(1000, cancellationToken);
             if (sent > 0) logger.LogInformation("Đã đẩy thông báo tới {Count} điện thoại cho công ty {CompanyId}.", sent, companyId);
-        }
+        }, cancellationToken);
     }
 }

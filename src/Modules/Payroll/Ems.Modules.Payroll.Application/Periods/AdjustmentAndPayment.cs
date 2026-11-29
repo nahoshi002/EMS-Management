@@ -190,7 +190,7 @@ internal sealed class AdjustmentWorkflow(IPayrollDbContext db, ILogger<Adjustmen
 
     public string ResourceType => Type;
 
-    public static string VersionOf(PayrollAdjustment a) => $"{Convert.ToBase64String(a.RowVersion)}|{(a.UpdatedAt ?? a.CreatedAt).UtcTicks}";
+    public static string VersionOf(PayrollAdjustment a) => a.WorkflowVersion();
 
     public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
     {

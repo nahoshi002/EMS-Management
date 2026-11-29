@@ -182,9 +182,10 @@ internal sealed class StockReportHandlers(IInventoryDbContext db, InvAccess acce
         }
 
         var lastOutbound = await LastActivityAsync(scope, cancellationToken);
+        var balancesOf = balances.ToLookup(b => (b.WarehouseId, b.ItemId));
         foreach (var ((warehouseId, itemId), setting) in settings)
         {
-            var rows = balances.Where(b => b.WarehouseId == warehouseId && b.ItemId == itemId).ToList();
+            var rows = balancesOf[(warehouseId, itemId)].ToList();
             var code = items[itemId].Code;
             var physical = rows.Sum(b => b.PhysicalQuantity);
             if (setting.MinQuantity is { } min)
@@ -204,23 +205,25 @@ internal sealed class StockReportHandlers(IInventoryDbContext db, InvAccess acce
     /// <summary>Ngày gần nhất có xuất (cấp/chuyển đi) của vật tư tại kho; chưa từng xuất → ngày nhập gần nhất.</summary>
     private async Task<Dictionary<(Guid, Guid), DateOnly>> LastActivityAsync(List<Guid> warehouses, CancellationToken cancellationToken)
     {
+        // Gom MAX ngay trong SQL theo (kho, vật tư, xuất/nhập) – trước đây nạp toàn bộ lịch sử dòng phiếu vào bộ nhớ.
         var source = await (from l in db.StockMovementLines.AsNoTracking()
                             join m in db.StockMovements.AsNoTracking() on l.StockMovementId equals m.Id
                             where warehouses.Contains(m.WarehouseId) && l.Quantity != 0
                                   && (m.Status == StockMovementStatus.Posted || m.Status == StockMovementStatus.Reversed)
-                            select new { m.WarehouseId, l.ItemId, m.Type, m.OccurredAt }).ToListAsync(cancellationToken);
+                            group m.OccurredAt by new { m.WarehouseId, l.ItemId, Outbound = m.Type == StockMovementType.Issue || m.Type == StockMovementType.Transfer } into g
+                            select new { g.Key.WarehouseId, g.Key.ItemId, g.Key.Outbound, Last = g.Max() }).ToListAsync(cancellationToken);
         // Kho đích của phiếu chuyển: là phát sinh nhập (hàng chỉ nhận qua chuyển kho vẫn được xét tồn lâu).
         var destination = await (from l in db.StockMovementLines.AsNoTracking()
                                  join m in db.StockMovements.AsNoTracking() on l.StockMovementId equals m.Id
                                  where m.DestinationWarehouseId != null && warehouses.Contains(m.DestinationWarehouseId.Value) && l.Quantity != 0
                                        && m.Type == StockMovementType.Transfer
                                        && (m.Status == StockMovementStatus.Posted || m.Status == StockMovementStatus.Reversed)
-                                 select new { WarehouseId = m.DestinationWarehouseId!.Value, l.ItemId, Type = StockMovementType.Receipt, m.OccurredAt })
-            .ToListAsync(cancellationToken);
+                                 group m.OccurredAt by new { WarehouseId = m.DestinationWarehouseId!.Value, l.ItemId } into g
+                                 select new { g.Key.WarehouseId, g.Key.ItemId, Outbound = false, Last = g.Max() }).ToListAsync(cancellationToken);
         return source.Concat(destination).GroupBy(r => (r.WarehouseId, r.ItemId)).ToDictionary(g => g.Key, g =>
         {
-            var outbound = g.Where(r => r.Type is StockMovementType.Issue or StockMovementType.Transfer).ToList();
-            return EmsTime.ToLocalDate((outbound.Count > 0 ? outbound : g.ToList()).Max(r => r.OccurredAt));
+            var outbound = g.Where(r => r.Outbound).ToList();
+            return EmsTime.ToLocalDate((outbound.Count > 0 ? outbound : g.ToList()).Max(r => r.Last));
         });
     }
 

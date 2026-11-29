@@ -50,6 +50,9 @@ public interface ISecurityModuleApi
     /// <summary>Tài khoản đang hoạt động gắn với nhân viên (FR-IAM-001: tối đa một).</summary>
     Task<Guid?> FindActiveUserIdByEmployeeAsync(Guid employeeId, CancellationToken cancellationToken = default);
 
+    /// <summary>Như <see cref="FindActiveUserIdByEmployeeAsync"/> cho nhiều nhân viên trong một truy vấn (nhân viên không có tài khoản hoạt động thì vắng mặt).</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> GetActiveUserIdsByEmployeesAsync(IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// SQ02, AC01 (chốt 2026-11-12): thu hồi truy cập của nhân viên nghỉ việc theo quyết định đã duyệt – khóa mọi tài khoản đang hoạt động gắn
     /// nhân viên và thu hồi phiên. Không xóa tài khoản/hồ sơ. Trả số tài khoản đã khóa (0 nếu đã khóa từ trước – idempotent).
