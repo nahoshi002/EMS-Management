@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.SharedKernel.Results;
 using Microsoft.AspNetCore.Http;
@@ -43,7 +43,9 @@ public static class ProblemFactory
         return problem;
     }
 
-    public static IResult ToResult(HttpContext context, Error error) => TypedResults.Problem(Create(context, error));
+    public static IResult ToResult(HttpContext context, Error error) => ToProblem(context, error);
+
+    public static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult ToProblem(HttpContext context, Error error) => TypedResults.Problem(Create(context, error));
 
     private static string TitleFor(int status) => status switch
     {

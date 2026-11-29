@@ -23,9 +23,18 @@ internal sealed class WorkflowSubmission(
     IEnumerable<IWorkflowResourceProvider> resources,
     ISecurityModuleApi security,
     IHumanResourceModuleApi humanResource,
-    IOrganizationModuleApi organization)
+    IOrganizationModuleApi organization,
+    Policies.WorkflowPolicyResolver policies,
+    IEnumerable<Ems.Modules.Platform.Contracts.IApproverAbsenceProvider> absences)
 {
     public IWorkflowResourceProvider? Resource(string resourceType) => resources.FirstOrDefault(r => r.ResourceType == resourceType);
+
+    // Cho lớp lồng LeaderResolver (tham số primary constructor không truy cập được từ lớp lồng).
+    private TimeProvider Clock => clock;
+    private ISecurityModuleApi Security => security;
+    private IHumanResourceModuleApi HumanResource => humanResource;
+    private IOrganizationModuleApi Organization => organization;
+    private IEnumerable<Ems.Modules.Platform.Contracts.IApproverAbsenceProvider> Absences => absences;
 
     public Task<bool> HasRunningAsync(string resourceType, Guid resourceId, CancellationToken cancellationToken) =>
         db.WorkflowInstances.AnyAsync(i => i.ResourceType == resourceType && i.ResourceId == resourceId
@@ -58,23 +67,43 @@ internal sealed class WorkflowSubmission(
 
         var instance = WorkflowInstance.CreateDraft(currentUser.CompanyId, version.Id, resourceType, resourceId, snapshot.Value.Version);
         db.WorkflowInstances.Add(instance);
+        _prepared = (instance, snapshot.Value, version);
         return instance;
     }
+
+    /// <summary>Ảnh chụp hồ sơ + phiên bản quy trình vừa đọc khi tạo nháp – trình ngay trong cùng request thì dùng lại, không đọc lại lần hai.</summary>
+    private (WorkflowInstance Instance, WorkflowResourceSnapshot Snapshot, WorkflowVersion Version)? _prepared;
 
     /// <summary>Draft → Submitted → (đủ người duyệt) In_Review. Người trình = người tạo quy trình.</summary>
     public async Task<Result> SubmitAsync(WorkflowInstance instance, CancellationToken cancellationToken)
     {
         var provider = Resource(instance.ResourceType);
         if (provider is null) return PlatformErrors.ResourceTypeNotSupported(instance.ResourceType);
-        var snapshot = await provider.GetSnapshotAsync(instance.ResourceId, cancellationToken);
-        if (snapshot.IsFailure) return snapshot.Error;
-
-        var version = await SelectVersionAsync(instance.ResourceType, cancellationToken);
+        Result<WorkflowResourceSnapshot> snapshot;
+        WorkflowVersion? version;
+        if (_prepared is { } p && ReferenceEquals(p.Instance, instance))
+        {
+            (snapshot, version) = (p.Snapshot, p.Version);
+            _prepared = null;
+        }
+        else
+        {
+            snapshot = await provider.GetSnapshotAsync(instance.ResourceId, cancellationToken);
+            if (snapshot.IsFailure) return snapshot.Error;
+            version = await SelectVersionAsync(instance.ResourceType, cancellationToken);
+        }
         if (version is null) return PlatformErrors.NoActiveVersion;
-        var steps = version.GetPlan().ApplicableSteps(snapshot.Value.Amount);
-        if (steps.Count == 0) return PlatformErrors.NoApplicableStep;
+        // Chế độ trình duyệt (chốt 2026-11-28, ADR-0010): tắt duyệt → duyệt ngay; "tối đa N cấp" → chỉ N nhóm bước đầu.
+        var policy = await policies.GetAsync(instance.ResourceType, cancellationToken);
+        var steps = Policies.WorkflowPolicyResolver.Limit(version.GetPlan().ApplicableSteps(snapshot.Value.Amount, snapshot.Value.Category), policy.MaxLevels);
+        if (policy.ApprovalEnabled && steps.Count == 0) return PlatformErrors.NoApplicableStep;
 
         instance.Submit(version.Id, snapshot.Value.Version);
+        if (!policy.ApprovalEnabled)
+        {
+            AutoApprove(instance, policy.GlobalOff ? "Tắt trình duyệt toàn hệ thống" : "Tắt trình duyệt cho loại hồ sơ này");
+            return Result.Success();
+        }
         return await AssignApproversAsync(instance, version.GetPlan(), steps, snapshot.Value, cancellationToken);
     }
 
@@ -90,15 +119,59 @@ internal sealed class WorkflowSubmission(
 
         var version = await db.WorkflowVersions.FirstAsync(v => v.Id == instance.WorkflowVersionId, cancellationToken);
         var plan = version.GetPlan();
-        return await AssignApproversAsync(instance, plan, plan.ApplicableSteps(snapshot.Value.Amount), snapshot.Value, cancellationToken);
+        var policy = await policies.GetAsync(instance.ResourceType, cancellationToken);
+        var steps = Policies.WorkflowPolicyResolver.Limit(plan.ApplicableSteps(snapshot.Value.Amount, snapshot.Value.Category), policy.MaxLevels);
+        return await AssignApproversAsync(instance, plan, steps, snapshot.Value, cancellationToken);
     }
 
     private async Task<Result> AssignApproversAsync(WorkflowInstance instance, WorkflowPlan plan, IReadOnlyList<WorkflowStep> steps,
         WorkflowResourceSnapshot snapshot, CancellationToken cancellationToken)
     {
         var submitter = instance.CreatedByUserId ?? currentUser.UserId;
-        var firstOrder = steps.Min(s => s.Order);
-        var finalOrder = steps.Max(s => s.Order);
+        var leaders = new LeaderResolver(this, submitter);
+
+        // Lãnh đạo đơn vị (trưởng/phó của đơn vị công tác chính) tự trình (chốt 2026-11-28): duyệt luôn, trừ các bước "bắt buộc cả khi lãnh đạo trình".
+        var submitterIsLeader = await leaders.SubmitterIsLeaderAsync(cancellationToken);
+        if (submitterIsLeader)
+        {
+            steps = steps.Where(s => s.RequiredForLeaders).ToList();
+            if (steps.Count == 0)
+            {
+                AutoApprove(instance, "Lãnh đạo đơn vị trình");
+                return Result.Success();
+            }
+        }
+
+        // Duyệt theo cấp (chốt 2026-11-28): ở bước cấp quản lý, bỏ người trình và người đã duyệt ở cấp quản lý trước; không còn ai thì bỏ qua
+        // cấp đó (vd trưởng khoa tự trình → lên thẳng cấp trên). Bỏ qua hết → thiếu người duyệt như cũ (lãnh đạo trình → duyệt luôn).
+        var resolved = new List<(WorkflowStep Step, IReadOnlyList<Guid> Users)>();
+        var managerApprovers = new HashSet<Guid>();
+        foreach (var step in steps)
+        {
+            var users = (await CandidatesAsync(step.Approver, submitter, leaders, cancellationToken)).Distinct().ToList();
+            var isManagerStep = step.Approver.Type is ApproverTypes.ManagerLevel or ApproverTypes.DepartmentManager;
+            if (step.Approver.Type == ApproverTypes.ManagerLevel && users.Count > 0)
+            {
+                var others = users.Where(u => u != submitter && !managerApprovers.Contains(u)).ToList();
+                if (others.Count == 0) continue;
+                users = others;
+            }
+            if (isManagerStep) managerApprovers.UnionWith(users);
+            resolved.Add((step, users));
+        }
+        if (resolved.Count == 0)
+        {
+            if (submitterIsLeader)
+            {
+                AutoApprove(instance, "Lãnh đạo đơn vị trình");
+                return Result.Success();
+            }
+            instance.HoldForApprovers(steps.Select(s => s.Code).ToList());
+            return Result.Success();
+        }
+
+        var firstOrder = resolved.Min(s => s.Step.Order);
+        var finalOrder = resolved.Max(s => s.Step.Order);
         // FR-SYS-004: nhóm cuối không giao cho người trình/người lập khi chính sách cấm tự duyệt.
         var excluded = plan.ForbidSelfFinalApproval
             ? new HashSet<Guid> { submitter, snapshot.PreparedByUserId ?? Guid.Empty }
@@ -106,10 +179,9 @@ internal sealed class WorkflowSubmission(
 
         var assignments = new List<(WorkflowStep Step, IReadOnlyList<Guid> Users)>();
         var missing = new List<string>();
-        foreach (var step in steps)
+        foreach (var (step, candidates) in resolved)
         {
-            var users = (await CandidatesAsync(step.Approver, submitter, cancellationToken))
-                .Where(u => step.Order != finalOrder || !excluded.Contains(u)).Distinct().ToList();
+            var users = candidates.Where(u => step.Order != finalOrder || !excluded.Contains(u)).ToList();
             if (users.Count == 0) missing.Add(step.Code);
             assignments.Add((step, users));
         }
@@ -127,7 +199,21 @@ internal sealed class WorkflowSubmission(
         return Result.Success();
     }
 
-    private async Task<IReadOnlyList<Guid>> CandidatesAsync(ApproverRule rule, Guid submitter, CancellationToken cancellationToken)
+    /// <summary>Duyệt ngay (tắt duyệt – ADR-0010, hoặc lãnh đạo tự trình – ADR-0008): không giao bước nào, ghi nhật ký Auto_Approve.</summary>
+    private void AutoApprove(WorkflowInstance instance, string reason)
+    {
+        // Mọi kiểm tra nghiệp vụ khi trình đã chạy (GetSnapshotAsync của phân hệ); kết quả Approved đi Outbox như duyệt thường.
+        instance.StartReview();
+        instance.Complete(WorkflowInstanceStatus.Approved);
+        db.RecordAccess("Workflow_Instance", instance.Id, "Auto_Approve", new
+        {
+            reason,
+            resourceType = instance.ResourceType,
+            resourceId = instance.ResourceId,
+        });
+    }
+
+    private async Task<IReadOnlyList<Guid>> CandidatesAsync(ApproverRule rule, Guid submitter, LeaderResolver leaders, CancellationToken cancellationToken)
     {
         switch (rule.Type)
         {
@@ -136,19 +222,113 @@ internal sealed class WorkflowSubmission(
             case ApproverTypes.Role:
                 return await security.GetActiveUserIdsInRoleAsync(rule.RoleCode!, clock.GetUtcNow(), cancellationToken);
             case ApproverTypes.DepartmentManager:
-            {
-                // Người trình → nhân viên → đơn vị công tác chính hôm nay → người phụ trách → tài khoản.
-                var employee = await security.GetLinkedEmployeeIdAsync(submitter, cancellationToken);
-                if (employee is null) return [];
-                var placement = await humanResource.GetPrimaryPlacementAsync(employee.Value, clock.GetLocalToday(), cancellationToken);
-                if (placement is null) return [];
-                var manager = await organization.GetDepartmentManagerEmployeeIdAsync(placement.DepartmentId, cancellationToken);
-                if (manager is null) return [];
-                var user = await security.FindActiveUserIdByEmployeeAsync(manager.Value, cancellationToken);
-                return user is null ? [] : [user.Value];
-            }
+                // Lãnh đạo đơn vị công tác chính của người trình (trưởng; vắng thì phó), chốt lúc trình.
+                return await leaders.ApproversAsync(ManagerLevels.Unit, cancellationToken);
+            case ApproverTypes.ManagerLevel:
+                return await leaders.ApproversAsync(rule.Level, cancellationToken);
             default:
                 return [];
+        }
+    }
+
+    /// <summary>
+    /// Lãnh đạo đơn vị theo chức danh (chốt 2026-11-28, ADR-0008):
+    /// <list type="bullet">
+    /// <item>Trưởng = nhân viên đang có phân công (chính hoặc kiêm nhiệm) ở đơn vị vào chức danh vai trò Head; không có ai → người phụ trách
+    /// (Manager_Employee_ID) như trước.</item>
+    /// <item>Phó = nhân viên giữ chức danh vai trò Deputy ở đơn vị.</item>
+    /// <item>Giao trưởng; trưởng vắng (không có, không có tài khoản hoạt động, hoặc có đơn nghỉ đã duyệt phủ ngày trình) → giao mọi phó, một người
+    /// duyệt là xong bước.</item>
+    /// </list>
+    /// Đọc dữ liệu một lần cho mỗi lần trình.
+    /// </summary>
+    private sealed class LeaderResolver(WorkflowSubmission owner, Guid submitter)
+    {
+        private bool _loaded;
+        private Guid? _employee;
+        private DepartmentChain? _chain;
+        private IReadOnlyList<LeadershipPosition> _positions = [];
+        private readonly Dictionary<Guid, (IReadOnlyList<Guid> Heads, IReadOnlyList<Guid> Deputies)> _leaders = [];
+
+        private DateOnly Today => owner.Clock.GetLocalToday();
+
+        private async Task LoadAsync(CancellationToken cancellationToken)
+        {
+            if (_loaded) return;
+            _loaded = true;
+            _employee = await owner.Security.GetLinkedEmployeeIdAsync(submitter, cancellationToken);
+            if (_employee is null) return;
+            var placement = await owner.HumanResource.GetPrimaryPlacementAsync(_employee.Value, Today, cancellationToken);
+            if (placement is null) return;
+            _chain = await owner.Organization.GetDepartmentChainAsync(placement.DepartmentId, cancellationToken);
+            _positions = await owner.Organization.GetLeadershipPositionsAsync(cancellationToken);
+        }
+
+        private async Task<(IReadOnlyList<Guid> Heads, IReadOnlyList<Guid> Deputies)> LeadersOfAsync(Guid departmentId, CancellationToken cancellationToken)
+        {
+            if (_leaders.TryGetValue(departmentId, out var cached)) return cached;
+            // Chức danh vai trò lãnh đạo dùng chung được cho nhiều đơn vị: đơn vị lấy theo phân công, không theo đơn vị của chức danh.
+            IReadOnlyList<Guid> Of(string role) => _positions.Where(p => p.Role == role).Select(p => p.PositionId).ToList();
+            var heads = await owner.HumanResource.GetEmployeesInPositionsAsync(departmentId, Of("Head"), Today, cancellationToken);
+            if (heads.Count == 0 && _chain!.Managers.TryGetValue(departmentId, out var manager) && manager is { } m) heads = [m];
+            var deputies = (await owner.HumanResource.GetEmployeesInPositionsAsync(departmentId, Of("Deputy"), Today, cancellationToken))
+                .Except(heads).ToList();
+            return _leaders[departmentId] = (heads, deputies);
+        }
+
+        public async Task<bool> SubmitterIsLeaderAsync(CancellationToken cancellationToken)
+        {
+            await LoadAsync(cancellationToken);
+            if (_employee is null || _chain is null) return false;
+            var (heads, deputies) = await LeadersOfAsync(_chain.Unit, cancellationToken);
+            return heads.Contains(_employee.Value) || deputies.Contains(_employee.Value);
+        }
+
+        public async Task<IReadOnlyList<Guid>> ApproversAsync(string? level, CancellationToken cancellationToken)
+        {
+            await LoadAsync(cancellationToken);
+            if (_chain is null) return [];
+            switch (level)
+            {
+                case ManagerLevels.Unit:
+                    return await UnitApproversAsync(_chain.Unit, cancellationToken);
+                case ManagerLevels.Parent:
+                    // Đơn vị cha gần nhất có lãnh đạo (trưởng hoặc phó); cha trống thì đi tiếp lên trên.
+                    foreach (var id in _chain.Ancestors)
+                    {
+                        var (heads, deputies) = await LeadersOfAsync(id, cancellationToken);
+                        if (heads.Count > 0 || deputies.Count > 0) return await UnitApproversAsync(id, cancellationToken);
+                    }
+                    return [];
+                case ManagerLevels.Top:
+                    return _chain.Root == _chain.Unit || _chain.Ancestors.Contains(_chain.Root)
+                        ? await UnitApproversAsync(_chain.Root, cancellationToken)
+                        : [];
+                case ManagerLevels.Branch:
+                    if (_chain.BranchManager is not { } branch) return [];
+                    var user = await owner.Security.FindActiveUserIdByEmployeeAsync(branch, cancellationToken);
+                    return user is null ? [] : [user.Value];
+                default:
+                    return [];
+            }
+        }
+
+        private async Task<IReadOnlyList<Guid>> UnitApproversAsync(Guid departmentId, CancellationToken cancellationToken)
+        {
+            var (heads, deputies) = await LeadersOfAsync(departmentId, cancellationToken);
+            var absent = new HashSet<Guid>();
+            foreach (var provider in owner.Absences)
+                absent.UnionWith(await provider.GetAbsentEmployeeIdsAsync(heads, Today, cancellationToken));
+            var present = await UsersAsync(heads.Where(h => !absent.Contains(h)), cancellationToken);
+            return present.Count > 0 ? present : await UsersAsync(deputies, cancellationToken);
+        }
+
+        private async Task<IReadOnlyList<Guid>> UsersAsync(IEnumerable<Guid> employees, CancellationToken cancellationToken)
+        {
+            // Giữ thứ tự nhân viên; một truy vấn cho cả nhóm (trước đây mỗi người một truy vấn).
+            var list = employees.ToList();
+            var map = await owner.Security.GetActiveUserIdsByEmployeesAsync(list, cancellationToken);
+            return list.Where(map.ContainsKey).Select(e => map[e]).ToList();
         }
     }
 }

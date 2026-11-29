@@ -40,7 +40,8 @@ public sealed record CloseTrainingNeedCommand(Guid Id, byte[] RowVersion, bool R
 // ---- Khóa học (FR-TRN-002/003/006, API-TRN-01..05) ----
 
 [RequirePermission(TrainingPermissions.CourseRead)]
-public sealed record ListTrainingCoursesQuery(TrainingCourseStatus? Status) : IQuery<IReadOnlyList<TrainingCourseDto>>;
+/// <param name="StartingWithinDays">Đã duyệt và bắt đầu trong N ngày tới – thẻ trang chủ TRN.Courses_Upcoming.</param>
+public sealed record ListTrainingCoursesQuery(TrainingCourseStatus? Status, int? StartingWithinDays = null) : IQuery<IReadOnlyList<TrainingCourseDto>>;
 
 [RequirePermission(TrainingPermissions.CourseRead)]
 public sealed record GetTrainingCourseQuery(Guid Id) : IQuery<TrainingCourseViewDto>;
@@ -246,9 +247,15 @@ internal sealed class TrainingHandlers(
 
     // ---- Khóa học ----
 
-    public async Task<Result<IReadOnlyList<TrainingCourseDto>>> Handle(ListTrainingCoursesQuery query, CancellationToken cancellationToken) =>
-        await db.TrainingCourses.AsNoTracking().Where(c => query.Status == null || c.Status == query.Status).OrderByDescending(c => c.StartAt)
+    public async Task<Result<IReadOnlyList<TrainingCourseDto>>> Handle(ListTrainingCoursesQuery query, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var until = now.AddDays(query.StartingWithinDays ?? 0);
+        return await db.TrainingCourses.AsNoTracking().Where(c => query.Status == null || c.Status == query.Status)
+            .Where(c => query.StartingWithinDays == null || (c.Status == TrainingCourseStatus.Approved && c.StartAt >= now && c.StartAt <= until))
+            .OrderByDescending(c => c.StartAt)
             .Select(TrainingCourseMappings.Projection).ToListAsync(cancellationToken);
+    }
 
     public async Task<Result<TrainingCourseViewDto>> Handle(GetTrainingCourseQuery query, CancellationToken cancellationToken)
     {

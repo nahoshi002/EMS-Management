@@ -22,5 +22,9 @@ public class PageQueryParameters
     [FromQuery(Name = "Search")]
     public string? Search { get; set; }
 
-    public PageRequest ToPageRequest() => new(PageNumber, PageSize, SortBy);
+    /// <summary>Lọc theo cột, lặp được: <c>Filter=name~an</c>, <c>Filter=status=Active|Draft</c>, <c>Filter=createdAt>=2026-01-01</c>.</summary>
+    [FromQuery(Name = "Filter")]
+    public string[]? Filter { get; set; }
+
+    public PageRequest ToPageRequest() => new(PageNumber, PageSize, SortBy, ListFilter.ParseAll(Filter));
 }

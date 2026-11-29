@@ -53,6 +53,31 @@ public sealed partial class Employee
     /// <summary>Số định danh là trường hạn chế (FR-IAM-005); tầng ứng dụng kiểm tra quyền trước khi gọi.</summary>
     public void SetIdentityNumber(string? identityNumber) => IdentityNumber = Guard.Optional(identityNumber, "identityNumber", 50);
 
+    /// <summary>Giá trị hiện tại của trường tự phục vụ (FR-HR-008) dạng chuỗi; ngày theo yyyy-MM-dd.</summary>
+    public string? CurrentValue(string field) => field switch
+    {
+        ChangeFields.Name => Name,
+        ChangeFields.BirthDate => BirthDate?.ToString("yyyy-MM-dd"),
+        ChangeFields.Email => Email,
+        ChangeFields.Phone => Phone,
+        ChangeFields.IdentityNumber => IdentityNumber,
+        _ => throw new ArgumentOutOfRangeException(nameof(field), field, null),
+    };
+
+    /// <summary>Áp một trường của đề nghị đã duyệt (FR-HR-008); kiểm tra như sửa hồ sơ thông thường.</summary>
+    public void ApplyChange(string field, string? value)
+    {
+        switch (field)
+        {
+            case ChangeFields.Name: Name = Guard.Required(value, "name", 200); break;
+            case ChangeFields.BirthDate: BirthDate = string.IsNullOrWhiteSpace(value) ? null : DateOnly.Parse(value); break;
+            case ChangeFields.Email: Email = Guard.Optional(value, "email", 320); break;
+            case ChangeFields.Phone: Phone = Guard.Optional(value, "phone", 30); break;
+            case ChangeFields.IdentityNumber: SetIdentityNumber(value); break;
+            default: throw new ArgumentOutOfRangeException(nameof(field), field, null);
+        }
+    }
+
     /// <summary>Ngừng/kích hoạt hồ sơ đã phát hành. Hồ sơ nháp chỉ thành Active qua duyệt (<see cref="Publish"/>).</summary>
     public void ChangeStatus(EmployeeStatus status)
     {

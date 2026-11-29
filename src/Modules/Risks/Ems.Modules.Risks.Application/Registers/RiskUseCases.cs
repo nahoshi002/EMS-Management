@@ -22,7 +22,8 @@ namespace Ems.Modules.Risks.Application.Registers;
 // FR-RSK-001..003 (UAT-101..103), AC15, CL10, API-RSK-01..05 – chốt 2026-11-12.
 
 [RequirePermission(RiskPermissions.RiskRead)]
-public sealed record ListRisksQuery(PageRequest Page, RiskStatus? Status, Guid? OwnerUserId, bool ReviewDue) : IQuery<PagedResult<RiskDto>>;
+/// <summary>Search: theo mã hoặc tên rủi ro (ô tìm kiếm danh sách và ô chọn hồ sơ liên kết).</summary>
+public sealed record ListRisksQuery(PageRequest Page, RiskStatus? Status, Guid? OwnerUserId, bool ReviewDue, string? Search = null) : IQuery<PagedResult<RiskDto>>;
 
 [RequirePermission(RiskPermissions.RiskRead)]
 public sealed record GetRiskQuery(Guid Id) : IQuery<RiskDetailDto>;
@@ -173,6 +174,7 @@ internal sealed class RiskHandlers(
             .WhereIf(query.Status is not null, r => r.Status == query.Status)
             .WhereIf(query.OwnerUserId is not null, r => r.OwnerUserId == query.OwnerUserId)
             .WhereIf(query.ReviewDue, r => r.Status == RiskStatus.Monitoring && due.Contains(r.Id))
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), r => r.Code.Contains(query.Search!.Trim()) || r.Name.Contains(query.Search!.Trim()))
             .ToPageAsync(query.Page, Sort, RiskMappings.Projection, cancellationToken);
     }
 

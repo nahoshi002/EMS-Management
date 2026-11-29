@@ -246,3 +246,102 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Training].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113165820_TrainingCommitments'
+)
+BEGIN
+    CREATE TABLE [Training].[Training_Commitment] (
+        [Training_Commitment_ID] uniqueidentifier NOT NULL,
+        [Training_Enrollment_ID] uniqueidentifier NOT NULL,
+        [Training_Commitment_Service_Months] int NOT NULL,
+        [Training_Commitment_Amount] decimal(19,4) NOT NULL,
+        [Training_Commitment_Currency_Code] char(3) NOT NULL,
+        [Training_Commitment_Start_Date] date NOT NULL,
+        [Training_Commitment_End_Date] date NOT NULL,
+        [Signed_Document_ID] uniqueidentifier NULL,
+        [Training_Commitment_Status] nvarchar(30) NOT NULL,
+        [Training_Commitment_Created_At] datetimeoffset NOT NULL,
+        [Training_Commitment_Created_By_User_ID] uniqueidentifier NULL,
+        [Training_Commitment_Updated_At] datetimeoffset NULL,
+        [Training_Commitment_Updated_By_User_ID] uniqueidentifier NULL,
+        [Training_Commitment_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Training_Commitment] PRIMARY KEY ([Training_Commitment_ID]),
+        CONSTRAINT [AK_Training_Commitment_Company_ID_Training_Commitment_ID] UNIQUE ([Company_ID], [Training_Commitment_ID]),
+        CONSTRAINT [FK_Training_Commitment_Training_Enrollment_Company_ID_Training_Enrollment_ID] FOREIGN KEY ([Company_ID], [Training_Enrollment_ID]) REFERENCES [Training].[Training_Enrollment] ([Company_ID], [Training_Enrollment_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Training].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113165820_TrainingCommitments'
+)
+BEGIN
+    CREATE TABLE [Training].[Training_Repayment] (
+        [Training_Repayment_ID] uniqueidentifier NOT NULL,
+        [Training_Commitment_ID] uniqueidentifier NOT NULL,
+        [Training_Repayment_Basis_Date] date NOT NULL,
+        [Training_Repayment_Calculated_Amount] decimal(19,4) NOT NULL,
+        [Training_Repayment_Amount] decimal(19,4) NOT NULL,
+        [Training_Repayment_Currency_Code] char(3) NOT NULL,
+        [Training_Repayment_Note] nvarchar(1000) NULL,
+        [Training_Repayment_Collected_On] date NULL,
+        [Evidence_Document_ID] uniqueidentifier NULL,
+        [Training_Repayment_Status] nvarchar(30) NOT NULL,
+        [Training_Repayment_Created_At] datetimeoffset NOT NULL,
+        [Training_Repayment_Created_By_User_ID] uniqueidentifier NULL,
+        [Training_Repayment_Updated_At] datetimeoffset NULL,
+        [Training_Repayment_Updated_By_User_ID] uniqueidentifier NULL,
+        [Training_Repayment_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Training_Repayment] PRIMARY KEY ([Training_Repayment_ID]),
+        CONSTRAINT [FK_Training_Repayment_Training_Commitment_Company_ID_Training_Commitment_ID] FOREIGN KEY ([Company_ID], [Training_Commitment_ID]) REFERENCES [Training].[Training_Commitment] ([Company_ID], [Training_Commitment_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Training].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113165820_TrainingCommitments'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Training_Commitment_Company_ID_Training_Enrollment_ID] ON [Training].[Training_Commitment] ([Company_ID], [Training_Enrollment_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Training].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113165820_TrainingCommitments'
+)
+BEGIN
+    CREATE INDEX [IX_Training_Commitment_Signed_Document_ID] ON [Training].[Training_Commitment] ([Signed_Document_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Training].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113165820_TrainingCommitments'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Training_Repayment_Company_ID_Training_Commitment_ID] ON [Training].[Training_Repayment] ([Company_ID], [Training_Commitment_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Training].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113165820_TrainingCommitments'
+)
+BEGIN
+    CREATE INDEX [IX_Training_Repayment_Evidence_Document_ID] ON [Training].[Training_Repayment] ([Evidence_Document_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Training].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261113165820_TrainingCommitments'
+)
+BEGIN
+    INSERT INTO [Training].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261113165820_TrainingCommitments', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

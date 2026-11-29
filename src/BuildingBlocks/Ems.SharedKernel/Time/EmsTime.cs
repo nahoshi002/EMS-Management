@@ -26,6 +26,13 @@ public static class EmsTime
     /// <summary>Ngày nghiệp vụ (giờ Việt Nam) của một thời điểm UTC.</summary>
     public static DateOnly ToLocalDate(DateTimeOffset instant) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, Vietnam).DateTime);
 
+    /// <summary>Thời điểm theo giờ Việt Nam (múi giờ hệ điều hành, không cộng cứng +7).</summary>
+    public static DateTimeOffset ToLocal(DateTimeOffset instant) => TimeZoneInfo.ConvertTime(instant, Vietnam);
+
+    /// <summary>Định dạng theo giờ Việt Nam, mặc định "dd/MM/yyyy HH:mm" (dùng chung cho báo cáo, thông báo – gộp 2026-11-29).</summary>
+    public static string FormatLocal(DateTimeOffset instant, string format = "dd/MM/yyyy HH:mm") =>
+        ToLocal(instant).ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+
     public static bool IsValidTimeZone(string? timeZoneId) =>
         !string.IsNullOrWhiteSpace(timeZoneId) && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _);
 }

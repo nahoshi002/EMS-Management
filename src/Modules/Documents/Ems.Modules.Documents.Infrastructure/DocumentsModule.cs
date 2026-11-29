@@ -1,4 +1,6 @@
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
@@ -25,9 +27,12 @@ public sealed class DocumentsModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<DocumentsDbContext>(configuration, DocumentsDbContext.SchemaName);
+        services.AddDataCorrection<DocumentsDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IDocumentsDbContext>(sp => sp.GetRequiredService<DocumentsDbContext>());
         services.AddDocumentsApplication();
         services.AddOptions<DocumentOptions>().Bind(configuration.GetSection(DocumentOptions.SectionName));
+        services.AddOptions<DocumentRetentionOptions>().Bind(configuration.GetSection("Documents:Retention"));
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Jobs.IScheduledJob, DocumentRetentionJob>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)
@@ -54,10 +59,7 @@ public sealed class DocumentsModule : IModule
 
         documents.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var result = await sender.Send(new SubmitDocumentCommand(id), ct);
-                return result.IsSuccess
-                    ? (IResult)TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-                    : ProblemFactory.ToResult(http, result.Error);
+                return (await sender.Send(new SubmitDocumentCommand(id), ct)).ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
             })
             .WithSummary("API-DOC-05 · Trình duyệt qua SYS Workflow (202); duyệt xong văn bản chuyển Reviewed");
 
@@ -65,9 +67,24 @@ public sealed class DocumentsModule : IModule
                 sender.SendVersionedAsync(http, v => new SignDocumentCommand(id, v), ct))
             .WithSummary("AC08 · Ghi nhận đã ký (If-Match)");
 
+        // Ký số VNPT SmartCA (2026-11-28): không đổi trạng thái quy trình; bản đã ký thành phiên bản mới.
+        documents.MapPost("/{id:guid}/Digital_Signing", async (Guid id, Ems.Modules.Platform.Contracts.SigningStartBody body, ISender sender, HttpContext http,
+                    CancellationToken ct) => (await sender.Send(new StartDocumentSigningCommand(id, body.SignerIdNumber ?? ""), ct)).ToOk(http))
+            .RequirePermissionOf<StartDocumentSigningCommand>()
+            .Produces<Ems.Modules.Platform.Contracts.SigningRequestInfo>()
+            .WithSummary("Ký số VNPT SmartCA phiên bản PDF mới nhất của văn bản đã duyệt – người ký xác nhận trên app; bản đã ký thành phiên bản mới");
+        documents.MapGet("/{id:guid}/Digital_Signing", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetDocumentSigningQuery(id), ct)).ToOk(http))
+            .Produces<IReadOnlyList<Ems.Modules.Platform.Contracts.SigningRequestInfo>>()
+            .WithSummary("Trạng thái ký số của văn bản (lượt ký mới nhất)");
+
         documents.MapPost("/{id:guid}/Publish", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new PublishDocumentCommand(id, v), ct))
             .WithSummary("SQ11 · Phát hành bản bất biến (If-Match)");
+
+        documents.MapPost("/{id:guid}/Publish_Direct", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new PublishDirectDocumentCommand(id, v), ct))
+            .WithSummary("Phát hành một bước từ Nháp khi tắt trình duyệt văn bản (ADR-0010, If-Match)");
 
         documents.MapPost("/{id:guid}/Supersede", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new SupersedeDocumentCommand(id, v), ct))
@@ -96,6 +113,7 @@ public sealed class DocumentsModule : IModule
                 })
             .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
             .WithMetadata(new RequestSizeLimitAttribute(maxUpload + 1024 * 1024))
+            .RequirePermissionOf<UploadDocumentVersionCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("FR-DOC-005 · Tải lên phiên bản tệp (multipart: file, effectiveFrom, effectiveTo) – chỉ khi còn nháp");
 
         documents.MapGet("/{id:guid}/Links", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -128,6 +146,8 @@ public sealed class DocumentsModule : IModule
         versions.MapGet("/{id:guid}/Reads", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListDocumentReadsQuery(id), ct)).ToOk(http))
             .WithSummary("FR-DOC-008 · Ai đã xác nhận đọc phiên bản này");
+
+        RegistryEndpoints.Map(api, maxUpload);
     }
 }
 

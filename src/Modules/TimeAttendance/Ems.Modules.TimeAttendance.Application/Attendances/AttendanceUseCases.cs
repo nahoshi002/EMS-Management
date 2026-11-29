@@ -21,8 +21,10 @@ namespace Ems.Modules.TimeAttendance.Application.Attendances;
 // API-TIME-01..06 · FR-TIME-003 (tính công), FR-TIME-005 (làm thêm chỉ qua duyệt), FR-TIME-006 (giải trình duyệt trước khi cập nhật).
 
 [RequirePermission(TimePermissions.AttendanceRead)]
-public sealed record ListAttendancesQuery(PageRequest Page, Guid? PeriodId, Guid? EmployeeId, DateOnly? From, DateOnly? To, AttendanceStatus? Status)
-    : IQuery<PagedResult<AttendanceDto>>;
+/// <summary>Search: theo mã/họ tên nhân viên hoặc mã kỳ công.</summary>
+public sealed record ListAttendancesQuery(PageRequest Page, Guid? PeriodId, Guid? EmployeeId, DateOnly? From, DateOnly? To, AttendanceStatus? Status,
+    string? Search = null)
+    : IQuery<PagedResult<AttendanceListItemDto>>;
 
 [RequirePermission(TimePermissions.AttendanceRead)]
 public sealed record GetAttendanceQuery(Guid Id) : IQuery<AttendanceDetailDto>;
@@ -61,7 +63,7 @@ internal sealed class AttendanceHandlers(
     AttendanceEngine engine,
     IHumanResourceModuleApi humanResource,
     IWorkflowModuleApi workflow) :
-    IQueryHandler<ListAttendancesQuery, PagedResult<AttendanceDto>>,
+    IQueryHandler<ListAttendancesQuery, PagedResult<AttendanceListItemDto>>,
     IQueryHandler<GetAttendanceQuery, AttendanceDetailDto>,
     ICommandHandler<CreateManualAttendanceCommand, AttendanceDto>,
     ICommandHandler<UpdateManualAttendanceCommand, AttendanceDto>,
@@ -70,13 +72,17 @@ internal sealed class AttendanceHandlers(
     ICommandHandler<SubmitAttendanceAdjustmentCommand, WorkflowInstanceDto>,
     IQueryHandler<GetAttendanceReportQuery, AttendanceReportDto>
 {
-    private static readonly SortMap<Attendance> Sort = new SortMap<Attendance>()
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<Attendance> Sort = new SortMap<Attendance>()
         .Add("workDate", a => a.WorkDate).Add("status", a => a.Status).Add("workedMinutes", a => a.WorkedMinutes).Default("workDate");
 
-    public async Task<Result<PagedResult<AttendanceDto>>> Handle(ListAttendancesQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<AttendanceListItemDto>>> Handle(ListAttendancesQuery query, CancellationToken cancellationToken)
     {
         var allowed = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
-        return await db.Attendances.AsNoTracking()
+        var search = query.Search?.Trim();
+        var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
+        var page = await db.Attendances.AsNoTracking()
+            .WhereIf(people is not null, a => people!.Contains(a.EmployeeId) || db.AttendancePeriods.Any(p => p.Id == a.PeriodId && p.Code.Contains(search!)))
             .WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId))
             .WhereIf(query.PeriodId.HasValue, a => a.PeriodId == query.PeriodId)
             .WhereIf(query.EmployeeId.HasValue, a => a.EmployeeId == query.EmployeeId)
@@ -84,6 +90,11 @@ internal sealed class AttendanceHandlers(
             .WhereIf(query.To.HasValue, a => a.WorkDate <= query.To)
             .WhereIf(query.Status.HasValue, a => a.Status == query.Status)
             .ToPageAsync(query.Page, Sort, AttendanceMappings.Projection, cancellationToken);
+        if (page.IsFailure) return page.Error;
+        var drafts = page.Value.Items.Where(a => a.Status == nameof(AttendanceStatus.Draft)).Select(a => a.Id).ToList();
+        var pending = await workflow.GetPendingResourceIdsAsync(ManualAttendanceWorkflow.Type, drafts, cancellationToken);
+        return new PagedResult<AttendanceListItemDto>(page.Value.Items.Select(a => AttendanceListItemDto.From(a, pending.Contains(a.Id))).ToList(),
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
     public async Task<Result<AttendanceDetailDto>> Handle(GetAttendanceQuery query, CancellationToken cancellationToken)
@@ -92,12 +103,14 @@ internal sealed class AttendanceHandlers(
         if (attendance is null) return CommonErrors.NotFound(nameof(Attendance));
         var adjustments = await db.AttendanceAdjustments.AsNoTracking().Where(j => j.AttendanceId == attendance.Id).OrderBy(j => j.CreatedAt)
             .Select(AttendanceAdjustmentMappings.Projection).ToListAsync(cancellationToken);
-        if (attendance.IsManual) return new AttendanceDetailDto(attendance.ToDto(), 0, 0, 0, [], adjustments);
+        var pending = await workflow.GetPendingResourceIdsAsync(ManualAttendanceWorkflow.Type, [attendance.Id], cancellationToken);
+        var pendingAdjustments = (await workflow.GetPendingResourceIdsAsync(AdjustmentWorkflow.Type, adjustments.Select(j => j.Id).ToList(), cancellationToken)).ToList();
+        if (attendance.IsManual) return new AttendanceDetailDto(attendance.ToDto(), 0, 0, 0, [], adjustments, pending.Count > 0, pendingAdjustments);
 
         var period = await db.AttendancePeriods.AsNoTracking().FirstAsync(p => p.Id == attendance.PeriodId, cancellationToken);
         var detail = (await engine.EvaluateAsync(period, [attendance.EmployeeId], [attendance.WorkDate], cancellationToken)).FirstOrDefault()?.Result;
         return new AttendanceDetailDto(attendance.ToDto(), detail?.LateMinutes ?? 0, detail?.EarlyMinutes ?? 0, detail?.OutsideShiftMinutes ?? 0,
-            detail?.Punches ?? [], adjustments);
+            detail?.Punches ?? [], adjustments, pending.Count > 0, pendingAdjustments);
     }
 
     public async Task<Result<AttendanceDto>> Handle(CreateManualAttendanceCommand command, CancellationToken cancellationToken)

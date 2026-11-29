@@ -352,6 +352,67 @@ public sealed class CommunicationTests : IDisposable
     }
 
     [Fact]
+    public async Task Notifications_are_grouped_by_source_counted_unread_per_group_and_marked_read_all_or_per_group()
+    {
+        var user = _app.User.UserId;
+        async Task Publish(string sourceType, string key) => await _app.WithScope(sp => sp.GetRequiredService<INotificationPublisher>()
+            .PublishAsync(new NotificationRequest([user], sourceType, Guid.NewGuid(), $"Thông báo {key}", key)));
+        await Publish("Equipment_Certificate", "G:1");
+        await Publish("Equipment_Certificate", "G:2");
+        await Publish("Document", "G:3");
+        await Publish("Shift_Swap_Request", "G:4");
+        await Publish("Loai_Moi_Chua_Khai_Bao", "G:5"); // loại nguồn chưa khai báo → nhóm Khác
+
+        var summary = (await _app.Send(new GetMyNotificationSummaryQuery())).Value;
+        Assert.Equal(5, summary.Unread);
+        Assert.Equal(2, summary.UnreadByCategory[NotificationCategories.Equipment]);
+        Assert.Equal(1, summary.UnreadByCategory[NotificationCategories.Document]);
+        Assert.Equal(1, summary.UnreadByCategory[NotificationCategories.Schedule]);
+        Assert.Equal(1, summary.UnreadByCategory[NotificationCategories.Other]);
+        Assert.Equal(0, summary.UnreadByCategory[NotificationCategories.Case]); // đủ mọi nhóm, kể cả 0
+
+        var equipment = (await _app.Send(new ListMyNotificationsQuery(new PageRequest(), false, Category: NotificationCategories.Equipment))).Value;
+        Assert.Equal(2, equipment.TotalCount);
+        Assert.All(equipment.Items, n => Assert.Equal(NotificationCategories.Equipment, n.Category));
+        var other = Assert.Single((await _app.Send(new ListMyNotificationsQuery(new PageRequest(), false, Category: NotificationCategories.Other))).Value.Items);
+        Assert.Equal("Loai_Moi_Chua_Khai_Bao", other.SourceType);
+        Assert.Equal(ErrorType.Validation, (await _app.Send(new ListMyNotificationsQuery(new PageRequest(), false, Category: "Sai"))).Error.Type);
+
+        Assert.Equal(2, (await _app.Send(new MarkAllNotificationsReadCommand(NotificationCategories.Equipment))).Value);
+        Assert.Equal(3, (await _app.Send(new GetMyNotificationSummaryQuery())).Value.Unread);
+        Assert.Equal(3, (await _app.Send(new MarkAllNotificationsReadCommand())).Value);
+        Assert.Equal(0, (await _app.Send(new GetMyNotificationSummaryQuery())).Value.Unread);
+        Assert.Equal(0, (await _app.Send(new MarkAllNotificationsReadCommand())).Value); // gọi lại: không còn gì
+    }
+
+    [Fact]
+    public async Task Retention_removes_only_notifications_read_more_than_twelve_months_ago()
+    {
+        var user = _app.User.UserId;
+        var now = _app.Clock.Now;
+        await _app.Eml(async db =>
+        {
+            Notification Make(string key, DateTimeOffset? readAt)
+            {
+                var n = Notification.Create(_app.User.CompanyId, user, "Document", Guid.NewGuid(), $"Thông báo {key}", key);
+                if (readAt is { } at) n.MarkRead(at);
+                db.Notifications.Add(n);
+                return n;
+            }
+            Make("R:old", now.AddMonths(-13));      // đã đọc 13 tháng trước → dọn
+            Make("R:recent", now.AddMonths(-11));   // đã đọc 11 tháng trước → giữ
+            Make("R:unread", null);                 // chưa đọc (dù cũ) → giữ
+            return await db.SaveChangesAsync();
+        });
+
+        var removed = await _app.WithScope(sp => sp.GetRequiredService<NotificationRetention>().RunAsync(CancellationToken.None));
+
+        Assert.Equal(1, removed);
+        Assert.Equal(["R:recent", "R:unread"], (await _app.Eml(db => db.Notifications.Select(n => n.DeduplicationKey).OrderBy(k => k).ToListAsync())).ToArray());
+        Assert.Equal(0, await _app.WithScope(sp => sp.GetRequiredService<NotificationRetention>().RunAsync(CancellationToken.None))); // chạy lại không xóa thêm
+    }
+
+    [Fact]
     public async Task FR_EQC_011_reminder_once_per_certificate_milestone_and_recipient_and_skips_covered_certificates()
     {
         var eqm = await _app.Sec(async db =>

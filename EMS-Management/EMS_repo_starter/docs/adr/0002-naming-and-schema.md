@@ -1,6 +1,6 @@
 # 0002 · Schema theo phân hệ, giữ tên SQL của sổ 06, rút gọn tên C#
 
-- **Trạng thái:** Đề xuất
+- **Trạng thái:** Đã chấp nhận (áp dụng từ GĐ 1; chủ dự án xác nhận 2026-11-22 – KT-03)
 - **Ngày:** 2026-11-06
 - **Liên quan:** KT-03; tài liệu 07 mục “Cách sử dụng” (quy ước Pascal_Snake_Case)
 
@@ -17,7 +17,7 @@ Hai bảng trùng từ khóa T-SQL: `User`, `Case`.
 
 ## Quyết định
 
-Đề xuất phương án 2. 17 schema SQL theo sổ 06 (`Organization`, `Security`, `Human_Resource`, `Attendance`, `Payroll`,
+Chọn phương án 2. 17 schema SQL theo sổ 06 (`Organization`, `Security`, `Human_Resource`, `Attendance`, `Payroll`,
 `Finance`, `Asset`, `Inventory`, `Purchase`, `Document`, `Training`, `Project`, `Risk`, `Customer`, `Service`,
 `Communication`, `Platform`). SQL viết tay luôn ghi `[Schema].[Bảng]`.
 

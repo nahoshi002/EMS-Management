@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
@@ -32,6 +33,7 @@ public sealed class PayrollModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<PayrollDbContext>(configuration, PayrollDbContext.SchemaName);
+        services.AddDataCorrection<PayrollDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IPayrollDbContext>(sp => sp.GetRequiredService<PayrollDbContext>());
         services.AddPayrollApplication();
     }
@@ -43,14 +45,14 @@ public sealed class PayrollModule : IModule
                 (await sender.Send(new ListSalaryPoliciesQuery(code), ct)).ToOk(http))
             .WithSummary("FR-PAY-001 · Chính sách thu nhập và các phiên bản");
         policies.MapPost("/", async (SaveSalaryPolicyRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new CreateSalaryPolicyCommand(b.Code, b.EffectiveFrom, b.FormulaDefinition.GetRawText()), ct))
+                (await sender.Send(new CreateSalaryPolicyCommand(b.Code, b.EffectiveFrom, JsonBody.RawText(b.FormulaDefinition)), ct))
                 .ToCreated(http, p => $"{Prefix}/Salary_Policy"))
             .WithSummary("FR-PAY-002 · Tạo chính sách / phiên bản mới (nháp) – công thức JSON khai báo");
         policies.MapPatch("/{id:guid}", (Guid id, SaveSalaryPolicyRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                sender.SendVersionedAsync(http, v => new UpdateSalaryPolicyCommand(id, v, b.EffectiveFrom, b.FormulaDefinition.GetRawText()), ct))
+                sender.SendVersionedAsync(http, v => new UpdateSalaryPolicyCommand(id, v, b.EffectiveFrom, JsonBody.RawText(b.FormulaDefinition)), ct))
             .WithSummary("Sửa chính sách nháp (If-Match) – phải chạy thử lại");
         policies.MapPost("/{id:guid}/Test", (Guid id, TestSalaryPolicyRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                sender.SendVersionedAsync(http, v => new TestSalaryPolicyCommand(id, v, b.Cases.Select(c => new PolicyTestCase(c.PositionCode, c.PresentDays,
+                sender.SendVersionedAsync(http, v => new TestSalaryPolicyCommand(id, v, (b.Cases ?? []).Select(c => new PolicyTestCase(c.PositionCode, c.PresentDays,
                     c.PaidLeaveDays, c.UnpaidLeaveDays, c.ApprovedOvertimeMinutes, c.Items)).ToList()), ct))
             .WithSummary("FR-PAY-002 · Chạy thử trên dữ liệu kiểm thử (If-Match); đạt → Tested");
         policies.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -59,7 +61,7 @@ public sealed class PayrollModule : IModule
 
         var periods = api.MapResource("Payroll_Period", "PAY");
         periods.MapGet("/", async ([AsParameters] PeriodListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListPayrollPeriodsQuery(p.ToPageRequest(), p.Status), ct)).ToOk(http))
+                (await sender.Send(new ListPayrollPeriodsQuery(p.ToPageRequest(), p.Status, p.Search, p.InProgress == true), ct)).ToOk(http))
             .WithSummary("API-PAY-01 · Danh sách kỳ lương");
         periods.MapPost("/", async (CreatePayrollPeriodRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreatePayrollPeriodCommand(b.Code, b.AttendancePeriodCode, b.SalaryPolicyCode), ct))
@@ -77,18 +79,25 @@ public sealed class PayrollModule : IModule
         periods.MapGet("/Report", async ([FromQuery(Name = "Payroll_Period_ID")] Guid periodId, [FromQuery(Name = "Format")] string? format,
                     ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new GetPayrollReportQuery(periodId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                // Mọi định dạng tệp (csv/xlsx/pdf) đi cùng cờ xuất như CSV trước đây (ghi Audit_Log xuất).
+                var result = await sender.Send(new GetPayrollReportQuery(periodId, file is not null), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv ? Results.File(PayrollReportCsv.Write(result.Value), "text/csv; charset=utf-8", $"quy-luong-{result.Value.Code}.csv")
-                    : Results.Ok(result.Value);
+                return file switch
+                {
+                    null => Results.Ok(result.Value),
+                    Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv =>
+                        Results.File(PayrollReportCsv.Write(result.Value), "text/csv; charset=utf-8", $"quy-luong-{result.Value.Code}.csv"),
+                    _ => ReportFiles.File(http, file.Value, () => PayrollReportCsv.Write(result.Value), () => PayrollReportDocument.Build(result.Value),
+                        $"quy-luong-{result.Value.Code}"),
+                };
             })
-            .WithSummary("API-PAY-06 · Quỹ lương theo đơn vị (FR-PAY-008) (Format=csv)");
+            .WithSummary("API-PAY-06 · Quỹ lương theo đơn vị (FR-PAY-008) (Format=csv|xlsx|pdf)");
         periods.MapPost("/{id:guid}/Close", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new ClosePayrollPeriodCommand(id, v), ct))
             .WithSummary("API-PAY-07 · Khóa kỳ khi đã chi đủ (200/409, If-Match)");
         periods.MapPost("/{id:guid}/Items", async (Guid id, SetPayrollItemsRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new SetPayrollItemsCommand(id, b.Items.Select(i => new PayrollItemInput(i.EmployeeId, i.Code, i.Amount, i.Note)).ToList()), ct))
+                (await sender.Send(new SetPayrollItemsCommand(id, b.Items?.Select(i => new PayrollItemInput(i.EmployeeId, i.Code, i.Amount, i.Note)).ToList()!), ct))
                 .ToOk(http))
             .WithSummary("FR-PAY-003 · Khoản phát sinh của kỳ (thay toàn bộ khoản của nhân viên trong danh sách)");
         periods.MapPost("/{id:guid}/Calculate", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -137,11 +146,12 @@ public sealed class PayrollModule : IModule
             .WithSummary("FR-PAY-006 · Phiếu lương của tôi (kỳ đã duyệt; ghi Audit_Log)");
     }
 
-    private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-        result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+    private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 }
 
 internal sealed class PeriodListParameters : PageQueryParameters
 {
     [FromQuery(Name = "Status")] public PayrollPeriodStatus? Status { get; set; }
+    [FromQuery(Name = "In_Progress")] public bool? InProgress { get; set; }
 }

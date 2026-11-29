@@ -22,12 +22,10 @@ internal sealed class CertificateReminderJob(
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var created = await scope.ServiceProvider.GetRequiredService<CertificateReminderService>().RunAsync(cancellationToken);
             if (created > 0) logger.LogInformation("Đã tạo {Count} thông báo nhắc hạn giấy thiết bị cho công ty {CompanyId}.", created, companyId);
-        }
+        }, cancellationToken);
     }
 }

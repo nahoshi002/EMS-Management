@@ -25,7 +25,8 @@ public sealed record ListDepartmentsQuery(
 
 internal sealed class ListDepartmentsHandler(IOrganizationDbContext db) : IQueryHandler<ListDepartmentsQuery, PagedResult<DepartmentDto>>
 {
-    private static readonly SortMap<Department> Sort = new SortMap<Department>()
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<Department> Sort = new SortMap<Department>()
         .Add("code", d => d.Code).Add("name", d => d.Name).Add("status", d => d.Status)
         .Add("effectiveFrom", d => d.EffectiveFrom).Add("createdAt", d => d.CreatedAt)
         .Default("code");

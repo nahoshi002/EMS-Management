@@ -213,7 +213,7 @@ internal sealed class CampaignWorkflowResource(ICommunicationDbContext db) : IWo
         return new WorkflowResourceSnapshot(VersionOf(campaign), campaign.CreatedByUserId, Amount: null);
     }
 
-    public static string VersionOf(EmailCampaign c) => $"{Convert.ToBase64String(c.RowVersion)}|{(c.UpdatedAt ?? c.CreatedAt).UtcTicks}";
+    public static string VersionOf(EmailCampaign c) => c.WorkflowVersion();
 }
 
 /// <summary>

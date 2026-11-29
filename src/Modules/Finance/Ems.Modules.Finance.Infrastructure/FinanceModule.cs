@@ -1,3 +1,4 @@
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
@@ -32,6 +33,7 @@ namespace Ems.Modules.Finance.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.FinanceDbContext>(configuration, Persistence.FinanceDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.FinanceDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IFinanceDbContext>(sp => sp.GetRequiredService<Persistence.FinanceDbContext>());
             services.AddFinanceApplication();
         }
@@ -40,7 +42,7 @@ namespace Ems.Modules.Finance.Infrastructure
         {
             var budgets = api.MapResource("Budget", "FIN");
             budgets.MapGet("/", async ([AsParameters] BudgetListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListBudgetsQuery(p.ToPageRequest(), p.Code, p.Status), ct)).ToOk(http))
+                    (await sender.Send(new ListBudgetsQuery(p.ToPageRequest(), p.Code, p.Status, p.Search), ct)).ToOk(http))
                 .WithSummary("API-FIN-01 · Danh sách ngân sách (theo phạm vi đơn vị)");
             budgets.MapPost("/", async (CreateBudgetRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateBudgetCommand(b.Code, b.DepartmentId, b.ProjectId, b.StartDate, b.EndDate, b.CurrencyCode, b.Lines), ct))
@@ -58,13 +60,20 @@ namespace Ems.Modules.Finance.Infrastructure
             budgets.MapGet("/Report", async ([FromQuery(Name = "Budget_ID")] Guid? budgetId, [FromQuery(Name = "Format")] string? format,
                     ISender sender, HttpContext http, CancellationToken ct) =>
                 {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
                     var result = await sender.Send(new GetBudgetReportQuery(budgetId), ct);
                     if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                    return string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase)
-                        ? Results.File(BudgetReportCsv.Write(result.Value), "text/csv; charset=utf-8", "ngan-sach-thuc-hien.csv")
-                        : Results.Ok(result.Value);
+                    return file switch
+                    {
+                        null => Results.Ok(result.Value),
+                        Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv =>
+                            Results.File(BudgetReportCsv.Write(result.Value), "text/csv; charset=utf-8", "ngan-sach-thuc-hien.csv"),
+                        _ => ReportFiles.File(http, file.Value, () => BudgetReportCsv.Write(result.Value), () => FinanceReportDocument.Build(result.Value),
+                            $"ngan-sach-thuc-hien-{result.Value.AsOf:yyyyMMdd}"),
+                    };
                 })
-                .WithSummary("API-FIN-06 · Ngân sách so với thực hiện (FR-FIN-008), truy về chứng từ gốc (Format=csv)");
+                .Produces<BudgetReportDto>()
+                .WithSummary("API-FIN-06 · Ngân sách so với thực hiện (FR-FIN-008), truy về chứng từ gốc (Format=csv|xlsx|pdf)");
             budgets.MapPost("/{id:guid}/Revise", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ReviseBudgetCommand(id), ct)).ToCreated(http, x => $"{Prefix}/Budget/{x.Budget.Id}"))
                 .WithSummary("FR-FIN-001 · Lập phiên bản điều chỉnh (nháp) từ ngân sách đang dùng");
@@ -74,7 +83,7 @@ namespace Ems.Modules.Finance.Infrastructure
 
             var requests = api.MapResource("Finance_Request", "FIN");
             requests.MapGet("/", async ([AsParameters] RequestListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListFinanceRequestsQuery(p.ToPageRequest(), p.Type, p.Status, p.EmployeeId, p.PartnerId), ct)).ToOk(http))
+                    (await sender.Send(new ListFinanceRequestsQuery(p.ToPageRequest(), p.Type, p.Status, p.EmployeeId, p.PartnerId, p.Search, p.Unpaid == true), ct)).ToOk(http))
                 .WithSummary("Đề nghị thu chi, tạm ứng trong phạm vi");
             requests.MapPost("/", async (CreateFinanceRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateFinanceRequestCommand(b.Type, b.EmployeeId, b.PartnerId, b.Amount, b.CurrencyCode, b.DueDate,
@@ -99,7 +108,7 @@ namespace Ems.Modules.Finance.Infrastructure
 
             var payments = api.MapResource("Payment", "FIN");
             payments.MapGet("/", async ([AsParameters] PaymentListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListPaymentsQuery(p.ToPageRequest(), p.FinanceRequestId, p.Status), ct)).ToOk(http))
+                    (await sender.Send(new ListPaymentsQuery(p.ToPageRequest(), p.FinanceRequestId, p.Status, p.Search), ct)).ToOk(http))
                 .WithSummary("Thanh toán thực tế");
             payments.MapPost("/", async (RecordPaymentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new RecordPaymentCommand(b.FinanceRequestId, b.Reference, b.Amount, b.CurrencyCode, b.OccurredAt,
@@ -126,23 +135,40 @@ namespace Ems.Modules.Finance.Infrastructure
 
             var debts = api.MapResource("Debt", "FIN");
             debts.MapGet("/", async ([AsParameters] DebtListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListDebtsQuery(p.ToPageRequest(), p.PartnerId, p.Type, p.Status), ct)).ToOk(http))
+                    (await sender.Send(new ListDebtsQuery(p.ToPageRequest(), p.PartnerId, p.Type, p.Status, p.Search, p.Overdue == true), ct)).ToOk(http))
                 .WithSummary("API-FIN-09 · Công nợ phải thu/phải trả và số dư");
             debts.MapGet("/{id:guid}/Settlements", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ListDebtSettlementsQuery(id), ct)).ToOk(http))
                 .WithSummary("FR-FIN-005 · Từng lần thanh toán phân bổ vào công nợ");
-            debts.MapGet("/Aging", async ([FromQuery(Name = "As_Of")] DateOnly? asOf, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new GetDebtAgingQuery(asOf), ct)).ToOk(http))
-                .WithSummary("FR-FIN-008 · Tuổi nợ theo loại và tiền tệ");
+            debts.MapGet("/Aging", async ([FromQuery(Name = "As_Of")] DateOnly? asOf, [FromQuery(Name = "Format")] string? format, ISender sender,
+                    HttpContext http, CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetDebtAgingQuery(asOf), ct);
+                    if (file is null || result.IsFailure) return result.ToOk(http);
+                    var document = FinanceReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, file.Value, () => FinanceReportDocument.FirstSectionCsv(document), () => document,
+                        $"tuoi-no-{result.Value.AsOf:yyyyMMdd}");
+                })
+                .Produces<DebtAgingDto>()
+                .WithSummary("FR-FIN-008 · Tuổi nợ theo loại và tiền tệ (Format=csv|xlsx|pdf)");
 
             api.MapResource("Finance_Report", "FIN").MapGet("/Cash_Flow", async ([FromQuery(Name = "From")] DateOnly from,
-                    [FromQuery(Name = "To")] DateOnly to, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new GetCashFlowQuery(from, to), ct)).ToOk(http))
-                .WithSummary("FR-FIN-008 · Dòng tiền thực tế theo tháng và dự kiến theo tiền tệ");
+                    [FromQuery(Name = "To")] DateOnly to, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetCashFlowQuery(from, to), ct);
+                    if (file is null || result.IsFailure) return result.ToOk(http);
+                    var document = FinanceReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, file.Value, () => FinanceReportDocument.FirstSectionCsv(document), () => document,
+                        $"dong-tien-{result.Value.From:yyyyMMdd}-{result.Value.To:yyyyMMdd}");
+                })
+                .Produces<CashFlowDto>()
+                .WithSummary("FR-FIN-008 · Dòng tiền thực tế theo tháng và dự kiến theo tiền tệ (Format=csv|xlsx|pdf)");
         }
 
-        private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-            result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+        private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
     }
 
     internal sealed class BudgetListParameters : PageQueryParameters
@@ -157,6 +183,7 @@ namespace Ems.Modules.Finance.Infrastructure
         [FromQuery(Name = "Status")] public FinanceRequestStatus? Status { get; set; }
         [FromQuery(Name = "Employee_ID")] public Guid? EmployeeId { get; set; }
         [FromQuery(Name = "Partner_ID")] public Guid? PartnerId { get; set; }
+        [FromQuery(Name = "Unpaid")] public bool? Unpaid { get; set; }
     }
 
     internal sealed class PaymentListParameters : PageQueryParameters
@@ -170,6 +197,7 @@ namespace Ems.Modules.Finance.Infrastructure
         [FromQuery(Name = "Partner_ID")] public Guid? PartnerId { get; set; }
         [FromQuery(Name = "Type")] public DebtType? Type { get; set; }
         [FromQuery(Name = "Status")] public DebtStatus? Status { get; set; }
+        [FromQuery(Name = "Overdue")] public bool? Overdue { get; set; }
     }
 }
 

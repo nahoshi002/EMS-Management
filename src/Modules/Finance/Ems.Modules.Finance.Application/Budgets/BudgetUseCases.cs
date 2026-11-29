@@ -23,7 +23,8 @@ namespace Ems.Modules.Finance.Application.Budgets;
 // API-FIN-01..06, BR-FIN-01.
 
 [RequirePermission(FinancePermissions.BudgetRead)]
-public sealed record ListBudgetsQuery(PageRequest Page, string? Code, BudgetStatus? Status) : IQuery<PagedResult<BudgetDto>>;
+/// <summary>Code: đúng mã; Search: mã chứa từ khóa (ô tìm kiếm danh sách và ô chọn hồ sơ).</summary>
+public sealed record ListBudgetsQuery(PageRequest Page, string? Code, BudgetStatus? Status, string? Search = null) : IQuery<PagedResult<BudgetDto>>;
 
 [RequirePermission(FinancePermissions.BudgetRead)]
 public sealed record GetBudgetQuery(Guid Id) : IQuery<BudgetDetailDto>;
@@ -102,6 +103,7 @@ internal sealed class BudgetHandlers(
         var departments = await access.DepartmentsAsync(FinancePermissions.BudgetRead, cancellationToken);
         var code = query.Code?.Trim();
         return await db.Budgets.AsNoTracking()
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), b => b.Code.Contains(query.Search!.Trim()))
             .WhereIf(departments is not null, b => b.DepartmentId != null && departments!.Contains(b.DepartmentId.Value))
             .WhereIf(!string.IsNullOrEmpty(code), b => b.Code == code)
             .WhereIf(query.Status is not null, b => b.Status == query.Status)
@@ -318,7 +320,7 @@ internal sealed class BudgetWorkflow(IFinanceDbContext db, BudgetLedger ledger, 
 
     public string ResourceType => Type;
 
-    public static string VersionOf(Budget b) => $"{Convert.ToBase64String(b.RowVersion)}|{(b.UpdatedAt ?? b.CreatedAt).UtcTicks}";
+    public static string VersionOf(Budget b) => b.WorkflowVersion();
 
     public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
     {

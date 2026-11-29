@@ -1,6 +1,7 @@
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
+using Ems.Modules.Security.Application.Credentials;
 using Ems.Modules.Security.Application.Roles;
 using Ems.Modules.Security.Application.Users;
 using Ems.Modules.Security.Contracts;
@@ -43,11 +44,16 @@ internal static class SecurityEndpoints
             .WithSummary("FR-IAM-006 · Thu hồi ủy quyền trước hạn (If-Match) – không xóa");
     }
 
-    private static void MapMe(IEndpointRouteBuilder api) =>
-        api.MapResource("Me", "IAM")
-            .MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+    private static void MapMe(IEndpointRouteBuilder api)
+    {
+        var me = api.MapResource("Me", "IAM");
+        me.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetCurrentUserQuery(), ct)).ToOk(http))
             .WithSummary("Người dùng hiện tại và danh sách quyền");
+        me.MapGet("/Dashboard", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetMyDashboardQuery(), ct)).ToOk(http))
+            .WithSummary("Trang tổng quan: ô thống kê theo quyền và phạm vi của người dùng hiện tại");
+    }
 
     private static void MapUsers(IEndpointRouteBuilder api)
     {
@@ -79,10 +85,21 @@ internal static class SecurityEndpoints
                 sender.SendVersionedAsync(http, v => new UnlockUserCommand(id, v), ct))
             .WithSummary("Mở khóa tài khoản (If-Match)");
 
+        group.MapPost("/{id:guid}/Temporary_Password", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store"; // mật khẩu tạm chỉ hiện một lần, không lưu đệm
+                return (await sender.Send(new IssueTemporaryPasswordCommand(id), ct)).ToOk(http);
+            })
+            .WithSummary("KT-01 · Cấp mật khẩu tạm (trả về một lần; người dùng buộc đổi ở lần đăng nhập kế tiếp)");
+
         group.MapGet("/{id:guid}/Roles", async (Guid id, [FromQuery(Name = "Include_Ended")] bool? includeEnded,
                     ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListUserRolesQuery(id, includeEnded ?? false), ct)).ToOk(http))
             .WithSummary("Vai trò của tài khoản");
+
+        group.MapGet("/{id:guid}/Effective_Permissions", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetEffectivePermissionsQuery(id), ct)).ToOk(http))
+            .WithSummary("Quyền hiệu lực: người dùng làm được gì, phạm vi thực (sau chính sách giới hạn), từ vai trò nào");
 
         group.MapPost("/{id:guid}/Roles", async (Guid id, AssignUserRoleRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new AssignUserRoleCommand(id, body.RoleId, body.ScopeType, body.ScopeId, body.EffectiveFrom,
@@ -129,11 +146,16 @@ internal static class SecurityEndpoints
             .WithSummary("Thay danh sách quyền của vai trò");
     }
 
-    private static void MapPermissions(IEndpointRouteBuilder api) =>
+    private static void MapPermissions(IEndpointRouteBuilder api)
+    {
         api.MapResource("Permission", "IAM")
             .MapGet("/", async ([FromQuery(Name = "Resource")] string? resource, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListPermissionsQuery(resource), ct)).ToOk(http))
-            .WithSummary("Danh mục quyền");
+            .WithSummary("Danh mục quyền: tên, mô tả tiếng Việt, nhãn nhạy cảm / chỉ toàn công ty / không còn dùng");
+        api.MapResource("Role_Template", "IAM")
+            .MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListRoleTemplatesQuery(), ct)).ToOk(http))
+            .WithSummary("Mẫu vai trò theo ma trận sổ 06 (gợi ý – cần chủ nghiệp vụ xác nhận)");
+    }
 }
 
 internal sealed class UserListParameters : PageQueryParameters

@@ -25,10 +25,13 @@ namespace Ems.Modules.Payroll.Application.Periods;
 // FR-PAY-008 (quỹ lương theo đơn vị), BR-PAY-01 (bảng đã duyệt không sửa trực tiếp).
 
 [RequirePermission(PayrollPermissions.PeriodRead)]
-public sealed record ListPayrollPeriodsQuery(PageRequest Page, PayrollPeriodStatus? Status) : IQuery<PagedResult<PayrollPeriodDto>>;
+/// <summary>Search: theo mã bảng lương.</summary>
+/// <param name="InProgress">Chưa chi đủ và chưa đóng – thẻ trang chủ PAY.Periods_In_Progress.</param>
+public sealed record ListPayrollPeriodsQuery(PageRequest Page, PayrollPeriodStatus? Status, string? Search = null, bool InProgress = false)
+    : IQuery<PagedResult<PayrollPeriodViewDto>>;
 
 [RequirePermission(PayrollPermissions.PeriodRead)]
-public sealed record GetPayrollPeriodQuery(Guid Id) : IQuery<PayrollPeriodDto>;
+public sealed record GetPayrollPeriodQuery(Guid Id) : IQuery<PayrollPeriodViewDto>;
 
 /// <summary>API-PAY-02: kỳ nháp từ kỳ công đã khóa và chính sách Active hiệu lực tại ngày đầu kỳ công.</summary>
 [RequirePermission(PayrollPermissions.PeriodManage)]
@@ -43,6 +46,11 @@ public sealed record PayrollItemInput(Guid EmployeeId, string Code, decimal Amou
 /// <summary>Khoản phát sinh của kỳ (thưởng, khấu trừ khác) – thay toàn bộ khoản của các nhân viên có trong danh sách (FR-PAY-003).</summary>
 [RequirePermission(PayrollPermissions.PeriodManage)]
 public sealed record SetPayrollItemsCommand(Guid PeriodId, IReadOnlyList<PayrollItemInput> Items) : ICommand<int>;
+
+internal sealed class SetPayrollItemsValidator : FluentValidation.AbstractValidator<SetPayrollItemsCommand>
+{
+    public SetPayrollItemsValidator() => RuleFor(x => x.Items).NotNull().WithMessage("Thiếu danh sách khoản phát sinh (items).");
+}
 
 [RequirePermission(PayrollPermissions.PeriodManage)]
 public sealed record CalculatePayrollPeriodCommand(Guid PeriodId) : ICommand<PayrollCalculationDto>;
@@ -91,8 +99,8 @@ internal sealed class PeriodHandlers(
     ISecurityModuleApi security,
     IWorkflowModuleApi workflow,
     TimeProvider clock) :
-    IQueryHandler<ListPayrollPeriodsQuery, PagedResult<PayrollPeriodDto>>,
-    IQueryHandler<GetPayrollPeriodQuery, PayrollPeriodDto>,
+    IQueryHandler<ListPayrollPeriodsQuery, PagedResult<PayrollPeriodViewDto>>,
+    IQueryHandler<GetPayrollPeriodQuery, PayrollPeriodViewDto>,
     ICommandHandler<CreatePayrollPeriodCommand, PayrollPeriodDto>,
     ICommandHandler<UpdatePayrollPeriodCommand, PayrollPeriodDto>,
     ICommandHandler<SetPayrollItemsCommand, int>,
@@ -107,14 +115,24 @@ internal sealed class PeriodHandlers(
     private static readonly SortMap<PayrollPeriod> Sort = new SortMap<PayrollPeriod>()
         .Add("code", p => p.Code).Add("status", p => p.Status).Add("createdAt", p => p.CreatedAt).Default("-createdAt");
 
-    public Task<Result<PagedResult<PayrollPeriodDto>>> Handle(ListPayrollPeriodsQuery query, CancellationToken cancellationToken) =>
-        db.PayrollPeriods.AsNoTracking().WhereIf(query.Status.HasValue, p => p.Status == query.Status)
+    public async Task<Result<PagedResult<PayrollPeriodViewDto>>> Handle(ListPayrollPeriodsQuery query, CancellationToken cancellationToken)
+    {
+        var page = await db.PayrollPeriods.AsNoTracking().WhereIf(query.Status.HasValue, p => p.Status == query.Status)
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), p => p.Code.Contains(query.Search!.Trim()))
+            .WhereIf(query.InProgress, p => p.Status != PayrollPeriodStatus.Closed && p.Status != PayrollPeriodStatus.Paid)
             .ToPageAsync(query.Page, Sort, PayrollPeriodMappings.Projection, cancellationToken);
+        if (page.IsFailure) return page.Error;
+        var pending = await workflow.GetPendingResourceIdsAsync(PeriodWorkflow.Type, page.Value.Items.Select(p => p.Id).ToList(), cancellationToken);
+        return new PagedResult<PayrollPeriodViewDto>(page.Value.Items.Select(p => PayrollPeriodViewDto.From(p, pending.Contains(p.Id))).ToList(),
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
+    }
 
-    public async Task<Result<PayrollPeriodDto>> Handle(GetPayrollPeriodQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PayrollPeriodViewDto>> Handle(GetPayrollPeriodQuery query, CancellationToken cancellationToken)
     {
         var period = await db.PayrollPeriods.AsNoTracking().Where(p => p.Id == query.Id).Select(PayrollPeriodMappings.Projection).FirstOrDefaultAsync(cancellationToken);
-        return period is null ? CommonErrors.NotFound(nameof(PayrollPeriod)) : period;
+        if (period is null) return CommonErrors.NotFound(nameof(PayrollPeriod));
+        var pending = await workflow.GetPendingResourceIdsAsync(PeriodWorkflow.Type, [period.Id], cancellationToken);
+        return PayrollPeriodViewDto.From(period, pending.Count > 0);
     }
 
     public async Task<Result<PayrollPeriodDto>> Handle(CreatePayrollPeriodCommand command, CancellationToken cancellationToken)
@@ -151,11 +169,16 @@ internal sealed class PeriodHandlers(
         var period = await db.PayrollPeriods.FirstOrDefaultAsync(p => p.Id == command.PeriodId, cancellationToken);
         if (period is null) return CommonErrors.NotFound(nameof(PayrollPeriod));
         period.EnsureDraft();
-        foreach (var employee in command.Items.Select(i => i.EmployeeId).Distinct())
+        var employees = command.Items.Select(i => i.EmployeeId).Distinct().ToList();
+        var existing = await humanResource.GetExistingEmployeeIdsAsync(employees, cancellationToken);
+        var scope = await access.EmployeesAsync(PayrollPermissions.PeriodManage, cancellationToken);
+        var lines = (await db.PayrollLines.Where(l => l.PayrollPeriodId == period.Id && employees.Contains(l.EmployeeId)).ToListAsync(cancellationToken))
+            .GroupBy(l => l.EmployeeId).ToDictionary(g => g.Key, g => g.First());
+        foreach (var employee in employees)
         {
-            if (!await humanResource.EmployeeExistsAsync(employee, cancellationToken)) return CommonErrors.ReferenceNotFound("Employee", "employeeId");
-            if (!await access.CanAccessAsync(PayrollPermissions.PeriodManage, employee, cancellationToken)) return CommonErrors.NotFound("Employee");
-            var line = await db.PayrollLines.FirstOrDefaultAsync(l => l.PayrollPeriodId == period.Id && l.EmployeeId == employee, cancellationToken);
+            if (!existing.Contains(employee)) return CommonErrors.ReferenceNotFound("Employee", "employeeId");
+            if (scope is not null && !scope.Contains(employee)) return CommonErrors.NotFound("Employee");
+            var line = lines.GetValueOrDefault(employee);
             if (line is null)
             {
                 line = PayrollLine.Create(currentUser.CompanyId, period.Id, employee);
@@ -339,7 +362,7 @@ internal sealed class PeriodWorkflow(IPayrollDbContext db, PayrollEngine engine,
 
     public string ResourceType => Type;
 
-    public static string VersionOf(PayrollPeriod p) => $"{Convert.ToBase64String(p.RowVersion)}|{(p.UpdatedAt ?? p.CreatedAt).UtcTicks}";
+    public static string VersionOf(PayrollPeriod p) => p.WorkflowVersion();
 
     public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
     {

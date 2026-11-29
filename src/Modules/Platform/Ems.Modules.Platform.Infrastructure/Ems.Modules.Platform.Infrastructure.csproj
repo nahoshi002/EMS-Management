@@ -6,8 +6,17 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Kiểm client VNPT SmartCA (HttpSmartCaClient) với mẫu JSON của tài liệu SP769. -->
+    <InternalsVisibleTo Include="Ems.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Infrastructure\Ems.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Web\Ems.BuildingBlocks.Web.csproj" />
     <ProjectReference Include="..\Ems.Modules.Platform.Application\Ems.Modules.Platform.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Ký số VNPT SmartCA (2026-11-28): SignedCms dựng chữ ký CMS cho PDF. Gói của Microsoft đã có trong cây phụ thuộc (qua SqlClient), đã ghim bản vá ở
+         Directory.Packages.props – tham chiếu trực tiếp để dùng API. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
 </Project>

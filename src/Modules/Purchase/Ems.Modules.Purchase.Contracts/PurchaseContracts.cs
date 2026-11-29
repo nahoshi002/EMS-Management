@@ -29,6 +29,12 @@ public interface IPurchaseModuleApi
 
     Task<IReadOnlyDictionary<Guid, PartnerProfile>> GetPartnerProfilesAsync(IReadOnlyCollection<Guid> partnerIds, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Đối tác có mã/tên chứa <paramref name="search"/> hoặc đúng mã số thuế (tối đa <paramref name="take"/>) – để danh sách ở phân hệ khác
+    /// (khách hàng, công nợ, đề nghị tài chính) tìm theo tên đối tác (ô tìm kiếm, ui-gaps 2026-11-22). Chỉ trả mã đối tác, không trả thông tin.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> FindPartnerIdsAsync(string search, int take = 500, CancellationToken cancellationToken = default);
+
     /// <summary>FR-CRM-001: đối tác trùng mã số thuế hoặc email (không phân biệt hoa thường) – cảnh báo hồ sơ trùng.</summary>
     Task<IReadOnlyList<PartnerProfile>> FindPartnersByIdentityAsync(string? taxNumber, string? email, CancellationToken cancellationToken = default);
 

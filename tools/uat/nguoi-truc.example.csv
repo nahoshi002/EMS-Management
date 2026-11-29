@@ -1,0 +1,4 @@
+# Tài khoản người trực TẠM (VH-02) – thay bằng tên người CNTT / nhóm phát triển cử khi có.
+# node tools/uat/accounts.mjs --server https://<máy chủ UAT> --csv tools/uat/nguoi-truc.example.csv --out mat-khau-tam.csv
+loginName,employeeCode,roleCode,scope,departmentCode
+truc.test,,ADMIN,Company,

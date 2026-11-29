@@ -116,3 +116,16 @@ public sealed record AddCertificateDocumentRequest(Guid DocumentVersionId);
 public sealed record VerifyEquipmentCertificateRequest(string VerificationStatus, string AcceptanceResult, string? Note);
 
 public sealed record RevokeEquipmentCertificateRequest(string Reason);
+
+/// <summary>Phiếu bảo trì trong danh sách chung kèm mã/tên thiết bị; <paramref name="Overdue"/> = đang mở và quá ngày đến hạn.</summary>
+public sealed record MaintenanceRequestListItemDto(MaintenanceRequestDto Request, string EquipmentCode, string EquipmentName, bool Overdue)
+    : Ems.SharedKernel.Contracts.IVersionedDto
+{
+    public string RowVersion => Request.RowVersion;
+}
+
+/// <summary>Lịch đặt thiết bị của tôi (app di động) kèm mã/tên thiết bị.</summary>
+public sealed record MyEquipmentBookingDto(EquipmentBookingDto Booking, string EquipmentCode, string EquipmentName) : Ems.SharedKernel.Contracts.IVersionedDto
+{
+    public string RowVersion => Booking.RowVersion;
+}

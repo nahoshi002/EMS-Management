@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Web.Security;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Jobs;
 using Ems.BuildingBlocks.Infrastructure.Security;
@@ -26,8 +27,19 @@ internal static class PersonnelEndpoints
 {
     private const string Prefix = ModuleExtensions.ApiPrefix;
 
-    private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-        result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+    private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
+
+    /// <summary>Trả ảnh (không lưu đệm dùng chung – ảnh là dữ liệu cá nhân); ETag = mã ảnh để web làm mới khi đổi ảnh.</summary>
+    private static IResult PhotoResult(HttpContext http, Result<EmployeePhotoFile> result)
+    {
+        // Chưa có ảnh là trạng thái bình thường (thanh tiêu đề hỏi ở mọi trang) → 204, không phải lỗi 404.
+        if (result.IsFailure && result.Error.Code == PhotoErrors.NoPhoto.Code) return Results.NoContent();
+        if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+        http.Response.Headers.CacheControl = "private, no-cache";
+        http.Response.Headers.ETag = $"\"{result.Value.PhotoId:N}\"";
+        return Results.File(result.Value.Content, result.Value.ContentType);
+    }
 
     public static void Map(IEndpointRouteBuilder api)
     {
@@ -79,7 +91,7 @@ internal static class PersonnelEndpoints
                 HttpContext http, CancellationToken ct) => (await sender.Send(new ListEvaluationsQuery(employeeId, mine == true), ct)).ToOk(http))
             .WithSummary("FR-HR-005 · Đánh giá (Mine=true: việc tôi được giao đánh giá)");
         evaluations.MapPost("/", async (OpenEvaluationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new OpenEvaluationCommand(b.EmployeeId, b.Period, b.EvaluatorUserId), ct))
+                (await sender.Send(new OpenEvaluationCommand(b.EmployeeId, b.Period, b.EvaluatorEmployeeId), ct))
                 .ToCreated(http, x => $"{Prefix}/Employee_Evaluation/{x.Evaluation.Id}"))
             .WithSummary("Mở kỳ đánh giá, giao người đánh giá");
         evaluations.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -95,7 +107,7 @@ internal static class PersonnelEndpoints
 
         var tasks = api.MapResource("Offboarding_Task", "HR");
         tasks.MapPost("/", async (CreateOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new CreateOffboardingTaskCommand(b.EmployeeId, b.Type, b.OwnerUserId, b.DueDate), ct))
+                (await sender.Send(new CreateOffboardingTaskCommand(b.EmployeeId, b.Type, b.OwnerEmployeeId, b.DueDate), ct))
                 .ToCreated(http, x => $"{Prefix}/Offboarding_Task/{x.Id}"))
             .WithSummary("Thêm việc bàn giao");
         tasks.MapPost("/{id:guid}/Complete", (Guid id, CompleteOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -104,6 +116,121 @@ internal static class PersonnelEndpoints
         tasks.MapPost("/{id:guid}/Waive", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new WaiveOffboardingTaskCommand(id, v, b.Reason), ct))
             .WithSummary("Miễn việc có lý do (If-Match)");
+
+        // FR-HR-002, UAT-017 (chốt 2026-11-13): theo dõi thử việc + checklist tiếp nhận.
+        var probations = api.MapResource("Employee_Probation", "HR");
+        probations.MapGet("/", async ([FromQuery(Name = "Status")] EmployeeProbationStatus? status, [FromQuery(Name = "Employee_ID")] Guid? employeeId,
+                    [FromQuery(Name = "Ending_Within_Days")] int? endingWithinDays, [FromQuery(Name = "Mine")] bool? mine, ISender sender, HttpContext http,
+                    CancellationToken ct) =>
+                (await sender.Send(new ListProbationsQuery(status, employeeId, endingWithinDays, mine == true), ct)).ToOk(http))
+            .WithSummary("FR-HR-002 · Đợt thử việc (Ending_Within_Days: sắp hết hạn; Mine=true: tôi hướng dẫn)");
+        probations.MapPost("/", async (OpenProbationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new OpenProbationCommand(b.EmployeeId, b.MentorEmployeeId, b.StartDate, b.PlannedEndDate), ct))
+                .ToCreated(http, x => $"{Prefix}/Employee_Probation/{x.Probation.Id}"))
+            .WithSummary("Mở thử việc, giao người hướng dẫn; tạo checklist tiếp nhận từ mẫu cấu hình");
+        probations.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            (await sender.Send(new GetProbationQuery(id), ct)).ToOkWithETag(http));
+        probations.MapPatch("/{id:guid}", (Guid id, UpdateProbationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateProbationCommand(id, v, b.MentorEmployeeId, b.PlannedEndDate, b.Reason), ct))
+            .WithSummary("Đổi người hướng dẫn / gia hạn (đổi ngày kết thúc cần lý do) (If-Match)");
+        probations.MapPost("/{id:guid}/Conclude", (Guid id, ConcludeProbationRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new ConcludeProbationCommand(id, v, b.DecisionId, b.EvaluationId), ct))
+            .WithSummary("UAT-017 · Ghi kết luận: quyết định đã duyệt (+ đánh giá đã duyệt khi đạt); đổi trạng thái tới ngày hiệu lực (If-Match)");
+        probations.MapPost("/{id:guid}/Cancel", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CancelProbationCommand(id, v, b.Reason), ct))
+            .WithSummary("Hủy đợt thử việc chưa kết luận, có lý do (If-Match)");
+
+        // FR-HR-008, UAT-024 (chốt 2026-11-13): tự phục vụ – hồ sơ của tôi, đề nghị sửa thông tin duyệt qua SYS.
+        var myProfile = api.MapResource("My_Profile", "HR");
+        myProfile.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetMyProfileQuery(), ct)).ToOk(http))
+            .WithSummary("FR-HR-008 · Hồ sơ của tôi (theo tài khoản gắn nhân viên, không cần quyền HR)");
+
+        // Ảnh đại diện (chốt 2026-11-14): tự tải áp dụng ngay, giữ lịch sử; Nhân sự thay/gỡ trong phạm vi HR.Employee.Update.
+        myProfile.MapGet("/Photo", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                PhotoResult(http, await sender.Send(new GetMyPhotoQuery(), ct)))
+            .WithSummary("Ảnh đại diện của tôi (204 nếu chưa có)");
+        myProfile.MapPost("/Photo", async (IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new UploadMyPhotoCommand(content), ct)).ToOk(http);
+                })
+            .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
+            .WithMetadata(new RequestSizeLimitAttribute(3L * 1024 * 1024))
+            .WithSummary("Tải ảnh đại diện của tôi (multipart: file; JPEG/PNG/WebP ≤ 2 MB) – áp dụng ngay, ảnh cũ giữ lịch sử");
+        myProfile.MapPost("/Photo/Remove", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new RemoveMyPhotoCommand(), ct)).ToOk(http))
+            .WithSummary("Gỡ ảnh đại diện của tôi");
+        // Lỗi UI 2026-11-22: màn nghiệp vụ hiện tên người phụ trách/người duyệt thay vì mã tài khoản.
+        var personNames = api.MapResource("Person_Name", "HR");
+        personNames.MapGet("/Search", async ([FromQuery(Name = "Search")] string? search, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SearchPersonNamesQuery(search), ct)).ToOk(http))
+            .WithSummary("Tìm người để giao việc: tài khoản nội bộ đang hoạt động theo mã/họ tên nhân viên hoặc tên đăng nhập (≥ 2 ký tự, tối đa 20; chỉ trả họ tên)");
+        personNames.MapGet("/", async ([FromQuery(Name = "Ids")] Guid[]? ids, ISender sender, HttpContext http,
+                CancellationToken ct) => (await sender.Send(new ListPersonNamesQuery(ids ?? []), ct)).ToOk(http))
+            .WithSummary("Tên hiển thị của các tài khoản (Ids lặp lại, tối đa 100; chỉ cần đăng nhập, chỉ trả họ tên)");
+
+        var employeePhoto = api.MapResource("Employee", "HR");
+        employeePhoto.MapGet("/{id:guid}/Photo", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                PhotoResult(http, await sender.Send(new GetEmployeePhotoQuery(id), ct)))
+            .WithSummary("Ảnh đại diện nhân viên (chính nhân viên hoặc HR.Employee.Read trong phạm vi; 204 nếu chưa có)");
+        employeePhoto.MapPost("/{id:guid}/Photo", async (Guid id, IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new UploadEmployeePhotoCommand(id, content), ct)).ToOk(http);
+                })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(3L * 1024 * 1024))
+            .RequirePermissionOf<UploadEmployeePhotoCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
+            .WithSummary("Nhân sự thay ảnh đại diện của nhân viên (HR.Employee.Update trong phạm vi)");
+        employeePhoto.MapPost("/{id:guid}/Photo/Remove", async (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new RemoveEmployeePhotoCommand(id, b.Reason), ct)).ToOk(http))
+            .WithSummary("Nhân sự gỡ ảnh không phù hợp (bắt buộc lý do)");
+
+        var changes = api.MapResource("Employee_Change_Request", "HR");
+        changes.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Status")] EmployeeChangeRequestStatus? status,
+                    ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListChangeRequestsQuery(employeeId, status), ct)).ToOk(http))
+            .WithSummary("FR-HR-008 · Đề nghị sửa thông tin của nhân viên trong phạm vi HR.Employee.Read");
+        changes.MapPost("/", async (SaveChangeRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateMyChangeRequestCommand(b.Changes, b.Reason), ct))
+                .ToCreated(http, x => $"{Prefix}/Employee_Change_Request/{x.Request.Id}"))
+            .WithSummary("FR-HR-008 · Nhân viên lập đề nghị sửa thông tin của mình (nháp)");
+        changes.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            (await sender.Send(new GetChangeRequestQuery(id), ct)).ToOkWithETag(http));
+        changes.MapPatch("/{id:guid}", (Guid id, SaveChangeRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateMyChangeRequestCommand(id, v, b.Changes, b.Reason), ct))
+            .WithSummary("Sửa đề nghị nháp (If-Match)");
+        changes.MapPost("/{id:guid}/Evidence", async (Guid id, IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new AttachChangeRequestEvidenceCommand(id, file.FileName, content), ct)).ToOk(http);
+                })
+            .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
+            .WithMetadata(new RequestSizeLimitAttribute(30L * 1024 * 1024))
+            .WithSummary("UAT-024 · Tải chứng từ (multipart: file) – hệ thống tạo văn bản DOC liên kết với đề nghị");
+        changes.MapGet("/{id:guid}/Evidence", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new GetChangeRequestEvidenceQuery(id), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.File(result.Value.Content, result.Value.MimeType, result.Value.FileName);
+            })
+            .WithSummary("Xem chứng từ (người lập hoặc người xem được hồ sơ nhân viên)");
+        changes.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                Accepted(http, await sender.Send(new SubmitMyChangeRequestCommand(id), ct)))
+            .WithSummary("Trình duyệt qua SYS (202); duyệt xong mới đổi hồ sơ gốc");
+        changes.MapPost("/{id:guid}/Cancel", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CancelMyChangeRequestCommand(id, v), ct))
+            .WithSummary("Hủy đề nghị nháp (If-Match)");
+
+        var onboarding = api.MapResource("Onboarding_Task", "HR");
+        onboarding.MapPost("/{id:guid}/Complete", (Guid id, CompleteOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CompleteOnboardingTaskCommand(id, v, b.EvidenceDocumentId), ct))
+            .WithSummary("Việc tiếp nhận xong kèm bằng chứng DOC (If-Match)");
+        onboarding.MapPost("/{id:guid}/Waive", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new WaiveOnboardingTaskCommand(id, v, b.Reason), ct))
+            .WithSummary("Miễn việc tiếp nhận có lý do (If-Match)");
 
         var types = api.MapResource("Credential_Type", "CER");
         types.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListCredentialTypesQuery(), ct)).ToOk(http))
@@ -115,15 +242,25 @@ internal static class PersonnelEndpoints
 
         var credentials = api.MapResource("Employee_Credential", "CER");
         credentials.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Status")] EmployeeCredentialVerificationStatus? status,
-                ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListCredentialsQuery(employeeId, status), ct)).ToOk(http))
+                [FromQuery(Name = "Expired_Only")] bool? expiredOnly, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListCredentialsQuery(employeeId, status, expiredOnly == true), ct)).ToOk(http))
             .WithSummary("API-CER-01 · Hồ sơ bằng cấp trong phạm vi quyền");
         credentials.MapPost("/", async (CreateCredentialRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateCredentialCommand(b.EmployeeId, b.CredentialTypeId, b.Number, b.Issuer, b.ValidFrom, b.ValidTo, b.NoExpiry,
                     b.DocumentId), ct)).ToCreated(http, x => $"{Prefix}/Employee_Credential/{x.Credential.Id}"))
             .WithSummary("API-CER-02 · Lập hồ sơ nháp (trống Employee_ID = của chính mình)");
-        credentials.MapGet("/Report", async ([FromQuery(Name = "On")] DateOnly? on, [FromQuery(Name = "Department_ID")] Guid? departmentId, ISender sender,
-                HttpContext http, CancellationToken ct) => (await sender.Send(new GetCompetencyMatrixQuery(on, departmentId), ct)).ToOk(http))
-            .WithSummary("API-CER-06 · Ma trận đáp ứng tại ngày (kiêm nhiệm tính riêng)");
+        credentials.MapGet("/Report", async ([FromQuery(Name = "On")] DateOnly? on, [FromQuery(Name = "Department_ID")] Guid? departmentId,
+                [FromQuery(Name = "Format")] string? format, ISender sender, IOrganizationModuleApi organization, HttpContext http, CancellationToken ct) =>
+            {
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var result = await sender.Send(new GetCompetencyMatrixQuery(on, departmentId), ct);
+                if (file is not { } f || result.IsFailure) return (IResult)result.ToOk(http);
+                var document = await CompetencyMatrixDocument.BuildAsync(result.Value, departmentId, organization, ct);
+                return ReportFiles.File(http, f, () => CompetencyMatrixDocument.Csv(document.Sections[^1]), () => document,
+                    $"ma-tran-dap-ung-{result.Value.On:yyyyMMdd}");
+            })
+            .Produces<CompetencyMatrixDto>()
+            .WithSummary("API-CER-06 · Ma trận đáp ứng tại ngày (kiêm nhiệm tính riêng); Format=json|csv|xlsx|pdf");
         credentials.MapGet("/Expiring", async ([FromQuery(Name = "Days")] int? days, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListExpiringCredentialsQuery(days ?? 60), ct)).ToOk(http))
             .WithSummary("UI-CER-03 · Hồ sơ sắp hết hạn kèm khóa học mở cùng loại");
@@ -169,13 +306,13 @@ internal sealed class PersonnelLifecycleJob(IOrganizationModuleApi organization,
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var changed = await scope.ServiceProvider.GetRequiredService<PersonnelLifecycleService>().RunAsync(cancellationToken);
+            // FR-HR-002: quyết định kết luận thử việc tới ngày hiệu lực → Passed/Failed.
+            changed += await scope.ServiceProvider.GetRequiredService<ProbationService>().ApplyConclusionsAsync(cancellationToken);
             if (changed > 0) logger.LogInformation("HR công ty {CompanyId}: {Count} thay đổi theo ngày hiệu lực.", companyId, changed);
-        }
+        }, cancellationToken);
     }
 }
 
@@ -190,12 +327,29 @@ internal sealed class CredentialReminderJob(IOrganizationModuleApi organization,
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         if (!options.Value.Enabled) return;
-        foreach (var companyId in await organization.GetActiveCompanyIdsAsync(cancellationToken))
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
         {
-            using var scope = scopes.CreateScope();
-            scope.ServiceProvider.GetService<BackgroundCurrentUser>()?.RunAs(companyId, null);
             var created = await scope.ServiceProvider.GetRequiredService<CredentialReminderService>().RunAsync(cancellationToken);
             if (created > 0) logger.LogInformation("Đã tạo {Count} thông báo nhắc hạn chứng chỉ cho công ty {CompanyId}.", created, companyId);
-        }
+        }, cancellationToken);
+    }
+}
+
+/// <summary>Tác vụ Worker HR: nhắc hạn kết thúc thử việc (FR-HR-002 – chốt 2026-11-13).</summary>
+internal sealed class ProbationReminderJob(IOrganizationModuleApi organization, IServiceScopeFactory scopes, IOptions<ProbationReminderOptions> options,
+    ILogger<ProbationReminderJob> logger) : IScheduledJob
+{
+    public string Name => "HR.ProbationReminder";
+
+    public TimeSpan Interval => TimeSpan.FromMinutes(Math.Max(1, options.Value.IntervalMinutes));
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        if (!options.Value.Enabled) return;
+        await scopes.ForEachCompanyAsync(await organization.GetActiveCompanyIdsAsync(cancellationToken), Name, logger, async (scope, companyId) =>
+        {
+            var created = await scope.ServiceProvider.GetRequiredService<ProbationService>().RemindAsync(cancellationToken);
+            if (created > 0) logger.LogInformation("Đã tạo {Count} thông báo nhắc hạn thử việc cho công ty {CompanyId}.", created, companyId);
+        }, cancellationToken);
     }
 }

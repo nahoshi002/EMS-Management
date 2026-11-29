@@ -10,6 +10,7 @@ using Ems.Modules.Customers.Application.Reports;
 using Ems.Modules.Customers.Contracts;
 using Ems.Modules.Customers.Domain;
 using Ems.Modules.Documents.Application.Documents;
+using Ems.Modules.HumanResource.Application.Employees;
 using Ems.Modules.Finance.Domain;
 using Ems.Modules.Purchase.Application;
 using Ems.Modules.Security.Application.Users;
@@ -24,20 +25,23 @@ namespace Ems.UnitTests.Customers;
 public sealed class CustomerTests : IDisposable
 {
     private readonly TestApp _app = new();
-    private Guid _author, _owner, _other;
+    private Guid _author, _owner, _other, _ownerEmployee, _otherEmployee;
 
     private static byte[] V(string rowVersion) => Convert.FromBase64String(rowVersion);
 
     private async Task SeedAsync()
     {
         _author = _app.User.UserId;
-        _owner = (await _app.Send(new CreateUserCommand("cskh01", "Employee", null, null))).Value.Id;
-        _other = (await _app.Send(new CreateUserCommand("cskh02", "Employee", null, null))).Value.Id;
+        // Người phụ trách chọn theo nhân viên có tài khoản (chốt 2026-11-13).
+        _ownerEmployee = (await _app.Send(new CreateEmployeeCommand("CS01", "Nhân viên CSKH 1", null, null, null, null, null))).Value.Id;
+        _otherEmployee = (await _app.Send(new CreateEmployeeCommand("CS02", "Nhân viên CSKH 2", null, null, null, null, null))).Value.Id;
+        _owner = (await _app.Send(new CreateUserCommand("cskh01", "Employee", _ownerEmployee, null))).Value.Id;
+        _other = (await _app.Send(new CreateUserCommand("cskh02", "Employee", _otherEmployee, null))).Value.Id;
     }
 
     private Task<Result<CustomerDetailDto>> CreateAsync(string code, string? tax = null, string? email = null, bool confirm = false, string? segment = "Doanh_Nghiep",
         Guid? owner = null) =>
-        _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest(code, $"Công ty {code}", "Organization", tax, email), owner ?? _owner, segment, confirm));
+        _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest(code, $"Công ty {code}", "Organization", tax, email), owner ?? _ownerEmployee, segment, confirm));
 
     private async Task<CustomerDetailDto> ActiveAsync(string code, string? tax = null, string? segment = "Doanh_Nghiep")
     {
@@ -60,12 +64,12 @@ public sealed class CustomerTests : IDisposable
         await SeedAsync();
         var supplier = (await _app.Send(new CreatePartnerCommand("NCC01", "Công ty Thiết bị A", "Organization", "0101", "a@ncc.vn"))).Value;
 
-        var customer = (await _app.Send(new CreateCustomerCommand(supplier.Id, null, _owner, "Benh_Vien", false))).Value;
+        var customer = (await _app.Send(new CreateCustomerCommand(supplier.Id, null, _ownerEmployee, "Benh_Vien", false))).Value;
         Assert.Equal("Draft", customer.Customer.Status);
         Assert.Equal(("NCC01", "0101"), (customer.Partner.Code, customer.Partner.TaxNumber)); // thông tin tổ chức dùng chung
-        Assert.Equal("CRM_CUSTOMER_EXISTS", (await _app.Send(new CreateCustomerCommand(supplier.Id, null, _owner, null, true))).Error.Code);
+        Assert.Equal("CRM_CUSTOMER_EXISTS", (await _app.Send(new CreateCustomerCommand(supplier.Id, null, _ownerEmployee, null, true))).Error.Code);
         Assert.Equal(ErrorType.Validation, (await _app.Send(new CreateCustomerCommand(supplier.Id,
-            new NewPartnerRequest("X", "X", "Organization", null, null), _owner, null, false))).Error.Type);
+            new NewPartnerRequest("X", "X", "Organization", null, null), _ownerEmployee, null, false))).Error.Type);
 
         // Nháp: chưa ghi cơ hội/tương tác; duyệt SYS → Active.
         Assert.Equal("CRM_CUSTOMER_NOT_ACTIVE", (await _app.Send(new CreateOpportunityCommand(customer.Customer.Id, "Gói bảo trì", "Tiep_Can", 100, null,
@@ -118,7 +122,9 @@ public sealed class CustomerTests : IDisposable
         Assert.Equal(a.Customer.Id, (await _app.Send(new GetOpportunityQuery(opportunity.Opportunity.Id))).Value.Opportunity.CustomerId);
         Assert.Single((await _app.Send(new ListInteractionsQuery(a.Customer.Id, null, null))).Value);
         Assert.Equal("Merged", (await GetAsync(b.Customer.Id)).Customer.Status);
-        Assert.DoesNotContain((await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items, c => c.Id == b.Customer.Id);
+        Assert.DoesNotContain((await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items, c => c.Customer.Id == b.Customer.Id);
+        var survivorRow = Assert.Single((await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items, c => c.Customer.Id == a.Customer.Id);
+        Assert.Equal((a.Partner.Code, a.Partner.Name), (survivorRow.PartnerCode, survivorRow.PartnerName)); // API-CRM-01 kèm mã/tên đối tác
         var again = await GetAsync(a.Customer.Id);
         Assert.Equal("CRM_CUSTOMER_MERGED", (await _app.Send(new MergeCustomerCommand(a.Customer.Id, V(again.RowVersion), b.Customer.Id, "Lần 2")))
             .Error.Code);
@@ -141,7 +147,7 @@ public sealed class CustomerTests : IDisposable
         Assert.Equal(ErrorType.Validation, (await _app.Send(new RecordInteractionCommand(id, foreign.Id, "Call", _app.Clock.Now, "x", null))).Error.Type);
         var due = _app.Clock.Now.AddDays(3);
         var recorded = (await _app.Send(new RecordInteractionCommand(id, contact.Id, "Meeting", _app.Clock.Now.AddHours(-2), "Khách cần báo giá",
-            new NextActionRequest("Gửi báo giá", _other, due)))).Value;
+            new NextActionRequest("Gửi báo giá", _otherEmployee, due)))).Value;
         Assert.Equal(_author, recorded.HostUserId); // chủ trì = người ghi
         Assert.Equal((_other, due, "Open"), (recorded.NextAction!.OwnerUserId, recorded.NextAction.DueAt, recorded.NextAction.Status));
         Assert.Equal(recorded.Interaction.Id, recorded.NextAction.InteractionId);
@@ -149,22 +155,32 @@ public sealed class CustomerTests : IDisposable
         // Lịch chăm sóc của người chịu trách nhiệm.
         _app.User.UserId = _other;
         var mine = (await _app.Send(new ListCareTasksQuery(null, null, null, null))).Value;
-        Assert.Equal("Gửi báo giá", Assert.Single(mine).Title);
+        Assert.Equal("Gửi báo giá", Assert.Single(mine).Task.Title);
+        // Chọn người theo nhân viên (chốt 2026-11-13): hiển thị "mã – tên"; nhân viên chưa có tài khoản → lỗi trường.
+        Assert.Equal(("CS02 – Nhân viên CSKH 2", _otherEmployee), (mine[0].OwnerName, mine[0].OwnerEmployeeId));
+        _app.User.UserId = _author;
+        var noAccount = (await _app.Send(new CreateEmployeeCommand("CS09", "Chưa có tài khoản", null, null, null, null, null))).Value.Id;
+        Assert.Equal("ownerEmployeeId", (await _app.Send(new CreateCareTaskCommand(id, "Gọi", noAccount, due))).Error.FieldErrors!.Keys.Single());
+        var detail = await GetAsync(id);
+        Assert.Equal(("CS01 – Nhân viên CSKH 1", _ownerEmployee), (detail.OwnerName, detail.OwnerEmployeeId));
+        Assert.Equal("CS01 – Nhân viên CSKH 1", (await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items
+            .Single(c => c.Customer.Id == id).OwnerName);
+        _app.User.UserId = _other;
 
         // Người không chịu trách nhiệm, không có quyền cập nhật hồ sơ → không ghi kết quả.
         _app.User.UserId = _owner;
         _app.Permissions.Denied.Add(CustomerPermissions.CustomerUpdate);
-        Assert.Equal("CRM_NOT_CARE_TASK_OWNER", (await _app.Send(new CompleteCareTaskCommand(mine[0].Id, V(mine[0].RowVersion), contact.Id, "Email",
+        Assert.Equal("CRM_NOT_CARE_TASK_OWNER", (await _app.Send(new CompleteCareTaskCommand(mine[0].Task.Id, V(mine[0].RowVersion), contact.Id, "Email",
             _app.Clock.Now, "Đã gửi", null))).Error.Code);
         _app.Permissions.Denied.Clear();
 
         _app.User.UserId = _other;
-        Assert.Equal(ErrorType.Validation, (await _app.Send(new CompleteCareTaskCommand(mine[0].Id, V(mine[0].RowVersion), contact.Id, "Survey",
+        Assert.Equal(ErrorType.Validation, (await _app.Send(new CompleteCareTaskCommand(mine[0].Task.Id, V(mine[0].RowVersion), contact.Id, "Survey",
             _app.Clock.Now, " ", null))).Error.Type);
-        var done = (await _app.Send(new CompleteCareTaskCommand(mine[0].Id, V(mine[0].RowVersion), contact.Id, "Survey", _app.Clock.Now,
+        var done = (await _app.Send(new CompleteCareTaskCommand(mine[0].Task.Id, V(mine[0].RowVersion), contact.Id, "Survey", _app.Clock.Now,
             "Hài lòng 4/5", null))).Value;
         Assert.Equal("Survey", done.Interaction.Type);
-        var task = await _app.Crm(db => db.CustomerCareTasks.SingleAsync(t => t.Id == mine[0].Id));
+        var task = await _app.Crm(db => db.CustomerCareTasks.SingleAsync(t => t.Id == mine[0].Task.Id));
         Assert.Equal((CustomerCareTaskStatus.Done, done.Interaction.Id), (task.Status, task.ResultInteractionId));
         Assert.Equal("CRM_CARE_TASK_NOT_OPEN", (await _app.Send(new CancelCareTaskCommand(task.Id, task.RowVersion, "x"))).Error.Code);
         _app.User.UserId = _author;
@@ -291,7 +307,7 @@ public sealed class CustomerTests : IDisposable
         await ActiveAsync("KH51", segment: "Doanh_Nghiep");
         await CreateAsync("KH52"); // nháp: không tính
         await _app.Send(new RecordInteractionCommand(a.Customer.Id, null, "Call", _app.Clock.Now.AddHours(-1), "Hỏi thăm", null));
-        await _app.Send(new CreateCareTaskCommand(a.Customer.Id, "Gọi lại", _owner, _app.Clock.Now.AddDays(-1))); // quá hạn
+        await _app.Send(new CreateCareTaskCommand(a.Customer.Id, "Gọi lại", _ownerEmployee, _app.Clock.Now.AddDays(-1))); // quá hạn
 
         var report = (await _app.Send(new GetCustomerReportQuery(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), null, null))).Value;
         Assert.Equal((new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), _app.Clock.Now), (report.From, report.To, report.GeneratedAt));
@@ -313,17 +329,17 @@ public sealed class CustomerTests : IDisposable
         await SeedAsync();
         var mine = await ActiveAsync("KH60");
         var assigned = await ActiveAsync("KH61");
-        var hidden = (await CreateAsync("KH62", owner: _other)).Value;
-        await _app.Send(new CreateCareTaskCommand(assigned.Customer.Id, "Thăm", _other, _app.Clock.Now.AddDays(1)));
+        var hidden = (await CreateAsync("KH62", owner: _otherEmployee)).Value;
+        await _app.Send(new CreateCareTaskCommand(assigned.Customer.Id, "Thăm", _otherEmployee, _app.Clock.Now.AddDays(1)));
 
         _app.User.UserId = _other;
         _app.Permissions.Scopes[CustomerPermissions.CustomerRead] = [new PermissionScope(ScopeTypes.Self, null)];
-        var visible = (await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items.Select(c => c.Id).ToHashSet();
+        var visible = (await _app.Send(new ListCustomersQuery(new PageRequest(), null, null, null))).Value.Items.Select(c => c.Customer.Id).ToHashSet();
         Assert.Equal(new HashSet<Guid> { assigned.Customer.Id, hidden.Customer.Id }, visible);
         Assert.Equal(ErrorType.NotFound, (await _app.Send(new GetCustomerQuery(mine.Customer.Id))).Error.Type);
 
         _app.Permissions.Scopes[CustomerPermissions.CustomerCreate] = [new PermissionScope(ScopeTypes.Self, null)];
-        Assert.Equal("USER_REFERENCE_NOT_FOUND", (await CreateAsync("KH63", owner: _owner)).Error.Code);
+        Assert.Equal("EMPLOYEE_REFERENCE_NOT_FOUND", (await CreateAsync("KH63", owner: _ownerEmployee)).Error.Code); // ngoài phạm vi Self
 
         _app.Permissions.AllowAll = false;
         _app.Permissions.Scopes.Clear();

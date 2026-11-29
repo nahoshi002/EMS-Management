@@ -21,7 +21,12 @@ namespace Ems.Modules.TimeAttendance.Application.Leaves;
 // năm trong cấu hình; số ngày = phần giao với ca đã phân / thời lượng ca; duyệt và hủy đơn đã duyệt qua SYS.
 
 [RequirePermission(TimePermissions.LeaveRead)]
-public sealed record ListLeaveRequestsQuery(PageRequest Page, Guid? EmployeeId, LeaveRequestStatus? Status) : IQuery<PagedResult<LeaveRequestDto>>;
+/// <param name="PendingApproval">true = chỉ đơn đang chờ duyệt (Nháp đã trình, quy trình chưa kết thúc); false = bỏ các đơn đó.</param>
+/// <summary>Search: theo mã/họ tên nhân viên, mã loại nghỉ hoặc lý do.</summary>
+/// <param name="OnDate">Đơn đã duyệt có nghỉ trong ngày này (giờ Việt Nam) – thẻ trang chủ TIME.Leave_Today.</param>
+public sealed record ListLeaveRequestsQuery(PageRequest Page, Guid? EmployeeId, LeaveRequestStatus? Status, bool? PendingApproval = null, string? Search = null,
+    DateOnly? OnDate = null)
+    : IQuery<PagedResult<LeaveRequestListItemDto>>;
 
 [RequirePermission(TimePermissions.LeaveRead)]
 public sealed record GetLeaveBalanceQuery(Guid EmployeeId, int? Year) : IQuery<IReadOnlyList<LeaveBalanceDto>>;
@@ -97,7 +102,7 @@ internal sealed class LeaveHandlers(
     IHumanResourceModuleApi humanResource,
     IWorkflowModuleApi workflow,
     TimeProvider clock) :
-    IQueryHandler<ListLeaveRequestsQuery, PagedResult<LeaveRequestDto>>,
+    IQueryHandler<ListLeaveRequestsQuery, PagedResult<LeaveRequestListItemDto>>,
     IQueryHandler<GetLeaveBalanceQuery, IReadOnlyList<LeaveBalanceDto>>,
     ICommandHandler<CreateLeaveRequestCommand, LeaveRequestDto>,
     ICommandHandler<UpdateLeaveRequestCommand, LeaveRequestDto>,
@@ -107,14 +112,32 @@ internal sealed class LeaveHandlers(
     private static readonly SortMap<LeaveRequest> Sort = new SortMap<LeaveRequest>()
         .Add("startAt", l => l.StartAt).Add("status", l => l.Status).Add("type", l => l.Type).Default("-startAt");
 
-    public async Task<Result<PagedResult<LeaveRequestDto>>> Handle(ListLeaveRequestsQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<LeaveRequestListItemDto>>> Handle(ListLeaveRequestsQuery query, CancellationToken cancellationToken)
     {
         var allowed = await access.EmployeesAsync(TimePermissions.LeaveRead, cancellationToken);
-        return await db.LeaveRequests.AsNoTracking()
+        var pendingIds = query.PendingApproval.HasValue
+            ? (await workflow.GetPendingResourceIdsAsync(LeaveWorkflow.Type, null, cancellationToken)).ToList()
+            : null;
+        var search = query.Search?.Trim();
+        var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
+        var dayStart = query.OnDate is { } d ? EmsTime.StartOfLocalDayUtc(d) : (DateTimeOffset?)null;
+        var dayEnd = query.OnDate is { } d2 ? EmsTime.StartOfLocalDayUtc(d2.AddDays(1)) : (DateTimeOffset?)null;
+        var page = await db.LeaveRequests.AsNoTracking()
             .WhereIf(allowed is not null, l => allowed!.Contains(l.EmployeeId))
+            .WhereIf(dayStart is not null, l => l.Status == LeaveRequestStatus.Approved && l.StartAt < dayEnd && l.EndAt > dayStart)
+            .WhereIf(people is not null, l => people!.Contains(l.EmployeeId) || l.Type.Contains(search!) || (l.Reason != null && l.Reason.Contains(search!)))
             .WhereIf(query.EmployeeId.HasValue, l => l.EmployeeId == query.EmployeeId)
             .WhereIf(query.Status.HasValue, l => l.Status == query.Status)
+            .WhereIf(query.PendingApproval == true, l => pendingIds!.Contains(l.Id) && l.Status == LeaveRequestStatus.Draft)
+            .WhereIf(query.PendingApproval == false, l => !pendingIds!.Contains(l.Id) || l.Status != LeaveRequestStatus.Draft)
             .ToPageAsync(query.Page, Sort, LeaveRequestMappings.Projection, cancellationToken);
+        if (page.IsFailure) return page.Error;
+        var ids = page.Value.Items.Select(l => l.Id).ToList();
+        var pending = await workflow.GetPendingResourceIdsAsync(LeaveWorkflow.Type, ids, cancellationToken);
+        var cancelling = await workflow.GetPendingResourceIdsAsync(LeaveCancellationWorkflow.Type, ids, cancellationToken);
+        return new PagedResult<LeaveRequestListItemDto>(
+            page.Value.Items.Select(l => LeaveRequestListItemDto.From(l, pending.Contains(l.Id), cancelling.Contains(l.Id))).ToList(),
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
     public async Task<Result<IReadOnlyList<LeaveBalanceDto>>> Handle(GetLeaveBalanceQuery query, CancellationToken cancellationToken)

@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
         services.AddScoped<ICorrelationContext, HttpCorrelationContext>();
+        services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, EarlyPermissionHandler>();
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();
         // JSON camelCase (mặc định Web), enum dạng chuỗi (conventions.md).

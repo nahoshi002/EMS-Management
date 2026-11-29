@@ -16,6 +16,8 @@ using Ems.Modules.Platform.Application.Tasks;
 using Ems.Modules.Platform.Domain;
 using Ems.Modules.Security.Domain;
 using Ems.Modules.Security.Domain.Users;
+using Ems.Modules.Security.Application.Users;
+using Ems.BuildingBlocks.Application.Paging;
 using Ems.SharedKernel.Results;
 using Ems.UnitTests.Support;
 using Microsoft.EntityFrameworkCore;
@@ -251,6 +253,37 @@ public sealed class AssetUseCaseTests : IDisposable
         Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.ResourceType == "Maintenance_Request" && a.Action == "Complete")));
     }
 
+    [Fact]
+    public async Task Maintenance_list_open_only_matches_dashboard_tile_and_flags_overdue_with_equipment_names()
+    {
+        var type = await NewType();
+        var first = await NewEquipment(type, "TB01");
+        var second = await NewEquipment(type, "TB02");
+        _app.Clock.Now = At(20, 9);
+        var overdue = (await _app.Send(new CreateMaintenanceRequestCommand(first, MaintenanceRequestType.Preventive, new DateOnly(2026, 11, 19)))).Value;
+        await _app.Send(new CreateMaintenanceRequestCommand(second, MaintenanceRequestType.Breakdown, null));
+        var done = (await _app.Send(new CreateMaintenanceRequestCommand(second, MaintenanceRequestType.Preventive, new DateOnly(2026, 12, 1)))).Value;
+        await _app.Send(new CancelMaintenanceRequestCommand(done.Id, V(done.RowVersion)));
+
+        var open = (await _app.Send(new ListAllMaintenanceRequestsQuery(new PageRequest(), OpenOnly: true))).Value;
+        Assert.Equal(2, open.TotalCount); // đã hủy không tính
+        var tile = (await _app.Send(new GetMyDashboardQuery())).Value.Widgets.Single(w => w.Key == "AST.Maintenance_Open");
+        Assert.Equal(tile.Value, open.TotalCount);
+        Assert.Equal("/ast/maintenance?Open_Only=true", tile.Link);
+
+        var late = Assert.Single((await _app.Send(new ListAllMaintenanceRequestsQuery(new PageRequest(), OverdueOnly: true))).Value.Items);
+        Assert.Equal(overdue.Id, late.Request.Id);
+        Assert.True(late.Overdue);
+        Assert.Equal("TB01", late.EquipmentCode);
+        Assert.Equal("Thiết bị TB01", late.EquipmentName);
+
+        Assert.Equal(2, (await _app.Send(new ListAllMaintenanceRequestsQuery(new PageRequest(), Search: "TB02"))).Value.TotalCount); // TB02: báo hỏng + đã hủy
+        Assert.Equal(1, (await _app.Send(new ListAllMaintenanceRequestsQuery(new PageRequest(), Status: MaintenanceRequestStatus.Cancelled))).Value.TotalCount);
+
+        _app.Permissions.Denied.Add(AssetPermissions.Equipment.Read);
+        Assert.Equal(ErrorType.Forbidden, (await _app.Send(new ListAllMaintenanceRequestsQuery(new PageRequest()))).Error.Type);
+    }
+
     // ---- Đặt lịch, bắt đầu, đánh giá (SQ06) ----
 
     [Fact]
@@ -265,6 +298,22 @@ public sealed class AssetUseCaseTests : IDisposable
         var log = Assert.Single(await Logs(equipment));
         Assert.Equal(decision.Booking!.Id, log.EquipmentBookingId);
         Assert.Contains("HC-01", log.EvidenceSnapshot);
+    }
+
+    [Fact]
+    public async Task My_bookings_list_only_my_open_bookings_with_equipment_name()
+    {
+        var equipment = await ReadyEquipment();
+        var mine = (await _app.Send(new CreateEquipmentBookingCommand(equipment, At(12, 8), At(12, 10)))).Value.Booking!;
+        var me = _app.User.UserId;
+        _app.User.UserId = Guid.NewGuid();
+        Assert.NotNull((await _app.Send(new CreateEquipmentBookingCommand(equipment, At(13, 8), At(13, 10)))).Value.Booking);
+        Assert.DoesNotContain((await _app.Send(new ListMyEquipmentBookingsQuery())).Value, b => b.Booking.Id == mine.Id);
+        _app.User.UserId = me;
+        var list = (await _app.Send(new ListMyEquipmentBookingsQuery())).Value;
+        var item = Assert.Single(list);
+        Assert.Equal(mine.Id, item.Booking.Id);
+        Assert.False(string.IsNullOrEmpty(item.EquipmentName));
     }
 
     [Fact]

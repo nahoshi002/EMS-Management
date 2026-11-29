@@ -14,5 +14,7 @@
     <ProjectReference Include="..\..\Organization\Ems.Modules.Organization.Contracts\Ems.Modules.Organization.Contracts.csproj" />
     <ProjectReference Include="..\..\Security\Ems.Modules.Security.Contracts\Ems.Modules.Security.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
+    <!-- FR-TRN-006: văn bản cam kết đã ký, chứng từ thu (DOC). -->
+    <ProjectReference Include="..\..\Documents\Ems.Modules.Documents.Contracts\Ems.Modules.Documents.Contracts.csproj" />
   </ItemGroup>
 </Project>

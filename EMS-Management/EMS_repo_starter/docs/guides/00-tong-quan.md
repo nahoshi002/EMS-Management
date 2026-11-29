@@ -1,0 +1,84 @@
+# 00. Làm quen với EMS
+
+> **Dành cho:** mọi người dùng. Đọc chương này trước, sau đó đọc chương của phân hệ bạn dùng (xem [mục lục](README.md)).
+
+## EMS là gì
+
+EMS NAH Management là hệ thống quản trị nội bộ của bệnh viện gồm 19 phân hệ: tổ chức, tài khoản và quyền, nhân sự, chấm công, tiền lương,
+tài chính, thiết bị và kiểm định, kho, mua sắm, văn bản, bằng cấp – chứng chỉ, đào tạo, dự án, rủi ro, khách hàng, khiếu nại, email – thông báo
+và quản trị quy trình. Bạn dùng EMS qua **trình duyệt web** trên máy tính và qua **app EMS NAH** trên điện thoại (chương [20](20-app-di-dong.md)).
+
+## Đăng nhập
+
+![Trang đăng nhập](images/login.jpg)
+
+1. Mở địa chỉ EMS do phòng CNTT cung cấp, bấm **Đăng nhập bằng tài khoản EMS**.
+2. Ở trang **Đăng nhập EMS**: nhập **Mã công ty**, **Tên đăng nhập**, **Mật khẩu**, bấm **Đăng nhập**.
+3. **Lần đầu** (hoặc sau khi quản trị cấp mật khẩu tạm) hệ thống buộc **đổi mật khẩu**: nhập mật khẩu hiện tại, mật khẩu mới hai lần.
+   Mật khẩu mới: tối thiểu 8 ký tự, có ít nhất 1 chữ in hoa và 1 ký tự đặc biệt (vd `! @ # $ %`), khác mật khẩu hiện tại.
+4. Mật khẩu có hạn 6 tháng: từ 15 ngày trước khi hết hạn, sau khi đăng nhập sẽ có lời nhắc **Đổi ngay** / **Để sau**; hết hạn thì buộc đổi.
+   Tự đổi bất cứ lúc nào: menu tên đăng nhập (góc phải trên) → **Đổi mật khẩu**.
+5. Không dùng một lúc lâu, phiên hết hạn và hệ thống đưa bạn về trang đăng nhập kèm thông báo – chỉ cần đăng nhập lại.
+
+**Nhập sai mật khẩu** (chốt KT-01, 2026-11-22): trang báo còn mấy lần thử. Sai 5 lần, tài khoản **tạm khóa 5 phút** (trang ghi giờ được
+thử lại). Sau mỗi lần hết khóa mà vẫn sai, thời gian khóa tăng: 10, 15, 30 rồi 60 phút; sau lần khóa 60 phút, trang **cảnh báo** – sai
+thêm một lần nữa thì tài khoản **bị khóa**, phải nhờ quản trị **Mở khóa**. Đăng nhập đúng thì đếm lại từ đầu.
+Quên mật khẩu: nhờ quản trị **Cấp mật khẩu tạm** (chương [02](02-tai-khoan-phan-quyen.md)); EMS không gửi mật khẩu qua email.
+
+> Đăng nhập bằng tài khoản Windows/AD của bệnh viện sẽ có sau (KT-01 phần 2). Tài khoản bị khóa hoặc bị thu hồi phiên không dùng tiếp
+> được ngay ở thao tác kế tiếp. **Đăng xuất** trên máy dùng chung để người sau phải nhập lại mật khẩu.
+
+## Giao diện chung
+
+![Trang chủ](images/home.jpg)
+
+- **Menu bên trái** gồm các nhóm phân hệ; bạn chỉ thấy mục mà vai trò của bạn có quyền. Menu cuộn riêng với phần nội dung. Bấm mũi tên dưới cùng
+  để thu gọn menu.
+- **Góc phải trên:** biểu tượng chuông (thông báo, có số chưa đọc) và tên đăng nhập (mở **Hồ sơ của tôi** – khi tài khoản gắn với nhân viên –, **Đổi mật khẩu** và **Đăng xuất**).
+- **Bảng danh sách:** ô tìm kiếm, bộ lọc, phân trang; bấm tiêu đề cột để sắp xếp nếu cột hỗ trợ; nút **Tải lại** lấy dữ liệu mới nhất.
+- **Lọc theo cột** (2026-11-28): cột có biểu tượng phễu ở tiêu đề lọc được. Cột chữ lọc **chứa**; cột trạng thái/loại chọn **một hoặc nhiều** giá trị; cột ngày/số lọc **từ – đến**. Bấm **Lọc** hoặc **Bỏ lọc**. Lọc chạy trên máy chủ nên đúng trên mọi trang.
+- **Tìm nâng cao:** nút trên thanh công cụ mở khung thêm nhiều điều kiện (mọi điều kiện đều phải đúng). Đặt tên rồi bấm **Lưu bộ lọc** để dùng lại; bộ lọc đã lưu nằm ở nút biểu tượng đĩa cạnh **Tìm nâng cao** và chỉ lưu trên trình duyệt của bạn. Nút thùng rác xóa mọi điều kiện đang áp.
+- **Mọi danh sách giống nhau** (2026-11-28, mở rộng: trang Đề nghị sửa thông tin, Kỳ công, Đổi ca, Chấm công điện thoại, Giữ hàng, Kiểm kê, Người theo dõi Zalo, Yêu cầu chứng chỉ, Nhu cầu đào tạo, Văn bản của tôi, Tin nhắn kênh, Thông báo): màn danh sách nào cũng có phân trang và cùng một thanh công cụ (bộ lọc riêng của màn bên trái; ô tìm – gõ rồi nhấn Enter, không phân biệt dấu; Tìm nâng cao; Tải lại; Xuất Excel; Thêm mới). Bảng nhỏ trong khung chi tiết hiện ô tìm gọn khi có hơn 10 dòng và phân trang 10 dòng. Bảng nhập liệu (dòng chứng từ có tổng, bảng sửa trường, công thức lương) vẫn hiện đủ dòng.
+- Với danh sách nhỏ tải một lần (vd quy trình, khóa học, máy chấm công), tìm và lọc cột chạy ngay trên trình duyệt; **Xuất Excel** khi đó xuất cả danh sách theo bộ lọc riêng của màn và báo nếu đang có điều kiện tìm/lọc trên bảng.
+- **Biểu mẫu:** ô có dấu sao là bắt buộc; lỗi hiển thị ngay dưới ô sau khi bấm **Lưu**.
+- Mọi ngày giờ hiển thị theo giờ Việt Nam (Asia/Ho_Chi_Minh).
+
+## Trang chủ
+
+Trang chủ hiện các **ô số liệu theo quyền của bạn**: nhóm "Việc của tôi" (việc chờ tôi duyệt, văn bản được giao, ca làm 7 ngày tới, ngày công
+tháng này, thông báo chưa đọc…) và các nhóm theo phạm vi dữ liệu bạn được xem (nhân lực, thiết bị, kho, tài chính…). Ô có nhãn **Cần chú ý** hoặc
+**Cần xử lý ngay** là việc nên làm sớm. Bấm vào ô để mở danh sách tương ứng; bấm **Tải lại** để cập nhật số liệu.
+
+## Việc cần duyệt
+
+Hồ sơ cần phê duyệt (đơn nghỉ, đề nghị thu chi, đơn mua, văn bản, bảng phân ca…) được **trình** vào quy trình duyệt và xuất hiện ở menu
+**Việc cần duyệt** của người duyệt từng bước. Người duyệt chọn **Duyệt**, **Từ chối** hoặc **Trả bổ sung** (từ chối và trả bổ sung bắt buộc nêu lý do).
+Người lập hồ sơ không tự duyệt bước cuối của hồ sơ mình (BR-WF-01). Khi vắng mặt, người duyệt có thể **ủy quyền** có thời hạn (chương [19](19-quan-tri-quy-trinh.md)).
+Chi tiết: chương [19](19-quan-tri-quy-trinh.md).
+
+## Thông báo
+
+Bấm biểu tượng chuông để mở **khung thông báo thu gọn** (10 thông báo mới nhất); menu **Thông báo** mở danh sách đầy đủ. Thông báo được chia
+**nhóm** (Khiếu nại – Khách hàng, Văn bản, Nhân sự – Đào tạo, Ca trực – Chấm công, Thiết bị, Khác). Thông báo **chưa đọc** có nền xanh nhạt,
+chữ đậm và chấm xanh; thông báo **đã đọc** chữ xám, ghi "Đã đọc". Bấm vào thông báo để mở hồ sơ liên quan – hệ thống đánh dấu đã đọc và
+kiểm tra quyền của bạn ở thời điểm mở. Chi tiết: chương [18](18-email-thong-bao.md#thông-báo). Trên app, thông báo đẩy chỉ báo "Bạn có N thông báo mới", nội dung chi tiết xem trong app.
+
+## Hồ sơ của tôi
+
+Menu tên đăng nhập → **Hồ sơ của tôi**: xem thông tin nhân viên của bạn, hợp đồng, quyết định, bằng cấp, thử việc; **tải ảnh đại diện**
+(áp dụng ngay); gửi **đề nghị sửa thông tin** kèm minh chứng – đề nghị được nhân sự duyệt trước khi áp vào hồ sơ. Chi tiết: chương [03](03-nhan-su.md).
+
+## Quy ước dùng chung
+
+| Tình huống | Ý nghĩa và cách xử lý |
+| --- | --- |
+| "Hồ sơ đã được người khác thay đổi" khi lưu | Hai người cùng sửa một hồ sơ; hệ thống giữ bản của người lưu trước. Nội dung bạn đang nhập được giữ lại, bảng so sánh hiện **Giá trị trên máy chủ** và **Giá trị của tôi** – chọn **Lấy bản mới vào biểu mẫu** (khuyến nghị, xem lại rồi lưu) hoặc **Lưu đè bằng nội dung của tôi**. Áp dụng cho mọi biểu mẫu sửa hồ sơ. |
+| "Bạn không có quyền…" | Vai trò của bạn chưa có quyền này hoặc dữ liệu nằm ngoài phạm vi (khoa/phòng, bản thân). Liên hệ quản trị nếu cần. |
+| "Dữ liệu trùng với bản ghi đã có" | Mã/số đã được dùng. Đổi mã hoặc kiểm tra bản ghi cũ. |
+| Không xóa được hồ sơ nghiệp vụ | EMS không xóa cứng dữ liệu nghiệp vụ; dùng **Hủy**, **Ngừng sử dụng** hoặc **Thu hồi**. Hồ sơ đã phát hành/đã khóa thay đổi bằng phiên bản mới hoặc hồ sơ điều chỉnh. |
+| Nút bị mờ | Hồ sơ không còn ở trạng thái cho phép thao tác đó (vd đã trình duyệt) hoặc bạn thiếu quyền. |
+| Lỗi hệ thống kèm "mã tương quan" | Chụp lại thông báo (có mã tương quan) gửi bộ phận hỗ trợ để tra cứu. |
+| Nút **Xuất Excel** trên danh sách | Tải tệp xlsx gồm **mọi dòng** khớp bộ lọc phía trên, ô tìm kiếm, điều kiện lọc theo cột và tìm nâng cao đang dùng (không chỉ trang đang xem), trong phạm vi quyền của bạn; tên người, đơn vị, kho… hiện bằng tên. Mỗi lần xuất được ghi nhật ký. Quá 50.000 dòng thì hệ thống yêu cầu thu hẹp bộ lọc. |
+| Nút **Tải Excel** / **Tải PDF** trên báo cáo | Tải báo cáo đang xem (cùng kỳ, cùng bộ lọc): Excel – mỗi bảng một trang tính để tính toán tiếp; PDF – khổ A4 để in, ký. Tệp Excel và PDF trình bày theo **thể thức văn bản hành chính (Nghị định 30/2020)**: tên cơ quan, quốc hiệu – tiêu ngữ, số và ký hiệu (để trống số cho văn thư ghi), địa danh – ngày, tên loại **BÁO CÁO** + trích yếu, bảng có cột STT, cuối văn bản có **Nơi nhận**, **Người lập biểu** (tên người xuất) và **chức vụ thủ trưởng** ký; phông Times New Roman, lề trên 20 – dưới 20 – trái 30 – phải 15 mm, từ trang 2 đánh số trang ở giữa phía trên; bảng nhiều hơn 7 cột in khổ ngang. Danh sách xuất Excel cũng có phần đầu và khối ký như vậy với tên loại **DANH SÁCH**. Nút **Tải CSV** cũ vẫn giữ cho phần mềm khác đọc. |
+
+![Hộp so sánh khi hồ sơ đã được người khác thay đổi](images/conflict-dialog.jpg)

@@ -1,0 +1,22 @@
+# Image Ems.Api (build context = gốc repo):  docker build -f src/Ems.Api/Dockerfile -t ems-api:<phiên-bản> .
+# Không chứa bí mật: chuỗi kết nối, khóa ký JWT, SMTP truyền bằng biến môi trường khi chạy (AGENTS.md quy tắc 12).
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /repo
+COPY src/ src/
+RUN dotnet restore src/Ems.Api/Ems.Api.csproj
+RUN dotnet publish src/Ems.Api/Ems.Api.csproj -c Release -o /app --no-restore -p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+ENV DOTNET_RUNNING_IN_CONTAINER=true
+# Phông cho báo cáo PDF (có tiếng Việt): DejaVu Sans (bảng đơn giản) và Liberation Serif – cùng kích thước chữ với Times New Roman theo thể thức NĐ 30/2020.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core fonts-liberation && rm -rf /var/lib/apt/lists/*
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+# Thư mục tệp (FileStore__Local__RootPath) thuộc người dùng app: volume Docker mới tạo nhận quyền này, nên ghi được tệp DOC/minh chứng.
+# (Thư mục NAS/bind mount ở UAT/production vẫn phải cấp quyền ghi cho uid 1654 trên máy chủ.)
+RUN mkdir -p /data/files && chown $APP_UID /data/files
+# Người dùng không phải root có sẵn trong image .NET.
+USER $APP_UID
+COPY --from=build /app .
+ENTRYPOINT ["dotnet", "Ems.Api.dll"]

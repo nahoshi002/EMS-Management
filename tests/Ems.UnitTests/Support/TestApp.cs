@@ -43,6 +43,18 @@ public sealed class FixedClock(DateTimeOffset now) : TimeProvider
     public override DateTimeOffset GetUtcNow() => Now;
 }
 
+/// <summary>Giá trị cấu hình hệ thống trong test (vd Workflow:GlobalMode, Document:SigningMode).</summary>
+public sealed class TestSettings : Ems.BuildingBlocks.Application.Settings.ISettingsReloader
+{
+    public Dictionary<string, string?> Values { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public void Reload() { }
+
+    public IReadOnlyCollection<string> StoredKeys() => Values.Keys;
+
+    public string? Current(string key) => Values.GetValueOrDefault(key);
+}
+
 public sealed class FakePermissionService : IPermissionService
 {
     public bool AllowAll { get; set; } = true;
@@ -135,10 +147,20 @@ public sealed class TestApp : IDisposable
 
         // Kho tệp thật (ADR-0005) trên thư mục tạm riêng của mỗi TestApp.
         services.AddSingleton<IFileStore>(new LocalFileStore(Options.Create(new LocalFileStoreOptions { RootPath = FileRoot })));
+        // Khóa cấp số tự sinh (NFR-PERF-001): CSDL InMemory → chạy thẳng; tranh chấp thật kiểm ở Ems.IntegrationTests (SQL Server).
+        services.AddSingleton<Ems.BuildingBlocks.Application.Persistence.ISerialNumberLock, Ems.BuildingBlocks.Infrastructure.Persistence.SqlServerSerialNumberLock>();
+        services.AddSingleton<Ems.BuildingBlocks.Application.Persistence.IExclusiveSection, Ems.BuildingBlocks.Infrastructure.Persistence.SqlServerExclusiveSection>();
+        // Tệp Office (2026-11-23): bộ ghi xlsx/pdf và đọc xlsx thật.
+        services.AddOptions<Ems.BuildingBlocks.Infrastructure.Documents.PdfFontOptions>();
+        services.AddSingleton<Ems.BuildingBlocks.Application.Exports.ITabularDocumentWriter, Ems.BuildingBlocks.Infrastructure.Documents.OfficeDocumentWriter>();
+        services.AddSingleton<Ems.BuildingBlocks.Application.Exports.ISpreadsheetReader, Ems.BuildingBlocks.Infrastructure.Documents.ClosedXmlSpreadsheetReader>();
+        services.AddOptions<Ems.BuildingBlocks.Application.Exports.ReportHeaderOptions>();
+        services.AddScoped<Ems.BuildingBlocks.Application.Exports.IReportHeaderBuilder, Ems.BuildingBlocks.Infrastructure.Documents.ReportHeaderBuilder>();
 
         services.AddEmsApplicationCore();
         services.AddOrganizationApplication();
         services.AddSecurityApplication();
+        services.AddSingleton<Ems.Modules.Security.Application.Credentials.IPasswordHasher, TestPasswordHasher>(); // KT-01: băm thật (PBKDF2) kiểm ở IntegrationTests
         services.AddHumanResourceApplication();
         services.AddDocumentsApplication();
         services.AddDbContext<PlatformDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
@@ -150,10 +172,24 @@ public sealed class TestApp : IDisposable
         services.AddDbContext<CommunicationDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<ICommunicationDbContext>(sp => sp.GetRequiredService<CommunicationDbContext>());
         services.AddCommunicationApplication();
+        // Kênh SMS / Zalo (chốt 2026-11-14): bật cả hai kênh với nhà cung cấp giả lập ghi nhớ tin đã gửi.
+        services.Configure<Ems.Modules.Communication.Application.Channels.ChannelOptions>(o => { o.Sms.Mode = "Fake"; o.Zalo.Mode = "Fake"; });
+        services.AddSingleton<Ems.Modules.Communication.Application.Channels.IChannelProvider>(new FakeChannelProvider(Ems.Modules.Communication.Domain.ChannelMessageChannel.Sms));
+        services.AddSingleton<Ems.Modules.Communication.Application.Channels.IChannelProvider>(new FakeChannelProvider(Ems.Modules.Communication.Domain.ChannelMessageChannel.Zalo));
+        services.AddSingleton<Ems.Modules.Communication.Application.Channels.IChannelProvider>(
+            new FakeChannelProvider(Ems.Modules.Communication.Domain.ChannelMessageChannel.Zalo_Template));
+        // Zalo OA (2026-11-23): dịch vụ Infrastructure thật (mã hóa token, OAuth, OpenAPI); test Zalo thay IHttpClientFactory bằng máy chủ Zalo giả lập.
+        services.AddHttpClient();
+        services.AddSingleton<Ems.Modules.Communication.Application.Channels.IZaloTokenProtector, Ems.Modules.Communication.Infrastructure.Sending.ZaloTokenProtector>();
+        services.AddScoped<Ems.Modules.Communication.Application.Channels.IZaloOAuthClient, Ems.Modules.Communication.Infrastructure.Sending.ZaloOAuthClient>();
+        services.AddScoped<Ems.Modules.Communication.Application.Channels.IZaloOpenApi, Ems.Modules.Communication.Infrastructure.Sending.ZaloOpenApiClient>();
         services.AddDbContext<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.TimeAttendance.Application.ITimeDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>());
         Ems.Modules.TimeAttendance.Application.DependencyInjection.AddTimeAttendanceApplication(services);
+        // Kết nối máy chấm công qua IP (chốt 2026-11-23): dùng trình kết nối TCP thật, kiểm thử với máy giả lập trên 127.0.0.1.
+        services.AddScoped<Ems.Modules.TimeAttendance.Application.TimeClocks.ITimeClockConnector,
+            Ems.Modules.TimeAttendance.Infrastructure.TimeClocks.ZkTcpConnector>();
         services.AddDbContext<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.Payroll.Application.IPayrollDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext>());
@@ -179,6 +215,7 @@ public sealed class TestApp : IDisposable
             sp.GetRequiredService<Ems.Modules.Customers.Infrastructure.Persistence.CustomersDbContext>());
         Ems.Modules.Customers.Application.DependencyInjection.AddCustomersApplication(services);
         services.Configure<Ems.Modules.Customers.Application.CrmOptions>(o => o.OpportunityStages = ["Tiep_Can", "Bao_Gia", "Dam_Phan"]);
+        services.Configure<Ems.Modules.Customers.Application.Care.CareSurveyOptions>(o => o.PublicBaseUrl = "https://ems.test/survey");
         services.AddDbContext<Ems.Modules.Cases.Infrastructure.Persistence.CasesDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.Cases.Application.ICasesDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Cases.Infrastructure.Persistence.CasesDbContext>());
@@ -215,8 +252,13 @@ public sealed class TestApp : IDisposable
             o.ContractTypes = ["Xac_Dinh_Thoi_Han", "Khong_Xac_Dinh_Thoi_Han", "Phu_Luc"];
             o.DecisionTypes =
             [
-                new() { Code = "Chinh_Thuc" }, new() { Code = "Khen_Thuong", Restricted = true }, new() { Code = "Ky_Luat", Restricted = true },
+                new() { Code = "Chinh_Thuc", Confirmation = true }, new() { Code = "Khen_Thuong", Restricted = true }, new() { Code = "Ky_Luat", Restricted = true },
                 new() { Code = "Nghi_Viec", Termination = true },
+            ];
+            o.OnboardingTasks =
+            [
+                new() { Type = "Cap_Tai_Khoan", OwnerRoleCode = "ADMIN", DueDaysAfterStart = 1 },
+                new() { Type = "Huong_Dan_Noi_Quy", DueDaysAfterStart = 7 },
             ];
             o.OffboardingTasks =
             [
@@ -229,6 +271,8 @@ public sealed class TestApp : IDisposable
         services.Configure<DocumentOptions>(o => o.MaxFileSizeBytes = MaxFileSizeBytes);
         if (!useRealPermissionService) services.AddSingleton<IPermissionService>(Permissions);
 
+        // Cấu hình đang áp dụng (trình duyệt / trình ký – ADR-0010): giá trị đặt trong test qua TestApp.Settings.
+        services.AddSingleton<Ems.BuildingBlocks.Application.Settings.ISettingsReloader>(Settings);
         configure?.Invoke(services);
         _provider = services.BuildServiceProvider(validateScopes: true);
     }
@@ -236,6 +280,8 @@ public sealed class TestApp : IDisposable
     public FakeCurrentUser User { get; } = new();
     public FixedClock Clock { get; } = new(new DateTimeOffset(2026, 11, 10, 3, 0, 0, TimeSpan.Zero));
     public FakePermissionService Permissions { get; } = new();
+
+    public TestSettings Settings { get; } = new();
     public RecordingAccessDeniedRecorder Denied { get; } = new();
 
     /// <summary>Thư mục kho tệp của lần chạy test này; xóa khi Dispose.</summary>
@@ -315,6 +361,26 @@ public sealed class TestApp : IDisposable
                 e.CreatedAt, e.CreatedByUserId);
             await WithScope(sp => new Ems.Modules.Communication.Infrastructure.Sending.EmailContactMessageAcceptedHandler(
                 sp.GetServices<Ems.Modules.Communication.Contracts.IContactEmailListener>()).HandleAsync(message, CancellationToken.None));
+            await Sys(async db =>
+            {
+                var row = await db.OutboxEvents.SingleAsync(x => x.Id == e.Id);
+                db.Entry(row).Property(x => x.State).CurrentValue = "Done";
+                return await db.SaveChangesAsync();
+            });
+        }
+        return events.Count;
+    }
+
+    /// <summary>Giả lập Worker: chuyển sự kiện "người dùng Zalo chia sẻ thông tin" cho CRM (tự gắn người liên hệ trùng số – 2026-11-23).</summary>
+    public async Task<int> RunZaloUserInfoOutboxAsync()
+    {
+        var events = await Sys(db => db.OutboxEvents.Where(e => e.State == "Pending" && e.Payload.Contains("\"ZaloUserInfoSharedEvent\"")).ToListAsync());
+        foreach (var e in events)
+        {
+            var message = new Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent(e.Id, e.CompanyId, e.SourceType, e.SourceId, e.Payload,
+                e.CreatedAt, e.CreatedByUserId);
+            await WithScope(sp => new Ems.Modules.Communication.Infrastructure.Sending.ZaloUserInfoSharedHandler(
+                sp.GetServices<Ems.Modules.Communication.Contracts.IZaloUserInfoListener>()).HandleAsync(message, CancellationToken.None));
             await Sys(async db =>
             {
                 var row = await db.OutboxEvents.SingleAsync(x => x.Id == e.Id);
@@ -413,4 +479,12 @@ public sealed class TestApp : IDisposable
             File.SetAttributes(file, FileAttributes.Normal);
         Directory.Delete(FileRoot, recursive: true);
     }
+}
+
+/// <summary>Băm giả cho kiểm thử đơn vị (KT-01) – chỉ cần phân biệt được mật khẩu; PBKDF2 thật chạy trong Ems.IntegrationTests.</summary>
+internal sealed class TestPasswordHasher : Ems.Modules.Security.Application.Credentials.IPasswordHasher
+{
+    public string Hash(string password) => "test-hash:" + password;
+
+    public bool Verify(string hash, string password) => hash == Hash(password);
 }

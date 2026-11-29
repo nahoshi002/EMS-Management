@@ -1,4 +1,5 @@
-﻿using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
@@ -24,13 +25,17 @@ public sealed class HumanResourceModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<HumanResourceDbContext>(configuration, HumanResourceDbContext.SchemaName);
+        services.AddDataCorrection<HumanResourceDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IHumanResourceDbContext>(sp => sp.GetRequiredService<HumanResourceDbContext>());
         services.AddHumanResourceApplication();
         services.AddOptions<Application.Personnel.PersonnelOptions>().Bind(configuration.GetSection(Application.Personnel.PersonnelOptions.SectionName));
         services.AddOptions<Application.Credentials.CredentialReminderOptions>()
             .Bind(configuration.GetSection(Application.Credentials.CredentialReminderOptions.SectionName));
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, PersonnelLifecycleJob>();
+        services.AddOptions<Application.Personnel.ProbationReminderOptions>()
+            .Bind(configuration.GetSection(Application.Personnel.ProbationReminderOptions.SectionName));
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, CredentialReminderJob>();
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, ProbationReminderJob>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)
@@ -40,7 +45,7 @@ public sealed class HumanResourceModule : IModule
         var group = api.MapResource("Employee", "HR");
 
         group.MapGet("/", async ([AsParameters] EmployeeListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListEmployeesQuery(p.ToPageRequest(), p.Search, p.Status, p.DepartmentId, p.EffectiveOn), ct)).ToOk(http))
+                (await sender.Send(new ListEmployeesQuery(p.ToPageRequest(), p.Search, p.Status, p.DepartmentId, p.EffectiveOn, p.ContractExpiringDays), ct)).ToOk(http))
             .WithSummary("API-HR-01 · Danh sách nhân viên trong phạm vi quyền");
 
         group.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -68,10 +73,7 @@ public sealed class HumanResourceModule : IModule
 
         group.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var result = await sender.Send(new SubmitEmployeeCommand(id), ct);
-                return result.IsSuccess
-                    ? (IResult)TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-                    : ProblemFactory.ToResult(http, result.Error);
+                return (await sender.Send(new SubmitEmployeeCommand(id), ct)).ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
             })
             .WithSummary("API-HR-05 · Trình phát hành hồ sơ (202); duyệt xong hồ sơ chuyển Active");
 
@@ -80,15 +82,20 @@ public sealed class HumanResourceModule : IModule
                     [FromQuery(Name = "Format")] string? format, [FromQuery(Name = "Section")] string? section,
                     ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new Application.Reports.GetHumanResourceReportQuery(from, to, on, departmentId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var export = file is not null; // csv/xlsx/pdf cùng ghi nhật ký xuất như CSV trước đây
+                var result = await sender.Send(new Application.Reports.GetHumanResourceReportQuery(from, to, on, departmentId, export), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                if (!csv) return Results.Ok(result.Value);
+                if (file is not { } f) return Results.Ok(result.Value);
                 var incomplete = string.Equals(section, "Incomplete", StringComparison.OrdinalIgnoreCase);
-                return Results.File(Application.Reports.HumanResourceReportCsv.Write(result.Value, incomplete), "text/csv; charset=utf-8",
-                    $"bao-cao-nhan-su-{(incomplete ? "ho-so-thieu" : "phong-ban")}-{result.Value.On:yyyyMMdd}.csv");
+                if (f == Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv)
+                    return Results.File(Application.Reports.HumanResourceReportCsv.Write(result.Value, incomplete), "text/csv; charset=utf-8",
+                        $"bao-cao-nhan-su-{(incomplete ? "ho-so-thieu" : "phong-ban")}-{result.Value.On:yyyyMMdd}.csv");
+                return ReportFiles.File(http, f, () => [], () => Application.Reports.HumanResourceReportDocument.Build(result.Value, departmentId),
+                    $"bao-cao-nhan-su-{result.Value.On:yyyyMMdd}");
             })
-            .WithSummary("API-HR-06 · Báo cáo nhân sự: cơ cấu theo phòng ban, biến động trong kỳ, hồ sơ thiếu (Format=csv, Section=Departments|Incomplete)");
+            .Produces<HumanResourceReportDto>()
+            .WithSummary("API-HR-06 · Báo cáo nhân sự: cơ cấu theo phòng ban, biến động trong kỳ, hồ sơ thiếu (Format=json|csv|xlsx|pdf; csv: Section=Departments|Incomplete)");
 
         group.MapGet("/{id:guid}/Assignments", async (Guid id, [FromQuery(Name = "Effective_On")] DateOnly? on,
                     ISender sender, HttpContext http, CancellationToken ct) =>
@@ -118,4 +125,8 @@ internal sealed class EmployeeListParameters : PageQueryParameters
 
     [FromQuery(Name = "Effective_On")]
     public DateOnly? EffectiveOn { get; set; }
+
+    /// <summary>Có hợp đồng đang hiệu lực hết hạn trong N ngày tới (thẻ trang chủ).</summary>
+    [FromQuery(Name = "Contract_Expiring_Days")]
+    public int? ContractExpiringDays { get; set; }
 }

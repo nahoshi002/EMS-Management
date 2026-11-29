@@ -35,6 +35,6 @@ public interface IAppendOnly;
 
 /// <summary>
 /// Ngoại lệ có chủ đích cho quy tắc "không xóa cứng": chỉ dùng cho bảng liên kết cấu hình
-/// (vd Role_Permission) – việc xóa vẫn được ghi Audit_Log với giá trị trước.
+/// (vd Role_Permission) và thông báo đã đọc quá hạn giữ (Notification, chốt 2026-11-23) – việc xóa vẫn được ghi Audit_Log với giá trị trước.
 /// </summary>
 public interface IHardDeletable;

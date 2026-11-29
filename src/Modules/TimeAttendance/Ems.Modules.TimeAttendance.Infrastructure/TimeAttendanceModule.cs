@@ -1,3 +1,5 @@
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
@@ -30,13 +32,25 @@ public sealed class TimeAttendanceModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<TimeDbContext>(configuration, TimeDbContext.SchemaName);
+        services.AddDataCorrection<TimeDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<ITimeDbContext>(sp => sp.GetRequiredService<TimeDbContext>());
         services.AddTimeAttendanceApplication();
         services.AddOptions<TimeOptions>().Bind(configuration.GetSection(TimeOptions.SectionName));
+        services.AddOptions<Application.MobilePunches.MapsOptions>().Bind(configuration.GetSection(Application.MobilePunches.MapsOptions.SectionName));
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockMonitorJob>();
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockPullJob>();
+        services.AddScoped<Application.TimeClocks.ITimeClockConnector, TimeClocks.ZkTcpConnector>();
     }
+
+    /// <summary>Giao thức đẩy của máy chấm công ZKTeco ở /iclock (chốt 2026-11-14).</summary>
+    public void MapPublicEndpoints(IEndpointRouteBuilder app) => TimeClockEndpoints.MapDevice(app);
 
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
+        TimeClockEndpoints.MapAdmin(api);
+        RosterEndpoints.Map(api);
+        MobilePunchEndpoints.Map(api);
+
         var shifts = api.MapResource("Work_Shift", "TIME");
         shifts.MapGet("/", async ([AsParameters] PageQueryParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListWorkShiftsQuery(p.ToPageRequest(), p.Search), ct)).ToOk(http))
@@ -93,7 +107,7 @@ public sealed class TimeAttendanceModule : IModule
 
         var attendance = api.MapResource("Attendance", "TIME");
         attendance.MapGet("/", async ([AsParameters] AttendanceListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListAttendancesQuery(p.ToPageRequest(), p.PeriodId, p.EmployeeId, p.From, p.To, p.Status), ct)).ToOk(http))
+                (await sender.Send(new ListAttendancesQuery(p.ToPageRequest(), p.PeriodId, p.EmployeeId, p.From, p.To, p.Status, p.Search), ct)).ToOk(http))
             .WithSummary("API-TIME-01 · Công ngày trong phạm vi quyền");
         attendance.MapPost("/", async (CreateManualAttendanceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateManualAttendanceCommand(b.EmployeeId, b.WorkDate, b.WorkedMinutes), ct))
@@ -111,15 +125,18 @@ public sealed class TimeAttendanceModule : IModule
         attendance.MapGet("/Report", async ([FromQuery(Name = "Attendance_Period_ID")] Guid periodId, [FromQuery(Name = "Format")] string? format,
                     ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new GetAttendanceReportQuery(periodId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                // Tải tệp (csv/xlsx/pdf) đều qua cờ xuất của truy vấn → ghi nhật ký xuất như CSV trước đây.
+                var result = await sender.Send(new GetAttendanceReportQuery(periodId, file is not null), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(AttendanceReportCsv.Write(result.Value), "text/csv; charset=utf-8",
-                        $"bang-cong-{result.Value.Code}-v{result.Value.VersionNumber}.csv")
-                    : Results.Ok(result.Value);
+                if (file is not { } f) return Results.Ok(result.Value);
+                if (f == ExportFormat.Csv)
+                    return Results.File(AttendanceReportCsv.Write(result.Value), "text/csv; charset=utf-8",
+                        $"bang-cong-{result.Value.Code}-v{result.Value.VersionNumber}.csv");
+                return ReportFiles.File(http, f, () => AttendanceReportCsv.Write(result.Value), () => AttendanceReportDocument.Build(result.Value),
+                    $"bang-cong-{result.Value.Code}-v{result.Value.VersionNumber}");
             })
-            .WithSummary("API-TIME-06 · Bảng công tổng hợp theo nhân viên của một phiên bản kỳ (Format=csv)");
+            .WithSummary("API-TIME-06 · Bảng công tổng hợp theo nhân viên của một phiên bản kỳ (Format=json|csv|xlsx|pdf)");
         attendance.MapPost("/{id:guid}/Adjustments", async (Guid id, CreateAdjustmentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
             {
                 AttendanceStatus? status = null;
@@ -141,7 +158,7 @@ public sealed class TimeAttendanceModule : IModule
 
         var leaves = api.MapResource("Leave_Request", "TIME");
         leaves.MapGet("/", async ([AsParameters] LeaveListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListLeaveRequestsQuery(p.ToPageRequest(), p.EmployeeId, p.Status), ct)).ToOk(http))
+                (await sender.Send(new ListLeaveRequestsQuery(p.ToPageRequest(), p.EmployeeId, p.Status, p.PendingApproval, p.Search, p.OnDate), ct)).ToOk(http))
             .WithSummary("Đơn nghỉ trong phạm vi quyền");
         leaves.MapPost("/", async (SaveLeaveRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateLeaveRequestCommand(b.EmployeeId, b.Type, b.StartAt, b.EndAt, b.Reason), ct))
@@ -167,10 +184,8 @@ public sealed class TimeAttendanceModule : IModule
             .WithSummary("FR-TIME-004 · Quỹ phép trong năm (định mức, đã dùng, đang chờ, còn lại)");
     }
 
-    private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-        result.IsSuccess
-            ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-            : ProblemFactory.ToResult(http, result.Error);
+    private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 }
 
 internal sealed class AttendanceListParameters : PageQueryParameters
@@ -186,4 +201,7 @@ internal sealed class LeaveListParameters : PageQueryParameters
 {
     [FromQuery(Name = "Employee_ID")] public Guid? EmployeeId { get; set; }
     [FromQuery(Name = "Status")] public LeaveRequestStatus? Status { get; set; }
+    /// <summary>true = chỉ đơn đang chờ duyệt; false = bỏ đơn đang chờ duyệt (kết hợp Status=Draft = nháp chưa trình).</summary>
+    [FromQuery(Name = "Pending_Approval")] public bool? PendingApproval { get; set; }
+    [FromQuery(Name = "On_Date")] public DateOnly? OnDate { get; set; }
 }

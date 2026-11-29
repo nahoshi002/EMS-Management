@@ -21,7 +21,10 @@ namespace Ems.Modules.Purchase.Application.Orders;
 // API-PUR-01..05, API-PUR-08, SQ04, AC03.
 
 [RequirePermission(PurchasePermissions.OrderRead)]
-public sealed record ListPurchaseOrdersQuery(PageRequest Page, PurchaseOrderStatus? Status, string? Number) : IQuery<PagedResult<PurchaseOrderDto>>;
+/// <summary>Number: đúng số đơn; Search: số đơn hoặc mã/tên nhà cung cấp chứa từ khóa.</summary>
+/// <param name="AwaitingReceipt">Đã duyệt hoặc nhận một phần – thẻ trang chủ PUR.Orders_Awaiting_Receipt.</param>
+public sealed record ListPurchaseOrdersQuery(PageRequest Page, PurchaseOrderStatus? Status, string? Number, string? Search = null, bool AwaitingReceipt = false)
+    : IQuery<PagedResult<PurchaseOrderDto>>;
 
 [RequirePermission(PurchasePermissions.OrderRead)]
 public sealed record GetPurchaseOrderQuery(Guid Id) : IQuery<PurchaseOrderDetailDto>;
@@ -106,8 +109,8 @@ internal sealed class PostGoodsReceiptValidator : AbstractValidator<PostGoodsRec
 {
     public PostGoodsReceiptValidator()
     {
-        RuleFor(x => x.Lines).NotEmpty();
-        RuleFor(x => x.Lines).Must(l => l.Select(x => x.PurchaseOrderLineId).Distinct().Count() == l.Count).WithMessage("Dòng đơn mua lặp lại.");
+        RuleFor(x => x.Lines).Cascade(CascadeMode.Stop).NotEmpty()
+            .Must(l => l.Select(x => x.PurchaseOrderLineId).Distinct().Count() == l.Count).WithMessage("Dòng đơn mua lặp lại.");
     }
 }
 
@@ -145,6 +148,10 @@ internal sealed class PurchaseOrderHandlers(
         var me = currentUser.UserId;
         var number = query.Number?.Trim();
         return await db.PurchaseOrders.AsNoTracking()
+            .WhereIf(query.AwaitingReceipt, o => o.Status == PurchaseOrderStatus.Approved || o.Status == PurchaseOrderStatus.Partially_Received)
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), o => o.Number.Contains(query.Search!.Trim())
+                || db.Suppliers.Any(s => s.Id == o.SupplierId
+                    && db.Partners.Any(p => p.Id == s.PartnerId && (p.Code.Contains(query.Search!.Trim()) || p.Name.Contains(query.Search!.Trim())))))
             .WhereIf(scope is not null, o => o.CreatedByUserId == me
                 || db.PurchaseRequests.Any(r => r.Id == o.PurchaseRequestId && departments!.Contains(r.DepartmentId)))
             .WhereIf(query.Status is not null, o => o.Status == query.Status)
@@ -502,7 +509,7 @@ internal sealed class OrderWorkflow(IPurchaseDbContext db, OrderBook book, ILogg
 
     public string ResourceType => Type;
 
-    public static string VersionOf(PurchaseOrder o) => $"{Convert.ToBase64String(o.RowVersion)}|{(o.UpdatedAt ?? o.CreatedAt).UtcTicks}";
+    public static string VersionOf(PurchaseOrder o) => o.WorkflowVersion();
 
     /// <summary>Nháp có dòng; bản điều chỉnh không bỏ dòng/giảm dưới phần đã nhận, nghiệm thu (FR-PUR-004 "duyệt lại phần ảnh hưởng").</summary>
     public static async Task<Result> CheckReadyAsync(IPurchaseDbContext db, OrderBook book, PurchaseOrder order, CancellationToken cancellationToken)

@@ -327,7 +327,7 @@ internal sealed class InvoiceWorkflow(IPurchaseDbContext db, ILogger<InvoiceWork
 
     public string ResourceType => Type;
 
-    public static string VersionOf(SupplierInvoice i) => $"{Convert.ToBase64String(i.RowVersion)}|{(i.UpdatedAt ?? i.CreatedAt).UtcTicks}";
+    public static string VersionOf(SupplierInvoice i) => i.WorkflowVersion();
 
     public async Task<Result<WorkflowResourceSnapshot>> GetSnapshotAsync(Guid resourceId, CancellationToken cancellationToken = default)
     {

@@ -17,6 +17,17 @@ public interface ITimeDbContext : IUnitOfWork
     DbSet<AttendanceAdjustment> AttendanceAdjustments { get; }
     DbSet<LeaveRequest> LeaveRequests { get; }
     DbSet<AttendancePeriod> AttendancePeriods { get; }
+    DbSet<TimeClockDevice> TimeClockDevices { get; }
+    DbSet<TimeClockBatch> TimeClockBatches { get; }
+    DbSet<TimeClockEnrollment> TimeClockEnrollments { get; }
+    DbSet<WorkShiftSetting> WorkShiftSettings { get; }
+    DbSet<RotationPattern> RotationPatterns { get; }
+    DbSet<StaffingRequirement> StaffingRequirements { get; }
+    DbSet<Roster> Rosters { get; }
+    DbSet<RosterEntry> RosterEntries { get; }
+    DbSet<ShiftSwapRequest> ShiftSwapRequests { get; }
+    DbSet<AttendanceGeofence> AttendanceGeofences { get; }
+    DbSet<MobilePunch> MobilePunches { get; }
 }
 
 /// <summary>
@@ -26,50 +37,110 @@ public interface ITimeDbContext : IUnitOfWork
 /// </summary>
 public static class TimePermissions
 {
+    [PermissionInfo("Xem danh mục ca làm việc", "Xem danh sách ca làm việc (giờ vào/ra, nghỉ giữa ca).")]
     public const string WorkShiftRead = "TIME.WorkShift.Read";
+    [PermissionInfo("Quản lý ca làm việc", "Tạo và sửa ca làm việc.")]
     public const string WorkShiftManage = "TIME.WorkShift.Manage";
+    [PermissionInfo("Xem lịch phân ca", "Xem ca đã phân cho nhân viên trong phạm vi.")]
     public const string ShiftAssignmentRead = "TIME.ShiftAssignment.Read";
+    [PermissionInfo("Phân ca trực tiếp", "Phân ca và hủy ca của nhân viên (ngoài bảng phân ca tháng).")]
     public const string ShiftAssignmentManage = "TIME.ShiftAssignment.Manage";
+    [PermissionInfo("Xem dữ liệu chấm công gốc", "Xem các lượt chấm công gốc từ máy chấm công/tệp nhập.")]
     public const string RawRead = "TIME.AttendanceRaw.Read";
 
     /// <summary>API-TIME-09 nhận lô lượt chấm công (máy, tệp, ứng dụng).</summary>
+    [PermissionInfo("Nhập dữ liệu chấm công", "Nhập tệp lượt chấm công gốc.")]
     public const string RawImport = "TIME.AttendanceRaw.Import";
 
+    [PermissionInfo("Xem bảng công", "Xem bảng công ngày của nhân viên trong phạm vi.")]
     public const string AttendanceRead = "TIME.Attendance.Read";
 
     /// <summary>API-TIME-02 công nhập tay (vd công tác, không có máy).</summary>
+    [PermissionInfo("Ghi công thủ công", "Ghi công cho ngày không có dữ liệu máy chấm công.")]
     public const string AttendanceCreate = "TIME.Attendance.Create";
 
+    [PermissionInfo("Sửa công thủ công", "Sửa bản ghi công thủ công còn nháp.")]
     public const string AttendanceUpdate = "TIME.Attendance.Update";
+    [PermissionInfo("Trình duyệt công thủ công", "Trình bản ghi công thủ công vào quy trình duyệt.")]
     public const string AttendanceSubmit = "TIME.Attendance.Submit";
+    [PermissionInfo("Xem báo cáo chấm công", "Báo cáo công theo kỳ (đi muộn, về sớm, vắng, nghỉ) trong phạm vi; xuất tệp.")]
     public const string AttendanceReport = "TIME.Attendance.Report";
 
     /// <summary>FR-TIME-006 giải trình – nhân viên (bản thân) hoặc quản lý tạo đề nghị.</summary>
+    [PermissionInfo("Đề nghị điều chỉnh công", "Lập đề nghị điều chỉnh bản ghi công.")]
     public const string AdjustmentCreate = "TIME.AttendanceAdjustment.Create";
 
+    [PermissionInfo("Trình điều chỉnh công", "Trình đề nghị điều chỉnh công vào quy trình duyệt.")]
     public const string AdjustmentSubmit = "TIME.AttendanceAdjustment.Submit";
+    [PermissionInfo("Xem kỳ công", "Xem danh sách kỳ công và trạng thái.")]
     public const string PeriodRead = "TIME.AttendancePeriod.Read";
 
     /// <summary>Tạo kỳ, tính công (CL03 Attendance_Recalculate).</summary>
+    [PermissionInfo("Quản lý kỳ công", "Tạo kỳ công và tính công cho kỳ.")]
     public const string PeriodManage = "TIME.AttendancePeriod.Manage";
 
     /// <summary>API-TIME-07 khóa kỳ.</summary>
+    [PermissionInfo("Chốt kỳ công", "Khóa kỳ công để chuyển tính lương.")]
     public const string PeriodClose = "TIME.AttendancePeriod.Close";
 
     /// <summary>FR-TIME-007 mở khóa có quyền (tạo phiên bản mới).</summary>
+    [PermissionInfo("Mở khóa kỳ công", "Mở lại kỳ công đã khóa (có lý do).", Sensitive = true)]
     public const string PeriodUnlock = "TIME.AttendancePeriod.Unlock";
 
+    [PermissionInfo("Xem đơn nghỉ phép", "Xem đơn nghỉ và số ngày phép trong phạm vi.")]
     public const string LeaveRead = "TIME.LeaveRequest.Read";
+    [PermissionInfo("Lập đơn nghỉ phép", "Tạo và sửa đơn nghỉ phép nháp.")]
     public const string LeaveCreate = "TIME.LeaveRequest.Create";
+    [PermissionInfo("Trình đơn nghỉ phép", "Trình đơn nghỉ phép vào quy trình duyệt.")]
     public const string LeaveSubmit = "TIME.LeaveRequest.Submit";
+    [PermissionInfo("Hủy đơn nghỉ phép", "Hủy đơn nghỉ phép.")]
     public const string LeaveCancel = "TIME.LeaveRequest.Cancel";
+
+    /// <summary>Máy chấm công LAN (chốt 2026-11-14): xem danh mục máy, nhật ký đồng bộ, mã chấm công.</summary>
+    [PermissionInfo("Xem máy chấm công", "Xem máy chấm công, nhật ký đồng bộ và mã chấm công của nhân viên.")]
+    public const string TimeClockRead = "TIME.TimeClock.Read";
+
+    /// <summary>Đăng ký/ngừng máy, gán mã chấm công, xử lý lại lô lỗi.</summary>
+    [PermissionInfo("Quản lý máy chấm công", "Đăng ký/ngừng máy, gán hoặc thu hồi mã chấm công, xử lý lại lô dữ liệu lỗi.")]
+    public const string TimeClockManage = "TIME.TimeClock.Manage";
+
+    /// <summary>Phân ca bệnh viện (chốt 2026-11-14): xem bảng phân ca, định biên, mẫu xoay ca – phạm vi theo khoa.</summary>
+    [PermissionInfo("Xem bảng phân ca", "Xem bảng phân ca tháng, mẫu xoay ca, cài đặt ca và định biên trong phạm vi đơn vị.")]
+    public const string RosterRead = "TIME.Roster.Read";
+
+    /// <summary>Lập/sửa bảng nháp, xếp tự động, trải mẫu, khai báo định biên, mẫu xoay ca, thuộc tính ca.</summary>
+    [PermissionInfo("Lập bảng phân ca", "Lập/sửa bảng phân ca, xếp tự động, trải mẫu xoay ca, khai báo định biên và cài đặt ca.")]
+    public const string RosterManage = "TIME.Roster.Manage";
+
+    /// <summary>Trình bảng phân ca qua SYS.</summary>
+    [PermissionInfo("Trình duyệt bảng phân ca", "Trình bảng phân ca vào quy trình duyệt để công bố.")]
+    public const string RosterSubmit = "TIME.Roster.Submit";
+
+    /// <summary>Nhân viên đề nghị/trả lời đổi ca, nhờ làm thay (ca của chính mình).</summary>
+    [PermissionInfo("Đổi ca / nhờ làm thay", "Gửi, trả lời và hủy yêu cầu đổi ca hoặc nhờ đồng nghiệp làm thay.")]
+    public const string SwapCreate = "TIME.ShiftSwap.Create";
+
+    /// <summary>Xem đề nghị đổi ca trong phạm vi khoa (quản lý).</summary>
+    [PermissionInfo("Xem yêu cầu đổi ca", "Xem yêu cầu đổi ca của nhân viên trong phạm vi đơn vị.")]
+    public const string SwapRead = "TIME.ShiftSwap.Read";
+
+    /// <summary>App di động (KT-05, chốt 2026-11-14): danh mục vùng chấm công GPS.</summary>
+    [PermissionInfo("Xem vùng chấm công", "Xem các vùng chấm công bằng điện thoại (toạ độ, bán kính).")]
+    public const string GeofenceRead = "TIME.Geofence.Read";
+
+    [PermissionInfo("Quản lý vùng chấm công", "Tạo, sửa, ngừng vùng chấm công bằng điện thoại.")]
+    public const string GeofenceManage = "TIME.Geofence.Manage";
+
+    /// <summary>Nhân viên tự chấm công trên app (chính mình).</summary>
+    [PermissionInfo("Chấm công trên điện thoại", "Tự chấm công vào/ra bằng app di động có định vị GPS và xem lượt chấm của mình.")]
+    public const string MobilePunchUse = "TIME.MobilePunch.Use";
+
+    /// <summary>Quản lý xem lượt chấm điện thoại và duyệt lượt ngoài vùng/vị trí giả – phạm vi theo đơn vị.</summary>
+    [PermissionInfo("Duyệt chấm công điện thoại", "Xem lượt chấm công bằng điện thoại của nhân viên trong phạm vi; chấp nhận hoặc loại lượt ngoài vùng hay vị trí giả.")]
+    public const string MobilePunchReview = "TIME.MobilePunch.Review";
 }
 
-internal sealed class TimePermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(TimePermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class TimePermissionProvider() : ConstantsPermissionProvider(typeof(TimePermissions));
 
 /// <summary>
 /// D10 (chốt 2026-11-11): quy tắc tính công có phiên bản và loại nghỉ có định mức năm, mục cấu hình "Attendance". Giá trị mặc định là giả định
@@ -84,6 +155,12 @@ public sealed class TimeOptions
     public List<RuleSetOptions> RuleSets { get; set; } = [];
 
     public List<LeaveTypeOptions> LeaveTypes { get; set; } = [];
+
+    /// <summary>Máy chấm công LAN (chốt 2026-11-14).</summary>
+    public TimeClocks.TimeClockOptions TimeClock { get; set; } = new();
+
+    /// <summary>Phân ca bệnh viện (chốt 2026-11-14).</summary>
+    public Rosters.RosterOptions Rostering { get; set; } = new();
 
     public IReadOnlyList<AttendanceRuleSet> EffectiveRuleSets => RuleSets.Count > 0
         ? RuleSets.Select(r => new AttendanceRuleSet(r.Version, r.EffectiveFrom, r.MatchBeforeMinutes, r.MatchAfterMinutes, r.LateGraceMinutes,
@@ -119,16 +196,25 @@ public sealed class LeaveTypeOptions
 internal sealed class TimeAccess(IPermissionService permissions, ICurrentUser currentUser, ISecurityModuleApi security,
     IHumanResourceModuleApi humanResource, TimeProvider clock)
 {
+    private readonly Dictionary<string, IReadOnlyCollection<Guid>?> _employees = new(StringComparer.Ordinal);
+
+    /// <summary>Nhân viên trong phạm vi quyền (null = toàn công ty); nhớ theo mã quyền trong một request.</summary>
     public async Task<IReadOnlyCollection<Guid>?> EmployeesAsync(string permissionCode, CancellationToken cancellationToken)
     {
-        var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
+        if (_employees.TryGetValue(permissionCode, out var cached)) return cached;
+        return _employees[permissionCode] = await ResolveEmployeesAsync(permissionCode, cancellationToken);
+    }
 
-        var ids = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Self) && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
+    private async Task<IReadOnlyCollection<Guid>?> ResolveEmployeesAsync(string permissionCode, CancellationToken cancellationToken)
+    {
+        var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
+        if (scopes.HasCompany()) return null;
+
+        var ids = scopes.AssignedIds().ToHashSet();
+        if (scopes.HasSelf() && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
             ids.Add(self);
-        foreach (var department in scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct())
-            ids.UnionWith(await humanResource.GetPrimaryEmployeeIdsAsync(department, clock.GetLocalToday(), cancellationToken));
+        var departments = scopes.DepartmentIds().Distinct().ToList();
+        if (departments.Count > 0) ids.UnionWith(await humanResource.GetPrimaryEmployeeIdsAsync(departments, clock.GetLocalToday(), cancellationToken));
         return ids;
     }
 

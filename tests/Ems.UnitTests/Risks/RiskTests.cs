@@ -259,6 +259,27 @@ public sealed class RiskTests : IDisposable
         Assert.Equal("Assessed", (await AssessAsync(risk.Risk.Id, 2, 2)).Risk.Status);
     }
 
+    // ---- Ô tìm kiếm danh sách (ui-gaps 2026-11-22: API nhận Search nhưng bỏ qua) ----
+
+    [Fact]
+    public async Task List_search_filters_risks_by_code_or_name_incidents_by_content_and_actions_by_title()
+    {
+        await SeedAsync();
+        var risk = (await CreateRiskAsync("RR-TK1")).Value;
+        var other = (await CreateRiskAsync("RR-KHAC")).Value;
+        var incident = (await ReportAsync()).Value; // "Mất điện phòng mổ 15 phút" – lưu JSON, chữ có dấu bị mã hóa
+        var action = await ActionAsync(risk.Risk.Id, null); // "Lắp UPS"
+
+        Assert.Equal([risk.Risk.Id], (await _app.Send(new ListRisksQuery(new PageRequest(), null, null, false, "TK1"))).Value.Items.Select(r => r.Id));
+        Assert.Contains(other.Risk.Id, (await _app.Send(new ListRisksQuery(new PageRequest(), null, null, false, "Rủi ro"))).Value.Items.Select(r => r.Id));
+        Assert.Equal([incident.Incident.Id],
+            (await _app.Send(new ListIncidentsQuery(new PageRequest(), null, null, null, "điện phòng mổ"))).Value.Items.Select(i => i.Id));
+        Assert.Empty((await _app.Send(new ListIncidentsQuery(new PageRequest(), null, null, null, "cháy"))).Value.Items);
+        Assert.Equal([action.Action.Id],
+            (await _app.Send(new ListCorrectiveActionsQuery(new PageRequest(), null, null, null, false, false, "UPS"))).Value.Items.Select(a => a.Id));
+        Assert.Empty((await _app.Send(new ListCorrectiveActionsQuery(new PageRequest(), null, null, null, false, false, "máy phát"))).Value.Items);
+    }
+
     // ---- FR-RSK-003 quyết định xử lý, BR-WF-01 (cases 8–9, 11, 13, 28, 32) ----
 
     [Fact]

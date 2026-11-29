@@ -43,18 +43,21 @@ public sealed record EmployeeDecisionViewDto(EmployeeDecisionDto Decision, bool 
 
 // ---- Đánh giá (FR-HR-005) ----
 
-public sealed record OpenEvaluationRequest(Guid EmployeeId, string Period, Guid EvaluatorUserId);
+/// <summary>Người đánh giá chọn theo nhân viên; máy chủ lấy tài khoản đang hoạt động của nhân viên đó (chốt 2026-11-13).</summary>
+public sealed record OpenEvaluationRequest(Guid EmployeeId, string Period, Guid EvaluatorEmployeeId);
 
 public sealed record RecordEvaluationRequest(string Goals, string Result);
 
-public sealed record EmployeeEvaluationViewDto(EmployeeEvaluationDto Evaluation, string? Goals, string? Result) : IVersionedDto
+/// <summary><paramref name="EvaluatorName"/>: "mã – tên" nhân viên của người đánh giá (không cần IAM.User.Read).</summary>
+public sealed record EmployeeEvaluationViewDto(EmployeeEvaluationDto Evaluation, string? Goals, string? Result, string? EvaluatorName) : IVersionedDto
 {
     public string RowVersion => Evaluation.RowVersion;
 }
 
 // ---- Bàn giao (FR-HR-007, SQ02) ----
 
-public sealed record CreateOffboardingTaskRequest(Guid EmployeeId, string Type, Guid OwnerUserId, DateOnly? DueDate);
+/// <summary>Người phụ trách chọn theo nhân viên (máy chủ lấy tài khoản đang hoạt động).</summary>
+public sealed record CreateOffboardingTaskRequest(Guid EmployeeId, string Type, Guid OwnerEmployeeId, DateOnly? DueDate);
 
 public sealed record CompleteOffboardingTaskRequest(Guid EvidenceDocumentId);
 
@@ -64,11 +67,66 @@ public sealed record OutstandingAdvanceDto(string CurrencyCode, decimal Balance)
 
 /// <summary>
 /// FR-HR-007: checklist và các khoản còn treo đọc trực tiếp từ nguồn (AST thiết bị đang giữ, FIN tạm ứng chưa quyết toán, IAM tài khoản còn hoạt động).
-/// Khoản nguồn hết treo không tự đánh dấu việc xong. <paramref name="ChecklistComplete"/> = mọi việc Done/Waived.
+/// Khoản nguồn hết treo không tự đánh dấu việc xong. <paramref name="ChecklistComplete"/> = mọi việc Done/Waived. <paramref name="People"/>: tên người phụ trách.
 /// </summary>
 public sealed record OffboardingViewDto(Guid EmployeeId, IReadOnlyList<OffboardingTaskDto> Tasks, IReadOnlyList<OffboardingTaskDto> OpenTasks,
     IReadOnlyList<OutstandingEquipmentDto> Equipment, IReadOnlyList<OutstandingAdvanceDto> Advances, bool AccountActive, bool ChecklistComplete,
-    DateTimeOffset AsOf);
+    DateTimeOffset AsOf, IReadOnlyDictionary<Guid, string> People);
+
+// ---- Thử việc và tiếp nhận (FR-HR-002, UAT-017 – chốt 2026-11-13) ----
+
+/// <summary>Người hướng dẫn chọn theo nhân viên (máy chủ lấy tài khoản đang hoạt động – chốt 2026-11-13).</summary>
+public sealed record OpenProbationRequest(Guid EmployeeId, Guid MentorEmployeeId, DateOnly StartDate, DateOnly PlannedEndDate);
+
+/// <summary>Đổi người hướng dẫn/ngày dự kiến kết thúc; đổi ngày (gia hạn) cần <paramref name="Reason"/> (Audit_Log).</summary>
+public sealed record UpdateProbationRequest(Guid MentorEmployeeId, DateOnly PlannedEndDate, string? Reason);
+
+/// <summary>
+/// Ghi kết luận: <paramref name="DecisionId"/> = quyết định đã duyệt của nhân viên (loại Confirmation → đạt, loại Termination → không đạt);
+/// đạt cần thêm <paramref name="EvaluationId"/> (đánh giá đã duyệt). Trạng thái đổi khi tới ngày hiệu lực quyết định.
+/// </summary>
+public sealed record ConcludeProbationRequest(Guid DecisionId, Guid? EvaluationId);
+
+/// <summary>
+/// Đợt thử việc kèm tên nhân viên, kết luận dự kiến (<paramref name="Outcome"/> Passed/Failed khi đã gắn quyết định) và ngày hiệu lực,
+/// checklist tiếp nhận, số ngày còn lại tới ngày dự kiến kết thúc (âm = quá hạn). <paramref name="People"/>: tên hiển thị người hướng dẫn/người phụ trách theo tài khoản.
+/// </summary>
+public sealed record EmployeeProbationViewDto(EmployeeProbationDto Probation, string EmployeeCode, string EmployeeName, string? Outcome,
+    DateOnly? EffectiveDate, IReadOnlyList<OnboardingTaskDto> Tasks, int OpenTasks, int DaysLeft, IReadOnlyDictionary<Guid, string> People, Guid? MentorEmployeeId) : IVersionedDto
+{
+    public string RowVersion => Probation.RowVersion;
+}
+
+/// <summary>Kết quả ghi kết luận: <paramref name="Warnings"/> = việc tiếp nhận còn mở (chỉ cảnh báo, không chặn – chốt 2026-11-13).</summary>
+public sealed record ProbationConclusionDto(EmployeeProbationViewDto Probation, IReadOnlyList<string> Warnings) : IVersionedDto
+{
+    public string RowVersion => Probation.RowVersion;
+}
+
+// ---- Tự phục vụ (FR-HR-008, UAT-024 – chốt 2026-11-13) ----
+
+/// <summary>
+/// <paramref name="Changes"/>: tên trường → giá trị mới (Name, BirthDate yyyy-MM-dd, Email, Phone, IdentityNumber; chuỗi rỗng = xóa).
+/// Trường trùng giá trị hiện tại bị bỏ qua.
+/// </summary>
+public sealed record SaveChangeRequestRequest(IReadOnlyDictionary<string, string?> Changes, string Reason);
+
+/// <summary>Một trường đổi; số CCCD bị che khi người xem không phải chính nhân viên và không có HR.Employee.Identity.</summary>
+public sealed record ChangeItemDto(string Field, string? OldValue, string? NewValue);
+
+/// <summary>Đề nghị kèm tên nhân viên, các trường đổi, cần chứng từ hay không, tệp chứng từ (nếu có).</summary>
+public sealed record EmployeeChangeRequestViewDto(EmployeeChangeRequestDto Request, string EmployeeCode, string EmployeeName,
+    IReadOnlyList<ChangeItemDto> Items, bool NeedsEvidence, string? EvidenceFileName) : IVersionedDto
+{
+    public string RowVersion => Request.RowVersion;
+}
+
+/// <summary>
+/// "Hồ sơ của tôi" (chốt 2026-11-13): theo tài khoản gắn nhân viên, không cần quyền HR. Hợp đồng/quyết định chỉ bản đã hiệu lực/đã duyệt.
+/// </summary>
+public sealed record MyProfileDto(EmployeeDto Employee, IReadOnlyList<EmployeeAssignmentDto> Assignments, IReadOnlyList<EmployeeContractDto> Contracts,
+    IReadOnlyList<EmployeeDecisionDto> Decisions, IReadOnlyList<EmployeeCredentialDto> Credentials, IReadOnlyList<EmployeeProbationDto> Probations,
+    IReadOnlyList<EmployeeChangeRequestViewDto> ChangeRequests);
 
 // ---- CER (FR-CER-001..006, API-CER-01..06) ----
 
@@ -111,3 +169,6 @@ public sealed record ExpiringCourseDto(Guid CourseId, string Code, string Name, 
 /// <summary>FR-CER-005: hồ sơ sắp hết hạn kèm khóa học đang mở cùng loại chứng chỉ (TRN).</summary>
 public sealed record ExpiringCredentialDto(Guid CredentialId, Guid EmployeeId, string EmployeeName, Guid CredentialTypeId, string CredentialTypeCode, DateOnly ValidTo,
     int DaysLeft, bool Renewed, IReadOnlyList<ExpiringCourseDto> Courses);
+
+/// <summary>Tên hiển thị của một tài khoản (GET /Person_Name).</summary>
+public sealed record PersonNameDto(Guid UserId, string Name);

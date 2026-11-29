@@ -23,7 +23,8 @@ public sealed record ListPositionsQuery(PageRequest Page, string? Search, Organi
 
 internal sealed class ListPositionsHandler(IOrganizationDbContext db) : IQueryHandler<ListPositionsQuery, PagedResult<PositionDto>>
 {
-    private static readonly SortMap<Position> Sort = new SortMap<Position>()
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<Position> Sort = new SortMap<Position>()
         .Add("code", p => p.Code).Add("name", p => p.Name).Add("headcount", p => p.Headcount)
         .Add("status", p => p.Status).Add("createdAt", p => p.CreatedAt)
         .Default("code");

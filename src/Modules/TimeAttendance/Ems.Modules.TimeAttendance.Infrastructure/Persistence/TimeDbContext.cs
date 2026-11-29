@@ -20,6 +20,17 @@ public sealed class TimeDbContext(DbContextOptions<TimeDbContext> options, EmsDb
     public DbSet<AttendanceAdjustment> AttendanceAdjustments => Set<AttendanceAdjustment>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     public DbSet<AttendancePeriod> AttendancePeriods => Set<AttendancePeriod>();
+    public DbSet<TimeClockDevice> TimeClockDevices => Set<TimeClockDevice>();
+    public DbSet<TimeClockBatch> TimeClockBatches => Set<TimeClockBatch>();
+    public DbSet<TimeClockEnrollment> TimeClockEnrollments => Set<TimeClockEnrollment>();
+    public DbSet<WorkShiftSetting> WorkShiftSettings => Set<WorkShiftSetting>();
+    public DbSet<RotationPattern> RotationPatterns => Set<RotationPattern>();
+    public DbSet<StaffingRequirement> StaffingRequirements => Set<StaffingRequirement>();
+    public DbSet<Roster> Rosters => Set<Roster>();
+    public DbSet<RosterEntry> RosterEntries => Set<RosterEntry>();
+    public DbSet<ShiftSwapRequest> ShiftSwapRequests => Set<ShiftSwapRequest>();
+    public DbSet<AttendanceGeofence> AttendanceGeofences => Set<AttendanceGeofence>();
+    public DbSet<MobilePunch> MobilePunches => Set<MobilePunch>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(TimeDbContext).Assembly);
 }
@@ -44,8 +55,12 @@ internal sealed partial class AttendanceRawConfiguration
 internal sealed partial class AttendanceConfiguration
 {
     // Một dòng công cho mỗi nhân viên – ngày trong một phiên bản kỳ (tính song song không tạo trùng).
-    partial void ConfigureCustom(EntityTypeBuilder<Attendance> builder) =>
+    partial void ConfigureCustom(EntityTypeBuilder<Attendance> builder)
+    {
         builder.HasIndex(x => new { x.CompanyId, x.PeriodId, x.EmployeeId, x.WorkDate }).IsUnique();
+        // Bảng công theo ngày / khoảng ngày toàn công ty (danh sách, trang chủ "hôm nay") – tối ưu 2026-11-29.
+        builder.HasIndex(x => new { x.CompanyId, x.WorkDate }).IncludeProperties(x => new { x.Status, x.EmployeeId });
+    }
 }
 
 internal sealed partial class ShiftAssignmentConfiguration
@@ -57,6 +72,79 @@ internal sealed partial class ShiftAssignmentConfiguration
 
 internal sealed partial class LeaveRequestConfiguration
 {
-    partial void ConfigureCustom(EntityTypeBuilder<LeaveRequest> builder) =>
+    partial void ConfigureCustom(EntityTypeBuilder<LeaveRequest> builder)
+    {
         builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.StartAt });
+        // "Đang nghỉ hôm nay" toàn công ty, người duyệt vắng (đơn đã duyệt phủ ngày) – tối ưu 2026-11-29.
+        builder.HasIndex(x => new { x.CompanyId, x.Status, x.StartAt }).IncludeProperties(x => new { x.EndAt, x.EmployeeId });
+    }
+}
+
+internal sealed partial class TimeClockDeviceConfiguration
+{
+    // Máy không gửi mã công ty: số serial duy nhất toàn hệ thống (kiểm cả ở tầng ứng dụng).
+    partial void ConfigureCustom(EntityTypeBuilder<TimeClockDevice> builder) => builder.HasIndex(x => x.SerialNumber).IsUnique();
+}
+
+internal sealed partial class TimeClockBatchConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<TimeClockBatch> builder) => builder.HasIndex(x => new { x.CompanyId, x.TimeClockDeviceId, x.ReceivedAt });
+}
+
+internal sealed partial class TimeClockEnrollmentConfiguration
+{
+    // Một PIN đang dùng – một nhân viên; một nhân viên – một PIN đang dùng (hai lệnh gán song song → một bên 409).
+    partial void ConfigureCustom(EntityTypeBuilder<TimeClockEnrollment> builder)
+    {
+        builder.HasCompanyUniqueIndex(nameof(TimeClockEnrollment.PIN)).HasFilter("[Time_Clock_Enrollment_Status] = N'Active'");
+        builder.HasCompanyUniqueIndex(nameof(TimeClockEnrollment.EmployeeId)).HasFilter("[Time_Clock_Enrollment_Status] = N'Active'");
+    }
+}
+
+internal sealed partial class WorkShiftSettingConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<WorkShiftSetting> builder) => builder.HasCompanyUniqueIndex(nameof(WorkShiftSetting.WorkShiftId));
+}
+
+internal sealed partial class RotationPatternConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<RotationPattern> builder) => builder.HasCompanyUniqueIndex(nameof(RotationPattern.Code));
+}
+
+internal sealed partial class RosterConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<Roster> builder) =>
+        builder.HasIndex(x => new { x.CompanyId, x.DepartmentId, x.StartDate, x.VersionNumber }).IsUnique();
+}
+
+internal sealed partial class RosterEntryConfiguration
+{
+    // Một ô mỗi người mỗi ngày trong một bảng.
+    partial void ConfigureCustom(EntityTypeBuilder<RosterEntry> builder) =>
+        builder.HasIndex(x => new { x.CompanyId, x.RosterId, x.EmployeeId, x.WorkDate }).IsUnique().HasFilter("[Roster_Entry_Status] = N'Active'");
+}
+
+internal sealed partial class ShiftSwapRequestConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<ShiftSwapRequest> builder)
+    {
+        builder.HasIndex(x => new { x.CompanyId, x.RequesterEmployeeId });
+        builder.HasIndex(x => new { x.CompanyId, x.CounterpartEmployeeId });
+    }
+}
+
+internal sealed partial class AttendanceGeofenceConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<AttendanceGeofence> builder) => builder.HasCompanyUniqueIndex(nameof(AttendanceGeofence.Code));
+}
+
+internal sealed partial class MobilePunchConfiguration
+{
+    // App gửi lại cùng lượt (mất mạng) → trả lượt đã có; danh sách chờ duyệt lọc theo trạng thái.
+    partial void ConfigureCustom(EntityTypeBuilder<MobilePunch> builder)
+    {
+        builder.HasCompanyUniqueIndex(nameof(MobilePunch.ClientEventId));
+        builder.HasIndex(x => new { x.CompanyId, x.Status, x.OccurredAt });
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.OccurredAt });
+    }
 }

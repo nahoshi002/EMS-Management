@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Khung HTML bản web của app (bản xem thử trên Chrome, Expo web output "single"). Mặc định Expo khai báo lang="en" nên Chrome tưởng nội dung
+     tiếng Anh và tự "dịch" sang tiếng Việt, làm sai chữ ("Việc của tôi" → "Việc làm của họ"). Khai báo tiếng Việt và tắt dịch tự động.
+     App Android/iOS không dùng tệp này. -->
+<html lang="vi" translate="no">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="google" content="notranslate" />
+    <title>EMS NAH</title>
+    <!-- Đặt lại style theo khuyến nghị của react-native-web: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Cần bật JavaScript để chạy ứng dụng.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

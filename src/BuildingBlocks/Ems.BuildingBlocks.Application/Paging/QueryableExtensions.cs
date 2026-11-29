@@ -47,9 +47,11 @@ public static class QueryableExtensions
         this IQueryable<T> query, PageRequest page, SortMap<T> sort, Expression<Func<T, TOut>> selector,
         CancellationToken cancellationToken)
     {
-        var sorted = query.ApplySort(page.SortBy, sort);
+        var filtered = query.ApplyFilters(page.Filters, sort);
+        if (filtered.IsFailure) return Result.Failure<PagedResult<TOut>>(filtered.Error);
+        var sorted = filtered.Value.ApplySort(page.SortBy, sort);
         if (sorted.IsFailure) return Result.Failure<PagedResult<TOut>>(sorted.Error);
-        return await sorted.Value.ToPagedResultAsync(page, selector, cancellationToken);
+        return await sorted.Value.ToPagedResultAsync(page, selector, cancellationToken) with { Fields = sort.Describe() };
     }
 
     private static IOrderedQueryable<T> Order<T>(IQueryable<T> source, LambdaExpression key, bool descending, bool isFirst)

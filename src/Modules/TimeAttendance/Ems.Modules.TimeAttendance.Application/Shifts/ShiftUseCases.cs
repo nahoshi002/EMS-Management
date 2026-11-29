@@ -72,7 +72,7 @@ internal sealed class ImportAttendanceRawValidator : AbstractValidator<ImportAtt
     public ImportAttendanceRawValidator()
     {
         RuleFor(x => x.Source).RequiredText(100);
-        RuleFor(x => x.Events).NotEmpty().Must(e => e.Count <= 10_000).WithMessage("Tối đa 10.000 lượt mỗi lô.");
+        RuleFor(x => x.Events).Cascade(CascadeMode.Stop).NotEmpty().Must(e => e.Count <= 10_000).WithMessage("Tối đa 10.000 lượt mỗi lô.");
     }
 }
 
@@ -137,10 +137,12 @@ internal sealed class ShiftHandlers(ITimeDbContext db, ICurrentUser currentUser,
         if (!await db.WorkShifts.AnyAsync(s => s.Id == command.WorkShiftId, cancellationToken))
             return CommonErrors.ReferenceNotFound(nameof(WorkShift), "workShiftId");
         var employees = command.EmployeeIds.Distinct().ToList();
+        var existing = await humanResource.GetExistingEmployeeIdsAsync(employees, cancellationToken);
+        var scope = await access.EmployeesAsync(TimePermissions.ShiftAssignmentManage, cancellationToken);
         foreach (var employee in employees)
         {
-            if (!await humanResource.EmployeeExistsAsync(employee, cancellationToken)) return CommonErrors.ReferenceNotFound("Employee", "employeeIds");
-            if (!await access.CanAccessAsync(TimePermissions.ShiftAssignmentManage, employee, cancellationToken)) return CommonErrors.NotFound("Employee");
+            if (!existing.Contains(employee)) return CommonErrors.ReferenceNotFound("Employee", "employeeIds");
+            if (scope is not null && !scope.Contains(employee)) return CommonErrors.NotFound("Employee");
         }
         // Kỳ đã khóa giữ nguyên (FR-TIME-007): không phân ca mới vào ngày thuộc kỳ đang khóa.
         if (await db.AttendancePeriods.AnyAsync(p => p.Status == AttendancePeriodStatus.Locked && p.StartDate <= command.ToDate && p.EndDate >= command.FromDate,
@@ -182,7 +184,9 @@ internal sealed class ShiftHandlers(ITimeDbContext db, ICurrentUser currentUser,
 }
 
 /// <summary>Một lượt cần nhận (từ API hoặc tệp CSV).</summary>
-internal sealed record RawPunch(int Index, string? EmployeeCode, string? Source, string? SourceEventId, DateTimeOffset? OccurredAt, string? PayloadHash);
+/// <param name="EmployeeId">Đã xác định sẵn nhân viên (vd máy chấm công tra mã chấm công) – bỏ qua tra theo mã nhân viên.</param>
+internal sealed record RawPunch(int Index, string? EmployeeCode, string? Source, string? SourceEventId, DateTimeOffset? OccurredAt, string? PayloadHash,
+    Guid? EmployeeId = null);
 
 /// <summary>
 /// Nhận lượt gốc (FR-TIME-002, BR-INT-01): chống trùng theo (nguồn, mã sự kiện) – gửi lại cùng nội dung bỏ qua; cùng mã khác nội dung là xung đột,
@@ -209,7 +213,8 @@ internal sealed class RawIngestion(ITimeDbContext db, ICurrentUser currentUser, 
             if (p.OccurredAt is null) errors.Add("Thiếu hoặc sai thời điểm (ISO 8601 có múi giờ).");
             if (p.PayloadHash is { } h && !string.IsNullOrWhiteSpace(h) && h.Trim().Length != 64) errors.Add("Mã băm phải có 64 ký tự.");
             Guid employeeId = default;
-            if (string.IsNullOrWhiteSpace(p.EmployeeCode) || !employees.TryGetValue(p.EmployeeCode.Trim(), out employeeId))
+            if (p.EmployeeId is { } known) employeeId = known;
+            else if (string.IsNullOrWhiteSpace(p.EmployeeCode) || !employees.TryGetValue(p.EmployeeCode.Trim(), out employeeId))
                 errors.Add($"Không tìm thấy nhân viên mã '{p.EmployeeCode}'.");
             if (errors.Count > 0)
             {

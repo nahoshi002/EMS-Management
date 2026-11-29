@@ -1,3 +1,4 @@
+using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Modules;
 using Ems.Modules.Organization.Application;
@@ -18,6 +19,7 @@ public sealed class OrganizationModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<OrganizationDbContext>(configuration, OrganizationDbContext.SchemaName);
+        services.AddDataCorrection<OrganizationDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IOrganizationDbContext>(sp => sp.GetRequiredService<OrganizationDbContext>());
         services.AddOrganizationApplication();
         services.AddScoped<OrganizationBootstrapper>();

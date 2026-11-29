@@ -10,11 +10,25 @@
   // ORG và IAM viết tay ở GĐ 1 và được đối chiếu với sổ 06 bằng ModelConformanceTests.
   "targets": [
     {
+      // IAM viết tay (GĐ 1); chỉ bảng mở rộng User_Credential (chốt 2026-11-22: KT-01) được sinh phần lặp lại.
+      "module": "Security",
+      "schema": "Security",
+      "entities": [ "User_Credential" ]
+    },
+    {
+      // ORG viết tay (GĐ 1); chỉ bảng mở rộng Branch_Manager (chốt 2026-11-28: duyệt theo cấp – trưởng chi nhánh) và Position_Leadership
+      // (chốt 2026-11-28: lãnh đạo đơn vị xác định theo chức danh Trưởng/Phó) được sinh phần lặp lại.
+      "module": "Organization",
+      "schema": "Organization",
+      "entities": [ "Branch_Manager", "Position_Leadership" ]
+    },
+    {
       "module": "HumanResource",
       "schema": "Human_Resource",
       // HR + CER cùng schema Human_Resource (sổ 06). GĐ 3 (chốt 2026-11-12): hợp đồng, quyết định, đánh giá, bàn giao; CER + 2 bảng mở rộng.
       "entities": [ "Employee", "Employee_Assignment", "Employee_Contract", "Employee_Decision", "Employee_Evaluation", "Offboarding_Task",
-        "Credential_Type", "Employee_Credential", "Position_Requirement", "Employee_Credential_Verification", "Employee_Credential_Renewal" ],
+        "Credential_Type", "Employee_Credential", "Position_Requirement", "Employee_Credential_Verification", "Employee_Credential_Renewal",
+        "Employee_Probation", "Onboarding_Task", "Employee_Change_Request", "Employee_Photo" ],
       // FR-CER-004: mỗi phiên bản yêu cầu của vị trí gồm nhiều loại chứng chỉ.
       "versionScope": { "Position_Requirement": [ "Position_ID", "Credential_Type_ID" ] }
     },
@@ -22,13 +36,13 @@
       // Thư mục/namespace "Documents" (số nhiều) vì namespace Ems.Modules.Document trùng tên class Document; schema SQL vẫn là Document.
       "module": "Documents",
       "schema": "Document",
-      "entities": [ "Document", "Document_Version", "Document_Link", "Document_Read" ]
+      "entities": [ "Document", "Document_Version", "Document_Link", "Document_Read", "Document_Type", "Document_Detail", "Document_Assignment", "Document_Read_Requirement" ]
     },
     {
       // SYS – quy trình duyệt dùng chung. Audit_Log (cũng ở schema Platform) do SharedDbContext sở hữu.
       "module": "Platform",
       "schema": "Platform",
-      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message" ]
+      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message", "System_Setting", "Signing_Request", "Workflow_Policy" ]
     },
     {
       // AST + EQC dùng chung schema Asset (D02: EQC là nghiệp vụ con của trang thiết bị) → một phân hệ mã nguồn, một DbContext.
@@ -43,13 +57,15 @@
       "module": "Communication",
       "schema": "Communication",
       "entities": [ "Email_Template", "Email_Template_Version", "Email_Campaign", "Email_Recipient", "Email_Message",
-        "Email_Attempt", "Notification" ]
+        "Email_Attempt", "Notification", "Channel_Message", "Mobile_Device", "Zalo_OA_Connection", "Zalo_Template", "Zalo_OA_Follower" ]
     },
     {
       // TIME – chấm công và nghỉ phép. Thư mục/namespace "TimeAttendance" vì Ems.Modules.Attendance trùng tên lớp Attendance; schema SQL vẫn là Attendance.
       "module": "TimeAttendance",
       "schema": "Attendance",
-      "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period" ]
+      "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period",
+        "Time_Clock_Device", "Time_Clock_Batch", "Time_Clock_Enrollment", "Work_Shift_Setting", "Rotation_Pattern", "Staffing_Requirement", "Roster",
+        "Roster_Entry", "Shift_Swap_Request", "Attendance_Geofence", "Mobile_Punch" ]
     },
     {
       // PAY – tiền lương (dữ liệu nhạy cảm: mọi quyền PAY cấp riêng, ADMIN không có – BR-IAM-02, UAT-X-019).
@@ -88,18 +104,19 @@
         "Project_Baseline", "Project_Task_Dependency", "Project_Task_Update", "Project_Labor_Rate" ]
     },
     {
-      // CRM – khách hàng (chốt 2026-11-12): 4 bảng sổ 06 + bảng mở rộng Customer_Care_Task. Partner dùng chung ở PUR.
+      // CRM – khách hàng (chốt 2026-11-12): 4 bảng sổ 06 + bảng mở rộng Customer_Care_Task, Contact_Portal_Account (cổng EXT 2026-11-14). Partner dùng chung ở PUR.
       // Thư mục/namespace "Customers" vì Ems.Modules.Customer trùng tên lớp Customer; schema SQL vẫn là Customer.
       "module": "Customers",
       "schema": "Customer",
-      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task" ]
+      "entities": [ "Customer", "Contact", "Opportunity", "Interaction", "Customer_Care_Task", "Contact_Portal_Account", "Contact_Consent", "Contact_Detail", "Customer_Segment_Rule", "Care_Program", "Care_Program_Run", "Survey_Invitation" ]
     },
     {
-      // CASE – yêu cầu, khiếu nại, SLA (chốt 2026-11-12): 4 bảng sổ 06 + 4 bảng mở rộng.
+      // CASE – yêu cầu, khiếu nại, SLA (chốt 2026-11-12): 4 bảng sổ 06 + 5 bảng mở rộng (Case_Attachment – cổng EXT 2026-11-14).
       // Thư mục/namespace "Cases" vì Ems.Modules.Case trùng tên lớp Case; schema SQL là Service.
       "module": "Cases",
       "schema": "Service",
-      "entities": [ "Case", "Case_Activity", "SLA_Policy", "SLA_Event", "Case_Participant", "Case_Link", "Case_Feedback", "SLA_Policy_State" ]
+      "entities": [ "Case", "Case_Activity", "SLA_Policy", "SLA_Event", "Case_Participant", "Case_Link", "Case_Feedback", "SLA_Policy_State",
+        "Case_Attachment" ]
     },
     {
       // RSK – rủi ro, sự cố, khắc phục (chốt 2026-11-12): 4 bảng sổ 06 (Risk_Assessment chỉ thêm) + 4 bảng mở rộng.
@@ -112,13 +129,74 @@
       // TRN – đào tạo (chốt 2026-11-12): 2 bảng sổ 06 + 3 bảng mở rộng.
       "module": "Training",
       "schema": "Training",
-      "entities": [ "Training_Course", "Training_Enrollment", "Training_Need", "Training_Course_Detail", "Training_Enrollment_State" ]
+      "entities": [ "Training_Course", "Training_Enrollment", "Training_Need", "Training_Course_Detail", "Training_Enrollment_State",
+        "Training_Commitment", "Training_Repayment" ]
     }
   ],
 
   // Bảng mở rộng NGOÀI sổ 06 – chủ dự án chọn thêm (2026-11-12). Trường kỹ thuật tự thêm; chờ sổ 06 bổ sung chính thức.
   // Kiểu theo quy ước sổ 06: tiền decimal(19,4), mã tiền tệ char(3), số lượng decimal(18,4), trạng thái nvarchar(30), lý do nvarchar(1000).
   "extensions": [
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Type",
+      "purpose": "Danh mục loại văn bản (Quyết định, Công văn, Quy trình, Biểu mẫu, Hợp đồng…): ký hiệu dùng trong số văn bản, thời hạn lưu mặc định",
+      "decision": "FR-DOC-001/007 – chốt 2026-11-14: danh mục quản trị trên giao diện, ngừng thay xóa",
+      "fields": [
+        { "name": "Document_Type_Code", "type": "nvarchar(30)", "required": true, "meaning": "Mã loại (duy nhất trong công ty)" },
+        { "name": "Document_Type_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên loại" },
+        { "name": "Document_Type_Symbol", "type": "nvarchar(20)", "required": true, "meaning": "Ký hiệu trong số văn bản (vd QĐ, CV)" },
+        { "name": "Document_Type_Retention_Years", "type": "int", "required": false, "meaning": "Thời hạn lưu mặc định (năm); trống = lưu vĩnh viễn" },
+        { "name": "Document_Type_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / ngừng" }
+      ]
+    },
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Detail",
+      "purpose": "Thông tin văn bản đến/đi (1–1 với Document): đơn vị quản lý, loại, hướng, số và năm sổ, ngày văn bản, ngày đến, độ khẩn, nơi gửi/nhận, trích yếu, hạn lưu",
+      "decision": "FR-DOC-001/007 (số, ngày, đơn vị, loại, độ khẩn, phạm vi xem, thời hạn lưu) – chốt 2026-11-14: nhóm theo đơn vị + loại, số nhập tay không trùng trong sổ (loại × hướng) và năm",
+      "fields": [
+        { "name": "Document_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document", "meaning": "Tham chiếu Document (1–1)" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Department", "meaning": "Đơn vị quản lý (ban hành hoặc tiếp nhận)" },
+        { "name": "Document_Type_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document_Type", "meaning": "Loại văn bản" },
+        { "name": "Document_Detail_Direction", "type": "nvarchar(30)", "required": true, "meaning": "Văn bản đến / đi / nội bộ" },
+        { "name": "Document_Detail_Number", "type": "nvarchar(50)", "required": false, "meaning": "Số, ký hiệu văn bản (nhập tay)" },
+        { "name": "Document_Detail_Book_Year", "type": "int", "required": false, "meaning": "Năm của sổ đánh số (theo ngày văn bản)" },
+        { "name": "Document_Detail_Document_Date", "type": "date", "required": false, "meaning": "Ngày văn bản" },
+        { "name": "Document_Detail_Received_Date", "type": "date", "required": false, "meaning": "Ngày đến (văn bản đến)" },
+        { "name": "Document_Detail_Urgency", "type": "nvarchar(30)", "required": true, "meaning": "Độ khẩn" },
+        { "name": "Document_Detail_Counterparty", "type": "nvarchar(255)", "required": false, "meaning": "Nơi gửi (đến) hoặc nơi nhận (đi)" },
+        { "name": "Document_Detail_Summary", "type": "nvarchar(2000)", "required": false, "meaning": "Trích yếu nội dung" },
+        { "name": "Document_Detail_Retention_Until", "type": "date", "required": false, "meaning": "Hạn lưu (trống = vĩnh viễn)" }
+      ]
+    },
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Assignment",
+      "purpose": "Giao xử lý văn bản cho một nhân viên hoặc một đơn vị: hướng dẫn, hạn, kết quả, người hoàn thành",
+      "decision": "FR-DOC-003 (phân công, hạn hoàn thành, theo dõi kết quả) – chốt 2026-11-14",
+      "fields": [
+        { "name": "Document_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document", "meaning": "Văn bản" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee", "meaning": "Nhân viên được giao (hoặc đơn vị)" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Đơn vị được giao (hoặc nhân viên)" },
+        { "name": "Document_Assignment_Instruction", "type": "nvarchar(2000)", "required": true, "meaning": "Nội dung, ý kiến chỉ đạo" },
+        { "name": "Document_Assignment_Due_Date", "type": "date", "required": false, "meaning": "Hạn hoàn thành" },
+        { "name": "Document_Assignment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang xử lý / hoàn thành / hủy" },
+        { "name": "Document_Assignment_Result", "type": "nvarchar(2000)", "required": false, "meaning": "Kết quả xử lý" },
+        { "name": "Document_Assignment_Completed_At", "type": "datetimeoffset", "required": false, "meaning": "Thời điểm hoàn thành" },
+        { "name": "Document_Assignment_Completed_By_User_ID", "type": "uniqueidentifier", "required": false, "meaning": "Người báo hoàn thành" }
+      ]
+    },
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Read_Requirement",
+      "purpose": "Yêu cầu nhân viên hoặc đơn vị xác nhận đã đọc một phiên bản văn bản; tiến độ tính từ Document_Read của đúng phiên bản",
+      "decision": "FR-DOC-008 (theo dõi theo phiên bản; đọc bản cũ không tính bản mới) – chốt 2026-11-14",
+      "fields": [
+        { "name": "Document_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document", "meaning": "Văn bản" },
+        { "name": "Document_Version_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document_Version", "meaning": "Phiên bản phải đọc" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee", "meaning": "Nhân viên phải đọc (hoặc đơn vị)" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Đơn vị phải đọc (nhân viên có phân công chính tại đơn vị)" },
+        { "name": "Document_Read_Requirement_Due_Date", "type": "date", "required": false, "meaning": "Hạn xác nhận" },
+        { "name": "Document_Read_Requirement_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang yêu cầu / đã hủy" }
+      ]
+    },
     {
       "module": "INV", "schema": "Inventory", "name": "Stock_Count_Line",
       "purpose": "Dòng kiểm kê: số hệ thống lúc lập đợt, số đếm, nguyên nhân chênh lệch",
@@ -341,6 +419,58 @@
       ]
     },
     {
+      "module": "HR", "schema": "Human_Resource", "name": "Employee_Probation",
+      "purpose": "Đợt thử việc: ngày bắt đầu, ngày dự kiến kết thúc, người hướng dẫn, đánh giá và quyết định kết luận",
+      "decision": "FR-HR-002, UAT-017 (chuyển chính thức cần quyết định được duyệt và ngày hiệu lực) – chốt 2026-11-13: bảng mở rộng vì sổ 06 không có trạng thái thử việc",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên thử việc" },
+        { "name": "Mentor_User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Người hướng dẫn/đánh giá thử việc" },
+        { "name": "Employee_Probation_Start_Date", "type": "date", "required": true, "meaning": "Ngày bắt đầu thử việc" },
+        { "name": "Employee_Probation_Planned_End_Date", "type": "date", "required": true, "meaning": "Ngày dự kiến kết thúc (gia hạn = đổi ngày, lý do ở Audit_Log)" },
+        { "name": "Employee_Probation_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái thử việc" },
+        { "name": "Employee_Evaluation_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee_Evaluation", "meaning": "Đánh giá thử việc đã duyệt (bắt buộc khi kết luận đạt)" },
+        { "name": "Employee_Decision_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee_Decision", "meaning": "Quyết định kết luận (chính thức hoặc nghỉ việc) đã duyệt" }
+      ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Employee_Change_Request",
+      "purpose": "Đề nghị sửa thông tin cá nhân của nhân viên: các trường đổi (giá trị cũ → mới), lý do, chứng từ, trạng thái duyệt",
+      "decision": "FR-HR-008, UAT-024 (thông tin gốc chỉ đổi sau duyệt; lưu giá trị cũ và chứng từ đề nghị) – chốt 2026-11-13: bảng mở rộng vì sổ 06 chưa có bảng đề nghị",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên đề nghị" },
+        { "name": "Employee_Change_Request_Changes", "type": "nvarchar(max)", "required": true, "meaning": "JSON các trường đổi: tên trường, giá trị cũ, giá trị mới" },
+        { "name": "Employee_Change_Request_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do đề nghị" },
+        { "name": "Evidence_Document_Version_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document_Version", "meaning": "Chứng từ đề nghị (bắt buộc khi sửa họ tên, ngày sinh, CCCD)" },
+        { "name": "Employee_Change_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đề nghị" }
+      ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Employee_Photo",
+      "purpose": "Ảnh đại diện của nhân viên: tệp trong kho tệp (chỉ ghi thêm), ảnh đang dùng và lịch sử ảnh đã thay / đã gỡ",
+      "decision": "Chốt 2026-11-14: nhân viên tự tải ảnh, áp dụng ngay (không qua duyệt), giữ lịch sử, không xóa cứng; Nhân sự có quyền sửa hồ sơ thay/gỡ ảnh",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Employee_Photo_Storage_Key", "type": "nvarchar(200)", "required": true, "meaning": "Khóa tệp trong kho tệp" },
+        { "name": "Employee_Photo_Content_Type", "type": "nvarchar(50)", "required": true, "meaning": "Kiểu ảnh (image/jpeg, image/png, image/webp)" },
+        { "name": "Employee_Photo_Size_Bytes", "type": "int", "required": true, "meaning": "Kích thước tệp" },
+        { "name": "Employee_Photo_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / đã thay / đã gỡ" },
+        { "name": "Employee_Photo_Note", "type": "nvarchar(500)", "required": false, "meaning": "Lý do gỡ ảnh" }
+      ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Onboarding_Task",
+      "purpose": "Việc phải hoàn thành khi tiếp nhận/thử việc, tạo từ mẫu cấu hình",
+      "decision": "FR-HR-002 (các việc phải hoàn thành) – chốt 2026-11-13: checklist theo mẫu HumanResource:OnboardingTasks; xong cần bằng chứng DOC, miễn cần lý do",
+      "fields": [
+        { "name": "Employee_Probation_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee_Probation", "meaning": "Đợt thử việc" },
+        { "name": "Owner_User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Người phụ trách việc" },
+        { "name": "Onboarding_Task_Type", "type": "nvarchar(50)", "required": true, "meaning": "Loại việc theo mẫu cấu hình" },
+        { "name": "Onboarding_Task_Due_Date", "type": "date", "required": false, "meaning": "Hạn hoàn thành" },
+        { "name": "Onboarding_Task_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái việc" },
+        { "name": "Evidence_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Văn bản bằng chứng hoàn thành" }
+      ]
+    },
+    {
       "module": "TRN", "schema": "Training", "name": "Training_Need",
       "purpose": "Đề nghị đào tạo: mục tiêu, đối tượng, khoảng thiếu năng lực, lý do",
       "decision": "FR-TRN-001 (mỗi đề nghị có mục tiêu, đối tượng và lý do) – chốt 2026-11-12",
@@ -376,6 +506,466 @@
         { "name": "Training_Enrollment_State_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ duyệt, đã duyệt, rút tên" },
         { "name": "Training_Enrollment_State_Approved_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm duyệt" },
         { "name": "Training_Enrollment_State_Reason", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do rút tên" }
+      ]
+    },
+    {
+      "module": "TRN", "schema": "Training", "name": "Training_Commitment",
+      "purpose": "Cam kết đào tạo của người học: số tháng phục vụ sau khóa học, số tiền cam kết, thời hạn nghĩa vụ, văn bản cam kết đã ký",
+      "decision": "FR-TRN-006, UAT-092 (lưu cam kết đào tạo) – chốt 2026-11-13: cam kết theo từng ghi danh đã duyệt, số tiền do nhân sự nhập",
+      "fields": [
+        { "name": "Training_Enrollment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Training_Enrollment", "meaning": "Ghi danh đã duyệt (1–1)" },
+        { "name": "Training_Commitment_Service_Months", "type": "int", "required": true, "meaning": "Số tháng phải phục vụ sau khóa học" },
+        { "name": "Training_Commitment_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Số tiền cam kết" },
+        { "name": "Training_Commitment_Currency_Code", "type": "char(3)", "required": true, "meaning": "Mã tiền tệ của số tiền cam kết" },
+        { "name": "Training_Commitment_Start_Date", "type": "date", "required": true, "meaning": "Ngày bắt đầu nghĩa vụ phục vụ" },
+        { "name": "Training_Commitment_End_Date", "type": "date", "required": true, "meaning": "Ngày kết thúc nghĩa vụ phục vụ" },
+        { "name": "Signed_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Văn bản cam kết đã ký (bắt buộc khi hiệu lực)" },
+        { "name": "Training_Commitment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái cam kết" }
+      ]
+    },
+    {
+      "module": "TRN", "schema": "Training", "name": "Training_Repayment",
+      "purpose": "Khoản hoàn trả khi vi phạm cam kết đào tạo: số tiền tính theo thời gian còn lại, số tiền chốt, duyệt, thu",
+      "decision": "FR-TRN-006, UAT-092 (khoản hoàn trả chỉ phát sinh theo hồ sơ được duyệt) – chốt 2026-11-13: duyệt SYS, theo dõi thu ở TRN, chưa sinh công nợ FIN",
+      "fields": [
+        { "name": "Training_Commitment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Training_Commitment", "meaning": "Cam kết bị vi phạm" },
+        { "name": "Training_Repayment_Basis_Date", "type": "date", "required": true, "meaning": "Ngày tính (ngày hiệu lực nghỉ việc)" },
+        { "name": "Training_Repayment_Calculated_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Số tiền tính theo tỷ lệ thời gian còn lại" },
+        { "name": "Training_Repayment_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Số tiền hoàn trả chốt trình duyệt" },
+        { "name": "Training_Repayment_Currency_Code", "type": "char(3)", "required": true, "meaning": "Mã tiền tệ" },
+        { "name": "Training_Repayment_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do điều chỉnh/hủy" },
+        { "name": "Training_Repayment_Collected_On", "type": "date", "required": false, "meaning": "Ngày đã thu" },
+        { "name": "Evidence_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Chứng từ thu" },
+        { "name": "Training_Repayment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái khoản hoàn trả" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Time_Clock_Device",
+      "purpose": "Máy chấm công trong mạng LAN (ZKTeco): EMS kết nối máy qua IP tĩnh cài trên máy và tải lượt chấm (mặc định) hoặc máy tự đẩy ADMS/iClock; số serial, nơi đặt, múi giờ, trạng thái kết nối và đồng bộ",
+      "decision": "NV-05/FR-TIME-002, thiết kế M07 'kết nối máy chấm công', nhật ký và đối soát đầu nối – chốt 2026-11-14 (máy tự đẩy); chốt 2026-11-23: EMS tìm và kết nối máy qua IP tĩnh, dữ liệu máy mặc định hợp lệ",
+      "fields": [
+        { "name": "Time_Clock_Device_Serial_Number", "type": "nvarchar(50)", "required": true, "meaning": "Số serial máy (SN trong yêu cầu của máy)" },
+        { "name": "Time_Clock_Device_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên/vị trí đặt máy" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Khoa/phòng đặt máy" },
+        { "name": "Time_Clock_Device_Time_Zone_Offset_Minutes", "type": "int", "required": true, "meaning": "Múi giờ của đồng hồ máy (phút lệch UTC, VN = 420)" },
+        { "name": "Time_Clock_Device_Allowed_Address", "type": "nvarchar(100)", "required": false, "meaning": "IP hoặc dải CIDR được phép gửi (bỏ trống = không giới hạn)" },
+        { "name": "Time_Clock_Device_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng nhận dữ liệu" },
+        { "name": "Time_Clock_Device_Last_Seen_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần cuối máy liên lạc" },
+        { "name": "Time_Clock_Device_Last_Address", "type": "nvarchar(64)", "required": false, "meaning": "Địa chỉ IP lần liên lạc cuối" },
+        { "name": "Time_Clock_Device_Info", "type": "nvarchar(500)", "required": false, "meaning": "Thông tin máy tự báo (phiên bản, model)" },
+        { "name": "Time_Clock_Device_Connection_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Cách kết nối: EMS kết nối máy qua IP (Pull) hoặc máy tự đẩy (Push)" },
+        { "name": "Time_Clock_Device_Network_Address", "type": "nvarchar(64)", "required": false, "meaning": "IP tĩnh cài sẵn trên máy – EMS kết nối tới địa chỉ này (Pull)" },
+        { "name": "Time_Clock_Device_Port", "type": "int", "required": false, "meaning": "Cổng TCP của máy (trống = 4370)" },
+        { "name": "Time_Clock_Device_Comm_Key", "type": "int", "required": false, "meaning": "Mật khẩu kết nối (Comm Key) cài trên máy; trống = máy không đặt" },
+        { "name": "Time_Clock_Device_Last_Sync_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần tải lượt thành công gần nhất (Pull)" },
+        { "name": "Time_Clock_Device_Last_Sync_Error", "type": "nvarchar(500)", "required": false, "meaning": "Lỗi của lần tải gần nhất (trống = thành công)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Time_Clock_Batch",
+      "purpose": "Nhật ký mỗi lần máy đẩy lượt chấm công: dữ liệu gốc nguyên văn và kết quả nhận (tạo, trùng, xung đột, lỗi) – xử lý lại được",
+      "decision": "FR-TIME-002 (dữ liệu gốc được bảo toàn), thiết kế M07/NAH 'mỗi đầu nối có nhật ký, trạng thái đồng bộ và cơ chế đối soát' – chốt 2026-11-14",
+      "fields": [
+        { "name": "Time_Clock_Device_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Time_Clock_Device", "meaning": "Máy gửi" },
+        { "name": "Time_Clock_Batch_Received_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm nhận" },
+        { "name": "Time_Clock_Batch_Payload", "type": "nvarchar(max)", "required": true, "meaning": "Nội dung máy gửi (nguyên văn)" },
+        { "name": "Time_Clock_Batch_Line_Count", "type": "int", "required": true, "meaning": "Số dòng lượt" },
+        { "name": "Time_Clock_Batch_Created_Count", "type": "int", "required": true, "meaning": "Số lượt mới ghi nhận" },
+        { "name": "Time_Clock_Batch_Duplicate_Count", "type": "int", "required": true, "meaning": "Số lượt đã có (bỏ qua)" },
+        { "name": "Time_Clock_Batch_Error_Count", "type": "int", "required": true, "meaning": "Số dòng lỗi/xung đột (chưa ghi)" },
+        { "name": "Time_Clock_Batch_Error_Detail", "type": "nvarchar(max)", "required": false, "meaning": "Chi tiết dòng lỗi" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Time_Clock_Enrollment",
+      "purpose": "Mã chấm công (PIN trên máy) của nhân viên; không khai báo thì PIN được coi là mã nhân viên",
+      "decision": "FR-TIME-002: ánh xạ người trên máy sang hồ sơ nhân viên – chốt 2026-11-14",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Time_Clock_Enrollment_PIN", "type": "nvarchar(50)", "required": true, "meaning": "Mã người dùng trên máy chấm công" },
+        { "name": "Time_Clock_Enrollment_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc đã thu hồi (không xóa)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Work_Shift_Setting",
+      "purpose": "Thuộc tính phân ca của ca: ca làm hay ca trực, ca đêm, thời gian nghỉ bắt buộc sau ca (vd nghỉ bù sau trực 24 giờ)",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: tách ca làm và ca trực, nghỉ bù sau trực, chia đều ca đêm",
+      "fields": [
+        { "name": "Work_Shift_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Work_Shift", "meaning": "Ca" },
+        { "name": "Work_Shift_Setting_Kind", "type": "nvarchar(30)", "required": true, "meaning": "Ca làm hoặc ca trực" },
+        { "name": "Work_Shift_Setting_Is_Night", "type": "bit", "required": true, "meaning": "Tính là ca đêm khi chia đều" },
+        { "name": "Work_Shift_Setting_Rest_After_Minutes", "type": "int", "required": true, "meaning": "Nghỉ tối thiểu sau ca (phút), 0 = theo cấu hình chung" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Rotation_Pattern",
+      "purpose": "Mẫu xoay ca theo chu kỳ (vd Sáng-Chiều-Đêm-Nghỉ, trực 24 giờ rồi nghỉ) để trải cho nhóm nhân viên",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: mẫu xoay ca + lịch trực",
+      "fields": [
+        { "name": "Rotation_Pattern_Code", "type": "nvarchar(30)", "required": true, "meaning": "Mã mẫu" },
+        { "name": "Rotation_Pattern_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên mẫu" },
+        { "name": "Rotation_Pattern_Definition", "type": "nvarchar(max)", "required": true, "meaning": "JSON mảng mã ca theo từng ngày của chu kỳ, null = nghỉ" },
+        { "name": "Rotation_Pattern_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Staffing_Requirement",
+      "purpose": "Định biên tối thiểu mỗi ca theo khoa (tùy chọn theo chức danh, theo thứ trong tuần) – căn cứ xếp ca tự động và báo thiếu người",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: tự động xếp ca theo định biên tối thiểu + ràng buộc cơ bản",
+      "fields": [
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Department", "meaning": "Khoa/phòng" },
+        { "name": "Work_Shift_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Work_Shift", "meaning": "Ca" },
+        { "name": "Position_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Position", "meaning": "Chức danh yêu cầu (trống = bất kỳ)" },
+        { "name": "Staffing_Requirement_Min_Count", "type": "int", "required": true, "meaning": "Số người tối thiểu" },
+        { "name": "Staffing_Requirement_Days_Of_Week", "type": "nvarchar(20)", "required": true, "meaning": "Thứ áp dụng 1–7 (1 = thứ Hai), vd 1234567" },
+        { "name": "Staffing_Requirement_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Roster",
+      "purpose": "Bảng phân ca của khoa theo kỳ (tháng) có phiên bản: trưởng khoa lập, duyệt SYS, công bố thành phân ca",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: Nháp → SYS → Công bố; sửa sau công bố = đổi ca có duyệt hoặc phiên bản mới",
+      "fields": [
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Department", "meaning": "Khoa/phòng" },
+        { "name": "Roster_Start_Date", "type": "date", "required": true, "meaning": "Ngày đầu kỳ" },
+        { "name": "Roster_End_Date", "type": "date", "required": true, "meaning": "Ngày cuối kỳ (bao gồm)" },
+        { "name": "Roster_Version_Number", "type": "int", "required": true, "meaning": "Phiên bản" },
+        { "name": "Roster_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Ghi chú, lý do lập phiên bản mới" },
+        { "name": "Roster_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái bảng phân ca" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Roster_Entry",
+      "purpose": "Một ô của bảng phân ca: nhân viên, ngày, ca; nguồn (tay, mẫu xoay, tự động); phân ca đã ghi khi công bố",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14",
+      "fields": [
+        { "name": "Roster_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Roster", "meaning": "Bảng phân ca" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Roster_Entry_Work_Date", "type": "date", "required": true, "meaning": "Ngày công (ca qua đêm thuộc ngày bắt đầu)" },
+        { "name": "Work_Shift_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Work_Shift", "meaning": "Ca" },
+        { "name": "Roster_Entry_Source", "type": "nvarchar(30)", "required": true, "meaning": "Xếp tay, theo mẫu xoay hoặc tự động" },
+        { "name": "Shift_Assignment_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Shift_Assignment", "meaning": "Phân ca đã ghi khi công bố" },
+        { "name": "Roster_Entry_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc đã bỏ (không xóa cứng – AGENTS quy tắc 10)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Shift_Swap_Request",
+      "purpose": "Đề nghị đổi ca hoặc nhờ trực thay: đồng nghiệp đồng ý, trưởng khoa duyệt qua SYS, hệ thống kiểm ràng buộc rồi đổi phân ca",
+      "decision": "Phân ca bệnh viện – chốt 2026-11-14: đổi ca / nhờ trực thay có lịch sử",
+      "fields": [
+        { "name": "Shift_Swap_Request_Type", "type": "nvarchar(30)", "required": true, "meaning": "Đổi ca hoặc làm thay" },
+        { "name": "Requester_Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Người đề nghị" },
+        { "name": "Shift_Assignment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Shift_Assignment", "meaning": "Ca của người đề nghị" },
+        { "name": "Counterpart_Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Đồng nghiệp đổi/làm thay" },
+        { "name": "Counterpart_Assignment_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Shift_Assignment", "meaning": "Ca của đồng nghiệp (khi đổi ca)" },
+        { "name": "Shift_Swap_Request_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do" },
+        { "name": "Shift_Swap_Request_Responded_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm đồng nghiệp trả lời" },
+        { "name": "Shift_Swap_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đề nghị" }
+      ]
+    },
+    {
+      "module": "ORG", "schema": "Organization", "name": "Branch_Manager",
+      "purpose": "Người phụ trách (trưởng) chi nhánh – nguồn người duyệt cấp chi nhánh",
+      "decision": "Chốt 2026-11-28: duyệt theo cấp quản lý (trưởng khoa/phòng, đơn vị cấp trên, cấp cao nhất, chi nhánh); sổ 06 Branch chưa có người phụ trách",
+      "fields": [
+        { "name": "Branch_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Branch", "meaning": "Chi nhánh (1–1)" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Employee", "meaning": "Nhân viên phụ trách chi nhánh (trống = chưa có)" }
+      ]
+    },
+    {
+      "module": "ORG", "schema": "Organization", "name": "Position_Leadership",
+      "purpose": "Vai trò lãnh đạo của chức danh (Trưởng / Phó) – ai giữ chức danh này trong đơn vị là lãnh đạo đơn vị, nguồn người duyệt theo cấp",
+      "decision": "Chốt 2026-11-28: lãnh đạo theo chức danh; giao trưởng, phó chỉ nhận khi trưởng vắng; lãnh đạo tự trình thì duyệt luôn trừ bước bắt buộc. Sổ 06 Position chưa có cột này",
+      "fields": [
+        { "name": "Position_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Position", "meaning": "Chức danh (1–1)" },
+        { "name": "Position_Leadership_Role", "type": "nvarchar(20)", "required": false, "meaning": "Head = trưởng, Deputy = phó; trống = không phải lãnh đạo" }
+      ]
+    },
+    {
+      "module": "IAM", "schema": "Security", "name": "User_Credential",
+      "purpose": "Mật khẩu tài khoản riêng của EMS (chỉ mã băm), đếm sai, bậc khóa tăng dần, hạn đổi mật khẩu",
+      "decision": "KT-01 – chốt 2026-11-22: tài khoản EMS + OIDC (OpenIddict), nối AD sau; ≥8 ký tự, 1 chữ hoa, 1 ký tự đặc biệt; khóa 5/10/15/30/60 phút rồi vĩnh viễn; đổi lần đầu; hạn 180 ngày, báo trước 15 ngày",
+      "fields": [
+        { "name": "User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Tài khoản (1–1)" },
+        { "name": "User_Credential_Password_Hash", "type": "nvarchar(500)", "required": true, "meaning": "Mã băm mật khẩu (PBKDF2), không lưu mật khẩu" },
+        { "name": "User_Credential_Password_Changed_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Lần đổi/cấp mật khẩu gần nhất (tính hạn 180 ngày)" },
+        { "name": "User_Credential_Must_Change", "type": "bit", "required": true, "meaning": "Buộc đổi ở lần đăng nhập kế tiếp (lần đầu, mật khẩu tạm)" },
+        { "name": "User_Credential_Failed_Count", "type": "int", "required": true, "meaning": "Số lần sai liên tiếp trước lần khóa đầu" },
+        { "name": "User_Credential_Lock_Level", "type": "int", "required": true, "meaning": "Bậc khóa: 0 chưa khóa, 1–5 = 5/10/15/30/60 phút, 6 = đã cảnh báo" },
+        { "name": "User_Credential_Locked_Until", "type": "datetimeoffset(7)", "required": false, "meaning": "Khóa tạm đến thời điểm này" },
+        { "name": "User_Credential_Last_Failed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần sai gần nhất" },
+        { "name": "User_Credential_Last_Login_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần đăng nhập thành công gần nhất" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Attendance_Geofence",
+      "purpose": "Vùng chấm công bằng điện thoại: toạ độ tâm, bán kính (mét), khoa/phòng gắn kèm",
+      "decision": "KT-05/GĐ 7 – chốt 2026-11-14: nhiều vùng, mỗi vùng có bán kính (mặc định 200 m); ở trong bất kỳ vùng đang dùng nào là hợp lệ",
+      "fields": [
+        { "name": "Attendance_Geofence_Code", "type": "nvarchar(50)", "required": true, "meaning": "Mã vùng" },
+        { "name": "Attendance_Geofence_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên vùng (vd Cơ sở chính)" },
+        { "name": "Attendance_Geofence_Latitude", "type": "decimal(9,6)", "required": true, "meaning": "Vĩ độ tâm vùng" },
+        { "name": "Attendance_Geofence_Longitude", "type": "decimal(9,6)", "required": true, "meaning": "Kinh độ tâm vùng" },
+        { "name": "Attendance_Geofence_Radius_Meters", "type": "int", "required": true, "meaning": "Bán kính tính bằng mét" },
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Khoa/phòng gắn với vùng (thông tin)" },
+        { "name": "Attendance_Geofence_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Mobile_Punch",
+      "purpose": "Lượt chấm công từ điện thoại: vị trí GPS, vùng khớp, khoảng cách; trong vùng thì nhận ngay thành lượt gốc, ngoài vùng hoặc vị trí giả chờ duyệt",
+      "decision": "KT-05/GĐ 7 – chốt 2026-11-14: định vị GPS; ngoài vùng/vị trí giả vẫn ghi nhận nhưng đánh dấu cần duyệt; không gắn tài khoản với một máy",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên chấm" },
+        { "name": "Mobile_Punch_Client_Event_ID", "type": "nvarchar(100)", "required": true, "meaning": "Mã lượt do app sinh (chống gửi trùng)" },
+        { "name": "Mobile_Punch_Occurred_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm máy chủ nhận lượt (dùng tính công)" },
+        { "name": "Mobile_Punch_Client_Time", "type": "datetimeoffset(7)", "required": false, "meaning": "Giờ trên điện thoại (tham khảo)" },
+        { "name": "Mobile_Punch_Latitude", "type": "decimal(9,6)", "required": false, "meaning": "Vĩ độ điện thoại báo" },
+        { "name": "Mobile_Punch_Longitude", "type": "decimal(9,6)", "required": false, "meaning": "Kinh độ điện thoại báo" },
+        { "name": "Mobile_Punch_Accuracy_Meters", "type": "int", "required": false, "meaning": "Độ chính xác GPS (mét)" },
+        { "name": "Mobile_Punch_Is_Mocked", "type": "bit", "required": true, "meaning": "Điện thoại báo vị trí giả lập" },
+        { "name": "Attendance_Geofence_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Attendance_Geofence", "meaning": "Vùng gần nhất" },
+        { "name": "Mobile_Punch_Distance_Meters", "type": "int", "required": false, "meaning": "Khoảng cách tới tâm vùng gần nhất (mét)" },
+        { "name": "Mobile_Punch_Review_Reason", "type": "nvarchar(100)", "required": false, "meaning": "Lý do cần duyệt (ngoài vùng, vị trí giả, không có vị trí)" },
+        { "name": "Mobile_Punch_Device_Info", "type": "nvarchar(200)", "required": false, "meaning": "Thông tin điện thoại (hệ điều hành, phiên bản app)" },
+        { "name": "Mobile_Punch_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đã nhận, chờ duyệt hoặc bị loại" },
+        { "name": "Reviewed_By_User_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "User", "meaning": "Người duyệt lượt ngoài vùng" },
+        { "name": "Mobile_Punch_Reviewed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm duyệt" },
+        { "name": "Mobile_Punch_Review_Note", "type": "nvarchar(500)", "required": false, "meaning": "Ghi chú duyệt" },
+        { "name": "Attendance_Raw_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Attendance_Raw", "meaning": "Lượt gốc đã tạo khi nhận" }
+      ]
+    },
+    {
+      "module": "EML", "schema": "Communication", "name": "Mobile_Device",
+      "purpose": "Điện thoại cài app EMS nhận thông báo đẩy (Expo push token) của một tài khoản; mốc thông báo đã đẩy",
+      "decision": "KT-05/GĐ 7 – chốt 2026-11-14: Expo Push, nội dung đẩy chỉ là tiêu đề chung không chứa dữ liệu nhạy cảm",
+      "fields": [
+        { "name": "User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Tài khoản đăng nhập trên máy" },
+        { "name": "Mobile_Device_Push_Token", "type": "nvarchar(200)", "required": true, "meaning": "Expo push token" },
+        { "name": "Mobile_Device_Platform", "type": "nvarchar(20)", "required": true, "meaning": "Android hoặc iOS" },
+        { "name": "Mobile_Device_Name", "type": "nvarchar(200)", "required": false, "meaning": "Tên/model máy" },
+        { "name": "Mobile_Device_Last_Seen_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Lần cuối app đăng ký" },
+        { "name": "Mobile_Device_Notified_Until", "type": "datetimeoffset(7)", "required": false, "meaning": "Đã đẩy các thông báo tạo tới thời điểm này" },
+        { "name": "Mobile_Device_Last_Error", "type": "nvarchar(500)", "required": false, "meaning": "Lỗi gửi gần nhất" },
+        { "name": "Mobile_Device_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc đã gỡ" }
+      ]
+    },
+    {
+      "module": "EML", "schema": "Communication", "name": "Channel_Message",
+      "purpose": "Tin nhắn SMS / Zalo OA gửi một người: hàng đợi, số lần thử, kết quả nhà cung cấp (như thư email)",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14: khung kênh chung SMS + Zalo OA, nhà cung cấp cấu hình sau, Zalo tắt tới khi có OA",
+      "fields": [
+        { "name": "Channel_Message_Channel", "type": "nvarchar(30)", "required": true, "meaning": "Kênh SMS hoặc Zalo" },
+        { "name": "Channel_Message_Address", "type": "nvarchar(200)", "required": true, "meaning": "Số điện thoại hoặc Zalo user id" },
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ CRM nhận tin" },
+        { "name": "Channel_Message_Body", "type": "nvarchar(2000)", "required": true, "meaning": "Nội dung" },
+        { "name": "Channel_Message_Source_Type", "type": "nvarchar(80)", "required": true, "meaning": "Loại hồ sơ phát sinh (liên kết đa loại)" },
+        { "name": "Channel_Message_Source_ID", "type": "uniqueidentifier", "required": false, "meaning": "Hồ sơ phát sinh" },
+        { "name": "Channel_Message_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái gửi" },
+        { "name": "Channel_Message_Attempt_Count", "type": "int", "required": true, "meaning": "Số lần đã thử gửi" },
+        { "name": "Channel_Message_Next_Attempt_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần thử tiếp theo" },
+        { "name": "Channel_Message_Provider_Message_ID", "type": "nvarchar(200)", "required": false, "meaning": "Mã tin của nhà cung cấp" },
+        { "name": "Channel_Message_Last_Error", "type": "nvarchar(1000)", "required": false, "meaning": "Lỗi gần nhất" },
+        { "name": "Channel_Message_Sent_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm nhà cung cấp nhận" },
+        { "name": "Zalo_Template_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Zalo_Template", "meaning": "Mẫu ZBS (kênh Zalo_Template)" },
+        { "name": "Channel_Message_Variables", "type": "nvarchar(max)", "required": false, "meaning": "Giá trị biến (JSON) để điền mẫu ZBS: Contact_Name, Customer_Name, Message" },
+        { "name": "Channel_Message_Fallback_Address", "type": "nvarchar(50)", "required": false, "meaning": "Số điện thoại dùng khi tin Tư vấn Zalo không gửi được và chuyển sang tin mẫu ZBS" },
+        { "name": "Channel_Message_Fallback_Of_ID", "type": "uniqueidentifier", "required": false, "meaning": "Tin Tư vấn gốc đã chuyển sang tin mẫu này" }
+      ]
+    },
+    {
+      "module": "EML", "schema": "Communication", "name": "Zalo_Template",
+      "purpose": "Mẫu tin ZBS Template Message đã được Zalo duyệt: đồng bộ từ Zalo (tham số, đơn giá, loại tin), cách điền tham số từ biến EMS, mẫu dự phòng",
+      "decision": "2026-11-23 (chủ dự án): tin mẫu ZBS dùng khi nhân viên chọn kênh 'Zalo mẫu' và tự chuyển khi tin Tư vấn lỗi do người nhận không tương tác 7 ngày (chỉ khi đặt mẫu dự phòng); đồng ý dùng chung kênh Zalo",
+      "fields": [
+        { "name": "Zalo_Template_Zalo_ID", "type": "nvarchar(50)", "required": true, "meaning": "template_id do Zalo cấp" },
+        { "name": "Zalo_Template_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên mẫu trên Zalo" },
+        { "name": "Zalo_Template_Zalo_Status", "type": "nvarchar(30)", "required": false, "meaning": "Trạng thái phía Zalo (ENABLE, PENDING_REVIEW, REJECT, DISABLE)" },
+        { "name": "Zalo_Template_Tag", "type": "nvarchar(30)", "required": false, "meaning": "Loại tin (TRANSACTION, CUSTOMER_CARE, PROMOTION)" },
+        { "name": "Zalo_Template_Price", "type": "decimal(18,2)", "required": false, "meaning": "Đơn giá gửi qua số điện thoại (đồng/tin, theo Zalo)" },
+        { "name": "Zalo_Template_Params", "type": "nvarchar(max)", "required": false, "meaning": "Danh sách tham số (JSON: tên, bắt buộc, độ dài tối đa)" },
+        { "name": "Zalo_Template_Param_Map", "type": "nvarchar(max)", "required": false, "meaning": "Cách điền tham số (JSON: tên tham số → nội dung có biến)" },
+        { "name": "Zalo_Template_Preview_Url", "type": "nvarchar(500)", "required": false, "meaning": "Đường dẫn xem trước mẫu" },
+        { "name": "Zalo_Template_Is_Fallback", "type": "bit", "required": true, "meaning": "Mẫu dự phòng khi tin Tư vấn không gửi được" },
+        { "name": "Zalo_Template_Last_Synced_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần đồng bộ gần nhất" },
+        { "name": "Zalo_Template_Status", "type": "nvarchar(30)", "required": true, "meaning": "Còn/không còn trên Zalo" }
+      ]
+    },
+    {
+      "module": "SYS", "schema": "Platform", "name": "System_Setting",
+      "purpose": "Tham số tích hợp sửa trên màn hình Cấu hình (SMTP, SMS, Zalo, thông báo đẩy, máy chấm công, Google Maps…): khóa cấu hình, giá trị (khóa bí mật đã mã hóa)",
+      "decision": "2026-11-23 (chủ dự án): module cấu hình sửa được trên màn hình, lưu CSDL, áp dụng ngay không khởi động lại, ưu tiên hơn biến môi trường; khóa bí mật mã hóa bằng một khóa chủ đặt ở biến môi trường; áp dụng cho toàn hệ thống cài đặt",
+      "fields": [
+        { "name": "System_Setting_Key", "type": "nvarchar(200)", "required": true, "meaning": "Khóa cấu hình .NET (vd Email:Smtp:Host)" },
+        { "name": "System_Setting_Value", "type": "nvarchar(max)", "required": false, "meaning": "Giá trị (khóa bí mật: bản mã hóa)" },
+        { "name": "System_Setting_Is_Secret", "type": "bit", "required": true, "meaning": "Giá trị đã mã hóa bằng khóa chủ" }
+      ]
+    },
+    {
+      "module": "SYS", "schema": "Platform", "name": "Workflow_Policy",
+      "purpose": "Chế độ trình duyệt theo loại hồ sơ: theo quy trình, tắt duyệt (duyệt ngay khi trình) hoặc giới hạn số cấp",
+      "decision": "2026-11-28 (chủ dự án): cấu hình bật/tắt trình duyệt theo loại hồ sơ + số cấp tối đa, kèm công tắc chung; tắt duyệt thì Trình = duyệt ngay có ghi nhật ký",
+      "fields": [
+        { "name": "Workflow_Policy_Resource_Type", "type": "nvarchar(100)", "required": true, "meaning": "Loại hồ sơ (Workflow_Instance_Resource_Type), duy nhất trong công ty" },
+        { "name": "Workflow_Policy_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Workflow = theo quy trình; Off = tắt duyệt (tự duyệt khi trình)" },
+        { "name": "Workflow_Policy_Max_Levels", "type": "int", "required": false, "meaning": "Số nhóm bước tối đa áp dụng (1–3); trống = mọi bước của quy trình" }
+      ]
+    },
+    {
+      "module": "SYS", "schema": "Platform", "name": "Signing_Request",
+      "purpose": "Lượt ký số tệp PDF bằng VNPT SmartCA (văn bản DOC, báo cáo PDF): tệp nguồn, mã hiển thị trên app, giao dịch phía CA, người ký theo chứng thư, trạng thái, tệp đã ký",
+      "decision": "2026-11-28 (chủ dự án): ký số VNPT SmartCA API SP769 cho văn bản DOC và báo cáo PDF; người ký nhập số định danh mỗi lần (chỉ giữ mã hóa trong lúc ký, xóa khi kết thúc); khung chữ ký hiện; văn bản giữ trạng thái quy trình, chỉ thêm trạng thái ký số",
+      "fields": [
+        { "name": "Signing_Request_Source_Type", "type": "nvarchar(50)", "required": true, "meaning": "Loại hồ sơ nguồn: Document (văn bản DOC), Report (báo cáo PDF tải về)" },
+        { "name": "Signing_Request_Source_ID", "type": "uniqueidentifier", "required": false, "meaning": "Hồ sơ nguồn (liên kết đa loại – không FK); trống với báo cáo" },
+        { "name": "Signing_Request_File_Name", "type": "nvarchar(300)", "required": true, "meaning": "Tên tệp PDF cần ký" },
+        { "name": "Signing_Request_Input_File_Key", "type": "nvarchar(500)", "required": true, "meaning": "Khóa kho tệp của bản chưa ký" },
+        { "name": "Signing_Request_Output_File_Key", "type": "nvarchar(500)", "required": false, "meaning": "Khóa kho tệp của bản đã ký" },
+        { "name": "Signing_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái lượt ký" },
+        { "name": "Signing_Request_Display_Code", "type": "nvarchar(50)", "required": true, "meaning": "Mã hiển thị đồng thời trên EMS và app VNPT SmartCA (doc_id)" },
+        { "name": "Signing_Request_Description", "type": "nvarchar(500)", "required": false, "meaning": "Mô tả giao dịch gửi CA" },
+        { "name": "Signing_Request_Signer_Protected", "type": "nvarchar(1000)", "required": false, "meaning": "Số định danh người ký đã mã hóa bằng khóa chủ – chỉ giữ trong lúc ký, xóa khi kết thúc" },
+        { "name": "Signing_Request_Signer_Name", "type": "nvarchar(300)", "required": false, "meaning": "Tên người ký theo chứng thư số (CN)" },
+        { "name": "Signing_Request_Certificate_Serial", "type": "nvarchar(100)", "required": false, "meaning": "Số serial chứng thư số đã dùng" },
+        { "name": "Signing_Request_Provider_Transaction_ID", "type": "nvarchar(100)", "required": false, "meaning": "Mã giao dịch phía CA" },
+        { "name": "Signing_Request_Error", "type": "nvarchar(1000)", "required": false, "meaning": "Lỗi hoặc lý do không ký được" },
+        { "name": "Signing_Request_Expires_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Hạn người ký xác nhận trên app" },
+        { "name": "Signing_Request_Completed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm kết thúc lượt ký" }
+      ]
+    },
+    {
+      "module": "EML", "schema": "Communication", "name": "Zalo_OA_Follower",
+      "purpose": "Người dùng Zalo quan tâm / tương tác với OA (từ webhook): trạng thái quan tâm, tương tác gần nhất, thông tin người dùng tự chia sẻ",
+      "decision": "2026-11-23 (chủ dự án): lưu người quan tâm; người dùng chia sẻ thông tin có số điện thoại thì tự gắn người liên hệ trùng số, còn lại nhân viên gắn tay",
+      "fields": [
+        { "name": "Zalo_OA_Follower_User_ID", "type": "nvarchar(50)", "required": true, "meaning": "Zalo user id theo OA" },
+        { "name": "Zalo_OA_Follower_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang quan tâm, đã bỏ quan tâm, chưa rõ" },
+        { "name": "Zalo_OA_Follower_Source", "type": "nvarchar(30)", "required": false, "meaning": "Cách quan tâm (oa_profile, message_invite, social_plugin)" },
+        { "name": "Zalo_OA_Follower_Followed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần quan tâm gần nhất" },
+        { "name": "Zalo_OA_Follower_Unfollowed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần bỏ quan tâm gần nhất" },
+        { "name": "Zalo_OA_Follower_Last_Interaction_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần người dùng nhắn tin/tương tác gần nhất (tin Tư vấn chỉ gửi được trong 7 ngày)" },
+        { "name": "Zalo_OA_Follower_Shared_Name", "type": "nvarchar(200)", "required": false, "meaning": "Tên người dùng tự chia sẻ" },
+        { "name": "Zalo_OA_Follower_Shared_Phone", "type": "nvarchar(20)", "required": false, "meaning": "Số điện thoại người dùng tự chia sẻ" },
+        { "name": "Zalo_OA_Follower_Shared_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm chia sẻ thông tin" }
+      ]
+    },
+    {
+      "module": "EML", "schema": "Communication", "name": "Zalo_OA_Connection",
+      "purpose": "Kết nối Zalo Official Account của công ty: access token (25 giờ) và refresh token (3 tháng, dùng một lần – mỗi lần làm mới trả token mới) đã mã hóa, hạn dùng, lỗi làm mới gần nhất",
+      "decision": "Chăm sóc khách hàng (chốt 2026-11-14) + tài liệu Zalo OA OpenAPI 'Xác thực và ủy quyền cho Ứng dụng' (đối chiếu 2026-11-23): refresh token xoay vòng nên phải lưu trong CSDL, không đặt cố định trong cấu hình",
+      "fields": [
+        { "name": "Zalo_OA_Connection_OA_ID", "type": "nvarchar(50)", "required": false, "meaning": "OA ID (nếu có)" },
+        { "name": "Zalo_OA_Connection_Access_Token", "type": "nvarchar(max)", "required": false, "meaning": "Access token đã mã hóa" },
+        { "name": "Zalo_OA_Connection_Access_Token_Expires_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Hết hạn access token" },
+        { "name": "Zalo_OA_Connection_Refresh_Token", "type": "nvarchar(max)", "required": false, "meaning": "Refresh token đã mã hóa (trống khi ngắt kết nối)" },
+        { "name": "Zalo_OA_Connection_Refresh_Token_Expires_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Hết hạn refresh token" },
+        { "name": "Zalo_OA_Connection_Last_Refreshed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần làm mới token thành công gần nhất" },
+        { "name": "Zalo_OA_Connection_Last_Error", "type": "nvarchar(500)", "required": false, "meaning": "Lỗi làm mới gần nhất" },
+        { "name": "Zalo_OA_Connection_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang kết nối, cần kết nối lại hoặc đã ngắt" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Contact_Consent",
+      "purpose": "Đồng ý / từ chối nhận tin chăm sóc theo kênh của người liên hệ, nguồn ghi nhận",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14: tin chăm sóc chỉ gửi người đã đồng ý theo kênh (NĐ 13/2023, NĐ 91/2020); thông báo giao dịch vẫn gửi",
+      "fields": [
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ" },
+        { "name": "Contact_Consent_Channel", "type": "nvarchar(30)", "required": true, "meaning": "Email, SMS hoặc Zalo" },
+        { "name": "Contact_Consent_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đồng ý hoặc từ chối" },
+        { "name": "Contact_Consent_Source", "type": "nvarchar(300)", "required": true, "meaning": "Nguồn/căn cứ ghi nhận (phiếu, cuộc gọi, cổng…)" },
+        { "name": "Contact_Consent_Recorded_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm ghi nhận" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Contact_Detail",
+      "purpose": "Thông tin chăm sóc của người liên hệ: ngày sinh, Zalo user id (không lưu dữ liệu khám chữa bệnh)",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14: khách hàng cá nhân và tổ chức, chúc mừng sinh nhật, kênh Zalo OA",
+      "fields": [
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ" },
+        { "name": "Contact_Detail_Birth_Date", "type": "date", "required": false, "meaning": "Ngày sinh" },
+        { "name": "Contact_Detail_Zalo_User_ID", "type": "nvarchar(100)", "required": false, "meaning": "Zalo user id (người quan tâm OA)" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Customer_Segment_Rule",
+      "purpose": "Nhóm khách hàng động theo điều kiện (chưa tương tác N ngày, sinh nhật trong tháng, nhóm khách hàng, việc chăm sóc đang mở)",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14: phân nhóm khách hàng động để chăm sóc/gửi tin hàng loạt",
+      "fields": [
+        { "name": "Customer_Segment_Rule_Code", "type": "nvarchar(30)", "required": true, "meaning": "Mã nhóm" },
+        { "name": "Customer_Segment_Rule_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên nhóm" },
+        { "name": "Customer_Segment_Rule_Definition", "type": "nvarchar(max)", "required": true, "meaning": "JSON điều kiện" },
+        { "name": "Customer_Segment_Rule_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Care_Program",
+      "purpose": "Chương trình chăm sóc tự động: sinh nhật, định kỳ theo nhóm, hỏi thăm sau khi đóng hồ sơ khiếu nại → gửi tin theo mẫu hoặc tạo việc chăm sóc",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14; nội dung gửi ra ngoài duyệt qua SYS trước khi chạy (FR-EML-007), sửa nội dung phải duyệt lại",
+      "fields": [
+        { "name": "Care_Program_Code", "type": "nvarchar(30)", "required": true, "meaning": "Mã chương trình" },
+        { "name": "Care_Program_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên chương trình" },
+        { "name": "Care_Program_Trigger", "type": "nvarchar(30)", "required": true, "meaning": "Sự kiện kích hoạt" },
+        { "name": "Customer_Segment_Rule_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Customer_Segment_Rule", "meaning": "Nhóm áp dụng (định kỳ)" },
+        { "name": "Care_Program_Channel", "type": "nvarchar(30)", "required": true, "meaning": "Email, SMS, Zalo, Zalo mẫu (ZBS) hoặc tạo việc chăm sóc" },
+        { "name": "Care_Program_Zalo_Template_ID", "type": "uniqueidentifier", "required": false, "meaning": "Mẫu ZBS (Communication.Zalo_Template, kênh Zalo_Template) – khác phân hệ nên không tạo khóa ngoại" },
+        { "name": "Care_Program_Subject", "type": "nvarchar(300)", "required": false, "meaning": "Tiêu đề (email, việc chăm sóc)" },
+        { "name": "Care_Program_Message_Template", "type": "nvarchar(2000)", "required": true, "meaning": "Mẫu nội dung có biến" },
+        { "name": "Care_Program_Offset_Days", "type": "int", "required": true, "meaning": "Số ngày trước (sinh nhật) / sau (đóng hồ sơ)" },
+        { "name": "Care_Program_Interval_Days", "type": "int", "required": false, "meaning": "Chu kỳ ngày (định kỳ)" },
+        { "name": "Care_Program_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái chương trình" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Care_Program_Run",
+      "purpose": "Mỗi lần chương trình chăm sóc chạy cho một người liên hệ: khóa chống trùng, hạn chạy, kết quả (gửi, tạo việc, bỏ qua vì chưa đồng ý/thiếu địa chỉ)",
+      "decision": "Chăm sóc khách hàng – chốt 2026-11-14",
+      "fields": [
+        { "name": "Care_Program_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Care_Program", "meaning": "Chương trình" },
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ" },
+        { "name": "Care_Program_Run_Key", "type": "nvarchar(100)", "required": true, "meaning": "Khóa lần chạy (năm sinh nhật, chu kỳ, mã hồ sơ)" },
+        { "name": "Care_Program_Run_Due_On", "type": "date", "required": true, "meaning": "Ngày cần chạy" },
+        { "name": "Care_Program_Run_Outcome", "type": "nvarchar(30)", "required": true, "meaning": "Kết quả" },
+        { "name": "Care_Program_Run_Detail", "type": "nvarchar(500)", "required": false, "meaning": "Chi tiết, mã tin/việc tạo ra" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Survey_Invitation",
+      "purpose": "Lời mời khảo sát hài lòng qua đường dẫn công khai (mã ngẫu nhiên, lưu băm) gửi cho người liên hệ; điểm 1–5 và góp ý khi trả lời",
+      "decision": "Chăm sóc khách hàng – khảo sát qua đường dẫn, chốt 2026-11-14 (FR-CRM-003: khảo sát = tương tác Survey)",
+      "fields": [
+        { "name": "Customer_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Customer", "meaning": "Khách hàng" },
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ được mời" },
+        { "name": "Care_Program_Run_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Care_Program_Run", "meaning": "Lần chạy chương trình đã gửi lời mời" },
+        { "name": "Survey_Invitation_Token_Hash", "type": "nvarchar(64)", "required": true, "meaning": "SHA-256 của mã trong đường dẫn (không lưu mã gốc)" },
+        { "name": "Survey_Invitation_Expires_At", "type": "datetimeoffset", "required": true, "meaning": "Hết hạn trả lời" },
+        { "name": "Survey_Invitation_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đã gửi / đã trả lời" },
+        { "name": "Survey_Invitation_Score", "type": "int", "required": false, "meaning": "Điểm hài lòng 1–5" },
+        { "name": "Survey_Invitation_Comment", "type": "nvarchar(2000)", "required": false, "meaning": "Góp ý" },
+        { "name": "Survey_Invitation_Answered_At", "type": "datetimeoffset", "required": false, "meaning": "Thời điểm trả lời" },
+        { "name": "Interaction_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Interaction", "meaning": "Tương tác Survey ghi nhận câu trả lời" }
+      ]
+    },
+    {
+      "module": "CRM", "schema": "Customer", "name": "Contact_Portal_Account",
+      "purpose": "Tài khoản cổng bên ngoài (EXT) của người liên hệ khách hàng: phạm vi xem hồ sơ của chính tổ chức",
+      "decision": "Vai trò EXT (sổ 06 Phan_quyen: CRM/CASE/DOC xem, gửi bổ sung, hồ sơ của chính đối tác) – chốt 2026-11-14: tài khoản Partner gắn một người liên hệ",
+      "fields": [
+        { "name": "Contact_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Contact", "meaning": "Người liên hệ được xác thực" },
+        { "name": "User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Tài khoản loại đối tác" },
+        { "name": "Contact_Portal_Account_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc đã thu hồi (không xóa cứng)" },
+        { "name": "Contact_Portal_Account_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do thu hồi" }
+      ]
+    },
+    {
+      "module": "CASE", "schema": "Service", "name": "Case_Attachment",
+      "purpose": "Tệp của hồ sơ (văn bản DOC tạo thay người gửi hoặc bên xử lý) và mức hiển thị với người gửi",
+      "decision": "FR-CASE-001/005 (bằng chứng, yêu cầu tài liệu, thông tin công khai/nội bộ), EXT DOC chỉ tệp của hồ sơ – chốt 2026-11-14",
+      "fields": [
+        { "name": "Case_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Case", "meaning": "Tham chiếu Case" },
+        { "name": "Document_Version_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document_Version", "meaning": "Phiên bản tệp DOC" },
+        { "name": "Case_Attachment_File_Name", "type": "nvarchar(260)", "required": true, "meaning": "Tên tệp" },
+        { "name": "Case_Attachment_Visibility", "type": "nvarchar(30)", "required": true, "meaning": "Công khai với người gửi hoặc nội bộ" },
+        { "name": "Case_Attachment_Origin", "type": "nvarchar(30)", "required": true, "meaning": "Người gửi hay bên xử lý tải lên" }
       ]
     }
   ],
@@ -762,6 +1352,24 @@
       "values": [ "Open", "Done", "Waived" ],
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-HR-007 (chốt 2026-11-12): Done cần bằng chứng, Waived cần lý do."
     },
+    "Employee_Probation.Employee_Probation_Status": {
+      "values": [ "Ongoing", "Passed", "Failed", "Cancelled" ],
+      "note": "FR-HR-002 (chốt 2026-11-13): Ongoing → Passed (đánh giá + quyết định chính thức đã duyệt, tới ngày hiệu lực) / Failed (quyết định nghỉ việc đã duyệt, tới ngày hiệu lực) / Cancelled (lý do)."
+    },
+    "Employee_Photo.Employee_Photo_Status": { "values": [ "Active", "Replaced", "Removed" ], "note": "Mỗi nhân viên tối đa một ảnh Active; ảnh cũ giữ lại làm lịch sử." },
+    "Document_Type.Document_Type_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Document_Detail.Document_Detail_Direction": { "values": [ "Incoming", "Outgoing", "Internal" ], "note": "Văn bản đến / đi / nội bộ." },
+    "Document_Detail.Document_Detail_Urgency": { "values": [ "Normal", "Urgent", "Flash" ], "note": "Thường / Khẩn / Hỏa tốc." },
+    "Document_Assignment.Document_Assignment_Status": { "values": [ "Open", "Done", "Cancelled" ], "note": "Hủy thay cho xóa." },
+    "Document_Read_Requirement.Document_Read_Requirement_Status": { "values": [ "Open", "Cancelled" ], "note": "Tiến độ đọc tính từ Document_Read." },
+    "Employee_Change_Request.Employee_Change_Request_Status": {
+      "values": [ "Draft", "Pending_Approval", "Approved", "Cancelled" ],
+      "note": "FR-HR-008 (chốt 2026-11-13): nhân viên lập nháp → trình SYS → Approved (áp vào hồ sơ gốc, lưu giá trị cũ) / trả về Draft; hủy nháp."
+    },
+    "Onboarding_Task.Onboarding_Task_Status": {
+      "values": [ "Open", "Done", "Waived" ],
+      "note": "FR-HR-002 (chốt 2026-11-13): Done cần bằng chứng DOC, Waived cần lý do (Audit_Log)."
+    },
     "Credential_Type.Credential_Type_Status": {
       "values": [ "Active", "Inactive" ],
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. Inactive = không dùng cho hồ sơ/yêu cầu mới."
@@ -786,6 +1394,104 @@
       "values": [ "Pending", "Approved", "Withdrawn" ],
       "note": "FR-TRN-002 (chốt 2026-11-12): duyệt cử đi học cùng khóa hoặc riêng khi thêm sau duyệt; rút tên thay cho xóa."
     },
+    "Training_Commitment.Training_Commitment_Status": {
+      "values": [ "Draft", "Active", "Fulfilled", "Breached", "Waived" ],
+      "note": "FR-TRN-006 (chốt 2026-11-13): Draft → Active (cần văn bản ký) → Fulfilled (hết hạn) / Breached (nghỉ việc trước hạn – Worker) / Waived (lý do)."
+    },
+    "Training_Repayment.Training_Repayment_Status": {
+      "values": [ "Draft", "Pending_Approval", "Approved", "Collected", "Cancelled" ],
+      "note": "FR-TRN-006, UAT-092 (chốt 2026-11-13): nháp (tính theo tỷ lệ, nhân sự điều chỉnh có lý do) → SYS → Approved = phải thu → Collected (ngày thu, chứng từ); Cancelled = miễn."
+    },
+    "Time_Clock_Device.Time_Clock_Device_Status": {
+      "values": [ "Active", "Inactive" ],
+      "note": "Inactive: từ chối dữ liệu máy gửi (máy nhận lỗi và gửi lại sau khi bật lại) và không tải lượt từ máy."
+    },
+    "Time_Clock_Device.Time_Clock_Device_Connection_Mode": {
+      "values": [ "Pull", "Push" ],
+      "note": "Chốt 2026-11-23: Pull = EMS tìm máy qua IP tĩnh và tải lượt định kỳ (giao thức TCP ZKTeco, cổng 4370) – mặc định; Push = máy tự đẩy ADMS/iClock (chốt 2026-11-14, giữ cho máy đã cấu hình)."
+    },
+    "Time_Clock_Enrollment.Time_Clock_Enrollment_Status": {
+      "values": [ "Active", "Revoked" ],
+      "note": "Một PIN đang dùng chỉ gắn một nhân viên trong công ty; thu hồi thay cho xóa."
+    },
+    "Work_Shift_Setting.Work_Shift_Setting_Kind": {
+      "values": [ "Work", "Duty" ],
+      "note": "Phân ca bệnh viện (chốt 2026-11-14): ca làm thường hoặc ca trực."
+    },
+    "Rotation_Pattern.Rotation_Pattern_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Staffing_Requirement.Staffing_Requirement_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Roster.Roster_Status": {
+      "values": [ "Draft", "Pending_Approval", "Published", "Superseded", "Cancelled" ],
+      "note": "Chốt 2026-11-14: Draft → SYS → Published (ghi phân ca, báo nhân viên); phiên bản mới duyệt xong thì bản cũ Superseded."
+    },
+    "Roster_Entry.Roster_Entry_Source": { "values": [ "Manual", "Pattern", "Auto" ], "note": "Nguồn ô phân ca." },
+    "Roster_Entry.Roster_Entry_Status": { "values": [ "Active", "Removed" ], "note": "Bỏ ô = Removed; đặt lại = ô mới." },
+    "Shift_Swap_Request.Shift_Swap_Request_Type": { "values": [ "Swap", "Cover" ], "note": "Swap: hai người đổi ca; Cover: đồng nghiệp làm thay." },
+    "Shift_Swap_Request.Shift_Swap_Request_Status": {
+      "values": [ "Pending_Counterpart", "Declined", "Pending_Approval", "Approved", "Rejected", "Cancelled" ],
+      "note": "Chốt 2026-11-14: đồng nghiệp đồng ý → SYS (trưởng khoa) → Approved đổi phân ca; từ chối/trả → Rejected."
+    },
+    "Attendance_Geofence.Attendance_Geofence_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Mobile_Punch.Mobile_Punch_Status": {
+      "values": [ "Accepted", "Pending_Review", "Rejected" ],
+      "note": "Chốt 2026-11-14: trong vùng → Accepted (tạo lượt gốc); ngoài vùng/vị trí giả/không vị trí → Pending_Review; duyệt → Accepted, loại → Rejected."
+    },
+    "Mobile_Device.Mobile_Device_Platform": { "values": [ "Android", "Ios" ], "note": "Nền tảng app." },
+    "Mobile_Device.Mobile_Device_Status": { "values": [ "Active", "Revoked" ], "note": "Đăng xuất hoặc Expo báo token hết hiệu lực → Revoked (không xóa)." },
+    "Channel_Message.Channel_Message_Channel": {
+      "values": [ "Sms", "Zalo", "Zalo_Template" ],
+      "note": "Email vẫn dùng đợt email (FR-EML). Zalo = tin Tư vấn OA (Zalo user id); Zalo_Template = tin mẫu ZBS qua số điện thoại (tính phí – 2026-11-23)."
+    },
+    "Zalo_Template.Zalo_Template_Status": { "values": [ "Active", "Removed" ], "note": "Removed: không còn trong danh sách mẫu Zalo trả về khi đồng bộ (không xóa)." },
+    "Workflow_Policy.Workflow_Policy_Mode": {
+      "values": [ "Workflow", "Off" ],
+      "note": "2026-11-28: Workflow = theo quy trình đang áp dụng (có thể giới hạn số cấp); Off = tắt duyệt – trình là duyệt ngay, ghi Audit Auto_Approve."
+    },
+    "Signing_Request.Signing_Request_Status": {
+      "values": [ "Pending", "Waiting_Confirm", "Signed", "Rejected", "Expired", "Failed" ],
+      "note": "2026-11-28: Pending (chờ Worker gửi CA) → Waiting_Confirm (chờ người ký xác nhận trên app) → Signed / Rejected (người ký từ chối) / Expired (quá hạn xác nhận) / Failed (lỗi CA, chứng thư, chữ ký không khớp)."
+    },
+    "Zalo_OA_Follower.Zalo_OA_Follower_Status": {
+      "values": [ "Following", "Unfollowed", "Unknown" ],
+      "note": "Theo webhook follow/unfollow; Unknown = mới chỉ thấy tương tác (nhắn tin, chia sẻ thông tin) chưa thấy sự kiện quan tâm."
+    },
+    "Channel_Message.Channel_Message_Status": {
+      "values": [ "Queued", "Sent", "Failed", "Cancelled" ],
+      "note": "Chốt 2026-11-14: Queued → Sent (nhà cung cấp nhận) / Failed (hết lượt thử); lỗi tạm thời thử lại theo lịch."
+    },
+    "Zalo_OA_Connection.Zalo_OA_Connection_Status": {
+      "values": [ "Active", "Reconnect_Required", "Disconnected" ],
+      "note": "Active: tự làm mới token; Reconnect_Required: Zalo từ chối refresh token (hết 3 tháng, đã dùng, OA thu hồi quyền) – quản trị dán refresh token mới; Disconnected: đã ngắt, xóa token."
+    },
+    "Contact_Consent.Contact_Consent_Channel": { "values": [ "Email", "Sms", "Zalo" ], "note": "Kênh nhận tin chăm sóc." },
+    "Contact_Consent.Contact_Consent_Status": { "values": [ "Granted", "Revoked" ], "note": "Ghi nhận mới thay bản cũ của cùng kênh (giữ lịch sử)." },
+    "Customer_Segment_Rule.Customer_Segment_Rule_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Care_Program.Care_Program_Trigger": { "values": [ "Birthday", "Segment_Periodic", "Case_Closed" ], "note": "Chốt 2026-11-14." },
+    "Care_Program.Care_Program_Channel": {
+      "values": [ "Email", "Sms", "Zalo", "Zalo_Template", "Care_Task" ],
+      "note": "Care_Task = tạo việc chăm sóc cho người phụ trách. Zalo_Template = tin mẫu ZBS qua số điện thoại (đồng ý kênh Zalo – 2026-11-23)."
+    },
+    "Survey_Invitation.Survey_Invitation_Status": { "values": [ "Sent", "Answered" ], "note": "Hết hạn tính theo Expires_At khi đọc." },
+    "Care_Program.Care_Program_Status": {
+      "values": [ "Draft", "Pending_Approval", "Active", "Paused" ],
+      "note": "Draft → SYS → Active ⇄ Paused; sửa nội dung → Draft (duyệt lại)."
+    },
+    "Care_Program_Run.Care_Program_Run_Outcome": {
+      "values": [ "Scheduled", "Sent", "Task_Created", "No_Consent", "No_Address", "Channel_Disabled", "Failed" ],
+      "note": "Scheduled = chờ tới ngày chạy (vd hỏi thăm N ngày sau đóng hồ sơ)."
+    },
+    "Contact_Portal_Account.Contact_Portal_Account_Status": {
+      "values": [ "Active", "Revoked" ],
+      "note": "EXT (chốt 2026-11-14): Revoked thay cho xóa; một tài khoản/một người liên hệ chỉ một liên kết đang dùng."
+    },
+    "Case_Attachment.Case_Attachment_Visibility": {
+      "values": [ "Public", "Internal" ],
+      "note": "FR-CASE-005: tệp nội bộ không trả cho người gửi; tệp người gửi tải lên luôn Public."
+    },
+    "Case_Attachment.Case_Attachment_Origin": {
+      "values": [ "Requester", "Handler" ],
+      "note": "Người gửi (nội bộ hoặc cổng EXT) hay bên xử lý tải lên."
+    },
     "Workflow_Task.Workflow_Task_Decision": {
       "values": [ "Approved", "Rejected", "Returned" ],
       "note": "Sổ 06: \"Kết quả duyệt từ chối hoặc trả bổ sung\" (FR-SYS-003)."
@@ -798,5 +1504,5 @@
   },
 
   // Trường nội bộ: không có trong DTO. ADR-0005/SQ11: tải tệp chỉ qua API sau kiểm tra quyền, không lộ khóa kho tệp.
-  "internalFields": [ "Document_Version.Document_Version_Storage_Key", "Import_Batch.Import_Batch_Error_File_Key" ]
+  "internalFields": [ "User_Credential.User_Credential_Password_Hash", "Document_Version.Document_Version_Storage_Key", "Import_Batch.Import_Batch_Error_File_Key", "Signing_Request.Signing_Request_Signer_Protected", "Signing_Request.Signing_Request_Input_File_Key", "Signing_Request.Signing_Request_Output_File_Key" ]
 }

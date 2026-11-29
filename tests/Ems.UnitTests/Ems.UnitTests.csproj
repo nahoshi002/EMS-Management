@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Modules\TimeAttendance\Ems.Modules.TimeAttendance.Infrastructure\Ems.Modules.TimeAttendance.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Payroll\Ems.Modules.Payroll.Infrastructure\Ems.Modules.Payroll.Infrastructure.csproj" />
     <ProjectReference Include="..\..\tools\ModelGen\ModelGen.csproj" />
+    <ProjectReference Include="..\..\tools\TimeClockSimulator\TimeClockSimulator.csproj" />
     <ProjectReference Include="..\..\src\Modules\Purchase\Ems.Modules.Purchase.Infrastructure\Ems.Modules.Purchase.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Finance\Ems.Modules.Finance.Infrastructure\Ems.Modules.Finance.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inventory\Ems.Modules.Inventory.Infrastructure\Ems.Modules.Inventory.Infrastructure.csproj" />

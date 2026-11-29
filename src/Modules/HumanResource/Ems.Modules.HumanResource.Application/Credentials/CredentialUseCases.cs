@@ -29,7 +29,12 @@ public sealed record CreateCredentialTypeCommand(string Code, string Name, bool 
 public sealed record UpdateCredentialTypeCommand(Guid Id, byte[] RowVersion, string Name, bool ExpiryRequired, bool Active) : ICommand<CredentialTypeDto>;
 
 [RequirePermission(HumanResourcePermissions.Credential.Read)]
-public sealed record ListCredentialsQuery(Guid? EmployeeId, EmployeeCredentialVerificationStatus? Status) : IQuery<IReadOnlyList<EmployeeCredentialDto>>;
+/// <param name="ExpiredOnly">
+/// Thẻ trang chủ CER.Credentials_Expired: mỗi (nhân viên đang làm, loại bằng cấp) lấy hồ sơ (không bị từ chối) có hạn muộn nhất; nhóm có hồ sơ không thời hạn
+/// thì bỏ qua; giữ hồ sơ đã hết hạn trước hôm nay – cùng cách đếm của thẻ.
+/// </param>
+public sealed record ListCredentialsQuery(Guid? EmployeeId, EmployeeCredentialVerificationStatus? Status, bool ExpiredOnly = false)
+    : IQuery<IReadOnlyList<EmployeeCredentialDto>>;
 
 [RequirePermission(HumanResourcePermissions.Credential.Read)]
 public sealed record GetCredentialQuery(Guid Id) : IQuery<EmployeeCredentialViewDto>;
@@ -165,11 +170,28 @@ internal sealed class CredentialHandlers(
         return db.EmployeeCredentials.Where(c => employees.Contains(c.EmployeeId) || c.CreatedByUserId == me);
     }
 
-    public async Task<Result<IReadOnlyList<EmployeeCredentialDto>>> Handle(ListCredentialsQuery query, CancellationToken cancellationToken) =>
-        await (await VisibleAsync(HumanResourcePermissions.Credential.Read, cancellationToken)).AsNoTracking()
+    public async Task<Result<IReadOnlyList<EmployeeCredentialDto>>> Handle(ListCredentialsQuery query, CancellationToken cancellationToken)
+    {
+        var visible = await VisibleAsync(HumanResourcePermissions.Credential.Read, cancellationToken);
+        List<Guid>? expiredIds = null;
+        if (query.ExpiredOnly)
+        {
+            var today = access.Today;
+            var activeEmployees = db.Employees.Where(e => e.Status == EmployeeStatus.Active).Select(e => e.Id);
+            var rows = await visible.AsNoTracking()
+                .Where(c => activeEmployees.Contains(c.EmployeeId) && c.VerificationStatus != EmployeeCredentialVerificationStatus.Rejected)
+                .Select(c => new { c.Id, c.EmployeeId, c.CredentialTypeId, c.NoExpiry, c.ValidTo }).ToListAsync(cancellationToken);
+            expiredIds = rows.GroupBy(r => (r.EmployeeId, r.CredentialTypeId))
+                .Where(g => !g.Any(r => r.NoExpiry || r.ValidTo == null))
+                .Select(g => g.OrderByDescending(r => r.ValidTo).First())
+                .Where(r => r.ValidTo < today).Select(r => r.Id).ToList();
+        }
+        return await visible.AsNoTracking()
+            .Where(c => expiredIds == null || expiredIds.Contains(c.Id))
             .Where(c => query.EmployeeId == null || c.EmployeeId == query.EmployeeId)
             .Where(c => query.Status == null || c.VerificationStatus == query.Status)
             .OrderBy(c => c.EmployeeId).ThenBy(c => c.ValidFrom).Select(EmployeeCredentialMappings.Projection).ToListAsync(cancellationToken);
+    }
 
     public async Task<Result<EmployeeCredentialViewDto>> Handle(GetCredentialQuery query, CancellationToken cancellationToken)
     {
@@ -454,6 +476,7 @@ public sealed class CredentialReminderService(IHumanResourceDbContext db, ISecur
             .ToListAsync(cancellationToken);
         if (expiring.Count == 0) return 0;
         var hr = await security.GetActiveUserIdsInRoleAsync(settings.RecipientRoleCode, clock.GetUtcNow(), cancellationToken);
+        var owners = await security.GetActiveUserIdsByEmployeesAsync(expiring.Select(c => c.EmployeeId).Distinct().ToList(), cancellationToken);
         var created = 0;
         foreach (var credential in expiring)
         {
@@ -461,7 +484,7 @@ public sealed class CredentialReminderService(IHumanResourceDbContext db, ISecur
             var milestone = days.Where(d => left <= d).DefaultIfEmpty(-1).Min();
             if (milestone < 0) continue;
             var recipients = hr.ToList();
-            if (await security.FindActiveUserIdByEmployeeAsync(credential.EmployeeId, cancellationToken) is { } owner) recipients.Add(owner);
+            if (owners.TryGetValue(credential.EmployeeId, out var owner)) recipients.Add(owner);
             if (recipients.Count == 0) continue;
             created += await notifications.PublishAsync(new NotificationRequest(recipients.Distinct().ToList(), CredentialHandlers.SourceType, credential.Id,
                 $"Chứng chỉ {credential.Number} hết hiệu lực sau ngày {credential.ValidTo:dd/MM/yyyy} (còn {left} ngày) – lập kế hoạch gia hạn/đào tạo.",

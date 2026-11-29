@@ -84,13 +84,14 @@ internal sealed class SetRolePermissionsValidator : AbstractValidator<SetRolePer
 {
     public SetRolePermissionsValidator()
     {
-        RuleFor(x => x.Permissions).NotNull()
+        RuleFor(x => x.Permissions).Cascade(CascadeMode.Stop).NotNull()
             .Must(items => items.Select(i => i.PermissionId).Distinct().Count() == items.Count)
             .WithMessage("Danh sách quyền bị trùng.");
         RuleForEach(x => x.Permissions).ChildRules(item =>
         {
             item.RuleFor(i => i.PermissionId).NotEqual(Guid.Empty);
-            item.RuleFor(i => i.ScopePolicy).RequiredText(100);
+            item.RuleFor(i => i.ScopePolicy).Must(p => RoleScopePolicies.Accepted.Contains(p?.Trim()))
+                .WithMessage("Chính sách phạm vi chỉ nhận: Assignment (theo phân công), Department (tối đa trong đơn vị), Self (chỉ bản thân).");
         });
     }
 }
@@ -191,7 +192,7 @@ internal static class RoleDetails
 [RequirePermission(SecurityPermissions.Permission.Read)]
 public sealed record ListPermissionsQuery(string? Resource) : IQuery<IReadOnlyList<PermissionDto>>;
 
-internal sealed class ListPermissionsHandler(ISecurityDbContext db) : IQueryHandler<ListPermissionsQuery, IReadOnlyList<PermissionDto>>
+internal sealed class ListPermissionsHandler(ISecurityDbContext db, Services.PermissionDirectory directory) : IQueryHandler<ListPermissionsQuery, IReadOnlyList<PermissionDto>>
 {
     public async Task<Result<IReadOnlyList<PermissionDto>>> Handle(ListPermissionsQuery query, CancellationToken cancellationToken)
     {
@@ -200,6 +201,6 @@ internal sealed class ListPermissionsHandler(ISecurityDbContext db) : IQueryHand
             .OrderBy(p => p.Code)
             .Select(Mappings.PermissionProjection)
             .ToListAsync(cancellationToken);
-        return Result.Success<IReadOnlyList<PermissionDto>>(items);
+        return Result.Success<IReadOnlyList<PermissionDto>>(items.Select(directory.Enrich).ToList());
     }
 }

@@ -22,6 +22,10 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
     public DbSet<IntegrationMessage> IntegrationMessages => Set<IntegrationMessage>();
 
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+    public DbSet<SigningRequest> SigningRequests => Set<SigningRequest>();
+    public DbSet<WorkflowPolicy> WorkflowPolicies => Set<WorkflowPolicy>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);
 }
@@ -40,12 +44,17 @@ public sealed class PlatformDbContextDesignTimeFactory : DesignTimeDbContextFact
 
 internal sealed partial class WorkflowInstanceConfiguration
 {
-    partial void ConfigureCustom(EntityTypeBuilder<WorkflowInstance> builder) =>
+    partial void ConfigureCustom(EntityTypeBuilder<WorkflowInstance> builder)
+    {
         // Một hồ sơ chỉ có một quy trình chưa kết thúc: hai lệnh trình song song → trùng khóa 409.
         builder.HasIndex(x => new { x.CompanyId, x.ResourceType, x.ResourceId })
             .IsUnique()
             .HasFilter("[Workflow_Instance_Status] IN (N'Draft', N'Submitted', N'In_Review')")
             .HasDatabaseName("UX_Workflow_Instance_Running_Resource");
+        // Phạm vi "Bản thân" (quy trình tôi trình), sắp mặc định theo ngày tạo, báo cáo theo kỳ – tối ưu 2026-11-29.
+        builder.HasIndex(x => new { x.CompanyId, x.CreatedByUserId });
+        builder.HasIndex(x => new { x.CompanyId, x.CreatedAt });
+    }
 }
 
 internal sealed partial class IntegrationMessageConfiguration

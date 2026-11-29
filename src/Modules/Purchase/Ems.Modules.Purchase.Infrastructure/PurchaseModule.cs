@@ -1,3 +1,4 @@
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
@@ -32,6 +33,7 @@ namespace Ems.Modules.Purchase.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.PurchaseDbContext>(configuration, Persistence.PurchaseDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.PurchaseDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IPurchaseDbContext>(sp => sp.GetRequiredService<Persistence.PurchaseDbContext>());
             services.AddPurchaseApplication();
             services.AddOptions<PurchaseOptions>().Bind(configuration.GetSection(PurchaseOptions.SectionName));
@@ -79,7 +81,7 @@ namespace Ems.Modules.Purchase.Infrastructure
 
             var requests = api.MapResource("Purchase_Request", "PUR");
             requests.MapGet("/", async ([AsParameters] RequestListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListPurchaseRequestsQuery(p.ToPageRequest(), p.Status, p.DepartmentId), ct)).ToOk(http))
+                    (await sender.Send(new ListPurchaseRequestsQuery(p.ToPageRequest(), p.Status, p.DepartmentId, p.Search, p.AwaitingOrder == true), ct)).ToOk(http))
                 .WithSummary("UI-PUR-01 · Nhu cầu mua trong phạm vi đơn vị");
             requests.MapPost("/", async (CreatePurchaseRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreatePurchaseRequestCommand(b.DepartmentId, b.ProjectId, b.Number, b.Reason, b.Lines), ct))
@@ -112,7 +114,7 @@ namespace Ems.Modules.Purchase.Infrastructure
 
             var orders = api.MapResource("Purchase_Order", "PUR");
             orders.MapGet("/", async ([AsParameters] OrderListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListPurchaseOrdersQuery(p.ToPageRequest(), p.Status, p.Number), ct)).ToOk(http))
+                    (await sender.Send(new ListPurchaseOrdersQuery(p.ToPageRequest(), p.Status, p.Number, p.Search, p.AwaitingReceipt == true), ct)).ToOk(http))
                 .WithSummary("API-PUR-01 · Danh sách đơn mua (mọi phiên bản)");
             orders.MapPost("/", async (CreatePurchaseOrderRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreatePurchaseOrderCommand(b.Number, b.SupplierId, b.PurchaseRequestId, b.CurrencyCode, b.ContractDocumentId,
@@ -130,13 +132,19 @@ namespace Ems.Modules.Purchase.Infrastructure
             orders.MapGet("/Report", async ([FromQuery(Name = "Purchase_Request_ID")] Guid? requestId, [FromQuery(Name = "Purchase_Order_ID")] Guid? orderId,
                     [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
                 {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
                     var result = await sender.Send(new GetPurchaseReportQuery(requestId, orderId), ct);
                     if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                    return string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase)
-                        ? Results.File(PurchaseReportCsv.Write(result.Value), "text/csv; charset=utf-8", "mua-sam.csv")
-                        : Results.Ok(result.Value);
+                    return file switch
+                    {
+                        null => Results.Ok(result.Value),
+                        Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv =>
+                            Results.File(PurchaseReportCsv.Write(result.Value), "text/csv; charset=utf-8", "mua-sam.csv"),
+                        _ => ReportFiles.File(http, file.Value, () => PurchaseReportCsv.Write(result.Value), () => PurchaseReportDocument.Build(result.Value),
+                            $"mua-sam-{result.Value.AsOf:yyyyMMdd}"),
+                    };
                 })
-                .WithSummary("API-PUR-06 · Tiến độ, cam kết, giá mua; truy từ nhu cầu tới thanh toán (Format=csv)");
+                .WithSummary("API-PUR-06 · Tiến độ, cam kết, giá mua; truy từ nhu cầu tới thanh toán (Format=csv|xlsx|pdf)");
             orders.MapPost("/{id:guid}/Revise", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new RevisePurchaseOrderCommand(id), ct)).ToCreated(http, x => $"{Prefix}/Purchase_Order/{x.Order.Id}"))
                 .WithSummary("FR-PUR-004 · Lập phiên bản mới (nháp) của đơn mua đã duyệt");
@@ -193,8 +201,8 @@ namespace Ems.Modules.Purchase.Infrastructure
                 .WithSummary("Hủy hóa đơn chưa chuyển tài chính (If-Match)");
         }
 
-        private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-            result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+        private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
     }
 
     internal sealed class PartnerListParameters : PageQueryParameters
@@ -206,12 +214,14 @@ namespace Ems.Modules.Purchase.Infrastructure
     {
         [FromQuery(Name = "Status")] public PurchaseRequestStatus? Status { get; set; }
         [FromQuery(Name = "Department_ID")] public Guid? DepartmentId { get; set; }
+        [FromQuery(Name = "Awaiting_Order")] public bool? AwaitingOrder { get; set; }
     }
 
     internal sealed class OrderListParameters : PageQueryParameters
     {
         [FromQuery(Name = "Status")] public PurchaseOrderStatus? Status { get; set; }
         [FromQuery(Name = "Number")] public string? Number { get; set; }
+        [FromQuery(Name = "Awaiting_Receipt")] public bool? AwaitingReceipt { get; set; }
     }
 }
 

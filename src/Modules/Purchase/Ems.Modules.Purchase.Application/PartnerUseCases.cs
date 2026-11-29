@@ -155,6 +155,14 @@ internal sealed class PurchaseModuleApi(IPurchaseDbContext db, Orders.OrderBook 
         return (await db.Partners.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken)).ToDictionary(p => p.Id, Profile);
     }
 
+    public async Task<IReadOnlyList<Guid>> FindPartnerIdsAsync(string search, int take = 500, CancellationToken cancellationToken = default)
+    {
+        var s = search.Trim();
+        if (s.Length == 0) return [];
+        return await db.Partners.AsNoTracking().Where(p => p.Code.Contains(s) || p.Name.Contains(s) || p.TaxNumber == s)
+            .OrderBy(p => p.Code).Select(p => p.Id).Take(take).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<PartnerProfile>> FindPartnersByIdentityAsync(string? taxNumber, string? email,
         CancellationToken cancellationToken = default)
     {

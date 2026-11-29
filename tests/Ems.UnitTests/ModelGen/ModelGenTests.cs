@@ -1,4 +1,4 @@
-﻿using Ems.Tools.ModelGen.Config;
+using Ems.Tools.ModelGen.Config;
 using Ems.Tools.ModelGen.Generation;
 using Ems.Tools.ModelGen.Model;
 
@@ -85,11 +85,23 @@ public class ModelGenTests
         Assert.Equal((105, 1302, 465), (extended.WorkbookEntityCount, extended.WorkbookFieldCount, extended.WorkbookForeignKeyCount));
         var extensions = extended.Entities.Where(e => e.IsExtension).ToList();
         // INV (chốt 2026-11-12) + PRJ (chốt 2026-11-12: NV-08, FR-PRJ-003/005/006) + CRM (chốt 2026-11-12: FR-CRM-003/007) + CASE (chốt 2026-11-12: FR-CASE-002/003/007/008, NV-09)
-        // + RSK (chốt 2026-11-12: NV-07, FR-RSK-001/003/006, AC15) + CER (FR-CER-003/005) + TRN (FR-TRN-001/002/003/005/006).
-        Assert.Equal(["Case_Feedback", "Case_Link", "Case_Participant", "Corrective_Action_Detail", "Customer_Care_Task",
-            "Employee_Credential_Renewal", "Employee_Credential_Verification", "Item_Unit_Conversion", "Item_Warehouse_Setting", "Project_Baseline",
-            "Project_Labor_Rate", "Project_Task_Dependency", "Project_Task_Update", "Risk_Incident", "Risk_Link", "Risk_Review", "SLA_Policy_State",
-            "Stock_Count_Line", "Training_Course_Detail", "Training_Enrollment_State", "Training_Need"], extensions.Select(e => e.Name).Order());
+        // + RSK (chốt 2026-11-12: NV-07, FR-RSK-001/003/006, AC15) + CER (FR-CER-003/005) + TRN (FR-TRN-001/002/003/005/006)
+        // + HR thử việc (chốt 2026-11-13: FR-HR-002, UAT-017) + HR tự phục vụ (chốt 2026-11-13: FR-HR-008, UAT-024) + TRN cam kết (chốt 2026-11-13: FR-TRN-006, UAT-092).
+        // + cổng EXT (chốt 2026-11-14: tài khoản cổng của người liên hệ, tệp hồ sơ – FR-CASE-001/005).
+        // + máy chấm công LAN (chốt 2026-11-14: NV-05, FR-TIME-002) + phân ca bệnh viện (chốt 2026-11-14: FR-TIME-001 mở rộng)
+        // + kênh SMS/Zalo, đồng ý nhận tin, thông tin chăm sóc người liên hệ (chốt 2026-11-14: chăm sóc khách hàng).
+        // + app di động (chốt 2026-11-14: KT-05 – vùng chấm công GPS, lượt chấm điện thoại, thiết bị nhận thông báo đẩy).
+        // + mật khẩu tài khoản EMS (chốt 2026-11-22: KT-01 – OpenIddict, tài khoản EMS).
+        // + kết nối Zalo OA lưu token tự làm mới (2026-11-23: theo tài liệu Zalo OA OpenAPI – refresh token dùng một lần).
+        // + mẫu tin ZBS, người quan tâm OA (2026-11-23, chủ dự án: kênh Zalo mẫu + mẫu dự phòng; tự gắn người liên hệ trùng số điện thoại).
+        // + module cấu hình (2026-11-23, chủ dự án: tham số tích hợp sửa trên màn hình, lưu CSDL, áp dụng ngay).
+        // + lượt ký số VNPT SmartCA (2026-11-28, chủ dự án: ký văn bản DOC và báo cáo PDF).
+        Assert.Equal(["Attendance_Geofence", "Branch_Manager", "Care_Program", "Care_Program_Run", "Case_Attachment", "Case_Feedback", "Case_Link", "Case_Participant", "Channel_Message", "Contact_Consent", "Contact_Detail", "Contact_Portal_Account", "Corrective_Action_Detail", "Customer_Care_Task", "Customer_Segment_Rule", "Document_Assignment", "Document_Detail", "Document_Read_Requirement", "Document_Type",
+            "Employee_Change_Request", "Employee_Credential_Renewal", "Employee_Credential_Verification", "Employee_Photo", "Employee_Probation", "Item_Unit_Conversion", "Item_Warehouse_Setting", "Mobile_Device", "Mobile_Punch",
+            "Onboarding_Task", "Position_Leadership", "Project_Baseline", "Project_Labor_Rate", "Project_Task_Dependency", "Project_Task_Update", "Risk_Incident", "Risk_Link", "Risk_Review", "Roster", "Roster_Entry", "Rotation_Pattern", "Shift_Swap_Request", "Signing_Request", "SLA_Policy_State", "Staffing_Requirement",
+            "Stock_Count_Line", "Survey_Invitation", "System_Setting", "Time_Clock_Batch", "Time_Clock_Device", "Time_Clock_Enrollment", "Training_Commitment", "Training_Course_Detail",
+            "Training_Enrollment_State", "Training_Need",
+            "Training_Repayment", "User_Credential", "Work_Shift_Setting", "Workflow_Policy", "Zalo_OA_Connection", "Zalo_OA_Follower", "Zalo_Template"], extensions.Select(e => e.Name).Order());
         Assert.All(extensions, e => Assert.False(string.IsNullOrWhiteSpace(e.Extension)));
         Assert.All(extensions, e => Assert.Equal(BaseKind.CompanyScoped, Planner.Plan(e, config, []).Kind)); // đủ trường kỹ thuật theo quy ước
 

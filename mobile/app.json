@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "EMS NAH",
+    "slug": "ems-nah",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.nah.ems"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "vn.nah.ems"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "EMS dùng vị trí để xác nhận bạn chấm công trong khu vực bệnh viện."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1677ff"
+        }
+      ],
+      "expo-font",
+      "expo-asset",
+      "expo-sharing",
+      "expo-web-browser",
+      "@react-native-community/datetimepicker"
+    ],
+    "scheme": "emsnah",
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "defaultApiUrl": "http://10.0.2.2:5080"
+    }
+  }
+}

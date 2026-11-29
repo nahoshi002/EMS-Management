@@ -1,4 +1,6 @@
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
@@ -30,6 +32,7 @@ public sealed class AssetModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<AssetDbContext>(configuration, AssetDbContext.SchemaName);
+        services.AddDataCorrection<AssetDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IAssetDbContext>(sp => sp.GetRequiredService<AssetDbContext>());
         services.AddAssetApplication();
         services.AddOptions<CertificateReminderOptions>().Bind(configuration.GetSection(CertificateReminderOptions.SectionName));
@@ -68,10 +71,11 @@ public sealed class AssetModule : IModule
                 sender.SendVersionedAsync(http, v => new UpdateEquipmentTypeCommand(id, v, body.Code, body.Name), ct))
             .WithSummary("Sửa nhóm thiết bị (If-Match)");
 
-        types.MapPost("/{id:guid}/Status", (Guid id, ChangeStatusRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+        types.MapPost("/{id:guid}/Status", async (Guid id, ChangeStatusRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 AssetHttp.TryEnum<EquipmentTypePolicyStatus>(body.Status, "status", out var status, out var error)
-                    ? sender.SendVersionedAsync(http, v => new ChangeEquipmentTypeStatusCommand(id, v, status), ct)
-                    : Task.FromResult(ProblemFactory.ToResult(http, error)))
+                    ? await sender.SendVersionedAsync(http, v => new ChangeEquipmentTypeStatusCommand(id, v, status), ct)
+                    : ProblemFactory.ToProblem(http, error))
+            .RequirePermissionOf<ChangeEquipmentTypeStatusCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("Ngừng/dùng lại nhóm thiết bị (Active, Inactive) – không xóa (If-Match)");
     }
 
@@ -80,7 +84,7 @@ public sealed class AssetModule : IModule
         var equipment = api.MapResource("Equipment", "AST");
 
         equipment.MapGet("/", async ([AsParameters] EquipmentListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListEquipmentQuery(p.ToPageRequest(), p.Search, p.TypeId, p.LifecycleStatus, p.TechnicalStatus, p.DepartmentId), ct))
+                (await sender.Send(new ListEquipmentQuery(p.ToPageRequest(), p.Search, p.TypeId, p.LifecycleStatus, p.TechnicalStatus, p.DepartmentId, p.NotOperational == true), ct))
                 .ToOk(http))
             .WithSummary("API-AST-01 · Danh sách thiết bị trong phạm vi quyền");
 
@@ -106,10 +110,11 @@ public sealed class AssetModule : IModule
                 AssetHttp.Accepted(http, await sender.Send(new SubmitEquipmentDisposalCommand(id), ct)))
             .WithSummary("FR-AST-006 · Trình thanh lý (202); duyệt xong thiết bị Disposed, hồ sơ cũ vẫn tra cứu");
 
-        equipment.MapPost("/{id:guid}/Technical_Status", (Guid id, ChangeStatusRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+        equipment.MapPost("/{id:guid}/Technical_Status", async (Guid id, ChangeStatusRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 AssetHttp.TryEnum<EquipmentTechnicalStatus>(body.Status, "status", out var status, out var error)
-                    ? sender.SendVersionedAsync(http, v => new ChangeTechnicalStatusCommand(id, v, status), ct)
-                    : Task.FromResult(ProblemFactory.ToResult(http, error)))
+                    ? await sender.SendVersionedAsync(http, v => new ChangeTechnicalStatusCommand(id, v, status), ct)
+                    : ProblemFactory.ToProblem(http, error))
+            .RequirePermissionOf<ChangeTechnicalStatusCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("CL07 · Đổi tình trạng kỹ thuật (Operational, Faulty, Under_Maintenance) – khôi phục bị chặn khi còn báo hỏng (If-Match)");
 
         equipment.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly? from, [FromQuery(Name = "To")] DateOnly? to,
@@ -117,15 +122,21 @@ public sealed class AssetModule : IModule
                     [FromQuery(Name = "Format")] string? format, [FromQuery(Name = "Section")] string? section,
                     ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = AssetHttp.IsCsv(format);
-                var result = await sender.Send(new GetEquipmentReportQuery(from, to, dueBefore, departmentId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                // Mọi định dạng tệp (csv/xlsx/pdf) đi cùng cờ xuất như CSV trước đây (ghi nhật ký xuất).
+                var result = await sender.Send(new GetEquipmentReportQuery(from, to, dueBefore, departmentId, file is not null), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(AssetReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
-                        $"bao-cao-thiet-bi-{(section ?? "Statuses").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv")
-                    : Results.Ok(result.Value);
+                return file switch
+                {
+                    null => Results.Ok(result.Value),
+                    Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv => Results.File(AssetReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
+                        $"bao-cao-thiet-bi-{(section ?? "Statuses").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv"),
+                    _ => ReportFiles.File(http, file.Value, () => AssetReportCsv.Write(result.Value, section),
+                        () => AssetReportDocument.Build(result.Value, departmentId is not null), $"bao-cao-thiet-bi-{result.Value.From:yyyyMMdd}"),
+                };
             })
-            .WithSummary("API-AST-06 · Báo cáo thiết bị: theo đơn vị và trạng thái, bảo trì sắp/quá hạn, chi phí (Format=csv, Section=Statuses|Due|Costs)");
+            .Produces<EquipmentReportDto>()
+            .WithSummary("API-AST-06 · Báo cáo thiết bị: theo đơn vị và trạng thái, bảo trì sắp/quá hạn, chi phí (Format=csv|xlsx|pdf, Section=Statuses|Due|Costs cho csv)");
 
         equipment.MapGet("/{id:guid}/Assignments", async (Guid id, [FromQuery(Name = "At")] DateTimeOffset? at, ISender sender, HttpContext http,
                     CancellationToken ct) => (await sender.Send(new ListEquipmentAssignmentsQuery(id, at), ct)).ToOk(http))
@@ -148,6 +159,7 @@ public sealed class AssetModule : IModule
                 return (await sender.Send(new CreateMaintenanceRequestCommand(id, type, body.DueDate), ct))
                     .ToCreated(http, r => $"{Prefix}/Equipment/{id}/Maintenance_Requests");
             })
+            .RequirePermissionOf<CreateMaintenanceRequestCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("FR-AST-004/005 · Báo hỏng (Breakdown – thiết bị dừng ngay) hoặc lập bảo trì phòng ngừa (Preventive)");
 
         equipment.MapGet("/{id:guid}/Bookings", async (Guid id, [FromQuery(Name = "From")] DateTimeOffset? from,
@@ -182,6 +194,10 @@ public sealed class AssetModule : IModule
 
         var requests = api.MapResource("Maintenance_Request", "AST");
 
+        requests.MapGet("/", async ([AsParameters] MaintenanceListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListAllMaintenanceRequestsQuery(p.ToPageRequest(), p.Search, p.Status, p.Type, p.OpenOnly ?? false, p.Overdue ?? false), ct)).ToOk(http))
+            .WithSummary("FR-AST-004/005 · Phiếu bảo trì trên thiết bị xem được – Open_Only (đang mở, thiết bị hoạt động), Overdue, Status, Type, Search mã/tên thiết bị");
+
         requests.MapPost("/{id:guid}/Start", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new StartMaintenanceRequestCommand(id, v), ct))
             .WithSummary("Bắt đầu thực hiện – thiết bị Under_Maintenance (If-Match)");
@@ -198,6 +214,10 @@ public sealed class AssetModule : IModule
     private static void MapBookings(IEndpointRouteBuilder api)
     {
         var bookings = api.MapResource("Equipment_Booking", "AST");
+
+        bookings.MapGet("/Mine", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListMyEquipmentBookingsQuery(), ct)).ToOk(http))
+            .WithSummary("Lịch đặt thiết bị của tôi: chưa kết thúc và đã kết thúc trong 7 ngày (app di động)");
 
         bookings.MapPost("/", async (CreateEquipmentBookingRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
             {
@@ -247,6 +267,7 @@ public sealed class AssetModule : IModule
                         body.ExpiryRequired, body.EffectiveFrom, body.EffectiveTo, body.Basis), ct))
                     .ToCreated(http, r => $"{Prefix}/Equipment_Requirement");
             })
+            .RequirePermissionOf<CreateEquipmentRequirementCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("BR-EQC-01 · Thêm phiên bản yêu cầu (đóng phiên bản trước); miễn giấy cần quyền riêng");
 
         requirements.MapPost("/{id:guid}/End", (Guid id, EndEquipmentRequirementRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -260,7 +281,7 @@ public sealed class AssetModule : IModule
 
         certificates.MapGet("/", async ([AsParameters] CertificateListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListEquipmentCertificatesQuery(p.ToPageRequest(), p.Search, p.EquipmentId, p.Kind, p.LifecycleStatus,
-                    p.VerificationStatus), ct)).ToOk(http))
+                    p.VerificationStatus, p.Expiry), ct)).ToOk(http))
             .WithSummary("API-EQC-01 · Danh sách giấy kiểm định/hiệu chuẩn trong phạm vi quyền");
 
         certificates.MapPost("/", async (SaveEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -269,6 +290,7 @@ public sealed class AssetModule : IModule
                 return (await sender.Send(new CreateEquipmentCertificateCommand(body.EquipmentId, body.PreviousCertificateId, content), ct))
                     .ToCreated(http, c => $"{Prefix}/Equipment_Certificate/{c.Id}");
             })
+            .RequirePermissionOf<CreateEquipmentCertificateCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("API-EQC-02 · Tạo hồ sơ kỳ mới (nháp); gia hạn = hồ sơ mới liên kết kỳ trước (FR-EQC-007)");
 
         certificates.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -280,6 +302,7 @@ public sealed class AssetModule : IModule
                 if (!AssetHttp.TryContent(body, out var content, out var error)) return ProblemFactory.ToResult(http, error);
                 return await sender.SendVersionedAsync(http, v => new UpdateEquipmentCertificateCommand(id, v, body.PreviousCertificateId, content), ct);
             })
+            .RequirePermissionOf<UpdateEquipmentCertificateCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("API-EQC-04 · Sửa nháp (If-Match); Equipment_ID không đổi; kết luận xác minh bị xóa");
 
         certificates.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -290,21 +313,26 @@ public sealed class AssetModule : IModule
                     [FromQuery(Name = "Kind")] EquipmentCertificateKind? kind, [FromQuery(Name = "Format")] string? format,
                     [FromQuery(Name = "Section")] string? section, ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = AssetHttp.IsCsv(format);
-                var result = await sender.Send(new GetCertificateReportQuery(from, to, kind, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var result = await sender.Send(new GetCertificateReportQuery(from, to, kind, file is not null), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(AssetReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
-                        $"bao-cao-giay-thiet-bi-{(section ?? "Expiring").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv")
-                    : Results.Ok(result.Value);
+                return file switch
+                {
+                    null => Results.Ok(result.Value),
+                    Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv => Results.File(AssetReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
+                        $"bao-cao-giay-thiet-bi-{(section ?? "Expiring").ToLowerInvariant()}-{result.Value.From:yyyyMMdd}.csv"),
+                    _ => ReportFiles.File(http, file.Value, () => AssetReportCsv.Write(result.Value, section),
+                        () => AssetReportDocument.Build(result.Value, kind?.ToString()), $"bao-cao-giay-thiet-bi-{result.Value.From:yyyyMMdd}"),
+                };
             })
-            .WithSummary("API-EQC-06 · Báo cáo giấy: sắp hết hạn (đã có kỳ sau?), theo trạng thái, thiết bị chưa cấu hình (Format=csv, Section=Expiring|Statuses|Unconfigured)");
+            .WithSummary("API-EQC-06 · Báo cáo giấy: sắp hết hạn (đã có kỳ sau?), theo trạng thái, thiết bị chưa cấu hình (Format=csv|xlsx|pdf, Section=Expiring|Statuses|Unconfigured cho csv)");
 
-        certificates.MapPost("/{id:guid}/Verify", (Guid id, VerifyEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+        certificates.MapPost("/{id:guid}/Verify", async (Guid id, VerifyEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 AssetHttp.TryEnum<EquipmentCertificateVerificationStatus>(body.VerificationStatus, "verificationStatus", out var status, out var error)
                 && AssetHttp.TryEnum<EquipmentCertificateAcceptanceResult>(body.AcceptanceResult, "acceptanceResult", out var acceptance, out error)
-                    ? sender.SendVersionedAsync(http, v => new VerifyEquipmentCertificateCommand(id, v, status, acceptance, body.Note), ct)
-                    : Task.FromResult(ProblemFactory.ToResult(http, error)))
+                    ? await sender.SendVersionedAsync(http, v => new VerifyEquipmentCertificateCommand(id, v, status, acceptance, body.Note), ct)
+                    : ProblemFactory.ToProblem(http, error))
+            .RequirePermissionOf<VerifyEquipmentCertificateCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("API-EQC-08 · Xác minh và kết luận kỹ thuật (Verified/Needs_Info/Rejected + Accepted/Not_Accepted) (If-Match)");
 
         certificates.MapPost("/{id:guid}/Revoke", (Guid id, RevokeEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -354,12 +382,8 @@ internal static class AssetHttp
         return true;
     }
 
-    public static bool IsCsv(string? format) => string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-
-    public static IResult Accepted(HttpContext http, Result<Ems.Modules.Platform.Contracts.WorkflowInstanceDto> result) =>
-        result.IsSuccess
-            ? TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-            : ProblemFactory.ToResult(http, result.Error);
+    public static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<Ems.Modules.Platform.Contracts.WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<Ems.Modules.Platform.Contracts.WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 
     /// <summary>409 kèm kết quả đánh giá (lý do, giấy thiếu, khoảng không đáp ứng – FR-EQC-010) trong phần mở rộng <c>eligibility</c>.</summary>
     public static IResult NotEligible(HttpContext http, EligibilityResultDto eligibility)
@@ -368,6 +392,23 @@ internal static class AssetHttp
         problem.Extensions["eligibility"] = eligibility;
         return TypedResults.Problem(problem);
     }
+}
+
+internal sealed class MaintenanceListParameters : PageQueryParameters
+{
+    [FromQuery(Name = "Status")]
+    public MaintenanceRequestStatus? Status { get; set; }
+
+    [FromQuery(Name = "Type")]
+    public MaintenanceRequestType? Type { get; set; }
+
+    /// <summary>Đang mở (Open, In_Progress) trên thiết bị đang hoạt động – đúng điều kiện đếm của ô trang chủ AST.Maintenance_Open.</summary>
+    [FromQuery(Name = "Open_Only")]
+    public bool? OpenOnly { get; set; }
+
+    /// <summary>Đang mở và quá ngày đến hạn.</summary>
+    [FromQuery(Name = "Overdue")]
+    public bool? Overdue { get; set; }
 }
 
 internal sealed class EquipmentTypeListParameters : PageQueryParameters
@@ -389,10 +430,18 @@ internal sealed class EquipmentListParameters : PageQueryParameters
 
     [FromQuery(Name = "Department_ID")]
     public Guid? DepartmentId { get; set; }
+
+    /// <summary>Đang dùng nhưng không ở tình trạng Operational – thẻ trang chủ.</summary>
+    [FromQuery(Name = "Not_Operational")]
+    public bool? NotOperational { get; set; }
 }
 
 internal sealed class CertificateListParameters : PageQueryParameters
 {
+    /// <summary>Expired | Expiring (30 ngày) – giấy mới nhất của từng thiết bị theo loại, như thẻ trang chủ.</summary>
+    [FromQuery(Name = "Expiry")]
+    public string? Expiry { get; set; }
+
     [FromQuery(Name = "Equipment_ID")]
     public Guid? EquipmentId { get; set; }
 

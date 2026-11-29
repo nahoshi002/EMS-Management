@@ -16,5 +16,7 @@
     <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
     <ProjectReference Include="..\..\Communication\Ems.Modules.Communication.Contracts\Ems.Modules.Communication.Contracts.csproj" />
     <ProjectReference Include="..\..\Risks\Ems.Modules.Risks.Contracts\Ems.Modules.Risks.Contracts.csproj" />
+    <!-- Tệp của hồ sơ và cổng EXT (chốt 2026-11-14): DOC tạo văn bản chứng từ thay người dùng, đọc tệp sau khi CASE kiểm tra quyền. -->
+    <ProjectReference Include="..\..\Documents\Ems.Modules.Documents.Contracts\Ems.Modules.Documents.Contracts.csproj" />
   </ItemGroup>
 </Project>

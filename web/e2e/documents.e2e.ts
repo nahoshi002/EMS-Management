@@ -1,0 +1,97 @@
+import { expect, test, type Page } from '@playwright/test';
+import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode } from './helpers';
+
+/**
+ * Sổ văn bản (chốt 2026-11-14): thêm văn bản kèm tệp một bước, lọc theo cây Loại, thông tin đến/đi trong chi tiết, giao xử lý, báo kết quả ở "Việc văn bản của tôi".
+ * Dùng tài khoản thử toàn quyền `toanquyen` (nhân viên TQ0001 – nằm ngoài 200 nhân viên đầu, kiểm tra ô chọn tìm phía máy chủ).
+ */
+const fullUser = process.env.E2E_FULL_USER ?? 'toanquyen';
+const assigneeEmployee = process.env.E2E_FULL_EMPLOYEE ?? 'TQ0001'; // ngoài 200 nhân viên đầu – kiểm tra ô chọn tìm phía máy chủ
+const modal = (page: Page) => page.locator('.ant-modal-wrap:visible .ant-modal-content').last();
+const drawer = (page: Page) => page.locator('.ant-drawer-open .ant-drawer-content').last();
+
+async function pick(page: Page, scope: ReturnType<typeof modal>, label: string, text: string) {
+  const item = scope.locator('.ant-form-item').filter({ hasText: label, has: page.locator('.ant-select') }).first();
+  await item.locator('.ant-select-selector').click();
+  await item.locator('input').fill(text);
+  await page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: text }).first().click();
+}
+
+test('sổ văn bản: thêm kèm tệp, lọc theo loại, giao xử lý và báo kết quả', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const run = uniqueCode('');
+  const token = await devToken(request, fullUser);
+  const type = await (await request.post(`${apiUrl}/api/v1/Document_Type`, { headers: bearer(token), data: { code: `T${run}`, name: `Loại E2E ${run}`, symbol: `E${run}`.slice(0, 20), retentionYears: 5 } })).json();
+
+  await loginAs(page, fullUser);
+  await page.goto('/doc/documents');
+  await page.getByRole('button', { name: 'Thêm văn bản' }).click();
+  const m = modal(page);
+  await m.locator('input[type=file]').setInputFiles({ name: 'quyet-dinh.pdf', mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.7\nE2E ${run}`) });
+  await m.getByLabel('Tên / tiêu đề').fill(`Quyết định E2E ${run}`);
+  await pick(page, m, 'Loại văn bản', `Loại E2E ${run}`);
+  const dept = m.locator('.ant-form-item').filter({ hasText: 'Đơn vị quản lý' }).first();
+  await dept.locator('.ant-select-selector').click();
+  await dept.locator('input').press('ArrowDown');
+  await dept.locator('input').press('Enter');
+  await m.getByLabel('Số, ký hiệu').fill(`${run}/QĐ-E2E`);
+  await m.getByLabel('Ngày văn bản').fill('02/11/2026');
+  await m.getByLabel('Ngày văn bản').press('Enter');
+  await m.getByLabel('Trích yếu').fill(`Trích yếu E2E ${run}`);
+  await m.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Đã thêm văn bản kèm tệp.')).toBeVisible();
+
+  // Chi tiết mở ngay: thông tin đến/đi + tệp phiên bản 1.
+  const d = drawer(page);
+  await expect(d).toContainText(`${run}/QĐ-E2E`);
+  await expect(d).toContainText(`Loại E2E ${run}`);
+  await expect(d).toContainText('quyet-dinh.pdf');
+
+  // Giao xử lý cho một nhân viên có tài khoản.
+  await d.getByRole('tab', { name: 'Giao xử lý' }).click();
+  await d.getByRole('button', { name: 'Giao xử lý' }).click();
+  const a = modal(page);
+  await pick(page, a, 'Nhân viên', assigneeEmployee);
+  await a.getByLabel('Nội dung, ý kiến chỉ đạo').fill('Triển khai trong khoa');
+  await a.getByRole('button', { name: 'Lưu' }).click();
+  await expect(d.locator('.ant-tabs-tabpane-active')).toContainText('Đang xử lý');
+  await d.locator('.ant-drawer-close').click();
+
+  // Cây "Theo loại" có loại mới, lọc ra đúng văn bản.
+  await page.getByRole('tab', { name: 'Theo loại' }).click();
+  await page.locator('.ant-menu-item').filter({ hasText: `Loại E2E ${run}` }).click();
+  const rows = page.locator('.ant-table-tbody tr.ant-table-row');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText(`Quyết định E2E ${run}`);
+  await expect(rows.first()).toContainText('1 việc đang xử lý');
+
+  // Người được giao: Việc văn bản của tôi → báo kết quả.
+  await page.goto('/doc/my');
+  const mine = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: `Quyết định E2E ${run}` });
+  // Việc thử của các lần chạy trước tích lũy trên LocalDB → văn bản mới có thể nằm ở trang sau: lật trang tới khi thấy.
+  const next = page.locator('.ant-tabs-tabpane-active .ant-pagination-next');
+  const pageToMine = async () => {
+    await expect(page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').first()).toBeVisible();
+    while ((await mine.count()) === 0 && (await next.count()) > 0 && !(await next.getAttribute('class'))?.includes('disabled')) {
+      await next.click();
+      await page.waitForTimeout(300);
+    }
+  };
+  await pageToMine();
+  await mine.getByRole('button', { name: 'Báo kết quả' }).click();
+  await modal(page).getByLabel('Kết quả').fill('Đã phổ biến');
+  await modal(page).getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.locator('.ant-modal')).toBeHidden();
+  // "Việc của tôi" sắp việc đang mở trước (theo trạng thái rồi hạn) → việc vừa hoàn thành chuyển xuống cuối danh sách; dữ liệu thử
+  // tích lũy nhiều trang nên lật lại tới dòng của lần chạy này.
+  if ((await mine.count()) === 0) {
+    await page.reload();
+    await pageToMine();
+  }
+  await expect(mine).toContainText('Hoàn thành');
+  // Báo cáo văn bản (API-DOC-06).
+  await page.goto('/doc/report');
+  await expect(page.getByText('Tổng văn bản')).toBeVisible();
+  expect(type.id).toBeTruthy();
+  expect(errors).toEqual([]);
+});

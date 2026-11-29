@@ -1,3 +1,5 @@
+using Ems.SharedKernel.Contracts;
+
 namespace Ems.Modules.TimeAttendance.Contracts;
 
 /// <summary>
@@ -23,10 +25,34 @@ public sealed record LockedAttendancePeriod(Guid PeriodId, string Code, int Vers
     IReadOnlyList<LockedAttendanceRow> Rows);
 
 /// <summary>Chi tiết công ngày: phút muộn/sớm, giờ ngoài ca, lượt đã ghép – tính lại từ dữ liệu gốc theo phiên bản quy tắc đã ghi.</summary>
+/// <param name="PendingApproval">Công nhập tay đang chờ xác nhận (quy trình SYS chưa kết thúc; trạng thái vẫn Nháp).</param>
+/// <param name="PendingAdjustmentIds">Giải trình đang chờ duyệt (trạng thái vẫn Nháp).</param>
 public sealed record AttendanceDetailDto(AttendanceDto Attendance, int LateMinutes, int EarlyMinutes, int OutsideShiftMinutes,
-    IReadOnlyList<DateTimeOffset> Punches, IReadOnlyList<AttendanceAdjustmentDto> Adjustments) : Ems.SharedKernel.Contracts.IVersionedDto
+    IReadOnlyList<DateTimeOffset> Punches, IReadOnlyList<AttendanceAdjustmentDto> Adjustments, bool PendingApproval = false,
+    IReadOnlyList<Guid>? PendingAdjustmentIds = null) : Ems.SharedKernel.Contracts.IVersionedDto
 {
     public string RowVersion => Attendance.RowVersion;
+}
+
+/// <summary>
+/// Dòng danh sách đơn nghỉ = các trường của LeaveRequestDto + tình trạng duyệt. Đơn giữ trạng thái Nháp trong lúc duyệt (sổ 06) nên
+/// <see cref="PendingApproval"/> cho biết đang chờ duyệt; <see cref="PendingCancellation"/> = đơn đã duyệt đang chờ duyệt hủy (FR-TIME-004).
+/// </summary>
+public sealed record LeaveRequestListItemDto(Guid Id, Guid EmployeeId, string Type, DateTimeOffset StartAt, DateTimeOffset EndAt, string? Reason,
+    string Status, DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion, bool PendingApproval, bool PendingCancellation) : IVersionedDto
+{
+    public static LeaveRequestListItemDto From(LeaveRequestDto d, bool pendingApproval, bool pendingCancellation) =>
+        new(d.Id, d.EmployeeId, d.Type, d.StartAt, d.EndAt, d.Reason, d.Status, d.CreatedAt, d.UpdatedAt, d.RowVersion, pendingApproval, pendingCancellation);
+}
+
+/// <summary>Dòng danh sách công ngày = các trường của AttendanceDto + <see cref="PendingApproval"/> (công nhập tay đang chờ xác nhận).</summary>
+public sealed record AttendanceListItemDto(Guid Id, Guid EmployeeId, Guid? ShiftAssignmentId, Guid PeriodId, DateOnly WorkDate, int WorkedMinutes,
+    int ApprovedOvertimeMinutes, string RuleVersion, string Status, DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion,
+    bool PendingApproval) : IVersionedDto
+{
+    public static AttendanceListItemDto From(AttendanceDto d, bool pendingApproval) =>
+        new(d.Id, d.EmployeeId, d.ShiftAssignmentId, d.PeriodId, d.WorkDate, d.WorkedMinutes, d.ApprovedOvertimeMinutes, d.RuleVersion, d.Status,
+            d.CreatedAt, d.UpdatedAt, d.RowVersion, pendingApproval);
 }
 
 /// <summary>Kết quả nhận lô lượt chấm công (API-TIME-09): mới, trùng (bỏ qua), xung đột và lỗi theo dòng.</summary>
@@ -72,3 +98,137 @@ public sealed record UpdateManualAttendanceRequest(int WorkedMinutes);
 public sealed record CreateAdjustmentRequest(string Reason, int? WorkedMinutes, int? ApprovedOvertimeMinutes, string? Status);
 
 public sealed record SaveLeaveRequestRequest(Guid EmployeeId, string Type, DateTimeOffset StartAt, DateTimeOffset EndAt, string? Reason);
+
+// ---- Máy chấm công LAN (chốt 2026-11-14: ZKTeco đẩy ADMS/iClock; chốt 2026-11-23: EMS kết nối máy qua IP tĩnh – mặc định) ----
+
+/// <summary>
+/// <paramref name="TimeZoneOffsetMinutes"/>: múi giờ đồng hồ máy (VN = 420); <paramref name="AllowedAddress"/>: IP/CIDR được phép gửi (máy tự đẩy).
+/// <paramref name="ConnectionMode"/>: Pull (mặc định – EMS kết nối <paramref name="NetworkAddress"/>:<paramref name="Port"/>) hoặc Push.
+/// <paramref name="SerialNumber"/> bỏ trống với Pull = EMS đọc từ máy. <paramref name="CommKey"/> trống khi sửa = giữ nguyên;
+/// <paramref name="ClearCommKey"/> = bỏ mật khẩu kết nối.
+/// </summary>
+public sealed record SaveTimeClockDeviceRequest(string? SerialNumber, string Name, Guid? DepartmentId, int? TimeZoneOffsetMinutes, string? AllowedAddress,
+    string? ConnectionMode = null, string? NetworkAddress = null, int? Port = null, int? CommKey = null, bool? ClearCommKey = null);
+
+/// <summary>
+/// <paramref name="Online"/>: máy liên lạc trong khoảng cấu hình (Attendance:TimeClock:OfflineAfterMinutes). Mật khẩu kết nối không trả về
+/// (<c>Device.CommKey</c> luôn trống) – <paramref name="HasCommKey"/> cho biết đã đặt hay chưa.
+/// </summary>
+public sealed record TimeClockDeviceViewDto(TimeClockDeviceDto Device, bool Online, DateTimeOffset? LastBatchAt, int ErrorBatches, bool HasCommKey = false)
+    : IVersionedDto
+{
+    public string RowVersion => Device.RowVersion;
+}
+
+/// <summary>Tìm máy theo IP tĩnh cài trên máy (cổng trống = 4370).</summary>
+public sealed record ProbeTimeClockRequest(string NetworkAddress, int? Port, int? CommKey);
+
+/// <summary>
+/// Thông tin máy đọc được khi kết nối: số serial, tên/model, firmware, giờ trên máy, số người và số lượt đang lưu.
+/// <paramref name="RegisteredDeviceId"/>: máy đã đăng ký trong công ty; <paramref name="RegisteredElsewhere"/>: serial đã thuộc công ty khác.
+/// </summary>
+public sealed record TimeClockProbeDto(string SerialNumber, string? DeviceName, string? Platform, string? Firmware, DateTime? DeviceTime, int Users, int Records,
+    Guid? RegisteredDeviceId, bool RegisteredElsewhere);
+
+/// <summary>Kết quả một lần tải lượt: số lượt trên máy, số dòng mới đưa vào lô, kết quả nhận (tạo/trùng/lỗi); <paramref name="BatchId"/> trống = không có lượt mới.</summary>
+public sealed record TimeClockSyncResultDto(Guid DeviceId, int RecordsOnDevice, int NewLines, int Created, int Duplicates, int Errors, Guid? BatchId,
+    DateTimeOffset SyncedAt);
+
+/// <summary>Mã chấm công (PIN trên máy) của nhân viên.</summary>
+public sealed record SaveTimeClockEnrollmentRequest(Guid EmployeeId, string Pin);
+
+public sealed record TimeClockEnrollmentViewDto(TimeClockEnrollmentDto Enrollment, string EmployeeCode, string EmployeeName) : IVersionedDto
+{
+    public string RowVersion => Enrollment.RowVersion;
+}
+
+// ---- Phân ca bệnh viện (chốt 2026-11-14) ----
+
+/// <summary><paramref name="Kind"/>: Work (ca làm) hoặc Duty (ca trực); <paramref name="RestAfterMinutes"/>: nghỉ tối thiểu sau ca (0 = cấu hình chung).</summary>
+public sealed record SaveShiftSettingRequest(Guid WorkShiftId, string Kind, bool IsNight, int RestAfterMinutes);
+
+/// <summary>Ca kèm thuộc tính phân ca (chưa khai báo: ca làm, ca đêm = ca qua đêm, nghỉ theo cấu hình chung).</summary>
+public sealed record ShiftSettingViewDto(WorkShiftDto Shift, string Kind, bool IsNight, int RestAfterMinutes, bool Configured, string? SettingRowVersion);
+
+/// <summary><paramref name="Days"/>: mã ca theo từng ngày của chu kỳ, null = nghỉ.</summary>
+public sealed record SaveRotationPatternRequest(string Code, string Name, IReadOnlyList<string?> Days);
+
+public sealed record RotationPatternViewDto(RotationPatternDto Pattern, IReadOnlyList<string?> Days) : IVersionedDto
+{
+    public string RowVersion => Pattern.RowVersion;
+}
+
+/// <summary><paramref name="DaysOfWeek"/>: các số 1–7 (1 = thứ Hai), vd "1234567".</summary>
+public sealed record SaveStaffingRequirementRequest(Guid DepartmentId, Guid WorkShiftId, Guid? PositionId, int MinCount, string DaysOfWeek);
+
+public sealed record CreateRosterRequest(Guid DepartmentId, DateOnly StartDate, DateOnly EndDate);
+
+/// <summary>Một ô: <paramref name="WorkShiftId"/> null = bỏ ô (nghỉ).</summary>
+public sealed record RosterCellRequest(Guid EmployeeId, DateOnly WorkDate, Guid? WorkShiftId);
+
+public sealed record SetRosterCellsRequest(IReadOnlyList<RosterCellRequest> Cells);
+
+/// <summary>Trải mẫu xoay ca cho nhóm nhân viên: ngày <paramref name="CycleStart"/> ứng với ngày 1 + độ lệch riêng từng người (chia nhóm so le).</summary>
+public sealed record ApplyPatternRequest(Guid RotationPatternId, IReadOnlyList<Guid> EmployeeIds, DateOnly? CycleStart, int Offset, bool StaggerEmployees,
+    bool Overwrite);
+
+public sealed record NewRosterVersionRequest(string Reason);
+
+public sealed record RosterEmployeeDto(Guid EmployeeId, string Code, string Name, Guid? PositionId);
+
+public sealed record RosterViolationDto(Guid EmployeeId, DateOnly Date, string Kind, string Message);
+
+public sealed record RosterShortageDto(DateOnly Date, Guid WorkShiftId, Guid? PositionId, int Required, int Assigned);
+
+public sealed record RosterLoadDto(Guid EmployeeId, int Shifts, int Nights, int Holidays, int Duties, int Minutes);
+
+/// <summary>
+/// Bảng phân ca kèm nhân viên của khoa, ô, phân ca đã có ngoài bảng (<paramref name="External"/>), vi phạm ràng buộc (chặn trình), thiếu định biên
+/// (cảnh báo) và số ca/ca đêm/ca lễ từng người.
+/// </summary>
+public sealed record RosterViewDto(RosterDto Roster, IReadOnlyList<RosterEmployeeDto> Employees, IReadOnlyList<RosterEntryDto> Entries,
+    IReadOnlyList<RosterCellRequest> External, IReadOnlyList<RosterViolationDto> Violations, IReadOnlyList<RosterShortageDto> Shortages,
+    IReadOnlyList<RosterLoadDto> Loads) : IVersionedDto
+{
+    public string RowVersion => Roster.RowVersion;
+}
+
+/// <summary><paramref name="Type"/>: Swap (đổi ca, chọn ca của đồng nghiệp) hoặc Cover (đồng nghiệp làm thay).</summary>
+public sealed record CreateShiftSwapRequest(string Type, Guid ShiftAssignmentId, Guid CounterpartEmployeeId, Guid? CounterpartAssignmentId, string Reason);
+
+public sealed record RespondShiftSwapRequest(bool Accept);
+
+public sealed record SwapShiftInfoDto(Guid AssignmentId, DateOnly WorkDate, string ShiftCode, string ShiftName);
+
+public sealed record ShiftSwapViewDto(ShiftSwapRequestDto Request, string RequesterName, string CounterpartName, SwapShiftInfoDto? RequesterShift,
+    SwapShiftInfoDto? CounterpartShift, bool IAmRequester, bool IAmCounterpart) : IVersionedDto
+{
+    public string RowVersion => Request.RowVersion;
+}
+
+/// <summary>Đồng nghiệp cùng khoa và các ca sắp tới của họ (chọn người đổi/làm thay).</summary>
+public sealed record SwapCandidateDto(Guid EmployeeId, string Code, string Name, IReadOnlyList<SwapShiftInfoDto> Shifts);
+
+// ---- Chấm công bằng điện thoại (KT-05 / GĐ 7, chốt 2026-11-14) ----
+
+/// <summary><paramref name="RadiusMeters"/>: bỏ trống = 200 m.</summary>
+public sealed record SaveGeofenceRequest(string Code, string Name, decimal Latitude, decimal Longitude, int? RadiusMeters, Guid? DepartmentId);
+
+/// <summary>
+/// Lượt chấm từ app. <paramref name="ClientEventId"/>: mã do app sinh cho lượt (gửi lại khi mất mạng không tạo lượt thứ hai);
+/// <paramref name="IsMocked"/>: hệ điều hành báo vị trí giả lập. Thời điểm tính công = lúc máy chủ nhận.
+/// </summary>
+public sealed record MobilePunchRequest(string ClientEventId, DateTimeOffset? ClientTime, decimal? Latitude, decimal? Longitude, int? AccuracyMeters,
+    bool IsMocked, string? DeviceInfo);
+
+/// <summary>Vùng chấm công đang dùng cho bản đồ trên app (Google Maps, chốt 2026-11-23): tâm và bán kính.</summary>
+public sealed record MyGeofenceDto(Guid Id, string Name, decimal Latitude, decimal Longitude, int RadiusMeters);
+
+/// <summary>Lượt chấm kèm tên nhân viên và tên vùng gần nhất.</summary>
+public sealed record MobilePunchViewDto(MobilePunchDto Punch, string EmployeeCode, string EmployeeName, string? GeofenceName) : IVersionedDto
+{
+    public string RowVersion => Punch.RowVersion;
+}
+
+/// <summary>Duyệt lượt ngoài vùng: chấp nhận (ghi chú tùy chọn) hoặc loại (bắt buộc lý do).</summary>
+public sealed record ReviewMobilePunchRequest(string? Note);

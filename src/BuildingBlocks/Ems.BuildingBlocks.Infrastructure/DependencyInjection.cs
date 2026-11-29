@@ -32,7 +32,25 @@ public static class DependencyInjection
         services.AddEmsDbContext<SharedDbContext>(configuration, SharedDbContext.SchemaName);
         services.TryAddScoped<IAccessDeniedRecorder, AccessDeniedRecorder>();
         services.TryAddScoped<OutboxStore>();
+        services.TryAddSingleton<Application.Persistence.ISerialNumberLock, Persistence.SqlServerSerialNumberLock>(); // số tự sinh không trùng khi đồng thời (NFR-PERF-001)
+        services.TryAddSingleton<Application.Persistence.IExclusiveSection, Persistence.SqlServerExclusiveSection>(); // đoạn độc quyền không transaction (gọi hệ thống ngoài)
+        // Tệp Office (2026-11-23): xuất xlsx/pdf, nhập xlsx theo mẫu.
+        services.AddOptions<Documents.PdfFontOptions>().Bind(configuration.GetSection(Documents.PdfFontOptions.SectionName));
+        services.TryAddSingleton<Application.Exports.ITabularDocumentWriter, Documents.OfficeDocumentWriter>();
+        services.TryAddSingleton<Application.Exports.ISpreadsheetReader, Documents.ClosedXmlSpreadsheetReader>();
+        // Thể thức văn bản (NĐ 30/2020 – 2026-11-28): phần đầu, khối ký theo cấu hình "Reports".
+        services.AddOptions<Application.Exports.ReportHeaderOptions>().Bind(configuration.GetSection(Application.Exports.ReportHeaderOptions.SectionName));
+        services.TryAddScoped<Application.Exports.IReportHeaderBuilder, Documents.ReportHeaderBuilder>();
+        // Module cấu hình (2026-11-23): mã hóa khóa bí mật, nạp lại sau khi lưu; IOptions<T> luôn đọc giá trị hiện hành (cấu hình sửa trên màn hình áp dụng ngay).
+        services.TryAddSingleton<Settings.SettingsServices>();
+        services.TryAddSingleton<Application.Settings.ISettingsSecrets>(sp => sp.GetRequiredService<Settings.SettingsServices>());
+        services.TryAddSingleton<Application.Settings.ISettingsReloader>(sp => sp.GetRequiredService<Settings.SettingsServices>());
+        services.AddOptions();
+        services.Replace(ServiceDescriptor.Singleton(typeof(Microsoft.Extensions.Options.IOptions<>), typeof(Settings.LiveOptions<>)));
         services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.SectionName));
+        // Bộ nhớ tạm trong tiến trình (tối ưu 2026-11-29): trang tổng quan, quyền đã giải.
+        services.AddMemoryCache();
+        services.AddOptions<Application.Dashboard.DashboardOptions>().Bind(configuration.GetSection(Application.Dashboard.DashboardOptions.SectionName));
 
         // ADR-0005: kho tệp sau IFileStore; Dev dùng thư mục cục bộ, production chọn khi chốt KT-04.
         services.AddOptions<LocalFileStoreOptions>().Bind(configuration.GetSection(LocalFileStoreOptions.SectionName));

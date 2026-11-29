@@ -25,7 +25,10 @@ namespace Ems.Modules.Customers.Application.Profiles;
 // tách vai trò – UAT-108), FR-CRM-005 (hợp đồng, công nợ theo quyền – UAT-111), API-CRM-01..05, CL11, UI-CRM-01.
 
 [RequirePermission(CustomerPermissions.CustomerRead)]
-public sealed record ListCustomersQuery(PageRequest Page, CustomerStatus? Status, string? Segment, Guid? OwnerUserId) : IQuery<PagedResult<CustomerDto>>;
+/// <summary>Search: theo mã/tên/mã số thuế đối tác hoặc nhóm khách hàng.</summary>
+/// <param name="CreatedFrom">Tạo từ ngày (giờ Việt Nam) – thẻ trang chủ CRM.New_Customers_Month.</param>
+public sealed record ListCustomersQuery(PageRequest Page, CustomerStatus? Status, string? Segment, Guid? OwnerUserId, string? Search = null,
+    DateOnly? CreatedFrom = null) : IQuery<PagedResult<CustomerListItemDto>>;
 
 [RequirePermission(CustomerPermissions.CustomerRead)]
 public sealed record GetCustomerQuery(Guid Id) : IQuery<CustomerDetailDto>;
@@ -36,12 +39,12 @@ public sealed record FindDuplicatesQuery(string? TaxNumber, string? Email, strin
 
 /// <summary>API-CRM-02: hồ sơ nháp trên đối tác có sẵn hoặc đối tác mới.</summary>
 [RequirePermission(CustomerPermissions.CustomerCreate)]
-public sealed record CreateCustomerCommand(Guid? PartnerId, NewPartnerRequest? NewPartner, Guid OwnerUserId, string? Segment, bool ConfirmDuplicate)
+public sealed record CreateCustomerCommand(Guid? PartnerId, NewPartnerRequest? NewPartner, Guid OwnerEmployeeId, string? Segment, bool ConfirmDuplicate)
     : ICommand<CustomerDetailDto>;
 
 /// <summary>API-CRM-04 (If-Match): người phụ trách, nhóm khách hàng.</summary>
 [RequirePermission(CustomerPermissions.CustomerUpdate)]
-public sealed record UpdateCustomerCommand(Guid Id, byte[] RowVersion, Guid OwnerUserId, string? Segment) : ICommand<CustomerDetailDto>;
+public sealed record UpdateCustomerCommand(Guid Id, byte[] RowVersion, Guid OwnerEmployeeId, string? Segment) : ICommand<CustomerDetailDto>;
 
 /// <summary>API-CRM-05: trình hồ sơ nháp qua SYS (202).</summary>
 [RequirePermission(CustomerPermissions.CustomerSubmit)]
@@ -67,7 +70,7 @@ internal sealed class CreateCustomerValidator : AbstractValidator<CreateCustomer
 {
     public CreateCustomerValidator()
     {
-        RuleFor(x => x.OwnerUserId).RequiredId();
+        RuleFor(x => x.OwnerEmployeeId).RequiredId();
         RuleFor(x => x.Segment).MaximumLength(100);
         When(x => x.NewPartner is not null, () =>
         {
@@ -84,7 +87,7 @@ internal sealed class UpdateCustomerValidator : AbstractValidator<UpdateCustomer
 {
     public UpdateCustomerValidator()
     {
-        RuleFor(x => x.OwnerUserId).RequiredId();
+        RuleFor(x => x.OwnerEmployeeId).RequiredId();
         RuleFor(x => x.Segment).MaximumLength(100);
     }
 }
@@ -132,7 +135,7 @@ internal sealed class CustomerHandlers(
     IDocumentsModuleApi documents,
     IWorkflowModuleApi workflow,
     TimeProvider clock) :
-    IQueryHandler<ListCustomersQuery, PagedResult<CustomerDto>>,
+    IQueryHandler<ListCustomersQuery, PagedResult<CustomerListItemDto>>,
     IQueryHandler<GetCustomerQuery, CustomerDetailDto>,
     IQueryHandler<FindDuplicatesQuery, IReadOnlyList<DuplicateCandidateDto>>,
     ICommandHandler<CreateCustomerCommand, CustomerDetailDto>,
@@ -147,17 +150,32 @@ internal sealed class CustomerHandlers(
     private static readonly SortMap<Customer> Sort = new SortMap<Customer>().Add("segment", c => c.Segment!).Add("createdAt", c => c.CreatedAt)
         .Default("-createdAt");
 
-    public async Task<Result<PagedResult<CustomerDto>>> Handle(ListCustomersQuery query, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<CustomerListItemDto>>> Handle(ListCustomersQuery query, CancellationToken cancellationToken)
     {
         var ids = (await access.CustomerIdsAsync(db, CustomerPermissions.CustomerRead, cancellationToken))?.ToList();
         var segment = query.Segment?.Trim();
-        return await db.Customers.AsNoTracking()
+        var search = query.Search?.Trim();
+        var matchedPartners = string.IsNullOrEmpty(search) ? null : await partners.FindPartnerIdsAsync(search, 500, cancellationToken);
+        var createdFrom = query.CreatedFrom is { } from ? EmsTime.StartOfLocalDayUtc(from) : (DateTimeOffset?)null;
+        var page = await db.Customers.AsNoTracking()
             .WhereIf(ids is not null, c => ids!.Contains(c.Id))
+            .WhereIf(createdFrom is not null, c => c.CreatedAt >= createdFrom)
+            .WhereIf(matchedPartners is not null, c => matchedPartners!.Contains(c.PartnerId) || (c.Segment != null && c.Segment.Contains(search!)))
             .WhereIf(query.Status is not null, c => c.Status == query.Status)
             .WhereIf(query.Status is null, c => c.Status != CustomerStatus.Merged)
             .WhereIf(!string.IsNullOrEmpty(segment), c => c.Segment == segment)
             .WhereIf(query.OwnerUserId is not null, c => c.OwnerUserId == query.OwnerUserId)
             .ToPageAsync(query.Page, Sort, CustomerMappings.Projection, cancellationToken);
+        if (page.IsFailure) return page.Error;
+        // Mã/tên đối tác đọc qua PUR theo lô (một lần cho cả trang), không đòi quyền PUR.Partner.Read của người xem.
+        var profiles = await partners.GetPartnerProfilesAsync(page.Value.Items.Select(c => c.PartnerId).Distinct().ToList(), cancellationToken);
+        var owners = await access.NamesAsync(page.Value.Items.Select(c => c.OwnerUserId), cancellationToken);
+        return new PagedResult<CustomerListItemDto>(
+            page.Value.Items.Select(c => new CustomerListItemDto(c,
+                profiles.TryGetValue(c.PartnerId, out var p) ? p.Code : string.Empty,
+                p?.Name ?? string.Empty,
+                owners.GetValueOrDefault(c.OwnerUserId)?.Name)).ToList(),
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
     public async Task<Result<CustomerDetailDto>> Handle(GetCustomerQuery query, CancellationToken cancellationToken)
@@ -173,9 +191,10 @@ internal sealed class CustomerHandlers(
     public async Task<Result<CustomerDetailDto>> Handle(CreateCustomerCommand command, CancellationToken cancellationToken)
     {
         if (command.PartnerId is null == command.NewPartner is null) return CustomerErrors.PartnerSourceInvalid;
-        if (!await access.IsActiveUserAsync(command.OwnerUserId, cancellationToken)) return CustomerErrors.UserNotActive;
-        if (!await access.CanOwnAsync(CustomerPermissions.CustomerCreate, command.OwnerUserId, cancellationToken))
-            return CommonErrors.ReferenceNotFound("User", "ownerUserId");
+        var owner = await access.OwnerOfEmployeeAsync(command.OwnerEmployeeId, "ownerEmployeeId", cancellationToken);
+        if (owner.IsFailure) return owner.Error;
+        if (!await access.CanOwnAsync(CustomerPermissions.CustomerCreate, owner.Value, cancellationToken))
+            return CommonErrors.ReferenceNotFound("Employee", "ownerEmployeeId");
 
         PartnerProfile? partner = null;
         if (command.PartnerId is { } partnerId)
@@ -198,7 +217,7 @@ internal sealed class CustomerHandlers(
             if (created.IsFailure) return created.Error;
             partner = created.Value;
         }
-        var customer = Customer.Create(currentUser.CompanyId, partner.Id, command.OwnerUserId, command.Segment);
+        var customer = Customer.Create(currentUser.CompanyId, partner.Id, owner.Value, command.Segment);
         db.Customers.Add(customer);
         if (duplicates.Count > 0)
             db.RecordAccess("Customer", customer.Id, "Create_Despite_Duplicate", new { duplicates = Describe(duplicates) });
@@ -212,14 +231,15 @@ internal sealed class CustomerHandlers(
         if (customer is null) return CommonErrors.NotFound(nameof(Customer));
         var version = db.CheckAndTrackVersion(customer, command.RowVersion);
         if (version.IsFailure) return version.Error;
-        if (command.OwnerUserId != customer.OwnerUserId)
+        var owner = await access.OwnerOfEmployeeAsync(command.OwnerEmployeeId, "ownerEmployeeId", cancellationToken);
+        if (owner.IsFailure) return owner.Error;
+        if (owner.Value != customer.OwnerUserId)
         {
-            if (!await access.IsActiveUserAsync(command.OwnerUserId, cancellationToken)) return CustomerErrors.UserNotActive;
-            if (!await access.CanOwnAsync(CustomerPermissions.CustomerUpdate, command.OwnerUserId, cancellationToken))
-                return CommonErrors.ReferenceNotFound("User", "ownerUserId");
-            db.RecordAccess("Customer", customer.Id, "Change_Owner", new { from = customer.OwnerUserId, to = command.OwnerUserId });
+            if (!await access.CanOwnAsync(CustomerPermissions.CustomerUpdate, owner.Value, cancellationToken))
+                return CommonErrors.ReferenceNotFound("Employee", "ownerEmployeeId");
+            db.RecordAccess("Customer", customer.Id, "Change_Owner", new { from = customer.OwnerUserId, to = owner.Value });
         }
-        customer.Update(command.OwnerUserId, command.Segment);
+        customer.Update(owner.Value, command.Segment);
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(customer, cancellationToken);
     }
@@ -337,9 +357,9 @@ internal sealed class CustomerHandlers(
         var contact = await db.Contacts.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (contact is null) return null;
         var customerIds = await db.Customers.AsNoTracking().Where(c => c.PartnerId == contact.PartnerId).Select(c => c.Id).ToListAsync(cancellationToken);
-        foreach (var customerId in customerIds)
-            if (await access.CanAccessAsync(db, CustomerPermissions.ContactManage, customerId, cancellationToken)) return contact;
-        return null;
+        if (customerIds.Count == 0) return null;
+        var scope = await access.CustomerIdsAsync(db, CustomerPermissions.ContactManage, cancellationToken);
+        return scope is null || customerIds.Any(scope.Contains) ? contact : null;
     }
 
     /// <summary>
@@ -402,9 +422,10 @@ internal sealed class CustomerHandlers(
             receivables = (await finance.GetPartnerReceivablesAsync(customer.PartnerId, cancellationToken))
                 .Select(r => new ReceivableDto(r.DebtId, r.SourceType, r.SourceId, r.Amount, r.SettledAmount, r.Balance, r.CurrencyCode, r.DueDate, r.Status))
                 .ToList();
+        var owner = (await access.NamesAsync([customer.OwnerUserId], cancellationToken)).GetValueOrDefault(customer.OwnerUserId);
         return new CustomerDetailDto(customer.ToDto(),
             new PartnerSummaryDto(partner.Id, partner.Code, partner.Name, partner.Type, partner.TaxNumber, partner.Email, partner.IsActive),
-            contacts, openOpportunities, openTasks, contracts, receivables);
+            contacts, openOpportunities, openTasks, contracts, receivables, owner?.Name, owner?.EmployeeId);
     }
 }
 

@@ -17,20 +17,27 @@ internal sealed class DepartmentExportHandler(IOrganizationDbContext db) : IExpo
 
     public string RequiredPermission => OrganizationPermissions.Department.Read;
 
-    public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Effective_On"];
+    public bool SupportsColumnFilters => true;
+
+    public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Branch_ID", "Effective_On"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
     {
         var status = filters.Enum<OrganizationStatus>("Status");
         var on = filters.Date("Effective_On");
+        var branch = filters.Guid("Branch_ID");
         if (status.IsFailure) return status.Error;
         if (on.IsFailure) return on.Error;
+        if (branch.IsFailure) return branch.Error;
         var search = filters.Text("Search");
         var day = on.Value ?? default;
 
-        var rows = await db.Departments.AsNoTracking()
+        var columns = db.Departments.AsNoTracking().ApplyFilters(filters.Columns, Departments.ListDepartmentsHandler.Sort);
+        if (columns.IsFailure) return columns.Error;
+        var rows = await columns.Value
             .WhereIf(search is not null, d => d.Code.Contains(search!) || d.Name.Contains(search!))
             .WhereIf(status.Value.HasValue, d => d.Status == status.Value)
+            .WhereIf(branch.Value.HasValue, d => d.BranchId == branch.Value)
             .WhereIf(on.Value.HasValue, d => d.EffectiveFrom <= day && (d.EffectiveTo == null || d.EffectiveTo > day))
             .OrderBy(d => d.Code).Take(maxRows + 1)
             .Select(d => new { d.Code, d.Name, d.ParentDepartmentId, d.EffectiveFrom, d.EffectiveTo, d.ManagerEmployeeId, d.Status })
@@ -57,6 +64,8 @@ internal sealed class PositionExportHandler(IOrganizationDbContext db) : IExport
 
     public string RequiredPermission => OrganizationPermissions.Position.Read;
 
+    public bool SupportsColumnFilters => true;
+
     public IReadOnlyList<string> Filters { get; } = ["Search", "Status", "Department_ID"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
@@ -67,7 +76,9 @@ internal sealed class PositionExportHandler(IOrganizationDbContext db) : IExport
         if (department.IsFailure) return department.Error;
         var search = filters.Text("Search");
 
-        var rows = await (from p in db.Positions.AsNoTracking()
+        var columns = db.Positions.AsNoTracking().ApplyFilters(filters.Columns, Positions.ListPositionsHandler.Sort);
+        if (columns.IsFailure) return columns.Error;
+        var rows = await (from p in columns.Value
                           join d in db.Departments.AsNoTracking() on p.DepartmentId equals d.Id
                           select new { p, DepartmentCode = d.Code })
             .WhereIf(search is not null, x => x.p.Code.Contains(search!) || x.p.Name.Contains(search!))

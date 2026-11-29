@@ -26,6 +26,15 @@ internal static class ContentJson
     public static string Text(string? value) => value?.Trim() ?? string.Empty;
 }
 
+/// <summary>
+/// Tìm trong cột nội dung lưu JSON (Risk_Context, Incident_Description): JSON mã hóa chữ có dấu thành chuỗi thoát Unicode (vd "ã" → "u00E3" có gạch chéo ngược), nên từ khóa phải mã hóa giống
+/// hệt mới khớp được bằng LIKE (ô tìm kiếm danh sách – ui-gaps 2026-11-22).
+/// </summary>
+public static class ContentSearch
+{
+    public static string Fragment(string term) => JsonSerializer.Serialize(term.Trim(), ContentJson.Options)[1..^1];
+}
+
 /// <summary>Risk_Context (FR-RSK-001): bối cảnh, nguyên nhân, hậu quả – đều bắt buộc.</summary>
 public sealed record RiskContent(string Context, string Cause, string Consequence)
 {

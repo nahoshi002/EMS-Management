@@ -1,4 +1,5 @@
 using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Workflow;
@@ -8,6 +9,7 @@ using Ems.Modules.Cases.Contracts;
 using Ems.Modules.Cases.Domain;
 using Ems.Modules.HumanResource.Contracts;
 using Ems.Modules.Security.Contracts;
+using Ems.SharedKernel.Results;
 using Ems.SharedKernel.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,49 +27,64 @@ public interface ICasesDbContext : IUnitOfWork
     DbSet<SLAPolicy> SLAPolicies { get; }
     DbSet<SLAPolicyState> SLAPolicyStates { get; }
     DbSet<SLAEvent> SLAEvents { get; }
+    DbSet<CaseAttachment> CaseAttachments { get; }
 }
 
 /// <summary>
 /// Mã quyền CASE (ma trận sổ 06: CASE "Xem tạo sửa trình" phạm vi được giao; EMP xem, gửi yêu cầu – bản thân; MAN xem, tạo đề nghị – đơn vị; APP xem
-/// phục vụ duyệt; LEAD báo cáo; AUD chỉ xem; ADMIN không). EXT (cổng đối tác) chưa làm – chốt 2026-11-12.
+/// phục vụ duyệt; LEAD báo cáo; AUD chỉ xem; ADMIN không). EXT: cổng đối tác (<see cref="PortalUse"/>) – chốt 2026-11-14.
 /// </summary>
 public static class CasePermissions
 {
+    [PermissionInfo("Xem hồ sơ khiếu nại", "Mở danh sách, chi tiết, tệp và lịch sử hồ sơ khiếu nại/yêu cầu trong phạm vi; cần cho mọi thao tác khác trên hồ sơ.")]
     public const string CaseRead = "CASE.Case.Read";
 
     /// <summary>Nhân viên tự gửi hồ sơ nội bộ, gửi bổ sung, đánh giá hài lòng hồ sơ của mình.</summary>
+    [PermissionInfo("Gửi hồ sơ nội bộ", "Nhân viên tự lập hồ sơ của mình, gửi bổ sung và đánh giá hài lòng khi hồ sơ đóng.")]
     public const string CaseCreate = "CASE.Case.Create";
 
     /// <summary>Ghi nhận hồ sơ bên ngoài thay khách hàng (FR-CASE-001).</summary>
+    [PermissionInfo("Tiếp nhận hồ sơ", "Ghi nhận hồ sơ thay khách hàng bên ngoài và tiếp nhận hồ sơ (bắt đầu tính SLA), kể cả hồ sơ gửi từ cổng khách hàng.")]
     public const string CaseReceive = "CASE.Case.Receive";
 
     /// <summary>Phân loại, giao chủ trì, phối hợp, trao đổi, yêu cầu bổ sung, liên kết nguồn.</summary>
+    [PermissionInfo("Xử lý hồ sơ", "Phân loại, giao người chủ trì, thêm người phối hợp, trao đổi, yêu cầu bổ sung, liên kết hồ sơ nguồn.")]
     public const string CaseProcess = "CASE.Case.Process";
 
     /// <summary>API-CASE-05: trình kết quả xử lý qua SYS.</summary>
+    [PermissionInfo("Trình kết quả xử lý", "Trình kết quả xử lý hồ sơ vào quy trình duyệt.")]
     public const string CaseSubmit = "CASE.Case.Submit";
 
     /// <summary>API-CASE-07/08: đóng theo kết quả đã duyệt, mở lại có lý do.</summary>
+    [PermissionInfo("Đóng / mở lại hồ sơ", "Đóng hồ sơ theo kết quả đã duyệt (gửi phản hồi cho người gửi) và mở lại có lý do.")]
     public const string CaseClose = "CASE.Case.Close";
 
     /// <summary>FR-CASE-002: xem hồ sơ hạn chế không tham gia – quyền riêng.</summary>
+    [PermissionInfo("Xem hồ sơ khiếu nại hạn chế", "Xem hồ sơ mức Hạn chế dù không tham gia xử lý.", Sensitive = true)]
     public const string CaseReadRestricted = "CASE.Case.ReadRestricted";
 
     /// <summary>FR-CASE-005: xem ghi chú nội bộ – quyền riêng.</summary>
+    [PermissionInfo("Xem ghi chú nội bộ của hồ sơ", "Xem các trao đổi, ghi chú và tệp đánh dấu nội bộ (không bao giờ hiện cho người gửi).", Sensitive = true)]
     public const string ActivityReadInternal = "CASE.CaseActivity.ReadInternal";
 
+    [PermissionInfo("Quản lý chính sách SLA", "Xem, tạo và sửa chính sách thời hạn phản hồi/giải quyết theo mức ưu tiên.")]
     public const string SlaPolicyManage = "CASE.SlaPolicy.Manage";
+    [PermissionInfo("Trình chính sách SLA", "Trình chính sách SLA vào quy trình duyệt trước khi áp dụng.")]
     public const string SlaPolicySubmit = "CASE.SlaPolicy.Submit";
 
     /// <summary>API-CASE-06, FR-CASE-008.</summary>
+    [PermissionInfo("Xem báo cáo khiếu nại", "Báo cáo tiếp nhận, đóng, mở lại, vi phạm SLA, nguyên nhân và mức hài lòng trong phạm vi.")]
     public const string ReportRead = "CASE.Report.Read";
+
+    /// <summary>
+    /// Vai trò EXT (chốt 2026-11-14): gửi hồ sơ, xem phần công khai, gửi bổ sung/tệp, đánh giá hài lòng hồ sơ của chính tổ chức. Phạm vi = khách hàng của
+    /// người liên hệ gắn tài khoản (CRM Contact_Portal_Account), không theo phạm vi quyền.
+    /// </summary>
+    [PermissionInfo("Dùng cổng khách hàng – hồ sơ", "Dành cho tài khoản khách hàng/đối tác: gửi hồ sơ, xem hồ sơ của tổ chức mình, trao đổi, gửi tệp, đánh giá hài lòng.")]
+    public const string PortalUse = "CASE.Portal.Use";
 }
 
-internal sealed class CasePermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(CasePermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class CasePermissionProvider() : ConstantsPermissionProvider(typeof(CasePermissions));
 
 /// <summary>Danh mục cấu hình (chốt 2026-11-12): trống ở cấu hình chính thức – chủ nghiệp vụ khai báo.</summary>
 public sealed class CaseOptions
@@ -83,6 +100,9 @@ public sealed class CaseOptions
 
     /// <summary>Tiền tố số hồ sơ tự sinh: {Prefix}-{yyyyMMdd}-{số thứ tự trong ngày}.</summary>
     public string NumberPrefix { get; set; } = "HS";
+
+    /// <summary>Cổng EXT: mức ưu tiên gán cho hồ sơ khách hàng tự gửi (bên xử lý đổi khi tiếp nhận); trống = mức đầu tiên trong danh mục.</summary>
+    public string? PortalDefaultPriority { get; set; }
 }
 
 public sealed class CasePriorityOption
@@ -138,12 +158,12 @@ internal sealed class CaseAccess(IPermissionService permissions, ICurrentUser cu
                                            || coordinated.Contains(c.Id)).Select(c => c.Id);
 
         IQueryable<Case> inScope;
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) inScope = db.Cases;
+        if (scopes.HasCompany()) inScope = db.Cases;
         else
         {
-            var assigned = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToList();
+            var assigned = scopes.AssignedIds().ToList();
             var owners = (await DepartmentOwnersAsync(scopes, cancellationToken)).ToList();
-            var self = scopes.Any(s => s.ScopeType == ScopeTypes.Self);
+            var self = scopes.HasSelf();
             inScope = db.Cases.Where(c => assigned.Contains(c.Id) || (c.OwnerUserId != null && owners.Contains(c.OwnerUserId.Value))
                                           || (self && involved.Contains(c.Id)));
         }
@@ -167,6 +187,16 @@ internal sealed class CaseAccess(IPermissionService permissions, ICurrentUser cu
     public async Task<bool> IsActiveUserAsync(Guid userId, CancellationToken cancellationToken) =>
         (await security.GetActiveUserIdsAsync([userId], cancellationToken)).Contains(userId);
 
+    /// <summary>Chọn người theo nhân viên (chốt 2026-11-13): tài khoản đang hoạt động của nhân viên; không có → lỗi trường.</summary>
+    public async Task<Result<Guid>> ResolveEmployeeUserAsync(Guid employeeId, string field, CancellationToken cancellationToken) =>
+        employeeId != Guid.Empty && await security.FindActiveUserIdByEmployeeAsync(employeeId, cancellationToken) is { } userId
+            ? userId
+            : Error.Validation(field, "Nhân viên được chọn chưa có tài khoản đang hoạt động.");
+
+    /// <summary>Tên "mã – tên nhân viên" của tài khoản (không cần IAM.User.Read).</summary>
+    public Task<IReadOnlyDictionary<Guid, PersonName>> NamesAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
+        humanResource.GetUserDisplayNamesAsync(userIds.Where(id => id != Guid.Empty).Distinct().ToList(), cancellationToken);
+
     /// <summary>Đơn vị chủ trì = đơn vị công tác chính hôm nay của chủ trì.</summary>
     public async Task<Guid?> LeadDepartmentAsync(Guid? ownerUserId, CancellationToken cancellationToken)
     {
@@ -179,13 +209,8 @@ internal sealed class CaseAccess(IPermissionService permissions, ICurrentUser cu
 
     private async Task<HashSet<Guid>> DepartmentOwnersAsync(IReadOnlyList<PermissionScope> scopes, CancellationToken cancellationToken)
     {
-        var users = new HashSet<Guid>();
-        var today = clock.GetLocalToday();
-        foreach (var department in scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct())
-            foreach (var employee in await humanResource.GetPrimaryEmployeeIdsAsync(department, today, cancellationToken))
-                if (await security.FindActiveUserIdByEmployeeAsync(employee, cancellationToken) is { } user)
-                    users.Add(user);
-        return users;
+        var departments = scopes.DepartmentIds().Distinct().ToList();
+        return departments.Count == 0 ? [] : (await humanResource.GetDepartmentUserIdsAsync(departments, clock.GetLocalToday(), cancellationToken)).ToHashSet();
     }
 }
 
@@ -283,6 +308,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddCasesApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, CasesDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<ICaseModuleApi, CaseModuleApi>();
         services.AddOptions<CaseOptions>();
@@ -296,6 +322,34 @@ public static class DependencyInjection
         services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<SlaPolicyWorkflow>());
         services.AddScoped<IResourceAccessProvider, CaseResourceAccess>();
         services.AddScoped<IResourceAccessProvider, SlaPolicyResourceAccess>();
+        services.AddScoped<Portal.PortalNotifier>();
+        services.AddScoped<IResourceAccessProvider, Portal.PortalCaseResourceAccess>();
+        AddExports(services);
         return services;
     }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        services.AddListExport<CaseListItemDto>("Case", CasePermissions.CaseRead, ["Search", "Status", "Type", "Priority", "Mine", "Open_Only"],
+            (f, page) =>
+            {
+                var status = f.Enum<CaseStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Paged(new ListCasesQuery(page, status.Value, f.Text("Type"), f.Text("Priority"), IsTrue(f.Text("Mine")), f.Text("Search"),
+                    IsTrue(f.Text("Open_Only"))));
+            },
+            ListExports.Col<CaseListItemDto>("Số hồ sơ", r => r.Case.Number),
+            ListExports.Col<CaseListItemDto>("Loại", r => r.Case.Type),
+            ListExports.Col<CaseListItemDto>("Ưu tiên", r => r.Case.Priority),
+            ListExports.Col<CaseListItemDto>("Khách hàng", r => r.Case.CustomerId is null ? "Nội bộ" : r.CustomerName ?? r.Case.CustomerId.ToString()),
+            ListExports.Col<CaseListItemDto>("Chủ trì", r => r.OwnerName ?? r.Case.OwnerUserId?.ToString()),
+            ListExports.Col<CaseListItemDto>("Bảo mật", r => r.Case.Classification switch { "Normal" => "Thường", "Restricted" => "Hạn chế", _ => r.Case.Classification }),
+            ListExports.Col<CaseListItemDto>("Trạng thái", r => StatusLabels.Of(r.Case.Status)),
+            ListExports.Col<CaseListItemDto>("Tạo lúc", r => r.Case.CreatedAt, CellKind.DateTime));
+    }
+
+    private static bool IsTrue(string? value) => bool.TryParse(value, out var b) && b;
 }

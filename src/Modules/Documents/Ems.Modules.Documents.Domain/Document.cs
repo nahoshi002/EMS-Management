@@ -49,6 +49,13 @@ public sealed partial class Document
         Status = Transitions.Move(Status, DocumentStatus.Reviewed);
     }
 
+    /// <summary>
+    /// Ký số VNPT SmartCA (2026-11-28, chủ dự án): ký văn bản đã duyệt KHÔNG đổi trạng thái quy trình; bản đã ký lưu thành phiên bản mới, bản gốc giữ nguyên
+    /// (AC08 "Ký và lưu kết quả với bản gốc"). Chỉ khi Đã duyệt hoặc Đã ký (ghi nhận tay), chưa phát hành.
+    /// </summary>
+    public void EnsureCanDigitallySign() =>
+        Guard.Against(Status is not (DocumentStatus.Reviewed or DocumentStatus.Signed), DocumentErrors.DigitalSignNotAllowed);
+
     /// <summary>AC08 "Cần chữ ký theo quy trình" → "Ký và lưu kết quả với bản gốc".</summary>
     public void Sign() => Status = Transitions.Move(Status, DocumentStatus.Signed);
 
@@ -63,6 +70,17 @@ public sealed partial class Document
     public void Supersede() => Status = Transitions.Move(Status, DocumentStatus.Superseded);
 
     public void Archive() => Status = Transitions.Move(Status, DocumentStatus.Archived);
+
+    /// <summary>
+    /// Hết hạn lưu (FR-DOC-007, chốt 2026-11-14): Worker chuyển Lưu trữ từ mọi trạng thái chưa lưu trữ – kể cả văn bản đến chỉ được ghi nhận, chưa từng phát hành.
+    /// Trả false nếu đã lưu trữ.
+    /// </summary>
+    public bool ArchiveForRetention()
+    {
+        if (Status == DocumentStatus.Archived) return false;
+        Status = DocumentStatus.Archived;
+        return true;
+    }
 
     private void SetMetadata(string code, string name, string type, string classification)
     {

@@ -25,37 +25,46 @@ public interface IFinanceDbContext : IUnitOfWork
 /// <summary>Mã quyền FIN (vai trò FIN trong ma trận sổ 06; ADMIN không mặc nhiên có – BR-IAM-02).</summary>
 public static class FinancePermissions
 {
+    [PermissionInfo("Xem ngân sách", "Xem ngân sách trong phạm vi đơn vị.")]
     public const string BudgetRead = "FIN.Budget.Read";
+    [PermissionInfo("Quản lý ngân sách", "Tạo, sửa, điều chỉnh (phiên bản mới), đóng ngân sách.")]
     public const string BudgetManage = "FIN.Budget.Manage";
+    [PermissionInfo("Trình duyệt ngân sách", "Trình ngân sách vào quy trình duyệt.")]
     public const string BudgetSubmit = "FIN.Budget.Submit";
+    [PermissionInfo("Xem báo cáo ngân sách", "Báo cáo ngân sách: đã cam kết, đã chi, còn khả dụng.")]
     public const string BudgetReport = "FIN.Budget.Report";
 
+    [PermissionInfo("Xem đề nghị thu chi", "Xem đề nghị thanh toán, thu, tạm ứng, quyết toán tạm ứng trong phạm vi.")]
     public const string RequestRead = "FIN.FinanceRequest.Read";
+    [PermissionInfo("Lập đề nghị thu chi", "Tạo, sửa, hủy đề nghị thanh toán/thu/tạm ứng.")]
     public const string RequestCreate = "FIN.FinanceRequest.Create";
+    [PermissionInfo("Trình duyệt đề nghị thu chi", "Trình đề nghị thu chi vào quy trình duyệt.")]
     public const string RequestSubmit = "FIN.FinanceRequest.Submit";
 
+    [PermissionInfo("Xem chứng từ thu chi", "Xem các khoản đã thu, đã chi.")]
     public const string PaymentRead = "FIN.Payment.Read";
 
     /// <summary>Ghi thanh toán thực tế, đối soát, hủy thanh toán chưa đối soát (API-FIN-08).</summary>
+    [PermissionInfo("Ghi nhận thu chi", "Ghi nhận, đối soát, hủy khoản thu/chi.")]
     public const string PaymentManage = "FIN.Payment.Manage";
 
     /// <summary>FR-FIN-007 xuất chứng từ cho phần mềm kế toán.</summary>
+    [PermissionInfo("Xuất dữ liệu kế toán", "Xuất tệp chứng từ cho phần mềm kế toán.", CompanyWideOnly = true)]
     public const string AccountingExport = "FIN.Payment.Export";
 
+    [PermissionInfo("Xem công nợ", "Xem công nợ phải thu, phải trả và các lần thanh toán công nợ.", CompanyWideOnly = true)]
     public const string DebtRead = "FIN.Debt.Read";
 
     /// <summary>FR-FIN-006: bỏ qua cảnh báo trùng kèm lý do.</summary>
+    [PermissionInfo("Vượt cảnh báo trùng chứng từ", "Cho phép vẫn ghi khi hệ thống cảnh báo chứng từ có thể trùng.", Sensitive = true)]
     public const string DuplicateOverride = "FIN.Duplicate.Override";
 
     /// <summary>FR-FIN-008 dòng tiền, tuổi nợ, số dư tạm ứng.</summary>
+    [PermissionInfo("Xem báo cáo tài chính", "Báo cáo dòng tiền và tuổi nợ.", CompanyWideOnly = true)]
     public const string ReportRead = "FIN.Report.Read";
 }
 
-internal sealed class FinancePermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(FinancePermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class FinancePermissionProvider() : ConstantsPermissionProvider(typeof(FinancePermissions));
 
 /// <summary>Phạm vi đề nghị: người lập là mình hoặc nhân viên nhận thuộc phạm vi (Self/Department/Assigned_Record).</summary>
 internal sealed record RequestScope(IReadOnlyCollection<Guid> EmployeeIds, Guid UserId)
@@ -81,8 +90,8 @@ internal sealed class FinAccess(IPermissionService permissions, ICurrentUser cur
     public async Task<IReadOnlyCollection<Guid>?> DepartmentsAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
-        return scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
+        if (scopes.HasCompany()) return null;
+        return scopes.DepartmentIds().ToHashSet();
     }
 
     public async Task<bool> CanAccessBudgetAsync(string permissionCode, Budget budget, CancellationToken cancellationToken) =>
@@ -92,11 +101,11 @@ internal sealed class FinAccess(IPermissionService permissions, ICurrentUser cur
     public async Task<RequestScope?> RequestsAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
-        var ids = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Self) && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
+        if (scopes.HasCompany()) return null;
+        var ids = scopes.AssignedIds().ToHashSet();
+        if (scopes.HasSelf() && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
             ids.Add(self);
-        foreach (var department in scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct())
+        foreach (var department in scopes.DepartmentIds().Distinct())
             ids.UnionWith(await humanResource.GetPrimaryEmployeeIdsAsync(department, clock.GetLocalToday(), cancellationToken));
         return new RequestScope(ids, currentUser.UserId);
     }

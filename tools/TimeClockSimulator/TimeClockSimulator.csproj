@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Máy chấm công ZKTeco giả lập (giao thức TCP 4370) – thử "EMS kết nối máy qua IP" khi chưa có máy thật (chốt 2026-11-23). Không phụ thuộc gói ngoài. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Ems.Tools.TimeClockSimulator</RootNamespace>
+    <AssemblyName>TimeClockSimulator</AssemblyName>
+  </PropertyGroup>
+</Project>

@@ -256,6 +256,8 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+# Script sao lưu/khôi phục EMS (NFR-DATA-002) – không phải thư mục backup của Visual Studio.
+!deploy/backup/
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/
@@ -362,4 +364,40 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 # Báo cáo của ModelGen
+tools/ModelGen/out/
+
+# ---- EMS: môi trường, bí mật và dữ liệu cục bộ (không bao giờ commit) ----
+# Biến môi trường: chỉ giữ tệp mẫu .env.example (quy tắc 12 – AGENTS.md).
+.env
+.env.*
+*.env
+!.env.example
+!**/.env.example
+# User-secrets/cấu hình cá nhân và Claude Code cục bộ.
+secrets.json
+appsettings.*.local.json
+appsettings.Local.json
+.claude/settings.local.json
+# Khóa, chứng chỉ, thông tin đăng nhập.
+*.pfx
+*.p12
+*.key
+*.pem
+*.crt
+*.cer
+*.jks
+id_rsa*
+*.publishsettings
+# Tệp CSDL và bản sao lưu (LocalDB/SQL Server).
+*.mdf
+*.ldf
+*.ndf
+*.bak
+*.bacpac
+# Kho tệp, thư mục thư (pickup) và log khi chạy Dev.
+.filestore/
+mail/
+logs/
+*.log
+# Kết quả sinh tạm của ModelGen (báo cáo diff).
 tools/ModelGen/out/

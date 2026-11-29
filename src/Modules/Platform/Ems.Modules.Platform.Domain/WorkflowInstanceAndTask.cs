@@ -119,6 +119,17 @@ public sealed partial class WorkflowTask
         DelegationId = delegationId;
     }
 
+    /// <summary>
+    /// Giao lại bước chưa quyết cho người khác (công cụ gỡ kẹt mức 2 – chốt 2026-11-28): chỉ khi task đang chờ (Waiting/Pending).
+    /// Ai được giao lại do tầng ứng dụng kiểm (đang hoạt động, không tự duyệt bước cuối).
+    /// </summary>
+    public void Reassign(Guid assignedUserId)
+    {
+        Guard.Against(Status is not (WorkflowTaskStatus.Waiting or WorkflowTaskStatus.Pending), PlatformErrors.TaskNotPending);
+        AssignedUserId = Guard.Required(assignedUserId, "assignedUserId");
+        DelegationId = null;
+    }
+
     /// <summary>Đóng task không có quyết định: bước đã có người khác duyệt hoặc quy trình đã kết thúc.</summary>
     public void Close()
     {

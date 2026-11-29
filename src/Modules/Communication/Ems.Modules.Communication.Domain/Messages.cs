@@ -142,8 +142,10 @@ public sealed partial class EmailAttempt
 /// <summary>
 /// Thông báo nội bộ theo người (FR-EML-012): liên kết hồ sơ nguồn (đa loại, không FK), chống trùng theo khóa nghiệp vụ.
 /// Mở hồ sơ vẫn kiểm tra quyền hiện tại của người nhận. Đánh dấu đã đọc là thao tác trong EMS, không liên quan email.
+/// Ngoại lệ "không xóa cứng" (chốt 2026-11-23, người dùng đồng ý): chỉ tác vụ dọn được xóa thông báo ĐÃ ĐỌC quá hạn giữ (mặc định 12 tháng) – thông báo
+/// là tin nhắc, hồ sơ nguồn và nhật ký kiểm toán vẫn còn; mỗi lần xóa ghi Audit_Log kèm giá trị trước.
 /// </summary>
-public sealed partial class Notification
+public sealed partial class Notification : IHardDeletable
 {
     public static Notification Create(Guid companyId, Guid userId, string sourceType, Guid sourceId, string title, string deduplicationKey) =>
         new()
@@ -157,4 +159,73 @@ public sealed partial class Notification
         };
 
     public void MarkRead(DateTimeOffset at) => ReadAt ??= at;
+}
+
+/// <summary>
+/// Tin SMS / Zalo OA tới một người (bảng mở rộng – chốt 2026-11-14): hàng đợi như thư email; lỗi tạm thời thử lại theo lịch (1, 5, 30 phút…) tới số lần tối
+/// đa thì Failed. Không xóa.
+/// </summary>
+public sealed partial class ChannelMessage
+{
+    public static ChannelMessage Create(Guid companyId, ChannelMessageChannel channel, string address, Guid? contactId, string body, string sourceType,
+        Guid? sourceId, DateTimeOffset now) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            Channel = channel,
+            Address = Guard.Required(address, "address", 200),
+            ContactId = contactId,
+            Body = Guard.Required(body, "body", 2000),
+            SourceType = Guard.Required(sourceType, "sourceType", 80),
+            SourceId = sourceId,
+            Status = ChannelMessageStatus.Queued,
+            NextAttemptAt = now,
+        };
+
+    /// <summary>
+    /// Thông tin để điền mẫu ZBS (2026-11-23): <paramref name="templateId"/> bắt buộc với kênh Zalo_Template; <paramref name="variablesJson"/> = biến
+    /// Contact_Name/Customer_Name/Message; <paramref name="fallbackAddress"/> = số điện thoại (đã chuẩn hóa) cho tin Tư vấn Zalo chuyển sang tin mẫu.
+    /// </summary>
+    public ChannelMessage WithTemplate(Guid? templateId, string? variablesJson, string? fallbackAddress, Guid? fallbackOfId = null)
+    {
+        Guard.Against(Channel == ChannelMessageChannel.Zalo_Template && templateId is null, CommunicationErrors.ZaloTemplateRequired);
+        ZaloTemplateId = templateId;
+        Variables = variablesJson;
+        FallbackAddress = Guard.Optional(fallbackAddress, "fallbackAddress", 50);
+        FallbackOfId = fallbackOfId;
+        return this;
+    }
+
+    public void Sent(string? providerMessageId, DateTimeOffset at)
+    {
+        AttemptCount++;
+        Status = ChannelMessageStatus.Sent;
+        ProviderMessageId = providerMessageId is { Length: > 200 } ? providerMessageId[..200] : providerMessageId;
+        SentAt = at;
+        NextAttemptAt = null;
+        LastError = null;
+    }
+
+    /// <summary>Lỗi một lần gửi: còn lượt thì hẹn lần sau (lùi dần), hết lượt hoặc lỗi vĩnh viễn thì Failed.</summary>
+    public void AttemptFailed(string error, DateTimeOffset now, int maxAttempts, bool permanent)
+    {
+        AttemptCount++;
+        LastError = error.Length > 1000 ? error[..1000] : error;
+        if (permanent || AttemptCount >= maxAttempts)
+        {
+            Status = ChannelMessageStatus.Failed;
+            NextAttemptAt = null;
+            return;
+        }
+        NextAttemptAt = now + TimeSpan.FromMinutes(AttemptCount switch { 1 => 1, 2 => 5, _ => 30 });
+    }
+
+    /// <summary>Gửi lại tin đã Failed (người có quyền, sau khi sửa cấu hình/địa chỉ).</summary>
+    public void Retry(DateTimeOffset now)
+    {
+        Guard.Against(Status != ChannelMessageStatus.Failed, CommunicationErrors.ChannelMessageNotFailed);
+        Status = ChannelMessageStatus.Queued;
+        AttemptCount = 0;
+        NextAttemptAt = now;
+    }
 }

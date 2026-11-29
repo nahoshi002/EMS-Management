@@ -1,0 +1,243 @@
+# CI (GĐ 0 – chốt 2026-11-12): build, kiểm thử, kiểm tra mã sinh, quét phụ thuộc, kiểm thử tích hợp SQL Server thật, build thử image.
+# Chưa đẩy image lên registry (chưa có địa chỉ registry nội bộ).
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [develop, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Mật khẩu chỉ dùng cho container SQL Server tạm của CI (tạo mới mỗi lần chạy, không chứa dữ liệu thật).
+  CI_SQL_PASSWORD: Ci_Only_Temp_Passw0rd!
+
+jobs:
+  build-test:
+    name: Build và kiểm thử
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: ${{ env.CI_SQL_PASSWORD }}
+          MSSQL_PID: Developer
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"
+          --health-interval 10s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore EMS.sln
+
+      - name: Build
+        run: dotnet build EMS.sln -c Release --no-restore -warnaserror
+
+      - name: Quét gói NuGet có lỗ hổng (gồm gói bắc cầu)
+        run: |
+          dotnet list EMS.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q -i "has the following vulnerable packages" vulnerable.txt; then echo "::error::Có gói NuGet chứa lỗ hổng"; exit 1; fi
+
+      - name: Kiểm thử đơn vị và kiến trúc
+        run: |
+          dotnet test tests/Ems.UnitTests/Ems.UnitTests.csproj -c Release --no-build --logger "trx;LogFileName=unit.trx" --results-directory TestResults
+          dotnet test tests/Ems.ArchitectureTests/Ems.ArchitectureTests.csproj -c Release --no-build --logger "trx;LogFileName=architecture.trx" --results-directory TestResults
+
+      - name: ModelGen --verify (mã sinh khớp sổ 06)
+        run: dotnet run --project tools/ModelGen -c Release --no-build -- --verify
+
+      - name: Kiểm thử tích hợp (SQL Server thật)
+        env:
+          EMS_INTEGRATION_SQL: "Server=localhost,1433;User Id=sa;Password=${{ env.CI_SQL_PASSWORD }};TrustServerCertificate=True"
+        run: dotnet test tests/Ems.IntegrationTests/Ems.IntegrationTests.csproj -c Release --no-build --logger "trx;LogFileName=integration.trx" --results-directory TestResults
+
+      # OpenAPI chỉ bật ở Development: chạy API trên CSDL tạm của container CI (tự tạo/migrate), lấy tài liệu cho job web so schema.d.ts.
+      - name: Xuất OpenAPI từ API đang chạy
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://localhost:5080
+          ConnectionStrings__Ems: "Server=localhost,1433;Database=EMS_CI_OpenApi;User Id=sa;Password=${{ env.CI_SQL_PASSWORD }};TrustServerCertificate=True"
+          Email__Smtp__FromAddress: noreply@ci.local
+        run: |
+          export Auth__Jwt__SigningKey="$(openssl rand -base64 48)"
+          export Email__Smtp__PickupDirectory="$RUNNER_TEMP/mail"
+          mkdir -p "$Email__Smtp__PickupDirectory"
+          dotnet run --project src/Ems.Api -c Release --no-build --no-launch-profile > api.log 2>&1 &
+          API_PID=$!
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:5080/openapi/v1.json -o openapi.json; then break; fi
+            sleep 2
+          done
+          kill "$API_PID" || true
+          if [ ! -s openapi.json ]; then echo "::error::Không lấy được OpenAPI"; cat api.log; exit 1; fi
+
+      - name: Lưu tài liệu OpenAPI
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi
+          path: openapi.json
+          if-no-files-found: error
+
+      - name: Lưu kết quả kiểm thử
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/*.trx
+          if-no-files-found: ignore
+
+  web:
+    name: Web (React)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: build-test
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Cài gói (theo package-lock)
+        run: npm ci
+      - name: Quét gói npm có lỗ hổng
+        run: npm audit --audit-level=high
+      - name: Tải tài liệu OpenAPI
+        uses: actions/download-artifact@v4
+        with:
+          name: openapi
+          path: ${{ runner.temp }}/openapi
+      - name: schema.d.ts khớp OpenAPI của API (không sửa tay, đã chạy gen:api)
+        run: |
+          npx openapi-typescript "$RUNNER_TEMP/openapi/openapi.json" -o src/api/schema.d.ts
+          if ! git diff --exit-code --stat -- src/api/schema.d.ts; then
+            echo "::error file=web/src/api/schema.d.ts::schema.d.ts lệch với OpenAPI của API – chạy 'npm run gen:api' khi API đang chạy rồi commit."
+            git diff -- src/api/schema.d.ts | head -80
+            exit 1
+          fi
+      - name: Kiểm tra kiểu (TypeScript strict)
+        run: npm run typecheck
+      - name: Kiểm thử (Vitest)
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  # App di động (KT-05 / GĐ 7): Expo SDK 58 + TypeScript. Kiểm tra kiểu, Jest (jest-expo), schema.d.ts trùng với bản của web.
+  mobile:
+    name: Mobile (Expo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: web
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Cài gói (theo package-lock)
+        run: npm ci
+      - name: Quét gói npm có lỗ hổng
+        run: npm audit --audit-level=high
+      - name: schema.d.ts trùng với web (cùng sinh từ OpenAPI)
+        run: |
+          if ! diff -q ../web/src/api/schema.d.ts src/api/schema.d.ts; then
+            echo "::error file=mobile/src/api/schema.d.ts::Chép web/src/api/schema.d.ts sang mobile (hoặc chạy 'npm run gen:api' trong mobile) rồi commit."
+            exit 1
+          fi
+      - name: Kiểm tra kiểu (TypeScript strict)
+        run: npm run typecheck
+      - name: Kiểm thử (Jest)
+        run: npm test -- --ci
+
+  # Build image; chỉ ĐẨY lên GHCR (quyết định 2026-11-13) khi push develop → "develop-<sha>" (UAT) hoặc tag vX.Y.Z trên master → "X.Y.Z".
+  # Không dùng "latest". Chạy sau khi kiểm thử .NET và web đều đạt.
+  docker:
+    name: Build image (đẩy GHCR khi phát hành)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: [build-test, web]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Xác định registry, tag và có đẩy hay không
+        id: meta
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          push=false
+          tag="ci-${GITHUB_SHA::7}"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/develop" ]; then
+            push=true; tag="develop-${GITHUB_SHA::7}"
+          elif [ "$GITHUB_EVENT_NAME" = "push" ] && [[ "$GITHUB_REF" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            version="${BASH_REMATCH[1]}"
+            git fetch --no-tags origin master
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+              echo "::error::Tag phiên bản v$version phải trỏ vào commit đã có trên master"; exit 1
+            fi
+            push=true; tag="$version"
+          fi
+          echo "registry=ghcr.io/$owner" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "push=$push" >> "$GITHUB_OUTPUT"
+          echo "Image tag: $tag (đẩy: $push)"
+      - name: Build ems-api, ems-worker, ems-web
+        env:
+          REGISTRY: ${{ steps.meta.outputs.registry }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          labels=(--label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" --label "org.opencontainers.image.revision=${GITHUB_SHA}")
+          docker build "${labels[@]}" -f src/Ems.Api/Dockerfile -t "$REGISTRY/ems-api:$TAG" .
+          docker build "${labels[@]}" -f src/Ems.Worker/Dockerfile -t "$REGISTRY/ems-worker:$TAG" .
+          docker build "${labels[@]}" -t "$REGISTRY/ems-web:$TAG" web
+      - name: Kiểm tra cấu hình nginx của ems-web
+        env:
+          IMAGE: ${{ steps.meta.outputs.registry }}/ems-web:${{ steps.meta.outputs.tag }}
+        run: |
+          # Chứng chỉ tự ký tạm chỉ để nginx -t đọc được cấu hình TLS (không dùng ở đâu khác).
+          mkdir -p "$RUNNER_TEMP/certs"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=ci.local" \
+            -keyout "$RUNNER_TEMP/certs/tls.key" -out "$RUNNER_TEMP/certs/tls.crt"
+          chmod 644 "$RUNNER_TEMP/certs/tls.key"
+          # Entrypoint của image nginx tự thay biến mẫu khi lệnh là "nginx …"; ems-api trỏ tạm về 127.0.0.1 để nginx phân giải được.
+          docker run --rm -v "$RUNNER_TEMP/certs:/etc/nginx/certs:ro" --add-host ems-api:127.0.0.1 "$IMAGE" nginx -t
+      - name: Đẩy image lên GHCR
+        if: steps.meta.outputs.push == 'true'
+        env:
+          REGISTRY: ${{ steps.meta.outputs.registry }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in ems-api ems-worker ems-web; do docker push "$REGISTRY/$image:$TAG"; done
+          echo "### Đã phát hành \`$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+          for image in ems-api ems-worker ems-web; do echo "- \`$REGISTRY/$image:$TAG\`" >> "$GITHUB_STEP_SUMMARY"; done

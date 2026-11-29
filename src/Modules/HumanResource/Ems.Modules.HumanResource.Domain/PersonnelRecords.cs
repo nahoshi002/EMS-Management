@@ -350,7 +350,7 @@ public static class PersonnelErrors
 
     public static readonly Error EvaluationDuplicate = Error.Conflict("HR_EVALUATION_DUPLICATE", "Nhân viên đã có đánh giá cho kỳ này.");
 
-    public static readonly Error EvaluatorIsEmployee = Error.Validation("evaluatorUserId", "Người đánh giá không được là chính nhân viên.");
+    public static readonly Error EvaluatorIsEmployee = Error.Validation("evaluatorEmployeeId", "Người đánh giá không được là chính nhân viên.");
 
     public static readonly Error NotEvaluator = Error.Forbidden("HR_NOT_EVALUATOR", "Chỉ người được phân công đánh giá mới cập nhật (FR-HR-005).");
 

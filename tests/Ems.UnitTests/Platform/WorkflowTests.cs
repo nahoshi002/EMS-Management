@@ -535,5 +535,63 @@ public sealed class WorkflowTests : IDisposable
         Assert.Empty((await _app.Send(new ListWorkflowInstancesQuery(new PageRequest(), null, null, null))).Value.Items);
     }
 
+    // ---------- "Đang chờ ai" (2026-11-28) ----------
+
+    [Fact]
+    public async Task Progress_shows_current_step_and_who_is_waiting_then_moves_to_next_level()
+    {
+        var a = await NewUser("nguoiduyet1");
+        var c = await NewUser("nguoiduyet2");
+        await Process(Steps(true, UsersStep("CAP_1", 1, a), UsersStep("CAP_2", 2, c)));
+        var document = await DocumentDraft();
+
+        Assert.Null((await _app.Send(new GetWorkflowProgressQuery("Document", document))).Value.Current); // chưa trình
+
+        var instance = await Submit(document);
+        var progress = (await _app.Send(new GetWorkflowProgressQuery("Document", document))).Value.Current!;
+        Assert.Equal(instance.Id, progress.InstanceId);
+        Assert.False(progress.ApproversMissing);
+        Assert.Equal(["CAP_1", "CAP_2"], progress.Steps.Select(s => s.Code));
+        Assert.Equal([WorkflowStepStates.Current, WorkflowStepStates.Upcoming], progress.Steps.Select(s => s.State));
+        Assert.Equal("nguoiduyet1", Assert.Single(progress.Steps[0].Assignees).Name); // tài khoản không gắn nhân viên → tên đăng nhập
+
+        Assert.True((await Decide(a, instance.Id, a, WorkflowTaskDecision.Approved)).IsSuccess);
+        _app.User.UserId = _author;
+        progress = (await _app.Send(new GetWorkflowProgressQuery("Document", document))).Value.Current!;
+        Assert.Equal([WorkflowStepStates.Done, WorkflowStepStates.Current], progress.Steps.Select(s => s.State));
+        Assert.Equal("Approved", progress.Steps[0].Assignees[0].Decision);
+    }
+
+    [Fact]
+    public async Task Progress_needs_read_access_to_the_record_unless_submitter_or_assignee()
+    {
+        var a = await NewUser("a");
+        var outsider = await NewUser("x");
+        await Process(Steps(true, UsersStep("S1", 1, a)));
+        var document = await DocumentDraft();
+        await Submit(document);
+        _app.Permissions.Denied.Add(Ems.Modules.Documents.Application.DocumentPermissions.Read);
+
+        _app.User.UserId = a; // được giao bước
+        Assert.True((await _app.Send(new GetWorkflowProgressQuery("Document", document))).IsSuccess);
+        _app.User.UserId = outsider;
+        Assert.Equal(ErrorType.NotFound, (await _app.Send(new GetWorkflowProgressQuery("Document", document))).Error.Type);
+        Assert.Equal(ErrorType.NotFound, (await _app.Send(new GetWorkflowProgressQuery("Khong_Co", document))).Error.Type);
+    }
+
+    [Fact]
+    public async Task Progress_flags_missing_approvers()
+    {
+        await RealAuthor();
+        await RoleWith("CHI_MINH_TOI", _author);
+        await Process(Steps(true, RoleStep("CUOI", 1, "CHI_MINH_TOI")));
+        var document = await DocumentDraft();
+        await Submit(document);
+
+        var progress = (await _app.Send(new GetWorkflowProgressQuery("Document", document))).Value.Current!;
+        Assert.True(progress.ApproversMissing);
+        Assert.Empty(progress.Steps);
+    }
+
     public void Dispose() => _app.Dispose();
 }

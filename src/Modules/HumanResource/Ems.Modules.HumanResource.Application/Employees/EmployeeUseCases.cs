@@ -17,14 +17,16 @@ namespace Ems.Modules.HumanResource.Application.Employees;
 // API-HR-05 Submit: EmployeeWorkflow.cs (phát hành hồ sơ qua duyệt). Chưa cài: API-HR-06 Report, API-HR-07 hợp đồng (GĐ 3).
 
 [RequirePermission(HumanResourcePermissions.Employee.Read)]
-public sealed record ListEmployeesQuery(PageRequest Page, string? Search, EmployeeStatus? Status, Guid? DepartmentId, DateOnly? On)
+/// <param name="ContractExpiringDays">Có hợp đồng đang hiệu lực hết hạn trong N ngày tới – thẻ trang chủ HR.Contracts_Expiring.</param>
+public sealed record ListEmployeesQuery(PageRequest Page, string? Search, EmployeeStatus? Status, Guid? DepartmentId, DateOnly? On, int? ContractExpiringDays = null)
     : IQuery<PagedResult<EmployeeDto>>;
 
 internal sealed class ListEmployeesHandler(IHumanResourceDbContext db, EmployeeAccess access, TimeProvider clock)
     : IQueryHandler<ListEmployeesQuery, PagedResult<EmployeeDto>>
 {
-    private static readonly SortMap<Employee> Sort = new SortMap<Employee>()
-        .Add("code", e => e.Code).Add("name", e => e.Name).Add("status", e => e.Status)
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<Employee> Sort = new SortMap<Employee>()
+        .Add("code", e => e.Code).Add("name", e => e.Name).Add("status", e => e.Status).Add("id", e => e.Id) // id: Filter=id=a|b tra tên theo lô (web EmployeeName)
         .Add("hireDate", e => e.HireDate).Add("createdAt", e => e.CreatedAt)
         .Default("code");
 
@@ -36,7 +38,11 @@ internal sealed class ListEmployeesHandler(IHumanResourceDbContext db, EmployeeA
         var assignments = db.EmployeeAssignments;
 
         var visible = await access.VisibleAsync(HumanResourcePermissions.Employee.Read, cancellationToken);
+        var today = clock.GetLocalToday();
+        var contractUntil = today.AddDays(query.ContractExpiringDays ?? 0);
         var page = await EmployeeListFilter.Apply(visible.AsNoTracking(), assignments, search, query.Status, departmentId, on)
+            .WhereIf(query.ContractExpiringDays is not null, e => db.EmployeeContracts.Any(c => c.EmployeeId == e.Id && c.Status == EmployeeContractStatus.Active
+                && c.EffectiveTo != null && c.EffectiveTo >= today && c.EffectiveTo <= contractUntil))
             .ToPageAsync(query.Page, Sort, EmployeeMappings.Projection, cancellationToken);
         if (page.IsFailure) return page.Error;
 

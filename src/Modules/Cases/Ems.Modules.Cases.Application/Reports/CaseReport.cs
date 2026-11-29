@@ -28,16 +28,16 @@ internal sealed class CaseReportHandler(ICasesDbContext db, CaseAccess access, S
         var to = EmsTime.StartOfLocalDayUtc(query.To.AddDays(1));
         var type = query.Type?.Trim();
         var visible = await access.VisibleAsync(db, CasePermissions.ReportRead, cancellationToken);
-        var started = db.SLAEvents.Where(e => e.Type == SLAEventType.Started).GroupBy(e => e.CaseId)
-            .Select(g => new { CaseId = g.Key, At = g.Min(e => e.OccurredAt) });
-        var cases = await visible.AsNoTracking().Where(c => c.Status != CaseStatus.Draft)
-            .Where(c => string.IsNullOrEmpty(type) || c.Type == type).ToListAsync(cancellationToken);
-        var startedAt = await started.ToDictionaryAsync(s => s.CaseId, s => s.At, cancellationToken);
-        var inPeriod = cases.Where(c =>
-        {
-            var at = startedAt.TryGetValue(c.Id, out var s) ? s : c.CreatedAt;
-            return at >= from && at < to;
-        }).ToList();
+        // Lọc kỳ ngay trong SQL (thời điểm bắt đầu SLA, không có thì ngày lập) – trước đây nạp mọi hồ sơ từ trước tới nay rồi lọc trong bộ nhớ.
+        var inPeriod = await visible.AsNoTracking().Where(c => c.Status != CaseStatus.Draft)
+            .Where(c => string.IsNullOrEmpty(type) || c.Type == type)
+            .Select(c => new
+            {
+                c,
+                At = db.SLAEvents.Where(e => e.CaseId == c.Id && e.Type == SLAEventType.Started).Min(e => (DateTimeOffset?)e.OccurredAt) ?? c.CreatedAt,
+            })
+            .Where(x => x.At >= from && x.At < to)
+            .Select(x => x.c).ToListAsync(cancellationToken);
         var ids = inPeriod.Select(c => c.Id).ToList();
         var figures = await sla.ComputeAsync(ids, cancellationToken);
         var activities = await db.CaseActivities.AsNoTracking()

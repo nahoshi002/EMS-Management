@@ -54,6 +54,11 @@ public sealed record SetEmailRecipientValuesCommand(Guid CampaignId, Guid Recipi
 [RequirePermission(CommunicationPermissions.CampaignUpdate)]
 public sealed record AddEmailAttachmentCommand(Guid CampaignId, Guid DocumentVersionId, Guid? RecipientId) : ICommand<int>;
 
+internal sealed class SetEmailRecipientValuesValidator : AbstractValidator<SetEmailRecipientValuesCommand>
+{
+    public SetEmailRecipientValuesValidator() => RuleFor(x => x.Values).NotNull().WithMessage("Thiếu giá trị biến (values).");
+}
+
 internal sealed class CreateEmailCampaignValidator : AbstractValidator<CreateEmailCampaignCommand>
 {
     public CreateEmailCampaignValidator()

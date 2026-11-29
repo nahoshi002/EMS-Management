@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Ems.BuildingBlocks.Application;
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Workflow;
@@ -35,43 +36,50 @@ public interface IProjectsDbContext : IUnitOfWork
 /// </summary>
 public static class ProjectPermissions
 {
+    [PermissionInfo("Xem dự án", "Xem dự án, công việc, mốc, đường cơ sở và rủi ro liên quan trong phạm vi.")]
     public const string ProjectRead = "PRJ.Project.Read";
 
     /// <summary>Lập và sửa đề xuất (MAN "tạo đề nghị", PM).</summary>
+    [PermissionInfo("Lập dự án", "Tạo, sửa, hủy dự án và đường cơ sở.")]
     public const string ProjectCreate = "PRJ.Project.Create";
 
     /// <summary>Lập kế hoạch công việc, phụ thuộc, bản thay đổi kế hoạch (PM).</summary>
+    [PermissionInfo("Điều hành dự án", "Tạo/sửa/hủy công việc, phụ thuộc và đề nghị thay đổi đường cơ sở.")]
     public const string ProjectManage = "PRJ.Project.Manage";
 
     /// <summary>API-PRJ-05: trình kế hoạch/thay đổi, trình nghiệm thu mốc, trình đóng dự án.</summary>
+    [PermissionInfo("Trình duyệt dự án", "Trình dự án, mốc nghiệm thu, đóng dự án vào quy trình duyệt.")]
     public const string ProjectSubmit = "PRJ.Project.Submit";
 
     /// <summary>API-PRJ-06, FR-PRJ-008.</summary>
+    [PermissionInfo("Xem báo cáo dự án", "Báo cáo tiến độ dự án.")]
     public const string ProjectReport = "PRJ.Project.Report";
 
     /// <summary>FR-PRJ-003: người phối hợp cập nhật tiến độ, trao đổi, vướng mắc của công việc mình phụ trách.</summary>
+    [PermissionInfo("Cập nhật tiến độ công việc", "Ghi tiến độ và hoàn thành công việc được giao.")]
     public const string TaskUpdate = "PRJ.ProjectTask.Update";
 
+    [PermissionInfo("Xem chấm công dự án", "Xem giờ công dự án trong phạm vi.")]
     public const string TimesheetRead = "PRJ.Timesheet.Read";
 
     /// <summary>FR-PRJ-004: nhân viên ghi thời gian của chính mình.</summary>
+    [PermissionInfo("Ghi giờ công dự án", "Ghi, sửa, trình, hủy giờ công dự án của mình.")]
     public const string TimesheetRecord = "PRJ.Timesheet.Record";
 
     /// <summary>Duyệt/trả timesheet – chỉ người phụ trách công việc hoặc chủ dự án (chốt 2026-11-12).</summary>
+    [PermissionInfo("Duyệt giờ công dự án", "Duyệt hoặc trả lại giờ công dự án.")]
     public const string TimesheetApprove = "PRJ.Timesheet.Approve";
 
     /// <summary>FR-PRJ-006: chi phí dự án (gồm tiền nhân công) – quyền riêng.</summary>
+    [PermissionInfo("Xem chi phí dự án", "Xem chi phí nhân công và chi phí khác của dự án.")]
     public const string CostRead = "PRJ.Cost.Read";
 
     /// <summary>Đơn giá nhân công theo chức danh – quyền riêng, không cấp ADMIN (chốt 2026-11-12).</summary>
+    [PermissionInfo("Quản lý đơn giá nhân công", "Xem, tạo, kết thúc đơn giá nhân công dùng tính chi phí dự án.")]
     public const string LaborRateManage = "PRJ.LaborRate.Manage";
 }
 
-internal sealed class ProjectPermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(ProjectPermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class ProjectPermissionProvider() : ConstantsPermissionProvider(typeof(ProjectPermissions));
 
 /// <summary>Phạm vi dự án theo quyền (chốt 2026-11-12). Null = mọi dự án (Company).</summary>
 internal sealed class ProjectAccess(IPermissionService permissions, ICurrentUser currentUser, ISecurityModuleApi security,
@@ -80,9 +88,9 @@ internal sealed class ProjectAccess(IPermissionService permissions, ICurrentUser
     public async Task<IReadOnlySet<Guid>?> ProjectIdsAsync(IProjectsDbContext db, string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
-        var ids = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Self))
+        if (scopes.HasCompany()) return null;
+        var ids = scopes.AssignedIds().ToHashSet();
+        if (scopes.HasSelf())
         {
             var me = currentUser.UserId;
             ids.UnionWith(await db.Projects.AsNoTracking().Where(p => p.OwnerUserId == me).Select(p => p.Id).ToListAsync(cancellationToken));
@@ -102,20 +110,15 @@ internal sealed class ProjectAccess(IPermissionService permissions, ICurrentUser
     public async Task<bool> CanOwnAsync(string permissionCode, Guid ownerUserId, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return true;
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Self) && ownerUserId == currentUser.UserId) return true;
+        if (scopes.HasCompany()) return true;
+        if (scopes.HasSelf() && ownerUserId == currentUser.UserId) return true;
         return (await DepartmentOwnersAsync(scopes, cancellationToken)).Contains(ownerUserId);
     }
 
     private async Task<HashSet<Guid>> DepartmentOwnersAsync(IReadOnlyList<PermissionScope> scopes, CancellationToken cancellationToken)
     {
-        var users = new HashSet<Guid>();
-        var today = clock.GetLocalToday();
-        foreach (var department in scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct())
-            foreach (var employee in await humanResource.GetPrimaryEmployeeIdsAsync(department, today, cancellationToken))
-                if (await security.FindActiveUserIdByEmployeeAsync(employee, cancellationToken) is { } user)
-                    users.Add(user);
-        return users;
+        var departments = scopes.DepartmentIds().Distinct().ToList();
+        return departments.Count == 0 ? [] : (await humanResource.GetDepartmentUserIdsAsync(departments, clock.GetLocalToday(), cancellationToken)).ToHashSet();
     }
 
     /// <summary>
@@ -183,6 +186,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddProjectsApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, ProjectsDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<ProjectAccess>();
         services.AddScoped<IProjectModuleApi, ProjectModuleApi>();
@@ -204,7 +208,58 @@ public static class DependencyInjection
             await db.ProjectMilestones.Where(m => m.Id == id).Select(m => (Guid?)m.ProjectId).FirstOrDefaultAsync());
         AddResource(services, "Project_Task", async (db, id) =>
             await db.ProjectTasks.Where(t => t.Id == id).Select(t => t.ProjectId).FirstOrDefaultAsync());
+        AddExports(services);
         return services;
+    }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        // Tên cho cột tham chiếu của mọi tệp xuất: dự án "Mã – Tên", công việc = tên công việc.
+        services.AddExportNameLookup<IProjectsDbContext>(RefKinds.Project, async (db, ids, ct) =>
+            await db.Projects.AsNoTracking().Where(p => ids.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, p => $"{p.Code} – {p.Name}", ct));
+        services.AddExportNameLookup<IProjectsDbContext>(RefKinds.ProjectTask, async (db, ids, ct) =>
+            await db.ProjectTasks.AsNoTracking().Where(t => ids.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id, t => t.Name, ct));
+
+        services.AddListExport<ProjectDto>("Project", ProjectPermissions.ProjectRead, ["Search", "Status"],
+            (f, page) =>
+            {
+                var status = f.Enum<ProjectStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Paged(new ListProjectsQuery(page, f.Text("Search"), status.Value));
+            },
+            ListExports.Col<ProjectDto>("Mã", r => r.Code),
+            ListExports.Col<ProjectDto>("Tên", r => r.Name),
+            ListExports.Ref<ProjectDto>("Chủ trì", r => r.OwnerUserId, RefKinds.User),
+            ListExports.Col<ProjectDto>("Từ ngày", r => r.StartDate, CellKind.Date),
+            ListExports.Col<ProjectDto>("Đến ngày", r => r.EndDate, CellKind.Date),
+            ListExports.Col<ProjectDto>("Phiên bản", r => r.BaselineVersion, CellKind.Number),
+            ListExports.Col<ProjectDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
+
+        services.AddArrayExport<TimesheetDto>("Timesheet", ProjectPermissions.TimesheetRead, ["Project_ID", "Employee_ID", "From", "To", "Status"],
+            f =>
+            {
+                var project = f.Guid("Project_ID");
+                if (project.IsFailure) return project.Error;
+                var employee = f.Guid("Employee_ID");
+                if (employee.IsFailure) return employee.Error;
+                var from = f.Date("From");
+                if (from.IsFailure) return from.Error;
+                var to = f.Date("To");
+                if (to.IsFailure) return to.Error;
+                var status = f.Enum<TimesheetStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                return ListExports.Array(new Timesheets.ListTimesheetsQuery(project.Value, employee.Value, from.Value, to.Value, status.Value));
+            },
+            ListExports.Col<TimesheetDto>("Ngày làm", r => r.WorkDate, CellKind.Date),
+            ListExports.Ref<TimesheetDto>("Nhân viên", r => r.EmployeeId, RefKinds.Employee),
+            ListExports.Ref<TimesheetDto>("Công việc", r => r.ProjectTaskId, RefKinds.ProjectTask),
+            ListExports.Col<TimesheetDto>("Số phút", r => r.Minutes, CellKind.Number),
+            ListExports.Col<TimesheetDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
     }
 
     private static void AddResource(IServiceCollection services, string type, Func<IProjectsDbContext, Guid, Task<Guid?>> projectOf) =>

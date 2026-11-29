@@ -19,6 +19,12 @@ public interface IModule
 
     /// <summary>Nhận nhóm route <c>/api/v1</c> đã yêu cầu xác thực.</summary>
     void MapEndpoints(IEndpointRouteBuilder api);
+
+    /// <summary>
+    /// Endpoint ở gốc, KHÔNG yêu cầu token – chỉ cho thiết bị/giao thức bên ngoài có đường dẫn cố định (vd máy chấm công ZKTeco /iclock).
+    /// Module tự xác thực thiết bị và đặt phiên công ty.
+    /// </summary>
+    void MapPublicEndpoints(IEndpointRouteBuilder app) { }
 }
 
 public static class ModuleExtensions
@@ -35,7 +41,11 @@ public static class ModuleExtensions
     public static WebApplication MapModules(this WebApplication app)
     {
         var api = app.MapGroup(ApiPrefix).RequireAuthorization();
-        foreach (var module in app.Services.GetRequiredService<IReadOnlyList<IModule>>()) module.MapEndpoints(api);
+        foreach (var module in app.Services.GetRequiredService<IReadOnlyList<IModule>>())
+        {
+            module.MapEndpoints(api);
+            module.MapPublicEndpoints(app);
+        }
         return app;
     }
 

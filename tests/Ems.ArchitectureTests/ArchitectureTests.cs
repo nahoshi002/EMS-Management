@@ -105,6 +105,23 @@ public class ArchitectureTests
         Assert.True(publicHandlers.Count == 0, string.Join(", ", publicHandlers));
     }
 
+    /// <summary>
+    /// Phân quyền dễ hiểu (chốt 2026-11-14): mọi quyền phân hệ khai báo phải có <see cref="PermissionInfoAttribute"/> (tên + mô tả tiếng Việt) trên hằng mã quyền,
+    /// để màn hình vai trò không còn hiện mã trơn.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Every_declared_permission_has_a_vietnamese_name_and_description(string module)
+    {
+        var assembly = Layer(module, "Application");
+        var descriptions = PermissionCatalog.Describe(assembly);
+        var codes = assembly.GetTypes().Where(t => typeof(IPermissionDefinitionProvider).IsAssignableFrom(t) && !t.IsAbstract)
+            .SelectMany(t => ((IPermissionDefinitionProvider)Activator.CreateInstance(t, nonPublic: true)!).GetDefinitions()).Select(d => d.Code).ToList();
+        Assert.NotEmpty(codes);
+        var missing = codes.Where(c => !descriptions.TryGetValue(c, out var d) || string.IsNullOrWhiteSpace(d.Name) || string.IsNullOrWhiteSpace(d.Description)).ToList();
+        Assert.True(missing.Count == 0, "Thiếu [PermissionInfo]: " + string.Join(", ", missing));
+    }
+
     private static string Describe(TestResult result) =>
         result.IsSuccessful ? string.Empty : "Vi phạm: " + string.Join(", ", result.FailingTypeNames ?? []);
 }

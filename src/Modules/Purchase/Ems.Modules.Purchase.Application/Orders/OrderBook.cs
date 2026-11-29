@@ -56,13 +56,6 @@ internal sealed class OrderBook(IPurchaseDbContext db, IFinanceModuleApi finance
         return lines.Any(l => receiptOf(l) is { } r && (r.AcceptedQuantity > 0 || r.ServiceAmount > 0)) ? ReceiptProgress.Partial : ReceiptProgress.None;
     }
 
-    public async Task<ReceiptProgress> ProgressAsync(Guid orderId, CancellationToken cancellationToken)
-    {
-        var lines = await LinesAsync(orderId, cancellationToken);
-        var receipts = await ReceiptsAsync(lines.Select(l => l.Id).ToList(), cancellationToken);
-        return Progress(lines, l => receipts[l.Id]);
-    }
-
     public async Task<decimal> ReceivedAmountAsync(Guid orderId, CancellationToken cancellationToken)
     {
         var lines = await LinesAsync(orderId, cancellationToken);

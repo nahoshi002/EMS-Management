@@ -2,6 +2,7 @@ using Ems.BuildingBlocks.Application.Errors;
 using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application.Imports;
 using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Application.Paging;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.SharedKernel.Results;
@@ -21,7 +22,7 @@ public sealed class ExportOptions
     public int MaxRows { get; set; } = 50_000;
 }
 
-public sealed record ExportTypeDto(string Type, string RequiredPermission, IReadOnlyList<string> Filters);
+public sealed record ExportTypeDto(string Type, string RequiredPermission, IReadOnlyList<string> Filters, string? Title = null);
 
 public sealed record ExportFile(byte[] Content, string FileName, int Rows);
 
@@ -29,9 +30,14 @@ public sealed record ExportFile(byte[] Content, string FileName, int Rows);
 [AllowAuthenticated]
 public sealed record ListExportTypesQuery : IQuery<IReadOnlyList<ExportTypeDto>>;
 
-/// <summary>Xuất CSV một loại dữ liệu với bộ lọc như API danh sách. Quyền kiểm tra theo bộ xuất (quyền đọc của loại dữ liệu).</summary>
+/// <summary>
+/// Xuất một loại dữ liệu với bộ lọc như API danh sách: CSV (mặc định) hoặc xlsx (quyết định 2026-11-23). Quyền kiểm tra theo bộ xuất (quyền đọc của loại
+/// dữ liệu; bộ xuất danh sách gọi lại chính truy vấn danh sách nên cùng phạm vi).
+/// </summary>
 [AllowAuthenticated]
-public sealed record ExportDataQuery(string Type, IReadOnlyDictionary<string, string?> Filters) : IQuery<ExportFile>;
+/// <param name="ColumnFilters">Tham số <c>Filter</c> lặp được (lọc theo cột như màn danh sách, ADR-0011).</param>
+public sealed record ExportDataQuery(string Type, IReadOnlyDictionary<string, string?> Filters, ExportFormat Format = ExportFormat.Csv,
+    IReadOnlyList<string>? ColumnFilters = null) : IQuery<ExportFile>;
 
 internal sealed class ExportHandlers(
     IPlatformDbContext db,
@@ -39,6 +45,8 @@ internal sealed class ExportHandlers(
     IAccessDeniedRecorder denied,
     IEnumerable<IExportHandler> handlers,
     IOptions<ExportOptions> options,
+    ITabularDocumentWriter writer,
+    IReportHeaderBuilder headers,
     TimeProvider clock) :
     IQueryHandler<ListExportTypesQuery, IReadOnlyList<ExportTypeDto>>,
     IQueryHandler<ExportDataQuery, ExportFile>
@@ -48,7 +56,7 @@ internal sealed class ExportHandlers(
         var allowed = new List<ExportTypeDto>();
         foreach (var handler in handlers.OrderBy(h => h.ExportType))
             if (await permissions.HasPermissionAsync(handler.RequiredPermission, cancellationToken))
-                allowed.Add(new ExportTypeDto(handler.ExportType, handler.RequiredPermission, handler.Filters));
+                allowed.Add(new ExportTypeDto(handler.ExportType, handler.RequiredPermission, handler.Filters, ExportTitles.Of(handler.ExportType) ?? handler.Title));
         return Result.Success<IReadOnlyList<ExportTypeDto>>(allowed);
     }
 
@@ -65,25 +73,47 @@ internal sealed class ExportHandlers(
             return CommonErrors.Forbidden;
         }
 
-        var unknown = query.Filters.Keys.Where(k => !handler.Filters.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList();
+        // Sort_By: thứ tự như màn hình danh sách (bộ xuất danh sách chuyển cho truy vấn; bộ xuất khác bỏ qua).
+        var unknown = query.Filters.Keys.Where(k => !k.Equals("Sort_By", StringComparison.OrdinalIgnoreCase)
+            && !handler.Filters.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList();
         if (unknown.Count > 0)
         {
             var message = $"Tham số lọc không hỗ trợ cho {handler.ExportType}: {string.Join(", ", unknown)}. Hỗ trợ: {string.Join(", ", handler.Filters)}.";
             return Error.Validation("EXPORT_FILTER_INVALID", message, unknown.ToDictionary(k => k, _ => new[] { message }));
         }
 
+        // Lọc theo cột (ADR-0011): bộ xuất đi qua truy vấn danh sách áp cùng whitelist; bộ xuất khác từ chối thay vì bỏ qua lặng lẽ.
+        var columns = ListFilter.ParseAll(query.ColumnFilters);
+        if (columns.Count > 0 && !handler.SupportsColumnFilters)
+        {
+            var message = $"{handler.ExportType} chưa hỗ trợ xuất theo bộ lọc cột; hãy bỏ lọc cột rồi xuất.";
+            return Error.Validation("EXPORT_FILTER_INVALID", message, new Dictionary<string, string[]> { ["Filter"] = [message] });
+        }
+
         var maxRows = options.Value.MaxRows;
-        var table = await handler.ExportAsync(new ExportFilters(query.Filters), maxRows, cancellationToken);
+        var table = await handler.ExportAsync(new ExportFilters(query.Filters, columns), maxRows, cancellationToken);
         if (table.IsFailure) return table.Error;
         if (table.Value.Rows.Count > maxRows)
             return Error.BusinessRule("EXPORT_TOO_LARGE", $"Kết quả vượt {maxRows} dòng; hãy thu hẹp bộ lọc.");
 
         // FR-SYS-007: nhật ký xuất tệp – loại, bộ lọc, số dòng. Ghi trước khi trả tệp.
         db.RecordAccess($"Export:{handler.ExportType}", null, "Export",
-            new { type = handler.ExportType, filters = query.Filters, rows = table.Value.Rows.Count });
+            new { type = handler.ExportType, filters = query.Filters, columnFilters = query.ColumnFilters, rows = table.Value.Rows.Count, format = query.Format.ToString() });
         await db.SaveChangesAsync(cancellationToken);
 
-        var content = Csv.Write(new[] { table.Value.Columns.AsEnumerable<string?>() }.Concat(table.Value.Rows));
-        return new ExportFile(content, $"{handler.ExportType}-{clock.GetLocalToday():yyyyMMdd}.csv", table.Value.Rows.Count);
+        var name = $"{handler.ExportType}-{clock.GetLocalToday():yyyyMMdd}.{ExportFormats.Extension(query.Format)}";
+        if (query.Format == ExportFormat.Csv)
+            return new ExportFile(Csv.Write(new[] { table.Value.Columns.AsEnumerable<string?>() }.Concat(table.Value.Rows)), name, table.Value.Rows.Count);
+        var notes = new List<string> { $"Xuất lúc {TimeZoneInfo.ConvertTime(clock.GetUtcNow(), EmsTime.Vietnam):dd/MM/yyyy HH:mm} · {table.Value.Rows.Count} dòng" };
+        var applied = query.Filters.Where(f => !string.IsNullOrWhiteSpace(f.Value)).Select(f => $"{f.Key} = {f.Value}").ToList();
+        if (applied.Count > 0) notes.Add($"Bộ lọc: {string.Join("; ", applied)}");
+        // Thể thức văn bản "DANH SÁCH" (NĐ 30/2020 – 2026-11-28): phần đầu, trích yếu tiếng Việt, khối ký.
+        var title = ExportTitles.Of(handler.ExportType) ?? handler.Title;
+        var document = new TabularDocument($"Danh sách {char.ToLower(title[0], System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))}{title[1..]}", notes,
+            [new DocumentSection(title, table.Value, (handler as ITypedExport)?.Kinds)])
+        {
+            Header = await headers.BuildAsync(ReportDocumentTypes.List, "DS", cancellationToken),
+        };
+        return new ExportFile(writer.Write(document, query.Format), name, table.Value.Rows.Count);
     }
 }

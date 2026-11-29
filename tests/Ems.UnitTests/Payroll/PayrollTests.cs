@@ -68,7 +68,7 @@ public sealed class PayrollTests : IDisposable
         return (await _app.Send(new ListSalaryPoliciesQuery("CS1"))).Value.Single(p => p.Id == policy.Id);
     }
 
-    private async Task<PayrollPeriodDto> CalculatedPeriodAsync(string code, string attendanceCode)
+    private async Task<PayrollPeriodViewDto> CalculatedPeriodAsync(string code, string attendanceCode)
     {
         var period = (await _app.Send(new CreatePayrollPeriodCommand(code, attendanceCode, "CS1"))).Value;
         Assert.True((await _app.Send(new CalculatePayrollPeriodCommand(period.Id))).IsSuccess);

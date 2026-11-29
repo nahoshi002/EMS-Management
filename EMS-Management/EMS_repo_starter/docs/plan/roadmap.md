@@ -25,7 +25,7 @@ rủi ro an toàn cao và đủ nhỏ (10 thực thể) để kiểm chứng to�
 - [ ] Solution khung: Api, Worker, Application, Domain, Infrastructure, Contracts, tests
 - [ ] ModelGen bản đầu (xem `tools/ModelGen/SPEC.md`)
 - [ ] CI: build, test, đóng gói image, đẩy registry nội bộ
-- [ ] Chốt KT-01, KT-02, KT-03, NV-01, NV-02, KT-04; ghi ADR
+- [x] Chốt KT-01, KT-02, KT-03, NV-01, NV-02, KT-04; ghi ADR (2026-11-22; NV-01 còn phần lịch sử hiệu lực – xem open-decisions)
 - [ ] Luồng mẫu SQ00 chạy từ đầu tới cuối
 
 ## GĐ 1 · Nền tảng (CL01, CL09, ERD01–03, ERD11, ERD21, SQ00, SQ11, AC11, AC12)

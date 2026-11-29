@@ -1,4 +1,4 @@
-using Ems.BuildingBlocks.Application.Messaging;
+﻿using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
 using Ems.Modules.Organization.Application.Branches;
@@ -66,6 +66,16 @@ internal static class OrganizationEndpoints
         group.MapPost("/{id:guid}/Activate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new ChangeBranchStatusCommand(id, v, OrganizationStatus.Active), ct))
             .WithSummary("Kích hoạt lại chi nhánh (If-Match)");
+
+        group.MapGet("/{id:guid}/Manager", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetBranchManagerQuery(id), ct)).ToOk(http))
+            .Produces<BranchManagerInfo>()
+            .WithSummary("Người phụ trách chi nhánh (nguồn người duyệt cấp chi nhánh)");
+
+        group.MapPut("/{id:guid}/Manager", async (Guid id, SetBranchManagerRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SetBranchManagerCommand(id, body.EmployeeId), ct)).ToOk(http))
+            .Produces<BranchManagerInfo>()
+            .WithSummary("Gán / bỏ người phụ trách chi nhánh");
     }
 
     private static void MapDepartments(IEndpointRouteBuilder api)
@@ -108,24 +118,24 @@ internal static class OrganizationEndpoints
 
         group.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var result = await sender.Send(new SubmitDepartmentCommand(id), ct);
-                return result.IsSuccess
-                    ? (IResult)TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-                    : ProblemFactory.ToResult(http, result.Error);
+                return (await sender.Send(new SubmitDepartmentCommand(id), ct)).ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
             })
             .WithSummary("API-ORG-05 · Trình duyệt phương án thành lập (202); duyệt xong đơn vị chuyển Active");
 
         group.MapGet("/Report", async ([FromQuery(Name = "Effective_On")] DateOnly? on, [FromQuery(Name = "Department_ID")] Guid? departmentId,
                     [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new GetOrganizationReportQuery(on, departmentId, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var export = file is not null; // csv/xlsx/pdf cùng ghi nhật ký xuất như CSV trước đây
+                var result = await sender.Send(new GetOrganizationReportQuery(on, departmentId, export), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(OrganizationReportCsv.Write(result.Value), "text/csv; charset=utf-8", $"bao-cao-to-chuc-{result.Value.On:yyyyMMdd}.csv")
-                    : Results.Ok(result.Value);
+                if (file is not { } f) return Results.Ok(result.Value);
+                if (f == Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv)
+                    return Results.File(OrganizationReportCsv.Write(result.Value), "text/csv; charset=utf-8", $"bao-cao-to-chuc-{result.Value.On:yyyyMMdd}.csv");
+                return ReportFiles.File(http, f, () => OrganizationReportCsv.Write(result.Value),
+                    () => OrganizationReportDocument.Build(result.Value, departmentId), $"bao-cao-to-chuc-{result.Value.On:yyyyMMdd}");
             })
-            .WithSummary("API-ORG-06 · Báo cáo tổ chức tại ngày: định biên/đang giữ, số người chính/kiêm nhiệm, thiếu người phụ trách (Format=csv để xuất)");
+            .WithSummary("API-ORG-06 · Báo cáo tổ chức tại ngày: định biên/đang giữ, số người chính/kiêm nhiệm, thiếu người phụ trách (Format=json|csv|xlsx|pdf)");
     }
 
     private static void MapPositions(IEndpointRouteBuilder api)
@@ -135,6 +145,17 @@ internal static class OrganizationEndpoints
         group.MapGet("/", async ([AsParameters] PositionListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListPositionsQuery(p.ToPageRequest(), p.Search, p.Status, p.DepartmentId), ct)).ToOk(http))
             .WithSummary("Danh sách vị trí");
+
+        // Chốt 2026-11-28: lãnh đạo đơn vị theo chức danh (Trưởng / Phó) – nguồn người duyệt theo cấp.
+        group.MapGet("/Leadership", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListPositionLeadershipQuery(), ct)).ToOk(http))
+            .Produces<IReadOnlyList<PositionLeadershipInfo>>()
+            .WithSummary("Vai trò lãnh đạo (Head/Deputy) của các chức danh");
+
+        group.MapPut("/{id:guid}/Leadership", async (Guid id, SetPositionLeadershipRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SetPositionLeadershipCommand(id, body.Role), ct)).ToOk(http))
+            .Produces<PositionLeadershipInfo>()
+            .WithSummary("Gán vai trò lãnh đạo cho chức danh: Head = trưởng, Deputy = phó, null = bỏ");
 
         group.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetPositionQuery(id), ct)).ToOkWithETag(http))

@@ -1,3 +1,4 @@
+using Ems.BuildingBlocks.Application.Exports;
 using Ems.BuildingBlocks.Application;
 using Ems.BuildingBlocks.Application.Imports;
 using Ems.BuildingBlocks.Application.Security;
@@ -5,6 +6,7 @@ using Ems.BuildingBlocks.Application.Workflow;
 using Ems.Modules.HumanResource.Contracts;
 using Ems.Modules.Payroll.Application.Periods;
 using Ems.Modules.Payroll.Application.Policies;
+using Ems.Modules.Payroll.Contracts;
 using Ems.Modules.Payroll.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +32,7 @@ internal sealed class PayrollItemImportHandler(IPayrollDbContext db, IHumanResou
 
     public IReadOnlyList<ImportColumn> Columns { get; } =
     [
-        new(Period, true, "Mã kỳ lương (đang nháp)"),
+        new(Period, true, "Mã bảng lương (đang nháp)"),
         new(Employee, true, "Mã nhân viên"),
         new(Code, true, "Mã khoản, vd THUONG, KT_KHAC"),
         new(Amount, true, "Số tiền; âm = khấu trừ (dấu chấm thập phân)"),
@@ -43,9 +45,14 @@ internal sealed class PayrollItemImportHandler(IPayrollDbContext db, IHumanResou
     public async Task<IReadOnlyList<ImportRowResult>> ImportAsync(IReadOnlyList<ImportRow> rows, CancellationToken cancellationToken = default)
     {
         var checkedRows = await CheckAsync(rows, cancellationToken);
-        foreach (var group in checkedRows.Where(r => r.Result.IsValid).GroupBy(r => (r.Period!.Id, r.EmployeeId)))
+        var groups = checkedRows.Where(r => r.Result.IsValid).GroupBy(r => (r.Period!.Id, r.EmployeeId)).ToList();
+        var periodIds = groups.Select(g => g.Key.Id).Distinct().ToList();
+        var employeeIds = groups.Select(g => g.Key.EmployeeId).Distinct().ToList();
+        var existingLines = (await db.PayrollLines.Where(l => periodIds.Contains(l.PayrollPeriodId) && employeeIds.Contains(l.EmployeeId)).ToListAsync(cancellationToken))
+            .GroupBy(l => (l.PayrollPeriodId, l.EmployeeId)).ToDictionary(g => g.Key, g => g.First());
+        foreach (var group in groups)
         {
-            var line = await db.PayrollLines.FirstOrDefaultAsync(l => l.PayrollPeriodId == group.Key.Id && l.EmployeeId == group.Key.EmployeeId, cancellationToken);
+            var line = existingLines.GetValueOrDefault((group.Key.Id, group.Key.EmployeeId));
             if (line is null)
             {
                 line = PayrollLine.Create(currentUser.CompanyId, group.Key.Id, group.Key.EmployeeId);
@@ -71,8 +78,8 @@ internal sealed class PayrollItemImportHandler(IPayrollDbContext db, IHumanResou
         {
             var errors = new List<string>();
             var period = periods.FirstOrDefault(p => p.Code == row[Period]);
-            if (period is null) errors.Add($"Không có kỳ lương '{row[Period]}'.");
-            else if (!period.IsDraft) errors.Add("Kỳ lương đã duyệt: dùng điều chỉnh (FR-PAY-005).");
+            if (period is null) errors.Add($"Không có bảng lương '{row[Period]}'.");
+            else if (!period.IsDraft) errors.Add("Bảng lương đã duyệt: dùng điều chỉnh (FR-PAY-005).");
             Guid employee = default;
             if (row[Employee] is null || !employees.TryGetValue(row[Employee]!, out employee)) errors.Add($"Không có nhân viên '{row[Employee]}'.");
             else if (allowed is not null && !allowed.Contains(employee)) errors.Add("Nhân viên ngoài phạm vi quyền.");
@@ -103,6 +110,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddPayrollApplication(this IServiceCollection services)
     {
+        services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, PayrollDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<PayAccess>();
         services.AddScoped<PayrollEngine>();
@@ -121,7 +129,36 @@ public static class DependencyInjection
         AddAccess(services, PolicyWorkflow.Type, PayrollPermissions.PolicyRead, (db, id) => db.SalaryPolicies.AnyAsync(p => p.Id == id));
         AddAccess(services, PeriodWorkflow.Type, PayrollPermissions.PeriodRead, (db, id) => db.PayrollPeriods.AnyAsync(p => p.Id == id));
         AddAccess(services, AdjustmentWorkflow.Type, PayrollPermissions.LineRead, (db, id) => db.PayrollAdjustments.AnyAsync(a => a.Id == id));
+        AddExports(services);
         return services;
+    }
+
+    /// <summary>
+    /// Xuất danh sách xlsx (quyết định 2026-11-23): gọi lại chính truy vấn danh sách (cùng quyền, phạm vi, bộ lọc như màn hình). Tên bộ lọc = tham số API danh sách.
+    /// </summary>
+    private static void AddExports(IServiceCollection services)
+    {
+        services.AddListExport<PayrollPeriodViewDto>("Payroll_Period", PayrollPermissions.PeriodRead, ["Search", "Status", "In_Progress"],
+            (f, page) =>
+            {
+                var status = f.Enum<PayrollPeriodStatus>("Status");
+                if (status.IsFailure) return status.Error;
+                var inProgress = string.Equals(f.Text("In_Progress"), "true", StringComparison.OrdinalIgnoreCase);
+                return ListExports.Paged(new ListPayrollPeriodsQuery(page, status.Value, f.Text("Search"), inProgress));
+            },
+            ListExports.Col<PayrollPeriodViewDto>("Mã", r => r.Code),
+            ListExports.Col<PayrollPeriodViewDto>("Phiên bản", r => r.VersionNumber, CellKind.Number),
+            // Nháp đang trình duyệt hiện "Chờ duyệt" như màn hình (StatusTag pending).
+            ListExports.Col<PayrollPeriodViewDto>("Trạng thái", r => StatusLabels.Of(r.PendingApproval && r.Status == "Draft" ? "Pending_Approval" : r.Status)),
+            ListExports.Col<PayrollPeriodViewDto>("Cập nhật lúc", r => r.UpdatedAt ?? r.CreatedAt, CellKind.DateTime));
+
+        services.AddArrayExport<SalaryPolicyDto>("Salary_Policy", PayrollPermissions.PolicyRead, ["Code"],
+            f => ListExports.Array(new ListSalaryPoliciesQuery(f.Text("Code"))),
+            ListExports.Col<SalaryPolicyDto>("Mã", r => r.Code),
+            ListExports.Col<SalaryPolicyDto>("Phiên bản", r => r.VersionNumber, CellKind.Number),
+            ListExports.Col<SalaryPolicyDto>("Hiệu lực từ", r => r.EffectiveFrom, CellKind.Date),
+            ListExports.Col<SalaryPolicyDto>("Hiệu lực đến", r => r.EffectiveTo, CellKind.Date),
+            ListExports.Col<SalaryPolicyDto>("Trạng thái", r => StatusLabels.Of(r.Status)));
     }
 
     private static void AddAccess(IServiceCollection services, string type, string permission, Func<IPayrollDbContext, Guid, Task<bool>> exists) =>

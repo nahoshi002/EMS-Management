@@ -18,5 +18,7 @@
     <ProjectReference Include="..\..\Finance\Ems.Modules.Finance.Contracts\Ems.Modules.Finance.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
     <ProjectReference Include="..\..\Communication\Ems.Modules.Communication.Contracts\Ems.Modules.Communication.Contracts.csproj" />
+    <!-- Worker chương trình chăm sóc (chốt 2026-11-14): danh sách công ty đang hoạt động. -->
+    <ProjectReference Include="..\..\Organization\Ems.Modules.Organization.Contracts\Ems.Modules.Organization.Contracts.csproj" />
   </ItemGroup>
 </Project>

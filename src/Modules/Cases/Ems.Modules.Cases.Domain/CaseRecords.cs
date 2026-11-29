@@ -174,6 +174,30 @@ public sealed partial class CaseFeedback
 }
 
 /// <summary>
+/// Tệp của hồ sơ (bảng mở rộng – chốt 2026-11-14): văn bản DOC hệ thống tạo thay người tải lên. Tệp người gửi tải lên luôn công khai; tệp nội bộ
+/// không trả cho người gửi (FR-CASE-005). Không xóa.
+/// </summary>
+public sealed partial class CaseAttachment
+{
+    public static CaseAttachment Create(Guid companyId, Guid caseId, Guid documentVersionId, string fileName, CaseAttachmentVisibility visibility,
+        CaseAttachmentOrigin origin)
+    {
+        Guard.Against(origin == CaseAttachmentOrigin.Requester && visibility != CaseAttachmentVisibility.Public, CaseErrors.RequesterFileInternal);
+        return new CaseAttachment
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            CaseId = Guard.Required(caseId, "caseId"),
+            DocumentVersionId = Guard.Required(documentVersionId, "documentVersionId"),
+            FileName = Guard.Required(fileName, "fileName", 260),
+            Visibility = visibility,
+            Origin = origin,
+        };
+    }
+
+    public bool IsPublic => Visibility == CaseAttachmentVisibility.Public;
+}
+
+/// <summary>
 /// Phiên bản chính sách SLA (NV-09 – chốt 2026-11-12): phút phản hồi/giải quyết theo phút làm việc, lịch (JSON), trạng thái được dừng (JSON).
 /// Chỉ sửa khi phiên bản còn nháp (<see cref="SLAPolicyState"/>); sửa sau duyệt = phiên bản mới cùng mã.
 /// </summary>
@@ -321,4 +345,17 @@ public static class CaseErrors
         "Tài khoản chưa gắn hồ sơ nhân viên: không gửi hồ sơ nội bộ được.");
 
     public static readonly Error UserNotActive = Error.Validation("userId", "Người được giao phải là tài khoản đang hoạt động.");
+
+    public static readonly Error RequesterFileInternal = Error.Validation("visibility", "Tệp người gửi tải lên luôn công khai trong hồ sơ.");
+
+    public static readonly Error PortalNotLinked = Error.Forbidden("CASE_PORTAL_NOT_LINKED",
+        "Tài khoản chưa gắn người liên hệ của khách hàng đang hoạt động: liên hệ đơn vị để được cấp quyền cổng.");
+
+    public static readonly Error PortalCaseNotOpen = Error.Conflict("CASE_PORTAL_NOT_OPEN", "Hồ sơ đã đóng: không gửi thêm trao đổi hoặc tệp.");
+
+    public static readonly Error PortalPriorityMissing = Error.BusinessRule("CASE_PORTAL_PRIORITY_MISSING",
+        "Chưa cấu hình mức ưu tiên (Case:Priorities) để nhận hồ sơ từ cổng.");
+
+    public static readonly Error NotReceivable = Error.Forbidden("CASE_NOT_RECEIVABLE",
+        "Chỉ người lập gửi hồ sơ nháp của mình; hồ sơ khách hàng gửi qua cổng do người có quyền ghi nhận hồ sơ bên ngoài tiếp nhận.");
 }

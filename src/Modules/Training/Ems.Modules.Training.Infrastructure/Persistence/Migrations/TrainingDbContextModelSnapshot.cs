@@ -174,6 +174,89 @@ namespace Ems.Modules.Training.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ems.Modules.Training.Domain.TrainingCommitment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Training_Commitment_ID");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("Training_Commitment_Amount");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Training_Commitment_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Training_Commitment_Created_By_User_ID");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .HasColumnName("Training_Commitment_Currency_Code")
+                        .IsFixedLength();
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("Training_Commitment_End_Date");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Training_Commitment_Row_Version");
+
+                    b.Property<int>("ServiceMonths")
+                        .HasColumnType("int")
+                        .HasColumnName("Training_Commitment_Service_Months");
+
+                    b.Property<Guid?>("SignedDocumentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Signed_Document_ID");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("Training_Commitment_Start_Date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Training_Commitment_Status");
+
+                    b.Property<Guid>("TrainingEnrollmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Training_Enrollment_ID");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Training_Commitment_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Training_Commitment_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SignedDocumentId");
+
+                    b.HasIndex("CompanyId", "TrainingEnrollmentId")
+                        .IsUnique();
+
+                    b.ToTable("Training_Commitment", "Training");
+                });
+
             modelBuilder.Entity("Ems.Modules.Training.Domain.TrainingCourse", b =>
                 {
                     b.Property<Guid>("Id")
@@ -537,6 +620,105 @@ namespace Ems.Modules.Training.Infrastructure.Persistence.Migrations
                     b.ToTable("Training_Need", "Training");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Training.Domain.TrainingRepayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Training_Repayment_ID");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("Training_Repayment_Amount");
+
+                    b.Property<DateOnly>("BasisDate")
+                        .HasColumnType("date")
+                        .HasColumnName("Training_Repayment_Basis_Date");
+
+                    b.Property<decimal>("CalculatedAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("Training_Repayment_Calculated_Amount");
+
+                    b.Property<DateOnly?>("CollectedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("Training_Repayment_Collected_On");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Training_Repayment_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Training_Repayment_Created_By_User_ID");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .HasColumnName("Training_Repayment_Currency_Code")
+                        .IsFixedLength();
+
+                    b.Property<Guid?>("EvidenceDocumentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Evidence_Document_ID");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("Training_Repayment_Note");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Training_Repayment_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Training_Repayment_Status");
+
+                    b.Property<Guid>("TrainingCommitmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Training_Commitment_ID");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Training_Repayment_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Training_Repayment_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvidenceDocumentId");
+
+                    b.HasIndex("CompanyId", "TrainingCommitmentId")
+                        .IsUnique();
+
+                    b.ToTable("Training_Repayment", "Training");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Training.Domain.TrainingCommitment", b =>
+                {
+                    b.HasOne("Ems.Modules.Training.Domain.TrainingEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "TrainingEnrollmentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ems.Modules.Training.Domain.TrainingCourseDetail", b =>
                 {
                     b.HasOne("Ems.Modules.Training.Domain.TrainingCourse", null)
@@ -574,6 +756,16 @@ namespace Ems.Modules.Training.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CompanyId", "TrainingCourseId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("Ems.Modules.Training.Domain.TrainingRepayment", b =>
+                {
+                    b.HasOne("Ems.Modules.Training.Domain.TrainingCommitment", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "TrainingCommitmentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

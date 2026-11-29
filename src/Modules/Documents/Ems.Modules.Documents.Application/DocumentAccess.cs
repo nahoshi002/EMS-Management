@@ -20,7 +20,8 @@ internal sealed class DocumentAccess(
     IDocumentsDbContext db,
     IPermissionService permissions,
     ICurrentUser currentUser,
-    IServiceProvider services)
+    IServiceProvider services,
+    DocumentPeople people)
 {
     // Lấy danh sách bộ kiểm tra nguồn khi cần: chính DOC cũng đăng ký một bộ ("Document") phụ thuộc lớp này.
     private IEnumerable<IResourceAccessProvider> SourceProviders => services.GetServices<IResourceAccessProvider>();
@@ -28,13 +29,35 @@ internal sealed class DocumentAccess(
     public async Task<IQueryable<Document>> VisibleAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return db.Documents;
+        if (scopes.HasCompany()) return db.Documents;
 
         var records = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null)
             .Select(s => s.ScopeId!.Value).Distinct().ToList();
-        Guid? self = scopes.Any(s => s.ScopeType == ScopeTypes.Self) ? currentUser.UserId : null;
+        Guid? self = scopes.HasSelf() ? currentUser.UserId : null;
+        // Chốt 2026-11-14: phạm vi Department = văn bản do đơn vị quản lý (Document_Detail.Department_ID).
+        var departments = scopes.DepartmentIds().Distinct().ToList();
+        var byDepartment = db.DocumentDetails.Where(x => departments.Contains(x.DepartmentId)).Select(x => x.DocumentId);
 
-        Expression<Func<Document, bool>> predicate = d => records.Contains(d.Id) || (self != null && d.CreatedByUserId == self);
+        // Người được giao xử lý / được yêu cầu đọc (bản thân hoặc đơn vị chính) xem và tải được văn bản đó – không mở quyền sửa.
+        List<Guid> involvedIds = [];
+        if (permissionCode is DocumentPermissions.Read or DocumentPermissions.Download)
+        {
+            var (employee, department) = await people.MeAsync(cancellationToken);
+            if (employee is not null || department is not null)
+            {
+                involvedIds = await db.DocumentAssignments
+                    .Where(a => a.Status != DocumentAssignmentStatus.Cancelled
+                                && ((employee != null && a.EmployeeId == employee) || (department != null && a.DepartmentId == department)))
+                    .Select(a => a.DocumentId).ToListAsync(cancellationToken);
+                involvedIds.AddRange(await db.DocumentReadRequirements
+                    .Where(r => r.Status == DocumentReadRequirementStatus.Open
+                                && ((employee != null && r.EmployeeId == employee) || (department != null && r.DepartmentId == department)))
+                    .Select(r => r.DocumentId).ToListAsync(cancellationToken));
+            }
+        }
+
+        Expression<Func<Document, bool>> predicate = d => records.Contains(d.Id) || (self != null && d.CreatedByUserId == self) || byDepartment.Contains(d.Id)
+                                                          || involvedIds.Contains(d.Id);
         return db.Documents.Where(predicate);
     }
 

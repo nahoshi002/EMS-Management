@@ -24,7 +24,7 @@ namespace Ems.UnitTests.Cases;
 public sealed class CaseTests : IDisposable
 {
     private readonly TestApp _app = new();
-    private Guid _author, _approver, _requester, _requesterEmployee, _owner, _coordinator;
+    private Guid _author, _approver, _requester, _requesterEmployee, _owner, _ownerEmployee, _coordinator, _coordinatorEmployee;
     private SLAPolicyDto _normal = null!, _urgent = null!;
 
     private const string Calendar = """{"days":{"Monday":[["08:00","12:00"],["13:00","17:00"]],"Tuesday":[["08:00","12:00"],["13:00","17:00"]],"Wednesday":[["08:00","12:00"],["13:00","17:00"]],"Thursday":[["08:00","12:00"],["13:00","17:00"]],"Friday":[["08:00","12:00"],["13:00","17:00"]]},"holidays":["2026-11-20"]}""";
@@ -38,8 +38,10 @@ public sealed class CaseTests : IDisposable
         _author = _app.User.UserId;
         _requesterEmployee = (await _app.Send(new CreateEmployeeCommand("NV01", "Người gửi", null, null, null, null, null))).Value.Id;
         _requester = (await _app.Send(new CreateUserCommand("nv01", "Employee", _requesterEmployee, null))).Value.Id;
-        _owner = (await _app.Send(new CreateUserCommand("xl01", "Employee", null, null))).Value.Id;
-        _coordinator = (await _app.Send(new CreateUserCommand("ph01", "Employee", null, null))).Value.Id;
+        _ownerEmployee = (await _app.Send(new CreateEmployeeCommand("XL01", "Người xử lý", null, null, null, null, null))).Value.Id; // CRM: chọn người phụ trách theo nhân viên
+        _owner = (await _app.Send(new CreateUserCommand("xl01", "Employee", _ownerEmployee, null))).Value.Id;
+        _coordinatorEmployee = (await _app.Send(new CreateEmployeeCommand("PH01", "Người phối hợp", null, null, null, null, null))).Value.Id;
+        _coordinator = (await _app.Send(new CreateUserCommand("ph01", "Employee", _coordinatorEmployee, null))).Value.Id;
         _approver = await _app.Sec(async db =>
         {
             var user = Ems.Modules.Security.Domain.Users.User.Create(_app.User.CompanyId, "duyet-case", Ems.Modules.Security.Domain.UserType.Service, null, null);
@@ -80,7 +82,10 @@ public sealed class CaseTests : IDisposable
     private async Task<CaseDetailDto> GetAsync(Guid id) => (await _app.Send(new GetCaseQuery(id))).Value;
 
     private async Task<CaseDetailDto> AssignAsync(Guid id, Guid owner, string? reason = null) =>
-        (await _app.Send(new AssignCaseCommand(id, V((await GetAsync(id)).RowVersion), owner, reason))).Value;
+        (await _app.Send(new AssignCaseCommand(id, V((await GetAsync(id)).RowVersion), EmployeeOf(owner), reason))).Value;
+
+    /// <summary>Chủ trì/người phối hợp chọn theo nhân viên (chốt 2026-11-13).</summary>
+    private Guid EmployeeOf(Guid user) => user == _owner ? _ownerEmployee : user == _coordinator ? _coordinatorEmployee : user;
 
     private async Task Decide(Guid instanceId, WorkflowTaskDecision decision)
     {
@@ -165,7 +170,7 @@ public sealed class CaseTests : IDisposable
         _app.Permissions.Denied.Clear();
 
         // Bên ngoài: cần quyền ghi nhận và khách hàng đang hoạt động.
-        var customer = (await _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest("KH01", "Công ty A", "Organization", null, null), _owner, null,
+        var customer = (await _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest("KH01", "Công ty A", "Organization", null, null), _ownerEmployee, null,
             false))).Value;
         Assert.Equal("CASE_CUSTOMER_NOT_ACTIVE", (await _app.Send(new CreateCaseCommand(customer.Customer.Id, "Phan_Anh", "Thuong", null, "Giao hàng chậm")))
             .Error.Code);
@@ -176,6 +181,10 @@ public sealed class CaseTests : IDisposable
         _app.Permissions.Denied.Clear();
         var external = (await _app.Send(new CreateCaseCommand(customer.Customer.Id, "Phan_Anh", "Thuong", null, "Giao hàng chậm"))).Value;
         Assert.Equal((customer.Customer.Id, (Guid?)null), (external.Case.CustomerId, external.Case.EmployeeId));
+        // Tên khách hàng trả kèm (người xử lý không cần quyền đọc CRM – 2026-11-13).
+        Assert.Equal("Công ty A", external.CustomerName);
+        Assert.Equal("Công ty A", (await _app.Send(new ListCasesQuery(new PageRequest(), null, null, null, false))).Value.Items
+            .Single(c => c.Case.Id == external.Case.Id).CustomerName);
         Assert.Equal(ErrorType.Validation, (await _app.Send(new CreateCaseCommand(null, "Khac", "Thuong", null, "x"))).Error.Type); // ngoài danh mục
     }
 
@@ -192,13 +201,13 @@ public sealed class CaseTests : IDisposable
 
         _app.User.UserId = _coordinator;
         _app.Permissions.Denied.Add(CasePermissions.CaseReadRestricted);
-        var visible = (await _app.Send(new ListCasesQuery(new PageRequest(), null, null, null, false))).Value.Items.Select(c => c.Id).ToList();
+        var visible = (await _app.Send(new ListCasesQuery(new PageRequest(), null, null, null, false))).Value.Items.Select(c => c.Case.Id).ToList();
         Assert.Contains(normal.Case.Id, visible);
         Assert.DoesNotContain(restricted.Case.Id, visible); // phạm vi toàn công ty vẫn không thấy hồ sơ hạn chế
         Assert.Equal(ErrorType.NotFound, (await _app.Send(new GetCaseQuery(restricted.Case.Id))).Error.Type);
 
         _app.User.UserId = _owner; // chủ trì (người tham gia) thêm người phối hợp
-        Assert.True((await _app.Send(new AddCaseParticipantCommand(restricted.Case.Id, _coordinator))).IsSuccess);
+        Assert.True((await _app.Send(new AddCaseParticipantCommand(restricted.Case.Id, _coordinatorEmployee))).IsSuccess);
         _app.User.UserId = _coordinator;
         Assert.True((await _app.Send(new GetCaseQuery(restricted.Case.Id))).IsSuccess); // người phối hợp
         _app.User.UserId = _owner;
@@ -214,9 +223,15 @@ public sealed class CaseTests : IDisposable
         var item = await InternalAsync();
         var assigned = await AssignAsync(item.Case.Id, _owner);
         Assert.Equal(("In_Progress", _owner), (assigned.Case.Status, assigned.Case.OwnerUserId!.Value));
-        Assert.True((await _app.Send(new AssignCaseCommand(item.Case.Id, V(assigned.RowVersion), _coordinator, null))).Error.FieldErrors!.ContainsKey("reason"));
-        var changed = (await _app.Send(new AssignCaseCommand(item.Case.Id, V(assigned.RowVersion), _coordinator, "Chuyển kỹ thuật điện"))).Value;
+        Assert.True((await _app.Send(new AssignCaseCommand(item.Case.Id, V(assigned.RowVersion), _coordinatorEmployee, null))).Error.FieldErrors!.ContainsKey("reason"));
+        var changed = (await _app.Send(new AssignCaseCommand(item.Case.Id, V(assigned.RowVersion), _coordinatorEmployee, "Chuyển kỹ thuật điện"))).Value;
         Assert.Contains(changed.Activities, a => a.Type == "Assignment" && a.Content.Contains("Chuyển kỹ thuật điện"));
+        // Chọn theo nhân viên (chốt 2026-11-13): nhật ký và bản đọc dùng "mã – tên"; nhân viên chưa có tài khoản → lỗi trường.
+        Assert.Contains(changed.Activities, a => a.Content.Contains("XL01 – Người xử lý → PH01 – Người phối hợp"));
+        Assert.Equal(("PH01 – Người phối hợp", _coordinatorEmployee), (changed.People[_coordinator], changed.OwnerEmployeeId));
+        var noAccount = (await _app.Send(new CreateEmployeeCommand("NA01", "Chưa có tài khoản", null, null, null, null, null))).Value.Id;
+        Assert.Equal("ownerEmployeeId", (await _app.Send(new AssignCaseCommand(item.Case.Id, V(changed.RowVersion), noAccount, "x"))).Error.FieldErrors!
+            .Keys.Single());
 
         _app.User.UserId = _requester; // người gửi (dù có quyền) không tự thay kết luận
         Assert.Equal("CASE_REQUESTER_CANNOT_DECIDE", (await _app.Send(new SubmitCaseResolutionCommand(item.Case.Id, "Tự xử lý xong"))).Error.Code);
@@ -303,7 +318,7 @@ public sealed class CaseTests : IDisposable
     public async Task UAT121_one_source_request_is_the_origin_of_only_one_open_case()
     {
         await SeedAsync();
-        var customer = (await _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest("KH09", "Công ty B", "Organization", null, null), _owner, null,
+        var customer = (await _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest("KH09", "Công ty B", "Organization", null, null), _ownerEmployee, null,
             false))).Value;
         var a = await InternalAsync();
         var b = await InternalAsync();

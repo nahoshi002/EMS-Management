@@ -3,10 +3,12 @@ using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Application.Paging;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
+using Ems.BuildingBlocks.Application.Settings;
 using Ems.BuildingBlocks.Application.Validation;
 using Ems.Modules.Documents.Contracts;
 using Ems.Modules.Documents.Domain;
 using Ems.Modules.Platform.Contracts;
+using Ems.SharedKernel.Domain;
 using Ems.SharedKernel.Results;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +24,8 @@ public sealed record ListDocumentsQuery(PageRequest Page, string? Search, Docume
 
 internal sealed class ListDocumentsHandler(DocumentAccess access) : IQueryHandler<ListDocumentsQuery, PagedResult<DocumentDto>>
 {
-    private static readonly SortMap<Document> Sort = new SortMap<Document>()
+    /// <summary>Dùng chung với bộ xuất (lọc theo cột, ADR-0011).</summary>
+    internal static readonly SortMap<Document> Sort = new SortMap<Document>()
         .Add("code", d => d.Code).Add("name", d => d.Name).Add("type", d => d.Type).Add("status", d => d.Status)
         .Add("createdAt", d => d.CreatedAt).Add("updatedAt", d => d.UpdatedAt)
         .Default("code");
@@ -89,15 +92,23 @@ internal sealed class UpdateDocumentValidator : AbstractValidator<UpdateDocument
 [RequirePermission(DocumentPermissions.Submit)]
 public sealed record SubmitDocumentCommand(Guid Id) : ICommand<WorkflowInstanceDto>;
 
-internal sealed class SubmitDocumentHandler(DocumentAccess access, IWorkflowModuleApi workflow)
+internal sealed class SubmitDocumentHandler(IDocumentsDbContext db, DocumentAccess access, IWorkflowModuleApi workflow)
     : ICommandHandler<SubmitDocumentCommand, WorkflowInstanceDto>
 {
     public async Task<Result<WorkflowInstanceDto>> Handle(SubmitDocumentCommand command, CancellationToken cancellationToken)
     {
-        if (await access.FindAsync(DocumentPermissions.Submit, command.Id, cancellationToken) is null)
-            return CommonErrors.NotFound(nameof(Document));
+        var document = await access.FindAsync(DocumentPermissions.Submit, command.Id, cancellationToken);
+        if (document is null) return CommonErrors.NotFound(nameof(Document));
         // Kiểm tra trạng thái nháp, có tệp và chụp phiên bản hồ sơ do DocumentWorkflowResource cung cấp cho SYS.
-        return await workflow.SubmitAsync(DocumentWorkflowResource.Type, command.Id, cancellationToken);
+        var submitted = await workflow.SubmitAsync(DocumentWorkflowResource.Type, command.Id, cancellationToken);
+        if (submitted.IsFailure) return submitted.Error;
+        // Tắt trình duyệt (ADR-0010): quy trình đã duyệt ngay → văn bản Đã duyệt trong cùng thao tác (bộ áp kết quả qua Outbox bỏ qua vì không còn Nháp).
+        if (submitted.Value.Status == "Approved" && document.IsDraft)
+        {
+            document.Review(hasVersion: true);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        return submitted.Value;
     }
 }
 
@@ -113,7 +124,7 @@ public sealed record SupersedeDocumentCommand(Guid Id, byte[] RowVersion) : ICom
 [RequirePermission(DocumentPermissions.Archive)]
 public sealed record ArchiveDocumentCommand(Guid Id, byte[] RowVersion) : ICommand<DocumentDto>;
 
-internal sealed class DocumentCommandHandlers(IDocumentsDbContext db, ICurrentUser currentUser, DocumentAccess access) :
+internal sealed class DocumentCommandHandlers(IDocumentsDbContext db, ICurrentUser currentUser, DocumentAccess access, ISettingsReloader settings) :
     ICommandHandler<CreateDocumentCommand, DocumentDto>,
     ICommandHandler<UpdateDocumentCommand, DocumentDto>,
     ICommandHandler<SignDocumentCommand, DocumentDto>,
@@ -150,10 +161,25 @@ internal sealed class DocumentCommandHandlers(IDocumentsDbContext db, ICurrentUs
     }
 
     public Task<Result<DocumentDto>> Handle(SignDocumentCommand command, CancellationToken cancellationToken) =>
-        TransitionAsync(DocumentPermissions.Sign, command.Id, command.RowVersion, d => d.Sign(), cancellationToken);
+        SigningMode == "Off"
+            ? Task.FromResult<Result<DocumentDto>>(DocumentErrors.SigningDisabled)
+            : TransitionAsync(DocumentPermissions.Sign, command.Id, command.RowVersion, d => d.Sign(), cancellationToken);
 
-    public Task<Result<DocumentDto>> Handle(PublishDocumentCommand command, CancellationToken cancellationToken) =>
-        TransitionAsync(DocumentPermissions.Publish, command.Id, command.RowVersion, d => d.Publish(), cancellationToken);
+    /// <summary>Chế độ trình ký văn bản (Cấu hình hệ thống, ADR-0010): Optional / Required / Off.</summary>
+    private string SigningMode => WorkflowSettingKeys.SigningMode(settings.Current(WorkflowSettingKeys.DocumentSigningMode));
+
+    public async Task<Result<DocumentDto>> Handle(PublishDocumentCommand command, CancellationToken cancellationToken)
+    {
+        // Chốt 2026-11-14: văn bản đi phải có số và ngày văn bản (nhập tay, không trùng trong sổ) trước khi phát hành.
+        var detail = await db.DocumentDetails.AsNoTracking().FirstOrDefaultAsync(x => x.DocumentId == command.Id, cancellationToken);
+        if (detail is { Direction: DocumentDetailDirection.Outgoing, Number: null }) return RegistryErrors.OutgoingNeedsNumber;
+        var requireSigned = SigningMode == "Required";
+        return await TransitionAsync(DocumentPermissions.Publish, command.Id, command.RowVersion, d =>
+        {
+            Guard.Against(requireSigned && d.Status != DocumentStatus.Signed, DocumentErrors.SignatureRequired);
+            d.Publish();
+        }, cancellationToken);
+    }
 
     public Task<Result<DocumentDto>> Handle(SupersedeDocumentCommand command, CancellationToken cancellationToken) =>
         TransitionAsync(DocumentPermissions.Archive, command.Id, command.RowVersion, d => d.Supersede(), cancellationToken);
@@ -171,6 +197,41 @@ internal sealed class DocumentCommandHandlers(IDocumentsDbContext db, ICurrentUs
         if (version.IsFailure) return version.Error;
 
         transition(document);
+        await db.SaveChangesAsync(cancellationToken);
+        return document.ToDto();
+    }
+}
+
+/// <summary>
+/// Phát hành một bước từ Nháp khi TẮT trình duyệt và trình ký văn bản không bắt buộc (chốt 2026-11-28, ADR-0010): SYS ghi quy trình tự duyệt
+/// (Auto_Approve), văn bản Nháp → Đã duyệt → Đã phát hành trong một thao tác. Cần cả quyền Trình và Phát hành.
+/// </summary>
+[RequirePermission(DocumentPermissions.Publish)]
+public sealed record PublishDirectDocumentCommand(Guid Id, byte[] RowVersion) : ICommand<DocumentDto>;
+
+internal sealed class PublishDirectDocumentHandler(IDocumentsDbContext db, DocumentAccess access, IWorkflowModuleApi workflow,
+    IPermissionService permissions, ISettingsReloader settings) : ICommandHandler<PublishDirectDocumentCommand, DocumentDto>
+{
+    public async Task<Result<DocumentDto>> Handle(PublishDirectDocumentCommand command, CancellationToken cancellationToken)
+    {
+        if (!await permissions.HasPermissionAsync(DocumentPermissions.Submit, cancellationToken)) return CommonErrors.Forbidden;
+        var document = await access.FindAsync(DocumentPermissions.Submit, command.Id, cancellationToken);
+        if (document is null) return CommonErrors.NotFound(nameof(Document));
+        var version = db.CheckAndTrackVersion(document, command.RowVersion);
+        if (version.IsFailure) return version.Error;
+        if (!document.IsDraft) return DocumentErrors.NotEditable;
+
+        var policy = await workflow.GetPolicyAsync(DocumentWorkflowResource.Type, cancellationToken);
+        if (policy.ApprovalEnabled) return DocumentErrors.ApprovalRequired;
+        if (WorkflowSettingKeys.SigningMode(settings.Current(WorkflowSettingKeys.DocumentSigningMode)) == "Required") return DocumentErrors.SignatureRequired;
+        // Chốt 2026-11-14: văn bản đi phải có số trước khi phát hành – kiểm TRƯỚC khi ghi quy trình tự duyệt.
+        var detail = await db.DocumentDetails.AsNoTracking().FirstOrDefaultAsync(x => x.DocumentId == command.Id, cancellationToken);
+        if (detail is { Direction: DocumentDetailDirection.Outgoing, Number: null }) return RegistryErrors.OutgoingNeedsNumber;
+
+        var submitted = await workflow.SubmitAsync(DocumentWorkflowResource.Type, command.Id, cancellationToken);
+        if (submitted.IsFailure) return submitted.Error;
+        document.Review(hasVersion: true);
+        document.Publish();
         await db.SaveChangesAsync(cancellationToken);
         return document.ToDto();
     }

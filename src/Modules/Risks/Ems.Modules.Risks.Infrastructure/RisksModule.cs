@@ -1,3 +1,4 @@
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
@@ -33,6 +34,7 @@ namespace Ems.Modules.Risks.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.RisksDbContext>(configuration, Persistence.RisksDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.RisksDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IRisksDbContext>(sp => sp.GetRequiredService<Persistence.RisksDbContext>());
             services.AddRisksApplication();
             services.AddOptions<RiskOptions>().Bind(configuration.GetSection(RiskOptions.SectionName));
@@ -42,15 +44,24 @@ namespace Ems.Modules.Risks.Infrastructure
         {
             var risks = api.MapResource("Risk", "RSK");
             risks.MapGet("/", async ([AsParameters] RiskListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListRisksQuery(p.ToPageRequest(), p.Status, p.OwnerUserId, p.ReviewDue == true), ct)).ToOk(http))
+                    (await sender.Send(new ListRisksQuery(p.ToPageRequest(), p.Status, p.OwnerUserId, p.ReviewDue == true, p.Search), ct)).ToOk(http))
                 .WithSummary("API-RSK-01 · Sổ rủi ro trong phạm vi quyền (ReviewDue=true: đến hạn xem lại)");
             risks.MapPost("/", async (CreateRiskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateRiskCommand(b.Code, b.Name, b.OwnerUserId, b.Context, b.Cause, b.Consequence), ct))
                     .ToCreated(http, x => $"{Prefix}/Risk/{x.Risk.Id}"))
                 .WithSummary("API-RSK-02 · Nhận diện rủi ro: bối cảnh, nguyên nhân, hậu quả, chủ sở hữu (FR-RSK-001)");
-            risks.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to, ISender sender, HttpContext http,
-                    CancellationToken ct) => (await sender.Send(new GetRiskReportQuery(from, to), ct)).ToOk(http))
-                .WithSummary("API-RSK-06 · Sổ rủi ro theo mức, vượt ngưỡng chưa có quyết định, đến hạn xem lại, sự cố, hành động, chi phí");
+            risks.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
+                    [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetRiskReportQuery(from, to), ct);
+                    if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                    if (file is not { } f) return Results.Ok(result.Value);
+                    var document = RiskReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, f, () => RiskReportDocument.Csv(document), () => document, $"bao-cao-rui-ro-{to:yyyyMMdd}");
+                })
+                .Produces<RiskReportDto>()
+                .WithSummary("API-RSK-06 · Sổ rủi ro theo mức, vượt ngưỡng chưa có quyết định, đến hạn xem lại, sự cố, hành động, chi phí (Format=json|csv|xlsx|pdf)");
             risks.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetRiskQuery(id), ct)).ToOkWithETag(http))
                 .WithSummary("API-RSK-03 · Chi tiết: đánh giá, quyết định, liên kết, sự cố, hành động");
@@ -87,7 +98,7 @@ namespace Ems.Modules.Risks.Infrastructure
 
             var incidents = api.MapResource("Incident", "RSK");
             incidents.MapGet("/", async ([AsParameters] IncidentListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListIncidentsQuery(p.ToPageRequest(), p.Status, p.CaseId, p.EquipmentId), ct)).ToOk(http))
+                    (await sender.Send(new ListIncidentsQuery(p.ToPageRequest(), p.Status, p.CaseId, p.EquipmentId, p.Search, p.OccurredFrom), ct)).ToOk(http))
                 .WithSummary("UI-RSK-02 · Sự cố trong phạm vi quyền (sự cố từ hồ sơ khiếu nại hạn chế chỉ người xem được hồ sơ)");
             incidents.MapPost("/", async (CreateIncidentRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateIncidentCommand(b.EquipmentId, b.CaseId, b.OccurredAt, b.Description, b.Impact, b.InitialResponse), ct))
@@ -121,7 +132,7 @@ namespace Ems.Modules.Risks.Infrastructure
             var actions = api.MapResource("Corrective_Action", "RSK");
             actions.MapGet("/", async ([AsParameters] ActionListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ListCorrectiveActionsQuery(p.ToPageRequest(), p.Status, p.RiskId, p.IncidentId, p.Mine == true,
-                        p.Overdue == true), ct)).ToOk(http))
+                        p.Overdue == true, p.Search), ct)).ToOk(http))
                 .WithSummary("UI-RSK-03 · Hành động khắc phục (Mine=true: của tôi; Overdue=true: quá hạn)");
             actions.MapPost("/", async (CreateCorrectiveActionRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateCorrectiveActionCommand(b.RiskId, b.IncidentId, b.ProjectTaskId, b.OwnerUserId, b.DueDate, b.Title,
@@ -154,8 +165,8 @@ namespace Ems.Modules.Risks.Infrastructure
                 .WithSummary("Hủy hành động có lý do (If-Match)");
         }
 
-        private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-            result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+        private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
     }
 
     internal sealed class RiskListParameters : PageQueryParameters
@@ -170,6 +181,7 @@ namespace Ems.Modules.Risks.Infrastructure
         [FromQuery(Name = "Status")] public IncidentStatus? Status { get; set; }
         [FromQuery(Name = "Case_ID")] public Guid? CaseId { get; set; }
         [FromQuery(Name = "Equipment_ID")] public Guid? EquipmentId { get; set; }
+        [FromQuery(Name = "Occurred_From")] public DateOnly? OccurredFrom { get; set; }
     }
 
     internal sealed class ActionListParameters : PageQueryParameters

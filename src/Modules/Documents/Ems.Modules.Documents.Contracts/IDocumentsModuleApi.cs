@@ -1,3 +1,5 @@
+using Ems.SharedKernel.Results;
+
 namespace Ems.Modules.Documents.Contracts;
 
 /// <summary>
@@ -32,6 +34,14 @@ public interface IDocumentsModuleApi
     /// (bản số lớn nhất có [From, To) chứa ngày) và hiệu lực xa nhất – vd hợp đồng khách hàng và gia hạn (FR-CRM-005).
     /// </summary>
     Task<IReadOnlyList<LinkedDocumentInfo>> GetLinkedDocumentsAsync(string sourceType, Guid sourceId, DateOnly on,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tạo văn bản chứng từ nội bộ thay người dùng (FR-HR-008 – chốt 2026-11-13: nhân viên tải chứng từ ngay trong đề nghị, không cần quyền DOC):
+    /// kiểm tra loại/dung lượng tệp như API-DOC tải lên, tạo văn bản nháp loại <c>Chung_Tu</c> (mật độ Noi_Bo), phiên bản 1 và liên kết <c>Theo_Nguon</c>
+    /// với hồ sơ nguồn. KHÔNG kiểm tra quyền người dùng – phân hệ gọi chịu trách nhiệm.
+    /// </summary>
+    Task<Result<DocumentVersionInfo>> CreateSystemEvidenceAsync(string name, string fileName, Stream content, string sourceType, Guid sourceId,
         CancellationToken cancellationToken = default);
 }
 

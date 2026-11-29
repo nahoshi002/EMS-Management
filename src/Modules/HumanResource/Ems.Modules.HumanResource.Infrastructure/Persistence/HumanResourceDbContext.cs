@@ -25,6 +25,13 @@ public sealed class HumanResourceDbContext(DbContextOptions<HumanResourceDbConte
     public DbSet<EmployeeCredentialRenewal> EmployeeCredentialRenewals => Set<EmployeeCredentialRenewal>();
     public DbSet<PositionRequirement> PositionRequirements => Set<PositionRequirement>();
 
+    public DbSet<EmployeeProbation> EmployeeProbations => Set<EmployeeProbation>();
+
+    public DbSet<OnboardingTask> OnboardingTasks => Set<OnboardingTask>();
+
+    public DbSet<EmployeeChangeRequest> EmployeeChangeRequests => Set<EmployeeChangeRequest>();
+    public DbSet<EmployeePhoto> EmployeePhotos => Set<EmployeePhoto>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HumanResourceDbContext).Assembly);
 }
@@ -70,4 +77,10 @@ internal sealed partial class EmployeeCredentialConfiguration
         builder.HasIndex(x => new { x.EmployeeId, x.CredentialTypeId });
         builder.HasIndex(x => x.ValidTo);
     }
+}
+internal sealed partial class EmployeePhotoConfiguration
+{
+    // Ảnh đại diện: tối đa một ảnh đang dùng mỗi nhân viên – hai lần tải song song thì một bên lỗi ghi (không sinh hai ảnh Active).
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeePhoto> builder) =>
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId }).IsUnique().HasFilter("[Employee_Photo_Status] = N'Active'");
 }

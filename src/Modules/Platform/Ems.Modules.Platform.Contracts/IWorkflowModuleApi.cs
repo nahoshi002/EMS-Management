@@ -12,9 +12,42 @@ public interface IWorkflowModuleApi
 {
     /// <summary>Tạo và trình quy trình cho hồ sơ. Kết quả In_Review, hoặc Submitted nếu đang chờ xác định người duyệt.</summary>
     Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Hồ sơ đang chờ duyệt (quy trình Đã trình hoặc Đang duyệt) trong <paramref name="resourceIds"/>; null = mọi hồ sơ loại này đang chờ duyệt.
+    /// Hồ sơ nguồn giữ trạng thái Nháp trong lúc duyệt (sổ 06) – phân hệ dùng để hiện "Chờ duyệt" và lọc (ui-gaps).
+    /// </summary>
+    Task<IReadOnlySet<Guid>> GetPendingResourceIdsAsync(string resourceType, IReadOnlyCollection<Guid>? resourceIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Chế độ trình duyệt đang áp dụng cho loại hồ sơ (chốt 2026-11-28, ADR-0010): công tắc chung + chế độ của loại.</summary>
+    Task<WorkflowPolicyInfo> GetPolicyAsync(string resourceType, CancellationToken cancellationToken = default);
+}
+
+/// <param name="ApprovalEnabled">false = tắt duyệt: trình là duyệt ngay (ghi nhật ký Auto_Approve).</param>
+/// <param name="MaxLevels">Số nhóm bước tối đa áp dụng; null = mọi bước.</param>
+/// <param name="GlobalOff">Tắt do công tắc chung (Workflow:GlobalMode = Off).</param>
+public sealed record WorkflowPolicyInfo(bool ApprovalEnabled, int? MaxLevels, bool GlobalOff);
+
+/// <summary>Khóa cấu hình chung của trình duyệt / trình ký (Cấu hình hệ thống → Trình duyệt &amp; trình ký).</summary>
+public static class WorkflowSettingKeys
+{
+    public const string GlobalMode = "Workflow:GlobalMode";
+    public const string DocumentSigningMode = "Document:SigningMode";
+
+    /// <summary>Chế độ trình ký văn bản: Optional (mặc định) / Required / Off.</summary>
+    public static string SigningMode(string? configured) => configured is "Required" or "Off" ? configured : "Optional";
 }
 
 /// <summary>Quy trình kèm các bước đã giao (API-SYS-03).</summary>
+/// <summary>Dòng danh sách phiên duyệt: như <see cref="WorkflowInstanceDto"/> + người trình (Created_By_User_ID) – tìm và hiện người trình (ui-gaps 2026-11-22).</summary>
+public sealed record WorkflowInstanceListItemDto(Guid Id, Guid WorkflowVersionId, string ResourceType, Guid ResourceId, string ResourceVersion, string Status,
+    DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion, Guid? SubmittedByUserId) : IVersionedDto
+{
+    public static WorkflowInstanceListItemDto From(WorkflowInstanceDto d, Guid? submittedBy) =>
+        new(d.Id, d.WorkflowVersionId, d.ResourceType, d.ResourceId, d.ResourceVersion, d.Status, d.CreatedAt, d.UpdatedAt, d.RowVersion, submittedBy);
+}
+
 public sealed record WorkflowInstanceDetailDto(WorkflowInstanceDto Instance, IReadOnlyList<WorkflowTaskDto> Tasks) : IVersionedDto
 {
     public string RowVersion => Instance.RowVersion;
@@ -61,3 +94,13 @@ public sealed record WorkflowReasonRequest(string Reason);
 
 /// <summary><paramref name="Decision"/>: Approved, Rejected hoặc Returned (trả bổ sung).</summary>
 public sealed record DecideWorkflowTaskRequest(string Decision, string? Reason);
+
+/// <summary>
+/// Nguồn "người duyệt vắng" (chốt 2026-11-28: giao trưởng, phó chỉ nhận khi trưởng vắng). Phân hệ có dữ liệu vắng mặt (TIME – đơn nghỉ đã
+/// duyệt) cài đặt; SYS không phụ thuộc trực tiếp TIME. Không có cài đặt nào → coi như không ai vắng.
+/// </summary>
+public interface IApproverAbsenceProvider
+{
+    /// <summary>Các nhân viên trong <paramref name="employeeIds"/> vắng (nghỉ đã duyệt) trong ngày <paramref name="day"/> (giờ Việt Nam).</summary>
+    Task<IReadOnlySet<Guid>> GetAbsentEmployeeIdsAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly day, CancellationToken cancellationToken = default);
+}

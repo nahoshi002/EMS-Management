@@ -39,6 +39,10 @@ public sealed record CancelEquipmentBookingCommand(Guid BookingId, byte[] RowVer
 [RequirePermission(AssetPermissions.Equipment.Read)]
 public sealed record ListEquipmentBookingsQuery(Guid EquipmentId, DateTimeOffset? From, DateTimeOffset? To) : IQuery<IReadOnlyList<EquipmentBookingDto>>;
 
+/// <summary>App di động (KT-05): lịch đặt của chính mình chưa kết thúc (Booked/In_Use) và đã kết thúc trong 7 ngày qua, kèm mã/tên thiết bị.</summary>
+[RequirePermission(AssetPermissions.EquipmentBooking.Create)]
+public sealed record ListMyEquipmentBookingsQuery : IQuery<IReadOnlyList<MyEquipmentBookingDto>>;
+
 internal sealed class EvaluateEligibilityValidator : AbstractValidator<EvaluateEligibilityCommand>
 {
     public EvaluateEligibilityValidator()
@@ -93,8 +97,20 @@ internal sealed class BookingHandlers(
     ICommandHandler<StartEquipmentBookingCommand, BookingDecisionDto>,
     ICommandHandler<CompleteEquipmentBookingCommand, EquipmentBookingDto>,
     ICommandHandler<CancelEquipmentBookingCommand, EquipmentBookingDto>,
-    IQueryHandler<ListEquipmentBookingsQuery, IReadOnlyList<EquipmentBookingDto>>
+    IQueryHandler<ListEquipmentBookingsQuery, IReadOnlyList<EquipmentBookingDto>>,
+    IQueryHandler<ListMyEquipmentBookingsQuery, IReadOnlyList<MyEquipmentBookingDto>>
 {
+    public async Task<Result<IReadOnlyList<MyEquipmentBookingDto>>> Handle(ListMyEquipmentBookingsQuery query, CancellationToken cancellationToken)
+    {
+        var since = clock.GetUtcNow().AddDays(-7);
+        var items = await db.EquipmentBookings.AsNoTracking().Where(b => b.RequestedByUserId == currentUser.UserId)
+            .Where(b => b.Status == EquipmentBookingStatus.Booked || b.Status == EquipmentBookingStatus.In_Use || b.EndAt > since)
+            .OrderBy(b => b.StartAt).Take(200).ToListAsync(cancellationToken);
+        var ids = items.Select(b => b.EquipmentId).Distinct().ToList();
+        var names = await db.Equipment.AsNoTracking().Where(e => ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => new { e.Code, e.Name }, cancellationToken);
+        return items.Select(b => new MyEquipmentBookingDto(b.ToDto(), names.GetValueOrDefault(b.EquipmentId)?.Code ?? "", names.GetValueOrDefault(b.EquipmentId)?.Name ?? "")).ToList();
+    }
+
     public async Task<Result<BookingDecisionDto>> Handle(CreateEquipmentBookingCommand command, CancellationToken cancellationToken)
     {
         var equipment = await access.FindAsync(AssetPermissions.EquipmentBooking.Create, command.EquipmentId, cancellationToken);

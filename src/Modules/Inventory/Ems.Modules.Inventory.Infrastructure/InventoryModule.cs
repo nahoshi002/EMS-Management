@@ -1,3 +1,4 @@
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
@@ -34,6 +35,7 @@ namespace Ems.Modules.Inventory.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.InventoryDbContext>(configuration, Persistence.InventoryDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.InventoryDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IInventoryDbContext>(sp => sp.GetRequiredService<Persistence.InventoryDbContext>());
             services.AddInventoryApplication();
         }
@@ -82,7 +84,7 @@ namespace Ems.Modules.Inventory.Infrastructure
 
             var warehouses = api.MapResource("Warehouse", "INV");
             warehouses.MapGet("/", async ([AsParameters] WarehouseListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListWarehousesQuery(p.ToPageRequest(), p.Status, p.DepartmentId), ct)).ToOk(http))
+                    (await sender.Send(new ListWarehousesQuery(p.ToPageRequest(), p.Status, p.DepartmentId, p.Search), ct)).ToOk(http))
                 .WithSummary("FR-INV-002 · Danh sách kho");
             warehouses.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetWarehouseQuery(id), ct)).ToOkWithETag(http))
@@ -107,7 +109,7 @@ namespace Ems.Modules.Inventory.Infrastructure
 
             var movements = api.MapResource("Stock_Movement", "INV");
             movements.MapGet("/", async ([AsParameters] MovementListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListStockMovementsQuery(p.ToPageRequest(), p.Type, p.Status, p.WarehouseId), ct)).ToOk(http))
+                    (await sender.Send(new ListStockMovementsQuery(p.ToPageRequest(), p.Type, p.Status, p.WarehouseId, p.Search), ct)).ToOk(http))
                 .WithSummary("API-INV-01 · Chứng từ kho trong phạm vi kho được giao");
             movements.MapPost("/", async (CreateStockMovementRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateStockMovementCommand(b.Type, b.WarehouseId, b.DestinationWarehouseId, b.Number, b.OccurredAt, b.Lines), ct))
@@ -117,13 +119,29 @@ namespace Ems.Modules.Inventory.Infrastructure
                     [FromQuery(Name = "Warehouse_ID")] Guid? warehouseId, [FromQuery(Name = "Format")] string? format,
                     [FromQuery(Name = "Section")] string? section, ISender sender, HttpContext http, CancellationToken ct) =>
                 {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
                     var result = await sender.Send(new GetStockReportQuery(from, to, warehouseId), ct);
                     if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                    return string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase)
-                        ? Results.File(StockReportCsv.Write(result.Value, section), "text/csv; charset=utf-8", "nhap-xuat-ton.csv")
-                        : Results.Ok(result.Value);
+                    if (file is null) return Results.Ok(result.Value);
+                    if (file == Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv)
+                        return Results.File(StockReportCsv.Write(result.Value, section), "text/csv; charset=utf-8", "nhap-xuat-ton.csv");
+
+                    // xlsx/pdf: tên đơn vị, kho qua bộ tra tên của tệp xuất (thiếu bộ tra → giữ mã).
+                    var lookups = http.RequestServices.GetServices<Ems.BuildingBlocks.Application.Exports.IExportNameLookup>().ToList();
+                    async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(string kind, IReadOnlyCollection<Guid> ids) =>
+                        ids.Count > 0 && lookups.FirstOrDefault(l => l.Kind == kind) is { } lookup
+                            ? await lookup.NamesAsync(ids, ct)
+                            : new Dictionary<Guid, string>();
+                    var departments = await NamesAsync(Ems.BuildingBlocks.Application.Exports.RefKinds.Department,
+                        result.Value.Consumption.Select(x => x.DepartmentId).OfType<Guid>().Distinct().ToList());
+                    string? warehouse = null;
+                    if (warehouseId is { } w)
+                        warehouse = (await NamesAsync(Ems.BuildingBlocks.Application.Exports.RefKinds.Warehouse, [w])).GetValueOrDefault(w) ?? w.ToString();
+                    return ReportFiles.File(http, file.Value, () => StockReportCsv.Write(result.Value, section),
+                        () => StockReportDocument.Build(result.Value, departments, warehouse), $"nhap-xuat-ton-{from:yyyyMMdd}-{to:yyyyMMdd}");
                 })
-                .WithSummary("API-INV-06 · Nhập xuất tồn (đầu + nhập − xuất = cuối) và tiêu hao theo đơn vị (Format=csv, Section=Consumption)");
+                .Produces<StockReportDto>()
+                .WithSummary("API-INV-06 · Nhập xuất tồn (đầu + nhập − xuất = cuối) và tiêu hao theo đơn vị (Format=csv|xlsx|pdf, Section=Consumption cho csv)");
             movements.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetStockMovementQuery(id), ct)).ToOkWithETag(http))
                 .WithSummary("API-INV-03 · Chi tiết chứng từ (dòng theo đơn vị cơ sở)");
@@ -184,8 +202,8 @@ namespace Ems.Modules.Inventory.Infrastructure
                 .WithSummary("Hủy đợt đang đếm (If-Match) – không điều chỉnh tồn");
         }
 
-        private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-            result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+        private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
     }
 
     internal sealed class ItemListParameters : PageQueryParameters

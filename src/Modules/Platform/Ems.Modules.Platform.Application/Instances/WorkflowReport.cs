@@ -67,13 +67,18 @@ internal sealed class GetWorkflowReportHandler(
             .OrderBy(d => d.ResourceType).ToList();
 
         // Đơn vị = nơi công tác chính của người trình tại ngày trình (FR-ORG-007 "quản lý trực tiếp theo ngày hiệu lực").
+        // Nạp một lần: nhân viên của người trình + phân công chính trong kỳ (trước đây 2 truy vấn mỗi (người trình, ngày)).
         var unitOf = new Dictionary<(Guid User, DateOnly Day), Guid?>();
-        foreach (var key in inPeriod.Where(i => i.CreatedByUserId != null)
-                     .Select(i => (User: i.CreatedByUserId!.Value, Day: EmsTime.ToLocalDate(i.CreatedAt))).Distinct())
+        var keys = inPeriod.Where(i => i.CreatedByUserId != null)
+            .Select(i => (User: i.CreatedByUserId!.Value, Day: EmsTime.ToLocalDate(i.CreatedAt))).Distinct().ToList();
+        if (keys.Count > 0)
         {
-            var employee = await security.GetLinkedEmployeeIdAsync(key.User, cancellationToken);
-            var placement = employee is null ? null : await humanResource.GetPrimaryPlacementAsync(employee.Value, key.Day, cancellationToken);
-            unitOf[key] = placement?.DepartmentId;
+            var employeeOf = (await security.GetUserSummariesAsync(keys.Select(k => k.User).Distinct().ToList(), cancellationToken))
+                .Where(u => u.EmployeeId != null).ToDictionary(u => u.UserId, u => u.EmployeeId!.Value);
+            var timeline = await humanResource.GetPrimaryPlacementTimelineAsync(employeeOf.Values.Distinct().ToList(),
+                keys.Min(k => k.Day), keys.Max(k => k.Day), cancellationToken);
+            foreach (var key in keys)
+                unitOf[key] = employeeOf.TryGetValue(key.User, out var employee) ? timeline.At(employee, key.Day)?.DepartmentId : null;
         }
         Guid? UnitOf(Guid? user, DateTimeOffset createdAt) =>
             user is null ? null : unitOf.GetValueOrDefault((user.Value, EmsTime.ToLocalDate(createdAt)));

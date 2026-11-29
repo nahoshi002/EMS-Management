@@ -10,3 +10,10 @@ Trạng thái: Đề xuất → Đã chấp nhận → (Thay thế bởi NNNN). 
 | [0003](0003-guid-keys.md) | Khóa GUID sinh tuần tự theo cách SQL Server sắp xếp | Đề xuất |
 | [0004](0004-outbox-in-sql-server.md) | Outbox trong SQL Server, không dùng message broker | Đề xuất |
 | [0005](0005-file-store.md) | Kho tệp bằng chứng sau giao diện IFileStore | Đề xuất |
+| [0006](0006-oidc-server-in-api.md) | Máy chủ đăng nhập OIDC trong Ems.Api (OpenIddict), tài khoản riêng của EMS | Đã chấp nhận |
+| [0007](0007-vnpt-smartca-signing.md) | Ký số VNPT SmartCA (API SP769) cho văn bản DOC và báo cáo PDF | Đã chấp nhận |
+| [0008](0008-manager-level-approval.md) | Duyệt theo cấp quản lý, điều kiện theo loại hồ sơ, "Đang chờ ai" | Đã chấp nhận |
+| [0009](0009-admin-override-tools.md) | Công cụ quản trị vượt quyền 3 mức (tra cứu, gỡ kẹt quy trình, sửa dữ liệu) | Đã chấp nhận |
+| [0010](0010-approval-signing-toggles.md) | Bật/tắt trình duyệt (theo loại hồ sơ, số cấp, công tắc chung), trình ký văn bản, phát hành một bước | Đã chấp nhận |
+| [0011](0011-column-filters.md) | Lọc theo cột và tìm nâng cao cho danh sách | Đã chấp nhận |
+| [0012](0012-performance-caching.md) | Tối ưu hiệu năng: lấy theo lô (bỏ N+1), bộ nhớ tạm quyền 60 giây và trang chủ 30 giây, index, Outbox, sửa lỗi push/kênh/job | Đã chấp nhận |

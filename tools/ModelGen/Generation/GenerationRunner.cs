@@ -35,6 +35,7 @@ public static class GenerationRunner
             }
         }
 
+        files.Add(new(CatalogGenerator.Path, CatalogGenerator.Generate(model, config)));
         return new GenerationOutput(files.OrderBy(f => f.RelativePath, StringComparer.Ordinal).ToList(), errors, warnings);
     }
 

@@ -64,3 +64,30 @@ public sealed record TrainingCostDto(string CurrencyCode, decimal Budget, decima
 
 public sealed record TrainingReportDto(DateOnly From, DateOnly To, DateTimeOffset GeneratedAt, string Basis, IReadOnlyList<TrainingCountDto> CoursesByStatus,
     int Enrolled, int Attended, int Completed, int Passed, int CredentialsRecorded, IReadOnlyList<TrainingCostDto> Costs, int OpenNeeds);
+
+// ---- Cam kết đào tạo, hoàn trả (FR-TRN-006, UAT-092 – chốt 2026-11-13) ----
+
+/// <summary>Cam kết theo ghi danh đã duyệt: số tháng phục vụ sau khóa, số tiền cam kết (nhân sự nhập), ngày bắt đầu nghĩa vụ, văn bản đã ký (DOC).</summary>
+public sealed record CreateTrainingCommitmentRequest(Guid TrainingEnrollmentId, int ServiceMonths, decimal Amount, string CurrencyCode, DateOnly StartDate,
+    Guid? SignedDocumentId);
+
+public sealed record UpdateTrainingCommitmentRequest(int ServiceMonths, decimal Amount, string CurrencyCode, DateOnly StartDate, Guid? SignedDocumentId);
+
+/// <summary>
+/// Gợi ý (không tự áp): <paramref name="SuggestedAmount"/> = chi phí thực tế khóa học ÷ số học viên có tham gia (null khi khóa chưa có chi phí thực tế
+/// hoặc chưa ai tham gia); <paramref name="SuggestedStartDate"/> = ngày kết thúc khóa (giờ Việt Nam).
+/// </summary>
+public sealed record TrainingCommitmentSuggestionDto(Guid TrainingEnrollmentId, decimal? ActualCost, string? CurrencyCode, int Attendees, decimal? SuggestedAmount,
+    DateOnly SuggestedStartDate);
+
+public sealed record TrainingCommitmentViewDto(TrainingCommitmentDto Commitment, Guid EmployeeId, string EmployeeCode, string EmployeeName, Guid TrainingCourseId,
+    string CourseCode, string CourseName, TrainingRepaymentDto? Repayment) : IVersionedDto
+{
+    public string RowVersion => Commitment.RowVersion;
+}
+
+/// <summary>Nhân sự điều chỉnh khoản hoàn trả nháp; khác số tính theo tỷ lệ thì bắt buộc <paramref name="Note"/>.</summary>
+public sealed record AdjustTrainingRepaymentRequest(decimal Amount, string? Note);
+
+/// <summary>Ghi nhận đã thu: ngày thu + chứng từ (DOC).</summary>
+public sealed record CollectTrainingRepaymentRequest(DateOnly CollectedOn, Guid EvidenceDocumentId);

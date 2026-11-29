@@ -19,3 +19,13 @@ public interface IPermissionDefinitionProvider
 {
     IEnumerable<PermissionDefinition> GetDefinitions();
 }
+
+/// <summary>
+/// Provider quyền đọc mọi hằng số chuỗi công khai của một lớp quyền tĩnh (vd <c>CasePermissions</c>) – dùng chung cho các phân hệ có lớp quyền phẳng
+/// (gộp 2026-11-29; lớp tĩnh không làm tham số kiểu được nên truyền <see cref="Type"/>).
+/// </summary>
+public abstract class ConstantsPermissionProvider(Type constants) : IPermissionDefinitionProvider
+{
+    public IEnumerable<PermissionDefinition> GetDefinitions() =>
+        constants.GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
+}

@@ -9,6 +9,7 @@ using Ems.Modules.Documents.Contracts;
 using Ems.Modules.Risks.Application.Actions;
 using Ems.Modules.Risks.Contracts;
 using Ems.Modules.Risks.Domain;
+using Ems.SharedKernel.Time;
 using Ems.SharedKernel.Results;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,10 @@ namespace Ems.Modules.Risks.Application.Incidents;
 // FR-RSK-004 (UAT-104), FR-RSK-005 (UAT-105), BR-RSK-01, SQ10, AC07 – chốt 2026-11-12.
 
 [RequirePermission(RiskPermissions.IncidentRead)]
-public sealed record ListIncidentsQuery(PageRequest Page, IncidentStatus? Status, Guid? CaseId, Guid? EquipmentId) : IQuery<PagedResult<IncidentDto>>;
+/// <summary>Search: theo nội dung sự cố (mô tả, ảnh hưởng, phản ứng ban đầu – lưu JSON, xem <see cref="ContentSearch"/>).</summary>
+/// <param name="OccurredFrom">Xảy ra từ ngày (giờ Việt Nam), bỏ sự cố đã hủy – thẻ trang chủ RSK.Incidents_Month.</param>
+public sealed record ListIncidentsQuery(PageRequest Page, IncidentStatus? Status, Guid? CaseId, Guid? EquipmentId, string? Search = null,
+    DateOnly? OccurredFrom = null) : IQuery<PagedResult<IncidentDto>>;
 
 [RequirePermission(RiskPermissions.IncidentRead)]
 public sealed record GetIncidentQuery(Guid Id) : IQuery<IncidentDetailDto>;
@@ -82,12 +86,18 @@ internal sealed class IncidentHandlers(
     private static readonly SortMap<Incident> Sort = new SortMap<Incident>().Add("occurredAt", i => i.OccurredAt).Add("createdAt", i => i.CreatedAt)
         .Default("-occurredAt");
 
-    public async Task<Result<PagedResult<IncidentDto>>> Handle(ListIncidentsQuery query, CancellationToken cancellationToken) =>
-        await (await access.IncidentsAsync(db, RiskPermissions.IncidentRead, cancellationToken)).AsNoTracking()
+    public async Task<Result<PagedResult<IncidentDto>>> Handle(ListIncidentsQuery query, CancellationToken cancellationToken)
+    {
+        var fragment = string.IsNullOrWhiteSpace(query.Search) ? null : ContentSearch.Fragment(query.Search);
+        var occurredFrom = query.OccurredFrom is { } from ? EmsTime.StartOfLocalDayUtc(from) : (DateTimeOffset?)null;
+        return await (await access.IncidentsAsync(db, RiskPermissions.IncidentRead, cancellationToken)).AsNoTracking()
+            .WhereIf(fragment is not null, i => i.Description.Contains(fragment!))
+            .WhereIf(occurredFrom is not null, i => i.OccurredAt >= occurredFrom && i.Status != IncidentStatus.Cancelled)
             .WhereIf(query.Status is not null, i => i.Status == query.Status)
             .WhereIf(query.CaseId is not null, i => i.CaseId == query.CaseId)
             .WhereIf(query.EquipmentId is not null, i => i.EquipmentId == query.EquipmentId)
             .ToPageAsync(query.Page, Sort, IncidentMappings.Projection, cancellationToken);
+    }
 
     public async Task<Result<IncidentDetailDto>> Handle(GetIncidentQuery query, CancellationToken cancellationToken)
     {

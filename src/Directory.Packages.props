@@ -1,10 +1,10 @@
-<Project>
+﻿<Project>
   <!-- Quản lý phiên bản NuGet tập trung. Thêm gói mới phải nêu lý do trong mô tả PR (AGENTS.md quy tắc 17). -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <EfVersion>10.0.14</EfVersion>
-    <AspNetVersion>10.0.14</AspNetVersion>
+    <EfVersion>10.0.15</EfVersion>
+    <AspNetVersion>10.0.15</AspNetVersion>
   </PropertyGroup>
   <ItemGroup>
     <!-- Dữ liệu -->
@@ -16,19 +16,31 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="$(EfVersion)" />
     <!-- Host -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(AspNetVersion)" />
+    <!-- Worker chạy như Windows Service khi cài trên Windows Server không Docker (hướng dẫn 22 – 2026-11-28). -->
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(AspNetVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(AspNetVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(AspNetVersion)" />
     <!-- Giao diện tài liệu API cho Dev (thay Swagger UI không còn đi kèm .NET 9+) -->
     <PackageVersion Include="Scalar.AspNetCore" Version="2.18.6" />
+    <!-- KT-01 (chốt 2026-11-22): máy chủ OIDC trong EMS (mã ủy quyền + PKCE, refresh token) cho web, app, cổng khách hàng; nối AD sau. -->
+    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.9.0" />
+    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.9.0" />
+    <!-- Tệp Office (quyết định 2026-11-23): xuất danh sách/báo cáo xlsx, nhập xlsx theo mẫu – ClosedXML (MIT; kéo theo SixLabors.Fonts 1.0.0
+         Apache-2.0 – KHÔNG nâng lên 2.x vì Six Labors Split License); báo cáo PDF – PDFsharp-MigraDoc (chọn thay QuestPDF vì giấy phép cộng đồng giới
+         hạn doanh thu). GHIM 6.2.4 (MIT): từ 6.3/6.5 gói đổi sang AGPL-3.0 và kiểm tra license lúc chạy – không nâng phiên bản. -->
+    <PackageVersion Include="ClosedXML" Version="0.105.1" />
+    <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.4" />
     <!-- Kiểm tra dữ liệu lệnh -->
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
     <!-- Ghim gói bắc cầu có lỗ hổng (qua Microsoft.Data.SqlClient): GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7 -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Kiểm thử -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+    <!-- Kiểm thử tích hợp: chạy host API thật trong tiến trình test trên SQL Server thật (GĐ 0 – tests/Ems.IntegrationTests). -->
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(AspNetVersion)" />
   </ItemGroup>
 </Project>

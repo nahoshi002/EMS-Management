@@ -1,10 +1,13 @@
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using Ems.BuildingBlocks.Application.Messaging;
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Persistence;
 using Ems.BuildingBlocks.Web.Http;
 using Ems.BuildingBlocks.Web.Modules;
 using Ems.Modules.Cases.Application;
 using Ems.Modules.Cases.Application.Policies;
+using Ems.Modules.Cases.Application.Portal;
 using Ems.Modules.Cases.Application.Processing;
 using Ems.Modules.Cases.Application.Reports;
 using Ems.Modules.Cases.Contracts;
@@ -32,6 +35,7 @@ namespace Ems.Modules.Cases.Infrastructure
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
             services.AddEmsDbContext<Persistence.CasesDbContext>(configuration, Persistence.CasesDbContext.SchemaName);
+            services.AddDataCorrection<Persistence.CasesDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<ICasesDbContext>(sp => sp.GetRequiredService<Persistence.CasesDbContext>());
             services.AddCasesApplication();
             services.AddOptions<CaseOptions>().Bind(configuration.GetSection(CaseOptions.SectionName));
@@ -41,16 +45,27 @@ namespace Ems.Modules.Cases.Infrastructure
         {
             var cases = api.MapResource("Case", "CASE");
             cases.MapGet("/", async ([AsParameters] CaseListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new ListCasesQuery(p.ToPageRequest(), p.Status, p.Type, p.Priority, p.Mine == true), ct)).ToOk(http))
+                    (await sender.Send(new ListCasesQuery(p.ToPageRequest(), p.Status, p.Type, p.Priority, p.Mine == true, p.Search, p.OpenOnly == true), ct)).ToOk(http))
                 .WithSummary("API-CASE-01 · Hồ sơ trong phạm vi quyền (Mine=true: hàng đợi của tôi – UI-CASE-02); hồ sơ hạn chế chỉ người tham gia/quyền riêng");
             cases.MapPost("/", async (CreateCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new CreateCaseCommand(b.CustomerId, b.Type, b.Priority, b.Classification, b.Content), ct))
                     .ToCreated(http, x => $"{Prefix}/Case/{x.Case.Id}"))
                 .WithSummary("API-CASE-02 · Hồ sơ nháp: nội bộ (nhân viên tự gửi) hoặc bên ngoài (ghi nhận thay khách hàng)");
             cases.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
-                    [FromQuery(Name = "Type")] string? type, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new GetCaseReportQuery(from, to, type), ct)).ToOk(http))
-                .WithSummary("API-CASE-06 · Thời gian, quá hạn do đơn vị, thời gian chờ người gửi, nguyên nhân, mức hài lòng");
+                    [FromQuery(Name = "Type")] string? type, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http,
+                    CancellationToken ct) =>
+                {
+                    if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                    var result = await sender.Send(new GetCaseReportQuery(from, to, type), ct);
+                    if (file is null || result.IsFailure) return result.ToOk(http);
+                    var document = CaseReportDocument.Build(result.Value);
+                    return ReportFiles.File(http, file.Value,
+                        () => http.RequestServices.GetRequiredService<Ems.BuildingBlocks.Application.Exports.ITabularDocumentWriter>()
+                            .Write(document, Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv),
+                        () => document, $"bao-cao-khieu-nai-{result.Value.From:yyyyMMdd}");
+                })
+                .Produces<CaseReportDto>()
+                .WithSummary("API-CASE-06 · Thời gian, quá hạn do đơn vị, thời gian chờ người gửi, nguyên nhân, mức hài lòng (Format=json|csv|xlsx|pdf)");
             cases.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new GetCaseQuery(id), ct)).ToOkWithETag(http))
                 .WithSummary("API-CASE-03 · Chi tiết (người gửi chỉ thấy phần công khai), SLA, liên kết, đánh giá");
@@ -59,15 +74,28 @@ namespace Ems.Modules.Cases.Infrastructure
                 .WithSummary("API-CASE-04 · Sửa hồ sơ nháp (If-Match)");
             cases.MapPost("/{id:guid}/Receive", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new ReceiveCaseCommand(id, v), ct))
-                .WithSummary("FR-CASE-001 · Gửi/tiếp nhận hồ sơ nháp – bắt đầu SLA (If-Match)");
+                .WithSummary("FR-CASE-001 · Gửi/tiếp nhận hồ sơ nháp – bắt đầu SLA (If-Match); hồ sơ khách hàng gửi qua cổng: người có quyền ghi nhận tiếp nhận");
+            cases.MapPost("/{id:guid}/Receive_Portal", (Guid id, ReceiveCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new ReceiveCaseCommand(id, v, b.Type, b.Priority, b.Classification), ct))
+                .WithSummary("Cổng EXT · Tiếp nhận hồ sơ khách hàng gửi qua cổng, chỉnh loại/ưu tiên/bảo mật trước khi bắt đầu SLA (If-Match)");
+            cases.MapPost("/{id:guid}/Attachment", async (Guid id, IFormFile file, [FromForm(Name = "visibility")] string? visibility, ISender sender,
+                    HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new UploadCaseAttachmentCommand(id, file.FileName, content, visibility), ct)).ToOk(http);
+                })
+                .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
+                .WithMetadata(new RequestSizeLimitAttribute(30L * 1024 * 1024))
+                .RequirePermissionOf<UploadCaseAttachmentCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
+                .WithSummary("FR-CASE-001/005 · Tải tệp vào hồ sơ chưa đóng (multipart: file, visibility Public/Internal; người gửi luôn Public)");
             cases.MapPost("/{id:guid}/Classify", (Guid id, ClassifyCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new ClassifyCaseCommand(id, v, b.Type, b.Priority, b.Classification, b.Reason), ct))
                 .WithSummary("FR-CASE-002/004 · Phân loại, ưu tiên, bảo mật (lý do; đổi ưu tiên có lịch sử SLA)");
             cases.MapPost("/{id:guid}/Assign", (Guid id, AssignCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    sender.SendVersionedAsync(http, v => new AssignCaseCommand(id, v, b.OwnerUserId, b.Reason), ct))
+                    sender.SendVersionedAsync(http, v => new AssignCaseCommand(id, v, b.OwnerEmployeeId, b.Reason), ct))
                 .WithSummary("FR-CASE-003 · Giao/đổi chủ trì (đổi phải có lý do)");
             cases.MapPost("/{id:guid}/Participant", async (Guid id, AddParticipantRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new AddCaseParticipantCommand(id, b.UserId), ct)).ToOk(http))
+                    (await sender.Send(new AddCaseParticipantCommand(id, b.EmployeeId), ct)).ToOk(http))
                 .WithSummary("FR-CASE-003 · Thêm người phối hợp");
             cases.MapPost("/{id:guid}/Activity", async (Guid id, AddCaseActivityRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new AddCaseActivityCommand(id, b.Type, b.Content), ct)).ToOk(http))
@@ -106,6 +134,12 @@ namespace Ems.Modules.Cases.Infrastructure
                     (await sender.Send(new RemoveCaseParticipantCommand(id), ct)).ToOk(http))
                 .WithSummary("Gỡ người phối hợp");
 
+            api.MapResource("Case_Attachment", "CASE").MapGet("/{id:guid}/Download", async (Guid id, ISender sender, HttpContext http,
+                    CancellationToken ct) => File(http, await sender.Send(new GetCaseAttachmentFileQuery(id), ct)))
+                .WithSummary("Tải tệp của hồ sơ (tệp nội bộ cần quyền xem ghi chú nội bộ; người gửi chỉ tệp công khai)");
+
+            MapPortal(api);
+
             var links = api.MapResource("Case_Link", "CASE");
             links.MapPost("/{id:guid}/Remove", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new RemoveCaseLinkCommand(id), ct)).ToOk(http))
@@ -128,8 +162,51 @@ namespace Ems.Modules.Cases.Infrastructure
                 .WithSummary("Trình duyệt phiên bản chính sách qua SYS (202)");
         }
 
-        private static IResult Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-            result.IsSuccess ? TypedResults.Accepted($"{Prefix}/Workflow_Instance/{result.Value.Id}", result.Value) : ProblemFactory.ToResult(http, result.Error);
+        /// <summary>Cổng EXT (chốt 2026-11-14): chỉ phần công khai hồ sơ của chính tổ chức người liên hệ.</summary>
+        private static void MapPortal(IEndpointRouteBuilder api)
+        {
+            var portal = api.MapResource("Portal", "CASE");
+            portal.MapGet("/Case", async ([FromQuery(Name = "Status")] CaseStatus? status, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new ListPortalCasesQuery(status), ct)).ToOk(http))
+                .WithSummary("Cổng EXT · Hồ sơ của tổ chức (hồ sơ hạn chế chỉ hồ sơ mình gửi)");
+            portal.MapGet("/Case/Options", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new GetPortalCaseOptionsQuery(), ct)).ToOk(http))
+                .WithSummary("Cổng EXT · Loại hồ sơ được gửi");
+            portal.MapPost("/Case", async (CreatePortalCaseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new CreatePortalCaseCommand(b.Type, b.Content), ct)).ToCreated(http, x => $"{Prefix}/Portal/Case/{x.Id}"))
+                .WithSummary("Cổng EXT · Gửi hồ sơ (bên xử lý tiếp nhận mới bắt đầu SLA)");
+            portal.MapGet("/Case/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new GetPortalCaseQuery(id), ct)).ToOkWithETag(http))
+                .WithSummary("Cổng EXT · Chi tiết phần công khai: trao đổi, tệp, đánh giá");
+            portal.MapPost("/Case/{id:guid}/Message", (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new AddPortalMessageCommand(id, v, b.Content), ct))
+                .WithSummary("Cổng EXT · Gửi trao đổi/bổ sung khi hồ sơ chưa đóng (If-Match); đang chờ bổ sung → tiếp tục xử lý");
+            portal.MapPost("/Case/{id:guid}/Attachment", async (Guid id, IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new UploadPortalAttachmentCommand(id, file.FileName, content), ct)).ToOk(http);
+                })
+                .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
+                .WithMetadata(new RequestSizeLimitAttribute(30L * 1024 * 1024))
+                .RequirePermissionOf<UploadPortalAttachmentCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
+                .WithSummary("Cổng EXT · Gửi tệp vào hồ sơ chưa đóng (multipart: file)");
+            portal.MapGet("/Case_Attachment/{id:guid}/Download", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    File(http, await sender.Send(new GetPortalAttachmentFileQuery(id), ct)))
+                .WithSummary("Cổng EXT · Tải tệp công khai của hồ sơ");
+            portal.MapPost("/Case/{id:guid}/Feedback", async (Guid id, PortalFeedbackRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new RecordPortalFeedbackCommand(id, b.Satisfaction, b.Note), ct)).ToOk(http))
+                .WithSummary("Cổng EXT · Đánh giá hài lòng sau khi đóng");
+        }
+
+        private static IResult File(HttpContext http, Result<Ems.Modules.Documents.Contracts.DocumentFileContent> result)
+        {
+            if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.File(result.Value.Content, result.Value.MimeType, result.Value.FileName);
+        }
+
+        private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
     }
 
     internal sealed class CaseListParameters : PageQueryParameters
@@ -138,6 +215,8 @@ namespace Ems.Modules.Cases.Infrastructure
         [FromQuery(Name = "Type")] public string? Type { get; set; }
         [FromQuery(Name = "Priority")] public string? Priority { get; set; }
         [FromQuery(Name = "Mine")] public bool? Mine { get; set; }
+        /// <summary>Chỉ hồ sơ đang mở (Received, In_Progress, Waiting_Info, Pending_Approval) – thẻ trang chủ.</summary>
+        [FromQuery(Name = "Open_Only")] public bool? OpenOnly { get; set; }
     }
 }
 
@@ -159,6 +238,7 @@ namespace Ems.Modules.Cases.Infrastructure.Persistence
         public DbSet<SLAPolicy> SLAPolicies => Set<SLAPolicy>();
         public DbSet<SLAPolicyState> SLAPolicyStates => Set<SLAPolicyState>();
         public DbSet<SLAEvent> SLAEvents => Set<SLAEvent>();
+        public DbSet<CaseAttachment> CaseAttachments => Set<CaseAttachment>();
 
         protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(CasesDbContext).Assembly);
     }
@@ -173,7 +253,12 @@ namespace Ems.Modules.Cases.Infrastructure.Persistence
     internal sealed partial class CaseConfiguration
     {
         // Số hồ sơ tự sinh duy nhất trong công ty (hai lệnh tạo song song cùng số → một bên 409).
-        partial void ConfigureCustom(EntityTypeBuilder<Case> builder) => builder.HasCompanyUniqueIndex(nameof(Case.Number));
+        partial void ConfigureCustom(EntityTypeBuilder<Case> builder)
+        {
+            builder.HasCompanyUniqueIndex(nameof(Case.Number));
+            // Hồ sơ đang mở theo trạng thái (danh sách, trang chủ) – tối ưu 2026-11-29.
+            builder.HasIndex(x => new { x.CompanyId, x.Status });
+        }
     }
 
     internal sealed partial class SLAPolicyStateConfiguration

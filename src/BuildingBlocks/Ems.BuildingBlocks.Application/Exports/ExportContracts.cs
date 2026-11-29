@@ -1,4 +1,5 @@
 using System.Globalization;
+using Ems.BuildingBlocks.Application.Paging;
 using Ems.SharedKernel.Results;
 
 namespace Ems.BuildingBlocks.Application.Exports;
@@ -15,20 +16,29 @@ public interface IExportHandler
     /// <summary>Tên loại = tên thực thể trong sổ 06 (vd "Employee").</summary>
     string ExportType { get; }
 
+    /// <summary>Tên hiển thị (tiêu đề tệp xlsx/pdf); mặc định = tên loại.</summary>
+    string Title => ExportType;
+
     /// <summary>Quyền xem danh sách của loại dữ liệu (vd HR.Employee.Read) – thiếu thì từ chối.</summary>
     string RequiredPermission { get; }
 
     /// <summary>Tên tham số lọc hỗ trợ (giống tham số của API danh sách, vd Search, Status, Department_ID).</summary>
     IReadOnlyList<string> Filters { get; }
 
+    /// <summary>Bộ xuất áp được tham số <c>Filter</c> (lọc theo cột, ADR-0011) – cùng whitelist SortMap với danh sách.</summary>
+    bool SupportsColumnFilters => false;
+
     /// <summary>Lấy tối đa <paramref name="maxRows"/> + 1 dòng để SYS nhận biết vượt giới hạn.</summary>
     Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Đọc tham số lọc dạng chuỗi; giá trị sai định dạng → lỗi Validation có tên tham số.</summary>
-public sealed class ExportFilters(IReadOnlyDictionary<string, string?> values)
+public sealed class ExportFilters(IReadOnlyDictionary<string, string?> values, IReadOnlyList<ListFilter>? columns = null)
 {
     public IReadOnlyDictionary<string, string?> Values { get; } = values;
+
+    /// <summary>Điều kiện lọc theo cột (tham số <c>Filter</c> lặp được), như màn danh sách.</summary>
+    public IReadOnlyList<ListFilter> Columns { get; } = columns ?? [];
 
     public string? Text(string name) =>
         Values.FirstOrDefault(v => v.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value is { } s && !string.IsNullOrWhiteSpace(s)

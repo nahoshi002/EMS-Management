@@ -162,6 +162,9 @@ internal sealed class UserCommandHandlers(
         if (check.IsFailure) return check.Error;
 
         user.Unlock();
+        // KT-01: mở khóa = về lại từ đầu thang khóa mật khẩu (kể cả khóa vĩnh viễn do sai sau cảnh báo).
+        var credential = await db.UserCredentials.FirstOrDefaultAsync(c => c.UserId == user.Id, cancellationToken);
+        credential?.ClearLock();
         await db.SaveChangesAsync(cancellationToken);
         return user.ToDto();
     }
@@ -199,6 +202,6 @@ internal sealed class GetCurrentUserHandler(ISecurityDbContext db, ICurrentUser 
         if (user is null) return CommonErrors.NotFound(nameof(User));
 
         var codes = await permissions.GetGrantedCodesAsync(cancellationToken);
-        return new CurrentUserDto(user.Id, user.CompanyId, user.LoginName, user.Type.ToString(), codes);
+        return new CurrentUserDto(user.Id, user.CompanyId, user.LoginName, user.Type.ToString(), codes, user.EmployeeId);
     }
 }

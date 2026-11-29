@@ -110,6 +110,20 @@ public sealed class OutboxStore(SharedDbContext db, TimeProvider clock)
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.LeaseUntil, until).SetProperty(e => e.UpdatedAt, now), cancellationToken) == 1;
     }
 
+    /// <summary>Đánh dấu Done nhiều việc trong một lệnh (sự kiện không có bộ xử lý – không cần gia hạn lease từng việc).</summary>
+    public Task CompleteManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0) return Task.CompletedTask;
+        var now = clock.GetUtcNow();
+        return db.OutboxEvents
+            .Where(e => ids.Contains(e.Id) && e.State == OutboxStates.Processing)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(e => e.State, OutboxStates.Done)
+                .SetProperty(e => e.LeaseUntil, (DateTimeOffset?)null)
+                .SetProperty(e => e.NextAttemptAt, (DateTimeOffset?)null)
+                .SetProperty(e => e.UpdatedAt, now), cancellationToken);
+    }
+
     public Task CompleteAsync(Guid id, OutboxHandleResult result, DateTimeOffset? nextAttemptAt, CancellationToken cancellationToken)
     {
         var state = result switch

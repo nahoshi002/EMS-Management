@@ -1,4 +1,6 @@
+﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
 using System.Text.Json;
+using Ems.BuildingBlocks.Web.Security;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Infrastructure.Outbox;
@@ -31,11 +33,19 @@ public sealed class PlatformModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEmsDbContext<PlatformDbContext>(configuration, PlatformDbContext.SchemaName, PlatformDbContext.HistoryTable);
+        services.AddDataCorrection<PlatformDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IPlatformDbContext>(sp => sp.GetRequiredService<PlatformDbContext>());
         services.AddPlatformApplication();
         services.AddScoped<IOutboxMessageHandler, WorkflowCompletedOutboxHandler>();
         services.AddOptions<ImportOptions>().Bind(configuration.GetSection(ImportOptions.SectionName));
         services.AddOptions<Application.Exports.ExportOptions>().Bind(configuration.GetSection(Application.Exports.ExportOptions.SectionName));
+        // Ký số VNPT SmartCA (2026-11-28): API SP769; Worker chạy Signing.SigningProcessor.
+        services.AddOptions<Application.Signing.SmartCaOptions>().Bind(configuration.GetSection(Application.Signing.SmartCaOptions.SectionName));
+        services.AddHttpClient("smartca", c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<Signing.ISmartCaClient, Signing.HttpSmartCaClient>();
+        services.AddSingleton<Signing.FakeSmartCaClient>();
+        services.AddScoped<Signing.SigningExecutor>();
+        services.AddScoped<Application.Override.IOverrideLogReader, OverrideLogReader>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)
@@ -46,6 +56,60 @@ public sealed class PlatformModule : IModule
         MapImports(api);
         MapIntegration(api);
         MapExports(api);
+        MapSettings(api);
+        MapSigning(api);
+        OverrideEndpoints.MapOverride(api);
+        WorkflowPolicyEndpoints.Map(api);
+    }
+
+    /// <summary>Module cấu hình (quyết định 2026-11-23): tham số tích hợp sửa trên màn hình, áp dụng ngay.</summary>
+    private static void MapSettings(IEndpointRouteBuilder api)
+    {
+        var settings = api.MapResource("System_Setting", "SYS");
+        settings.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Settings.GetSystemSettingsQuery(), ct)).ToOk(http))
+            .Produces<Application.Settings.SystemSettingsDto>()
+            .WithSummary("Cấu hình hệ thống: tham số theo nhóm, giá trị đang áp dụng (không trả khóa bí mật), nguồn giá trị");
+        settings.MapPut("/", async (SaveSystemSettingsRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Settings.SaveSystemSettingsCommand(body.Changes ?? []), ct)).ToOk(http))
+            .RequirePermissionOf<Application.Settings.SaveSystemSettingsCommand>()
+            .Produces<Application.Settings.SystemSettingsDto>()
+            .WithSummary("Lưu tham số (áp dụng ngay, ưu tiên hơn biến môi trường); Reset = dùng lại biến môi trường/mặc định; bí mật để trống = giữ nguyên");
+    }
+
+    /// <summary>Ký số VNPT SmartCA (2026-11-28): báo cáo PDF tải về; lượt ký và tệp đã ký chỉ người yêu cầu xem/tải.</summary>
+    private static void MapSigning(IEndpointRouteBuilder api)
+    {
+        var signing = api.MapResource("Signing_Request", "SYS");
+        signing.MapPost("/", async (IFormFile file, [FromForm(Name = "signerIdNumber")] string? signerIdNumber,
+                    [FromForm(Name = "description")] string? description, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new Application.Signing.StartFileSigningCommand(file.FileName, content, signerIdNumber ?? "", description), ct))
+                        .ToOk(http);
+                })
+            .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
+            .WithMetadata(new RequestSizeLimitAttribute(21 * 1024 * 1024))
+            .Produces<SigningRequestInfo>()
+            .WithSummary("Ký số VNPT SmartCA một báo cáo PDF (multipart: file, signerIdNumber, description) – người ký xác nhận trên app");
+        signing.MapGet("/Availability", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Signing.GetSigningAvailabilityQuery(), ct)).ToOk(http))
+            .Produces<Application.Signing.SigningAvailabilityDto>()
+            .WithSummary("Ký số VNPT SmartCA đã cấu hình chưa (giả lập hay thật)");
+        signing.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Signing.ListMySigningRequestsQuery(), ct)).ToOk(http))
+            .Produces<IReadOnlyList<SigningRequestInfo>>()
+            .WithSummary("Các lượt ký số của tôi (mới nhất trước)");
+        signing.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new Application.Signing.GetMySigningRequestQuery(id), ct)).ToOk(http))
+            .Produces<SigningRequestInfo>()
+            .WithSummary("Trạng thái một lượt ký số của tôi");
+        signing.MapGet("/{id:guid}/File", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new Application.Signing.DownloadSignedFileQuery(id), ct);
+                return result.IsSuccess ? Results.File(result.Value.Content, "application/pdf", result.Value.FileName) : ProblemFactory.ToResult(http, result.Error);
+            })
+            .WithSummary("Tải bản PDF đã ký số của lượt ký do tôi yêu cầu");
     }
 
     private static void MapExports(IEndpointRouteBuilder api)
@@ -56,18 +120,26 @@ public sealed class PlatformModule : IModule
                 (await sender.Send(new Application.Exports.ListExportTypesQuery(), ct)).ToOk(http))
             .WithSummary("FR-SYS-006 · Loại dữ liệu tôi được xuất và tham số lọc");
 
-        exports.MapGet("/", async ([FromQuery(Name = "Type")] string type, ISender sender, HttpContext http, CancellationToken ct) =>
+        exports.MapGet("/", async ([FromQuery(Name = "Type")] string type, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http,
+                CancellationToken ct) =>
             {
-                // Mọi tham số khác Type là bộ lọc của loại dữ liệu (giống API danh sách tương ứng).
-                var filters = http.Request.Query.Where(q => !q.Key.Equals("Type", StringComparison.OrdinalIgnoreCase))
+                if (!Ems.BuildingBlocks.Application.Exports.ExportFormats.TryParse(format, Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv, out var parsed)
+                    || parsed == Ems.BuildingBlocks.Application.Exports.ExportFormat.Pdf)
+                    return ProblemFactory.ToProblem(http, Ems.SharedKernel.Results.Error.Validation("Format", "Format phải là csv hoặc xlsx."));
+                // Mọi tham số khác Type/Format là bộ lọc của loại dữ liệu (giống API danh sách tương ứng).
+                // Filter (lặp được) = lọc theo cột như màn danh sách (ADR-0011), tách riêng vì một khóa có nhiều giá trị.
+                var filters = http.Request.Query.Where(q => !q.Key.Equals("Type", StringComparison.OrdinalIgnoreCase) && !q.Key.Equals("Format", StringComparison.OrdinalIgnoreCase)
+                        && !q.Key.Equals("Filter", StringComparison.OrdinalIgnoreCase))
                     .ToDictionary(q => q.Key, q => (string?)q.Value.ToString(), StringComparer.OrdinalIgnoreCase);
-                var result = await sender.Send(new Application.Exports.ExportDataQuery(type, filters), ct);
+                var columnFilters = http.Request.Query.Where(q => q.Key.Equals("Filter", StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(q => q.Value).OfType<string>().ToList();
+                var result = await sender.Send(new Application.Exports.ExportDataQuery(type, filters, parsed, columnFilters), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
                 http.Response.Headers.CacheControl = "no-store";
                 http.Response.Headers["X-Export-Rows"] = result.Value.Rows.ToString();
-                return Results.File(result.Value.Content, "text/csv; charset=utf-8", result.Value.FileName);
+                return Results.File(result.Value.Content, Ems.BuildingBlocks.Application.Exports.ExportFormats.ContentType(parsed), result.Value.FileName);
             })
-            .WithSummary("FR-SYS-006 · Xuất CSV theo quyền: Type=Employee|Department|Position|Document + bộ lọc như danh sách");
+            .WithSummary("FR-SYS-006 · Xuất danh sách theo quyền (Format=csv|xlsx): Type = loại trong /Export/Types + bộ lọc như API danh sách");
     }
 
     private static void MapImports(IEndpointRouteBuilder api)
@@ -79,17 +151,22 @@ public sealed class PlatformModule : IModule
                 (await sender.Send(new ListImportTypesQuery(), ct)).ToOk(http))
             .WithSummary("FR-SYS-006 · Loại nhập đang hỗ trợ và cột của mẫu");
 
-        imports.MapGet("/Template", async ([FromQuery(Name = "Type")] string type, ISender sender, HttpContext http, CancellationToken ct) =>
+        imports.MapGet("/Template", async ([FromQuery(Name = "Type")] string type, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http,
+                CancellationToken ct) =>
             {
-                var result = await sender.Send(new GetImportTemplateQuery(type), ct);
+                if (!Ems.BuildingBlocks.Application.Exports.ExportFormats.TryParse(format, Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv, out var parsed)
+                    || parsed == Ems.BuildingBlocks.Application.Exports.ExportFormat.Pdf)
+                    return ProblemFactory.ToProblem(http, Ems.SharedKernel.Results.Error.Validation("Format", "Format phải là csv hoặc xlsx."));
+                var result = await sender.Send(new GetImportTemplateQuery(type, parsed), ct);
                 return result.IsSuccess
-                    ? Results.File(result.Value, "text/csv; charset=utf-8", $"mau-nhap-{type}.csv")
+                    ? Results.File(result.Value, Ems.BuildingBlocks.Application.Exports.ExportFormats.ContentType(parsed),
+                        $"mau-nhap-{type}.{Ems.BuildingBlocks.Application.Exports.ExportFormats.Extension(parsed)}")
                     : ProblemFactory.ToResult(http, result.Error);
             })
-            .WithSummary("FR-SYS-006 · Tải mẫu nhập CSV (UTF-8)");
+            .WithSummary("FR-SYS-006 · Tải mẫu nhập: Format=csv (UTF-8, mặc định) hoặc xlsx (có ghi chú cột và trang Hướng dẫn)");
 
         imports.MapGet("/", async ([AsParameters] ImportBatchListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListImportBatchesQuery(p.ToPageRequest(), p.Type, p.Status), ct)).ToOk(http))
+                (await sender.Send(new ListImportBatchesQuery(p.ToPageRequest(), p.Type, p.Status, p.Search), ct)).ToOk(http))
             .WithSummary("Danh sách lô nhập");
 
         imports.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -104,6 +181,7 @@ public sealed class PlatformModule : IModule
                 })
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(maxUpload + 1024 * 1024))
+            .RequirePermissionOf<ValidateImportCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("FR-SYS-006 · Bước 1: tải tệp và kiểm tra trước ghi (multipart: type, file) – chưa ghi dữ liệu");
 
         imports.MapPost("/{id:guid}/Commit", async (Guid id, IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -115,6 +193,7 @@ public sealed class PlatformModule : IModule
                 })
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(maxUpload + 1024 * 1024))
+            .RequirePermissionOf<CommitImportCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("FR-SYS-006 · Bước 2: xác nhận, gửi lại đúng tệp đã kiểm tra, ghi dòng hợp lệ (If-Match)");
 
         imports.MapPost("/{id:guid}/Cancel", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -126,9 +205,11 @@ public sealed class PlatformModule : IModule
                 var result = await sender.Send(new DownloadImportErrorsQuery(id), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
                 http.Response.Headers.CacheControl = "no-store";
-                return Results.File(result.Value, "text/csv; charset=utf-8", $"loi-nhap-{id}.csv");
+                var xlsx = result.Value.IsXlsx;
+                return Results.File(result.Value.Content,
+                    xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv; charset=utf-8", $"loi-nhap-{id}.{(xlsx ? "xlsx" : "csv")}");
             })
-            .WithSummary("FR-SYS-006 · Tệp lỗi từng dòng (CSV)");
+            .WithSummary("FR-SYS-006 · Tệp lỗi từng dòng (cùng định dạng tệp đã nhập: CSV hoặc xlsx)");
     }
 
     private static void MapIntegration(IEndpointRouteBuilder api)
@@ -141,7 +222,7 @@ public sealed class PlatformModule : IModule
             .WithSummary("BR-INT-01 · Nhận sự kiện từ hệ thống ngoài (tài khoản dịch vụ); gửi lại cùng mã không tạo giao dịch thứ hai");
 
         messages.MapGet("/", async ([AsParameters] IntegrationMessageListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListIntegrationMessagesQuery(p.ToPageRequest(), p.Status, p.SystemCode, p.Direction, p.ExternalEventId), ct))
+                (await sender.Send(new ListIntegrationMessagesQuery(p.ToPageRequest(), p.Status, p.SystemCode, p.Direction, p.ExternalEventId, p.Search, p.NeedsAttention == true), ct))
                 .ToOk(http))
             .WithSummary("NFR-INT-001 · Sổ tích hợp và danh sách cần đối soát (Status=Needs_Reconciliation)");
 
@@ -204,22 +285,34 @@ public sealed class PlatformModule : IModule
 
         instances.MapGet("/", async ([AsParameters] WorkflowInstanceListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListWorkflowInstancesQuery(p.ToPageRequest(), p.Status, p.ResourceType, p.ResourceId,
-                    p.CreatedFrom, p.CreatedTo), ct)).ToOk(http))
+                    p.CreatedFrom, p.CreatedTo, p.Search), ct)).ToOk(http))
             .WithSummary("API-SYS-01 · Danh sách quy trình trong phạm vi quyền (Created_From/Created_To để xem chi tiết từ báo cáo)");
+
+        instances.MapGet("/Progress", async ([FromQuery(Name = "Resource_Type")] string resourceType, [FromQuery(Name = "Resource_ID")] Guid resourceId,
+                    ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetWorkflowProgressQuery(resourceType, resourceId), ct)).ToOk(http))
+            .Produces<WorkflowProgressResult>()
+            .WithSummary("Tiến trình duyệt của một hồ sơ: bước, người đang chờ (ai xem được hồ sơ thì xem được)");
 
         instances.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly? from, [FromQuery(Name = "To")] DateOnly? to,
                     [FromQuery(Name = "Resource_Type")] string? resourceType, [FromQuery(Name = "Format")] string? format,
-                    [FromQuery(Name = "Section")] string? section, ISender sender, HttpContext http, CancellationToken ct) =>
+                    [FromQuery(Name = "Section")] string? section, ISender sender, Ems.Modules.HumanResource.Contracts.IHumanResourceModuleApi humanResource,
+                    HttpContext http, CancellationToken ct) =>
             {
-                var csv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-                var result = await sender.Send(new GetWorkflowReportQuery(from, to, resourceType, csv), ct);
+                if (!ReportFiles.TryParse(format, out var file)) return ReportFiles.Invalid(http);
+                var export = file is not null; // csv/xlsx/pdf cùng ghi nhật ký xuất như CSV trước đây
+                var result = await sender.Send(new GetWorkflowReportQuery(from, to, resourceType, export), ct);
                 if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
-                return csv
-                    ? Results.File(WorkflowReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
-                        $"bao-cao-quy-trinh-{section ?? "tong-hop"}-{result.Value.From:yyyyMMdd}.csv")
-                    : Results.Ok(result.Value);
+                if (file is not { } f) return Results.Ok(result.Value);
+                if (f == Ems.BuildingBlocks.Application.Exports.ExportFormat.Csv)
+                    return Results.File(WorkflowReportCsv.Write(result.Value, section), "text/csv; charset=utf-8",
+                        $"bao-cao-quy-trinh-{section ?? "tong-hop"}-{result.Value.From:yyyyMMdd}.csv");
+                var document = await WorkflowReportDocument.BuildAsync(result.Value, resourceType, humanResource, ct);
+                return ReportFiles.File(http, f, () => WorkflowReportCsv.Write(result.Value, section), () => document,
+                    $"bao-cao-quy-trinh-{result.Value.From:yyyyMMdd}");
             })
-            .WithSummary("API-SYS-06 · Báo cáo quy trình: loại × trạng thái, thời gian xử lý, theo đơn vị người trình, hàng chờ (Format=csv, Section=Summary|Units|Queue)");
+            .Produces<WorkflowReportDto>()
+            .WithSummary("API-SYS-06 · Báo cáo quy trình: loại × trạng thái, thời gian xử lý, theo đơn vị người trình, hàng chờ (Format=json|csv|xlsx|pdf; csv: Section=Summary|Units|Queue)");
 
         instances.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetWorkflowInstanceQuery(id), ct)).ToOkWithETag(http))
@@ -258,19 +351,17 @@ public sealed class PlatformModule : IModule
         tasks.MapPost("/{id:guid}/Decide", async (Guid id, DecideWorkflowTaskRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
             {
                 if (!Enum.TryParse<WorkflowTaskDecision>(body.Decision, ignoreCase: false, out var decision))
-                    return ProblemFactory.ToResult(http, Ems.SharedKernel.Results.Error.Validation("decision",
+                    return ProblemFactory.ToProblem(http, Ems.SharedKernel.Results.Error.Validation("decision",
                         "decision phải là Approved, Rejected hoặc Returned."));
                 return (await sender.Send(new DecideWorkflowTaskCommand(id, decision, body.Reason), ct)).ToOk(http);
             })
             .WithSummary("API-SYS-07 · Duyệt, từ chối hoặc trả bổ sung một bước (200/409)");
     }
 
-    private static string Raw(JsonElement definition) => definition.GetRawText();
+    private static string Raw(JsonElement definition) => JsonBody.RawText(definition);
 
-    private static IResult Accepted(Ems.SharedKernel.Results.Result<WorkflowInstanceDto> result, HttpContext http) =>
-        result.IsSuccess
-            ? (IResult)TypedResults.Accepted($"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{result.Value.Id}", result.Value)
-            : ProblemFactory.ToResult(http, result.Error);
+    private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(Ems.SharedKernel.Results.Result<WorkflowInstanceDto> result, HttpContext http) =>
+        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 }
 
 internal sealed class ImportBatchListParameters : PageQueryParameters
@@ -289,6 +380,10 @@ internal sealed class IntegrationMessageListParameters : PageQueryParameters
 
     [FromQuery(Name = "System_Code")]
     public string? SystemCode { get; set; }
+
+    /// <summary>Cần đối soát hoặc được thử lại – thẻ trang chủ SYS.Integration_Attention.</summary>
+    [FromQuery(Name = "Needs_Attention")]
+    public bool? NeedsAttention { get; set; }
 
     [FromQuery(Name = "Direction")]
     public IntegrationMessageDirection? Direction { get; set; }
@@ -334,3 +429,4 @@ internal sealed class WorkflowCompletedOutboxHandler(WorkflowOutcomeDispatcher d
         return OutboxHandleResult.Done;
     }
 }
+public sealed record SaveSystemSettingsRequest(IReadOnlyList<Ems.Modules.Platform.Application.Settings.SettingChange>? Changes);

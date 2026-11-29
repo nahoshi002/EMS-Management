@@ -1,4 +1,5 @@
 using Ems.BuildingBlocks.Application.Persistence;
+using Ems.Modules.Security.Domain;
 using Ems.Modules.Security.Domain.Permissions;
 using Ems.Modules.Security.Domain.Roles;
 using Ems.Modules.Security.Domain.Users;
@@ -15,4 +16,5 @@ public interface ISecurityDbContext : IUnitOfWork
     DbSet<RolePermission> RolePermissions { get; }
     DbSet<SessionRevocation> SessionRevocations { get; }
     DbSet<Delegation> Delegations { get; }
+    DbSet<UserCredential> UserCredentials { get; }
 }

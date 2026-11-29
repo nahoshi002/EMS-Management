@@ -16,7 +16,8 @@ namespace Ems.Modules.Inventory.Application.Movements;
 // API-INV-01..05, UAT-059..061, UAT-X-017.
 
 [RequirePermission(InventoryPermissions.MovementRead)]
-public sealed record ListStockMovementsQuery(PageRequest Page, StockMovementType? Type, StockMovementStatus? Status, Guid? WarehouseId)
+/// <summary>Search: theo số chứng từ hoặc mã/tên kho (kho xuất hoặc kho đến).</summary>
+public sealed record ListStockMovementsQuery(PageRequest Page, StockMovementType? Type, StockMovementStatus? Status, Guid? WarehouseId, string? Search = null)
     : IQuery<PagedResult<StockMovementDto>>;
 
 [RequirePermission(InventoryPermissions.MovementRead)]
@@ -112,6 +113,9 @@ internal sealed class StockMovementHandlers(
             .WhereIf(query.Type is not null, m => m.Type == query.Type)
             .WhereIf(query.Status is not null, m => m.Status == query.Status)
             .WhereIf(query.WarehouseId is not null, m => m.WarehouseId == query.WarehouseId || m.DestinationWarehouseId == query.WarehouseId)
+            .WhereIf(!string.IsNullOrWhiteSpace(query.Search), m => m.Number.Contains(query.Search!.Trim())
+                || db.Warehouses.Any(w => (w.Id == m.WarehouseId || w.Id == m.DestinationWarehouseId)
+                    && (w.Code.Contains(query.Search!.Trim()) || w.Name.Contains(query.Search!.Trim()))))
             .ToPageAsync(query.Page, Sort, StockMovementMappings.Projection, cancellationToken);
     }
 
