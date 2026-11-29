@@ -189,7 +189,7 @@ public sealed class MobilePunchTests : IDisposable
     }
 
     private Task<int> Dispatch(IPushProvider provider, int batch = 100) => _app.WithScope(sp =>
-        new PushDispatcher(sp.GetRequiredService<ICommunicationDbContext>(), [provider], Options.Create(new PushOptions { Mode = "Test" }), _app.Clock,
+        new PushDispatcher(sp.GetRequiredService<ICommunicationDbContext>(), [provider], Options.Create(new PushOptions { Mode = "Test" }),
             NullLogger<PushDispatcher>.Instance).RunAsync(batch, CancellationToken.None));
 
     /// <summary>Sửa lỗi 2026-11-29: máy không có thông báo mới không chiếm chỗ trong lô – trước đây lô lấy N máy mốc cũ nhất, máy sau không bao giờ được đẩy.</summary>

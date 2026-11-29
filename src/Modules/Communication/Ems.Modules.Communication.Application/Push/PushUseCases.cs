@@ -100,7 +100,7 @@ internal sealed class MobileDeviceHandlers(ICommunicationDbContext db, ICurrentU
 /// Worker (từng công ty): với mỗi máy đang dùng, đếm thông báo chưa đọc của tài khoản tạo sau mốc đã đẩy; có thì đẩy "Bạn có N thông báo mới"
 /// (badge = tổng chưa đọc) rồi dời mốc. Lỗi mạng giữ mốc để thử lại lượt sau; token hết hiệu lực → ngừng máy.
 /// </summary>
-public sealed class PushDispatcher(ICommunicationDbContext db, IEnumerable<IPushProvider> providers, IOptions<PushOptions> options, TimeProvider clock,
+public sealed class PushDispatcher(ICommunicationDbContext db, IEnumerable<IPushProvider> providers, IOptions<PushOptions> options,
     ILogger<PushDispatcher> logger)
 {
     public async Task<int> RunAsync(int batchSize, CancellationToken cancellationToken)

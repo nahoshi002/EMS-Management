@@ -52,10 +52,11 @@ internal sealed class PermissionCache(IServiceProvider services) : IEntityChange
             return await load();
         }
         var key = $"perm:{companyId:N}:{userId:N}:{_versions.GetValueOrDefault(companyId)}";
-        if (_cache.Value!.TryGetValue(key, out T? cached) && cached is not null) return cached;
+        var cache = _cache.Value!;
+        if (cache.TryGetValue(key, out T? cached) && cached is not null) return cached;
         Interlocked.Increment(ref Loads);
         var value = await load();
-        _cache.Value.Set(key, value, lifetime);
+        cache.Set(key, value, lifetime);
         return value;
     }
 

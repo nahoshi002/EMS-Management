@@ -116,12 +116,12 @@ public sealed class PermissionCacheTests : IDisposable
         Assert.True(await Has(Read));
         var before = Loads;
         // Phân công đổi (phạm vi "Tối đa trong đơn vị" phụ thuộc đơn vị chính) – lưu ở phân hệ HR.
-        _app.WithScope(sp =>
+        await _app.WithScope(sp =>
         {
             foreach (var listener in sp.GetServices<Ems.BuildingBlocks.Application.Persistence.IEntityChangeListener>())
                 listener.OnSaved([new("EmployeeAssignment", _app.User.CompanyId)]);
             return Task.FromResult(0);
-        }).Wait();
+        });
         Assert.True(await Has(Read));
         Assert.Equal(before + 1, Loads);
     }

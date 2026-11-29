@@ -82,7 +82,7 @@ public static class ProjectPermissions
 internal sealed class ProjectPermissionProvider() : ConstantsPermissionProvider(typeof(ProjectPermissions));
 
 /// <summary>Phạm vi dự án theo quyền (chốt 2026-11-12). Null = mọi dự án (Company).</summary>
-internal sealed class ProjectAccess(IPermissionService permissions, ICurrentUser currentUser, ISecurityModuleApi security,
+internal sealed class ProjectAccess(IPermissionService permissions, ICurrentUser currentUser,
     IHumanResourceModuleApi humanResource, TimeProvider clock)
 {
     public async Task<IReadOnlySet<Guid>?> ProjectIdsAsync(IProjectsDbContext db, string permissionCode, CancellationToken cancellationToken)
