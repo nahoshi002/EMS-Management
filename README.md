@@ -1,146 +1,149 @@
 # EMS NAH Management
 
-**Hệ thống quản trị nội bộ cho bệnh viện**: tổ chức, nhân sự, chấm công, lương, tài chính, thiết bị y tế và kiểm định, kho, mua sắm, văn bản,
-đào tạo, dự án, rủi ro, chăm sóc khách hàng và khiếu nại. Hệ thống gồm web cho cán bộ, cổng cho khách hàng và app di động cho nhân viên.
-Mọi phân hệ dùng chung một quy trình trình duyệt và một bộ phân quyền.
+**Internal management system for hospitals.** It covers organization, human resources, time & attendance, payroll, finance, medical
+equipment and calibration, inventory, purchasing, documents, training, projects, risk, customer care and complaints. Staff use a web
+app, customers use a portal, and employees use a mobile app. Every module shares one approval workflow engine and one permission model.
 
-> **Trạng thái (2026-11-29):** đã làm xong mã của 8 giai đoạn trong [lộ trình](docs/plan/roadmap.md) (GĐ 0–7). Đang chờ máy chủ UAT để
-> chạy [kế hoạch UAT 192 ca](docs/plan/uat-plan-2026-11-22.md), chạy thử song song và go-live. Nhánh `develop` = phát triển, `master` = bản phát hành.
+> **Status (2026-11-29):** code for all 8 phases of the [roadmap](docs/plan/roadmap.md) (phases 0–7) is complete. Next: the UAT server, the
+> [192-case UAT plan](docs/plan/uat-plan-2026-11-22.md), parallel runs and go-live. Branch `develop` = development, `master` = releases.
 
 ---
 
-## Chức năng
+## Features
 
-| Nhóm | Phân hệ (mã) | Nội dung chính |
+| Area | Modules (code) | Highlights |
 | --- | --- | --- |
-| Nền tảng | Tổ chức (ORG), Tài khoản & quyền (IAM), Nền tảng (SYS) | Chi nhánh, đơn vị, chức danh, trưởng/phó đơn vị; tài khoản EMS đăng nhập OIDC, vai trò, phạm vi quyền (Công ty/Đơn vị/Bản thân), ủy quyền; quy trình duyệt nhiều cấp, nhập/xuất Excel, nhật ký kiểm toán, cấu hình hệ thống trên màn hình |
-| Nhân sự | Nhân sự (HR), Chứng chỉ (CER), Đào tạo (TRN) | Hồ sơ, hợp đồng, quyết định, thử việc, nghỉ việc, tự cập nhật hồ sơ; chứng chỉ hành nghề và nhắc hạn; khóa học, cam kết đào tạo |
-| Thời gian & lương | Chấm công (TIME), Lương (PAY) | Ca, phân ca bệnh viện, đổi ca; máy chấm công ZKTeco qua IP; chấm công GPS trên app; đơn nghỉ; bảng lương theo công thức, phiếu lương |
-| Thiết bị | Thiết bị (AST), Kiểm định (EQC) | Danh mục, giao nhận, bảo trì, đặt lịch dùng; giấy kiểm định/hiệu chuẩn; thiết bị không đủ điều kiện thì bị chặn đặt lịch và chặn khi bắt đầu dùng |
-| Tài chính & vật tư | Tài chính (FIN), Mua sắm (PUR), Kho (INV) | Ngân sách, giữ chỗ, đề nghị thanh toán, công nợ; nhu cầu, báo giá, đơn mua, đối chiếu ba chiều; kho, lô, hạn dùng, kiểm kê |
-| Văn bản | Văn bản (DOC) | Sổ văn bản, phiên bản, phát hành, giao việc, xác nhận đã đọc, lưu trữ theo hạn; ký số **VNPT SmartCA** |
-| Dự án & rủi ro | Dự án (PRJ), Rủi ro (RSK) | Dự án, công việc, mốc, timesheet; rủi ro, sự cố, hành động khắc phục |
-| Khách hàng | CRM, Khiếu nại (CASE), Email & thông báo (EML) | Khách hàng, liên hệ, cơ hội; chương trình chăm sóc qua Email/SMS/**Zalo OA**, khảo sát hài lòng; khiếu nại có SLA, cổng khách hàng; thông báo trong hệ thống và đẩy lên app |
+| Platform | Organization (ORG), Accounts & permissions (IAM), Platform (SYS) | Branches, units, positions, unit heads/deputies; EMS accounts with OIDC sign-in, roles, permission scopes (Company/Unit/Self), delegation; multi-level approval workflows, Excel import/export, audit log, on-screen system settings |
+| People | Human resources (HR), Credentials (CER), Training (TRN) | Employee records, contracts, decisions, probation, offboarding, self-service profile updates; practising licences with expiry reminders; courses, training commitments |
+| Time & pay | Time & attendance (TIME), Payroll (PAY) | Shifts, hospital rostering, shift swaps; ZKTeco time clocks over IP; GPS punch in the mobile app; leave requests; formula-based payroll, payslips |
+| Equipment | Equipment (AST), Equipment calibration (EQC) | Register, hand-over, maintenance, booking; calibration certificates; ineligible equipment is blocked at booking and again at start of use |
+| Finance & supplies | Finance (FIN), Purchasing (PUR), Inventory (INV) | Budgets, commitments, payment requests, receivables/payables; requisitions, quotations, purchase orders, three-way match; warehouses, lots, expiry, stock counts |
+| Documents | Documents (DOC) | Document registry, versions, publishing, assignments, read confirmations, retention; **VNPT SmartCA** digital signatures |
+| Projects & risk | Projects (PRJ), Risk (RSK) | Projects, tasks, milestones, timesheets; risks, incidents, corrective actions |
+| Customers | CRM, Complaints (CASE), Email & notifications (EML) | Customers, contacts, opportunities; care programmes over Email/SMS/**Zalo OA**, satisfaction surveys; complaints with SLAs, customer portal; in-app and push notifications |
 
-Chức năng dùng chung trên mọi phân hệ:
-- trang chủ theo quyền;
-- danh sách có phân trang, tìm kiếm, lọc theo cột và bộ lọc đã lưu;
-- xuất Excel, báo cáo Excel/PDF theo thể thức **NĐ 30/2020**;
-- bản đồ vùng chấm công (Google Maps);
-- công cụ quản trị vượt quyền có ghi lý do và nhật ký.
+Shared across all modules:
+- a permission-driven dashboard;
+- lists with paging, search, column filters and saved filters;
+- Excel export, plus Excel/PDF reports in the Vietnamese administrative format (**Decree 30/2020**);
+- maps of the attendance zones (Google Maps);
+- admin override tools that require a reason and write to the audit log.
 
-## Kiến trúc
+## Architecture
 
 ```text
-  Trình duyệt (web, cổng khách hàng) ──HTTPS──► nginx (ems-web) ──► ems-api (ASP.NET Core, máy chủ OIDC) ──► SQL Server
-  App di động (iOS/Android) ──────────HTTPS──────────────────────►       │  ghi Outbox cùng giao dịch          ▲
-                                                                          ▼                                      │
-                              ems-worker: Outbox, email/SMS/Zalo/push, nhắc hạn, kéo máy chấm công, dọn dữ liệu ──┘
+  Browser (web, customer portal) ──HTTPS──► nginx (ems-web) ──► ems-api (ASP.NET Core, OIDC server) ──► SQL Server
+  Mobile app (iOS/Android) ─────────HTTPS──────────────────►        │  writes Outbox in the same transaction  ▲
+                                                                     ▼                                          │
+                       ems-worker: Outbox, email/SMS/Zalo/push, reminders, time-clock pull, data retention ──────┘
 ```
 
-- **Modular monolith:** 17 thư mục phân hệ (`src/Modules`). Mỗi phân hệ có schema SQL riêng, DbContext và migration riêng. Các phân hệ chỉ
-  gọi nhau qua giao diện `I<X>ModuleApi` ([ADR-0001](docs/adr/0001-modular-monolith.md)).
-- **Outbox trong SQL Server:** dữ liệu nghiệp vụ, nhật ký kiểm toán và sự kiện ghi trong cùng một giao dịch. Worker xử lý sau
+- **Modular monolith.** There are 17 module folders (`src/Modules`). Each has its own SQL schema, DbContext and migrations. Modules call each
+  other only through `I<X>ModuleApi` contracts ([ADR-0001](docs/adr/0001-modular-monolith.md)).
+- **Outbox in SQL Server.** Business data, the audit log and events are written in one transaction; the worker processes events afterwards
   ([ADR-0004](docs/adr/0004-outbox-in-sql-server.md)).
-- **Đăng nhập:** tài khoản EMS qua máy chủ OIDC nằm ngay trong API (OpenIddict); sau này nối thêm AD bệnh viện
+- **Sign-in.** EMS accounts go through an OIDC server hosted inside the API (OpenIddict). Hospital AD single sign-on comes later
   ([ADR-0006](docs/adr/0006-oidc-server-in-api.md)).
-- Các quyết định kiến trúc khác: [docs/adr](docs/adr/README.md).
+- **Other decisions.** See [docs/adr](docs/adr/README.md).
 
-## Công nghệ
+## Technology
 
-| Lớp | Công nghệ |
+| Layer | Stack |
 | --- | --- |
-| API, Worker | C# · .NET 10 · ASP.NET Core · EF Core 10 · OpenIddict · ClosedXML / MigraDoc (Excel, PDF) |
-| CSDL | SQL Server 2022 (mỗi phân hệ một schema) |
+| API, worker | C# · .NET 10 · ASP.NET Core · EF Core 10 · OpenIddict · ClosedXML / MigraDoc (Excel, PDF) |
+| Database | SQL Server 2022 (one schema per module) |
 | Web | React 18 · TypeScript · Vite · Ant Design 5 · TanStack Query |
-| App di động | React Native · Expo SDK 58 · Expo Router |
-| Kiểm thử | xUnit (đơn vị, tích hợp trên SQL Server thật, kiến trúc) · Vitest · Playwright · Jest |
-| Triển khai | Docker (nginx, ems-api, ems-worker) trên máy chủ Linux nội bộ · GitHub Actions · GHCR |
+| Mobile | React Native · Expo SDK 58 · Expo Router |
+| Testing | xUnit (unit, integration against a real SQL Server, architecture) · Vitest · Playwright · Jest |
+| Delivery | Docker (nginx, ems-api, ems-worker) on an on-premises Linux server · GitHub Actions · GHCR |
 
-## Cấu trúc repo
+## Repository layout
 
 ```text
-src/        Ems.Api, Ems.Worker, Modules/<phân hệ>/{Domain,Application,Infrastructure,Contracts}, BuildingBlocks/
-web/        ứng dụng web (React) + e2e/ (Playwright)
-mobile/     app di động (Expo)
+src/        Ems.Api, Ems.Worker, Modules/<module>/{Domain,Application,Infrastructure,Contracts}, BuildingBlocks/
+web/        web app (React) + e2e/ (Playwright)
+mobile/     mobile app (Expo)
 tests/      Ems.UnitTests, Ems.IntegrationTests, Ems.ArchitectureTests
-tools/      ModelGen (sinh mã từ mô hình dữ liệu), LoadTest, RestoreCheck, TimeClockSimulator, dev-seed, công cụ UAT/tài liệu
-deploy/     Dockerfile, docker compose (máy thử, UAT/production), script CSDL, sao lưu, mẫu cấu hình env
-docs/       tài liệu nguồn, mô hình, sơ đồ, phân hệ, ADR, kế hoạch, hướng dẫn sử dụng
-AGENTS.md   quy tắc bắt buộc cho người và AI coding agent (CLAUDE.md, .github/ nạp tệp này)
+tools/      ModelGen (code generation from the data model), LoadTest, RestoreCheck, TimeClockSimulator, dev-seed, UAT/docs tooling
+deploy/     Dockerfiles, docker compose (test machine, UAT/production), SQL scripts, backup, env templates
+docs/       source documents, data model, diagrams, module summaries, ADRs, plans, user guides
+AGENTS.md   mandatory rules for people and AI coding agents (loaded by CLAUDE.md and .github/)
 ```
 
-## Bắt đầu nhanh
+## Getting started
 
-### Chạy thử toàn bộ hệ thống bằng Docker (không cần cài .NET, Node)
+### Run the whole system with Docker (no .NET or Node needed)
 
 ```bash
-git clone <địa-chỉ-repo> EMS && cd EMS && git checkout develop
+git clone <repository-url> EMS && cd EMS && git checkout develop
 powershell -ExecutionPolicy Bypass -File deploy/new-env.ps1      # Linux/macOS: bash deploy/new-env.sh
 docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env up -d --build
 ```
 
-Mở https://localhost:8443. Đăng nhập nhanh bằng mã công ty `NAH`, tài khoản `admin`.
+Open https://localhost:8443 and use quick sign-in with company code `NAH` and user `admin`. For machine requirements, sample data and
+testing from other machines on the LAN, see [deploy/README.md](deploy/README.md).
 
-Yêu cầu máy, nạp dữ liệu mẫu, cho máy khác trong LAN cùng thử: [deploy/README.md – Thử trên máy khách](deploy/README.md).
+### Development
 
-### Phát triển
-
-Cần .NET 10 SDK, Node.js 24, SQL Server (LocalDB hoặc container `deploy/docker-compose.dev.yml`).
+Requirements: .NET 10 SDK, Node.js 24, and SQL Server (LocalDB or the `deploy/docker-compose.dev.yml` container).
 
 ```bash
 dotnet build EMS.sln
-dotnet run --project src/Ems.Api          # http://localhost:5080 – tài liệu API: /scalar
+dotnet run --project src/Ems.Api          # http://localhost:5080 – API reference at /scalar
 dotnet run --project src/Ems.Worker
 npm --prefix web install && npm --prefix web run dev      # http://localhost:5173
-npm --prefix mobile install && npm --prefix mobile start  # Expo Go trên điện thoại
+npm --prefix mobile install && npm --prefix mobile start  # Expo Go on a phone
 ```
 
-- Chuỗi kết nối đặt bằng `dotnet user-secrets` hoặc biến môi trường `ConnectionStrings__Ems`, không ghi vào `appsettings.json`.
-- Ở môi trường Development, API tự tạo bảng và khởi tạo công ty NAH cùng tài khoản `admin`.
-- Dữ liệu mẫu: [tools/dev-seed](tools/dev-seed/README.md).
+- Set the connection string with `dotnet user-secrets` or the `ConnectionStrings__Ems` environment variable. Never put it in `appsettings.json`.
+- In Development the API creates the tables and bootstraps company NAH with an `admin` account.
+- Sample data: [tools/dev-seed](tools/dev-seed/README.md).
 
-### Kiểm thử
+### Tests
 
 ```bash
-dotnet test EMS.sln          # đơn vị + kiến trúc; tích hợp chạy khi đặt EMS_INTEGRATION_SQL (SQL Server thật)
+dotnet test EMS.sln          # unit + architecture; integration tests run when EMS_INTEGRATION_SQL points to a SQL Server
 npm --prefix web test        # Vitest
-npm --prefix web run e2e     # Playwright (cần API dev ở cổng 5080)
+npm --prefix web run e2e     # Playwright (needs the dev API on port 5080)
 npm --prefix mobile test     # Jest
 ```
 
-CI (GitHub Actions) chạy build, test, kiểm tra kiểu API web/app khớp OpenAPI, rồi dựng image Docker.
+CI (GitHub Actions) does the following:
+1. builds and tests;
+2. checks that the web and mobile API types match the OpenAPI document;
+3. builds the Docker images.
 
-## Triển khai
+## Deployment
 
-- **UAT/production:** image trên GHCR theo tag (`develop-<sha>` cho UAT, `X.Y.Z` cho production); SQL Server ở máy chủ riêng; DBA chạy
-  script `deploy/sql` (API không tự migrate); TLS ở nginx.
-  - Hướng dẫn: [deploy/README.md](deploy/README.md), [deploy/uat/README.md](deploy/uat/README.md).
-  - Hướng dẫn cài đặt chi tiết (Ubuntu, Windows, cloud): [docs/guides/22-cai-dat-he-thong.md](docs/guides/22-cai-dat-he-thong.md).
-- **Cấu hình:** mẫu đầy đủ mọi tham số ở [deploy/prod/ems.env.example](deploy/prod/ems.env.example). Nhiều tham số tích hợp (SMTP, Zalo,
-  SmartCA, Google Maps…) sửa được ngay trên màn **Cấu hình hệ thống**.
-- **Vận hành:** [sao lưu – khôi phục](docs/plan/backup-restore-runbook.md), [sổ tay vận hành](docs/guides/21-van-hanh.md).
+- **UAT and production**
+  - Images are published to GHCR by tag: `develop-<sha>` for UAT, `X.Y.Z` for production.
+  - SQL Server runs on its own server. A DBA applies the `deploy/sql` scripts; the API never migrates on its own.
+  - TLS terminates at nginx.
+  - Guides: [deploy/README.md](deploy/README.md), [deploy/uat/README.md](deploy/uat/README.md), and the full installation guide for
+    Ubuntu, Windows and cloud: [docs/guides/22-cai-dat-he-thong.md](docs/guides/22-cai-dat-he-thong.md).
+- **Configuration.** [deploy/prod/ems.env.example](deploy/prod/ems.env.example) lists every setting. Many integration settings (SMTP, Zalo,
+  SmartCA, Google Maps…) can also be changed on the **System settings** screen.
+- **Operations.** [Backup and restore](docs/plan/backup-restore-runbook.md), [operations handbook](docs/guides/21-van-hanh.md).
 
-## Tài liệu
+## Documentation
 
-| Tài liệu | Nội dung |
+| Location | Contents |
 | --- | --- |
-| [docs/source](docs/source/README.md) | Bộ tài liệu gốc 01–07: yêu cầu nghiệp vụ, SRS, kiến trúc dữ liệu & API, phân quyền & giao diện, nghiệm thu, sổ dữ liệu, sơ đồ – **nguồn sự thật số 1** |
-| [docs/model](docs/model), [docs/diagrams](docs/diagrams/README.md) | Mô hình dữ liệu máy đọc được (105 thực thể, 1.302 trường), 65 sơ đồ Mermaid |
-| [docs/modules](docs/modules/README.md) | Tóm tắt từng phân hệ: bảng, khóa ngoại, FR/BR, sơ đồ liên quan |
-| [docs/adr](docs/adr/README.md), [docs/decisions](docs/decisions/open-decisions.md) | Quyết định kiến trúc, quyết định nghiệp vụ đã chốt / còn mở |
-| [docs/plan](docs/plan/roadmap.md) | Lộ trình, kế hoạch UAT, đo tải, rà soát bảo mật, sao lưu |
-| [docs/guides](docs/guides/README.md) | Hướng dẫn sử dụng từng phân hệ (có ảnh màn hình), app di động, vận hành, cài đặt |
-| [AGENTS.md](AGENTS.md) | Quy tắc phát triển bắt buộc: nghiệp vụ, bảo mật, dữ liệu, mã nguồn |
+| [docs/source](docs/source/README.md) | Source documents 01–07: business requirements, SRS, data & API architecture, permissions & UI, acceptance, data dictionary, diagrams. **Primary source of truth.** |
+| [docs/model](docs/model), [docs/diagrams](docs/diagrams/README.md) | Machine-readable data model (105 entities, 1,302 fields) and 65 Mermaid diagrams |
+| [docs/modules](docs/modules/README.md) | Per-module summary: tables, foreign keys, FR/BR, related diagrams |
+| [docs/adr](docs/adr/README.md), [docs/decisions](docs/decisions/open-decisions.md) | Architecture decisions; business decisions, both settled and open |
+| [docs/plan](docs/plan/roadmap.md) | Roadmap, UAT plan, load test, security review, backup |
+| [docs/guides](docs/guides/README.md) | User guides per module (with screenshots), mobile app, operations, installation |
+| [AGENTS.md](AGENTS.md) | Mandatory development rules: business rules, security, data, code |
 
-## Đóng góp
+Most project documents are written in Vietnamese, the language of the hospital that uses the system.
 
-- Đọc [AGENTS.md](AGENTS.md) trước khi sửa mã. Không tự đặt quy tắc nghiệp vụ: mỗi quy tắc phải trích được mã FR/BR/sơ đồ.
-- Không xóa cứng dữ liệu nghiệp vụ. Không đưa bí mật vào repo.
-- Làm việc trên `develop`, commit theo Conventional Commits (`feat(time): …`, `fix(web): …`).
-- Thư mục `Generated/` do ModelGen sinh: sửa mô hình hoặc `tools/ModelGen/modelgen.json` rồi sinh lại, không sửa tay.
-- Không chạy migration lên CSDL dùng chung; chỉ tạo migration và script `--idempotent`.
+## Contributing
 
----
-
-Phần mềm nội bộ, repo riêng tư; không phát hành công khai.
+- Read [AGENTS.md](AGENTS.md) before changing code.
+- Never invent business rules: every rule must cite an FR/BR or diagram code.
+- No hard deletes of business data, and no secrets in the repository.
+- Work on `develop` and use Conventional Commits (`feat(time): …`, `fix(web): …`).
+- `Generated/` folders are produced by ModelGen. Change the model or `tools/ModelGen/modelgen.json` and regenerate; never edit them by hand.
+- Never run migrations against shared databases. Add a migration and an `--idempotent` script instead.
