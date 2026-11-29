@@ -16,16 +16,54 @@ docker compose -f deploy/docker-compose.dev.yml --env-file deploy/.env up -d
 Không có Docker: dùng SQL Server LocalDB, chuỗi kết nối đặt bằng `dotnet user-secrets` hoặc biến môi trường `ConnectionStrings__Ems`
 (không ghi vào `appsettings.json`).
 
-## Dev/thử nghiệm – toàn bộ hệ thống trong container
+## Thử trên máy khách – toàn bộ hệ thống trong container
+
+Lấy mã từ GitHub về một máy bất kỳ có Docker rồi chạy cả hệ thống (SQL Server, API, Worker, web, hộp thư giả Mailpit) bằng **một lệnh**.
+Image dựng ngay trên máy (không cần quyền đọc GHCR). Môi trường Development: tự tạo bảng, công ty NAH, tài khoản `admin`, có đăng nhập
+nhanh Dev-Token – **chỉ để thử, không dùng cho dữ liệu thật** (UAT/production: mục bên dưới).
+
+**Yêu cầu máy:** Docker Desktop (Windows bật WSL 2) hoặc Docker Engine + compose plugin; RAM trống ≥ 4 GB (SQL Server cần ≥ 2 GB);
+đĩa trống ≥ 10 GB; lần đầu cần internet để tải image (.NET SDK, Node, SQL Server…). Image SQL Server chỉ có bản x64: máy Apple Silicon/ARM
+chạy qua giả lập (bật Rosetta trong Docker Desktop), chậm hơn.
 
 ```bash
-docker build -f src/Ems.Api/Dockerfile -t ems-api:local .
-docker build -f src/Ems.Worker/Dockerfile -t ems-worker:local .
-docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env up -d
+git clone <địa-chỉ-repo> EMS && cd EMS
+git checkout develop
+cp deploy/.env.example deploy/.env        # Windows: copy deploy\.env.example deploy\.env – rồi sửa các giá trị
+docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env up -d --build
+docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env ps   # chờ ems-api "healthy"
 ```
 
-API: http://localhost:5080 (`/health/ready`, tài liệu `/scalar`). Môi trường Development tự áp migration – chỉ dùng cho CSDL thử.
-Danh mục nghiệp vụ (loại hợp đồng, loại quyết định…) của Worker truyền bằng biến môi trường, ví dụ `HumanResource__DecisionTypes__0__Code`.
+Lần đầu dựng image mất khoảng 5–15 phút; API khởi động lần đầu (tạo bảng) khoảng 1–2 phút.
+
+| Địa chỉ | Dùng để |
+| --- | --- |
+| https://localhost:8443 | Web EMS. Chứng chỉ tự ký → trình duyệt cảnh báo, chọn "Nâng cao → Tiếp tục". Gõ thẳng cổng 8443 (cổng 8080 chuyển hướng sang 443 mặc định) |
+| http://localhost:5080/scalar | Tài liệu API; app di động (Expo Go) trỏ máy chủ `<IP máy>:5080` |
+| http://localhost:8025 | Mailpit – xem thư Worker gửi |
+| http://localhost:5341 | Seq (xem log, nếu cần) |
+
+**Đăng nhập:** "Đăng nhập nhanh (Dev-Token)" với mã công ty `NAH`, tên đăng nhập `admin` (không mật khẩu). Muốn thử đăng nhập thật bằng
+tài khoản EMS: đặt `EMS_ADMIN_INITIAL_PASSWORD` trong `deploy/.env` **trước lần chạy đầu**, rồi bấm "Đăng nhập bằng tài khoản EMS".
+
+**Dữ liệu mẫu** (đơn vị, nhân viên, tài khoản lãnh đạo/nhân viên, quy trình duyệt 2 cấp – xem `tools/dev-seed/README.md`): sau khi ems-api
+"healthy" và ems-worker đang chạy, trên Windows chạy `powershell -File tools/dev-seed/seed-dev.ps1` (Linux/macOS: `pwsh`). Script gọi API
+`http://localhost:5080`; chỉ chạy một lần trên CSDL mới.
+
+**Cho máy khác trong LAN cùng thử:** đặt `EMS_TEST_HOST=<IP máy chạy Docker>` trong `deploy/.env`, chạy lại lệnh `up -d`, mở tường lửa cổng
+8443 (web) và 5080 (app). Người thử mở `https://<IP>:8443`.
+
+| Việc | Lệnh (thêm `-f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env` sau `docker compose`) |
+| --- | --- |
+| Xem log | `docker compose … logs -f ems-api ems-worker` |
+| Cập nhật mã mới | `git pull` rồi `docker compose … up -d --build` |
+| Dừng (giữ dữ liệu) | `docker compose … down` |
+| Xóa sạch để thử lại từ đầu | `docker compose … down -v` (xóa CSDL, tệp, chứng chỉ thử – không hoàn tác được) |
+
+Lưu ý: khóa ký token đăng nhập ở Development tạo lại khi container ems-api được tạo lại (sau `up --build`) → người thử phải đăng nhập lại.
+Thông báo đẩy, SMS, Zalo ở Development chỉ ghi tệp trong container, không gửi thật.
+Danh mục nghiệp vụ mẫu (loại hợp đồng, loại quyết định…) lấy từ `appsettings.Development.json`; đổi bằng biến môi trường, ví dụ
+`HumanResource__DecisionTypes__0__Code`.
 
 ## Script CSDL
 

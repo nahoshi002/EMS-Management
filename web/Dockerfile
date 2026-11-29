@@ -6,6 +6,9 @@ WORKDIR /web
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# Cách đăng nhập của bản build: oidc (UAT/production, mặc định) | dev-token (máy thử với API Development – docker-compose.app.yml).
+ARG VITE_AUTH_MODE=oidc
+ENV VITE_AUTH_MODE=$VITE_AUTH_MODE
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime

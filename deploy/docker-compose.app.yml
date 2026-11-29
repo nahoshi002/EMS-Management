@@ -1,44 +1,113 @@
-# Chạy TOÀN BỘ hệ thống trên máy Dev/thử nghiệm: SQL Server, Mailpit, Seq (từ docker-compose.dev.yml) + ems-api, ems-worker.
-#   docker build -f src/Ems.Api/Dockerfile -t ems-api:local .
-#   docker build -f src/Ems.Worker/Dockerfile -t ems-worker:local .
-#   docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env up -d
-# Môi trường Development: tự áp migration và khởi tạo công ty NAH + admin, có Dev-Token. KHÔNG dùng tệp này cho UAT/production
-# (môi trường dùng chung áp script deploy/sql --idempotent đã duyệt – AGENTS.md).
-x-ems-common: &ems-common
-  restart: unless-stopped
-  depends_on:
-    sqlserver:
-      condition: service_healthy
-  environment: &ems-env
-    DOTNET_ENVIRONMENT: Development
-    ASPNETCORE_ENVIRONMENT: Development
-    ConnectionStrings__Ems: "Server=sqlserver,1433;Database=EMS;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Đặt MSSQL_SA_PASSWORD trong deploy/.env};TrustServerCertificate=True"
-    Auth__Jwt__SigningKey: "${EMS_JWT_SIGNING_KEY:?Đặt EMS_JWT_SIGNING_KEY trong deploy/.env}"
-    FileStore__Local__RootPath: /data/files
-  volumes:
-    - ems-files:/data/files
+# Chạy TOÀN BỘ hệ thống trên một máy thử (máy khách, máy dev): SQL Server, Mailpit, Seq (docker-compose.dev.yml) + ems-api, ems-worker, ems-web.
+# Hướng dẫn đầy đủ: deploy/README.md mục "Thử trên máy khách".
+#   cp deploy/.env.example deploy/.env          (đổi mọi giá trị)
+#   docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env up -d --build
+# Web: https://localhost:8443 (chứng chỉ tự ký – trình duyệt cảnh báo, chọn "Tiếp tục"). API: http://localhost:5080 (/scalar).
+# Môi trường Development: tự áp migration, khởi tạo công ty NAH + tài khoản admin, có Dev-Token. KHÔNG dùng tệp này cho UAT/production
+# (môi trường dùng chung áp script deploy/sql --idempotent đã duyệt – AGENTS.md; UAT/production dùng docker-compose.prod.yml).
+x-ems-env: &ems-env
+  DOTNET_ENVIRONMENT: Development
+  ASPNETCORE_ENVIRONMENT: Development
+  TZ: Asia/Ho_Chi_Minh
+  ConnectionStrings__Ems: "Server=sqlserver,1433;Database=EMS;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Đặt MSSQL_SA_PASSWORD trong deploy/.env};TrustServerCertificate=True"
+  Auth__Jwt__SigningKey: "${EMS_JWT_SIGNING_KEY:?Đặt EMS_JWT_SIGNING_KEY trong deploy/.env}"
+  FileStore__Local__RootPath: /data/files
+  # Khóa chủ mã hóa giá trị bí mật nhập trên màn Cấu hình hệ thống – để trống thì màn đó không lưu được mật khẩu/khóa.
+  Settings__MasterKey: "${EMS_SETTINGS_MASTER_KEY:-}"
+  Crm__Survey__PublicBaseUrl: "https://${EMS_TEST_HOST:-localhost}:${EMS_WEB_HTTPS_PORT:-8443}/survey"
 
 services:
   ems-api:
-    <<: *ems-common
+    build:
+      context: ..
+      dockerfile: src/Ems.Api/Dockerfile
     image: ems-api:${EMS_IMAGE_TAG:-local}
-    ports:
-      - "5080:8080"   # API: http://localhost:5080 (tài liệu API: /scalar)
-
-  ems-worker:
-    <<: *ems-common
-    image: ems-worker:${EMS_IMAGE_TAG:-local}
+    restart: unless-stopped
     depends_on:
       sqlserver:
         condition: service_healthy
+    environment:
+      <<: *ems-env
+      # Mật khẩu ban đầu của tài khoản admin (đăng nhập bằng tài khoản EMS, buộc đổi lần đầu). Để trống: chỉ đăng nhập nhanh Dev-Token.
+      Bootstrap__AdminInitialPassword: "${EMS_ADMIN_INITIAL_PASSWORD:-}"
+      # Đăng nhập OIDC từ web chạy trong container: địa chỉ công khai như production (nginx không chuyển cổng trong Host),
+      # thêm địa chỉ callback vào client ems-web (cạnh địa chỉ Vite 5173 có sẵn trong appsettings.Development.json).
+      Auth__Oidc__Issuer: "https://${EMS_TEST_HOST:-localhost}:${EMS_WEB_HTTPS_PORT:-8443}/"
+      Auth__Oidc__Clients__0__RedirectUris__1: "https://${EMS_TEST_HOST:-localhost}:${EMS_WEB_HTTPS_PORT:-8443}/auth/callback"
+      Auth__Oidc__Clients__0__PostLogoutRedirectUris__1: "https://${EMS_TEST_HOST:-localhost}:${EMS_WEB_HTTPS_PORT:-8443}/login"
+    volumes:
+      - ems-files:/data/files
+    ports:
+      - "${EMS_API_PORT:-5080}:8080"   # API trực tiếp: app di động (Expo Go), /scalar, script nạp dữ liệu mẫu
+    healthcheck:
+      # Kestrel chỉ mở cổng SAU khi migration + khởi tạo xong → mở được cổng = sẵn sàng (image aspnet không có curl).
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  ems-worker:
+    build:
+      context: ..
+      dockerfile: src/Ems.Worker/Dockerfile
+    image: ems-worker:${EMS_IMAGE_TAG:-local}
+    restart: unless-stopped
+    depends_on:
       ems-api:
-        condition: service_started   # API áp migration trước khi Worker xử lý Outbox
+        condition: service_healthy   # API tạo bảng trước; Worker chạy cùng lúc sẽ khóa lẫn nhau khi tạo CSDL
     environment:
       <<: *ems-env
       Email__Smtp__Host: mailpit
       Email__Smtp__Port: "1025"
       Email__Smtp__EnableSsl: "false"
       Email__Smtp__FromAddress: ems@nah.local
+    volumes:
+      - ems-files:/data/files
+
+  # Chứng chỉ TLS tự ký cho máy thử (tạo một lần vào volume, tạo lại khi đổi EMS_TEST_HOST). UAT/production dùng chứng chỉ nội bộ thật.
+  ems-test-cert:
+    image: alpine:3.20
+    environment:
+      HOST: "${EMS_TEST_HOST:-localhost}"
+    volumes:
+      - ems-test-certs:/certs
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ -f /certs/tls.crt ] && [ "$$(cat /certs/host 2>/dev/null)" = "$$HOST" ]; then echo "Chứng chỉ đã có cho $$HOST"; exit 0; fi
+        apk add --no-cache openssl >/dev/null
+        case "$$HOST" in *[!0-9.]*) SAN="DNS:$$HOST" ;; *) SAN="IP:$$HOST" ;; esac
+        openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=$$HOST" \
+          -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,$$SAN" -keyout /certs/tls.key -out /certs/tls.crt
+        chmod 644 /certs/tls.key /certs/tls.crt
+        echo "$$HOST" > /certs/host
+        echo "Đã tạo chứng chỉ tự ký cho $$HOST"
+
+  ems-web:
+    build:
+      context: ../web
+      args:
+        # Trang đăng nhập có cả "Đăng nhập nhanh (Dev-Token)" (API Development) và "Đăng nhập bằng tài khoản EMS" (OIDC).
+        VITE_AUTH_MODE: dev-token
+    image: ems-web:${EMS_IMAGE_TAG:-local}
+    restart: unless-stopped
+    depends_on:
+      ems-test-cert:
+        condition: service_completed_successfully
+      ems-api:
+        condition: service_healthy
+    environment:
+      EMS_SERVER_NAME: _
+      EMS_API_UPSTREAM: http://ems-api:8080
+    ports:
+      - "${EMS_WEB_HTTP_PORT:-8080}:8080"     # chỉ chuyển hướng sang HTTPS
+      - "${EMS_WEB_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - ems-test-certs:/etc/nginx/certs:ro
 
 volumes:
   ems-files:
+  ems-test-certs:

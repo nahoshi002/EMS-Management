@@ -13,6 +13,9 @@ ENV DOTNET_RUNNING_IN_CONTAINER=true
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core fonts-liberation && rm -rf /var/lib/apt/lists/*
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
+# Thư mục tệp (FileStore__Local__RootPath) thuộc người dùng app: volume Docker mới tạo nhận quyền này, nên ghi được tệp DOC/minh chứng.
+# (Thư mục NAS/bind mount ở UAT/production vẫn phải cấp quyền ghi cho uid 1654 trên máy chủ.)
+RUN mkdir -p /data/files && chown $APP_UID /data/files
 # Người dùng không phải root có sẵn trong image .NET.
 USER $APP_UID
 COPY --from=build /app .
