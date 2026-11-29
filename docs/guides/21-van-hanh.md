@@ -1,6 +1,6 @@
 # 21. Sổ tay vận hành (dành cho quản trị hệ thống / CNTT)
 
-> Cài đặt, phát hành, cấu hình máy chủ: [`deploy/README.md`](../../../../deploy/README.md). Sao lưu – khôi phục: [sổ tay riêng](../plan/backup-restore-runbook.md).
+> Cài đặt, phát hành, cấu hình máy chủ: [`deploy/README.md`](../../deploy/README.md). Sao lưu – khôi phục: [sổ tay riêng](../plan/backup-restore-runbook.md).
 > Chương này là việc vận hành hằng ngày sau khi hệ thống đã chạy.
 
 ## 1. Thành phần cần theo dõi

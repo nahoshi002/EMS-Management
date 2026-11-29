@@ -1,6 +1,6 @@
 {
   // Đường dẫn tính từ gốc repo (thư mục chứa EMS.sln).
-  "modelPath": "EMS-Management/EMS_repo_starter/docs/model",
+  "modelPath": "docs/model",
 
   // Số liệu kiểm tra khi sinh (SPEC.md "Kiểm tra khi sinh", docs/model/README.md).
   "expected": { "entities": 105, "fields": 1302, "foreignKeys": 465 },

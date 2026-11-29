@@ -1,8 +1,8 @@
 # 22. Hướng dẫn cài đặt hệ thống (tài liệu bàn giao cho CNTT bệnh viện)
 
 > Đối tượng: cán bộ CNTT và DBA của bệnh viện nhận bàn giao hệ thống EMS.
-> Tài liệu gốc trong repo (khi có khác biệt, tài liệu gốc là chuẩn): [`deploy/README.md`](../../../../deploy/README.md),
-> [`deploy/uat/README.md`](../../../../deploy/uat/README.md), [sổ tay sao lưu – khôi phục](../plan/backup-restore-runbook.md),
+> Tài liệu gốc trong repo (khi có khác biệt, tài liệu gốc là chuẩn): [`deploy/README.md`](../../deploy/README.md),
+> [`deploy/uat/README.md`](../../deploy/uat/README.md), [sổ tay sao lưu – khôi phục](../plan/backup-restore-runbook.md),
 > [chương 21 – Sổ tay vận hành](21-van-hanh.md), [các quyết định đã chốt](../decisions/open-decisions.md).
 
 **Quy ước trong tài liệu**
@@ -939,7 +939,7 @@ Khi triển khai nội bộ (phương án 1, 2), các tích hợp Zalo webhook v
 | Thông báo đẩy | `Push__Mode=Expo` trong `ems.env` (hoặc màn Cấu hình hệ thống); Worker ra được `exp.host`; bản build phải có `extra.eas.projectId`. Nội dung đẩy chỉ là "Bạn có N thông báo mới" |
 | Chấm công GPS | Quản lý khai **Vùng chấm công** trên web (`/time/geofences`); ngoài vùng vẫn ghi nhưng chờ duyệt |
 
-Chi tiết chức năng: [`mobile/README.md`](../../../../mobile/README.md), [chương 20](20-app-di-dong.md).
+Chi tiết chức năng: [`mobile/README.md`](../../mobile/README.md), [chương 20](20-app-di-dong.md).
 
 ---
 

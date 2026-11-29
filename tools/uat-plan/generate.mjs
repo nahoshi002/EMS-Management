@@ -32,7 +32,7 @@ for (const row of xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) {
 }
 return rows;
 }
-const guides = path.join(repo, 'EMS-Management', 'EMS_repo_starter', 'docs', 'guides') + '/';
+const guides = path.join(repo, 'docs', 'guides') + '/';
 
 const reqs = new Map(sheet('Yeu_cau').filter((r) => /^(FR|NFR)-/.test(r[0])).map((r) => [r[0], { name: r[2], priority: r[5], release: r[6], owner: r[7], screen: r[9] }]));
 const cases = sheet('UAT').filter((r) => /^UAT-(X-)?\d+$/.test(r[0])).map((r) => ({ code: r[0], req: r[1], group: r[2], scenario: r[3], expected: r[6] }));

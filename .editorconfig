@@ -21,3 +21,7 @@ dotnet_sort_system_directives_first = true
 # Thư mục Generated/ do ModelGen sinh, không áp phân tích tên
 [**/Generated/**.cs]
 generated_code = true
+
+# Windows PowerShell 5.1 đọc script không BOM theo mã ANSI → hỏng tiếng Việt: giữ BOM cho .ps1.
+[*.ps1]
+charset = utf-8-bom

@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const repo = path.resolve(__dirname, '..', '..');
 const { chromium } = require(path.join(repo, 'web', 'node_modules', '@playwright', 'test'));
-const out = path.join(repo, 'EMS-Management', 'EMS_repo_starter', 'docs', 'guides', 'images');
+const out = path.join(repo, 'docs', 'guides', 'images');
 const login = process.argv[2] ?? 'toanquyen';
 const APP = process.env.SHOOT_APP_URL ?? 'http://localhost:8081';
 const API = process.env.SHOOT_API_URL ?? 'http://localhost:5080';

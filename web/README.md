@@ -1,7 +1,7 @@
 # EMS Web (React)
 
 Vite + React 18 + TypeScript strict + Ant Design (vi_VN) + TanStack Query + React Router.
-Quy ước: `EMS-Management/EMS_repo_starter/.github/instructions/frontend-react.instructions.md`.
+Quy ước: `.github/instructions/frontend-react.instructions.md`.
 
 ## Chạy khi phát triển
 

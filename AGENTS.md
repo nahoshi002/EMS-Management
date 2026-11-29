@@ -37,18 +37,22 @@ Nếu việc được giao phụ thuộc một quyết định đang “Chưa ch
 ## 4. Cấu trúc repo
 
 ```text
-src/Ems.Api/             host HTTP, xác thực, endpoint, OpenAPI
-src/Ems.Worker/          xử lý Outbox, gửi email, nhắc hạn, đối soát
-src/Ems.Application/     use case, mỗi phân hệ một thư mục (Organization/, Security/, Asset/…)
-src/Ems.Domain/          entity, enum trạng thái, quy tắc thuần (không phụ thuộc EF/HTTP)
-src/Ems.Infrastructure/  EF Core, cấu hình bảng, kho tệp, SMTP
-src/Ems.Contracts/       DTO dùng chung
-web/                     React + TypeScript
-mobile/                  React Native
-tools/ModelGen/          sinh entity/cấu hình/DTO từ docs/model
-tests/                   Unit, Integration (Testcontainers), Architecture, E2E (Playwright)
-deploy/                  Docker, docker-compose
-docs/                    xem mục 2
+src/Ems.Api/                     host HTTP: xác thực (OIDC, Dev-Token), endpoint, OpenAPI, khởi tạo
+src/Ems.Worker/                  Outbox, gửi email/SMS/Zalo/push, việc định kỳ (nhắc hạn, máy chấm công, dọn dữ liệu)
+src/Modules/<Phân hệ>/           17 phân hệ (modular monolith), mỗi phân hệ 4 project:
+    Ems.Modules.<X>.Domain           entity, enum trạng thái, quy tắc thuần (không phụ thuộc EF/HTTP)
+    Ems.Modules.<X>.Application      use case, quyền, DTO đọc
+    Ems.Modules.<X>.Infrastructure   EF Core (DbContext + migration riêng), endpoint, đăng ký module
+    Ems.Modules.<X>.Contracts        giao diện gọi chéo phân hệ (I<X>ModuleApi)
+src/BuildingBlocks/              phần dùng chung: SharedKernel, Application, Infrastructure, Web
+src/Shared/EmsModules.cs         danh sách phân hệ dùng chung cho API và Worker
+web/                             React + TypeScript (Vite, Ant Design); e2e/ = Playwright
+mobile/                          React Native + Expo (Expo Router)
+tests/                           Ems.UnitTests, Ems.IntegrationTests (SQL Server thật), Ems.ArchitectureTests
+tools/                           ModelGen (sinh mã từ docs/model), LoadTest, RestoreCheck, TimeClockSimulator, dev-seed, uat, uat-plan,
+                                 guide-screenshots, convert_sources.py, gen_module_docs.py
+deploy/                          Dockerfile/compose, script CSDL (deploy/sql), sao lưu, UAT
+docs/                            xem mục 2
 ```
 
 Tên thư mục phân hệ trong mã = tên schema SQL (xem `docs/modules/README.md`).
@@ -62,7 +66,7 @@ dotnet test EMS.sln
 dotnet run --project src/Ems.Api
 dotnet run --project src/Ems.Worker
 npm --prefix web install && npm --prefix web run dev
-dotnet run --project tools/ModelGen -- --model docs/model --out src   # sinh lại mã từ mô hình
+dotnet run --project tools/ModelGen   # sinh lại thư mục Generated/ theo tools/ModelGen/modelgen.json (mô hình ở docs/model)
 ```
 
 ## 6. Quy tắc bắt buộc

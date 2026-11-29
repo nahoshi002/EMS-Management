@@ -10,7 +10,7 @@ const path = require('node:path');
 const repo = path.resolve(__dirname, '..', '..');
 const { chromium } = require(path.join(repo, 'web', 'node_modules', '@playwright', 'test'));
 const root = path.resolve(process.argv[2] ?? '');
-const out = path.join(repo, 'EMS-Management', 'EMS_repo_starter', 'docs', 'guides', 'images');
+const out = path.join(repo, 'docs', 'guides', 'images');
 if (!fs.existsSync(path.join(root, 'index.html'))) throw new Error('Thiếu bản export web của app (tham số 1).');
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png',

@@ -5,7 +5,9 @@
 **/node_modules/
 .git/
 .claude/
-EMS-Management/
+docs/
+.github/
+.vscode/
 tests/
 tools/
 deploy/
