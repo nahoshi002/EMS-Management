@@ -66,7 +66,4 @@ internal sealed class EligibilityService(IAssetDbContext db, ICurrentUser curren
     public static EligibilityResultDto ToDto(EquipmentEligibilityLog log, EligibilityEvaluation evaluation) =>
         new(log.Id, log.EquipmentId, log.EquipmentBookingId, log.EvaluatedAt, log.UseFrom, log.UseTo, log.Result.ToString(),
             evaluation.Reasons.Select(r => new EligibilityReasonDto(r.Code, r.Message, r.Kind, r.RequirementId, r.CertificateId, r.From, r.To)).ToList());
-
-    public static IReadOnlyList<EligibilityReasonDto> ReadReasons(string json) =>
-        JsonSerializer.Deserialize<List<EligibilityReasonDto>>(json, Json) ?? [];
 }

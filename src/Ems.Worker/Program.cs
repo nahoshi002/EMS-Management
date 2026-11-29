@@ -29,26 +29,7 @@ builder.Services.AddEmsInfrastructureCore(builder.Configuration);
 
 // Cùng danh sách phân hệ với Ems.Api, chỉ nạp dịch vụ. Bộ xử lý Outbox do phân hệ đăng ký
 // (vd SYS: WorkflowInstanceCompleted → phân hệ sở hữu hồ sơ áp kết quả duyệt).
-IModule[] modules =
-[
-    new OrganizationModule(),
-    new SecurityModule(),
-    new HumanResourceModule(),
-    new DocumentsModule(),
-    new PlatformModule(),
-    new AssetModule(),
-    new CommunicationModule(),
-    new TimeAttendanceModule(),
-    new Ems.Modules.Payroll.Infrastructure.PayrollModule(),
-    new Ems.Modules.Purchase.Infrastructure.PurchaseModule(),
-    new Ems.Modules.Finance.Infrastructure.FinanceModule(),
-    new Ems.Modules.Inventory.Infrastructure.InventoryModule(),
-    new Ems.Modules.Projects.Infrastructure.ProjectsModule(),
-    new Ems.Modules.Customers.Infrastructure.CustomersModule(),
-    new Ems.Modules.Cases.Infrastructure.CasesModule(),
-    new Ems.Modules.Risks.Infrastructure.RisksModule(),
-    new Ems.Modules.Training.Infrastructure.TrainingModule(),
-];
+IModule[] modules = Ems.Hosting.EmsModules.All(); // src/Shared/EmsModules.cs – một danh sách cho API và Worker
 foreach (var module in modules) module.AddServices(builder.Services, builder.Configuration);
 // Dọn token/ủy quyền OIDC hết hạn quá 30 ngày (ADR-0006, chốt 2026-11-22) – chỉ Worker chạy.
 Ems.Modules.Security.Infrastructure.Auth.OidcTokenPruningSetup.AddEmsOidcTokenPruning(builder.Services, builder.Configuration);

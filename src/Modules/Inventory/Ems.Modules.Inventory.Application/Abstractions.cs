@@ -84,11 +84,7 @@ public static class InventoryPermissions
     public const string ReportRead = "INV.Report.Read";
 }
 
-internal sealed class InventoryPermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(InventoryPermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class InventoryPermissionProvider() : ConstantsPermissionProvider(typeof(InventoryPermissions));
 
 /// <summary>Phạm vi kho của một quyền: null = mọi kho (Company).</summary>
 internal sealed record WarehouseScope(IReadOnlySet<Guid> Departments, IReadOnlySet<Guid> Warehouses)
@@ -102,10 +98,10 @@ internal sealed class InvAccess(IPermissionService permissions)
     public async Task<WarehouseScope?> ScopeAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
+        if (scopes.HasCompany()) return null;
         return new WarehouseScope(
-            scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet(),
-            scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet());
+            scopes.DepartmentIds().ToHashSet(),
+            scopes.AssignedIds().ToHashSet());
     }
 
     public async Task<bool> CanUseAsync(string permissionCode, Warehouse warehouse, CancellationToken cancellationToken) =>

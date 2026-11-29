@@ -6,6 +6,9 @@
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\EmsModules.cs" Link="EmsModules.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\BuildingBlocks\Ems.BuildingBlocks.Web\Ems.BuildingBlocks.Web.csproj" />
     <ProjectReference Include="..\BuildingBlocks\Ems.BuildingBlocks.Infrastructure\Ems.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Organization\Ems.Modules.Organization.Infrastructure\Ems.Modules.Organization.Infrastructure.csproj" />

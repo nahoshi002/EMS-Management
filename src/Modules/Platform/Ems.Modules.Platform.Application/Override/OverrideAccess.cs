@@ -42,7 +42,7 @@ internal sealed class OverrideAccess(IPermissionService permissions, ICurrentUse
                  })
         {
             var scopes = await permissions.GetScopesAsync(code, cancellationToken);
-            if (!scopes.Any(s => s.ScopeType == ScopeTypes.Company)) continue;
+            if (!scopes.HasCompany()) continue;
             level = value;
             break;
         }

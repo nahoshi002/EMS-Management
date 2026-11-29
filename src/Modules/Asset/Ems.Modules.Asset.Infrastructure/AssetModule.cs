@@ -382,8 +382,6 @@ internal static class AssetHttp
         return true;
     }
 
-    public static bool IsCsv(string? format) => string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
-
     public static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<Ems.Modules.Platform.Contracts.WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<Ems.Modules.Platform.Contracts.WorkflowInstanceDto> result) =>
         result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 

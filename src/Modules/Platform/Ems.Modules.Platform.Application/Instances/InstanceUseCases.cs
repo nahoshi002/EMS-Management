@@ -28,11 +28,11 @@ internal sealed class InstanceAccess(IPlatformDbContext db, IPermissionService p
     public async Task<IQueryable<WorkflowInstance>> VisibleAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return db.WorkflowInstances;
+        if (scopes.HasCompany()) return db.WorkflowInstances;
 
         var records = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null)
             .Select(s => s.ScopeId!.Value).Distinct().ToList();
-        Guid? self = scopes.Any(s => s.ScopeType == ScopeTypes.Self) ? currentUser.UserId : null;
+        Guid? self = scopes.HasSelf() ? currentUser.UserId : null;
         var tasks = db.WorkflowTasks;
 
         Expression<Func<WorkflowInstance, bool>> predicate = i => records.Contains(i.Id)

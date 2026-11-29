@@ -64,11 +64,7 @@ public static class FinancePermissions
     public const string ReportRead = "FIN.Report.Read";
 }
 
-internal sealed class FinancePermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(FinancePermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class FinancePermissionProvider() : ConstantsPermissionProvider(typeof(FinancePermissions));
 
 /// <summary>Phạm vi đề nghị: người lập là mình hoặc nhân viên nhận thuộc phạm vi (Self/Department/Assigned_Record).</summary>
 internal sealed record RequestScope(IReadOnlyCollection<Guid> EmployeeIds, Guid UserId)
@@ -94,8 +90,8 @@ internal sealed class FinAccess(IPermissionService permissions, ICurrentUser cur
     public async Task<IReadOnlyCollection<Guid>?> DepartmentsAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
-        return scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
+        if (scopes.HasCompany()) return null;
+        return scopes.DepartmentIds().ToHashSet();
     }
 
     public async Task<bool> CanAccessBudgetAsync(string permissionCode, Budget budget, CancellationToken cancellationToken) =>
@@ -105,11 +101,11 @@ internal sealed class FinAccess(IPermissionService permissions, ICurrentUser cur
     public async Task<RequestScope?> RequestsAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
-        var ids = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Self) && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
+        if (scopes.HasCompany()) return null;
+        var ids = scopes.AssignedIds().ToHashSet();
+        if (scopes.HasSelf() && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
             ids.Add(self);
-        foreach (var department in scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct())
+        foreach (var department in scopes.DepartmentIds().Distinct())
             ids.UnionWith(await humanResource.GetPrimaryEmployeeIdsAsync(department, clock.GetLocalToday(), cancellationToken));
         return new RequestScope(ids, currentUser.UserId);
     }

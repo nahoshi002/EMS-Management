@@ -86,11 +86,7 @@ public static class CommunicationPermissions
     public const string ZaloOaManage = "EML.ZaloOa.Manage";
 }
 
-internal sealed class CommunicationPermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(CommunicationPermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class CommunicationPermissionProvider() : ConstantsPermissionProvider(typeof(CommunicationPermissions));
 
 /// <summary>Giới hạn thử lại khi lỗi tạm thời (FR-EML-011) – giả định kỹ thuật, cấu hình mục "Email".</summary>
 public sealed class EmailOptions
@@ -133,9 +129,9 @@ internal sealed class CampaignAccess(ICommunicationDbContext db, IPermissionServ
     public async Task<IQueryable<EmailCampaign>> VisibleAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return db.EmailCampaigns;
-        var records = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToList();
-        Guid? self = scopes.Any(s => s.ScopeType == ScopeTypes.Self) ? currentUser.UserId : null;
+        if (scopes.HasCompany()) return db.EmailCampaigns;
+        var records = scopes.AssignedIds().ToList();
+        Guid? self = scopes.HasSelf() ? currentUser.UserId : null;
         Expression<Func<EmailCampaign, bool>> predicate = c => records.Contains(c.Id) || (self != null && c.CreatedByUserId == self);
         return db.EmailCampaigns.Where(predicate);
     }

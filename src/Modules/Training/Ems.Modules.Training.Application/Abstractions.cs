@@ -65,11 +65,7 @@ public static class TrainingPermissions
     public const string CommitmentManage = "TRN.TrainingCommitment.Manage";
 }
 
-internal sealed class TrainingPermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(TrainingPermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class TrainingPermissionProvider() : ConstantsPermissionProvider(typeof(TrainingPermissions));
 
 /// <summary>
 /// FR-TRN-002 (chốt 2026-11-12): khóa học đã duyệt mà tăng dự toán quá ngưỡng thì phải duyệt lại. Ngưỡng = lớn hơn của % dự toán đã duyệt và số tuyệt đối;

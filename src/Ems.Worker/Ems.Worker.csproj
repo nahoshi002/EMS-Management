@@ -5,6 +5,9 @@
     <UserSecretsId>ems-worker-3d9a7e44-dev</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\EmsModules.cs" Link="EmsModules.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\BuildingBlocks\Ems.BuildingBlocks.Infrastructure\Ems.BuildingBlocks.Infrastructure.csproj" />
     <!-- Nạp dịch vụ (không nạp endpoint) của các phân hệ để bộ xử lý Outbox gọi được use case nội bộ. -->
     <ProjectReference Include="..\Modules\Organization\Ems.Modules.Organization.Infrastructure\Ems.Modules.Organization.Infrastructure.csproj" />

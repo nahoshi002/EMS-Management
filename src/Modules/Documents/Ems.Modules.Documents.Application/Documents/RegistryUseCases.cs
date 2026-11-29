@@ -295,7 +295,7 @@ internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser curr
     private async Task<bool> CanUseDepartmentAsync(string permission, Guid departmentId, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permission, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return true;
+        if (scopes.HasCompany()) return true;
         if (scopes.Any(s => s.ScopeType == ScopeTypes.Department && s.ScopeId == departmentId)) return true;
         return (await people.MeAsync(cancellationToken)).Department == departmentId;
     }

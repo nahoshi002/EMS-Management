@@ -196,8 +196,6 @@ public sealed partial class ChannelMessage
         return this;
     }
 
-    public bool IsDue(DateTimeOffset now) => Status == ChannelMessageStatus.Queued && (NextAttemptAt is null || NextAttemptAt <= now);
-
     public void Sent(string? providerMessageId, DateTimeOffset at)
     {
         AttemptCount++;

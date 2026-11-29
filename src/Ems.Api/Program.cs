@@ -23,26 +23,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddEmsDatabaseSettings();
 
 // Danh sách phân hệ được nạp vào host này. Tách dịch vụ = tạo host mới chỉ nạp module tương ứng.
-IModule[] modules =
-[
-    new OrganizationModule(),
-    new SecurityModule(),
-    new HumanResourceModule(),
-    new DocumentsModule(),
-    new PlatformModule(),
-    new AssetModule(),
-    new CommunicationModule(),
-    new TimeAttendanceModule(),
-    new Ems.Modules.Payroll.Infrastructure.PayrollModule(),
-    new Ems.Modules.Purchase.Infrastructure.PurchaseModule(),
-    new Ems.Modules.Finance.Infrastructure.FinanceModule(),
-    new Ems.Modules.Inventory.Infrastructure.InventoryModule(),
-    new Ems.Modules.Projects.Infrastructure.ProjectsModule(),
-    new Ems.Modules.Customers.Infrastructure.CustomersModule(),
-    new Ems.Modules.Cases.Infrastructure.CasesModule(),
-    new Ems.Modules.Risks.Infrastructure.RisksModule(),
-    new Ems.Modules.Training.Infrastructure.TrainingModule(),
-];
+IModule[] modules = Ems.Hosting.EmsModules.All(); // src/Shared/EmsModules.cs – một danh sách cho API và Worker
 
 builder.Services.AddEmsWebCore();                                   // phải trước Infrastructure (ICurrentUser từ claim)
 builder.Services.AddEmsApplicationCore();

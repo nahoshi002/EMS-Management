@@ -140,11 +140,7 @@ public static class TimePermissions
     public const string MobilePunchReview = "TIME.MobilePunch.Review";
 }
 
-internal sealed class TimePermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(TimePermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class TimePermissionProvider() : ConstantsPermissionProvider(typeof(TimePermissions));
 
 /// <summary>
 /// D10 (chốt 2026-11-11): quy tắc tính công có phiên bản và loại nghỉ có định mức năm, mục cấu hình "Attendance". Giá trị mặc định là giả định
@@ -212,12 +208,12 @@ internal sealed class TimeAccess(IPermissionService permissions, ICurrentUser cu
     private async Task<IReadOnlyCollection<Guid>?> ResolveEmployeesAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
+        if (scopes.HasCompany()) return null;
 
-        var ids = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Self) && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
+        var ids = scopes.AssignedIds().ToHashSet();
+        if (scopes.HasSelf() && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
             ids.Add(self);
-        var departments = scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct().ToList();
+        var departments = scopes.DepartmentIds().Distinct().ToList();
         if (departments.Count > 0) ids.UnionWith(await humanResource.GetPrimaryEmployeeIdsAsync(departments, clock.GetLocalToday(), cancellationToken));
         return ids;
     }

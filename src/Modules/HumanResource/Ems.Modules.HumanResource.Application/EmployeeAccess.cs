@@ -56,13 +56,13 @@ internal sealed class EmployeeAccess(
     private async Task<Expression<Func<Employee, bool>>?> PredicateAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
+        if (scopes.HasCompany()) return null;
 
         var records = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null)
             .Select(s => s.ScopeId!.Value).Distinct().ToList();
         var departments = scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null)
             .Select(s => s.ScopeId!.Value).Distinct().ToList();
-        var self = scopes.Any(s => s.ScopeType == ScopeTypes.Self)
+        var self = scopes.HasSelf()
             ? await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken)
             : null;
         var today = clock.GetLocalToday();

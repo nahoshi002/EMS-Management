@@ -84,11 +84,7 @@ public static class CasePermissions
     public const string PortalUse = "CASE.Portal.Use";
 }
 
-internal sealed class CasePermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(CasePermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class CasePermissionProvider() : ConstantsPermissionProvider(typeof(CasePermissions));
 
 /// <summary>Danh mục cấu hình (chốt 2026-11-12): trống ở cấu hình chính thức – chủ nghiệp vụ khai báo.</summary>
 public sealed class CaseOptions
@@ -162,12 +158,12 @@ internal sealed class CaseAccess(IPermissionService permissions, ICurrentUser cu
                                            || coordinated.Contains(c.Id)).Select(c => c.Id);
 
         IQueryable<Case> inScope;
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) inScope = db.Cases;
+        if (scopes.HasCompany()) inScope = db.Cases;
         else
         {
-            var assigned = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToList();
+            var assigned = scopes.AssignedIds().ToList();
             var owners = (await DepartmentOwnersAsync(scopes, cancellationToken)).ToList();
-            var self = scopes.Any(s => s.ScopeType == ScopeTypes.Self);
+            var self = scopes.HasSelf();
             inScope = db.Cases.Where(c => assigned.Contains(c.Id) || (c.OwnerUserId != null && owners.Contains(c.OwnerUserId.Value))
                                           || (self && involved.Contains(c.Id)));
         }
@@ -213,7 +209,7 @@ internal sealed class CaseAccess(IPermissionService permissions, ICurrentUser cu
 
     private async Task<HashSet<Guid>> DepartmentOwnersAsync(IReadOnlyList<PermissionScope> scopes, CancellationToken cancellationToken)
     {
-        var departments = scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct().ToList();
+        var departments = scopes.DepartmentIds().Distinct().ToList();
         return departments.Count == 0 ? [] : (await humanResource.GetDepartmentUserIdsAsync(departments, clock.GetLocalToday(), cancellationToken)).ToHashSet();
     }
 }

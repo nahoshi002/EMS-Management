@@ -53,7 +53,7 @@ internal sealed class EquipmentExportHandler(IAssetDbContext db, AssetAccess acc
     }
 }
 
-internal sealed class CertificateExportHandler(IAssetDbContext db, AssetAccess access) : IExportHandler
+internal sealed class CertificateExportHandler(IAssetDbContext db, AssetAccess access, TimeProvider clock) : IExportHandler
 {
     public string ExportType => "Equipment_Certificate";
 
@@ -61,7 +61,7 @@ internal sealed class CertificateExportHandler(IAssetDbContext db, AssetAccess a
 
     public bool SupportsColumnFilters => true;
 
-    public IReadOnlyList<string> Filters { get; } = ["Search", "Equipment_ID", "Kind", "Lifecycle_Status", "Verification_Status"];
+    public IReadOnlyList<string> Filters { get; } = ["Search", "Equipment_ID", "Kind", "Lifecycle_Status", "Verification_Status", "Expiry"];
 
     public async Task<Result<ExportTable>> ExportAsync(ExportFilters filters, int maxRows, CancellationToken cancellationToken = default)
     {
@@ -76,7 +76,16 @@ internal sealed class CertificateExportHandler(IAssetDbContext db, AssetAccess a
         var search = filters.Text("Search");
 
         var visible = await access.VisibleCertificatesAsync(CertificatePermissions.Read, cancellationToken);
-        var columns = visible.AsNoTracking().ApplyFilters(filters.Columns, Certificates.CertificateQueryHandlers.Sort);
+        // Expiry=Expired|Expiring như màn danh sách (gộp 2026-11-29 – bộ xuất trước đây thiếu bộ lọc này).
+        List<Guid>? expiryIds = null;
+        if (filters.Text("Expiry") is { } expiry)
+        {
+            var today = Ems.SharedKernel.Time.EmsTime.GetLocalToday(clock);
+            expiryIds = (await Certificates.CertificateExpiry.LatestAsync(visible, db, cancellationToken))
+                .Where(x => Certificates.CertificateExpiry.Matches(expiry, x.End, today)).Select(x => x.Id).ToList();
+        }
+        var columns = visible.AsNoTracking().WhereIf(expiryIds is not null, c => expiryIds!.Contains(c.Id))
+            .ApplyFilters(filters.Columns, Certificates.CertificateQueryHandlers.Sort);
         if (columns.IsFailure) return columns.Error;
         var rows = await (from c in columns.Value
                               .WhereIf(search is not null, c => c.Number.Contains(search!) || c.Issuer.Contains(search!))

@@ -127,8 +127,8 @@ public sealed class RosterSupport(ITimeDbContext db, IPermissionService permissi
     public async Task<IReadOnlySet<Guid>?> DepartmentsAsync(string permission, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permission, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
-        return scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
+        if (scopes.HasCompany()) return null;
+        return scopes.DepartmentIds().ToHashSet();
     }
 
     public async Task<bool> CanAsync(string permission, Guid departmentId, CancellationToken cancellationToken) =>

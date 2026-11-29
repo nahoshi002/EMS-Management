@@ -65,11 +65,7 @@ public static class PayrollPermissions
     public const string PayslipRead = "PAY.Payslip.Read";
 }
 
-internal sealed class PayrollPermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(PayrollPermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class PayrollPermissionProvider() : ConstantsPermissionProvider(typeof(PayrollPermissions));
 
 /// <summary>
 /// Phạm vi lương theo nhân viên ("Thu nhập trong phạm vi"): Company – mọi người; Department – nhân viên có phân công chính hôm nay tại đơn vị;
@@ -90,11 +86,11 @@ internal sealed class PayAccess(IPermissionService permissions, ICurrentUser cur
     private async Task<IReadOnlyCollection<Guid>?> ResolveEmployeesAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
-        var ids = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Self) && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
+        if (scopes.HasCompany()) return null;
+        var ids = scopes.AssignedIds().ToHashSet();
+        if (scopes.HasSelf() && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self)
             ids.Add(self);
-        var departments = scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct().ToList();
+        var departments = scopes.DepartmentIds().Distinct().ToList();
         if (departments.Count > 0) ids.UnionWith(await humanResource.GetPrimaryEmployeeIdsAsync(departments, clock.GetLocalToday(), cancellationToken));
         return ids;
     }

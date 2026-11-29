@@ -165,7 +165,7 @@ internal sealed class ImportAccess(IPlatformDbContext db, IPermissionService per
     public async Task<IQueryable<ImportBatch>> VisibleAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return db.ImportBatches;
+        if (scopes.HasCompany()) return db.ImportBatches;
         var me = currentUser.UserId;
         return db.ImportBatches.Where(b => b.CreatedByUserId == me);
     }

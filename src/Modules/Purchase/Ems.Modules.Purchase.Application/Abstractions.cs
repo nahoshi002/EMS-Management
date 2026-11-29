@@ -80,11 +80,7 @@ public static class PurchasePermissions
     public const string ReportRead = "PUR.PurchaseOrder.Report";
 }
 
-internal sealed class PurchasePermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(PurchasePermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class PurchasePermissionProvider() : ConstantsPermissionProvider(typeof(PurchasePermissions));
 
 /// <summary>
 /// Chính sách mua sắm cấu hình (chốt 2026-11-11), mục "Purchase" trong appsettings. Không gán mặc định pháp lý (UAT-067).
@@ -128,8 +124,8 @@ internal sealed class PurAccess(IPermissionService permissions, ICurrentUser cur
     public async Task<Scope?> ScopeAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
-        return new Scope(scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet(),
+        if (scopes.HasCompany()) return null;
+        return new Scope(scopes.DepartmentIds().ToHashSet(),
             currentUser.UserId);
     }
 

@@ -95,11 +95,7 @@ public static class CustomerPermissions
     public const string CareProgramSubmit = "CRM.CareProgram.Submit";
 }
 
-internal sealed class CustomerPermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(CustomerPermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class CustomerPermissionProvider() : ConstantsPermissionProvider(typeof(CustomerPermissions));
 
 /// <summary>FR-CRM-004 (chốt 2026-11-12): danh mục giai đoạn cơ hội theo cấu hình; không gán xác suất mặc định.</summary>
 public sealed class CrmOptions
@@ -119,9 +115,9 @@ internal sealed class CustomerAccess(IPermissionService permissions, ICurrentUse
     public async Task<IReadOnlySet<Guid>?> CustomerIdsAsync(ICustomersDbContext db, string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return null;
-        var ids = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToHashSet();
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Self))
+        if (scopes.HasCompany()) return null;
+        var ids = scopes.AssignedIds().ToHashSet();
+        if (scopes.HasSelf())
         {
             var me = currentUser.UserId;
             ids.UnionWith(await db.Customers.AsNoTracking().Where(c => c.OwnerUserId == me).Select(c => c.Id).ToListAsync(cancellationToken));
@@ -140,8 +136,8 @@ internal sealed class CustomerAccess(IPermissionService permissions, ICurrentUse
     public async Task<bool> CanOwnAsync(string permissionCode, Guid ownerUserId, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return true;
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Self) && ownerUserId == currentUser.UserId) return true;
+        if (scopes.HasCompany()) return true;
+        if (scopes.HasSelf() && ownerUserId == currentUser.UserId) return true;
         return (await DepartmentOwnersAsync(scopes, cancellationToken)).Contains(ownerUserId);
     }
 
@@ -165,7 +161,7 @@ internal sealed class CustomerAccess(IPermissionService permissions, ICurrentUse
 
     private async Task<HashSet<Guid>> DepartmentOwnersAsync(IReadOnlyList<PermissionScope> scopes, CancellationToken cancellationToken)
     {
-        var departments = scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct().ToList();
+        var departments = scopes.DepartmentIds().Distinct().ToList();
         return departments.Count == 0 ? [] : (await humanResource.GetDepartmentUserIdsAsync(departments, clock.GetLocalToday(), cancellationToken)).ToHashSet();
     }
 }

@@ -38,9 +38,6 @@ public sealed class DocumentPeople(ICurrentUser currentUser, IServiceProvider se
         return (await Security.GetActiveUserIdsByEmployeesAsync(employees, cancellationToken)).Values.Distinct().ToList();
     }
 
-    public async Task<IReadOnlyList<Guid>> EmployeesOfDepartmentAsync(Guid departmentId, CancellationToken cancellationToken) =>
-        await Hr.GetPrimaryEmployeeIdsAsync(departmentId, Today, cancellationToken);
-
     public async Task<IReadOnlyDictionary<Guid, string>> DepartmentNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         ids.Count == 0 ? new Dictionary<Guid, string>()
             : (await services.GetRequiredService<IOrganizationModuleApi>().GetDepartmentsAsync(ids, cancellationToken))

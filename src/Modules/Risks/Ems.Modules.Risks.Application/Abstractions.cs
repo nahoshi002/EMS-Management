@@ -84,11 +84,7 @@ public static class RiskPermissions
     public const string ReportRead = "RSK.Report.Read";
 }
 
-internal sealed class RiskPermissionProvider : IPermissionDefinitionProvider
-{
-    public IEnumerable<PermissionDefinition> GetDefinitions() =>
-        typeof(RiskPermissions).GetFields().Select(f => PermissionDefinition.FromCode((string)f.GetValue(null)!));
-}
+internal sealed class RiskPermissionProvider() : ConstantsPermissionProvider(typeof(RiskPermissions));
 
 /// <summary>
 /// FR-RSK-002 (chốt 2026-11-12): bộ tiêu chí có phiên bản trong cấu hình Risk:Criteria – trống ở cấu hình chính thức, chủ nghiệp vụ khai báo.
@@ -157,12 +153,12 @@ internal sealed class RiskAccess(IPermissionService permissions, ICurrentUser cu
     private async Task<Scope> ScopeAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        var assigned = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null).Select(s => s.ScopeId!.Value).ToList();
-        var company = scopes.Any(s => s.ScopeType == ScopeTypes.Company);
+        var assigned = scopes.AssignedIds().ToList();
+        var company = scopes.HasCompany();
         // Toàn công ty thì không cần dựng danh sách người của đơn vị (trước đây luôn dựng, mỗi nhân viên một truy vấn).
-        var departments = company ? [] : scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct().ToList();
+        var departments = company ? [] : scopes.DepartmentIds().Distinct().ToList();
         var users = departments.Count == 0 ? [] : (await humanResource.GetDepartmentUserIdsAsync(departments, Today, cancellationToken)).ToHashSet();
-        return new Scope(company, assigned, users, scopes.Any(s => s.ScopeType == ScopeTypes.Self), scopes.Count == 0);
+        return new Scope(company, assigned, users, scopes.HasSelf(), scopes.Count == 0);
     }
 
     public async Task<IQueryable<Risk>> RisksAsync(IRisksDbContext db, string permissionCode, CancellationToken cancellationToken)

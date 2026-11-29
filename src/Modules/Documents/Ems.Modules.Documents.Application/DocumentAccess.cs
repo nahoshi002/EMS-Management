@@ -29,13 +29,13 @@ internal sealed class DocumentAccess(
     public async Task<IQueryable<Document>> VisibleAsync(string permissionCode, CancellationToken cancellationToken)
     {
         var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
-        if (scopes.Any(s => s.ScopeType == ScopeTypes.Company)) return db.Documents;
+        if (scopes.HasCompany()) return db.Documents;
 
         var records = scopes.Where(s => s.ScopeType == ScopeTypes.AssignedRecord && s.ScopeId is not null)
             .Select(s => s.ScopeId!.Value).Distinct().ToList();
-        Guid? self = scopes.Any(s => s.ScopeType == ScopeTypes.Self) ? currentUser.UserId : null;
+        Guid? self = scopes.HasSelf() ? currentUser.UserId : null;
         // Chốt 2026-11-14: phạm vi Department = văn bản do đơn vị quản lý (Document_Detail.Department_ID).
-        var departments = scopes.Where(s => s.ScopeType == ScopeTypes.Department && s.ScopeId is not null).Select(s => s.ScopeId!.Value).Distinct().ToList();
+        var departments = scopes.DepartmentIds().Distinct().ToList();
         var byDepartment = db.DocumentDetails.Where(x => departments.Contains(x.DepartmentId)).Select(x => x.DocumentId);
 
         // Người được giao xử lý / được yêu cầu đọc (bản thân hoặc đơn vị chính) xem và tải được văn bản đó – không mở quyền sửa.
