@@ -45,10 +45,12 @@ internal sealed class RoleTemplateHandler(PermissionDirectory directory) : IQuer
         var codes = directory.Codes.Where(c => directory.Describe(c) is { Sensitive: false }).ToList();
         var templates = RoleTemplateData.Roles.Select(role =>
         {
-            var modules = RoleTemplateData.Cells.Where(c => c.Role == role.Code).Select(c => new RoleTemplateModuleDto(c.Module, c.Actions, c.Scope,
-                c.Approval, c.Export, c.Sensitive, PolicyFor(c.Scope), Suggest(codes, c.Module, c.Actions))).ToList();
-            IReadOnlyList<string> extra = modules.Any(m => m.Actions == "Xem phục vụ duyệt") && codes.Contains(DecideCode) ? [DecideCode] : [];
-            return new RoleTemplateDto(role.Code, role.Name, modules, extra);
+            // Chữ ô ma trận (tiếng Việt từ sổ 06) là khóa so khớp: suy quyền gợi ý từ chữ gốc, chỉ dịch khi trả ra (đa ngôn ngữ, ADR-0013).
+            var cells = RoleTemplateData.Cells.Where(c => c.Role == role.Code).ToList();
+            var modules = cells.Select(c => new RoleTemplateModuleDto(c.Module, Texts.T(c.Actions), Texts.T(c.Scope),
+                Texts.T(c.Approval), Texts.T(c.Export), Texts.T(c.Sensitive), PolicyFor(c.Scope), Suggest(codes, c.Module, c.Actions))).ToList();
+            IReadOnlyList<string> extra = cells.Any(c => c.Actions == "Xem phục vụ duyệt") && codes.Contains(DecideCode) ? [DecideCode] : [];
+            return new RoleTemplateDto(role.Code, Texts.T(role.Name), modules, extra);
         }).ToList();
         return Task.FromResult(Result.Success<IReadOnlyList<RoleTemplateDto>>(templates));
     }

@@ -1,10 +1,12 @@
 {
   "Bạn không có quyền thực hiện thao tác này.": "You do not have permission to perform this action.",
+  "Cấu hình hệ thống sửa ở màn Cấu hình hệ thống (giá trị bí mật được mã hóa).": "System settings are edited on the System settings screen (secret values are encrypted).",
   "Dữ liệu không hợp lệ.": "The data is invalid.",
   "Dữ liệu trùng với bản ghi đã có (vd trùng mã hoặc số). Kiểm tra lại rồi thử lại.": "The data duplicates an existing record (for example the same code or number). Check it and try again.",
   "Giá trị không đúng định dạng {0}.": "The value is not a valid {0}.",
   "Giá trị phải là một trong: {0}.": "The value must be one of: {0}.",
   "Hồ sơ đã được người khác thay đổi. Hãy tải lại và so sánh trước khi lưu.": "Someone else has changed this record. Reload it and compare before saving.",
+  "Không dùng công cụ vượt quyền để sửa tài khoản, vai trò, ủy quyền của chính mình hoặc quyền của vai trò mình đang giữ – nhờ quản trị khác.": "Do not use the admin override tools to edit your own account, roles, delegations or the permissions of a role you hold – ask another administrator.",
   "Không hỗ trợ sắp xếp theo '{0}'. Trường cho phép: {1}.": "Sorting by '{0}' is not supported. Allowed fields: {1}.",
   "Không lọc được theo '{0}'. Trường cho phép: {1}.": "Cannot filter by '{0}'. Allowed fields: {1}.",
   "Không tìm thấy {0} trong phạm vi quyền.": "{0} was not found within your access scope.",
@@ -12,6 +14,7 @@
   "Mã '{0}' đã tồn tại trong công ty.": "Code '{0}' already exists in the company.",
   "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.": "Your session is invalid or has expired.",
   "Tham số {0} {1}.": "Parameter {0} {1}.",
+  "Thiếu dấu nháy đóng ở bản ghi bắt đầu dòng {0}.": "Missing closing quote in the record starting at line {0}.",
   "Thiếu header If-Match chứa phiên bản hồ sơ (ETag).": "The If-Match header with the record version (ETag) is missing.",
   "Trường '{0}' không được phép.": "Field '{0}' is not allowed.",
   "Trường bắt buộc, không được để trống.": "This field is required and cannot be empty.",
@@ -19,7 +22,7 @@
   "Trường {PropertyName} là bắt buộc.": "Field {PropertyName} is required.",
   "Trường {PropertyName} tối đa {MaxLength} ký tự.": "Field {PropertyName} can be at most {MaxLength} characters.",
   "Tối đa {0} ký tự.": "At most {0} characters.",
-  "Điều kiện lọc '{0}{1}{2}' không hợp lệ.": "Filter condition '{0}{1}{2}' is invalid.",
+  "{0} không tồn tại trong công ty.": "{0} does not exist in the company.",
   "{0} được tham chiếu không tồn tại trong công ty.": "The referenced {0} does not exist in the company.",
-  "{0} không tồn tại trong công ty.": "{0} does not exist in the company."
+  "Điều kiện lọc '{0}{1}{2}' không hợp lệ.": "Filter condition '{0}{1}{2}' is invalid."
 }

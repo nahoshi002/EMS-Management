@@ -119,7 +119,7 @@ internal sealed class ProbationHandlers(IHumanResourceDbContext db, PersonnelAcc
 
         var view = await reader.ViewAsync(probation, cancellationToken);
         var warnings = view.Tasks.Where(t => t.Status == nameof(OnboardingTaskStatus.Open))
-            .Select(t => $"Việc tiếp nhận '{t.Type}' chưa hoàn thành.").ToList();
+            .Select(t => Texts.F("Việc tiếp nhận '{0}' chưa hoàn thành.", t.Type)).ToList();
         return new ProbationConclusionDto(view, warnings);
     }
 
@@ -245,9 +245,9 @@ public sealed class ProbationService(IHumanResourceDbContext db, IOptions<Person
             var milestone = days.Where(d => left <= d).DefaultIfEmpty(-1).Min();
             if (milestone < 0) continue;
             var recipients = hr.Append(probation.MentorUserId).Distinct().ToList();
-            created += await notifications.PublishAsync(new NotificationRequest(recipients, "Employee_Probation", probation.Id,
-                $"Thử việc của {names.GetValueOrDefault(probation.EmployeeId, "nhân viên")} kết thúc ngày {probation.PlannedEndDate:dd/MM/yyyy} (còn {left} ngày) – "
-                + "hoàn tất đánh giá và quyết định.",
+            created += await notifications.PublishAsync(NotificationRequest.Localized(recipients, "Employee_Probation", probation.Id,
+                () => Texts.F("Thử việc của {0} kết thúc ngày {1:dd/MM/yyyy} (còn {2} ngày) – hoàn tất đánh giá và quyết định.",
+                    names.GetValueOrDefault(probation.EmployeeId) ?? Texts.T("nhân viên"), probation.PlannedEndDate, left),
                 $"HR-PROBATION:{probation.Id:N}:{probation.PlannedEndDate:yyyyMMdd}:{milestone}"), cancellationToken);
         }
         return created;

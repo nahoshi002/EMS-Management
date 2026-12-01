@@ -58,7 +58,7 @@ public static class DocumentErrors
 
     /// <summary>Quy tắc 11: loại nguồn phải nằm trong danh mục cho phép (có bộ kiểm tra của phân hệ sở hữu).</summary>
     public static Error SourceTypeNotSupported(string sourceType) => new("DOC_SOURCE_TYPE_NOT_SUPPORTED",
-        $"Loại hồ sơ nguồn '{sourceType}' chưa được hỗ trợ liên kết.", ErrorType.BusinessRule)
+        Texts.F("Loại hồ sơ nguồn '{0}' chưa được hỗ trợ liên kết.", sourceType), ErrorType.BusinessRule)
     {
         FieldErrors = new Dictionary<string, string[]> { ["sourceType"] = ["Loại hồ sơ nguồn không hợp lệ."] },
     };

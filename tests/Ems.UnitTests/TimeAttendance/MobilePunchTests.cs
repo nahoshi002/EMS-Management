@@ -214,6 +214,41 @@ public sealed class MobilePunchTests : IDisposable
         Assert.Equal("ExponentPushToken[DD03]", Assert.Single(provider.Sent).Token);
     }
 
+    /// <summary>
+    /// Đa ngôn ngữ (ADR-0013): thông báo và câu đẩy tạo theo ngôn ngữ của TỪNG người nhận (lưu theo tài khoản), không theo người thao tác.
+    /// </summary>
+    [Fact]
+    public async Task Notifications_and_push_follow_each_recipient_language()
+    {
+        Texts.UseProvider(Ems.BuildingBlocks.Infrastructure.Localization.EmsTextProvider.For(null));
+        var (_, vietnamese) = await EmployeeWithAccountAsync("DD01");
+        var (_, english) = await EmployeeWithAccountAsync("DD02");
+        foreach (var (user, token) in new[] { (vietnamese, "ExponentPushToken[vi]"), (english, "ExponentPushToken[en]") })
+        {
+            _app.User.UserId = user;
+            Assert.True((await _app.Send(new RegisterMobileDeviceCommand(token, "Android", null))).IsSuccess);
+        }
+        Assert.True((await _app.Send(new SetMyLanguageCommand("en"))).IsSuccess); // tài khoản thứ hai chọn tiếng Anh
+
+        _app.Clock.Now = _app.Clock.Now.AddMinutes(1);
+        await _app.WithScope(sp => sp.GetRequiredService<INotificationPublisher>().PublishAsync(NotificationRequest.Localized([vietnamese, english],
+            "Equipment", Guid.NewGuid(), () => Texts.F("Không tìm thấy {0} trong phạm vi quyền.", "X"), "LANG:1")));
+
+        var titles = await _app.WithScope(sp => sp.GetRequiredService<ICommunicationDbContext>().Notifications.IgnoreQueryFilters()
+            .Where(n => n.DeduplicationKey.StartsWith("LANG:1")).ToDictionaryAsync(n => n.UserId, n => n.Title));
+        Assert.Equal("Không tìm thấy X trong phạm vi quyền.", titles[vietnamese]);
+        Assert.Equal("X was not found within your access scope.", titles[english]);
+
+        var provider = new RecordingPushProvider();
+        Assert.Equal(2, await _app.WithScope(sp => new PushDispatcher(sp.GetRequiredService<ICommunicationDbContext>(), [provider],
+            Options.Create(new PushOptions { Mode = "Test" }), NullLogger<PushDispatcher>.Instance,
+            sp.GetRequiredService<Ems.BuildingBlocks.Application.Localization.IUserLanguages>()).RunAsync(100, CancellationToken.None)));
+        var bodies = provider.Sent.ToDictionary(m => m.Token, m => m.Body);
+        Assert.Equal("Bạn có 1 thông báo mới", bodies["ExponentPushToken[vi]"]);
+        Assert.NotEqual("Bạn có 1 thông báo mới", bodies["ExponentPushToken[en]"]);
+        Assert.Contains("1", bodies["ExponentPushToken[en]"]);
+    }
+
     private sealed class RecordingPushProvider : IPushProvider
     {
         public List<PushMessage> Sent { get; } = [];

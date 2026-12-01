@@ -40,7 +40,7 @@ public static class PlatformErrors
         "WORKFLOW_NO_APPLICABLE_STEP", "Không có bước duyệt nào áp dụng cho hồ sơ này theo phiên bản quy trình hiện hành.");
 
     public static Error ResourceTypeNotSupported(string resourceType) => new("WORKFLOW_RESOURCE_TYPE_NOT_SUPPORTED",
-        $"Loại hồ sơ '{resourceType}' chưa hỗ trợ quy trình duyệt.", ErrorType.BusinessRule)
+        Texts.F("Loại hồ sơ '{0}' chưa hỗ trợ quy trình duyệt.", resourceType), ErrorType.BusinessRule)
     {
         FieldErrors = new Dictionary<string, string[]> { ["resourceType"] = ["Loại hồ sơ không hợp lệ."] },
     };
@@ -54,7 +54,7 @@ public static class PlatformErrors
     // ---- Import_Batch (FR-SYS-006) ----
 
     public static Error ImportTypeNotSupported(string type) => new("IMPORT_TYPE_NOT_SUPPORTED",
-        $"Loại nhập '{type}' chưa được hỗ trợ.", ErrorType.BusinessRule)
+        Texts.F("Loại nhập '{0}' chưa được hỗ trợ.", type), ErrorType.BusinessRule)
     {
         FieldErrors = new Dictionary<string, string[]> { ["type"] = ["Loại nhập không hợp lệ."] },
     };
@@ -74,7 +74,7 @@ public static class PlatformErrors
     // ---- Integration_Message (BR-INT-01, NFR-INT-001) ----
 
     public static Error IntegrationSystemNotSupported(string system) => new("INTEGRATION_SYSTEM_NOT_SUPPORTED",
-        $"Hệ thống '{system}' chưa được cấu hình tích hợp (NV-05).", ErrorType.BusinessRule)
+        Texts.F("Hệ thống '{0}' chưa được cấu hình tích hợp (NV-05).", system), ErrorType.BusinessRule)
     {
         FieldErrors = new Dictionary<string, string[]> { ["systemCode"] = ["Hệ thống không hợp lệ."] },
     };

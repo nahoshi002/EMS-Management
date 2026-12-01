@@ -265,22 +265,22 @@ public sealed class RosterPlanner(IReadOnlyDictionary<Guid, PlannedShift> shifts
         {
             var ordered = group.OrderBy(c => c.Date).ThenBy(c => Window(c).Start).ToList();
             foreach (var day in ordered.GroupBy(c => c.Date).Where(g => g.Count() > 1))
-                violations.Add(new RosterViolation(group.Key, day.Key, "DoubleBooked", "Hai ca trong cùng một ngày."));
+                violations.Add(new RosterViolation(group.Key, day.Key, "DoubleBooked", Texts.T("Hai ca trong cùng một ngày.")));
             for (var i = 0; i < ordered.Count; i++)
             {
                 var cell = ordered[i];
                 if (!cell.Fixed && leaveDays.TryGetValue(cell.EmployeeId, out var leave) && leave.Contains(cell.Date))
-                    violations.Add(new RosterViolation(cell.EmployeeId, cell.Date, "Leave", "Xếp ca vào ngày nghỉ phép đã duyệt."));
+                    violations.Add(new RosterViolation(cell.EmployeeId, cell.Date, "Leave", Texts.T("Xếp ca vào ngày nghỉ phép đã duyệt.")));
                 if (i == 0) continue;
                 var prev = ordered[i - 1];
                 if (prev.Date == cell.Date) continue; // đã báo DoubleBooked
                 if (cell.Fixed && prev.Fixed) continue; // cả hai đều ngoài bảng – không thuộc trách nhiệm bảng này
                 var (gap, needed) = Gap(prev, cell);
                 if (gap < 0)
-                    violations.Add(new RosterViolation(cell.EmployeeId, cell.Date, "Overlap", "Ca chồng giờ với ca ngày trước."));
+                    violations.Add(new RosterViolation(cell.EmployeeId, cell.Date, "Overlap", Texts.T("Ca chồng giờ với ca ngày trước.")));
                 else if (gap < needed)
                     violations.Add(new RosterViolation(cell.EmployeeId, cell.Date, "Rest",
-                        $"Nghỉ giữa hai ca {gap / 60}g{gap % 60:00}, cần tối thiểu {needed / 60}g{needed % 60:00}."));
+                        Texts.F("Nghỉ giữa hai ca {0}g{1:00}, cần tối thiểu {2}g{3:00}.", gap / 60, gap % 60, needed / 60, needed % 60)));
             }
         }
         return violations.OrderBy(v => v.Date).ThenBy(v => v.EmployeeId).ToList();
@@ -396,5 +396,5 @@ public static class RosterErrors
     public static readonly Error SwapNotRequester = Error.Forbidden("TIME_SWAP_NOT_REQUESTER", "Chỉ người đề nghị được hủy.");
     public static readonly Error SwapShiftChanged = Error.Conflict("TIME_SWAP_SHIFT_CHANGED", "Ca liên quan đã thay đổi hoặc bị hủy.");
     public static Error ConstraintsViolated(IEnumerable<RosterViolation> violations) => Error.BusinessRule("TIME_ROSTER_CONSTRAINTS",
-        "Vi phạm ràng buộc phân ca: " + string.Join("; ", violations.Take(5).Select(v => $"{v.Date:dd/MM} {v.Message}")) + (violations.Count() > 5 ? " …" : ""));
+        Texts.F("Vi phạm ràng buộc phân ca: {0}", string.Join("; ", violations.Take(5).Select(v => $"{v.Date:dd/MM} {v.Message}")) + (violations.Count() > 5 ? " …" : "")));
 }

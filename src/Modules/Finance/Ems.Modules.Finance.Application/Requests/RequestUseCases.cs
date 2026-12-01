@@ -124,7 +124,7 @@ internal sealed class FinanceRequestHandlers(
             .Where(r => r.Type == request.Type && r.EmployeeId == request.EmployeeId && r.PartnerId == request.PartnerId && r.Amount == request.Amount
                 && r.CurrencyCode == request.CurrencyCode && r.Status != FinanceRequestStatus.Rejected && r.Status != FinanceRequestStatus.Cancelled)
             .Select(r => r.Id).Take(5).ToListAsync(cancellationToken);
-        var duplicate = await DuplicateGateAsync("đề nghị", duplicates, command.DuplicateOverrideReason, cancellationToken);
+        var duplicate = await DuplicateGateAsync(Texts.T("đề nghị"), duplicates, command.DuplicateOverrideReason, cancellationToken);
         if (duplicate.IsFailure) return duplicate.Error;
 
         db.FinanceRequests.Add(request);

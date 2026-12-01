@@ -70,10 +70,11 @@ public sealed class EmsTextProvider : ITextProvider, IDisposable
             if (!_scanned.Add(name)) return;
             foreach (var resource in assembly.GetManifestResourceNames())
             {
-                // <RootNamespace>.Localization.<lang>.json
+                // <RootNamespace>.Localization.<lang>.json hoặc <RootNamespace>.Localization.<lang>.<nhóm>.json (nhiều tệp một ngôn ngữ)
                 var parts = resource.Split('.');
-                if (parts.Length < 3 || parts[^1] != "json" || parts[^3] != "Localization") continue;
-                var language = parts[^2];
+                var at = Array.LastIndexOf(parts, "Localization");
+                if (parts[^1] != "json" || at < 0 || at + 2 >= parts.Length) continue;
+                var language = parts[at + 1];
                 using var stream = assembly.GetManifestResourceStream(resource);
                 if (stream is null) continue;
                 var entries = JsonSerializer.Deserialize<Dictionary<string, string>>(stream) ?? [];

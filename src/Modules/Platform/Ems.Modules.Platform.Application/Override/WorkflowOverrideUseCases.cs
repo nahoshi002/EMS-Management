@@ -181,7 +181,7 @@ internal sealed class WorkflowOverrideHandlers(
     public async Task<Result<string>> Handle(OverrideUnlockUserCommand command, CancellationToken cancellationToken)
     {
         if ((await access.RequireAsync(OverrideLevel.Edit, cancellationToken)) is { IsFailure: true } denied) return denied.Error;
-        if (command.UserId == access.Me) return OverrideErrors.SelfProtected("Không dùng công cụ vượt quyền cho tài khoản của chính mình.");
+        if (command.UserId == access.Me) return OverrideErrors.SelfProtected(Texts.T("Không dùng công cụ vượt quyền cho tài khoản của chính mình."));
         var result = await security.OverrideUnlockUserAsync(command.UserId, command.Reason.Trim(), cancellationToken);
         return result.IsFailure ? result.Error : "Active";
     }
@@ -189,7 +189,7 @@ internal sealed class WorkflowOverrideHandlers(
     public async Task<Result<Guid>> Handle(OverrideGrantRoleCommand command, CancellationToken cancellationToken)
     {
         if ((await access.RequireAsync(OverrideLevel.Edit, cancellationToken)) is { IsFailure: true } denied) return denied.Error;
-        if (command.UserId == access.Me) return OverrideErrors.SelfProtected("Không tự cấp vai trò cho chính mình – nhờ quản trị khác.");
+        if (command.UserId == access.Me) return OverrideErrors.SelfProtected(Texts.T("Không tự cấp vai trò cho chính mình – nhờ quản trị khác."));
         return await security.OverrideGrantRoleAsync(command.UserId, command.RoleId, command.EffectiveTo, command.Reason.Trim(), cancellationToken);
     }
 }

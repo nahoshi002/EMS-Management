@@ -208,14 +208,14 @@ internal sealed class RawIngestion(ITimeDbContext db, ICurrentUser currentUser, 
         foreach (var p in punches)
         {
             var errors = new List<string>();
-            if (string.IsNullOrWhiteSpace(p.Source) || p.Source.Trim().Length > 100) errors.Add("Thiếu nguồn hoặc quá 100 ký tự.");
-            if (string.IsNullOrWhiteSpace(p.SourceEventId) || p.SourceEventId.Trim().Length > 150) errors.Add("Thiếu mã sự kiện nguồn hoặc quá 150 ký tự.");
-            if (p.OccurredAt is null) errors.Add("Thiếu hoặc sai thời điểm (ISO 8601 có múi giờ).");
-            if (p.PayloadHash is { } h && !string.IsNullOrWhiteSpace(h) && h.Trim().Length != 64) errors.Add("Mã băm phải có 64 ký tự.");
+            if (string.IsNullOrWhiteSpace(p.Source) || p.Source.Trim().Length > 100) errors.Add(Texts.T("Thiếu nguồn hoặc quá 100 ký tự."));
+            if (string.IsNullOrWhiteSpace(p.SourceEventId) || p.SourceEventId.Trim().Length > 150) errors.Add(Texts.T("Thiếu mã sự kiện nguồn hoặc quá 150 ký tự."));
+            if (p.OccurredAt is null) errors.Add(Texts.T("Thiếu hoặc sai thời điểm (ISO 8601 có múi giờ)."));
+            if (p.PayloadHash is { } h && !string.IsNullOrWhiteSpace(h) && h.Trim().Length != 64) errors.Add(Texts.T("Mã băm phải có 64 ký tự."));
             Guid employeeId = default;
             if (p.EmployeeId is { } known) employeeId = known;
             else if (string.IsNullOrWhiteSpace(p.EmployeeCode) || !employees.TryGetValue(p.EmployeeCode.Trim(), out employeeId))
-                errors.Add($"Không tìm thấy nhân viên mã '{p.EmployeeCode}'.");
+                errors.Add(Texts.F("Không tìm thấy nhân viên mã '{0}'.", p.EmployeeCode));
             if (errors.Count > 0)
             {
                 outcomes.Add(new Outcome(p.Index, p.SourceEventId, "Error", string.Join(" ", errors)));
@@ -228,7 +228,7 @@ internal sealed class RawIngestion(ITimeDbContext db, ICurrentUser currentUser, 
             {
                 outcomes.Add(prior.SameAs(employeeId, p.OccurredAt!.Value, p.PayloadHash)
                     ? new Outcome(p.Index, key.Item2, "Duplicate", null)
-                    : new Outcome(p.Index, key.Item2, "Conflict", TimeErrors.RawConflict.Message));
+                    : new Outcome(p.Index, key.Item2, "Conflict", Texts.T(TimeErrors.RawConflict.Message)));
                 continue;
             }
 

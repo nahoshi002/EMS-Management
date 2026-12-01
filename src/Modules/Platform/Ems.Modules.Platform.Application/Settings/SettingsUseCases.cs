@@ -49,7 +49,7 @@ internal sealed class SettingsHandlers(IPlatformDbContext db, ICurrentUser curre
             var definition = SettingCatalog.Find(change.Key);
             if (definition is null)
             {
-                errors[change.Key] = ["Tham số không có trong danh mục cấu hình."];
+                errors[change.Key] = [Texts.T("Tham số không có trong danh mục cấu hình.")];
                 continue;
             }
             if (change.Reset)
@@ -71,7 +71,7 @@ internal sealed class SettingsHandlers(IPlatformDbContext db, ICurrentUser curre
             }
             if (definition.Kind == SettingKind.Secret && !secrets.Available)
             {
-                errors[definition.Key] = ["Chưa đặt khóa chủ Settings__MasterKey trên máy chủ – không lưu được giá trị bí mật."];
+                errors[definition.Key] = [Texts.T("Chưa đặt khóa chủ Settings__MasterKey trên máy chủ – không lưu được giá trị bí mật.")];
                 continue;
             }
             normalized.Add((definition, Normalize(definition, value), false));
@@ -111,21 +111,21 @@ internal sealed class SettingsHandlers(IPlatformDbContext db, ICurrentUser curre
         switch (definition.Kind)
         {
             case SettingKind.Number:
-                if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return "Phải là số nguyên.";
-                if (definition.Min is { } min && n < min || definition.Max is { } max && n > max) return $"Trong khoảng {definition.Min}–{definition.Max}.";
+                if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return Texts.T("Phải là số nguyên.");
+                if (definition.Min is { } min && n < min || definition.Max is { } max && n > max) return Texts.F("Trong khoảng {0}–{1}.", definition.Min, definition.Max);
                 return null;
             case SettingKind.Boolean:
-                return bool.TryParse(value, out _) ? null : "Phải là true hoặc false.";
+                return bool.TryParse(value, out _) ? null : Texts.T("Phải là true hoặc false.");
             case SettingKind.Url:
                 return Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-                    ? null : "Phải là địa chỉ http(s) đầy đủ.";
+                    ? null : Texts.T("Phải là địa chỉ http(s) đầy đủ.");
             case SettingKind.Email:
-                return System.Net.Mail.MailAddress.TryCreate(value, out _) ? null : "Địa chỉ email không hợp lệ.";
+                return System.Net.Mail.MailAddress.TryCreate(value, out _) ? null : Texts.T("Địa chỉ email không hợp lệ.");
             case SettingKind.Select:
                 return definition.Options?.Contains(value, StringComparer.OrdinalIgnoreCase) == true ? null
-                    : $"Chọn một trong: {string.Join(", ", definition.Options ?? [])}.";
+                    : Texts.F("Chọn một trong: {0}.", string.Join(", ", definition.Options ?? []));
             default:
-                return value.Length > 4000 ? "Tối đa 4.000 ký tự." : null;
+                return value.Length > 4000 ? Texts.T("Tối đa 4.000 ký tự.") : null;
         }
     }
 
@@ -142,13 +142,13 @@ internal sealed class SettingsHandlers(IPlatformDbContext db, ICurrentUser curre
         var stored = (await db.SystemSettings.IgnoreQueryFilters().AsNoTracking().Where(s => s.Value != null).Select(s => s.Key).ToListAsync(cancellationToken))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         stored.UnionWith(reloader.StoredKeys());
-        var groups = SettingCatalog.Groups.Select(g => new SettingGroupDto(g.Group, g.Description, SettingCatalog.All.Where(d => d.Group == g.Group).Select(d =>
+        var groups = SettingCatalog.Groups.Select(g => new SettingGroupDto(Texts.T(g.Group), Texts.T(g.Description), SettingCatalog.All.Where(d => d.Group == g.Group).Select(d =>
         {
             var current = reloader.Current(d.Key);
             var isSet = !string.IsNullOrEmpty(current);
             var source = stored.Contains(d.Key) ? "Screen" : isSet ? "Environment" : d.Default is not null ? "Default" : "None";
             var shown = d.Kind == SettingKind.Secret ? null : isSet ? current : d.Default;
-            return new SettingItemDto(d.Key, d.Label, d.Kind.ToString(), d.Description, shown, isSet, source, d.EnvironmentName, d.Default, d.Options, d.Min, d.Max);
+            return new SettingItemDto(d.Key, Texts.T(d.Label), d.Kind.ToString(), d.Description is null ? null : Texts.T(d.Description), shown, isSet, source, d.EnvironmentName, d.Default, d.Options, d.Min, d.Max);
         }).ToList())).ToList();
         return new SystemSettingsDto(secrets.Available, groups);
     }

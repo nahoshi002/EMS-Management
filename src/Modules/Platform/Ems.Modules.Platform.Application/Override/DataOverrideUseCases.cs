@@ -154,8 +154,8 @@ internal sealed class DataOverrideHandlers(IEnumerable<IDataCorrectionSource> so
         var catalog = ModelCatalog.Find(table.Schema, table.Table);
         var permission = CorrectionPolicy.TablePermission(table.Schema, table.Table);
         var accessible = permission is null || await access.HasAsync(permission, cancellationToken);
-        return new OverrideTableDto(table.Key, table.Schema, table.Table, catalog?.Module ?? table.Schema, catalog?.Purpose ?? table.Table,
-            table.ReadOnlyReason, permission, accessible);
+        return new OverrideTableDto(table.Key, table.Schema, table.Table, catalog?.Module ?? table.Schema, catalog?.Purpose is { } purpose ? Texts.T(purpose) : table.Table, // đa ngôn ngữ: mô tả theo người xem
+            table.ReadOnlyReason is { } reason ? Texts.T(reason) : null, permission, accessible);
     }
 
     private async Task<List<OverrideFieldDto>> FieldsAsync(CorrectionTable table, OverrideTableDto dto, CancellationToken cancellationToken)
@@ -166,7 +166,7 @@ internal sealed class DataOverrideHandlers(IEnumerable<IDataCorrectionSource> so
         {
             var info = catalog?.Fields.GetValueOrDefault(f.Column);
             var masked = info?.SensitivePermission is { } p && !await access.HasAsync(p, cancellationToken);
-            result.Add(new OverrideFieldDto(f.Column, info?.Meaning ?? f.Column, f.Kind, f.Nullable, f.MaxLength, f.Options, info?.Reference,
+            result.Add(new OverrideFieldDto(f.Column, info?.Meaning is { } meaning ? Texts.T(meaning) : f.Column, f.Kind, f.Nullable, f.MaxLength, f.Options, info?.Reference,
                 Editable: !f.System && !masked && dto.ReadOnlyReason is null, masked));
         }
         return result;
@@ -185,9 +185,9 @@ internal sealed class DataOverrideHandlers(IEnumerable<IDataCorrectionSource> so
         var values = fields.ToDictionary(f => f.Column, f => f.Masked && record.Values.GetValueOrDefault(f.Column) is not null
             ? Mask : record.Values.GetValueOrDefault(f.Column), StringComparer.OrdinalIgnoreCase);
         var protectedReason = table.ReadOnlyReason
-                              ?? (await access.LevelAsync(cancellationToken) < OverrideLevel.Edit ? "Cần mức 3 để sửa." : null)
+                              ?? (await access.LevelAsync(cancellationToken) < OverrideLevel.Edit ? Texts.T("Cần mức 3 để sửa.") : null)
                               ?? await access.SelfProtectionAsync(table, record, cancellationToken);
-        return new OverrideRecordDto(dto, record.Id, record.RowVersion ?? string.Empty, fields, values, protectedReason);
+        return new OverrideRecordDto(dto, record.Id, record.RowVersion ?? string.Empty, fields, values, protectedReason is null ? null : Texts.T(protectedReason));
     }
 
     private async Task<bool> ReferenceExistsAsync(string reference, Guid id, CancellationToken cancellationToken)

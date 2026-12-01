@@ -10,6 +10,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Ems.Modules.Security.Application.Services;
 
 /// <summary>Chạy trước khi có phiên (lúc kiểm tra token) nên bỏ bộ lọc công ty và tự lọc theo công ty trong token.</summary>
+/// <summary>Ngôn ngữ người nhận (ADR-0013) cho phân hệ khác qua BuildingBlocks – không cần tham chiếu Contracts của IAM.</summary>
+internal sealed class UserLanguages(ISecurityModuleApi security) : Ems.BuildingBlocks.Application.Localization.IUserLanguages
+{
+    public Task<IReadOnlyDictionary<Guid, string>> GetAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
+        security.GetUserLanguagesAsync(userIds, cancellationToken);
+}
+
 internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider clock) : ISecurityModuleApi
 {
     public async Task<int> LockEmployeeAccountsAsync(Guid employeeId, string reason, CancellationToken cancellationToken = default)

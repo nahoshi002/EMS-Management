@@ -48,20 +48,20 @@ public sealed record PayrollFormula
         }
         catch (JsonException ex)
         {
-            return PayrollErrors.FormulaInvalid($"JSON không hợp lệ: {ex.Message}");
+            return PayrollErrors.FormulaInvalid(Texts.F("JSON không hợp lệ: {0}", ex.Message));
         }
-        if (formula is null) return PayrollErrors.FormulaInvalid("Thiếu nội dung công thức.");
+        if (formula is null) return PayrollErrors.FormulaInvalid(Texts.T("Thiếu nội dung công thức."));
 
         var problems = new List<string>();
-        if (formula.StandardDays <= 0) problems.Add("standardDays phải > 0.");
-        if (formula.StandardHoursPerDay <= 0) problems.Add("standardHoursPerDay phải > 0.");
-        if (formula.BaseSalaryByPosition.Count == 0) problems.Add("baseSalaryByPosition chưa có bậc lương nào.");
-        if (formula.BaseSalaryByPosition.Any(b => b.Value < 0)) problems.Add("Lương cơ bản không được âm.");
-        if (formula.OvertimeMultiplier < 1) problems.Add("overtimeMultiplier phải ≥ 1.");
-        if (formula.Allowances.Any(a => string.IsNullOrWhiteSpace(a.Code) || a.Amount < 0)) problems.Add("Phụ cấp cần mã và số tiền ≥ 0.");
-        if (formula.Deductions.Any(d => string.IsNullOrWhiteSpace(d.Code) || d.Rate is < 0 or > 1)) problems.Add("Khấu trừ cần mã và tỷ lệ trong [0, 1].");
+        if (formula.StandardDays <= 0) problems.Add(Texts.T("standardDays phải > 0."));
+        if (formula.StandardHoursPerDay <= 0) problems.Add(Texts.T("standardHoursPerDay phải > 0."));
+        if (formula.BaseSalaryByPosition.Count == 0) problems.Add(Texts.T("baseSalaryByPosition chưa có bậc lương nào."));
+        if (formula.BaseSalaryByPosition.Any(b => b.Value < 0)) problems.Add(Texts.T("Lương cơ bản không được âm."));
+        if (formula.OvertimeMultiplier < 1) problems.Add(Texts.T("overtimeMultiplier phải ≥ 1."));
+        if (formula.Allowances.Any(a => string.IsNullOrWhiteSpace(a.Code) || a.Amount < 0)) problems.Add(Texts.T("Phụ cấp cần mã và số tiền ≥ 0."));
+        if (formula.Deductions.Any(d => string.IsNullOrWhiteSpace(d.Code) || d.Rate is < 0 or > 1)) problems.Add(Texts.T("Khấu trừ cần mã và tỷ lệ trong [0, 1]."));
         var codes = formula.Allowances.Select(a => a.Code).Concat(formula.Deductions.Select(d => d.Code)).ToList();
-        if (codes.Count != codes.Distinct(StringComparer.OrdinalIgnoreCase).Count()) problems.Add("Mã thành phần bị trùng.");
+        if (codes.Count != codes.Distinct(StringComparer.OrdinalIgnoreCase).Count()) problems.Add(Texts.T("Mã thành phần bị trùng."));
         return problems.Count > 0 ? PayrollErrors.FormulaInvalid(string.Join(" ", problems)) : formula;
     }
 

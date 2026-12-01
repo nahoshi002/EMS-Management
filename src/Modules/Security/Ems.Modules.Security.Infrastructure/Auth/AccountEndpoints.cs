@@ -27,6 +27,16 @@ public static class AccountEndpoints
     public static IEndpointRouteBuilder MapAccountEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/account").AllowAnonymous().ExcludeFromDescription();
+        // Đa ngôn ngữ (ADR-0013): trang chạy trong ngôn ngữ chọn theo ?lang → ui_locales của yêu cầu đăng nhập → cookie → Accept-Language.
+        group.AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            var language = PageLanguage(http);
+            if (HttpMethods.IsGet(http.Request.Method)) // POST form không có returnUrl trên URL → nhớ ngôn ngữ trang GET
+                http.Response.Cookies.Append(Ems.BuildingBlocks.Web.Http.RequestLanguageMiddleware.CookieName, language,
+                    new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = http.Request.IsHttps, MaxAge = TimeSpan.FromDays(365) });
+            using (LanguageContext.Use(language)) return await next(context);
+        });
 
         group.MapGet("/site.css", () => Results.Text(AccountPages.Css, "text/css; charset=utf-8"));
 
@@ -41,7 +51,7 @@ public static class AccountEndpoints
             var principal = await AuthenticateAsync(http);
             if (principal is null) return LoginRedirect(http);
             return Html(http, AccountPages.ChangePassword(Token(http, antiforgery), SafeReturnUrl(returnUrl), Login(principal),
-                MustChange(principal) ? "Bạn cần đổi mật khẩu trước khi tiếp tục (lần đăng nhập đầu, mật khẩu tạm hoặc mật khẩu đã quá 6 tháng)." : null,
+                MustChange(principal) ? Texts.T("Bạn cần đổi mật khẩu trước khi tiếp tục (lần đăng nhập đầu, mật khẩu tạm hoặc mật khẩu đã quá 6 tháng).") : null,
                 null));
         });
 
@@ -65,21 +75,21 @@ public static class AccountEndpoints
         IResult Page(string? error, string? warning = null) =>
             Html(http, AccountPages.Login(Token(http, antiforgery), returnUrl, companyCode, loginName, error, warning));
 
-        if (!await antiforgery.IsRequestValidAsync(http)) return Page("Phiên của trang đã hết hạn. Vui lòng nhập lại.");
+        if (!await antiforgery.IsRequestValidAsync(http)) return Page(Texts.T("Phiên của trang đã hết hạn. Vui lòng nhập lại."));
 
         var result = await signIn.SignInAsync(companyCode, loginName, form["password"], ct);
         switch (result.Status)
         {
             case SignInStatus.InvalidCredentials:
-                return Page("Mã công ty, tên đăng nhập hoặc mật khẩu không đúng.");
+                return Page(Texts.T("Mã công ty, tên đăng nhập hoặc mật khẩu không đúng."));
             case SignInStatus.WrongPassword:
-                return Page($"Mã công ty, tên đăng nhập hoặc mật khẩu không đúng. Còn {result.RemainingAttempts} lần thử trước khi tài khoản bị tạm khóa.");
+                return Page(Texts.F("Mã công ty, tên đăng nhập hoặc mật khẩu không đúng. Còn {0} lần thử trước khi tài khoản bị tạm khóa.", result.RemainingAttempts));
             case SignInStatus.TemporarilyLocked:
                 var until = TimeZoneInfo.ConvertTime(result.LockedUntil!.Value, VietnamTime);
-                return Page($"Tài khoản tạm khóa do nhập sai mật khẩu nhiều lần. Thử lại sau {until:HH:mm} ngày {until:dd/MM/yyyy}.",
-                    result.FinalWarning ? "Cảnh báo: sau thời gian khóa này, nếu nhập sai thêm một lần tài khoản sẽ bị khóa vĩnh viễn (phải nhờ quản trị mở khóa)." : null);
+                return Page(Texts.F("Tài khoản tạm khóa do nhập sai mật khẩu nhiều lần. Thử lại sau {0:HH:mm} ngày {0:dd/MM/yyyy}.", until),
+                    result.FinalWarning ? Texts.T("Cảnh báo: sau thời gian khóa này, nếu nhập sai thêm một lần tài khoản sẽ bị khóa vĩnh viễn (phải nhờ quản trị mở khóa).") : null);
             case SignInStatus.AccountLocked:
-                return Page("Tài khoản đã bị khóa. Vui lòng liên hệ quản trị hệ thống để mở khóa.");
+                return Page(Texts.T("Tài khoản đã bị khóa. Vui lòng liên hệ quản trị hệ thống để mở khóa."));
         }
 
         var identity = new ClaimsIdentity(
@@ -107,13 +117,13 @@ public static class AccountEndpoints
         var returnUrl = SafeReturnUrl(form["returnUrl"]);
         IResult Page(string error) => Html(http, AccountPages.ChangePassword(Token(http, antiforgery), returnUrl, Login(principal), null, error));
 
-        if (!await antiforgery.IsRequestValidAsync(http)) return Page("Phiên của trang đã hết hạn. Vui lòng nhập lại.");
-        if (form["newPassword"] != form["confirmPassword"]) return Page("Mật khẩu nhập lại không khớp.");
+        if (!await antiforgery.IsRequestValidAsync(http)) return Page(Texts.T("Phiên của trang đã hết hạn. Vui lòng nhập lại."));
+        if (form["newPassword"] != form["confirmPassword"]) return Page(Texts.T("Mật khẩu nhập lại không khớp."));
 
         var companyId = Guid.Parse(principal.FindFirstValue(EmsClaimTypes.CompanyId)!);
         var userId = Guid.Parse(principal.FindFirstValue(EmsClaimTypes.Subject)!);
         var changed = await signIn.ChangePasswordAsync(companyId, userId, form["currentPassword"], form["newPassword"], ct);
-        if (changed.IsFailure) return Page(changed.Error.Message);
+        if (changed.IsFailure) return Page(Texts.T(changed.Error.Message));
 
         // Phiên đăng nhập mới không còn cờ "phải đổi mật khẩu".
         var identity = new ClaimsIdentity(principal.Claims.Where(c => c.Type != OidcServerSetup.MustChangeClaim),
@@ -121,7 +131,7 @@ public static class AccountEndpoints
         await http.SignInAsync(OidcServerSetup.LoginScheme, new ClaimsPrincipal(identity));
 
         return returnUrl == "/"
-            ? Html(http, AccountPages.Message("Đã đổi mật khẩu", "Mật khẩu mới có hiệu lực từ lần đăng nhập kế tiếp.", "/", "Về trang chủ"))
+            ? Html(http, AccountPages.Message(Texts.T("Đã đổi mật khẩu"), Texts.T("Mật khẩu mới có hiệu lực từ lần đăng nhập kế tiếp."), "/", Texts.T("Về trang chủ")))
             : Results.Redirect(returnUrl);
     }
 
@@ -150,6 +160,35 @@ public static class AccountEndpoints
     {
         http.Response.Headers.CacheControl = "no-store";
         http.Response.Headers["X-Frame-Options"] = "DENY";
-        return Results.Content(html, "text/html; charset=utf-8");
+        return Results.Content(html.Replace(AccountPages.LanguageSwitch, LanguageLinks(http)), "text/html; charset=utf-8");
+    }
+
+    /// <summary>Ngôn ngữ trang: ?lang → ui_locales trong returnUrl (yêu cầu /connect/authorize của web/app) → cookie → Accept-Language → tiếng Việt.</summary>
+    internal static string PageLanguage(HttpContext http)
+    {
+        if (Languages.Match(http.Request.Query["lang"]) is { } chosen) return chosen;
+        var returnUrl = http.Request.Query["returnUrl"].ToString();
+        var q = returnUrl.IndexOf('?');
+        if (q >= 0 && Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(returnUrl[q..]).TryGetValue("ui_locales", out var locales)
+            && locales.ToString().Split(' ').Select(Languages.Match).FirstOrDefault(l => l is not null) is { } requested)
+            return requested;
+        return Languages.Match(http.Request.Cookies[Ems.BuildingBlocks.Web.Http.RequestLanguageMiddleware.CookieName])
+            ?? Languages.FromAcceptLanguage(http.Request.Headers.AcceptLanguage.ToString())
+            ?? Languages.Default;
+    }
+
+    /// <summary>"Tiếng Việt · English" – giữ nguyên tham số trang (returnUrl…), đổi lang. Trang POST quay về đúng đường dẫn GET.</summary>
+    private static string LanguageLinks(HttpContext http)
+    {
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(http.Request.QueryString.Value)
+            .Where(p => p.Key != "lang").ToDictionary(p => p.Key, p => p.Value);
+        string Link(string code, string label)
+        {
+            if (code == LanguageContext.Current) return $"<b>{label}</b>";
+            var url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(http.Request.Path,
+                query.Append(new("lang", code)).Select(p => new KeyValuePair<string, string?>(p.Key, p.Value.ToString())));
+            return $"<a href=\"{System.Net.WebUtility.HtmlEncode(url)}\" lang=\"{code}\">{label}</a>";
+        }
+        return $"<p class=\"lang\">{Link(Languages.Vietnamese, "Tiếng Việt")}·{Link(Languages.English, "English")}</p>";
     }
 }

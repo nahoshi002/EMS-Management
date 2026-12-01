@@ -40,9 +40,9 @@ internal sealed class ImportFileReader(IOptions<ImportOptions> options, ISpreads
         var settings = options.Value;
         using var buffer = new MemoryStream();
         await content.CopyToAsync(buffer, cancellationToken);
-        if (buffer.Length == 0) return PlatformErrors.ImportFileInvalid("Tệp rỗng.");
+        if (buffer.Length == 0) return PlatformErrors.ImportFileInvalid(Texts.T("Tệp rỗng."));
         if (buffer.Length > settings.MaxFileSizeBytes)
-            return PlatformErrors.ImportFileInvalid($"Tệp vượt dung lượng cho phép ({settings.MaxFileSizeBytes / 1024 / 1024} MB).");
+            return PlatformErrors.ImportFileInvalid(Texts.F("Tệp vượt dung lượng cho phép ({0} MB).", settings.MaxFileSizeBytes / 1024 / 1024));
 
         var bytes = buffer.ToArray();
         // xlsx (zip: "PK") theo mẫu tải về, hoặc CSV UTF-8.
@@ -68,7 +68,7 @@ internal sealed class ImportFileReader(IOptions<ImportOptions> options, ISpreads
             }
             catch (DecoderFallbackException)
             {
-                return PlatformErrors.ImportFileInvalid("Tệp phải là xlsx theo mẫu hoặc CSV mã hóa UTF-8.");
+                return PlatformErrors.ImportFileInvalid(Texts.T("Tệp phải là xlsx theo mẫu hoặc CSV mã hóa UTF-8."));
             }
             try
             {
@@ -79,17 +79,17 @@ internal sealed class ImportFileReader(IOptions<ImportOptions> options, ISpreads
                 return PlatformErrors.ImportFileInvalid(ex.Message);
             }
         }
-        if (records.Count < 2) return PlatformErrors.ImportFileInvalid("Tệp cần dòng tiêu đề và ít nhất một dòng dữ liệu.");
-        if (records.Count - 1 > settings.MaxRows) return PlatformErrors.ImportFileInvalid($"Tệp vượt {settings.MaxRows} dòng.");
+        if (records.Count < 2) return PlatformErrors.ImportFileInvalid(Texts.T("Tệp cần dòng tiêu đề và ít nhất một dòng dữ liệu."));
+        if (records.Count - 1 > settings.MaxRows) return PlatformErrors.ImportFileInvalid(Texts.F("Tệp vượt {0} dòng.", settings.MaxRows));
 
         var header = records[0].Fields.Select(h => h.Trim()).ToArray();
         var known = handler.Columns.Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unknown = header.Where(h => !known.Contains(h)).ToList();
-        if (unknown.Count > 0) return PlatformErrors.ImportFileInvalid($"Cột không có trong mẫu: {string.Join(", ", unknown)}.");
+        if (unknown.Count > 0) return PlatformErrors.ImportFileInvalid(Texts.F("Cột không có trong mẫu: {0}.", string.Join(", ", unknown)));
         var duplicated = header.GroupBy(h => h, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
-        if (duplicated.Count > 0) return PlatformErrors.ImportFileInvalid($"Cột lặp: {string.Join(", ", duplicated)}.");
+        if (duplicated.Count > 0) return PlatformErrors.ImportFileInvalid(Texts.F("Cột lặp: {0}.", string.Join(", ", duplicated)));
         var missing = handler.Columns.Where(c => c.Required && !header.Contains(c.Name, StringComparer.OrdinalIgnoreCase)).Select(c => c.Name).ToList();
-        if (missing.Count > 0) return PlatformErrors.ImportFileInvalid($"Thiếu cột bắt buộc: {string.Join(", ", missing)}.");
+        if (missing.Count > 0) return PlatformErrors.ImportFileInvalid(Texts.F("Thiếu cột bắt buộc: {0}.", string.Join(", ", missing)));
 
         // Chuẩn hóa tên cột theo mẫu để bộ nhập tra cứu không phân biệt hoa thường.
         var canonical = header.Select(h => handler.Columns.First(c => c.Name.Equals(h, StringComparison.OrdinalIgnoreCase)).Name).ToArray();

@@ -388,7 +388,7 @@ internal sealed class AssignmentHandlers(IDocumentsDbContext db, ICurrentUser cu
         await db.SaveChangesAsync(cancellationToken);
         var users = await people.UsersAsync(r.EmployeeId is { } emp ? [emp] : [], r.DepartmentId is { } dep ? [dep] : [], cancellationToken);
         if (users.Count > 0)
-            await notifications.PublishAsync(new NotificationRequest(users, "Document", document.Id, $"Được giao xử lý văn bản {document.Code}: {document.Name}",
+            await notifications.PublishAsync(NotificationRequest.Localized(users, "Document", document.Id, () => Texts.F("Được giao xử lý văn bản {0}: {1}", document.Code, document.Name),
                 $"DOC_ASSIGN:{assignment.Id:N}"), cancellationToken);
         return (await ViewAsync([assignment], cancellationToken))[0];
     }
@@ -508,8 +508,8 @@ internal sealed class ReadRequirementHandlers(IDocumentsDbContext db, ICurrentUs
         await db.SaveChangesAsync(cancellationToken);
         var users = await people.UsersAsync(employees, departments, cancellationToken);
         if (users.Count > 0)
-            await notifications.PublishAsync(new NotificationRequest(users, "Document", document.Id,
-                $"Đề nghị đọc và xác nhận văn bản {document.Code}: {document.Name}", $"DOC_READ:{version.Id:N}"), cancellationToken);
+            await notifications.PublishAsync(NotificationRequest.Localized(users, "Document", document.Id,
+                () => Texts.F("Đề nghị đọc và xác nhận văn bản {0}: {1}", document.Code, document.Name), $"DOC_READ:{version.Id:N}"), cancellationToken);
         return Result.Success(await ViewAsync(existing.Concat(created).ToList(), cancellationToken));
     }
 

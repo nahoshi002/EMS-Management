@@ -164,10 +164,10 @@ internal sealed class PortalCaseHandlers(
         if (item.Status == CaseStatus.Waiting_Info)
         {
             item.ContinueWork();
-            if (await sla.IsPausedAsync(item.Id, cancellationToken)) sla.Record(item, SLAEventType.Resumed, "Khách hàng đã bổ sung qua cổng");
+            if (await sla.IsPausedAsync(item.Id, cancellationToken)) sla.Record(item, SLAEventType.Resumed, LocalizedText.Encode("Khách hàng đã bổ sung qua cổng"));
         }
         await db.SaveChangesAsync(cancellationToken);
-        await NotifyOwnerAsync(item, $"Khách hàng gửi trao đổi mới trong hồ sơ {item.Number}", cancellationToken);
+        await NotifyOwnerAsync(item, () => Texts.F("Khách hàng gửi trao đổi mới trong hồ sơ {0}", item.Number), cancellationToken);
         return await DetailAsync(item, me, cancellationToken);
     }
 
@@ -184,7 +184,7 @@ internal sealed class PortalCaseHandlers(
         db.CaseAttachments.Add(CaseAttachment.Create(item.CompanyId, item.Id, created.Value.Id, fileName, CaseAttachmentVisibility.Public,
             CaseAttachmentOrigin.Requester));
         await db.SaveChangesAsync(cancellationToken);
-        await NotifyOwnerAsync(item, $"Khách hàng gửi tệp {fileName} trong hồ sơ {item.Number}", cancellationToken);
+        await NotifyOwnerAsync(item, () => Texts.F("Khách hàng gửi tệp {0} trong hồ sơ {1}", fileName, item.Number), cancellationToken);
         return await DetailAsync(item, me, cancellationToken);
     }
 
@@ -227,10 +227,10 @@ internal sealed class PortalCaseHandlers(
                             && (c.Status != CaseStatus.Draft || c.CreatedByUserId == me.UserId)
                             && (c.Classification == CaseClassification.Normal || c.CreatedByUserId == me.UserId));
 
-    private async Task NotifyOwnerAsync(Case item, string title, CancellationToken cancellationToken)
+    private async Task NotifyOwnerAsync(Case item, Func<string> title, CancellationToken cancellationToken)
     {
         if (item.OwnerUserId is not { } owner) return;
-        await notifications.PublishAsync(new NotificationRequest([owner], CaseWorkflow.Type, item.Id, title,
+        await notifications.PublishAsync(NotificationRequest.Localized([owner], CaseWorkflow.Type, item.Id, title,
             $"Case_Portal:{item.Id:N}:{Now:yyyyMMddHHmmssfff}"), cancellationToken);
     }
 

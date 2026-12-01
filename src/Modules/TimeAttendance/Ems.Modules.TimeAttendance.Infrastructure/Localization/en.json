@@ -1,0 +1,4 @@
+{
+  "Cách kết nối là Pull (EMS kết nối máy qua IP) hoặc Push (máy tự đẩy).": "Connection mode is Pull (EMS connects to the device over IP) or Push (the device pushes data).",
+  "Giá trị phải là một trong: {0}.": "The value must be one of: {0}."
+}

@@ -661,8 +661,8 @@ internal sealed class RosterWorkflow(ITimeDbContext db, ISecurityModuleApi secur
 
         var users = (await security.GetActiveUserIdsByEmployeesAsync(employeeIds.ToList(), cancellationToken)).Values.ToList();
         if (users.Count > 0)
-            await notifications.PublishAsync(new NotificationRequest(users, RosterWorkflow.Type, roster.Id,
-                $"Đã công bố bảng phân ca {roster.StartDate:dd/MM}–{roster.EndDate:dd/MM/yyyy} (phiên bản {roster.VersionNumber})",
+            await notifications.PublishAsync(NotificationRequest.Localized(users, RosterWorkflow.Type, roster.Id,
+                () => Texts.F("Đã công bố bảng phân ca {0:dd/MM}–{1:dd/MM/yyyy} (phiên bản {2})", roster.StartDate, roster.EndDate, roster.VersionNumber),
                 $"Roster_Published:{roster.Id:N}"), cancellationToken);
     }
 }

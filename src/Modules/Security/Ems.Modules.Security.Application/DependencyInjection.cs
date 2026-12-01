@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddSingleton<Services.PermissionCache>();
         services.AddSingleton<Ems.BuildingBlocks.Application.Persistence.IEntityChangeListener>(sp => sp.GetRequiredService<Services.PermissionCache>());
         services.AddScoped<ISecurityModuleApi, SecurityModuleApi>();
+        services.AddScoped<Ems.BuildingBlocks.Application.Localization.IUserLanguages, Services.UserLanguages>(); // đa ngôn ngữ (ADR-0013)
         services.AddScoped<Credentials.PasswordSignInService>(); // KT-01
         AddExports(services);
         return services;

@@ -380,8 +380,10 @@ public sealed class TimeClockMonitor(ITimeDbContext db, ISecurityModuleApi secur
         if (users.Count == 0) return 0;
         var sent = 0;
         foreach (var d in offline)
-            sent += await notifications.PublishAsync(new NotificationRequest(users.ToList(), "Time_Clock_Device", d.Id,
-                $"Máy chấm công {d.Name} ({d.SerialNumber}) mất kết nối" + (d.LastSeenAt is { } s ? $" từ {TimeZoneInfo.ConvertTime(s, EmsTime.Vietnam):dd/MM HH:mm}" : " (chưa từng liên lạc)"),
+            sent += await notifications.PublishAsync(NotificationRequest.Localized(users.ToList(), "Time_Clock_Device", d.Id,
+                () => d.LastSeenAt is { } s
+                    ? Texts.F("Máy chấm công {0} ({1}) mất kết nối từ {2:dd/MM HH:mm}", d.Name, d.SerialNumber, TimeZoneInfo.ConvertTime(s, EmsTime.Vietnam))
+                    : Texts.F("Máy chấm công {0} ({1}) mất kết nối (chưa từng liên lạc)", d.Name, d.SerialNumber),
                 $"TimeClock_Offline:{d.Id:N}:{EmsTime.ToLocalDate(now):yyyyMMdd}"), cancellationToken);
         return sent;
     }

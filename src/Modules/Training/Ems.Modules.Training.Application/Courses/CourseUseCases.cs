@@ -386,7 +386,7 @@ internal sealed class TrainingHandlers(
         db.TrainingEnrollmentStates.Add(TrainingEnrollmentState.Create(course.CompanyId, enrollment.Id));
         db.LockForUpdate(course); // hai lệnh ghi danh cùng người song song: tuần tự hóa theo khóa học
         await db.SaveChangesAsync(cancellationToken);
-        return await views.EnrollmentAsync(enrollment, others.Select(code => $"Trùng lịch với khóa {code}").ToList(), cancellationToken);
+        return await views.EnrollmentAsync(enrollment, others.Select(code => Texts.F("Trùng lịch với khóa {0}", code)).ToList(), cancellationToken);
     }
 
     public async Task<Result<WorkflowInstanceDto>> Handle(SubmitEnrollmentCommand command, CancellationToken cancellationToken)
@@ -459,8 +459,7 @@ internal sealed class TrainingHandlers(
             .GroupBy(c => details[c.Id].CurrencyCode!).OrderBy(g => g.Key)
             .Select(g => new TrainingCostDto(g.Key, g.Sum(c => c.BudgetAmount ?? 0), g.Sum(c => details[c.Id].ActualCost ?? 0))).ToList();
         return new TrainingReportDto(query.From, query.To, clock.GetUtcNow(),
-            "Khóa học bắt đầu trong kỳ; ghi danh chưa rút tên. Tham gia, hoàn thành, đạt và có chứng chỉ ghi nhận là các kết quả riêng (BR-CER-01); "
-            + "chứng chỉ ghi nhận còn phải xác minh ở CER. Chi phí theo từng tiền tệ, không quy đổi, không gồm khóa đã hủy.",
+            Texts.T("Khóa học bắt đầu trong kỳ; ghi danh chưa rút tên. Tham gia, hoàn thành, đạt và có chứng chỉ ghi nhận là các kết quả riêng (BR-CER-01); chứng chỉ ghi nhận còn phải xác minh ở CER. Chi phí theo từng tiền tệ, không quy đổi, không gồm khóa đã hủy."),
             courses.GroupBy(c => c.Status.ToString()).OrderBy(g => g.Key).Select(g => new TrainingCountDto(g.Key, g.Count())).ToList(),
             enrollments.Count, enrollments.Count(e => e.AttendanceResult is "Attended" or "Partial"), enrollments.Count(e => e.CompletionResult == "Completed"),
             enrollments.Count(e => e.Passed), enrollments.Count(e => e.EmployeeCredentialId is not null), costs,

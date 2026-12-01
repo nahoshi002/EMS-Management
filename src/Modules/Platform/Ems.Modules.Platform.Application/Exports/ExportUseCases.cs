@@ -56,7 +56,7 @@ internal sealed class ExportHandlers(
         var allowed = new List<ExportTypeDto>();
         foreach (var handler in handlers.OrderBy(h => h.ExportType))
             if (await permissions.HasPermissionAsync(handler.RequiredPermission, cancellationToken))
-                allowed.Add(new ExportTypeDto(handler.ExportType, handler.RequiredPermission, handler.Filters, ExportTitles.Of(handler.ExportType) ?? handler.Title));
+                allowed.Add(new ExportTypeDto(handler.ExportType, handler.RequiredPermission, handler.Filters, Texts.T(ExportTitles.Of(handler.ExportType) ?? handler.Title))); // tên trên màn hình theo ngôn ngữ người xem; tệp xuất vẫn tiếng Việt
         return Result.Success<IReadOnlyList<ExportTypeDto>>(allowed);
     }
 

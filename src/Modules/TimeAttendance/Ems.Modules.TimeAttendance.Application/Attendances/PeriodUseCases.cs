@@ -106,9 +106,9 @@ internal sealed class PeriodHandlers(ITimeDbContext db, ICurrentUser currentUser
         var (from, to) = (EmsTime.StartOfLocalDayUtc(period.StartDate), EmsTime.StartOfLocalDayUtc(period.EndDate.AddDays(1)));
         var leaves = await db.LeaveRequests.CountAsync(l => l.Status == LeaveRequestStatus.Draft && l.StartAt < to && l.EndAt > from, cancellationToken);
         var pending = new Dictionary<string, string[]>();
-        if (manualDrafts > 0) pending["manualAttendance"] = [$"{manualDrafts} công nhập tay chưa xác nhận"];
-        if (adjustments > 0) pending["adjustments"] = [$"{adjustments} giải trình chưa xử lý"];
-        if (leaves > 0) pending["leaveRequests"] = [$"{leaves} đơn nghỉ chưa xử lý"];
+        if (manualDrafts > 0) pending["manualAttendance"] = [Texts.F("{0} công nhập tay chưa xác nhận", manualDrafts)];
+        if (adjustments > 0) pending["adjustments"] = [Texts.F("{0} giải trình chưa xử lý", adjustments)];
+        if (leaves > 0) pending["leaveRequests"] = [Texts.F("{0} đơn nghỉ chưa xử lý", leaves)];
         if (pending.Count > 0) return TimeErrors.PeriodNotReady(pending);
 
         period.Lock();

@@ -257,8 +257,8 @@ internal sealed class CredentialHandlers(
         // FR-CER-003: thông báo người phụ trách (nhân viên và người lập hồ sơ).
         var recipients = new[] { subject, credential.CreatedByUserId }.Where(u => u is not null && u != access.Me).Select(u => u!.Value).Distinct().ToList();
         if (recipients.Count > 0)
-            await notifications.PublishAsync(new NotificationRequest(recipients, SourceType, credential.Id,
-                $"Hồ sơ chứng chỉ {credential.Number}: {before} → {credential.VerificationStatus}", $"CER-VERIFY:{credential.Id:N}:{await db.EmployeeCredentialVerifications.CountAsync(v => v.EmployeeCredentialId == credential.Id, cancellationToken)}"),
+            await notifications.PublishAsync(NotificationRequest.Localized(recipients, SourceType, credential.Id,
+                () => Texts.F("Hồ sơ chứng chỉ {0}: {1} → {2}", credential.Number, before, credential.VerificationStatus), $"CER-VERIFY:{credential.Id:N}:{await db.EmployeeCredentialVerifications.CountAsync(v => v.EmployeeCredentialId == credential.Id, cancellationToken)}"),
                 cancellationToken);
         return await ViewAsync(credential, cancellationToken);
     }
@@ -354,8 +354,7 @@ internal sealed class CredentialHandlers(
                 cells.All(c => c.Status == "Met"), cells);
         }).ToList();
         return new CompetencyMatrixDto(refDate, access.Now,
-            "Mỗi phân công còn hiệu lực tại ngày (kiêm nhiệm tính riêng) đối chiếu phiên bản yêu cầu của vị trí áp dụng tại ngày; chỉ hồ sơ đã xác minh và còn hiệu lực "
-            + "mới đáp ứng (BR-CER-01). Vị trí chưa có yêu cầu được coi là đáp ứng.",
+            Texts.T("Mỗi phân công còn hiệu lực tại ngày (kiêm nhiệm tính riêng) đối chiếu phiên bản yêu cầu của vị trí áp dụng tại ngày; chỉ hồ sơ đã xác minh và còn hiệu lực mới đáp ứng (BR-CER-01). Vị trí chưa có yêu cầu được coi là đáp ứng."),
             rows, rows.Count(r => r.Qualified), rows.Count(r => !r.Qualified));
     }
 
@@ -486,8 +485,8 @@ public sealed class CredentialReminderService(IHumanResourceDbContext db, ISecur
             var recipients = hr.ToList();
             if (owners.TryGetValue(credential.EmployeeId, out var owner)) recipients.Add(owner);
             if (recipients.Count == 0) continue;
-            created += await notifications.PublishAsync(new NotificationRequest(recipients.Distinct().ToList(), CredentialHandlers.SourceType, credential.Id,
-                $"Chứng chỉ {credential.Number} hết hiệu lực sau ngày {credential.ValidTo:dd/MM/yyyy} (còn {left} ngày) – lập kế hoạch gia hạn/đào tạo.",
+            created += await notifications.PublishAsync(NotificationRequest.Localized(recipients.Distinct().ToList(), CredentialHandlers.SourceType, credential.Id,
+                () => Texts.F("Chứng chỉ {0} hết hiệu lực sau ngày {1:dd/MM/yyyy} (còn {2} ngày) – lập kế hoạch gia hạn/đào tạo.", credential.Number, credential.ValidTo, left),
                 $"CER-REMINDER:{credential.Id:N}:{milestone}"), cancellationToken);
         }
         return created;

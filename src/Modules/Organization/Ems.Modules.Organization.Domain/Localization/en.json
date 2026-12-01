@@ -1,0 +1,8 @@
+{
+  "Múi giờ không hợp lệ (vd Asia/Ho_Chi_Minh).": "Invalid time zone (e.g. Asia/Ho_Chi_Minh).",
+  "Phương án thành lập đơn vị chỉ có hiệu lực sau khi được duyệt (FR-ORG-005); hãy trình duyệt.": "A unit establishment proposal takes effect only after approval (FR-ORG-005); submit it for approval.",
+  "Thay đổi tạo vòng lặp trong cây đơn vị (BR-ORG-01).": "The change creates a cycle in the unit tree (BR-ORG-01).",
+  "Đơn vị chưa được duyệt thành lập (FR-ORG-005).": "The unit establishment has not been approved (FR-ORG-005).",
+  "Đơn vị không thể là cấp trên của chính nó (BR-ORG-01).": "A unit cannot be its own parent (BR-ORG-01).",
+  "Đơn vị không ở trạng thái phương án chờ duyệt.": "The unit is not a proposal awaiting approval."
+}

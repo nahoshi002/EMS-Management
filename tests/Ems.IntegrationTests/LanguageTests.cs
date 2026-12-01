@@ -36,6 +36,26 @@ public sealed class LanguageTests(EmsApiFixture api)
     }
 
     [IntegrationFact]
+    public async Task Login_page_follows_ui_locales_then_remembers_the_choice()
+    {
+        var browser = api.CreateBrowser();
+        var vietnamese = await browser.GetStringAsync("/account/login");
+        Assert.Contains("<html lang=\"vi\">", vietnamese);
+        Assert.Contains("Đăng nhập EMS", vietnamese);
+
+        // Web/app gửi ui_locales trong yêu cầu /connect/authorize → trang đăng nhập (returnUrl) theo ngôn ngữ đó, kèm liên kết đổi ngôn ngữ.
+        var authorize = Uri.EscapeDataString("/connect/authorize?client_id=ems-web&ui_locales=en");
+        var english = await browser.GetStringAsync($"/account/login?returnUrl={authorize}");
+        Assert.Contains("<html lang=\"en\">", english);
+        Assert.DoesNotContain("Đăng nhập EMS", english);
+        Assert.Contains("Tiếng Việt", english); // liên kết đổi ngôn ngữ
+
+        // Trang GET đã nhớ ngôn ngữ vào cookie: lần sau (kể cả không có ui_locales) vẫn tiếng Anh; ?lang=vi đổi lại.
+        Assert.Contains("<html lang=\"en\">", await browser.GetStringAsync("/account/login"));
+        Assert.Contains("<html lang=\"vi\">", await browser.GetStringAsync("/account/login?lang=vi"));
+    }
+
+    [IntegrationFact]
     public async Task User_saves_language_on_the_account_and_library_overrides_win()
     {
         var client = await api.ClientAsAsync("admin");

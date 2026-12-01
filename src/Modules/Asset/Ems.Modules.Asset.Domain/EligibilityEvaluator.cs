@@ -68,9 +68,9 @@ public static class EligibilityEvaluator
         var usedCertificates = new Dictionary<Guid, CertificateFact>();
 
         if (lifecycle != EquipmentLifecycleStatus.Active)
-            reasons.Add(new(EquipmentNotActive, $"Thiết bị đang ở trạng thái vòng đời {lifecycle}, không được sử dụng."));
+            reasons.Add(new(EquipmentNotActive, Texts.F("Thiết bị đang ở trạng thái vòng đời {0}, không được sử dụng.", lifecycle)));
         if (technical != EquipmentTechnicalStatus.Operational)
-            reasons.Add(new(EquipmentNotOperational, $"Tình trạng kỹ thuật {technical}: thiết bị chưa sẵn sàng sử dụng dù giấy còn hạn."));
+            reasons.Add(new(EquipmentNotOperational, Texts.F("Tình trạng kỹ thuật {0}: thiết bị chưa sẵn sàng sử dụng dù giấy còn hạn.", technical)));
 
         // Đoạn thời gian: cắt tại mọi mốc đầu/cuối của phiên bản yêu cầu nằm trong khoảng sử dụng.
         var cuts = requirements.SelectMany(r => new[] { (DateTimeOffset?)r.FromAt, r.UntilAt })
@@ -91,7 +91,7 @@ public static class EligibilityEvaluator
             {
                 undetermined = true;
                 reasons.Add(new(RequirementsNotConfigured,
-                    "Chưa cấu hình bộ yêu cầu giấy cho thiết bị hoặc nhóm thiết bị trong khoảng này: chưa xác định, không được coi là miễn giấy.",
+                    Texts.T("Chưa cấu hình bộ yêu cầu giấy cho thiết bị hoặc nhóm thiết bị trong khoảng này: chưa xác định, không được coi là miễn giấy."),
                     From: from, To: to));
                 continue;
             }
@@ -127,7 +127,7 @@ public static class EligibilityEvaluator
 
             foreach (var (gapFrom, gapTo) in gaps)
                 reasons.Add(new(CertificateGap,
-                    $"Yêu cầu {requirement.Kind} (phiên bản {requirement.VersionNumber}) không có giấy hợp lệ phủ khoảng này.",
+                    Texts.F("Yêu cầu {0} (phiên bản {1}) không có giấy hợp lệ phủ khoảng này.", requirement.Kind, requirement.VersionNumber),
                     requirement.Kind.ToString(), requirement.Id, From: gapFrom, To: gapTo));
             reasons.AddRange(rejected);
         }
@@ -158,15 +158,15 @@ public static class EligibilityEvaluator
     private static EligibilityReason? Problem(CertificateFact c, RequirementFact requirement)
     {
         EligibilityReason R(string code, string message) =>
-            new(code, $"Giấy {c.Number}: {message}", c.Kind.ToString(), requirement.Id, c.Id, c.FromAt, c.UntilAt);
+            new(code, Texts.F("Giấy {0}: {1}", c.Number, message), c.Kind.ToString(), requirement.Id, c.Id, c.FromAt, c.UntilAt);
 
-        if (c.Lifecycle == EquipmentCertificateLifecycleStatus.Revoked) return R(CertificateRevoked, "đã bị thu hồi hoặc đình chỉ.");
-        if (c.Verification != EquipmentCertificateVerificationStatus.Verified) return R(CertificateNotVerified, "chưa được xác minh đạt.");
-        if (c.Acceptance != EquipmentCertificateAcceptanceResult.Accepted) return R(CertificateNotAccepted, "kết quả chưa được chấp nhận.");
-        if (c.Lifecycle != EquipmentCertificateLifecycleStatus.Active) return R(CertificateNotApproved, "chưa được phê duyệt nội bộ.");
-        if (c.ScopeCount == 0) return R(CertificateNoScope, "thiếu phạm vi thông số.");
-        if (c.NoExpiry && requirement.ExpiryRequired) return R(CertificateNoExpiryNotAllowed, "khai báo không thời hạn nhưng yêu cầu bắt buộc có hạn.");
-        if (c.UntilAt is null && !c.NoExpiry) return R(CertificateMissingExpiry, "thiếu ngày hết hiệu lực (không được coi là vô thời hạn).");
+        if (c.Lifecycle == EquipmentCertificateLifecycleStatus.Revoked) return R(CertificateRevoked, Texts.T("đã bị thu hồi hoặc đình chỉ."));
+        if (c.Verification != EquipmentCertificateVerificationStatus.Verified) return R(CertificateNotVerified, Texts.T("chưa được xác minh đạt."));
+        if (c.Acceptance != EquipmentCertificateAcceptanceResult.Accepted) return R(CertificateNotAccepted, Texts.T("kết quả chưa được chấp nhận."));
+        if (c.Lifecycle != EquipmentCertificateLifecycleStatus.Active) return R(CertificateNotApproved, Texts.T("chưa được phê duyệt nội bộ."));
+        if (c.ScopeCount == 0) return R(CertificateNoScope, Texts.T("thiếu phạm vi thông số."));
+        if (c.NoExpiry && requirement.ExpiryRequired) return R(CertificateNoExpiryNotAllowed, Texts.T("khai báo không thời hạn nhưng yêu cầu bắt buộc có hạn."));
+        if (c.UntilAt is null && !c.NoExpiry) return R(CertificateMissingExpiry, Texts.T("thiếu ngày hết hiệu lực (không được coi là vô thời hạn)."));
         return null;
     }
 
