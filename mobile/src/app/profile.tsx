@@ -4,7 +4,7 @@ import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { Card, colors, Empty, ErrorText, InfoLine, Loading, Notice, Screen, Tag, type Tone } from '@/components/ui';
 import { addDays, formatDate, todayVn } from '@/lib/dates';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 import { usePullRefresh } from '@/lib/listSearch';
 
 const SOON_DAYS = 30;
@@ -12,9 +12,9 @@ const SOON_DAYS = 30;
 /** Hạn của giấy tờ → nhãn: đã hết hạn / sắp hết hạn trong 30 ngày (cùng mốc với ô trang chủ web) / còn hiệu lực. */
 function expiry(validTo: string | null | undefined, today: string): { text: string; tone: Tone } | null {
   if (!validTo) return null;
-  if (validTo < today) return { text: vi.profile.expired, tone: 'danger' };
-  if (validTo <= addDays(today, SOON_DAYS)) return { text: vi.profile.expiringSoon, tone: 'warning' };
-  return { text: vi.profile.valid, tone: 'success' };
+  if (validTo < today) return { text: tx.profile.expired, tone: 'danger' };
+  if (validTo <= addDays(today, SOON_DAYS)) return { text: tx.profile.expiringSoon, tone: 'warning' };
+  return { text: tx.profile.valid, tone: 'success' };
 }
 
 /** Hồ sơ của tôi (FR-HR-008, GET /My_Profile – chỉ xem): thông tin nhân viên, hợp đồng, bằng cấp/chứng chỉ, thử việc. Sửa thông tin: gửi đề nghị trên web. */
@@ -25,35 +25,35 @@ export default function ProfileScreen() {
   const pull = usePullRefresh(profile.refetch);
   const p = profile.data;
 
-  if (!me?.employeeId) return <Screen><Notice tone="primary" text={vi.me.noEmployee} /></Screen>;
+  if (!me?.employeeId) return <Screen><Notice tone="primary" text={tx.me.noEmployee} /></Screen>;
   return (
     <Screen {...pull}>
       {profile.isLoading && <Loading />}
       <ErrorText error={profile.error} />
       {p && (
         <>
-          <Card title={vi.profile.personal} icon="person">
-            <InfoLine label={vi.me.code} value={p.employee.code} />
-            <InfoLine label={vi.profile.name} value={p.employee.name} strong />
-            {p.employee.birthDate ? <InfoLine label={vi.profile.birthDate} value={formatDate(p.employee.birthDate)} /> : null}
-            {p.employee.hireDate ? <InfoLine label={vi.profile.hireDate} value={formatDate(p.employee.hireDate)} /> : null}
-            {p.employee.phone ? <InfoLine label={vi.me.phone} value={p.employee.phone} /> : null}
-            {p.employee.email ? <InfoLine label={vi.me.email} value={p.employee.email} /> : null}
-            <Text style={styles.hint}>{vi.profile.editHint}</Text>
+          <Card title={tx.profile.personal} icon="person">
+            <InfoLine label={tx.me.code} value={p.employee.code} />
+            <InfoLine label={tx.profile.name} value={p.employee.name} strong />
+            {p.employee.birthDate ? <InfoLine label={tx.profile.birthDate} value={formatDate(p.employee.birthDate)} /> : null}
+            {p.employee.hireDate ? <InfoLine label={tx.profile.hireDate} value={formatDate(p.employee.hireDate)} /> : null}
+            {p.employee.phone ? <InfoLine label={tx.me.phone} value={p.employee.phone} /> : null}
+            {p.employee.email ? <InfoLine label={tx.me.email} value={p.employee.email} /> : null}
+            <Text style={styles.hint}>{tx.profile.editHint}</Text>
           </Card>
 
-          <Card title={vi.profile.contracts} icon="document-text">
-            {p.contracts.length === 0 && <Empty text={vi.profile.noContracts} />}
+          <Card title={tx.profile.contracts} icon="document-text">
+            {p.contracts.length === 0 && <Empty text={tx.profile.noContracts} />}
             {p.contracts.map((c) => {
               const ex = c.status === 'Active' ? expiry(c.effectiveTo, today) : null;
               return (
                 <View key={c.id} style={styles.item}>
                   <View style={styles.itemHead}>
                     <Text style={styles.itemTitle}>{c.number}</Text>
-                    <Tag text={vi.profile.contractStatuses[c.status] ?? c.status} tone={c.status === 'Active' ? 'success' : 'default'} />
+                    <Tag text={tx.profile.contractStatuses[c.status] ?? c.status} tone={c.status === 'Active' ? 'success' : 'default'} />
                   </View>
                   <Text style={styles.sub}>
-                    {`${c.type} · ${formatDate(c.effectiveFrom)} → ${c.effectiveTo ? formatDate(c.effectiveTo) : vi.profile.indefinite}`}
+                    {`${c.type} · ${formatDate(c.effectiveFrom)} → ${c.effectiveTo ? formatDate(c.effectiveTo) : tx.profile.indefinite}`}
                   </Text>
                   {ex && ex.tone !== 'success' && <Tag text={ex.text} tone={ex.tone} icon="alarm" />}
                 </View>
@@ -61,19 +61,19 @@ export default function ProfileScreen() {
             })}
           </Card>
 
-          <Card title={vi.profile.credentials} icon="ribbon">
-            {p.credentials.length === 0 && <Empty text={vi.profile.noCredentials} />}
+          <Card title={tx.profile.credentials} icon="ribbon">
+            {p.credentials.length === 0 && <Empty text={tx.profile.noCredentials} />}
             {p.credentials.map((c) => {
               const ex = c.noExpiry ? null : expiry(c.validTo, today);
               return (
                 <View key={c.id} style={styles.item}>
                   <View style={styles.itemHead}>
                     <Text style={styles.itemTitle}>{c.number}</Text>
-                    {ex ? <Tag text={ex.text} tone={ex.tone} /> : <Tag text={vi.profile.noExpiry} tone="success" />}
+                    {ex ? <Tag text={ex.text} tone={ex.tone} /> : <Tag text={tx.profile.noExpiry} tone="success" />}
                   </View>
                   <Text style={styles.sub}>
-                    {[c.issuer, `${formatDate(c.validFrom)} → ${c.noExpiry || !c.validTo ? vi.profile.noExpiry : formatDate(c.validTo)}`,
-                      vi.profile.verification[c.verificationStatus] ?? c.verificationStatus].filter(Boolean).join(' · ')}
+                    {[c.issuer, `${formatDate(c.validFrom)} → ${c.noExpiry || !c.validTo ? tx.profile.noExpiry : formatDate(c.validTo)}`,
+                      tx.profile.verification[c.verificationStatus] ?? c.verificationStatus].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
               );
@@ -81,12 +81,12 @@ export default function ProfileScreen() {
           </Card>
 
           {p.probations.length > 0 && (
-            <Card title={vi.profile.probations} icon="hourglass">
+            <Card title={tx.profile.probations} icon="hourglass">
               {p.probations.map((x) => (
                 <View key={x.id} style={styles.item}>
                   <View style={styles.itemHead}>
                     <Text style={styles.itemTitle}>{`${formatDate(x.startDate)} → ${formatDate(x.plannedEndDate)}`}</Text>
-                    <Tag text={vi.profile.probationStatuses[x.status] ?? x.status} tone={x.status === 'Passed' ? 'success' : x.status === 'Failed' ? 'danger' : 'warning'} />
+                    <Tag text={tx.profile.probationStatuses[x.status] ?? x.status} tone={x.status === 'Passed' ? 'success' : x.status === 'Failed' ? 'danger' : 'warning'} />
                   </View>
                 </View>
               ))}

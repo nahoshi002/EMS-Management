@@ -137,7 +137,8 @@ CI (GitHub Actions) does the following:
 | [docs/guides](docs/guides/README.md) | User guides per module (with screenshots), mobile app, operations, installation |
 | [AGENTS.md](AGENTS.md) | Mandatory development rules: business rules, security, data, code |
 
-Most project documents are written in Vietnamese, the language of the hospital that uses the system.
+Most project documents are written in Vietnamese, the language of the hospital that uses the system. The application itself is bilingual
+(Vietnamese and English, chosen per account; report and export files stay Vietnamese) – see [ADR-0013](docs/adr/0013-multilingual.md).
 
 ## Contributing
 

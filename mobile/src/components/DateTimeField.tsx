@@ -2,7 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createElement, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 import { colors } from './ui';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -64,9 +64,9 @@ function PickerField({ mode, label, value, onChange, testID }: { mode: Mode; lab
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={mode === 'date' ? vi.common.pickDate : vi.common.pickTime}
+      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={mode === 'date' ? tx.common.pickDate : tx.common.pickTime}
         onPress={open} style={styles.box}>
-        <Text style={[styles.value, !value && { color: colors.faint }]}>{value || (mode === 'date' ? vi.common.pickDate : vi.common.pickTime)}</Text>
+        <Text style={[styles.value, !value && { color: colors.faint }]}>{value || (mode === 'date' ? tx.common.pickDate : tx.common.pickTime)}</Text>
         <Ionicons name={mode === 'date' ? 'calendar-outline' : 'time-outline'} size={18} color={colors.primary} />
       </Pressable>
       {Platform.OS === 'ios' && iosOpen && (

@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { setLanguage, toLanguage } from '@/i18n';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, configureApi, onUnauthorized, unwrap, type Schemas } from '@/api/client';
 import { clearDownloadedDocuments } from '@/lib/documents';
@@ -63,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const user = await unwrap(api.GET('/api/v1/Me'));
         if (cancelled) return;
         setMe(user);
+        if (user.language) void setLanguage(toLanguage(user.language)); // ngôn ngữ theo tài khoản (ADR-0013)
         setStatus('signedIn');
         void registerForPush();
       } catch {
@@ -92,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.clear();
       const user = await unwrap(api.GET('/api/v1/Me'));
       setMe(user);
+        if (user.language) void setLanguage(toLanguage(user.language)); // ngôn ngữ theo tài khoản (ADR-0013)
       setSessionExpired(false);
       setStatus('signedIn');
       void registerForPush();

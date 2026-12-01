@@ -1,13 +1,13 @@
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { headerOptions } from '@/components/headerOptions';
 import { Loading } from '@/components/ui';
-import { vi } from '@/i18n/vi';
+import { loadLanguage, tx, useLanguage } from '@/i18n';
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 }, mutations: { retry: 0 } } });
@@ -19,14 +19,14 @@ function RootNavigator() {
   if (status === 'loading') return <Loading />;
   const signedIn = status === 'signedIn';
   return (
-    <Stack screenOptions={{ ...headerOptions, headerBackTitle: vi.common.close }}>
+    <Stack screenOptions={{ ...headerOptions, headerBackTitle: tx.common.close }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="equipment" options={{ title: vi.equipment.title }} />
-        <Stack.Screen name="leave" options={{ title: vi.leave.title }} />
-        <Stack.Screen name="payslips" options={{ title: vi.me.payslips }} />
-        <Stack.Screen name="swaps" options={{ title: vi.swaps.title }} />
-        <Stack.Screen name="profile" options={{ title: vi.me.profile }} />
+        <Stack.Screen name="equipment" options={{ title: tx.equipment.title }} />
+        <Stack.Screen name="leave" options={{ title: tx.leave.title }} />
+        <Stack.Screen name="payslips" options={{ title: tx.me.payslips }} />
+        <Stack.Screen name="swaps" options={{ title: tx.swaps.title }} />
+        <Stack.Screen name="profile" options={{ title: tx.me.profile }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
@@ -47,6 +47,17 @@ function useAppStateFocus() {
   }, []);
 }
 
+/** Đa ngôn ngữ (ADR-0013): đọc ngôn ngữ đã nhớ trước khi vẽ; đổi ngôn ngữ → dựng lại cây giao diện (key). */
+function LanguageGate({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const language = useLanguage();
+  useEffect(() => {
+    void loadLanguage().finally(() => setReady(true));
+  }, []);
+  if (!ready) return <Loading />;
+  return <React.Fragment key={language}>{children}</React.Fragment>;
+}
+
 export default function RootLayout() {
   const [client] = useState(createQueryClient);
   useAppStateFocus();
@@ -55,7 +66,9 @@ export default function RootLayout() {
       <QueryClientProvider client={client}>
         <AuthProvider>
           <StatusBar style="light" />
-          <RootNavigator />
+          <LanguageGate>
+            <RootNavigator />
+          </LanguageGate>
         </AuthProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -6,7 +6,8 @@ import { api, currentServer, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { Avatar, Button, ButtonRow, Card, colors, ErrorText, Loading, Muted, Notice, Row, Screen, Tag } from '@/components/ui';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
+import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { usePullRefresh } from '@/lib/listSearch';
 
 /** Cá nhân: thẻ nhân viên, lối vào hồ sơ / phiếu lương / đơn nghỉ / đổi ca, máy chủ đang dùng, đăng xuất (hỏi lại trước khi đăng xuất). */
@@ -19,10 +20,10 @@ export default function MeScreen() {
   const name = e?.name ?? me?.loginName ?? '';
 
   const links = [
-    { show: !!me?.employeeId, icon: 'id-card' as const, title: vi.me.profile, subtitle: vi.me.profileHint, href: '/profile' as const, tone: 'primary' as const },
-    { show: can(P.payslip.read), icon: 'wallet' as const, title: vi.me.payslips, subtitle: vi.me.payslipsHint, href: '/payslips' as const, tone: 'success' as const },
-    { show: can(P.leave.create) || can(P.leave.read), icon: 'calendar' as const, title: vi.leave.title, subtitle: vi.time.leaveHint, href: '/leave' as const, tone: 'success' as const },
-    { show: can(P.shiftSwap.create), icon: 'swap-horizontal' as const, title: vi.swaps.title, subtitle: vi.time.swapHint, href: '/swaps' as const, tone: 'warning' as const },
+    { show: !!me?.employeeId, icon: 'id-card' as const, title: tx.me.profile, subtitle: tx.me.profileHint, href: '/profile' as const, tone: 'primary' as const },
+    { show: can(P.payslip.read), icon: 'wallet' as const, title: tx.me.payslips, subtitle: tx.me.payslipsHint, href: '/payslips' as const, tone: 'success' as const },
+    { show: can(P.leave.create) || can(P.leave.read), icon: 'calendar' as const, title: tx.leave.title, subtitle: tx.time.leaveHint, href: '/leave' as const, tone: 'success' as const },
+    { show: can(P.shiftSwap.create), icon: 'swap-horizontal' as const, title: tx.swaps.title, subtitle: tx.time.swapHint, href: '/swaps' as const, tone: 'warning' as const },
   ].filter((l) => l.show);
 
   return (
@@ -33,14 +34,14 @@ export default function MeScreen() {
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={styles.name}>{name}</Text>
             <Text style={styles.sub}>{[e?.code, me?.loginName].filter(Boolean).join(' · ')}</Text>
-            {e && <Tag text={vi.me.statuses[e.status] ?? e.status} tone={e.status === 'Active' ? 'success' : 'default'} />}
+            {e && <Tag text={tx.me.statuses[e.status] ?? e.status} tone={e.status === 'Active' ? 'success' : 'default'} />}
           </View>
         </View>
-        {!me?.employeeId && <Notice tone="primary" text={vi.me.noEmployee} />}
+        {!me?.employeeId && <Notice tone="primary" text={tx.me.noEmployee} />}
         {profile.isLoading && <Loading />}
         <ErrorText error={profile.error} />
-        {e?.phone ? <Row icon="call" title={e.phone} subtitle={vi.me.phone} /> : null}
-        {e?.email ? <Row icon="mail" title={e.email} subtitle={vi.me.email} last /> : null}
+        {e?.phone ? <Row icon="call" title={e.phone} subtitle={tx.me.phone} /> : null}
+        {e?.email ? <Row icon="mail" title={e.email} subtitle={tx.me.email} last /> : null}
       </Card>
 
       {links.length > 0 && (
@@ -52,21 +53,25 @@ export default function MeScreen() {
       )}
 
       <Card>
-        <Row icon="server" iconTone="default" title={vi.me.serverLabel} subtitle={currentServer()} last />
+        <Row icon="server" iconTone="default" title={tx.me.serverLabel} subtitle={currentServer()} last />
+      </Card>
+
+      <Card title={tx.language.label} icon="language">
+        <LanguageSwitch account />
       </Card>
 
       {confirming ? (
         <Card>
-          <Notice tone="warning" text={vi.me.logoutConfirm} />
+          <Notice tone="warning" text={tx.me.logoutConfirm} />
           <ButtonRow>
-            <View style={{ flex: 1 }}><Button title={vi.common.cancel} onPress={() => setConfirming(false)} /></View>
-            <View style={{ flex: 1 }}><Button title={vi.me.logout} icon="log-out-outline" variant="danger" onPress={() => void logout()} testID="logout-confirm" /></View>
+            <View style={{ flex: 1 }}><Button title={tx.common.cancel} onPress={() => setConfirming(false)} /></View>
+            <View style={{ flex: 1 }}><Button title={tx.me.logout} icon="log-out-outline" variant="danger" onPress={() => void logout()} testID="logout-confirm" /></View>
           </ButtonRow>
         </Card>
       ) : (
-        <Button title={vi.me.logout} icon="log-out-outline" variant="danger" onPress={() => setConfirming(true)} />
+        <Button title={tx.me.logout} icon="log-out-outline" variant="danger" onPress={() => setConfirming(true)} />
       )}
-      <Muted>{vi.me.version}</Muted>
+      <Muted>{tx.me.version}</Muted>
     </Screen>
   );
 }

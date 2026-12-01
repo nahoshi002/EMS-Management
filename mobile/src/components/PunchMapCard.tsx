@@ -5,7 +5,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { readLocation } from '@/lib/punch';
 import { nearestZone, type MapPosition } from '@/lib/zoneMap';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 import { Button, Card, Muted, Notice } from './ui';
 import { ZoneMapView } from './ZoneMapView';
 
@@ -40,15 +40,15 @@ export function PunchMapCard() {
   const near = position ? nearestZone(position, mapZones) : null;
 
   return (
-    <Card title={vi.punchMap.title} icon="map-outline">
+    <Card title={tx.punchMap.title} icon="map-outline">
       <ZoneMapView apiKey={config.data.googleApiKey} mapId={config.data.mapId ?? null} zones={mapZones} position={position} />
       {near && (
         <Notice tone={near.inside ? 'success' : 'warning'}
-          text={near.inside ? vi.punchMap.inside(near.zone.name) : vi.punchMap.outside(near.zone.name, Math.round(near.distance - near.zone.radiusMeters))} />
+          text={near.inside ? tx.punchMap.inside(near.zone.name) : tx.punchMap.outside(near.zone.name, Math.round(near.distance - near.zone.radiusMeters))} />
       )}
-      {problem && <Notice tone="warning" text={problem === 'denied' ? vi.punch.locationDenied : vi.punch.locationUnavailable} />}
-      {mapZones.length === 0 && !zones.isLoading && <Muted>{vi.punchMap.noZones}</Muted>}
-      <Button title={position ? vi.punchMap.refresh : vi.punchMap.locate} icon="locate" onPress={() => void locate()} loading={busy} />
+      {problem && <Notice tone="warning" text={problem === 'denied' ? tx.punch.locationDenied : tx.punch.locationUnavailable} />}
+      {mapZones.length === 0 && !zones.isLoading && <Muted>{tx.punchMap.noZones}</Muted>}
+      <Button title={position ? tx.punchMap.refresh : tx.punchMap.locate} icon="locate" onPress={() => void locate()} loading={busy} />
     </Card>
   );
 }

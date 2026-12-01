@@ -7,7 +7,7 @@ import { P } from '@/auth/permissions';
 import { DateField, vnTextToDate } from '@/components/DateTimeField';
 import { Button, Card, Chip, colors, Empty, ErrorText, Field, IconBubble, Loading, Notice, Screen, StatTile, Tag, SearchBox, Muted, ShowMore } from '@/components/ui';
 import { addDays, formatDate, formatDateTime, parseVnDate, todayVn, vnDateTime } from '@/lib/dates';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 import { approvalTone } from '@/lib/tones';
 import { useSearchList, usePullRefresh } from '@/lib/listSearch';
 
@@ -55,7 +55,7 @@ export default function LeaveScreen() {
     enabled: !!employeeId && can(P.leave.read),
   });
   // Tìm + "Xem thêm" đồng nhất (2026-11-28): tìm cả tên loại nghỉ, trạng thái tiếng Việt.
-  const history = useSearchList(mine.data?.items, { text: (l) => `${vi.leave.types[l.type] ?? ''} ${vi.leave.statuses[shownStatus(l)] ?? ''}` });
+  const history = useSearchList(mine.data?.items, { text: (l) => `${tx.leave.types[l.type] ?? ''} ${tx.leave.statuses[shownStatus(l)] ?? ''}` });
   const pull = usePullRefresh(mine.refetch, balance.refetch);
   const refresh = async (text: string) => {
     setMessage(text);
@@ -72,12 +72,12 @@ export default function LeaveScreen() {
       setFrom('');
       setTo('');
       setReason('');
-      await refresh(vi.leave.created);
+      await refresh(tx.leave.created);
     },
   });
   const cancel = useMutation({
     mutationFn: (l: Leave) => unwrap(api.POST('/api/v1/Leave_Request/{id}/Cancel', { params: { path: { id: l.id } }, headers: ifMatch(l.rowVersion) })),
-    onSuccess: (_, l) => void refresh(l.status === 'Approved' ? vi.leave.cancelSubmitted : vi.leave.cancelled),
+    onSuccess: (_, l) => void refresh(l.status === 'Approved' ? tx.leave.cancelSubmitted : tx.leave.cancelled),
   });
   const submit = () => {
     const range = leaveRange(from, to);
@@ -87,14 +87,14 @@ export default function LeaveScreen() {
   const quick = (fromIso: string, toIso: string) => { setFrom(vnText(fromIso)); setTo(vnText(toIso)); setInvalid(false); };
   const balances = (Array.isArray(balance.data) ? balance.data : []).filter((b) => b.entitlement > 0 || b.used > 0 || b.type === 'Annual');
 
-  if (!employeeId) return <Screen><Notice tone="primary" text={vi.me.noEmployee} /></Screen>;
+  if (!employeeId) return <Screen><Notice tone="primary" text={tx.me.noEmployee} /></Screen>;
   return (
     <Screen {...pull}>
       {balances.length > 0 && (
         <View style={styles.tiles}>
           {balances.map((b) => (
-            <StatTile key={b.type} value={`${b.remaining}`} label={vi.leave.balanceTile(vi.leave.types[b.type] ?? b.type, b.entitlement)}
-              tone={b.remaining <= 0 ? 'warning' : 'success'} note={b.pending > 0 ? vi.leave.pendingDays(b.pending) : undefined} />
+            <StatTile key={b.type} value={`${b.remaining}`} label={tx.leave.balanceTile(tx.leave.types[b.type] ?? b.type, b.entitlement)}
+              tone={b.remaining <= 0 ? 'warning' : 'success'} note={b.pending > 0 ? tx.leave.pendingDays(b.pending) : undefined} />
           ))}
         </View>
       )}
@@ -102,36 +102,36 @@ export default function LeaveScreen() {
       <ErrorText error={cancel.error} />
 
       {can(P.leave.create) && (
-        <Card title={vi.leave.new} icon="add-circle">
-          <Text style={styles.label}>{vi.leave.type}</Text>
+        <Card title={tx.leave.new} icon="add-circle">
+          <Text style={styles.label}>{tx.leave.type}</Text>
           <View style={styles.chips}>
-            {TYPES.map((t) => <Chip key={t} label={vi.leave.types[t]} selected={type === t} onPress={() => setType(t)} />)}
+            {TYPES.map((t) => <Chip key={t} label={tx.leave.types[t]} selected={type === t} onPress={() => setType(t)} />)}
           </View>
-          <Text style={styles.label}>{vi.leave.quick}</Text>
+          <Text style={styles.label}>{tx.leave.quick}</Text>
           <View style={styles.chips}>
-            <Chip label={vi.leave.today} onPress={() => quick(today, today)} selected={from === vnText(today) && to === vnText(today)} />
-            <Chip label={vi.leave.tomorrow} onPress={() => quick(addDays(today, 1), addDays(today, 1))}
+            <Chip label={tx.leave.today} onPress={() => quick(today, today)} selected={from === vnText(today) && to === vnText(today)} />
+            <Chip label={tx.leave.tomorrow} onPress={() => quick(addDays(today, 1), addDays(today, 1))}
               selected={from === vnText(addDays(today, 1)) && to === vnText(addDays(today, 1))} />
-            <Chip label={vi.leave.twoDays} onPress={() => quick(addDays(today, 1), addDays(today, 2))}
+            <Chip label={tx.leave.twoDays} onPress={() => quick(addDays(today, 1), addDays(today, 2))}
               selected={from === vnText(addDays(today, 1)) && to === vnText(addDays(today, 2))} />
           </View>
           <View style={styles.dates}>
-            <View style={{ flex: 1 }}><DateField testID="leave-from" label={vi.leave.from} value={from} onChange={(v) => { setFrom(v); if (!to || (vnTextToDate(to) ?? 0) < (vnTextToDate(v) ?? 0)) setTo(v); }} /></View>
-            <View style={{ flex: 1 }}><DateField testID="leave-to" label={vi.leave.to} value={to} onChange={setTo} /></View>
+            <View style={{ flex: 1 }}><DateField testID="leave-from" label={tx.leave.from} value={from} onChange={(v) => { setFrom(v); if (!to || (vnTextToDate(to) ?? 0) < (vnTextToDate(v) ?? 0)) setTo(v); }} /></View>
+            <View style={{ flex: 1 }}><DateField testID="leave-to" label={tx.leave.to} value={to} onChange={setTo} /></View>
           </View>
-          <Field label={vi.leave.reason} value={reason} onChangeText={setReason} multiline />
-          {invalid && <Notice tone="danger" text={vi.leave.invalidDate} />}
+          <Field label={tx.leave.reason} value={reason} onChangeText={setReason} multiline />
+          {invalid && <Notice tone="danger" text={tx.leave.invalidDate} />}
           <ErrorText error={create.error} />
-          <Button title={vi.leave.submitNow} icon="send" variant="primary" onPress={submit} loading={create.isPending} />
+          <Button title={tx.leave.submitNow} icon="send" variant="primary" onPress={submit} loading={create.isPending} />
         </Card>
       )}
 
-      <Card title={vi.leave.mine} icon="list">
+      <Card title={tx.leave.mine} icon="list">
         {mine.isLoading && <Loading />}
         <ErrorText error={mine.error} />
-        {mine.data?.items.length === 0 && <Empty text={vi.leave.none} icon="calendar-clear-outline" />}
+        {mine.data?.items.length === 0 && <Empty text={tx.leave.none} icon="calendar-clear-outline" />}
         {history.all > 0 && <SearchBox testID="leave-search" value={history.search} onChangeText={history.setSearch} count={{ shown: history.total, total: history.all }} />}
-        {history.all > 0 && history.total === 0 && <Muted>{vi.common.noMatch}</Muted>}
+        {history.all > 0 && history.total === 0 && <Muted>{tx.common.noMatch}</Muted>}
         {history.visible.map((l) => {
           const st = shownStatus(l);
           const cancellable = can(P.leave.cancel) && ((l.status === 'Draft' && !l.pendingApproval) || (l.status === 'Approved' && !l.pendingCancellation));
@@ -140,14 +140,14 @@ export default function LeaveScreen() {
               <IconBubble name={l.type === 'Sick' ? 'medkit' : 'calendar'} tone={approvalTone(st)} />
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={styles.itemHead}>
-                  <Text style={styles.itemTitle}>{vi.leave.types[l.type] ?? l.type}</Text>
-                  <Tag text={vi.leave.statuses[st] ?? l.status} tone={approvalTone(st)} />
+                  <Text style={styles.itemTitle}>{tx.leave.types[l.type] ?? l.type}</Text>
+                  <Tag text={tx.leave.statuses[st] ?? l.status} tone={approvalTone(st)} />
                 </View>
                 <Text style={styles.sub}>{`${formatDateTime(l.startAt)} → ${formatDateTime(l.endAt)}`}</Text>
                 {l.reason ? <Text style={styles.sub}>{l.reason}</Text> : null}
                 {cancellable && (
                   <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>
-                    <Button small icon="close-circle-outline" title={l.status === 'Approved' ? vi.leave.requestCancel : vi.leave.cancel}
+                    <Button small icon="close-circle-outline" title={l.status === 'Approved' ? tx.leave.requestCancel : tx.leave.cancel}
                       onPress={() => cancel.mutate(l)} loading={cancel.isPending && cancel.variables?.id === l.id} />
                   </View>
                 )}

@@ -97,6 +97,9 @@ dotnet run --project tools/ModelGen   # sinh lại thư mục Generated/ theo to
 16. Không sửa hoặc xóa test để làm test qua. Nếu cho rằng test sai, giải thích và hỏi.
 17. Không thêm thư viện NuGet/npm mới khi chưa nêu lý do trong mô tả PR.
 18. Phần sinh tự động (thư mục `Generated/`) không sửa tay; sửa mô hình hoặc ModelGen rồi sinh lại.
+19. Đa ngôn ngữ (ADR-0013): mọi chữ hiển thị cho người dùng phải có bản tiếng Anh. Máy chủ: câu tiếng Việt + mục trong `Localization/en.json`
+    của project (câu có tham số dùng `Texts.F`, chữ lưu vào CSDL mà hiển thị theo người xem dùng `LocalizedText.Encode`). Web/app: khóa trong
+    `vi.ts` và bản tiếng Anh tương ứng. Bảng biểu báo cáo, tệp xuất, tệp mẫu nhập giữ tiếng Việt.
 
 ## 7. Khi nhận một việc
 

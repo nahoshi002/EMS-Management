@@ -17,3 +17,4 @@ Trạng thái: Đề xuất → Đã chấp nhận → (Thay thế bởi NNNN). 
 | [0010](0010-approval-signing-toggles.md) | Bật/tắt trình duyệt (theo loại hồ sơ, số cấp, công tắc chung), trình ký văn bản, phát hành một bước | Đã chấp nhận |
 | [0011](0011-column-filters.md) | Lọc theo cột và tìm nâng cao cho danh sách | Đã chấp nhận |
 | [0012](0012-performance-caching.md) | Tối ưu hiệu năng: lấy theo lô (bỏ N+1), bộ nhớ tạm quyền 60 giây và trang chủ 30 giây, index, Outbox, sửa lỗi push/kênh/job | Đã chấp nhận |
+| [0013](0013-multilingual.md) | Đa ngôn ngữ: tiếng Việt + tiếng Anh (trừ bảng biểu báo cáo), ngôn ngữ theo tài khoản, bản dịch gốc trong mã + bản sửa trên CSDL | Đã chấp nhận |
