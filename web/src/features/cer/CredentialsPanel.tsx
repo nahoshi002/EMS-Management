@@ -7,7 +7,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { shortId } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
@@ -20,6 +19,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Credential = Schemas['EmployeeCredentialDto'];
 type CredStatus = 'Draft' | 'Pending' | 'Verified' | 'Rejected';
@@ -80,13 +80,13 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
               <EmployeeSelect value={filterEmployee} onChange={setFilterEmployee} />
             </div>
           )}
-          <Select allowClear placeholder={vi.cer.verification} style={{ width: 170 }} value={status} onChange={setStatus}
+          <Select allowClear placeholder={tx.cer.verification} style={{ width: 170 }} value={status} onChange={setStatus}
             options={statusOptions(['Draft', 'Pending', 'Verified', 'Rejected'])} />
         </div>
         <div className="ems-toolbar-actions">
-          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{tx.common.reload}</Button>
           {showEmployee && <ExportButton type="Employee_Credential" params={{ Employee_ID: effectiveEmployee, Status: status, Expired_Only: expiredOnly || undefined }} />}
-          {can(P.credential.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{vi.common.create}</Button>}
+          {can(P.credential.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{tx.common.create}</Button>}
         </div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
@@ -98,14 +98,14 @@ export function CredentialsPanel({ employeeId, showEmployee = false, openId }: {
         pageSize={20}
         scroll={{ x: 900 }}
         columns={[
-          ...(showEmployee || !employeeId ? [{ title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> }] : []),
-          { title: vi.cer.credentialType, dataIndex: 'credentialTypeId', render: (id: string) => types.name(id) },
-          { title: vi.shared.number, dataIndex: 'number', width: 130 },
-          { title: vi.shared.issuer, dataIndex: 'issuer' },
-          { title: vi.shared.validFrom, dataIndex: 'validFrom', width: 110, render: formatDate },
-          { title: vi.shared.validTo, width: 120, render: (_: unknown, c: Credential) => (c.noExpiry ? vi.shared.noExpiry : formatDate(c.validTo)) },
-          { title: vi.cer.verification, dataIndex: 'verificationStatus', width: 140, render: (s: string) => <StatusTag status={s} /> },
-          { title: '', width: 90, render: (_: unknown, c: Credential) => <Button size="small" onClick={() => setViewing(c.id)}>{vi.common.detail}</Button> },
+          ...(showEmployee || !employeeId ? [{ title: tx.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> }] : []),
+          { title: tx.cer.credentialType, dataIndex: 'credentialTypeId', render: (id: string) => types.name(id) },
+          { title: tx.shared.number, dataIndex: 'number', width: 130 },
+          { title: tx.shared.issuer, dataIndex: 'issuer' },
+          { title: tx.shared.validFrom, dataIndex: 'validFrom', width: 110, render: formatDate },
+          { title: tx.shared.validTo, width: 120, render: (_: unknown, c: Credential) => (c.noExpiry ? tx.shared.noExpiry : formatDate(c.validTo)) },
+          { title: tx.cer.verification, dataIndex: 'verificationStatus', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: '', width: 90, render: (_: unknown, c: Credential) => <Button size="small" onClick={() => setViewing(c.id)}>{tx.common.detail}</Button> },
         ]}
       />
       <CredentialFormModal open={creating} mode={{ kind: 'create', employeeId }} onClose={() => setCreating(false)} />
@@ -131,7 +131,7 @@ export function CredentialFormModal({ open, mode, onClose }: { open: boolean; mo
           noExpiry: mode.credential.noExpiry,
           documentId: mode.kind === 'edit' ? mode.credential.documentId : null,
         };
-  const title = mode.kind === 'create' ? `${vi.common.create} ${vi.nav2.credentials.toLowerCase()}` : mode.kind === 'edit' ? vi.common.edit : vi.cer.renew;
+  const title = mode.kind === 'create' ? `${tx.common.create} ${tx.nav2.credentials.toLowerCase()}` : mode.kind === 'edit' ? tx.common.edit : tx.cer.renew;
 
   return (
     <FormModal<CredentialValues>
@@ -139,7 +139,7 @@ export function CredentialFormModal({ open, mode, onClose }: { open: boolean; mo
       width={680}
       title={title}
       initialValues={initial}
-      extra={mode.kind === 'renew' ? <Alert type="info" showIcon message={vi.cer.renewHint} style={{ marginBottom: 12 }} /> : undefined}
+      extra={mode.kind === 'renew' ? <Alert type="info" showIcon message={tx.cer.renewHint} style={{ marginBottom: 12 }} /> : undefined}
       onSubmit={(v) => {
         if (mode.kind === 'create') {
           return unwrap(api.POST('/api/v1/Employee_Credential', { body: { employeeId: v.employeeId ?? null, credentialTypeId: v.credentialTypeId, ...details(v) } }));
@@ -163,26 +163,26 @@ function CredentialFields({ form, lockIdentity, typeOptions }: { form: FormInsta
   const noExpiry = Form.useWatch('noExpiry', form) as boolean | undefined;
   return (
     <>
-      <Form.Item name="employeeId" label={vi.cer.employee} extra={lockIdentity ? undefined : vi.cer.mine}>
+      <Form.Item name="employeeId" label={tx.cer.employee} extra={lockIdentity ? undefined : tx.cer.mine}>
         <EmployeeSelect disabled={lockIdentity} />
       </Form.Item>
-      <Form.Item name="credentialTypeId" label={vi.cer.credentialType} rules={required}>
+      <Form.Item name="credentialTypeId" label={tx.cer.credentialType} rules={required}>
         <Select showSearch filterOption={filterOption} options={typeOptions} disabled={lockIdentity && !!form.getFieldValue('credentialTypeId')} />
       </Form.Item>
       <Row gutter={12}>
-        <Col span={12}><Form.Item name="number" label={vi.shared.number} rules={required}><Input /></Form.Item></Col>
-        <Col span={12}><Form.Item name="issuer" label={vi.shared.issuer} rules={required}><Input /></Form.Item></Col>
+        <Col span={12}><Form.Item name="number" label={tx.shared.number} rules={required}><Input /></Form.Item></Col>
+        <Col span={12}><Form.Item name="issuer" label={tx.shared.issuer} rules={required}><Input /></Form.Item></Col>
       </Row>
       <Row gutter={12}>
-        <Col span={9}><Form.Item name="validFrom" label={vi.shared.validFrom} rules={required}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
+        <Col span={9}><Form.Item name="validFrom" label={tx.shared.validFrom} rules={required}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
         <Col span={9}>
-          <Form.Item name="validTo" label={vi.shared.validTo} rules={noExpiry ? [] : required}>
+          <Form.Item name="validTo" label={tx.shared.validTo} rules={noExpiry ? [] : required}>
             <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} disabled={!!noExpiry} />
           </Form.Item>
         </Col>
-        <Col span={6}><Form.Item name="noExpiry" valuePropName="checked" label=" "><Checkbox>{vi.shared.noExpiry}</Checkbox></Form.Item></Col>
+        <Col span={6}><Form.Item name="noExpiry" valuePropName="checked" label=" "><Checkbox>{tx.shared.noExpiry}</Checkbox></Form.Item></Col>
       </Row>
-      <Form.Item name="documentId" label={vi.shared.document}><DocumentSelect /></Form.Item>
+      <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect /></Form.Item>
     </>
   );
 }
@@ -204,58 +204,58 @@ function CredentialDrawer({ credentialId, onClose, onOpen }: { credentialId: str
 
   const submit = useApiMutation(
     (x: Credential) => unwrap(api.POST('/api/v1/Employee_Credential/{id}/Submit', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
-    { invalidate: [['credential']], success: vi.common.submitted },
+    { invalidate: [['credential']], success: tx.common.submitted },
   );
 
   return (
-    <Drawer open={credentialId !== null} onClose={onClose} width={860} destroyOnHidden title={c && v ? `${v.credentialTypeCode} · ${c.number}` : vi.common.loading}>
+    <Drawer open={credentialId !== null} onClose={onClose} width={860} destroyOnHidden title={c && v ? `${v.credentialTypeCode} · ${c.number}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {c && v && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.cer.employee}><EmployeeName id={c.employeeId} /></Descriptions.Item>
-            <Descriptions.Item label={vi.cer.credentialType}>{v.credentialTypeCode}</Descriptions.Item>
-            <Descriptions.Item label={vi.shared.issuer}>{c.issuer}</Descriptions.Item>
-            <Descriptions.Item label={vi.cer.verification}><StatusTag status={c.verificationStatus} /></Descriptions.Item>
-            <Descriptions.Item label={vi.shared.validFrom}>{formatDate(c.validFrom)}</Descriptions.Item>
-            <Descriptions.Item label={vi.shared.validTo}>{c.noExpiry ? vi.shared.noExpiry : formatDate(c.validTo)}</Descriptions.Item>
-            <Descriptions.Item label={vi.cer.previous}>
+            <Descriptions.Item label={tx.cer.employee}><EmployeeName id={c.employeeId} /></Descriptions.Item>
+            <Descriptions.Item label={tx.cer.credentialType}>{v.credentialTypeCode}</Descriptions.Item>
+            <Descriptions.Item label={tx.shared.issuer}>{c.issuer}</Descriptions.Item>
+            <Descriptions.Item label={tx.cer.verification}><StatusTag status={c.verificationStatus} /></Descriptions.Item>
+            <Descriptions.Item label={tx.shared.validFrom}>{formatDate(c.validFrom)}</Descriptions.Item>
+            <Descriptions.Item label={tx.shared.validTo}>{c.noExpiry ? tx.shared.noExpiry : formatDate(c.validTo)}</Descriptions.Item>
+            <Descriptions.Item label={tx.cer.previous}>
               {v.previousCredentialId ? <a onClick={() => onOpen(v.previousCredentialId!)}>{shortId(v.previousCredentialId)}</a> : '—'}
             </Descriptions.Item>
-            <Descriptions.Item label={vi.cer.renewed}>
+            <Descriptions.Item label={tx.cer.renewed}>
               {v.renewedCredentialId ? <a onClick={() => onOpen(v.renewedCredentialId!)}>{shortId(v.renewedCredentialId)}</a> : '—'}
             </Descriptions.Item>
           </Descriptions>
           <Space wrap>
-            {c.verificationStatus === 'Draft' && can(P.credential.create) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
+            {c.verificationStatus === 'Draft' && can(P.credential.create) && <Button size="small" onClick={() => setEditing(true)}>{tx.common.edit}</Button>}
             {c.verificationStatus === 'Draft' && can(P.credential.create) && (
-              <ConfirmButton title={`${vi.cer.submitVerify}?`} onConfirm={() => submit.mutate(c)}>{vi.cer.submitVerify}</ConfirmButton>
+              <ConfirmButton title={`${tx.cer.submitVerify}?`} onConfirm={() => submit.mutate(c)}>{tx.cer.submitVerify}</ConfirmButton>
             )}
             {c.verificationStatus === 'Pending' && can(P.credential.verify) && (
-              <Button size="small" type="primary" onClick={() => setVerifying(true)}>{vi.cer.verify}</Button>
+              <Button size="small" type="primary" onClick={() => setVerifying(true)}>{tx.cer.verify}</Button>
             )}
             {c.verificationStatus === 'Verified' && !v.renewedCredentialId && can(P.credential.create) && (
-              <Button size="small" onClick={() => setRenewing(true)}>{vi.cer.renew}</Button>
+              <Button size="small" onClick={() => setRenewing(true)}>{tx.cer.renew}</Button>
             )}
           </Space>
           <ClientTable
             rowKey="id"
             size="small"
-            title={() => vi.shared.history}
+            title={() => tx.shared.history}
             dataSource={v.history}
             columns={[
-              { title: vi.cer.conclusion, dataIndex: 'conclusion', width: 140, render: (s: string) => <Tag>{vi.cer.conclusions[s] ?? s}</Tag> },
-              { title: vi.cer.basis, dataIndex: 'basis' },
-              { title: vi.shared.user, dataIndex: 'verifierUserId', width: 160, render: (id: string) => users.name(id) || shortId(id) },
-              { title: vi.common.createdAt, dataIndex: 'verifiedAt', width: 150, render: formatDateTime },
+              { title: tx.cer.conclusion, dataIndex: 'conclusion', width: 140, render: (s: string) => <Tag>{tx.cer.conclusions[s] ?? s}</Tag> },
+              { title: tx.cer.basis, dataIndex: 'basis' },
+              { title: tx.shared.user, dataIndex: 'verifierUserId', width: 160, render: (id: string) => users.name(id) || shortId(id) },
+              { title: tx.common.createdAt, dataIndex: 'verifiedAt', width: 150, render: formatDateTime },
             ]}
           />
           <CredentialFormModal open={editing} mode={{ kind: 'edit', credential: c }} onClose={() => setEditing(false)} />
           <CredentialFormModal open={renewing} mode={{ kind: 'renew', credential: c }} onClose={() => setRenewing(false)} />
           <FormModal<{ conclusion: string; basis: string }>
             open={verifying}
-            title={vi.cer.verify}
-            extra={<Alert type="info" showIcon message={vi.labels.khongTuXacMinhHoSo} style={{ marginBottom: 12 }} />}
+            title={tx.cer.verify}
+            extra={<Alert type="info" showIcon message={tx.labels.khongTuXacMinhHoSo} style={{ marginBottom: 12 }} />}
             initialValues={{ conclusion: 'Verified' }}
             onSubmit={(x) =>
               unwrap(api.POST('/api/v1/Employee_Credential/{id}/Verify', { params: { path: { id: c.id } }, body: x, headers: ifMatch(c.rowVersion) }))
@@ -263,10 +263,10 @@ function CredentialDrawer({ credentialId, onClose, onOpen }: { credentialId: str
             invalidate={[['credential']]}
             onClose={() => setVerifying(false)}
           >
-            <Form.Item name="conclusion" label={vi.cer.conclusion} rules={required}>
-              <Select options={Object.entries(vi.cer.conclusions).map(([value, label]) => ({ value, label }))} />
+            <Form.Item name="conclusion" label={tx.cer.conclusion} rules={required}>
+              <Select options={Object.entries(tx.cer.conclusions).map(([value, label]) => ({ value, label }))} />
             </Form.Item>
-            <Form.Item name="basis" label={vi.cer.basis} rules={[{ required: true, whitespace: true, message: vi.common.required }]}>
+            <Form.Item name="basis" label={tx.cer.basis} rules={[{ required: true, whitespace: true, message: tx.common.required }]}>
               <Input.TextArea rows={3} />
             </Form.Item>
           </FormModal>

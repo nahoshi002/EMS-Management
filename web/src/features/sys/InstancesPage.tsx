@@ -6,7 +6,6 @@ import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { ReasonModal } from '@/shared/FormModal';
 import { useDepartmentOptions, useUserOptions } from '@/shared/lookups';
@@ -18,6 +17,7 @@ import { useListState } from '@/shared/useListState';
 import { resourceTypeLabel, resourceTypeOptions } from './WorkflowsPage';
 import { BarList, ChartCard } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx, locale } from '@/i18n';
 
 type Instance = Schemas['WorkflowInstanceListItemDto'];
 type InstanceStatus = 'Draft' | 'Submitted' | 'In_Review' | 'Approved' | 'Rejected' | 'Needs_Revision' | 'Cancelled';
@@ -38,30 +38,30 @@ export function InstancesPage() {
     })),
   });
   return (
-    <Card title={vi.sys.instances}>
+    <Card title={tx.sys.instances}>
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
-        searchPlaceholder={vi.common.searchSubmitter} // phiên duyệt không có mã/tên – tìm theo người trình (ui-gaps 2026-11-22)
+        searchPlaceholder={tx.common.searchSubmitter} // phiên duyệt không có mã/tên – tìm theo người trình (ui-gaps 2026-11-22)
         exportType="Workflow_Instance"
         exportParams={{ ...list.query, Status: status, Resource_Type: resourceType }}
         onReload={() => void q.refetch()}
         filters={(
           <>
-            <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+            <Select allowClear placeholder={tx.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
               options={statusOptions(['Draft', 'Submitted', 'In_Review', 'Approved', 'Rejected', 'Needs_Revision', 'Cancelled'])} />
-            <AutoComplete allowClear placeholder={vi.sys.resourceType} style={{ width: 240 }} options={resourceTypeOptions}
+            <AutoComplete allowClear placeholder={tx.sys.resourceType} style={{ width: 240 }} options={resourceTypeOptions}
               filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())}
               onChange={(v?: string) => { setResourceType(v?.trim() || undefined); list.resetPage(); }} />
           </>
         )}
       />
       <Table<Instance> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)} columns={list.columns([
-        { title: vi.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => resourceTypeLabel(t) },
-        { title: vi.sys.resourceId, render: (_, i) => <ResourceLink type={i.resourceType} id={i.resourceId} /> },
-        { title: vi.common.submitter, dataIndex: 'submittedByUserId', render: (id: string | null) => users.name(id) },
-        { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
-        { title: vi.labels.taoLuc, dataIndex: 'createdAt', width: 150, render: formatDateTime },
-        { title: '', width: 90, render: (_, i) => <Button size="small" onClick={() => setViewing(i.id)}>{vi.common.detail}</Button> },
+        { title: tx.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => resourceTypeLabel(t) },
+        { title: tx.sys.resourceId, render: (_, i) => <ResourceLink type={i.resourceType} id={i.resourceId} /> },
+        { title: tx.common.submitter, dataIndex: 'submittedByUserId', render: (id: string | null) => users.name(id) },
+        { title: tx.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
+        { title: tx.labels.taoLuc, dataIndex: 'createdAt', width: 150, render: formatDateTime },
+        { title: '', width: 90, render: (_, i) => <Button size="small" onClick={() => setViewing(i.id)}>{tx.common.detail}</Button> },
       ], q.data)} />
       <InstanceDrawer instanceId={viewing} onClose={() => setViewing(null)} />
     </Card>
@@ -85,33 +85,33 @@ function InstanceDrawer({ instanceId, onClose }: { instanceId: string | null; on
   );
   const isRunning = i ? running.includes(i.status) : false;
   return (
-    <Drawer open={instanceId !== null} onClose={onClose} width={900} destroyOnHidden title={i ? `${resourceTypeLabel(i.resourceType)} · ${formatDateTime(i.createdAt)}` : vi.common.loading}>
+    <Drawer open={instanceId !== null} onClose={onClose} width={900} destroyOnHidden title={i ? `${resourceTypeLabel(i.resourceType)} · ${formatDateTime(i.createdAt)}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {i && q.data && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={i.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.sys.resourceId}><ResourceLink type={i.resourceType} id={i.resourceId} /></Descriptions.Item>
+            <Descriptions.Item label={tx.common.status}><StatusTag status={i.status} /></Descriptions.Item>
+            <Descriptions.Item label={tx.sys.resourceId}><ResourceLink type={i.resourceType} id={i.resourceId} /></Descriptions.Item>
           </Descriptions>
           <Space wrap>
-            {can(P.workflowInstance.create) && isRunning && <Button size="small" onClick={() => setModal('withdraw')}>{vi.sys.withdraw}</Button>}
-            {can(P.workflowInstance.cancel) && isRunning && <Button size="small" danger onClick={() => setModal('cancel')}>{vi.sys.cancelInstance}</Button>}
+            {can(P.workflowInstance.create) && isRunning && <Button size="small" onClick={() => setModal('withdraw')}>{tx.sys.withdraw}</Button>}
+            {can(P.workflowInstance.cancel) && isRunning && <Button size="small" danger onClick={() => setModal('cancel')}>{tx.sys.cancelInstance}</Button>}
             {can(P.workflowInstance.manage) && i.status === 'Submitted' && (
-              <ConfirmButton title={`${vi.sys.resolveApprovers}?`} onConfirm={() => resolve.mutate()}>{vi.sys.resolveApprovers}</ConfirmButton>
+              <ConfirmButton title={`${tx.sys.resolveApprovers}?`} onConfirm={() => resolve.mutate()}>{tx.sys.resolveApprovers}</ConfirmButton>
             )}
           </Space>
-          <ClientTable size="small" rowKey="id" title={() => vi.sys.tasks} dataSource={q.data.tasks} columns={[
-            { title: vi.sys.stepCodeCol, dataIndex: 'stepCode', width: 120 },
-            { title: vi.sys.assignee, dataIndex: 'assignedUserId', render: (id: string, t) => <>{users.name(id)}{t.delegationId && ` (${vi.approval.viaDelegation})`}</> },
-            { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
-            { title: vi.sys.decision, dataIndex: 'decision', width: 120, render: (d: string | null) => (d ? <StatusTag status={d} /> : null) },
-            { title: vi.shared.reason, dataIndex: 'reason' },
-            { title: vi.sys.decidedAt, dataIndex: 'decidedAt', width: 150, render: formatDateTime },
+          <ClientTable size="small" rowKey="id" title={() => tx.sys.tasks} dataSource={q.data.tasks} columns={[
+            { title: tx.sys.stepCodeCol, dataIndex: 'stepCode', width: 120 },
+            { title: tx.sys.assignee, dataIndex: 'assignedUserId', render: (id: string, t) => <>{users.name(id)}{t.delegationId && ` (${tx.approval.viaDelegation})`}</> },
+            { title: tx.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
+            { title: tx.sys.decision, dataIndex: 'decision', width: 120, render: (d: string | null) => (d ? <StatusTag status={d} /> : null) },
+            { title: tx.shared.reason, dataIndex: 'reason' },
+            { title: tx.sys.decidedAt, dataIndex: 'decidedAt', width: 150, render: formatDateTime },
           ]} />
-          <ReasonModal open={modal === 'withdraw'} title={vi.sys.withdraw}
+          <ReasonModal open={modal === 'withdraw'} title={tx.sys.withdraw}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Workflow_Instance/{id}/Withdraw', { params: { path: { id: i.id } }, body: { reason }, headers: tag }))}
             invalidate={[['workflowInstance'], ['approval']]} onClose={() => setModal(null)} />
-          <ReasonModal open={modal === 'cancel'} title={vi.sys.cancelInstance}
+          <ReasonModal open={modal === 'cancel'} title={tx.sys.cancelInstance}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Workflow_Instance/{id}/Cancel', { params: { path: { id: i.id } }, body: { reason }, headers: tag }))}
             invalidate={[['workflowInstance'], ['approval']]} onClose={() => setModal(null)} />
         </Space>
@@ -133,9 +133,9 @@ export function WorkflowReportPage() {
   const r = q.data;
   const csv = (section: string) => void downloadFile(`/api/v1/Workflow_Instance/Report?From=${query.From}&To=${query.To}&Format=csv&Section=${section}`, `bao-cao-quy-trinh-${section}.csv`);
   return (
-    <Card title={vi.sys.report} extra={(
+    <Card title={tx.sys.report} extra={(
       <Space>
-        {['Summary', 'Units', 'Queue'].map((s) => <Button key={s} size="small" onClick={() => csv(s)}>{vi.sys.downloadCsv} {s}</Button>)}
+        {['Summary', 'Units', 'Queue'].map((s) => <Button key={s} size="small" onClick={() => csv(s)}>{tx.sys.downloadCsv} {s}</Button>)}
         <ReportFileButtons path="/api/v1/Workflow_Instance/Report" params={query} name="bao-cao-quy-trinh" />
       </Space>
     )}>
@@ -145,54 +145,54 @@ export function WorkflowReportPage() {
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.sys.total}>{r.total}</Descriptions.Item>
-            <Descriptions.Item label={vi.sys.heldForApprovers}>{r.heldForApprovers.length}</Descriptions.Item>
+            <Descriptions.Item label={tx.sys.total}>{r.total}</Descriptions.Item>
+            <Descriptions.Item label={tx.sys.heldForApprovers}>{r.heldForApprovers.length}</Descriptions.Item>
           </Descriptions>
           <Row gutter={[12, 12]}>
             <Col xs={24} lg={8}>
-              <ChartCard title={vi.charts.byResourceType}>
+              <ChartCard title={tx.charts.byResourceType}>
                 <BarList items={Object.entries(r.statuses.reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.resourceType]: (acc[x.resourceType] ?? 0) + x.count }), {}))
                   .map(([k, v]) => ({ key: k, label: resourceTypeLabel(k), value: v }))} />
               </ChartCard>
             </Col>
             <Col xs={24} lg={8}>
-              <ChartCard title={vi.charts.averageHours}>
-                <BarList format={(h) => `${h.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ`}
+              <ChartCard title={tx.charts.averageHours}>
+                <BarList format={(h) => tx.misc.hours(h.toLocaleString(locale(), { maximumFractionDigits: 1 }))}
                   items={r.durations.map((x) => ({ key: x.resourceType, label: resourceTypeLabel(x.resourceType), value: x.averageHours }))} />
               </ChartCard>
             </Col>
             <Col xs={24} lg={8}>
-              <ChartCard title={vi.charts.byUnit}>
-                <BarList items={r.units.map((u) => ({ key: u.departmentId ?? 'none', label: u.departmentName ?? (u.departmentId ? departments.name(u.departmentId) : vi.shared.unknown), value: u.total }))} />
+              <ChartCard title={tx.charts.byUnit}>
+                <BarList items={r.units.map((u) => ({ key: u.departmentId ?? 'none', label: u.departmentName ?? (u.departmentId ? departments.name(u.departmentId) : tx.shared.unknown), value: u.total }))} />
               </ChartCard>
             </Col>
           </Row>
           <Space align="start" wrap>
-            <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.status}`} title={() => `${vi.sys.resourceType} × ${vi.common.status}`} dataSource={r.statuses} columns={[
-              { title: vi.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
-              { title: vi.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
-              { title: vi.sys.total, dataIndex: 'count', width: 80 },
+            <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.status}`} title={() => `${tx.sys.resourceType} × ${tx.common.status}`} dataSource={r.statuses} columns={[
+              { title: tx.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
+              { title: tx.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
+              { title: tx.sys.total, dataIndex: 'count', width: 80 },
             ]} />
-            <ClientTable size="small" rowKey="resourceType" title={() => vi.shared.durations} dataSource={r.durations} columns={[
-              { title: vi.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
-              { title: vi.sys.completed, dataIndex: 'completed', width: 100 },
-              { title: vi.sys.averageHours, dataIndex: 'averageHours', width: 100, render: (h: number) => h.toFixed(1) },
+            <ClientTable size="small" rowKey="resourceType" title={() => tx.shared.durations} dataSource={r.durations} columns={[
+              { title: tx.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
+              { title: tx.sys.completed, dataIndex: 'completed', width: 100 },
+              { title: tx.sys.averageHours, dataIndex: 'averageHours', width: 100, render: (h: number) => h.toFixed(1) },
             ]} />
           </Space>
-          <ClientTable size="small" rowKey={(x) => x.departmentId ?? 'none'} title={() => vi.shared.bySubmitterUnit} dataSource={r.units} columns={[
-            { title: vi.labels.donVi, render: (_, u) => (u.departmentId ? `${u.departmentCode ?? ''} – ${u.departmentName ?? departments.name(u.departmentId)}` : vi.shared.unknown) },
-            { title: vi.sys.total, dataIndex: 'total', width: 80 },
-            { title: vi.sys.running, dataIndex: 'running', width: 90 },
-            { title: vi.labels.daDuyet, dataIndex: 'approved', width: 90 },
-            { title: vi.sys.rejectedOrReturned, dataIndex: 'rejectedOrReturned', width: 120 },
-            { title: vi.labels.daHuy, dataIndex: 'cancelled', width: 80 },
+          <ClientTable size="small" rowKey={(x) => x.departmentId ?? 'none'} title={() => tx.shared.bySubmitterUnit} dataSource={r.units} columns={[
+            { title: tx.labels.donVi, render: (_, u) => (u.departmentId ? `${u.departmentCode ?? ''} – ${u.departmentName ?? departments.name(u.departmentId)}` : tx.shared.unknown) },
+            { title: tx.sys.total, dataIndex: 'total', width: 80 },
+            { title: tx.sys.running, dataIndex: 'running', width: 90 },
+            { title: tx.labels.daDuyet, dataIndex: 'approved', width: 90 },
+            { title: tx.sys.rejectedOrReturned, dataIndex: 'rejectedOrReturned', width: 120 },
+            { title: tx.labels.daHuy, dataIndex: 'cancelled', width: 80 },
           ]} />
-          <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.stepCode}-${x.assignedUserId}`} title={() => vi.shared.currentQueue} dataSource={r.queue} columns={[
-            { title: vi.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
-            { title: vi.sys.stepCodeCol, dataIndex: 'stepCode', width: 120 },
-            { title: vi.sys.assignee, dataIndex: 'assignedUserId', render: (id: string) => users.name(id) },
-            { title: vi.sys.pending, dataIndex: 'pending', width: 90 },
-            { title: vi.sys.oldestDays, dataIndex: 'oldestPendingDays', width: 150 },
+          <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.stepCode}-${x.assignedUserId}`} title={() => tx.shared.currentQueue} dataSource={r.queue} columns={[
+            { title: tx.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
+            { title: tx.sys.stepCodeCol, dataIndex: 'stepCode', width: 120 },
+            { title: tx.sys.assignee, dataIndex: 'assignedUserId', render: (id: string) => users.name(id) },
+            { title: tx.sys.pending, dataIndex: 'pending', width: 90 },
+            { title: tx.sys.oldestDays, dataIndex: 'oldestPendingDays', width: 150 },
           ]} />
         </Space>
       )}

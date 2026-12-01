@@ -5,7 +5,8 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { changePasswordUrl } from '@/auth/oidc';
 import { NotificationBell } from '@/features/eml/NotificationCenter';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
+import { LanguageSwitch } from '@/shared/LanguageSwitch';
 
 const { Header, Content } = Layout;
 
@@ -25,23 +26,24 @@ export function PortalLayout() {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Header style={{ background: token.colorBgContainer, borderBottom: `1px solid ${token.colorBorderSecondary}`, display: 'flex', alignItems: 'center', gap: 24, padding: '0 24px' }}>
-        <Typography.Text strong style={{ fontSize: 18, whiteSpace: 'nowrap' }}>{vi.app.name} · {vi.portal.title}</Typography.Text>
+        <Typography.Text strong style={{ fontSize: 18, whiteSpace: 'nowrap' }}>{tx.app.name} · {tx.portal.title}</Typography.Text>
         <Menu
           mode="horizontal"
           selectedKeys={[selected]}
           style={{ flex: 1, minWidth: 0, borderBottom: 'none' }}
           items={[
-            { key: '/portal', icon: <FileTextOutlined />, label: vi.portal.cases },
-            { key: '/portal/profile', icon: <ShopOutlined />, label: vi.portal.profile },
+            { key: '/portal', icon: <FileTextOutlined />, label: tx.portal.cases },
+            { key: '/portal/profile', icon: <ShopOutlined />, label: tx.portal.profile },
           ]}
           onClick={(e) => navigate(e.key)}
         />
         <NotificationBell variant="portal" />
+        <LanguageSwitch account />
         <Dropdown
           menu={{
             items: [
-              ...(isOidcSession ? [{ key: 'password', icon: <KeyOutlined />, label: vi.auth.changePassword }] : []),
-              { key: 'logout', icon: <LogoutOutlined />, label: vi.auth.signOut },
+              ...(isOidcSession ? [{ key: 'password', icon: <KeyOutlined />, label: tx.auth.changePassword }] : []),
+              { key: 'logout', icon: <LogoutOutlined />, label: tx.auth.signOut },
             ],
             onClick: ({ key }) => {
               if (key === 'password') return window.location.assign(changePasswordUrl());

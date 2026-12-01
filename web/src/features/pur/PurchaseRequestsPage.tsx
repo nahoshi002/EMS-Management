@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
@@ -24,6 +23,7 @@ import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type PurchaseRequest = Schemas['PurchaseRequestDto'];
 type RequestDetail = Schemas['PurchaseRequestDetailDto'];
@@ -60,7 +60,7 @@ export function PurchaseRequestsPage() {
   });
 
   return (
-    <Card title={vi.pur.requests}>
+    <Card title={tx.pur.requests}>
       <ViewFilterTag view={awaitingOrder ? 'Awaiting_Order' : undefined} onClear={() => { setAwaitingOrder(false); url.clear('Awaiting_Order'); list.resetPage(); }} />
 <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
@@ -69,9 +69,9 @@ export function PurchaseRequestsPage() {
         onCreate={can(P.purchaseRequest.create) ? () => setCreating(true) : undefined}
         filters={
           <>
-            <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Draft', 'Approved', 'Rejected', 'Cancelled', 'Closed'])}
+            <Select allowClear placeholder={tx.common.status} style={{ width: 160 }} options={statusOptions(['Draft', 'Approved', 'Rejected', 'Cancelled', 'Closed'])}
               value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />
-            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.pur.department} style={{ width: 220 }} options={departments.options}
+            <Select allowClear showSearch filterOption={filterOption} placeholder={tx.pur.department} style={{ width: 220 }} options={departments.options}
               value={departmentId} onChange={(v) => { setDepartmentId(v); list.resetPage(); }} />
           </>
         }
@@ -82,12 +82,12 @@ export function PurchaseRequestsPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.pur.number, dataIndex: 'number', width: 140 },
-          { title: vi.pur.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
-          { title: vi.pur.reason, dataIndex: 'reason', ellipsis: true },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-          { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
-          { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{vi.common.detail}</Button> },
+          { title: tx.pur.number, dataIndex: 'number', width: 140 },
+          { title: tx.pur.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
+          { title: tx.pur.reason, dataIndex: 'reason', ellipsis: true },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
+          { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{tx.common.detail}</Button> },
         ], q.data)}
       />
       <RequestFormModal open={creating} onClose={() => setCreating(false)} onSaved={setViewing} />
@@ -108,7 +108,7 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
     <FormModal<RequestValues>
       open={open}
       width={980}
-      title={r ? `${vi.common.edit} ${r.number}` : `${vi.common.create} ${vi.pur.requests.toLowerCase()}`}
+      title={r ? `${tx.common.edit} ${r.number}` : `${tx.common.create} ${tx.pur.requests.toLowerCase()}`}
       initialValues={
         r && detail
           ? purchaseRequestValues(detail)
@@ -121,9 +121,9 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
           return { values: purchaseRequestValues(x), rowVersion: x.request.rowVersion };
         },
         compare: [
-          { name: 'departmentId', label: vi.pur.department, format: (v) => departments.name(v as string | null) || '—' },
-          { name: 'reason', label: vi.pur.reason },
-          { name: 'lines', label: vi.pur.lines },
+          { name: 'departmentId', label: tx.pur.department, format: (v) => departments.name(v as string | null) || '—' },
+          { name: 'reason', label: tx.pur.reason },
+          { name: 'lines', label: tx.pur.lines },
         ],
       } : undefined}
       onSubmit={async (v, rv) => {
@@ -137,28 +137,28 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
       onClose={onClose}
     >
       <Space wrap>
-        <Form.Item name="number" label={vi.pur.number} rules={required}><Input disabled={!!r} /></Form.Item>
-        <Form.Item name="departmentId" label={vi.pur.department} rules={required}>
+        <Form.Item name="number" label={tx.pur.number} rules={required}><Input disabled={!!r} /></Form.Item>
+        <Form.Item name="departmentId" label={tx.pur.department} rules={required}>
           <Select showSearch filterOption={filterOption} options={departments.options} style={{ width: 260 }} />
         </Form.Item>
-        {!r && <Form.Item name="projectId" label={vi.fin.project}><ResourceSelect type="Project" /></Form.Item>}
+        {!r && <Form.Item name="projectId" label={tx.fin.project}><ResourceSelect type="Project" /></Form.Item>}
       </Space>
-      <Form.Item name="reason" label={vi.pur.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
-      <Typography.Text strong>{vi.pur.lines}</Typography.Text>
+      <Form.Item name="reason" label={tx.pur.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
+      <Typography.Text strong>{tx.pur.lines}</Typography.Text>
       <Form.List name="lines">
         {(fields, { add, remove }) => (
           <>
             {fields.map((field) => (
               <Space key={field.key} align="start" wrap>
                 <Form.Item name={[field.name, 'id']} hidden><Input /></Form.Item>
-                <Form.Item name={[field.name, 'description']} rules={required}><Input placeholder={vi.pur.description} style={{ width: 240 }} /></Form.Item>
-                <Form.Item name={[field.name, 'quantity']} rules={required}><InputNumber placeholder={vi.pur.quantity} min={0} style={{ width: 100 }} /></Form.Item>
-                <Form.Item name={[field.name, 'estimatedAmount']} rules={required}><InputNumber placeholder={vi.pur.estimated} min={0} style={{ width: 150 }} /></Form.Item>
+                <Form.Item name={[field.name, 'description']} rules={required}><Input placeholder={tx.pur.description} style={{ width: 240 }} /></Form.Item>
+                <Form.Item name={[field.name, 'quantity']} rules={required}><InputNumber placeholder={tx.pur.quantity} min={0} style={{ width: 100 }} /></Form.Item>
+                <Form.Item name={[field.name, 'estimatedAmount']} rules={required}><InputNumber placeholder={tx.pur.estimated} min={0} style={{ width: 150 }} /></Form.Item>
                 <Form.Item name={[field.name, 'budgetLineId']} rules={required} style={{ width: 360 }}><BudgetLineSelect /></Form.Item>
                 <Button danger onClick={() => remove(field.name)} disabled={fields.length === 1}>−</Button>
               </Space>
             ))}
-            <Button onClick={() => add({ description: '', quantity: 1, estimatedAmount: 0, budgetLineId: '' })}>{vi.fin.addLine}</Button>
+            <Button onClick={() => add({ description: '', quantity: 1, estimatedAmount: 0, budgetLineId: '' })}>{tx.fin.addLine}</Button>
           </>
         )}
       </Form.List>
@@ -193,64 +193,64 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
   );
 
   return (
-    <Drawer open={requestId !== null} onClose={onClose} width={1040} destroyOnHidden title={r ? `${vi.pur.requests} ${r.number}` : vi.common.loading}>
+    <Drawer open={requestId !== null} onClose={onClose} width={1040} destroyOnHidden title={r ? `${tx.pur.requests} ${r.number}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.pur.department}>{departments.name(r.departmentId)}</Descriptions.Item>
-            <Descriptions.Item label={vi.pur.estimatedTotal}>{formatAmount(d.estimatedTotal)}</Descriptions.Item>
-            <Descriptions.Item label={vi.pur.reason} span={3}>{r.reason}</Descriptions.Item>
+            <Descriptions.Item label={tx.common.status}><StatusTag status={r.status} /></Descriptions.Item>
+            <Descriptions.Item label={tx.pur.department}>{departments.name(r.departmentId)}</Descriptions.Item>
+            <Descriptions.Item label={tx.pur.estimatedTotal}>{formatAmount(d.estimatedTotal)}</Descriptions.Item>
+            <Descriptions.Item label={tx.pur.reason} span={3}>{r.reason}</Descriptions.Item>
           </Descriptions>
           <WorkflowProgressLine resourceType="Purchase_Request" resourceId={r.id} />
           <Space wrap>
-            {r.status === 'Draft' && can(P.purchaseRequest.create) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
+            {r.status === 'Draft' && can(P.purchaseRequest.create) && <Button size="small" onClick={() => setEditing(true)}>{tx.common.edit}</Button>}
             {r.status === 'Draft' && can(P.purchaseRequest.submit) && (
               <SubmitButton resourceType="Purchase_Request" onConfirm={() => act.mutate({ x: r, action: 'Submit' })} />
             )}
             {['Draft', 'Approved'].includes(r.status) && can(P.purchaseRequest.create) && (
-              <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => act.mutate({ x: r, action: 'Cancel' })}>{vi.shared.cancel}</ConfirmButton>
+              <ConfirmButton title={`${tx.shared.cancel}?`} danger onConfirm={() => act.mutate({ x: r, action: 'Cancel' })}>{tx.shared.cancel}</ConfirmButton>
             )}
             {r.status === 'Approved' && can(P.purchaseRequest.create) && (
-              <ConfirmButton title={`${vi.pur.close}?`} onConfirm={() => act.mutate({ x: r, action: 'Close' })}>{vi.pur.close}</ConfirmButton>
+              <ConfirmButton title={`${tx.pur.close}?`} onConfirm={() => act.mutate({ x: r, action: 'Close' })}>{tx.pur.close}</ConfirmButton>
             )}
           </Space>
           <ClientTable
             rowKey="id"
             size="small"
-            title={() => vi.pur.lines}
+            title={() => tx.pur.lines}
             dataSource={d.lines}
             columns={[
-              { title: vi.pur.description, dataIndex: 'description' },
-              { title: vi.pur.quantity, dataIndex: 'quantity', width: 100, align: 'right' },
-              { title: vi.pur.estimated, dataIndex: 'estimatedAmount', width: 160, align: 'right', render: (n: number) => formatAmount(n) },
+              { title: tx.pur.description, dataIndex: 'description' },
+              { title: tx.pur.quantity, dataIndex: 'quantity', width: 100, align: 'right' },
+              { title: tx.pur.estimated, dataIndex: 'estimatedAmount', width: 160, align: 'right', render: (n: number) => formatAmount(n) },
             ]}
           />
           <Space>
-            <Typography.Text strong>{vi.pur.quotations}</Typography.Text>
-            <Typography.Text type="secondary">{vi.pur.requiredQuotations(d.requiredQuotations)}</Typography.Text>
-            {r.status === 'Approved' && can(P.quotation.manage) && <Button size="small" type="primary" onClick={() => setQuoting(true)}>{vi.pur.addQuotation}</Button>}
+            <Typography.Text strong>{tx.pur.quotations}</Typography.Text>
+            <Typography.Text type="secondary">{tx.pur.requiredQuotations(d.requiredQuotations)}</Typography.Text>
+            {r.status === 'Approved' && can(P.quotation.manage) && <Button size="small" type="primary" onClick={() => setQuoting(true)}>{tx.pur.addQuotation}</Button>}
           </Space>
           <ClientTable<Quotation>
             rowKey="id"
             size="small"
             dataSource={d.quotations}
             columns={[
-              { title: vi.pur.supplier, dataIndex: 'supplierId', render: (id: string) => suppliers.name(id) },
-              { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, x) => formatAmount(n, x.currencyCode) },
-              { title: vi.pur.validTo, dataIndex: 'validTo', width: 110, render: formatDate },
-              { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+              { title: tx.pur.supplier, dataIndex: 'supplierId', render: (id: string) => suppliers.name(id) },
+              { title: tx.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, x) => formatAmount(n, x.currencyCode) },
+              { title: tx.pur.validTo, dataIndex: 'validTo', width: 110, render: formatDate },
+              { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
               {
                 title: '',
                 width: 200,
                 render: (_, x) => (
                   <Space>
                     {x.status === 'Received' && r.status === 'Approved' && can(P.quotation.manage) && (
-                      <Button size="small" onClick={() => setSelecting(x)}>{vi.pur.select}</Button>
+                      <Button size="small" onClick={() => setSelecting(x)}>{tx.pur.select}</Button>
                     )}
                     {x.status === 'Selected' && can(P.purchaseOrder.manage) && (
-                      <Button size="small" type="primary" onClick={() => setOrdering(x)}>{vi.common.create} {vi.pur.orders.toLowerCase()}</Button>
+                      <Button size="small" type="primary" onClick={() => setOrdering(x)}>{tx.common.create} {tx.pur.orders.toLowerCase()}</Button>
                     )}
                   </Space>
                 ),
@@ -260,7 +260,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
           <RequestFormModal open={editing} detail={d} onClose={() => setEditing(false)} />
           <FormModal<{ supplierId: string; amount: number; currencyCode: string; validTo: Dayjs | null; documentId: string | null }>
             open={quoting}
-            title={vi.pur.addQuotation}
+            title={tx.pur.addQuotation}
             initialValues={{ currencyCode: 'VND' }}
             onSubmit={(v) =>
               unwrap(api.POST('/api/v1/Supplier_Quotation', {
@@ -270,18 +270,18 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
             invalidate={[key]}
             onClose={() => setQuoting(false)}
           >
-            <Form.Item name="supplierId" label={vi.pur.supplier} rules={required}><Select showSearch filterOption={filterOption} options={suppliers.options} /></Form.Item>
+            <Form.Item name="supplierId" label={tx.pur.supplier} rules={required}><Select showSearch filterOption={filterOption} options={suppliers.options} /></Form.Item>
             <Space>
-              <Form.Item name="amount" label={vi.fin.amount} rules={required}><InputNumber min={0} style={{ width: 220 }} /></Form.Item>
-              <Form.Item name="currencyCode" label={vi.fin.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} /></Form.Item>
-              <Form.Item name="validTo" label={vi.pur.validTo}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+              <Form.Item name="amount" label={tx.fin.amount} rules={required}><InputNumber min={0} style={{ width: 220 }} /></Form.Item>
+              <Form.Item name="currencyCode" label={tx.fin.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} /></Form.Item>
+              <Form.Item name="validTo" label={tx.pur.validTo}><DatePicker format="DD/MM/YYYY" /></Form.Item>
             </Space>
-            <Form.Item name="documentId" label={vi.shared.document}><DocumentSelect /></Form.Item>
+            <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect /></Form.Item>
           </FormModal>
           <ReasonModal
             open={selecting !== null}
             danger={false}
-            title={`${vi.pur.select} · ${selecting ? suppliers.name(selecting.supplierId) : ''}`}
+            title={`${tx.pur.select} · ${selecting ? suppliers.name(selecting.supplierId) : ''}`}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Supplier_Quotation/{id}/Select', { params: { path: { id: selecting!.id } }, body: { reason } }))}
             invalidate={[key]}
             onClose={() => setSelecting(null)}

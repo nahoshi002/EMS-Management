@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { formatAmount } from '@/shared/format';
@@ -14,6 +13,7 @@ import { statusOptions } from '@/shared/StatusTag';
 import { ExportButton, ReportFileButtons } from '@/shared/PageParts';
 import { CareTasksTable } from './CustomerTabs';
 import { BarList, ChartCard, RateMeter } from '@/shared/charts';
+import { tx } from '@/i18n';
 
 type CareStatus = 'Open' | 'Done' | 'Cancelled';
 
@@ -40,13 +40,13 @@ export function CareTasksPage() {
     })),
   });
   return (
-    <Card title={vi.crm.careTasks}>
+    <Card title={tx.crm.careTasks}>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
-        <Select allowClear showSearch filterOption={filterOption} placeholder={vi.crm.customers} style={{ width: 240 }} options={customers.options} value={customerId} onChange={setCustomerId} />
-        <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Done', 'Cancelled'])} value={status} onChange={setStatus} />
-        <DatePicker placeholder={`${vi.crm.dueAt} ≤`} format="DD/MM/YYYY" value={dueBefore} onChange={setDueBefore} />
-        <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.labels.cuaToi}</Checkbox>
+        <Select allowClear showSearch filterOption={filterOption} placeholder={tx.crm.customers} style={{ width: 240 }} options={customers.options} value={customerId} onChange={setCustomerId} />
+        <Select allowClear placeholder={tx.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Done', 'Cancelled'])} value={status} onChange={setStatus} />
+        <DatePicker placeholder={`${tx.crm.dueAt} ≤`} format="DD/MM/YYYY" value={dueBefore} onChange={setDueBefore} />
+        <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{tx.labels.cuaToi}</Checkbox>
         </div>
         <div className="ems-toolbar-actions">
           <ExportButton type="Customer_Care_Task" params={{
@@ -72,7 +72,7 @@ export function CrmReportPage() {
   const dict = (o: Record<string, number> | undefined, label?: Record<string, string>) =>
     Object.entries(o ?? {}).map(([k, v]) => ({ key: k, name: label?.[k] ?? k, value: v }));
   return (
-    <Card title={vi.crm.report}>
+    <Card title={tx.crm.report}>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
           <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
@@ -86,40 +86,40 @@ export function CrmReportPage() {
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.labels.coSoTinh}>{r.customerBasis} ({r.customersInBasis})</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.khachHangMoi}>{r.newCustomers}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.dangHoatDong}>{r.activeCustomers}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.giuChan}>{r.retainedCustomers}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.coHoiMo}>{r.openOpportunities} · {formatAmount(r.openExpectedAmount)}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.giaTriCoTrongSo}>{formatAmount(r.weightedExpectedAmount)}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.thang}>{r.wonOpportunities} · {formatAmount(r.wonExpectedAmount)}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.coSoTinh}>{r.customerBasis} ({r.customersInBasis})</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.khachHangMoi}>{r.newCustomers}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.dangHoatDong}>{r.activeCustomers}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.giuChan}>{r.retainedCustomers}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.coHoiMo}>{r.openOpportunities} · {formatAmount(r.openExpectedAmount)}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.giaTriCoTrongSo}>{formatAmount(r.weightedExpectedAmount)}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.thang}>{r.wonOpportunities} · {formatAmount(r.wonExpectedAmount)}</Descriptions.Item>
             <Descriptions.Item label="Thua">{r.lostOpportunities}</Descriptions.Item>
-            <Descriptions.Item label={vi.crm.interactions}>{r.interactions}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.lichChamSocDenHan}>{r.careTasksDue}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.hoanThanhDungHan}>{r.careTasksDoneOnTime}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.quaHan}>{r.careTasksOverdue}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.daThuFin} span={3}>
+            <Descriptions.Item label={tx.crm.interactions}>{r.interactions}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.lichChamSocDenHan}>{r.careTasksDue}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.hoanThanhDungHan}>{r.careTasksDoneOnTime}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.quaHan}>{r.careTasksOverdue}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.daThuFin} span={3}>
               {r.collectedFromFinance === null ? '—' : r.collectedFromFinance.map((a) => formatAmount(a.amount, a.currencyCode)).join('; ')}
             </Descriptions.Item>
           </Descriptions>
           {r.amountNote && <Alert type="info" showIcon message={r.amountNote} />}
           <Row gutter={[12, 12]}>
             <Col xs={24} lg={12}>
-              <ChartCard title={vi.charts.rates}>
-                <RateMeter label={vi.charts.careOnTime} part={r.careTasksDoneOnTime} total={r.careTasksDue} warnBelow={0.8} />
-                <RateMeter label={vi.charts.winRate} part={r.wonOpportunities} total={r.wonOpportunities + r.lostOpportunities} />
-                <RateMeter label={vi.charts.surveyResponse} part={r.surveys.answered} total={r.surveys.invited} />
+              <ChartCard title={tx.charts.rates}>
+                <RateMeter label={tx.charts.careOnTime} part={r.careTasksDoneOnTime} total={r.careTasksDue} warnBelow={0.8} />
+                <RateMeter label={tx.charts.winRate} part={r.wonOpportunities} total={r.wonOpportunities + r.lostOpportunities} />
+                <RateMeter label={tx.charts.surveyResponse} part={r.surveys.answered} total={r.surveys.invited} />
               </ChartCard>
             </Col>
-            <Col xs={24} lg={12}><ChartCard title={vi.crm.stage}><BarList items={dict(r.opportunitiesByStage).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
-            <Col xs={24} lg={12}><ChartCard title={vi.crm.interactionType}><BarList items={dict(r.interactionsByType, vi.crm.interactionTypes).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={tx.crm.stage}><BarList items={dict(r.opportunitiesByStage).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={tx.crm.interactionType}><BarList items={dict(r.interactionsByType, tx.crm.interactionTypes).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
             <Col xs={24} lg={12}>
-              <ChartCard title={`${vi.crm.programs.survey.score} · ${vi.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}>
-                <BarList sort={false} items={dict(r.surveys.byScore).sort((a, b) => a.key.localeCompare(b.key)).map((x) => ({ key: x.key, label: vi.charts.score(x.key), value: x.value }))} />
+              <ChartCard title={`${tx.crm.programs.survey.score} · ${tx.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}>
+                <BarList sort={false} items={dict(r.surveys.byScore).sort((a, b) => a.key.localeCompare(b.key)).map((x) => ({ key: x.key, label: tx.charts.score(x.key), value: x.value }))} />
               </ChartCard>
             </Col>
           </Row>
-          <div style={{ color: '#888' }}>{vi.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
+          <div style={{ color: '#888' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}
     </Card>

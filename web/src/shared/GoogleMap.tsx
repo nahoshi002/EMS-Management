@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Spin } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { api, unwrap } from '@/api/client';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 // Google Maps (quyết định 2026-11-23): Maps JavaScript API nạp trực tiếp từ Google (không thêm gói npm). API key trình duyệt đặt ở
 // Quản trị → Cấu hình hệ thống (Maps:Google:ApiKey); chưa đặt thì các màn hình vẫn dùng ô nhập tọa độ như cũ.
@@ -19,11 +19,11 @@ function loadGoogleMaps(apiKey: string): Promise<GoogleNs> {
   loading = new Promise((resolve, reject) => {
     const callback = `__emsMapsReady${Date.now()}`;
     w[callback] = () => resolve(w.google);
-    w.gm_authFailure = () => reject(new Error(vi.maps.authFailed));
+    w.gm_authFailure = () => reject(new Error(tx.maps.authFailed));
     const script = document.createElement('script');
     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=${callback}&language=vi&region=VN`;
     script.async = true;
-    script.onerror = () => { loading = null; reject(new Error(vi.maps.loadFailed)); };
+    script.onerror = () => { loading = null; reject(new Error(tx.maps.loadFailed)); };
     document.head.appendChild(script);
   });
   return loading;
@@ -141,7 +141,7 @@ export function GoogleMap({ circles = [], points = [], height = 360, editable, o
   }
 
   if (config.isLoading) return <Spin />;
-  if (!key) return <Alert type="info" showIcon message={vi.maps.noKey} />;
+  if (!key) return <Alert type="info" showIcon message={tx.maps.noKey} />;
   return (
     <>
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 8 }} />}

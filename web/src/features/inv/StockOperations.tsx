@@ -7,7 +7,6 @@ import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
@@ -22,6 +21,7 @@ import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Movement = Schemas['StockMovementDto'];
 type MovementDetail = Schemas['StockMovementDetailDto'];
@@ -29,7 +29,7 @@ type MovementType = 'Receipt' | 'Issue' | 'Return' | 'Transfer' | 'Adjustment' |
 type MovementStatus = 'Draft' | 'Posted' | 'Reversed' | 'Cancelled';
 /** Loại chứng từ lập tay (Điều chỉnh do kiểm kê sinh, Đảo do thao tác đảo). */
 const CREATABLE: MovementType[] = ['Receipt', 'Issue', 'Return', 'Transfer'];
-const typeOptions = (types: MovementType[]) => types.map((t) => ({ value: t, label: vi.inv.types[t] }));
+const typeOptions = (types: MovementType[]) => types.map((t) => ({ value: t, label: tx.inv.types[t] }));
 
 interface MovementLine {
   itemId: string;
@@ -87,13 +87,13 @@ export function MovementsPage() {
 
   return (
     <Card
-      title={vi.inv.movements}
+      title={tx.inv.movements}
       extra={
         can(P.invReport.read) && (
           <Space wrap>
             <DatePicker.RangePicker size="small" format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
-            <Button size="small" icon={<DownloadOutlined />} onClick={() => void report()}>{vi.inv.report}</Button>
-            <Button size="small" icon={<DownloadOutlined />} onClick={() => void report('Consumption')}>{vi.inv.consumption}</Button>
+            <Button size="small" icon={<DownloadOutlined />} onClick={() => void report()}>{tx.inv.report}</Button>
+            <Button size="small" icon={<DownloadOutlined />} onClick={() => void report('Consumption')}>{tx.inv.consumption}</Button>
             <ReportFileButtons path="/api/v1/Stock_Movement/Report" name="nhap-xuat-ton"
               params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]), Warehouse_ID: warehouseId }} />
           </Space>
@@ -107,11 +107,11 @@ export function MovementsPage() {
         onCreate={can(P.stockMovement.create) ? () => setCreating(true) : undefined}
         filters={
           <>
-            <Select allowClear placeholder={vi.inv.type} style={{ width: 150 }} options={typeOptions(['Receipt', 'Issue', 'Return', 'Transfer', 'Adjustment', 'Reversal'])}
+            <Select allowClear placeholder={tx.inv.type} style={{ width: 150 }} options={typeOptions(['Receipt', 'Issue', 'Return', 'Transfer', 'Adjustment', 'Reversal'])}
               value={type} onChange={(v) => { setType(v); list.resetPage(); }} />
-            <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Draft', 'Posted', 'Reversed', 'Cancelled'])}
+            <Select allowClear placeholder={tx.common.status} style={{ width: 150 }} options={statusOptions(['Draft', 'Posted', 'Reversed', 'Cancelled'])}
               value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />
-            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options}
+            <Select allowClear showSearch filterOption={filterOption} placeholder={tx.inv.warehouse} style={{ width: 220 }} options={warehouses.options}
               value={warehouseId} onChange={(v) => { setWarehouseId(v); list.resetPage(); }} />
           </>
         }
@@ -122,13 +122,13 @@ export function MovementsPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.inv.number, dataIndex: 'number', width: 140 },
-          { title: vi.inv.type, dataIndex: 'type', width: 120, render: (t: string) => vi.inv.types[t] ?? t },
-          { title: vi.inv.warehouse, dataIndex: 'warehouseId', render: (id: string) => warehouses.name(id) },
-          { title: vi.inv.destination, dataIndex: 'destinationWarehouseId', render: (id: string | null) => warehouses.name(id) },
-          { title: vi.inv.occurredAt, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-          { title: '', width: 90, render: (_, m) => <Button size="small" onClick={() => setViewing(m.id)}>{vi.common.detail}</Button> },
+          { title: tx.inv.number, dataIndex: 'number', width: 140 },
+          { title: tx.inv.type, dataIndex: 'type', width: 120, render: (t: string) => tx.inv.types[t] ?? t },
+          { title: tx.inv.warehouse, dataIndex: 'warehouseId', render: (id: string) => warehouses.name(id) },
+          { title: tx.inv.destination, dataIndex: 'destinationWarehouseId', render: (id: string | null) => warehouses.name(id) },
+          { title: tx.inv.occurredAt, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: '', width: 90, render: (_, m) => <Button size="small" onClick={() => setViewing(m.id)}>{tx.common.detail}</Button> },
         ], q.data)}
       />
       <MovementFormModal open={creating} onClose={() => setCreating(false)} onSaved={setViewing} />
@@ -151,7 +151,7 @@ function MovementFormModal({ open, detail, onClose, onSaved }: { open: boolean; 
     <FormModal<MovementValues>
       open={open}
       width={1040}
-      title={m ? `${vi.common.edit} ${m.number}` : `${vi.common.create} ${vi.inv.movements.toLowerCase()}`}
+      title={m ? `${tx.common.edit} ${m.number}` : `${tx.common.create} ${tx.inv.movements.toLowerCase()}`}
       initialValues={m && detail ? movementValues(detail) : { type: 'Receipt', occurredAt: dayjs(), lines: [{ quantity: 1 } as MovementLine] }}
       versioned={m ? {
         rowVersion: m.rowVersion,
@@ -160,13 +160,13 @@ function MovementFormModal({ open, detail, onClose, onSaved }: { open: boolean; 
           return { values: movementValues(x), rowVersion: x.movement.rowVersion };
         },
         compare: [
-          { name: 'warehouseId', label: vi.inv.warehouse, format: (v) => warehouses.name(v as string | null) || '—' },
-          { name: 'destinationWarehouseId', label: vi.inv.destination, format: (v) => warehouses.name(v as string | null) || '—' },
-          { name: 'occurredAt', label: vi.inv.occurredAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
-          { name: 'lines', label: vi.inv.lines },
+          { name: 'warehouseId', label: tx.inv.warehouse, format: (v) => warehouses.name(v as string | null) || '—' },
+          { name: 'destinationWarehouseId', label: tx.inv.destination, format: (v) => warehouses.name(v as string | null) || '—' },
+          { name: 'occurredAt', label: tx.inv.occurredAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
+          { name: 'lines', label: tx.inv.lines },
         ],
       } : undefined}
-      extra={<Alert type="info" showIcon message={vi.labels.soLuongNhapTheoDonVi} style={{ marginBottom: 12 }} />}
+      extra={<Alert type="info" showIcon message={tx.labels.soLuongNhapTheoDonVi} style={{ marginBottom: 12 }} />}
       onSubmit={async (v, rv) => {
         const lines = v.lines.map((l) => ({
           itemId: l.itemId, quantity: l.quantity, unit: l.unit || null,
@@ -186,36 +186,36 @@ function MovementFormModal({ open, detail, onClose, onSaved }: { open: boolean; 
       {(form) => (
         <>
           <Space wrap>
-            <Form.Item name="type" label={vi.inv.type} rules={required}><Select options={typeOptions(CREATABLE)} style={{ width: 150 }} disabled={!!m} /></Form.Item>
-            <Form.Item name="number" label={vi.inv.number} rules={required}><Input disabled={!!m} /></Form.Item>
-            <Form.Item name="warehouseId" label={vi.inv.warehouse} rules={required}><Select showSearch filterOption={filterOption} options={warehouses.options} style={{ width: 220 }} /></Form.Item>
+            <Form.Item name="type" label={tx.inv.type} rules={required}><Select options={typeOptions(CREATABLE)} style={{ width: 150 }} disabled={!!m} /></Form.Item>
+            <Form.Item name="number" label={tx.inv.number} rules={required}><Input disabled={!!m} /></Form.Item>
+            <Form.Item name="warehouseId" label={tx.inv.warehouse} rules={required}><Select showSearch filterOption={filterOption} options={warehouses.options} style={{ width: 220 }} /></Form.Item>
             <Form.Item noStyle shouldUpdate={(a: MovementValues, b: MovementValues) => a.type !== b.type}>
               {() =>
                 form.getFieldValue('type') === 'Transfer' && (
-                  <Form.Item name="destinationWarehouseId" label={vi.inv.destination} rules={required}>
+                  <Form.Item name="destinationWarehouseId" label={tx.inv.destination} rules={required}>
                     <Select showSearch filterOption={filterOption} options={warehouses.options} style={{ width: 220 }} />
                   </Form.Item>
                 )
               }
             </Form.Item>
-            <Form.Item name="occurredAt" label={vi.inv.occurredAt} rules={required}><DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" /></Form.Item>
+            <Form.Item name="occurredAt" label={tx.inv.occurredAt} rules={required}><DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" /></Form.Item>
           </Space>
-          <Typography.Text strong>{vi.inv.lines}</Typography.Text>
+          <Typography.Text strong>{tx.inv.lines}</Typography.Text>
           <Form.List name="lines">
             {(fields, { add, remove }) => (
               <>
                 {fields.map((field) => (
                   <Space key={field.key} align="start" wrap>
-                    <Form.Item name={[field.name, 'itemId']} rules={required}><Select showSearch filterOption={filterOption} placeholder={vi.inv.item} options={items.options} style={{ width: 240 }} /></Form.Item>
-                    <Form.Item name={[field.name, 'quantity']} rules={required}><InputNumber placeholder={vi.inv.quantity} min={0} style={{ width: 110 }} /></Form.Item>
-                    <Form.Item name={[field.name, 'unit']}><Input placeholder={vi.inv.unit} style={{ width: 90 }} /></Form.Item>
+                    <Form.Item name={[field.name, 'itemId']} rules={required}><Select showSearch filterOption={filterOption} placeholder={tx.inv.item} options={items.options} style={{ width: 240 }} /></Form.Item>
+                    <Form.Item name={[field.name, 'quantity']} rules={required}><InputNumber placeholder={tx.inv.quantity} min={0} style={{ width: 110 }} /></Form.Item>
+                    <Form.Item name={[field.name, 'unit']}><Input placeholder={tx.inv.unit} style={{ width: 90 }} /></Form.Item>
                     <LineLotFields name={field.name} />
-                    <Form.Item name={[field.name, 'expiryDate']}><DatePicker placeholder={vi.inv.expiry} format="DD/MM/YYYY" /></Form.Item>
-                    <Form.Item name={[field.name, 'unitPrice']}><InputNumber placeholder={vi.inv.unitPrice} min={0} style={{ width: 130 }} /></Form.Item>
+                    <Form.Item name={[field.name, 'expiryDate']}><DatePicker placeholder={tx.inv.expiry} format="DD/MM/YYYY" /></Form.Item>
+                    <Form.Item name={[field.name, 'unitPrice']}><InputNumber placeholder={tx.inv.unitPrice} min={0} style={{ width: 130 }} /></Form.Item>
                     <Button danger onClick={() => remove(field.name)} disabled={fields.length === 1}>−</Button>
                   </Space>
                 ))}
-                <Button onClick={() => add({ quantity: 1 })}>{vi.fin.addLine}</Button>
+                <Button onClick={() => add({ quantity: 1 })}>{tx.fin.addLine}</Button>
               </>
             )}
           </Form.List>
@@ -262,7 +262,7 @@ function LineLotFields({ name }: { name: number }) {
     queryFn: () => unwrap(api.GET('/api/v1/Stock_Reservation', { params: { query: { Warehouse_ID: warehouseId!, Status: 'Open' } } })),
     enabled: type === 'Issue' && !!warehouseId && can(P.stockReservation.read),
   });
-  const lotLabel = (l: Schemas['StockLotDto']) => `${l.number}${l.expiryDate ? ` · ${vi.inv.expiry} ${formatDate(l.expiryDate)}` : ''}`;
+  const lotLabel = (l: Schemas['StockLotDto']) => `${l.number}${l.expiryDate ? ` · ${tx.inv.expiry} ${formatDate(l.expiryDate)}` : ''}`;
   const current = stockLotId ? lots.data?.find((l) => l.id === stockLotId) : undefined;
   const open = (reservations.data ?? []).filter((r) => r.reservation.itemId === itemId && r.openQuantity > 0);
   const source = (r: Schemas['StockReservationDto']) => (r.sourceType === 'Department' ? departments.name(r.sourceId) : `${r.sourceType} ${shortId(r.sourceId)}`);
@@ -271,8 +271,8 @@ function LineLotFields({ name }: { name: number }) {
       <Form.Item name={[name, 'stockLotId']} hidden><Input /></Form.Item>
       <Form.Item name={[name, 'lotNumber']}>
         <AutoComplete
-          aria-label={vi.inv.lotNumber}
-          placeholder={current ? current.number : vi.inv.lotNumber}
+          aria-label={tx.inv.lotNumber}
+          placeholder={current ? current.number : tx.inv.lotNumber}
           options={(lots.data ?? []).map((l) => ({ value: l.number, label: lotLabel(l) }))}
           filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
           style={{ width: 190 }}
@@ -282,10 +282,10 @@ function LineLotFields({ name }: { name: number }) {
         <Form.Item name={[name, 'sourceLineId']}>
           <Select
             allowClear
-            aria-label={vi.inv.reservationLink}
-            placeholder={vi.inv.reservationLink}
+            aria-label={tx.inv.reservationLink}
+            placeholder={tx.inv.reservationLink}
             style={{ width: 240 }}
-            options={open.map((r) => ({ value: r.reservation.id, label: `${source(r.reservation)} · ${vi.inv.open} ${formatAmount(r.openQuantity)}` }))}
+            options={open.map((r) => ({ value: r.reservation.id, label: `${source(r.reservation)} · ${tx.inv.open} ${formatAmount(r.openQuantity)}` }))}
             onChange={(id?: string) => {
               const lot = open.find((r) => r.reservation.id === id)?.reservation.stockLotId;
               if (lot && !form.getFieldValue(['lines', name, 'lotNumber'])) form.setFieldValue(['lines', name, 'stockLotId'], lot);
@@ -307,7 +307,7 @@ function useReservationNames(warehouseId: string | undefined): Map<string, strin
     enabled: !!warehouseId && can(P.stockReservation.read),
   });
   return useMemo(() => new Map((q.data ?? []).map(({ reservation: r }) => [r.id,
-    `${r.sourceType === 'Department' ? departments.name(r.sourceId) : `${r.sourceType} ${shortId(r.sourceId)}`} · ${vi.inv.quantity} ${formatAmount(r.quantity)}`])),
+    `${r.sourceType === 'Department' ? departments.name(r.sourceId) : `${r.sourceType} ${shortId(r.sourceId)}`} · ${tx.inv.quantity} ${formatAmount(r.quantity)}`])),
   [q.data, departments]);
 }
 
@@ -334,41 +334,41 @@ function MovementDrawer({ movementId, onClose, onOpen }: { movementId: string | 
     { invalidate: [['stockMovement'], ['stock']] },
   );
   return (
-    <Drawer open={movementId !== null} onClose={onClose} width={960} destroyOnHidden title={m ? `${vi.inv.types[m.type] ?? m.type} ${m.number}` : vi.common.loading}>
+    <Drawer open={movementId !== null} onClose={onClose} width={960} destroyOnHidden title={m ? `${tx.inv.types[m.type] ?? m.type} ${m.number}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {m && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={m.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.inv.warehouse}>{warehouses.name(m.warehouseId)}</Descriptions.Item>
-            <Descriptions.Item label={vi.inv.destination}>{warehouses.name(m.destinationWarehouseId)}</Descriptions.Item>
-            <Descriptions.Item label={vi.inv.occurredAt}>{formatDateTime(m.occurredAt)}</Descriptions.Item>
-            <Descriptions.Item label={vi.inv.reverse} span={2}>{d.reversalId ? <a onClick={() => onOpen(d.reversalId!)}>{shortId(d.reversalId)}</a> : '—'}</Descriptions.Item>
+            <Descriptions.Item label={tx.common.status}><StatusTag status={m.status} /></Descriptions.Item>
+            <Descriptions.Item label={tx.inv.warehouse}>{warehouses.name(m.warehouseId)}</Descriptions.Item>
+            <Descriptions.Item label={tx.inv.destination}>{warehouses.name(m.destinationWarehouseId)}</Descriptions.Item>
+            <Descriptions.Item label={tx.inv.occurredAt}>{formatDateTime(m.occurredAt)}</Descriptions.Item>
+            <Descriptions.Item label={tx.inv.reverse} span={2}>{d.reversalId ? <a onClick={() => onOpen(d.reversalId!)}>{shortId(d.reversalId)}</a> : '—'}</Descriptions.Item>
           </Descriptions>
-          {m.status === 'Draft' && <Alert type="info" showIcon message={vi.inv.postHint} />}
+          {m.status === 'Draft' && <Alert type="info" showIcon message={tx.inv.postHint} />}
           <Space wrap>
-            {m.status === 'Draft' && can(P.stockMovement.create) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
+            {m.status === 'Draft' && can(P.stockMovement.create) && <Button size="small" onClick={() => setEditing(true)}>{tx.common.edit}</Button>}
             {m.status === 'Draft' && can(P.stockMovement.submit) && (
-              <ConfirmButton title={`${vi.inv.post}?`} onConfirm={() => act.mutate({ x: m, action: 'Submit' })}>{vi.inv.post}</ConfirmButton>
+              <ConfirmButton title={`${tx.inv.post}?`} onConfirm={() => act.mutate({ x: m, action: 'Submit' })}>{tx.inv.post}</ConfirmButton>
             )}
             {m.status === 'Draft' && can(P.stockMovement.create) && (
-              <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => act.mutate({ x: m, action: 'Cancel' })}>{vi.shared.cancel}</ConfirmButton>
+              <ConfirmButton title={`${tx.shared.cancel}?`} danger onConfirm={() => act.mutate({ x: m, action: 'Cancel' })}>{tx.shared.cancel}</ConfirmButton>
             )}
-            {m.status === 'Posted' && can(P.stockMovement.reverse) && <Button size="small" danger onClick={() => setReversing(true)}>{vi.inv.reverse}</Button>}
+            {m.status === 'Posted' && can(P.stockMovement.reverse) && <Button size="small" danger onClick={() => setReversing(true)}>{tx.inv.reverse}</Button>}
           </Space>
           <ClientTable rowKey="id" size="small" dataSource={d.lines}
             columns={[
-              { title: vi.inv.item, dataIndex: 'itemId', render: (id: string) => items.name(id) },
-              { title: vi.inv.quantity, dataIndex: 'quantity', align: 'right', render: (n: number) => formatAmount(n) },
-              { title: vi.inv.lot, dataIndex: 'stockLotId', render: (id: string | null) => (id ? (lotNumbers.get(id) ?? shortId(id)) : '') },
-              ...(m.type === 'Issue' ? [{ title: vi.inv.reservationLink, dataIndex: 'sourceLineId', render: (id: string | null) => (id ? (reservationNames.get(id) ?? shortId(id)) : '') }] : []),
-              { title: vi.inv.unitPrice, dataIndex: 'unitPrice', align: 'right', render: (n: number | null) => formatAmount(n) },
+              { title: tx.inv.item, dataIndex: 'itemId', render: (id: string) => items.name(id) },
+              { title: tx.inv.quantity, dataIndex: 'quantity', align: 'right', render: (n: number) => formatAmount(n) },
+              { title: tx.inv.lot, dataIndex: 'stockLotId', render: (id: string | null) => (id ? (lotNumbers.get(id) ?? shortId(id)) : '') },
+              ...(m.type === 'Issue' ? [{ title: tx.inv.reservationLink, dataIndex: 'sourceLineId', render: (id: string | null) => (id ? (reservationNames.get(id) ?? shortId(id)) : '') }] : []),
+              { title: tx.inv.unitPrice, dataIndex: 'unitPrice', align: 'right', render: (n: number | null) => formatAmount(n) },
             ]} />
           <MovementFormModal open={editing} detail={d} onClose={() => setEditing(false)} />
           <ReasonModal
             open={reversing}
-            title={vi.inv.reverse}
-            extra={<Alert type="warning" showIcon message={vi.inv.reverseHint} style={{ marginBottom: 12 }} />}
+            title={tx.inv.reverse}
+            extra={<Alert type="warning" showIcon message={tx.inv.reverseHint} style={{ marginBottom: 12 }} />}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Stock_Movement/{id}/Reverse', { params: { path: { id: m.id } }, body: { reason }, headers: ifMatch(m.rowVersion) }))}
             invalidate={[['stockMovement'], ['stock']]}
             onClose={() => setReversing(false)}
@@ -399,16 +399,16 @@ export function ReservationsPage() {
     { invalidate: [['stockReservation'], ['stock']] },
   );
   return (
-    <Card title={vi.inv.reservations}>
+    <Card title={tx.inv.reservations}>
       <ClientTable
         toolbar="full"
         onReload={() => void q.refetch()}
-        onCreate={can(P.stockReservation.manage) ? () => setCreating(true) : undefined} createLabel={vi.inv.reserve}
+        onCreate={can(P.stockReservation.manage) ? () => setCreating(true) : undefined} createLabel={tx.inv.reserve}
         exportType="Stock_Reservation" exportParams={{ Warehouse_ID: warehouseId, Status: status }}
         filters={(
           <>
-            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
-            <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Consumed', 'Released'])} value={status} onChange={setStatus} />
+            <Select allowClear showSearch filterOption={filterOption} placeholder={tx.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
+            <Select allowClear placeholder={tx.common.status} style={{ width: 150 }} options={statusOptions(['Open', 'Consumed', 'Released'])} value={status} onChange={setStatus} />
           </>
         )}
         rowKey={(r) => r.reservation.id}
@@ -416,25 +416,25 @@ export function ReservationsPage() {
         dataSource={q.data ?? []}
         pageSize={50}
         columns={[
-          { title: vi.inv.warehouse, render: (_, r) => warehouses.name(r.reservation.warehouseId) },
-          { title: vi.inv.item, render: (_, r) => items.name(r.reservation.itemId) },
-          { title: vi.inv.quantity, align: 'right', render: (_, r) => formatAmount(r.reservation.quantity) },
-          { title: vi.inv.consumed, dataIndex: 'consumedQuantity', align: 'right', render: (n: number) => formatAmount(n) },
-          { title: vi.inv.open, dataIndex: 'openQuantity', align: 'right', render: (n: number) => <strong>{formatAmount(n)}</strong> },
-          { title: vi.fin.source, render: (_, r) => `${r.reservation.sourceType === 'Department' ? departments.name(r.reservation.sourceId) : `${r.reservation.sourceType} ${shortId(r.reservation.sourceId)}`}` },
-          { title: vi.common.status, width: 130, render: (_, r) => <StatusTag status={r.reservation.status} /> },
+          { title: tx.inv.warehouse, render: (_, r) => warehouses.name(r.reservation.warehouseId) },
+          { title: tx.inv.item, render: (_, r) => items.name(r.reservation.itemId) },
+          { title: tx.inv.quantity, align: 'right', render: (_, r) => formatAmount(r.reservation.quantity) },
+          { title: tx.inv.consumed, dataIndex: 'consumedQuantity', align: 'right', render: (n: number) => formatAmount(n) },
+          { title: tx.inv.open, dataIndex: 'openQuantity', align: 'right', render: (n: number) => <strong>{formatAmount(n)}</strong> },
+          { title: tx.fin.source, render: (_, r) => `${r.reservation.sourceType === 'Department' ? departments.name(r.reservation.sourceId) : `${r.reservation.sourceType} ${shortId(r.reservation.sourceId)}`}` },
+          { title: tx.common.status, width: 130, render: (_, r) => <StatusTag status={r.reservation.status} /> },
           {
             title: '',
             width: 150,
             render: (_, r) => r.reservation.status === 'Open' && can(P.stockReservation.manage) && (
-              <ConfirmButton title={`${vi.inv.release}?`} onConfirm={() => release.mutate(r.reservation)}>{vi.inv.release}</ConfirmButton>
+              <ConfirmButton title={`${tx.inv.release}?`} onConfirm={() => release.mutate(r.reservation)}>{tx.inv.release}</ConfirmButton>
             ),
           },
         ]}
       />
       <FormModal<Schemas['CreateStockReservationRequest']>
         open={creating}
-        title={vi.inv.reserve}
+        title={tx.inv.reserve}
         initialValues={{ warehouseId }}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Stock_Reservation', {
@@ -444,14 +444,14 @@ export function ReservationsPage() {
         invalidate={[['stockReservation'], ['stock']]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="warehouseId" label={vi.inv.warehouse} rules={required}><Select showSearch filterOption={filterOption} options={warehouses.options} /></Form.Item>
-        <Form.Item name="itemId" label={vi.inv.item} rules={required}><Select showSearch filterOption={filterOption} options={items.options} /></Form.Item>
+        <Form.Item name="warehouseId" label={tx.inv.warehouse} rules={required}><Select showSearch filterOption={filterOption} options={warehouses.options} /></Form.Item>
+        <Form.Item name="itemId" label={tx.inv.item} rules={required}><Select showSearch filterOption={filterOption} options={items.options} /></Form.Item>
         <Space>
-          <Form.Item name="quantity" label={vi.inv.quantity} rules={required}><InputNumber min={0} /></Form.Item>
-          <Form.Item name="unit" label={vi.inv.unit}><Input style={{ width: 100 }} /></Form.Item>
+          <Form.Item name="quantity" label={tx.inv.quantity} rules={required}><InputNumber min={0} /></Form.Item>
+          <Form.Item name="unit" label={tx.inv.unit}><Input style={{ width: 100 }} /></Form.Item>
         </Space>
-        <Form.Item name="departmentId" label={vi.inv.forDepartment}><Select allowClear showSearch filterOption={filterOption} options={departments.options} /></Form.Item>
-        <Form.Item name="projectId" label={vi.inv.forProject}><ResourceSelect type="Project" /></Form.Item>
+        <Form.Item name="departmentId" label={tx.inv.forDepartment}><Select allowClear showSearch filterOption={filterOption} options={departments.options} /></Form.Item>
+        <Form.Item name="projectId" label={tx.inv.forProject}><ResourceSelect type="Project" /></Form.Item>
       </FormModal>
     </Card>
   );
@@ -474,16 +474,16 @@ export function StockCountsPage() {
     queryFn: () => unwrap(api.GET('/api/v1/Stock_Count', { params: { query: { ...(warehouseId ? { Warehouse_ID: warehouseId } : {}), ...(status ? { Status: status } : {}) } } })),
   });
   return (
-    <Card title={vi.inv.counts}>
+    <Card title={tx.inv.counts}>
       <ClientTable
         toolbar="full"
         onReload={() => void q.refetch()}
-        onCreate={can(P.stockCount.manage) ? () => setCreating(true) : undefined} createLabel={vi.inv.newCount}
+        onCreate={can(P.stockCount.manage) ? () => setCreating(true) : undefined} createLabel={tx.inv.newCount}
         exportType="Stock_Count" exportParams={{ Warehouse_ID: warehouseId, Status: status }}
         filters={(
           <>
-            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
-            <Select allowClear placeholder={vi.common.status} style={{ width: 150 }} options={statusOptions(['Counting', 'Submitted', 'Posted', 'Cancelled'])} value={status} onChange={setStatus} />
+            <Select allowClear showSearch filterOption={filterOption} placeholder={tx.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
+            <Select allowClear placeholder={tx.common.status} style={{ width: 150 }} options={statusOptions(['Counting', 'Submitted', 'Posted', 'Cancelled'])} value={status} onChange={setStatus} />
           </>
         )}
         rowKey="id"
@@ -491,18 +491,18 @@ export function StockCountsPage() {
         dataSource={q.data ?? []}
         pageSize={20}
         columns={[
-          { title: vi.inv.number, dataIndex: 'number', width: 140 },
-          { title: vi.inv.warehouse, dataIndex: 'warehouseId', render: (id: string) => warehouses.name(id) },
-          { title: vi.inv.countDate, dataIndex: 'countDate', width: 120, render: formatDate },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-          { title: '', width: 90, render: (_, c) => <Button size="small" onClick={() => setViewing(c.id)}>{vi.common.detail}</Button> },
+          { title: tx.inv.number, dataIndex: 'number', width: 140 },
+          { title: tx.inv.warehouse, dataIndex: 'warehouseId', render: (id: string) => warehouses.name(id) },
+          { title: tx.inv.countDate, dataIndex: 'countDate', width: 120, render: formatDate },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: '', width: 90, render: (_, c) => <Button size="small" onClick={() => setViewing(c.id)}>{tx.common.detail}</Button> },
         ]}
       />
       <FormModal<{ warehouseId: string; number: string; countDate: Dayjs }>
         open={creating}
-        title={vi.inv.newCount}
+        title={tx.inv.newCount}
         initialValues={{ warehouseId, countDate: dayjs() }}
-        extra={<Alert type="warning" showIcon message={vi.inv.countHint} style={{ marginBottom: 12 }} />}
+        extra={<Alert type="warning" showIcon message={tx.inv.countHint} style={{ marginBottom: 12 }} />}
         onSubmit={async (v) => {
           const c = await unwrap(api.POST('/api/v1/Stock_Count', { body: { warehouseId: v.warehouseId, number: v.number, countDate: toDateOnly(v.countDate) ?? '' } }));
           setViewing(c.count.id);
@@ -510,10 +510,10 @@ export function StockCountsPage() {
         invalidate={[['stockCount']]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="warehouseId" label={vi.inv.warehouse} rules={required}><Select showSearch filterOption={filterOption} options={warehouses.options} /></Form.Item>
+        <Form.Item name="warehouseId" label={tx.inv.warehouse} rules={required}><Select showSearch filterOption={filterOption} options={warehouses.options} /></Form.Item>
         <Space>
-          <Form.Item name="number" label={vi.inv.number} rules={required}><Input /></Form.Item>
-          <Form.Item name="countDate" label={vi.inv.countDate} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+          <Form.Item name="number" label={tx.inv.number} rules={required}><Input /></Form.Item>
+          <Form.Item name="countDate" label={tx.inv.countDate} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
         </Space>
       </FormModal>
       <CountDrawer countId={viewing} onClose={() => setViewing(null)} />
@@ -541,36 +541,36 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
   const cancel = useApiMutation((x: Schemas['StockCountDto']) => unwrap(api.POST('/api/v1/Stock_Count/{id}/Cancel', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
     { invalidate: [['stockCount']] });
   return (
-    <Drawer open={countId !== null} onClose={onClose} width={960} destroyOnHidden title={c ? `${vi.inv.counts} ${c.number} · ${warehouses.name(c.warehouseId)}` : vi.common.loading}>
+    <Drawer open={countId !== null} onClose={onClose} width={960} destroyOnHidden title={c ? `${tx.inv.counts} ${c.number} · ${warehouses.name(c.warehouseId)}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {c && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space wrap>
             <StatusTag status={c.status} />
             <WorkflowProgressButton resourceType="Stock_Count" resourceId={c.id} />
-            <span>{vi.inv.countDate}: {formatDate(c.countDate)}</span>
-            {d.adjustmentMovementId && <span>{vi.inv.movements}: {shortId(d.adjustmentMovementId)}</span>}
+            <span>{tx.inv.countDate}: {formatDate(c.countDate)}</span>
+            {d.adjustmentMovementId && <span>{tx.inv.movements}: {shortId(d.adjustmentMovementId)}</span>}
           </Space>
           {c.status === 'Counting' && can(P.stockCount.manage) && (
             <Space>
-              <Button size="small" type="primary" onClick={() => setRecording(true)}>{vi.inv.recordCount}</Button>
+              <Button size="small" type="primary" onClick={() => setRecording(true)}>{tx.inv.recordCount}</Button>
               {can(P.stockCount.submit) && <Button size="small" onClick={() => setSubmitting(true)}>{submitLabel.label}</Button>}
-              <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => cancel.mutate(c)}>{vi.shared.cancel}</ConfirmButton>
+              <ConfirmButton title={`${tx.shared.cancel}?`} danger onConfirm={() => cancel.mutate(c)}>{tx.shared.cancel}</ConfirmButton>
             </Space>
           )}
           <ClientTable rowKey={(l) => l.line.id} size="small" dataSource={d.lines} pageSize={50}
             columns={[
-              { title: vi.inv.item, dataIndex: 'itemCode' },
-              { title: vi.pur.lotNumber, dataIndex: 'lotNumber' },
-              { title: vi.inv.system, align: 'right', render: (_, l) => formatAmount(l.line.systemQuantity) },
-              { title: vi.inv.counted, align: 'right', render: (_, l) => formatAmount(l.line.countedQuantity) },
-              { title: vi.inv.difference, dataIndex: 'difference', align: 'right', render: (n: number | null) => (n ? <strong style={{ color: n < 0 ? '#cf1322' : '#3f8600' }}>{formatAmount(n)}</strong> : formatAmount(n)) },
-              { title: vi.shared.reason, render: (_, l) => l.line.reason },
+              { title: tx.inv.item, dataIndex: 'itemCode' },
+              { title: tx.pur.lotNumber, dataIndex: 'lotNumber' },
+              { title: tx.inv.system, align: 'right', render: (_, l) => formatAmount(l.line.systemQuantity) },
+              { title: tx.inv.counted, align: 'right', render: (_, l) => formatAmount(l.line.countedQuantity) },
+              { title: tx.inv.difference, dataIndex: 'difference', align: 'right', render: (n: number | null) => (n ? <strong style={{ color: n < 0 ? '#cf1322' : '#3f8600' }}>{formatAmount(n)}</strong> : formatAmount(n)) },
+              { title: tx.shared.reason, render: (_, l) => l.line.reason },
             ]} />
           <FormModal<{ lines: CountLineValues[] }>
             open={recording}
             width={900}
-            title={vi.inv.recordCount}
+            title={tx.inv.recordCount}
             initialValues={{ lines: d.lines.map((l) => ({ lineId: l.line.id, label: `${l.itemCode}${l.lotNumber ? ` · ${l.lotNumber}` : ''} (${formatAmount(l.line.systemQuantity)})`, countedQuantity: l.line.countedQuantity, reason: l.line.reason ?? undefined })) }}
             onSubmit={(v) =>
               unwrap(api.PATCH('/api/v1/Stock_Count/{id}', {
@@ -592,8 +592,8 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
                   <Space key={field.key} align="start">
                     <Form.Item name={[field.name, 'lineId']} hidden><Input /></Form.Item>
                     <Form.Item name={[field.name, 'label']}><Input disabled style={{ width: 320 }} /></Form.Item>
-                    <Form.Item name={[field.name, 'countedQuantity']}><InputNumber placeholder={vi.inv.counted} min={0} style={{ width: 130 }} /></Form.Item>
-                    <Form.Item name={[field.name, 'reason']}><Input placeholder={vi.shared.reason} style={{ width: 300 }} /></Form.Item>
+                    <Form.Item name={[field.name, 'countedQuantity']}><InputNumber placeholder={tx.inv.counted} min={0} style={{ width: 130 }} /></Form.Item>
+                    <Form.Item name={[field.name, 'reason']}><Input placeholder={tx.shared.reason} style={{ width: 300 }} /></Form.Item>
                   </Space>
                 ))
               }
@@ -607,7 +607,7 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
             invalidate={[['stockCount'], ['workflowTask'], ['workflowProgress']]}
             onClose={() => setSubmitting(false)}
           >
-            <Form.Item name="resultDocumentId" label={vi.inv.resultDocument}><DocumentSelect /></Form.Item>
+            <Form.Item name="resultDocumentId" label={tx.inv.resultDocument}><DocumentSelect /></Form.Item>
           </FormModal>
         </Space>
       )}

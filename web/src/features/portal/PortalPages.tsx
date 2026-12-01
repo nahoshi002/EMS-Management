@@ -5,25 +5,25 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, downloadFile, ifMatch, rawFetch, unwrap, type Schemas } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { NotificationItem, useMarkAllNotificationsRead, useMarkNotificationRead, useOpenNotification } from '@/features/eml/NotificationCenter';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 const statusColor: Record<string, string> = {
   Draft: 'default', Received: 'blue', In_Progress: 'processing', Pending_Approval: 'processing', Waiting_Info: 'warning', Resolved: 'success', Closed: 'default',
 };
 
 export function PortalStatus({ status }: { status: string }) {
-  return <Tag color={statusColor[status] ?? 'default'}>{vi.portal.statuses[status] ?? status}</Tag>;
+  return <Tag color={statusColor[status] ?? 'default'}>{tx.portal.statuses[status] ?? status}</Tag>;
 }
 
 /** Tài khoản chưa gắn người liên hệ (403 *_PORTAL_NOT_LINKED) → hướng dẫn liên hệ đơn vị thay vì báo lỗi chung. */
 function PortalError({ error }: { error: unknown }) {
-  if (error instanceof ApiError && error.status === 403) return <Result status="403" title={vi.portal.notLinked} />;
+  if (error instanceof ApiError && error.status === 403) return <Result status="403" title={tx.portal.notLinked} />;
   return <Alert type="error" showIcon message={errorMessage(error)} />;
 }
 
@@ -43,11 +43,11 @@ export function PortalCasesPage() {
 
   if (q.error) return <PortalError error={q.error} />;
   return (
-    <Card title={vi.portal.cases}>
+    <Card title={tx.portal.cases}>
       <ClientTable<Schemas['PortalCaseListItemDto']>
         toolbar="full"
         onReload={() => void q.refetch()}
-        onCreate={() => setCreating(true)} createLabel={vi.portal.newCase}
+        onCreate={() => setCreating(true)} createLabel={tx.portal.newCase}
         rowKey="id"
         size="middle"
         loading={q.isFetching}
@@ -55,18 +55,18 @@ export function PortalCasesPage() {
         pageSize={20}
         onRow={(r) => ({ onClick: () => navigate(`/portal/cases/${r.id}`), style: { cursor: 'pointer' } })}
         columns={[
-          { title: vi.cs.number, dataIndex: 'number', render: (v: string, r) => <Space>{v}{r.submittedByMe && <Tag>{vi.portal.submittedByMe}</Tag>}</Space> },
-          { title: vi.portal.type, dataIndex: 'type' },
-          { title: vi.common.status, dataIndex: 'status', render: (s: string) => <PortalStatus status={s} /> },
-          { title: vi.common.createdAt, dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
+          { title: tx.cs.number, dataIndex: 'number', render: (v: string, r) => <Space>{v}{r.submittedByMe && <Tag>{tx.portal.submittedByMe}</Tag>}</Space> },
+          { title: tx.portal.type, dataIndex: 'type' },
+          { title: tx.common.status, dataIndex: 'status', render: (s: string) => <PortalStatus status={s} /> },
+          { title: tx.common.createdAt, dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
         ]}
       />
       <FormModal<{ type: string; content: string }>
         open={creating}
         width={680}
-        title={vi.portal.newCase}
-        okText={vi.portal.send}
-        success={vi.portal.sent}
+        title={tx.portal.newCase}
+        okText={tx.portal.send}
+        success={tx.portal.sent}
         onSubmit={async (v) => {
           const created = await unwrap(api.POST('/api/v1/Portal/Case', { body: { type: v.type, content: v.content } }));
           for (const f of files) if (f.originFileObj) await uploadPortalFile(created.id, f.originFileObj);
@@ -77,13 +77,13 @@ export function PortalCasesPage() {
         invalidate={[['portal']]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="type" label={vi.portal.type} rules={required}>
+        <Form.Item name="type" label={tx.portal.type} rules={required}>
           <Select loading={options.isFetching} options={(options.data?.types ?? []).map((t) => ({ value: t, label: t }))} />
         </Form.Item>
-        <Form.Item name="content" label={vi.portal.content} rules={required} extra={vi.portal.contentHint}><Input.TextArea rows={5} /></Form.Item>
-        <Form.Item label={vi.portal.attachOptional}>
+        <Form.Item name="content" label={tx.portal.content} rules={required} extra={tx.portal.contentHint}><Input.TextArea rows={5} /></Form.Item>
+        <Form.Item label={tx.portal.attachOptional}>
           <Upload multiple fileList={files} beforeUpload={() => false} onChange={(e) => setFiles(e.fileList)}>
-            <Button icon={<UploadOutlined />}>{vi.portal.attachFile}</Button>
+            <Button icon={<UploadOutlined />}>{tx.portal.attachFile}</Button>
           </Upload>
         </Form.Item>
       </FormModal>
@@ -119,7 +119,7 @@ export function PortalCaseDetailPage() {
     try {
       await uploadPortalFile(d.id, file);
       await queryClient.invalidateQueries({ queryKey: ['portal'] });
-      message.success(vi.common.done);
+      message.success(tx.common.done);
     } catch (e) {
       message.error(errorMessage(e), 6);
     } finally {
@@ -129,24 +129,24 @@ export function PortalCaseDetailPage() {
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-      <Button type="link" style={{ padding: 0 }} onClick={() => navigate('/portal')}>← {vi.portal.back}</Button>
-      <Card title={`${vi.cs.number} ${d.number}`} extra={<PortalStatus status={d.status} />}>
+      <Button type="link" style={{ padding: 0 }} onClick={() => navigate('/portal')}>← {tx.portal.back}</Button>
+      <Card title={`${tx.cs.number} ${d.number}`} extra={<PortalStatus status={d.status} />}>
         <Descriptions size="small" column={3}>
-          <Descriptions.Item label={vi.portal.type}>{d.type}</Descriptions.Item>
-          <Descriptions.Item label={vi.common.createdAt}>{formatDateTime(d.createdAt)}</Descriptions.Item>
-          {d.submittedByMe && <Descriptions.Item label=""><Tag>{vi.portal.submittedByMe}</Tag></Descriptions.Item>}
+          <Descriptions.Item label={tx.portal.type}>{d.type}</Descriptions.Item>
+          <Descriptions.Item label={tx.common.createdAt}>{formatDateTime(d.createdAt)}</Descriptions.Item>
+          {d.submittedByMe && <Descriptions.Item label=""><Tag>{tx.portal.submittedByMe}</Tag></Descriptions.Item>}
         </Descriptions>
       </Card>
-      {d.waitingForInfo && <Alert type="warning" showIcon message={vi.portal.waitingAlert} />}
+      {d.waitingForInfo && <Alert type="warning" showIcon message={tx.portal.waitingAlert} />}
 
-      <Card title={vi.cs.activities}>
+      <Card title={tx.cs.activities}>
         <Timeline
           items={d.activities.map((a: Schemas['PortalActivityDto']) => ({
             color: a.fromCustomer ? 'green' : 'blue',
             children: (
               <>
                 <div style={{ color: '#888', fontSize: 12 }}>
-                  {formatDateTime(a.occurredAt)} · {a.fromCustomer ? (a.authorName ?? vi.portal.customerSide) : vi.portal.unitSide} · {vi.portal.activityTypes[a.type] ?? a.type}
+                  {formatDateTime(a.occurredAt)} · {a.fromCustomer ? (a.authorName ?? tx.portal.customerSide) : tx.portal.unitSide} · {tx.portal.activityTypes[a.type] ?? a.type}
                 </div>
                 <div style={{ whiteSpace: 'pre-wrap' }}>{a.content}</div>
               </>
@@ -155,21 +155,21 @@ export function PortalCaseDetailPage() {
         />
         {d.canAddInfo ? (
           <Form form={form} layout="vertical" onFinish={(v) => send.mutate(v.content)}>
-            <Form.Item name="content" label={vi.portal.reply} rules={required}><Input.TextArea rows={3} /></Form.Item>
+            <Form.Item name="content" label={tx.portal.reply} rules={required}><Input.TextArea rows={3} /></Form.Item>
             <Space>
-              <Button type="primary" htmlType="submit" loading={send.isPending}>{vi.portal.send}</Button>
+              <Button type="primary" htmlType="submit" loading={send.isPending}>{tx.portal.send}</Button>
               <Upload showUploadList={false} beforeUpload={(f) => { void upload(f); return false; }}>
-                <Button icon={<UploadOutlined />} loading={uploading}>{vi.portal.attachFile}</Button>
+                <Button icon={<UploadOutlined />} loading={uploading}>{tx.portal.attachFile}</Button>
               </Upload>
             </Space>
           </Form>
         ) : (
-          <Typography.Text type="secondary">{vi.portal.closedNote}</Typography.Text>
+          <Typography.Text type="secondary">{tx.portal.closedNote}</Typography.Text>
         )}
       </Card>
 
-      <Card title={vi.portal.attachments}>
-        {d.attachments.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={vi.cs.noAttachments} /> : (
+      <Card title={tx.portal.attachments}>
+        {d.attachments.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx.cs.noAttachments} /> : (
           <List
             size="small"
             dataSource={d.attachments}
@@ -179,7 +179,7 @@ export function PortalCaseDetailPage() {
                   <PaperClipOutlined />
                   <Button type="link" style={{ padding: 0 }} onClick={() => void downloadFile(`/api/v1/Portal/Case_Attachment/${f.id}/Download`, f.fileName)}>{f.fileName}</Button>
                   <Typography.Text type="secondary">
-                    {f.fromCustomer ? (f.authorName ?? vi.portal.customerSide) : vi.portal.unitSide} · {formatDateTime(f.createdAt)}
+                    {f.fromCustomer ? (f.authorName ?? tx.portal.customerSide) : tx.portal.unitSide} · {formatDateTime(f.createdAt)}
                   </Typography.Text>
                 </Space>
               </List.Item>
@@ -189,21 +189,21 @@ export function PortalCaseDetailPage() {
       </Card>
 
       {(d.canFeedback || d.latestFeedback) && (
-        <Card title={vi.portal.feedback} extra={d.canFeedback && <Button onClick={() => setFeedbackOpen(true)}>{vi.portal.feedback}</Button>}>
+        <Card title={tx.portal.feedback} extra={d.canFeedback && <Button onClick={() => setFeedbackOpen(true)}>{tx.portal.feedback}</Button>}>
           {d.latestFeedback ? (
             <Space direction="vertical">
-              <Typography.Text>{vi.portal.feedbackDone} ({formatDateTime(d.latestFeedback.createdAt)})</Typography.Text>
+              <Typography.Text>{tx.portal.feedbackDone} ({formatDateTime(d.latestFeedback.createdAt)})</Typography.Text>
               {d.latestFeedback.satisfaction !== null && <Rate disabled value={d.latestFeedback.satisfaction} />}
               {d.latestFeedback.note && <Typography.Paragraph>{d.latestFeedback.note}</Typography.Paragraph>}
             </Space>
           ) : <Typography.Text type="secondary">—</Typography.Text>}
         </Card>
       )}
-      <FormModal<{ satisfaction?: number; note?: string }> open={feedbackOpen} title={vi.portal.feedback}
+      <FormModal<{ satisfaction?: number; note?: string }> open={feedbackOpen} title={tx.portal.feedback}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Portal/Case/{id}/Feedback', { params: { path: { id: d.id } }, body: { satisfaction: v.satisfaction ?? null, note: v.note || null } }))}
         invalidate={[['portal']]} onClose={() => setFeedbackOpen(false)}>
-        <Form.Item name="satisfaction" label={vi.portal.satisfaction} rules={required}><Rate /></Form.Item>
-        <Form.Item name="note" label={vi.portal.note}><Input.TextArea rows={3} /></Form.Item>
+        <Form.Item name="satisfaction" label={tx.portal.satisfaction} rules={required}><Rate /></Form.Item>
+        <Form.Item name="note" label={tx.portal.note}><Input.TextArea rows={3} /></Form.Item>
       </FormModal>
     </Space>
   );
@@ -215,25 +215,25 @@ export function PortalProfilePage() {
   if (q.error) return <PortalError error={q.error} />;
   const p = q.data;
   return (
-    <Card title={vi.portal.profile} loading={!p}>
+    <Card title={tx.portal.profile} loading={!p}>
       {p && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-          <Alert type="info" showIcon message={vi.portal.readOnly} />
+          <Alert type="info" showIcon message={tx.portal.readOnly} />
           <Descriptions bordered size="small" column={2}>
-            <Descriptions.Item label={vi.crm.partner}>{p.partnerCode} – {p.partnerName}</Descriptions.Item>
-            <Descriptions.Item label={vi.portal.taxNumber}>{p.taxNumber ?? ''}</Descriptions.Item>
-            <Descriptions.Item label={vi.portal.email}>{p.email ?? ''}</Descriptions.Item>
-            <Descriptions.Item label={vi.portal.contact}>{p.contactName}</Descriptions.Item>
+            <Descriptions.Item label={tx.crm.partner}>{p.partnerCode} – {p.partnerName}</Descriptions.Item>
+            <Descriptions.Item label={tx.portal.taxNumber}>{p.taxNumber ?? ''}</Descriptions.Item>
+            <Descriptions.Item label={tx.portal.email}>{p.email ?? ''}</Descriptions.Item>
+            <Descriptions.Item label={tx.portal.contact}>{p.contactName}</Descriptions.Item>
           </Descriptions>
           <ClientTable<Schemas['PortalContactDto']>
             rowKey="id"
             size="small"
-            title={() => vi.portal.contacts}
+            title={() => tx.portal.contacts}
             dataSource={p.contacts}
             columns={[
-              { title: vi.common.name, dataIndex: 'name', render: (v: string, r) => <Space>{v}{r.isMe && <Tag color="blue">{vi.portal.me}</Tag>}</Space> },
-              { title: vi.portal.email, dataIndex: 'email' },
-              { title: vi.portal.phone, dataIndex: 'phone' },
+              { title: tx.common.name, dataIndex: 'name', render: (v: string, r) => <Space>{v}{r.isMe && <Tag color="blue">{tx.portal.me}</Tag>}</Space> },
+              { title: tx.portal.email, dataIndex: 'email' },
+              { title: tx.portal.phone, dataIndex: 'phone' },
             ]}
           />
         </Space>
@@ -255,18 +255,18 @@ export function PortalNotificationsPage() {
   if (q.error) return <PortalError error={q.error} />;
   return (
     <Card
-      title={vi.portal.notifications}
+      title={tx.portal.notifications}
       styles={{ body: { padding: 0 } }}
       extra={
         <Button disabled={!items.some((n) => !n.readAt)} loading={markAll.isPending} onClick={() => markAll.mutate(undefined)}>
-          {vi.notify.markAllRead}
+          {tx.notify.markAllRead}
         </Button>
       }
     >
       {q.isLoading ? (
         <div style={{ padding: 32, textAlign: 'center' }}><Spin /></div>
       ) : items.length === 0 ? (
-        <Empty description={vi.portal.noNotifications} style={{ padding: 24 }} />
+        <Empty description={tx.portal.noNotifications} style={{ padding: 24 }} />
       ) : (
         items.map((n) => (
           <NotificationItem key={n.id} n={n} showCategory={false} onOpen={(x) => void open(x)} onMarkRead={(x) => markRead.mutate(x)} />

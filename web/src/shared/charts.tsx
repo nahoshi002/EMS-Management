@@ -1,6 +1,6 @@
 import { Card, Empty, Space, Tooltip, Typography, theme } from 'antd';
 import type { ReactNode } from 'react';
-import { vi } from '@/i18n/vi';
+import { tx, locale } from '@/i18n';
 
 /**
  * Biểu đồ dùng chung cho các trang báo cáo (ui-gaps 2026-11-22) – vẽ bằng div/CSS, không thêm thư viện.
@@ -9,7 +9,7 @@ import { vi } from '@/i18n/vi';
  */
 export const SERIES = ['#2a78d6', '#eb6834'] as const; // danh tính chuỗi 1–2, đã kiểm CVD/tương phản trên nền trắng
 const BAR = SERIES[0];
-const num = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+const num = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 2 });
 
 export interface BarItem {
   key: string;
@@ -35,10 +35,10 @@ export function BarList({ items, format = num, sort = true, emptyText, limit = 1
   const { token } = theme.useToken();
   const sorted = sort ? [...items].sort((a, b) => b.value - a.value) : items;
   const rows = sort && sorted.length > limit
-    ? [...sorted.slice(0, limit), { key: '__other', label: vi.charts.other(sorted.length - limit), value: sorted.slice(limit).reduce((t, r) => t + r.value, 0) }]
+    ? [...sorted.slice(0, limit), { key: '__other', label: tx.charts.other(sorted.length - limit), value: sorted.slice(limit).reduce((t, r) => t + r.value, 0) }]
     : sorted;
   if (rows.length === 0 || rows.every((r) => r.value === 0)) {
-    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText ?? vi.charts.noData} />;
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText ?? tx.charts.noData} />;
   }
   const max = Math.max(...rows.map((r) => r.value), 1);
   return (
@@ -69,7 +69,7 @@ export function RateMeter({ label, part, total, format = num, warnBelow }: { lab
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
         <Typography.Text type="secondary" style={{ fontSize: 13 }}>{label}</Typography.Text>
         <Typography.Text style={{ fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
-          {text}{low && <Typography.Text type="warning" style={{ fontSize: 12, marginLeft: 6 }}>{vi.charts.low}</Typography.Text>}
+          {text}{low && <Typography.Text type="warning" style={{ fontSize: 12, marginLeft: 6 }}>{tx.charts.low}</Typography.Text>}
         </Typography.Text>
       </div>
       <div style={{ height: 8, background: token.colorFillSecondary, borderRadius: 4, marginTop: 4 }}>
@@ -88,7 +88,7 @@ export interface ColumnSeries {
 export function GroupedColumns({ categories, series, format = num, height = 160 }: { categories: string[]; series: ColumnSeries[]; format?: (v: number) => string; height?: number }) {
   const { token } = theme.useToken();
   const max = Math.max(1, ...series.flatMap((s) => s.values.map((v) => Math.max(v, 0))));
-  if (categories.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={vi.charts.noData} />;
+  if (categories.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx.charts.noData} />;
   const label = categories.map((c, i) => `${c}: ${series.map((s) => `${s.name} ${format(s.values[i] ?? 0)}`).join(', ')}`).join('; ');
   return (
     <div role="img" aria-label={label}>
@@ -123,9 +123,9 @@ export function GroupedColumns({ categories, series, format = num, height = 160 
   );
 }
 
-/** {key,count}[] của API báo cáo → mục biểu đồ; nhãn mặc định dịch trạng thái (vi.status), không có thì giữ khóa. */
+/** {key,count}[] của API báo cáo → mục biểu đồ; nhãn mặc định dịch trạng thái (tx.status), không có thì giữ khóa. */
 export function countItems(rows: { key: string; count: number }[], label?: (key: string) => string): BarItem[] {
-  return rows.map((r) => ({ key: r.key, label: label?.(r.key) ?? (vi.status as Record<string, string>)[r.key] ?? r.key, value: r.count }));
+  return rows.map((r) => ({ key: r.key, label: label?.(r.key) ?? (tx.status as Record<string, string>)[r.key] ?? r.key, value: r.count }));
 }
 
 /** Thanh nhỏ trong ô bảng: tỉ lệ value/max + số (vd tiến độ %, giờ công so với người nhiều nhất). */
@@ -160,7 +160,7 @@ export function StackedMeter({ label, parts, total, format = num }: {
         <Typography.Text style={{ fontSize: 13 }}>{label}</Typography.Text>
         <Typography.Text type="secondary" style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
           {text}{total > 0 && ` · ${Math.round((used / total) * 100)}%`}
-          {over && <Typography.Text type="danger" style={{ fontSize: 12, marginLeft: 6 }}>{vi.charts.over}</Typography.Text>}
+          {over && <Typography.Text type="danger" style={{ fontSize: 12, marginLeft: 6 }}>{tx.charts.over}</Typography.Text>}
         </Typography.Text>
       </div>
       <div style={{ display: 'flex', gap: 2, height: 10, background: token.colorFillSecondary, borderRadius: 4, marginTop: 4, overflow: 'hidden' }}>

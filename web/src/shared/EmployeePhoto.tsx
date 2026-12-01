@@ -4,9 +4,9 @@ import { App, Avatar, Button, Input, Modal, Space, Typography, Upload } from 'an
 import { useState } from 'react';
 import { rawFetch } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
-const t = vi.photo;
+const t = tx.photo;
 /** Ảnh gửi lên máy chủ đã được cắt vuông và thu nhỏ ở trình duyệt (máy chủ nhận tối đa 2 MB). */
 const OUTPUT_SIZE = 512;
 const ACCEPT = 'image/jpeg,image/png,image/webp';

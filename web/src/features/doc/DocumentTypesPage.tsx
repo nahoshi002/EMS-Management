@@ -3,16 +3,16 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useDocumentTypes } from './RegistryParts';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type DocType = Schemas['DocumentTypeDto'];
-const t = vi.document;
+const t = tx.document;
 
 /** Danh mục loại văn bản (chốt 2026-11-14): mã, tên, ký hiệu trong số văn bản, thời hạn lưu mặc định; ngừng thay xóa. */
 export function DocumentTypesPage() {
@@ -37,13 +37,13 @@ export function DocumentTypesPage() {
           { title: t.symbol, dataIndex: 'symbol', width: 100 },
           { title: t.typeName, dataIndex: 'name' },
           { title: t.retentionYears, dataIndex: 'retentionYears', width: 160, render: (v: number | null) => v ?? t.forever },
-          { title: vi.common.status, dataIndex: 'status', width: 150, render: (v: string) => <StatusTag status={v} /> },
+          { title: tx.common.status, dataIndex: 'status', width: 150, render: (v: string) => <StatusTag status={v} /> },
           {
             title: '', width: 180,
             render: (_, x) => manage && (
               <Space>
-                <Button size="small" onClick={() => setEditing(x)}>{vi.common.edit}</Button>
-                <Switch size="small" checked={x.status === 'Active'} onChange={() => toggle.mutate(x)} aria-label={`${vi.common.status} ${x.code}`} />
+                <Button size="small" onClick={() => setEditing(x)}>{tx.common.edit}</Button>
+                <Switch size="small" checked={x.status === 'Active'} onChange={() => toggle.mutate(x)} aria-label={`${tx.common.status} ${x.code}`} />
               </Space>
             ),
           },
@@ -54,7 +54,7 @@ export function DocumentTypesPage() {
           rowVersion: current.rowVersion,
           reload: async () => {
             const x = (await unwrap(api.GET('/api/v1/Document_Type', { params: { query: { Include_Inactive: true } } }))).find((y) => y.id === current.id);
-            if (!x) throw new Error(vi.common.notFound);
+            if (!x) throw new Error(tx.common.notFound);
             return { values: { code: x.code, name: x.name, symbol: x.symbol, retentionYears: x.retentionYears }, rowVersion: x.rowVersion };
           },
           compare: [

@@ -5,13 +5,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { BarList, ChartCard, countItems } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
 type Count = Schemas['RiskCountDto'];
 type Summary = Schemas['RiskSummary'];
@@ -28,10 +28,10 @@ function CountTable({ title, rows, status }: { title: string; rows: Count[]; sta
 function RiskList({ title, rows }: { title: string; rows: Summary[] }) {
   return (
     <ClientTable<Summary> size="small" rowKey="id" title={() => title} dataSource={rows} columns={[
-      { title: vi.common.code, dataIndex: 'code', width: 130, render: (c: string, r) => <Link to={`/rsk/risks?open=${r.id}`}>{c}</Link> },
-      { title: vi.common.name, dataIndex: 'name' },
-      { title: vi.labels.muc, dataIndex: 'level', width: 100 },
-      { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
+      { title: tx.common.code, dataIndex: 'code', width: 130, render: (c: string, r) => <Link to={`/rsk/risks?open=${r.id}`}>{c}</Link> },
+      { title: tx.common.name, dataIndex: 'name' },
+      { title: tx.labels.muc, dataIndex: 'level', width: 100 },
+      { title: tx.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
     ]} />
   );
 }
@@ -45,7 +45,7 @@ export function RiskReportPage() {
   });
   const r = q.data;
   return (
-    <Card title={vi.rsk.report}>
+    <Card title={tx.rsk.report}>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
           <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
@@ -59,34 +59,34 @@ export function RiskReportPage() {
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.labels.coSoTinh} span={3}>{r.basis}</Descriptions.Item>
-            <Descriptions.Item label={`${vi.rsk.incidents} trong kỳ`}>{r.incidentsInPeriod}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.hanhDongDangMo}>{r.actionsOpen}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.hanhDongQuaHan}>{r.actionsOverdue}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.choXacMinh}>{r.actionsAwaitingVerification}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.daDong}>{r.actionsClosed}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.chiPhiUocTinhThucTe}>
+            <Descriptions.Item label={tx.labels.coSoTinh} span={3}>{r.basis}</Descriptions.Item>
+            <Descriptions.Item label={tx.misc.inPeriod(tx.rsk.incidents)}>{r.incidentsInPeriod}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.hanhDongDangMo}>{r.actionsOpen}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.hanhDongQuaHan}>{r.actionsOverdue}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.choXacMinh}>{r.actionsAwaitingVerification}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.daDong}>{r.actionsClosed}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.chiPhiUocTinhThucTe}>
               {r.costs.length === 0 ? '—' : r.costs.map((c) => `${formatAmount(c.estimated, c.currencyCode)} / ${formatAmount(c.actual, c.currencyCode)}`).join('; ')}
             </Descriptions.Item>
           </Descriptions>
           <Row gutter={[12, 12]}>
             <Col xs={24} lg={12}>
-              <ChartCard title={vi.charts.actionPipeline}>
+              <ChartCard title={tx.charts.actionPipeline}>
                 <BarList sort={false} items={[
-                  { key: 'open', label: vi.labels.hanhDongDangMo, value: r.actionsOpen },
-                  { key: 'overdue', label: vi.labels.hanhDongQuaHan, value: r.actionsOverdue },
-                  { key: 'verify', label: vi.labels.choXacMinh, value: r.actionsAwaitingVerification },
-                  { key: 'closed', label: vi.labels.daDong, value: r.actionsClosed },
+                  { key: 'open', label: tx.labels.hanhDongDangMo, value: r.actionsOpen },
+                  { key: 'overdue', label: tx.labels.hanhDongQuaHan, value: r.actionsOverdue },
+                  { key: 'verify', label: tx.labels.choXacMinh, value: r.actionsAwaitingVerification },
+                  { key: 'closed', label: tx.labels.daDong, value: r.actionsClosed },
                 ]} />
               </ChartCard>
             </Col>
-            <Col xs={24} lg={12}><CountTable title={vi.labels.ruiRoTheoMuc} rows={r.risksByLevel} /></Col>
-            <Col xs={24} lg={12}><CountTable title={vi.labels.ruiRoTheoTrangThai} rows={r.risksByStatus} status /></Col>
-            <Col xs={24} lg={12}><CountTable title={vi.labels.suCoTheoTrangThai} rows={r.incidentsByStatus} status /></Col>
+            <Col xs={24} lg={12}><CountTable title={tx.labels.ruiRoTheoMuc} rows={r.risksByLevel} /></Col>
+            <Col xs={24} lg={12}><CountTable title={tx.labels.ruiRoTheoTrangThai} rows={r.risksByStatus} status /></Col>
+            <Col xs={24} lg={12}><CountTable title={tx.labels.suCoTheoTrangThai} rows={r.incidentsByStatus} status /></Col>
           </Row>
-          <RiskList title={vi.labels.vuotNguongChuaCoQuyetDinh} rows={r.aboveThresholdWithoutDecision} />
-          <RiskList title={vi.labels.denHanRaSoat} rows={r.reviewsDue} />
-          <div style={{ color: '#888' }}>{vi.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
+          <RiskList title={tx.labels.vuotNguongChuaCoQuyetDinh} rows={r.aboveThresholdWithoutDecision} />
+          <RiskList title={tx.labels.denHanRaSoat} rows={r.reviewsDue} />
+          <div style={{ color: '#888' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}
     </Card>

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { App } from 'antd';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 interface Options<TData> {
   /** Các khóa truy vấn cần làm mới sau khi thành công (so khớp theo tiền tố). */
@@ -18,7 +18,7 @@ export function useApiMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>
     mutationFn: fn,
     onSuccess: async (data) => {
       await Promise.all((options.invalidate ?? []).map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-      const text = typeof options.success === 'function' ? options.success(data) : (options.success ?? vi.common.done);
+      const text = typeof options.success === 'function' ? options.success(data) : (options.success ?? tx.common.done);
       message.success(text);
       options.onSuccess?.(data);
     },

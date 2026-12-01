@@ -7,7 +7,6 @@ import { api, rawFetch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage, toFormFieldErrors } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDate, toDateOnly } from '@/shared/dates';
 import { ExportButton, useOpenParamEffect } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -16,11 +15,12 @@ import { DocumentDrawer } from './DocumentDrawer';
 import { DetailFields, DIRECTIONS, DirectionTag, toDetailRequest, URGENCIES, UrgencyTag, useDocumentTypes, type DetailValues } from './RegistryParts';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { AdvancedSearch } from '@/shared/columnFilters';
+import { tx, language } from '@/i18n';
 
 type Entry = Schemas['RegistryEntryDto'];
 type DocStatus = 'Draft' | 'Reviewed' | 'Signed' | 'Published' | 'Superseded' | 'Archived';
 const STATUSES: DocStatus[] = ['Draft', 'Reviewed', 'Signed', 'Published', 'Superseded', 'Archived'];
-const t = vi.document;
+const t = tx.document;
 
 /** Bộ lọc từ cây bên trái: tất cả, theo đơn vị, theo loại, chưa phân loại, đến hạn lưu. */
 type Scope = { kind: 'all' } | { kind: 'department'; id: string } | { kind: 'type'; id: string } | { kind: 'unclassified' } | { kind: 'retention' }
@@ -80,14 +80,14 @@ export function DocumentsPage() {
     const byId = new Map((c?.byType ?? []).map((x) => [x.id, x]));
     const active = (types.data ?? []).map((x) => ({ id: x.id, name: x.name, count: byId.get(x.id)?.count ?? 0 }));
     const rest = (c?.byType ?? []).filter((x) => !active.some((a) => a.id === x.id));
-    return [...active, ...rest].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+    return [...active, ...rest].sort((a, b) => a.name.localeCompare(b.name, language));
   }, [c, types.data]);
   const fixed = [
     { key: 'all', label: t.all },
     ...(c && c.unclassified > 0 ? [{ key: 'unclassified', label: countLabel(t.unclassified, c.unclassified) }] : []),
     ...(c && c.retentionDue > 0 ? [{ key: 'retention', label: countLabel(t.retentionDue, c.retentionDue) }] : []),
-    ...(scope.kind === 'unpublished' ? [{ key: 'unpublished', label: vi.views.Unpublished }] : []),
-    ...(scope.kind === 'assignmentsOverdue' ? [{ key: 'assignmentsOverdue', label: vi.views.Assignments_Overdue }] : []),
+    ...(scope.kind === 'unpublished' ? [{ key: 'unpublished', label: tx.views.Unpublished }] : []),
+    ...(scope.kind === 'assignmentsOverdue' ? [{ key: 'assignmentsOverdue', label: tx.views.Assignments_Overdue }] : []),
   ];
   const onMenu = ({ key }: { key: string }) => {
     if (key === 'all' || URL_SCOPES.includes(key)) return choose({ kind: key } as Scope);
@@ -119,18 +119,18 @@ export function DocumentsPage() {
         <Card title={t.title} extra={can(P.document.create) && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>{t.create}</Button>}>
           <div className="ems-toolbar">
             <div className="ems-toolbar-filters">
-              <Input.Search allowClear placeholder={vi.common.search} style={{ width: 260 }} onSearch={list.setSearch} onChange={(e) => !e.target.value && list.setSearch('')} />
+              <Input.Search allowClear placeholder={tx.common.search} style={{ width: 260 }} onSearch={list.setSearch} onChange={(e) => !e.target.value && list.setSearch('')} />
               <AdvancedSearch fields={q.data?.fields} filters={list.filters} setFilters={list.setFilters} labels={list.labels} scope={window.location.pathname} />
               <Select allowClear placeholder={t.direction} style={{ width: 150 }} value={direction} onChange={(v) => { setDirection(v); list.resetPage(); }}
                 options={DIRECTIONS.map((d) => ({ value: d, label: t.directions[d] }))} />
               <Select allowClear placeholder={t.urgency} style={{ width: 130 }} value={urgency} onChange={(v) => { setUrgency(v); list.resetPage(); }}
                 options={URGENCIES.map((u) => ({ value: u, label: t.urgencies[u] }))} />
-              <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+              <Select allowClear placeholder={tx.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
                 options={statusOptions(STATUSES)} />
               <DatePicker.RangePicker format="DD/MM/YYYY" placeholder={[t.dateRange, '']} value={range} onChange={(v) => { setRange(v); list.resetPage(); }} />
             </div>
             <div className="ems-toolbar-actions">
-              <Button icon={<ReloadOutlined />} onClick={() => { void q.refetch(); void counts.refetch(); }} aria-label={vi.common.reload} />
+              <Button icon={<ReloadOutlined />} onClick={() => { void q.refetch(); void counts.refetch(); }} aria-label={tx.common.reload} />
               <ExportButton type="Document_Registry" params={filters} />
             </div>
           </div>
@@ -158,7 +158,7 @@ export function DocumentsPage() {
               { title: t.type, width: 140, render: (_, e) => e.typeName ?? <Typography.Text type="secondary">{t.unclassified}</Typography.Text> },
               { title: t.department, width: 180, render: (_, e) => e.departmentName },
               { title: t.direction, width: 110, render: (_, e) => <DirectionTag value={e.detail?.direction} /> },
-              { title: vi.common.status, width: 130, render: (_, e) => <StatusTag status={e.document.status} /> },
+              { title: tx.common.status, width: 130, render: (_, e) => <StatusTag status={e.document.status} /> },
             ], q.data)}
           />
         </Card>
@@ -227,7 +227,7 @@ function CreateDocumentModal({ open, onClose, onCreated }: { open: boolean; onCl
   };
 
   return (
-    <Modal open={open} title={t.create} width={820} okText={vi.common.save} confirmLoading={saving} onOk={() => void submit()} onCancel={onClose} destroyOnHidden>
+    <Modal open={open} title={t.create} width={820} okText={tx.common.save} confirmLoading={saving} onOk={() => void submit()} onCancel={onClose} destroyOnHidden>
       {types.data && types.data.length === 0 && <Alert type="warning" showIcon message={t.noTypes} style={{ marginBottom: 12 }} />}
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} />}
       <Form form={form} layout="vertical" initialValues={initial} preserve={false}>
@@ -238,13 +238,13 @@ function CreateDocumentModal({ open, onClose, onCreated }: { open: boolean; onCl
           <Typography.Text type="secondary">{t.fileHint}</Typography.Text>
         </Upload.Dragger>
         <Space wrap align="start">
-          <Form.Item name="name" label={t.name} rules={[{ required: true, message: vi.common.required }]} style={{ width: 460 }}>
+          <Form.Item name="name" label={t.name} rules={[{ required: true, message: tx.common.required }]} style={{ width: 460 }}>
             <Input maxLength={255} />
           </Form.Item>
-          <Form.Item name="code" label={vi.common.code} extra={t.codeHint} style={{ width: 200 }}>
+          <Form.Item name="code" label={tx.common.code} extra={t.codeHint} style={{ width: 200 }}>
             <Input maxLength={50} />
           </Form.Item>
-          <Form.Item name="classification" label={t.classification} rules={[{ required: true, message: vi.common.required }]} style={{ width: 100 }}>
+          <Form.Item name="classification" label={t.classification} rules={[{ required: true, message: tx.common.required }]} style={{ width: 100 }}>
             <Input maxLength={100} />
           </Form.Item>
         </Space>

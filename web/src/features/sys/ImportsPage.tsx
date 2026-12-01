@@ -5,7 +5,6 @@ import { api, downloadFile, ifMatch, rawFetch, unwrap, type Schemas } from '@/ap
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -13,6 +12,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
 type Batch = Schemas['ImportBatchDto'];
 type Result = Schemas['ImportBatchResultDto'];
@@ -24,16 +24,16 @@ function ResultPanel({ result }: { result: Result }) {
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
       <Descriptions size="small" bordered column={4}>
-        <Descriptions.Item label={vi.common.status}><StatusTag status={result.batch.status} /></Descriptions.Item>
-        <Descriptions.Item label={vi.sys.rowsTotal}>{result.batch.rowsTotal}</Descriptions.Item>
-        <Descriptions.Item label={vi.sys.validRows}>{result.validRows}</Descriptions.Item>
-        <Descriptions.Item label={vi.sys.errorRows}>{result.errorRows}</Descriptions.Item>
+        <Descriptions.Item label={tx.common.status}><StatusTag status={result.batch.status} /></Descriptions.Item>
+        <Descriptions.Item label={tx.sys.rowsTotal}>{result.batch.rowsTotal}</Descriptions.Item>
+        <Descriptions.Item label={tx.sys.validRows}>{result.validRows}</Descriptions.Item>
+        <Descriptions.Item label={tx.sys.errorRows}>{result.errorRows}</Descriptions.Item>
       </Descriptions>
-      {result.hasErrorFile && <Button size="small" onClick={() => void downloadFile(errorsPath(result.batch.id), 'loi-nhap')}>{vi.sys.errorFile}</Button>}
+      {result.hasErrorFile && <Button size="small" onClick={() => void downloadFile(errorsPath(result.batch.id), 'loi-nhap')}>{tx.sys.errorFile}</Button>}
       {result.errors.length > 0 && (
         <ClientTable size="small" rowKey="lineNumber" pageSize={10} dataSource={result.errors} columns={[
-          { title: vi.sys.line, dataIndex: 'lineNumber', width: 80 },
-          { title: vi.labels.loi, dataIndex: 'errors', render: (e: string[]) => e.join('; ') },
+          { title: tx.sys.line, dataIndex: 'lineNumber', width: 80 },
+          { title: tx.labels.loi, dataIndex: 'errors', render: (e: string[]) => e.join('; ') },
         ]} />
       )}
     </Space>
@@ -73,7 +73,7 @@ export function ImportsPage() {
       const r = (await res.json()) as Result;
       setResult(r);
       await queryClient.invalidateQueries({ queryKey: ['importBatch'] });
-      message.success(vi.common.done);
+      message.success(tx.common.done);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -95,31 +95,31 @@ export function ImportsPage() {
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       {create && (
-        <Card title={vi.sys.imports}>
-          <Alert type="info" showIcon style={{ marginBottom: 12 }} message={vi.sys.uploadHint} />
+        <Card title={tx.sys.imports}>
+          <Alert type="info" showIcon style={{ marginBottom: 12 }} message={tx.sys.uploadHint} />
           <Space wrap align="start">
-            <Select placeholder={vi.sys.importType} style={{ width: 240 }} value={type} loading={types.isFetching}
+            <Select placeholder={tx.sys.importType} style={{ width: 240 }} value={type} loading={types.isFetching}
               onChange={(v) => { setType(v); setResult(null); }}
               options={(types.data ?? []).map((t) => ({
                 value: t.type,
-                label: can(t.requiredPermission) ? t.type : `${t.type} (cần quyền ${t.requiredPermission})`,
+                label: can(t.requiredPermission) ? t.type : tx.misc.needsPermission(t.type, t.requiredPermission),
                 disabled: !can(t.requiredPermission),
               }))} />
             <Button type="primary" ghost disabled={!type}
-              onClick={() => void downloadFile(`/api/v1/Import_Batch/Template?Type=${encodeURIComponent(type!)}&Format=xlsx`, `mau-${type}.xlsx`)}>{vi.sys.templateXlsx}</Button>
-            <Button disabled={!type} onClick={() => void downloadFile(`/api/v1/Import_Batch/Template?Type=${encodeURIComponent(type!)}`, `mau-${type}.csv`)}>{vi.sys.template}</Button>
+              onClick={() => void downloadFile(`/api/v1/Import_Batch/Template?Type=${encodeURIComponent(type!)}&Format=xlsx`, `mau-${type}.xlsx`)}>{tx.sys.templateXlsx}</Button>
+            <Button disabled={!type} onClick={() => void downloadFile(`/api/v1/Import_Batch/Template?Type=${encodeURIComponent(type!)}`, `mau-${type}.csv`)}>{tx.sys.template}</Button>
             <Upload accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" maxCount={1} beforeUpload={(f) => { setFile(f); setResult(null); return false; }}
               onRemove={() => { setFile(null); setResult(null); }} fileList={file ? [{ uid: '1', name: file.name, status: 'done' }] : []}>
-              <Button>{vi.sys.chooseFile}</Button>
+              <Button>{tx.sys.chooseFile}</Button>
             </Upload>
-            <Button type="primary" loading={busy} disabled={!type || !file} onClick={validate}>{vi.sys.upload}</Button>
+            <Button type="primary" loading={busy} disabled={!type || !file} onClick={validate}>{tx.sys.upload}</Button>
             {result?.batch.status === 'Validated' && result.validRows > 0 && (
-              <ConfirmButton title={`${vi.sys.commit} ${result.validRows} dòng?`} onConfirm={() => commit(result.batch)}>{vi.sys.commit}</ConfirmButton>
+              <ConfirmButton title={tx.misc.commitRows(tx.sys.commit, result.validRows)} onConfirm={() => commit(result.batch)}>{tx.sys.commit}</ConfirmButton>
             )}
           </Space>
           {selected && (
             <div style={{ marginTop: 12 }}>
-              <b>{vi.sys.columns}: </b>
+              <b>{tx.sys.columns}: </b>
               {selected.columns.map((c) => <Tag key={c.name} color={c.required ? 'blue' : undefined} title={c.description}>{c.name}{c.required ? ' *' : ''}</Tag>)}
             </div>
           )}
@@ -127,25 +127,25 @@ export function ImportsPage() {
           {result && <div style={{ marginTop: 12 }}><ResultPanel result={result} /></div>}
         </Card>
       )}
-      <Card title={vi.labels.loNhap}>
-        <ListToolbar list={list} fields={q.data?.fields} onSearch={list.setSearch} searchPlaceholder={vi.common.searchImportType} onReload={() => void q.refetch()}
+      <Card title={tx.labels.loNhap}>
+        <ListToolbar list={list} fields={q.data?.fields} onSearch={list.setSearch} searchPlaceholder={tx.common.searchImportType} onReload={() => void q.refetch()}
           exportType="Import_Batch" exportParams={{ ...list.query, Status: status }}
-          filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+          filters={<Select allowClear placeholder={tx.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
             options={statusOptions(['Validated', 'Importing', 'Completed', 'Cancelled'])} />} />
         {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
         <Table<Batch> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)} columns={list.columns([
-          { title: vi.sys.importType, dataIndex: 'type', width: 160 },
-          { title: vi.sys.rowsTotal, dataIndex: 'rowsTotal', width: 100 },
-          { title: vi.sys.rowsAccepted, dataIndex: 'rowsAccepted', width: 110 },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-          { title: vi.labels.luc, dataIndex: 'createdAt', width: 150, render: formatDateTime },
+          { title: tx.sys.importType, dataIndex: 'type', width: 160 },
+          { title: tx.sys.rowsTotal, dataIndex: 'rowsTotal', width: 100 },
+          { title: tx.sys.rowsAccepted, dataIndex: 'rowsAccepted', width: 110 },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.labels.luc, dataIndex: 'createdAt', width: 150, render: formatDateTime },
           {
             title: '', width: 240, render: (_, b) => (
               <Space wrap>
                 {b.status !== 'Cancelled' && b.rowsAccepted < b.rowsTotal && (
-                  <Button size="small" onClick={() => void downloadFile(errorsPath(b.id), 'loi-nhap')}>{vi.sys.errorFile}</Button>
+                  <Button size="small" onClick={() => void downloadFile(errorsPath(b.id), 'loi-nhap')}>{tx.sys.errorFile}</Button>
                 )}
-                {create && b.status === 'Validated' && <ConfirmButton title={`${vi.shared.cancel}?`} onConfirm={() => cancel.mutate(b)}>{vi.shared.cancel}</ConfirmButton>}
+                {create && b.status === 'Validated' && <ConfirmButton title={`${tx.shared.cancel}?`} onConfirm={() => cancel.mutate(b)}>{tx.shared.cancel}</ConfirmButton>}
               </Space>
             ),
           },

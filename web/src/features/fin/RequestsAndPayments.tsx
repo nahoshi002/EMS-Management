@@ -7,7 +7,6 @@ import { api, ifMatch, rawFetch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, fromDateOnly, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
@@ -25,6 +24,7 @@ import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type FinanceRequest = Schemas['FinanceRequestDto'];
 type FinanceRequestDetail = Schemas['FinanceRequestDetailDto'];
@@ -32,7 +32,7 @@ type Payment = Schemas['PaymentDto'];
 type RequestType = 'Payment_Request' | 'Receipt_Request' | 'Advance' | 'Advance_Settlement';
 type RequestStatus = 'Draft' | 'Approved' | 'Rejected' | 'Partially_Paid' | 'Paid' | 'Cancelled';
 
-const typeOptions = Object.entries(vi.fin.requestTypes).map(([value, label]) => ({ value, label }));
+const typeOptions = Object.entries(tx.fin.requestTypes).map(([value, label]) => ({ value, label }));
 
 interface RequestValues {
   type: RequestType;
@@ -64,12 +64,12 @@ export function FinanceRequestsPage() {
   });
 
   return (
-    <Card title={vi.fin.requests}>
+    <Card title={tx.fin.requests}>
       <Tabs
         items={[
           {
             key: 'list',
-            label: vi.fin.requests,
+            label: tx.fin.requests,
             children: (
               <>
                 <ViewFilterTag view={unpaid ? 'Unpaid' : undefined} onClear={() => { setUnpaid(false); url.clear('Unpaid'); list.resetPage(); }} />
@@ -80,8 +80,8 @@ export function FinanceRequestsPage() {
                   onCreate={can(P.financeRequest.create) ? () => setCreating(true) : undefined}
                   filters={
                     <>
-                      <Select allowClear placeholder={vi.fin.requestType} style={{ width: 190 }} options={typeOptions} value={type} onChange={(v) => { setType(v as RequestType); list.resetPage(); }} />
-                      <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} options={statusOptions(['Draft', 'Approved', 'Rejected', 'Partially_Paid', 'Paid', 'Cancelled'])}
+                      <Select allowClear placeholder={tx.fin.requestType} style={{ width: 190 }} options={typeOptions} value={type} onChange={(v) => { setType(v as RequestType); list.resetPage(); }} />
+                      <Select allowClear placeholder={tx.common.status} style={{ width: 170 }} options={statusOptions(['Draft', 'Approved', 'Rejected', 'Partially_Paid', 'Paid', 'Cancelled'])}
                         value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />
                     </>
                   }
@@ -92,19 +92,19 @@ export function FinanceRequestsPage() {
                   dataSource={q.data?.items ?? []}
                   pagination={list.pagination(q.data)}
                   columns={list.columns([
-                    { title: vi.fin.requestType, dataIndex: 'type', width: 170, render: (t: string) => vi.fin.requestTypes[t] ?? t },
-                    { title: `${vi.fin.employee} / ${vi.fin.partner}`, render: (_, r) => (r.employeeId ? <EmployeeName id={r.employeeId} /> : partners.name(r.partnerId)) },
-                    { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, r) => formatAmount(n, r.currencyCode) },
-                    { title: vi.fin.dueDate, dataIndex: 'dueDate', width: 120, render: formatDate },
-                    { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string, r) => <StatusTag status={s} labels={r.type === 'Receipt_Request' ? vi.shared.receiptStatus : undefined} /> },
-                    { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
-                    { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{vi.common.detail}</Button> },
+                    { title: tx.fin.requestType, dataIndex: 'type', width: 170, render: (t: string) => tx.fin.requestTypes[t] ?? t },
+                    { title: `${tx.fin.employee} / ${tx.fin.partner}`, render: (_, r) => (r.employeeId ? <EmployeeName id={r.employeeId} /> : partners.name(r.partnerId)) },
+                    { title: tx.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, r) => formatAmount(n, r.currencyCode) },
+                    { title: tx.fin.dueDate, dataIndex: 'dueDate', width: 120, render: formatDate },
+                    { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string, r) => <StatusTag status={s} labels={r.type === 'Receipt_Request' ? tx.shared.receiptStatus : undefined} /> },
+                    { title: tx.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
+                    { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{tx.common.detail}</Button> },
                   ], q.data)}
                 />
               </>
             ),
           },
-          { key: 'advance', label: vi.fin.advanceBalance, children: <AdvanceBalancePanel /> },
+          { key: 'advance', label: tx.fin.advanceBalance, children: <AdvanceBalancePanel /> },
         ]}
       />
       <RequestFormModal open={creating} onClose={() => setCreating(false)} onSaved={setViewing} />
@@ -125,7 +125,7 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
     <FormModal<RequestValues>
       open={open}
       width={720}
-      title={r ? `${vi.common.edit} · ${vi.fin.requestTypes[r.type] ?? r.type}` : `${vi.common.create} ${vi.fin.requests.toLowerCase()}`}
+      title={r ? `${tx.common.edit} · ${tx.fin.requestTypes[r.type] ?? r.type}` : `${tx.common.create} ${tx.fin.requests.toLowerCase()}`}
       initialValues={
         r
           ? requestValues(r)
@@ -138,10 +138,10 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
           return { values: requestValues(x.request), rowVersion: x.request.rowVersion };
         },
         compare: [
-          { name: 'partnerId', label: vi.fin.partner, format: (v) => partners.name(v as string | null) || '—' },
-          { name: 'amount', label: vi.fin.amount, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
-          { name: 'currencyCode', label: vi.fin.currency },
-          { name: 'dueDate', label: vi.fin.dueDate },
+          { name: 'partnerId', label: tx.fin.partner, format: (v) => partners.name(v as string | null) || '—' },
+          { name: 'amount', label: tx.fin.amount, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
+          { name: 'currencyCode', label: tx.fin.currency },
+          { name: 'dueDate', label: tx.fin.dueDate },
         ],
       } : undefined}
       onSubmit={async (v, rv) => {
@@ -156,19 +156,19 @@ function RequestFormModal({ open, detail, onClose, onSaved }: { open: boolean; d
       invalidate={[['financeRequest'], ['budget']]}
       onClose={onClose}
     >
-      <Form.Item name="type" label={vi.fin.requestType} rules={required}><Select options={typeOptions} disabled={!!r} /></Form.Item>
+      <Form.Item name="type" label={tx.fin.requestType} rules={required}><Select options={typeOptions} disabled={!!r} /></Form.Item>
       <Row gutter={12}>
-        <Col span={12}><Form.Item name="employeeId" label={vi.fin.employee}><EmployeeSelect /></Form.Item></Col>
-        <Col span={12}><Form.Item name="partnerId" label={vi.fin.partner}><Select allowClear showSearch filterOption={filterOption} options={partners.options} /></Form.Item></Col>
+        <Col span={12}><Form.Item name="employeeId" label={tx.fin.employee}><EmployeeSelect /></Form.Item></Col>
+        <Col span={12}><Form.Item name="partnerId" label={tx.fin.partner}><Select allowClear showSearch filterOption={filterOption} options={partners.options} /></Form.Item></Col>
       </Row>
       <Row gutter={12}>
-        <Col span={10}><Form.Item name="amount" label={vi.fin.amount} rules={required}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
-        <Col span={6}><Form.Item name="currencyCode" label={vi.fin.currency} rules={[...required, { len: 3, message: 'ISO 4217' }]}><Input maxLength={3} /></Form.Item></Col>
-        <Col span={8}><Form.Item name="dueDate" label={vi.fin.dueDate}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
+        <Col span={10}><Form.Item name="amount" label={tx.fin.amount} rules={required}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+        <Col span={6}><Form.Item name="currencyCode" label={tx.fin.currency} rules={[...required, { len: 3, message: 'ISO 4217' }]}><Input maxLength={3} /></Form.Item></Col>
+        <Col span={8}><Form.Item name="dueDate" label={tx.fin.dueDate}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
       </Row>
-      {!r && <Form.Item name="budgetLineId" label={vi.fin.budgetLine}><BudgetLineSelect /></Form.Item>}
+      {!r && <Form.Item name="budgetLineId" label={tx.fin.budgetLine}><BudgetLineSelect /></Form.Item>}
       {!r && can(P.duplicate.override) && (
-        <Form.Item name="duplicateOverrideReason" label={vi.fin.duplicateOverride} extra={vi.fin.duplicateHint}><Input /></Form.Item>
+        <Form.Item name="duplicateOverrideReason" label={tx.fin.duplicateOverride} extra={tx.fin.duplicateHint}><Input /></Form.Item>
       )}
     </FormModal>
   );
@@ -193,38 +193,38 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
   const r = d?.request;
 
   const submit = useApiMutation((id: string) => unwrap(api.POST('/api/v1/Finance_Request/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [['financeRequest'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted });
+    { invalidate: [['financeRequest'], ['workflowTask'], ['workflowProgress']], success: tx.common.submitted });
   const cancel = useApiMutation((x: FinanceRequest) => unwrap(api.POST('/api/v1/Finance_Request/{id}/Cancel', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
     { invalidate: [['financeRequest'], ['budget']] });
 
   return (
-    <Drawer open={requestId !== null} onClose={onClose} width={960} destroyOnHidden title={r ? `${vi.fin.requestTypes[r.type] ?? r.type} · ${formatAmount(r.amount, r.currencyCode)}` : vi.common.loading}>
+    <Drawer open={requestId !== null} onClose={onClose} width={960} destroyOnHidden title={r ? `${tx.fin.requestTypes[r.type] ?? r.type} · ${formatAmount(r.amount, r.currencyCode)}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} labels={r.type === 'Receipt_Request' ? vi.shared.receiptStatus : undefined} /><WorkflowProgressButton resourceType="Finance_Request" resourceId={r.id} /></Descriptions.Item>
-            <Descriptions.Item label={vi.fin.employee}><EmployeeName id={r.employeeId} /></Descriptions.Item>
-            <Descriptions.Item label={vi.fin.partner}>{partners.name(r.partnerId)}</Descriptions.Item>
-            <Descriptions.Item label={vi.fin.amount}>{formatAmount(r.amount, r.currencyCode)}</Descriptions.Item>
-            <Descriptions.Item label={vi.fin.paid}>{formatAmount(d.paidAmount, r.currencyCode)}</Descriptions.Item>
-            <Descriptions.Item label={vi.fin.remaining}>{formatAmount(d.remainingAmount, r.currencyCode)}</Descriptions.Item>
-            <Descriptions.Item label={vi.fin.dueDate}>{formatDate(r.dueDate)}</Descriptions.Item>
-            <Descriptions.Item label={vi.fin.reservation} span={2}>
+            <Descriptions.Item label={tx.common.status}><StatusTag status={r.status} labels={r.type === 'Receipt_Request' ? tx.shared.receiptStatus : undefined} /><WorkflowProgressButton resourceType="Finance_Request" resourceId={r.id} /></Descriptions.Item>
+            <Descriptions.Item label={tx.fin.employee}><EmployeeName id={r.employeeId} /></Descriptions.Item>
+            <Descriptions.Item label={tx.fin.partner}>{partners.name(r.partnerId)}</Descriptions.Item>
+            <Descriptions.Item label={tx.fin.amount}>{formatAmount(r.amount, r.currencyCode)}</Descriptions.Item>
+            <Descriptions.Item label={tx.fin.paid}>{formatAmount(d.paidAmount, r.currencyCode)}</Descriptions.Item>
+            <Descriptions.Item label={tx.fin.remaining}>{formatAmount(d.remainingAmount, r.currencyCode)}</Descriptions.Item>
+            <Descriptions.Item label={tx.fin.dueDate}>{formatDate(r.dueDate)}</Descriptions.Item>
+            <Descriptions.Item label={tx.fin.reservation} span={2}>
               {d.reservation ? <Space><StatusTag status={d.reservation.status} />{formatAmount(d.reservation.amount - d.reservation.releasedAmount, r.currencyCode)}</Space> : '—'}
             </Descriptions.Item>
           </Descriptions>
-          {r.status === 'Approved' && <Alert type="info" showIcon message={vi.fin.approvedNotPaid} />}
+          {r.status === 'Approved' && <Alert type="info" showIcon message={tx.fin.approvedNotPaid} />}
           <Space wrap>
-            {r.status === 'Draft' && can(P.financeRequest.create) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
+            {r.status === 'Draft' && can(P.financeRequest.create) && <Button size="small" onClick={() => setEditing(true)}>{tx.common.edit}</Button>}
             {r.status === 'Draft' && can(P.financeRequest.submit) && (
               <SubmitButton resourceType="Finance_Request" onConfirm={() => submit.mutate(r.id)} />
             )}
             {['Approved', 'Partially_Paid'].includes(r.status) && can(P.payment.manage) && (
-              <Button size="small" type="primary" onClick={() => setPaying(true)}>{vi.fin.recordPayment}</Button>
+              <Button size="small" type="primary" onClick={() => setPaying(true)}>{tx.fin.recordPayment}</Button>
             )}
             {['Draft', 'Approved'].includes(r.status) && can(P.financeRequest.create) && (
-              <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => cancel.mutate(r)}>{vi.shared.cancel}</ConfirmButton>
+              <ConfirmButton title={`${tx.shared.cancel}?`} danger onConfirm={() => cancel.mutate(r)}>{tx.shared.cancel}</ConfirmButton>
             )}
           </Space>
           {can(P.payment.read) && <PaymentsTable rows={payments.data?.items ?? []} loading={payments.isFetching} />}
@@ -241,7 +241,7 @@ function RecordPaymentModal({ open, request, remaining, onClose }: { open: boole
   return (
     <FormModal<{ reference: string; amount: number; currencyCode: string; occurredAt: Dayjs; duplicateOverrideReason: string | null }>
       open={open}
-      title={vi.fin.recordPayment}
+      title={tx.fin.recordPayment}
       initialValues={{ amount: remaining, currencyCode: request.currencyCode, occurredAt: dayjs() }}
       onSubmit={(v) =>
         unwrap(api.POST('/api/v1/Payment', {
@@ -254,13 +254,13 @@ function RecordPaymentModal({ open, request, remaining, onClose }: { open: boole
       invalidate={[['payment'], ['financeRequest'], ['debt'], ['budget']]}
       onClose={onClose}
     >
-      <Form.Item name="reference" label={vi.fin.reference} rules={required}><Input /></Form.Item>
+      <Form.Item name="reference" label={tx.fin.reference} rules={required}><Input /></Form.Item>
       <Space>
-        <Form.Item name="amount" label={vi.fin.amount} rules={required} extra={`${vi.fin.remaining}: ${formatAmount(remaining, request.currencyCode)}`}><InputNumber min={0} style={{ width: 220 }} /></Form.Item>
-        <Form.Item name="currencyCode" label={vi.fin.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} /></Form.Item>
+        <Form.Item name="amount" label={tx.fin.amount} rules={required} extra={`${tx.fin.remaining}: ${formatAmount(remaining, request.currencyCode)}`}><InputNumber min={0} style={{ width: 220 }} /></Form.Item>
+        <Form.Item name="currencyCode" label={tx.fin.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} /></Form.Item>
       </Space>
-      <Form.Item name="occurredAt" label={vi.fin.occurredAt} rules={required}><DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" /></Form.Item>
-      {can(P.duplicate.override) && <Form.Item name="duplicateOverrideReason" label={vi.fin.duplicateOverride} extra={vi.fin.duplicateHint}><Input /></Form.Item>}
+      <Form.Item name="occurredAt" label={tx.fin.occurredAt} rules={required}><DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" /></Form.Item>
+      {can(P.duplicate.override) && <Form.Item name="duplicateOverrideReason" label={tx.fin.duplicateOverride} extra={tx.fin.duplicateHint}><Input /></Form.Item>}
     </FormModal>
   );
 }
@@ -273,11 +273,11 @@ function PaymentsTable({ rows, loading, onOpen }: { rows: Payment[]; loading: bo
       loading={loading}
       dataSource={rows}
       columns={[
-        { title: vi.fin.reference, dataIndex: 'reference' },
-        { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, p) => formatAmount(n, p.currencyCode) },
-        { title: vi.fin.occurredAt, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
-        { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-        ...(onOpen ? [{ title: '', width: 90, render: (_: unknown, p: Payment) => <Button size="small" onClick={() => onOpen(p.id)}>{vi.common.detail}</Button> }] : []),
+        { title: tx.fin.reference, dataIndex: 'reference' },
+        { title: tx.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number, p) => formatAmount(n, p.currencyCode) },
+        { title: tx.fin.occurredAt, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
+        { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+        ...(onOpen ? [{ title: '', width: 90, render: (_: unknown, p: Payment) => <Button size="small" onClick={() => onOpen(p.id)}>{tx.common.detail}</Button> }] : []),
       ]}
     />
   );
@@ -302,13 +302,13 @@ function AdvanceBalancePanel() {
         dataSource={q.data ?? []}
         pageSize={50}
         columns={[
-          { title: vi.fin.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
-          { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
-          { title: vi.fin.requestTypes.Advance, dataIndex: 'advancesPaid', align: 'right', render: (n: number) => formatAmount(n) },
-          { title: vi.fin.requestTypes.Advance_Settlement, dataIndex: 'settlementsApproved', align: 'right', render: (n: number) => formatAmount(n) },
-          { title: vi.fin.balance, dataIndex: 'balance', align: 'right', render: (n: number) => <strong>{formatAmount(n)}</strong> },
-          { title: vi.fin.position, dataIndex: 'position', width: 140 },
-          { title: vi.fin.daysOverdue, dataIndex: 'overdueAdvanceIds', width: 120, render: (ids: string[]) => (ids.length ? <span style={{ color: '#cf1322' }}>{ids.length}</span> : '') },
+          { title: tx.fin.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
+          { title: tx.fin.currency, dataIndex: 'currencyCode', width: 80 },
+          { title: tx.fin.requestTypes.Advance, dataIndex: 'advancesPaid', align: 'right', render: (n: number) => formatAmount(n) },
+          { title: tx.fin.requestTypes.Advance_Settlement, dataIndex: 'settlementsApproved', align: 'right', render: (n: number) => formatAmount(n) },
+          { title: tx.fin.balance, dataIndex: 'balance', align: 'right', render: (n: number) => <strong>{formatAmount(n)}</strong> },
+          { title: tx.fin.position, dataIndex: 'position', width: 140 },
+          { title: tx.fin.daysOverdue, dataIndex: 'overdueAdvanceIds', width: 120, render: (ids: string[]) => (ids.length ? <span style={{ color: '#cf1322' }}>{ids.length}</span> : '') },
         ]}
       />
     </>
@@ -340,7 +340,7 @@ export function PaymentsPage() {
       a.download = 'chung-tu-ke-toan.csv';
       a.click();
       URL.revokeObjectURL(url);
-      message.success(vi.fin.exported(res.headers.get('X-Exported-Count') ?? '?', res.headers.get('X-Skipped-Count') ?? '?'));
+      message.success(tx.fin.exported(res.headers.get('X-Exported-Count') ?? '?', res.headers.get('X-Skipped-Count') ?? '?'));
       await queryClient.invalidateQueries({ queryKey: ['payment'] });
     } catch (e) {
       message.error(errorMessage(e));
@@ -348,12 +348,12 @@ export function PaymentsPage() {
   };
 
   return (
-    <Card title={vi.fin.payments} extra={can(P.payment.export) && <Button icon={<DownloadOutlined />} onClick={() => void exportAccounting()}>{vi.fin.accountingExport}</Button>}>
+    <Card title={tx.fin.payments} extra={can(P.payment.export) && <Button icon={<DownloadOutlined />} onClick={() => void exportAccounting()}>{tx.fin.accountingExport}</Button>}>
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Payment" exportParams={{ ...list.query, Status: status }}
-        filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Recorded', 'Reconciled', 'Cancelled'])} value={status}
+        filters={<Select allowClear placeholder={tx.common.status} style={{ width: 160 }} options={statusOptions(['Recorded', 'Reconciled', 'Cancelled'])} value={status}
           onChange={(v) => { setStatus(v); list.resetPage(); }} />}
       />
       <PaymentsTable rows={q.data?.items ?? []} loading={q.isFetching} onOpen={setViewing} />
@@ -376,36 +376,36 @@ function PaymentDrawer({ paymentId, onClose }: { paymentId: string | null; onClo
   const reconcile = useApiMutation((x: Payment) => unwrap(api.POST('/api/v1/Payment/{id}/Reconcile', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
     { invalidate: [['payment']] });
   return (
-    <Drawer open={paymentId !== null} onClose={onClose} width={760} destroyOnHidden title={p ? `${p.reference} · ${formatAmount(p.amount, p.currencyCode)}` : vi.common.loading}>
+    <Drawer open={paymentId !== null} onClose={onClose} width={760} destroyOnHidden title={p ? `${p.reference} · ${formatAmount(p.amount, p.currencyCode)}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {p && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={p.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.fin.direction}>{d.direction}</Descriptions.Item>
-            <Descriptions.Item label={vi.fin.partner}>{partners.name(p.partnerId)}</Descriptions.Item>
-            <Descriptions.Item label={vi.fin.occurredAt}>{formatDateTime(p.occurredAt)}</Descriptions.Item>
+            <Descriptions.Item label={tx.common.status}><StatusTag status={p.status} /></Descriptions.Item>
+            <Descriptions.Item label={tx.fin.direction}>{d.direction}</Descriptions.Item>
+            <Descriptions.Item label={tx.fin.partner}>{partners.name(p.partnerId)}</Descriptions.Item>
+            <Descriptions.Item label={tx.fin.occurredAt}>{formatDateTime(p.occurredAt)}</Descriptions.Item>
           </Descriptions>
           {p.status === 'Recorded' && can(P.payment.manage) && (
             <Space>
-              <ConfirmButton title={`${vi.fin.reconcile}?`} onConfirm={() => reconcile.mutate(p)}>{vi.fin.reconcile}</ConfirmButton>
-              <Button size="small" danger onClick={() => setCancelling(true)}>{vi.shared.cancel}</Button>
+              <ConfirmButton title={`${tx.fin.reconcile}?`} onConfirm={() => reconcile.mutate(p)}>{tx.fin.reconcile}</ConfirmButton>
+              <Button size="small" danger onClick={() => setCancelling(true)}>{tx.shared.cancel}</Button>
             </Space>
           )}
           <ClientTable
             rowKey="id"
             size="small"
-            title={() => vi.fin.settlements}
+            title={() => tx.fin.settlements}
             dataSource={d.settlements}
             columns={[
-              { title: vi.fin.debts, dataIndex: 'debtId', render: shortId },
-              { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number) => formatAmount(n, p.currencyCode) },
-              { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
+              { title: tx.fin.debts, dataIndex: 'debtId', render: shortId },
+              { title: tx.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number) => formatAmount(n, p.currencyCode) },
+              { title: tx.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
             ]}
           />
           <ReasonModal
             open={cancelling}
-            title={`${vi.shared.cancel} ${p.reference}`}
+            title={`${tx.shared.cancel} ${p.reference}`}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Payment/{id}/Cancel', { params: { path: { id: p.id } }, body: { reason }, headers: ifMatch(p.rowVersion) }))}
             invalidate={[['payment'], ['financeRequest'], ['debt']]}
             onClose={() => setCancelling(false)}
@@ -437,12 +437,12 @@ export function DebtsPage() {
       })),
   });
   return (
-    <Card title={vi.fin.debts}>
+    <Card title={tx.fin.debts}>
       <Tabs
         items={[
           {
             key: 'list',
-            label: vi.fin.debts,
+            label: tx.fin.debts,
             children: (
               <>
                 <ViewFilterTag view={overdue ? 'Overdue' : undefined} onClear={() => { setOverdue(false); url.clear('Overdue'); list.resetPage(); }} />
@@ -452,11 +452,11 @@ export function DebtsPage() {
                   exportType="Debt" exportParams={{ ...list.query, Type: type, Status: status, Partner_ID: partnerId, Overdue: overdue || undefined }}
                   filters={
                     <>
-                      <Select allowClear placeholder={vi.fin.debtType} style={{ width: 140 }} value={type} onChange={(v) => { setType(v as DebtType); list.resetPage(); }}
-                        options={Object.entries(vi.fin.debtTypes).map(([value, label]) => ({ value, label }))} />
-                      <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+                      <Select allowClear placeholder={tx.fin.debtType} style={{ width: 140 }} value={type} onChange={(v) => { setType(v as DebtType); list.resetPage(); }}
+                        options={Object.entries(tx.fin.debtTypes).map(([value, label]) => ({ value, label }))} />
+                      <Select allowClear placeholder={tx.common.status} style={{ width: 170 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
                         options={statusOptions(['Open', 'Partially_Settled', 'Settled', 'Cancelled'])} />
-                      <Select allowClear showSearch filterOption={filterOption} placeholder={vi.fin.partner} style={{ width: 220 }} options={partners.options}
+                      <Select allowClear showSearch filterOption={filterOption} placeholder={tx.fin.partner} style={{ width: 220 }} options={partners.options}
                         value={partnerId} onChange={(v) => { setPartnerId(v); list.resetPage(); }} />
                     </>
                   }
@@ -469,21 +469,21 @@ export function DebtsPage() {
                   pagination={list.pagination(q.data)}
                   expandable={{ expandedRowRender: (r) => <Settlements debtId={r.debt.id} currency={r.debt.currencyCode} /> }}
                   columns={list.columns([
-                    { title: vi.fin.debtType, render: (_, r) => vi.fin.debtTypes[r.debt.type] ?? r.debt.type, width: 110 },
-                    { title: vi.fin.partner, render: (_, r) => partners.name(r.debt.partnerId) },
-                    { title: vi.fin.source, render: (_, r) => `${r.debt.sourceType} ${shortId(r.debt.sourceId)}` },
-                    { title: vi.fin.amount, align: 'right', render: (_, r) => formatAmount(r.debt.amount, r.debt.currencyCode) },
-                    { title: vi.fin.balance, align: 'right', render: (_, r) => <strong>{formatAmount(r.balance, r.debt.currencyCode)}</strong> },
-                    { title: vi.fin.dueDate, width: 110, render: (_, r) => formatDate(r.debt.dueDate) },
-                    { title: vi.fin.daysOverdue, dataIndex: 'daysOverdue', width: 110, render: (n: number) => (n > 0 ? <span style={{ color: '#cf1322' }}>{n}</span> : '') },
-                    { title: vi.common.status, width: 150, render: (_, r) => <StatusTag status={r.debt.status} /> },
+                    { title: tx.fin.debtType, render: (_, r) => tx.fin.debtTypes[r.debt.type] ?? r.debt.type, width: 110 },
+                    { title: tx.fin.partner, render: (_, r) => partners.name(r.debt.partnerId) },
+                    { title: tx.fin.source, render: (_, r) => `${r.debt.sourceType} ${shortId(r.debt.sourceId)}` },
+                    { title: tx.fin.amount, align: 'right', render: (_, r) => formatAmount(r.debt.amount, r.debt.currencyCode) },
+                    { title: tx.fin.balance, align: 'right', render: (_, r) => <strong>{formatAmount(r.balance, r.debt.currencyCode)}</strong> },
+                    { title: tx.fin.dueDate, width: 110, render: (_, r) => formatDate(r.debt.dueDate) },
+                    { title: tx.fin.daysOverdue, dataIndex: 'daysOverdue', width: 110, render: (n: number) => (n > 0 ? <span style={{ color: '#cf1322' }}>{n}</span> : '') },
+                    { title: tx.common.status, width: 150, render: (_, r) => <StatusTag status={r.debt.status} /> },
                   ], q.data)}
                 />
               </>
             ),
           },
-          ...(can(P.finReport.read) ? [{ key: 'aging', label: vi.fin.aging, children: <AgingPanel /> }] : []),
-          ...(can(P.finReport.read) ? [{ key: 'cash', label: vi.fin.cashFlow, children: <CashFlowPanel /> }] : []),
+          ...(can(P.finReport.read) ? [{ key: 'aging', label: tx.fin.aging, children: <AgingPanel /> }] : []),
+          ...(can(P.finReport.read) ? [{ key: 'cash', label: tx.fin.cashFlow, children: <CashFlowPanel /> }] : []),
         ]}
       />
     </Card>
@@ -495,9 +495,9 @@ function Settlements({ debtId, currency }: { debtId: string; currency: string })
   return (
     <ClientTable rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []}
       columns={[
-        { title: vi.fin.payments, dataIndex: 'paymentId', render: shortId },
-        { title: vi.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number) => formatAmount(n, currency) },
-        { title: vi.common.createdAt, dataIndex: 'createdAt', render: formatDateTime },
+        { title: tx.fin.payments, dataIndex: 'paymentId', render: shortId },
+        { title: tx.fin.amount, dataIndex: 'amount', align: 'right', render: (n: number) => formatAmount(n, currency) },
+        { title: tx.common.createdAt, dataIndex: 'createdAt', render: formatDateTime },
       ]} />
   );
 }
@@ -512,20 +512,20 @@ function AgingPanel() {
   return (
     <>
       <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">{vi.fin.asOf}<DatePicker format="DD/MM/YYYY" value={asOf} allowClear={false} onChange={(d) => d && setAsOf(d)} /></div>
+        <div className="ems-toolbar-filters">{tx.fin.asOf}<DatePicker format="DD/MM/YYYY" value={asOf} allowClear={false} onChange={(d) => d && setAsOf(d)} /></div>
         <div className="ems-toolbar-actions"><ReportFileButtons path="/api/v1/Debt/Aging" params={{ As_Of: toDateOnly(asOf) }} name="tuoi-no" /></div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <ClientTable rowKey={(r) => `${r.type}-${r.currencyCode}`} size="small" loading={q.isFetching} dataSource={q.data?.rows ?? []}
         columns={[
-          { title: vi.fin.debtType, dataIndex: 'type', render: (t: string) => vi.fin.debtTypes[t] ?? t },
-          { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
-          { title: vi.fin.notDue, dataIndex: 'notDue', align: 'right', render: m },
+          { title: tx.fin.debtType, dataIndex: 'type', render: (t: string) => tx.fin.debtTypes[t] ?? t },
+          { title: tx.fin.currency, dataIndex: 'currencyCode', width: 80 },
+          { title: tx.fin.notDue, dataIndex: 'notDue', align: 'right', render: m },
           { title: '1–30', dataIndex: 'days1To30', align: 'right', render: m },
           { title: '31–60', dataIndex: 'days31To60', align: 'right', render: m },
           { title: '61–90', dataIndex: 'days61To90', align: 'right', render: m },
           { title: '> 90', dataIndex: 'over90', align: 'right', render: m },
-          { title: vi.fin.total, dataIndex: 'total', align: 'right', render: (n: number) => <strong>{m(n)}</strong> },
+          { title: tx.fin.total, dataIndex: 'total', align: 'right', render: (n: number) => <strong>{m(n)}</strong> },
         ]} />
     </>
   );
@@ -540,17 +540,17 @@ function CashFlowPanel() {
   const m = (n: number) => formatAmount(n);
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
-      <Space wrap>{vi.shared.period}<DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+      <Space wrap>{tx.shared.period}<DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
         <ReportFileButtons path="/api/v1/Finance_Report/Cash_Flow" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="dong-tien" /></Space>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {/* Thu và chi theo tháng – mỗi loại tiền một biểu đồ (không cộng lẫn tiền tệ); bảng bên dưới giữ số chính xác. */}
       {[...new Set((q.data?.rows ?? []).map((r) => r.currencyCode))].map((currency) => {
         const rows = (q.data?.rows ?? []).filter((r) => r.currencyCode === currency).sort((x, y) => x.month.localeCompare(y.month));
         return (
-          <ChartCard key={currency} title={vi.charts.cashFlow(currency)}>
+          <ChartCard key={currency} title={tx.charts.cashFlow(currency)}>
             <GroupedColumns
               categories={rows.map((r) => (/^d{4}-d{2}/.test(r.month) ? `${r.month.slice(5, 7)}/${r.month.slice(0, 4)}` : r.month))}
-              series={[{ name: vi.fin.inflow, values: rows.map((r) => r.inflow) }, { name: vi.fin.outflow, values: rows.map((r) => r.outflow) }]}
+              series={[{ name: tx.fin.inflow, values: rows.map((r) => r.inflow) }, { name: tx.fin.outflow, values: rows.map((r) => r.outflow) }]}
               format={m}
             />
           </ChartCard>
@@ -558,17 +558,17 @@ function CashFlowPanel() {
       })}
       <ClientTable rowKey={(r) => `${r.month}-${r.currencyCode}`} size="small" loading={q.isFetching} dataSource={q.data?.rows ?? []}
         columns={[
-          { title: vi.fin.month, dataIndex: 'month', width: 100 },
-          { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
-          { title: vi.fin.inflow, dataIndex: 'inflow', align: 'right', render: m },
-          { title: vi.fin.outflow, dataIndex: 'outflow', align: 'right', render: m },
-          { title: vi.fin.net, dataIndex: 'net', align: 'right', render: (n: number) => <strong style={{ color: n < 0 ? '#cf1322' : undefined }}>{m(n)}</strong> },
+          { title: tx.fin.month, dataIndex: 'month', width: 100 },
+          { title: tx.fin.currency, dataIndex: 'currencyCode', width: 80 },
+          { title: tx.fin.inflow, dataIndex: 'inflow', align: 'right', render: m },
+          { title: tx.fin.outflow, dataIndex: 'outflow', align: 'right', render: m },
+          { title: tx.fin.net, dataIndex: 'net', align: 'right', render: (n: number) => <strong style={{ color: n < 0 ? '#cf1322' : undefined }}>{m(n)}</strong> },
         ]} />
-      <ClientTable rowKey="currencyCode" size="small" title={() => vi.fin.planned} dataSource={q.data?.planned ?? []}
+      <ClientTable rowKey="currencyCode" size="small" title={() => tx.fin.planned} dataSource={q.data?.planned ?? []}
         columns={[
-          { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
-          { title: vi.fin.inflow, dataIndex: 'plannedInflow', align: 'right', render: m },
-          { title: vi.fin.outflow, dataIndex: 'plannedOutflow', align: 'right', render: m },
+          { title: tx.fin.currency, dataIndex: 'currencyCode', width: 80 },
+          { title: tx.fin.inflow, dataIndex: 'plannedInflow', align: 'right', render: m },
+          { title: tx.fin.outflow, dataIndex: 'plannedOutflow', align: 'right', render: m },
         ]} />
     </Space>
   );

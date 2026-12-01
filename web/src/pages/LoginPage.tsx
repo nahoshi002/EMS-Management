@@ -6,7 +6,8 @@ import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { startLogin } from '@/auth/oidc';
 import { authMode, type DevTokenCredentials } from '@/auth/providers';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
+import { LanguageSwitch } from '@/shared/LanguageSwitch';
 
 const LAST_KEY = 'ems.lastLogin';
 
@@ -47,7 +48,7 @@ export function LoginPage() {
       }
       navigate(from, { replace: true });
     } catch (e) {
-      setError(`${vi.auth.failed} ${errorMessage(e)}`);
+      setError(`${tx.auth.failed} ${errorMessage(e)}`);
     } finally {
       setLoading(false);
     }
@@ -57,47 +58,50 @@ export function LoginPage() {
     setRedirecting(true);
     startLogin(from).catch((e: unknown) => {
       setRedirecting(false);
-      setError(`${vi.auth.failed} ${errorMessage(e)}`);
+      setError(`${tx.auth.failed} ${errorMessage(e)}`);
     });
   };
 
   const oidcButton = (primary: boolean) => (
     <Button type={primary ? 'primary' : 'default'} block icon={<SafetyCertificateOutlined />} loading={redirecting} onClick={onOidc}>
-      {vi.auth.oidcSignIn}
+      {tx.auth.oidcSignIn}
     </Button>
   );
 
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: '#f0f2f5' }}>
       <Card style={{ width: '100%', maxWidth: 400 }}>
-        <Typography.Title level={3} style={{ marginTop: 0 }}>
-          {vi.app.name}
-        </Typography.Title>
-        <Typography.Paragraph type="secondary">{authMode === 'oidc' ? vi.auth.subtitle : vi.auth.devSubtitle}</Typography.Paragraph>
-        {sessionExpired && <Alert type="warning" showIcon message={vi.auth.sessionExpired} style={{ marginBottom: 16 }} />}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+          <Typography.Title level={3} style={{ marginTop: 0 }}>
+            {tx.app.name}
+          </Typography.Title>
+          <LanguageSwitch />
+        </div>
+        <Typography.Paragraph type="secondary">{authMode === 'oidc' ? tx.auth.subtitle : tx.auth.devSubtitle}</Typography.Paragraph>
+        {sessionExpired && <Alert type="warning" showIcon message={tx.auth.sessionExpired} style={{ marginBottom: 16 }} />}
         {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
         {authMode === 'oidc' ? (
           <>
             {oidcButton(true)}
             <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0 }}>
-              {vi.auth.oidcHint}
+              {tx.auth.oidcHint}
             </Typography.Paragraph>
           </>
         ) : (
           <>
             <Form layout="vertical" initialValues={lastLogin()} onFinish={(v: DevTokenCredentials) => void onDevToken(v)}>
-              <Form.Item name="companyCode" label={vi.auth.companyCode} rules={[{ required: true, message: vi.common.required }]}>
+              <Form.Item name="companyCode" label={tx.auth.companyCode} rules={[{ required: true, message: tx.common.required }]}>
                 <Input autoComplete="organization" />
               </Form.Item>
-              <Form.Item name="loginName" label={vi.auth.loginName} rules={[{ required: true, message: vi.common.required }]}>
+              <Form.Item name="loginName" label={tx.auth.loginName} rules={[{ required: true, message: tx.common.required }]}>
                 <Input autoComplete="username" autoFocus />
               </Form.Item>
               <Button type="primary" htmlType="submit" block icon={<LoginOutlined />} loading={loading}>
-                {vi.auth.signIn}
+                {tx.auth.signIn}
               </Button>
             </Form>
-            <Alert type="info" message={vi.auth.devNotice} style={{ marginTop: 16 }} />
-            <Divider plain>{vi.auth.orOidc}</Divider>
+            <Alert type="info" message={tx.auth.devNotice} style={{ marginTop: 16 }} />
+            <Divider plain>{tx.auth.orOidc}</Divider>
             {oidcButton(false)}
           </>
         )}

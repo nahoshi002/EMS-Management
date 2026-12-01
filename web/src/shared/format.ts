@@ -1,8 +1,11 @@
-const numberFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 });
+import { locale } from '@/i18n';
 
-/** Số tiền/số lượng theo định dạng Việt Nam; kèm mã tiền tệ nếu có. */
+let numberFormat: Intl.NumberFormat | null = null;
+
+/** Số tiền/số lượng theo định dạng của ngôn ngữ đang dùng (vi-VN / en-US); kèm mã tiền tệ nếu có. */
 export function formatAmount(value: number | null | undefined, currency?: string | null): string {
   if (value === null || value === undefined) return '';
+  numberFormat ??= new Intl.NumberFormat(locale(), { maximumFractionDigits: 4 });
   return currency ? `${numberFormat.format(value)} ${currency}` : numberFormat.format(value);
 }
 

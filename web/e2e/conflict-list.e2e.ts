@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode } from './helpers';
+import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode, searchList } from './helpers';
 
 /**
  * Xung đột phiên bản trên form đọc lại bản mới từ danh sách (loại văn bản không có API đọc theo id) – BR-DATA-02.
@@ -48,6 +48,7 @@ test('sửa vùng chấm công trùng lúc người khác sửa: so sánh bán k
 
   await loginAs(page, fullUser);
   await page.goto('/time/geofences');
+  await searchList(page, code);
   await page.locator('.ant-table-row').filter({ hasText: code }).getByRole('button', { name: 'Sửa' }).click();
   const modal = page.locator('.ant-modal-wrap:visible .ant-modal-content');
   await modal.getByLabel('Bán kính (m)').fill('300');

@@ -1,12 +1,13 @@
 import dayjs, { type Dayjs } from 'dayjs';
+import { tx, language } from '@/i18n';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 import 'dayjs/locale/vi';
-import { vi } from '@/i18n/vi';
+import 'dayjs/locale/en';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
-dayjs.locale('vi');
+dayjs.locale(language); // đa ngôn ngữ (ADR-0013): tên tháng/thứ theo ngôn ngữ đang dùng
 
 /** Múi giờ hiển thị của hệ thống (frontend-react.instructions.md). */
 export const APP_TZ = 'Asia/Ho_Chi_Minh';
@@ -45,10 +46,10 @@ export function todayDateOnly(): string {
 export function formatRelative(value: string | null | undefined, now: Date = new Date()): string {
   if (!value) return '';
   const minutes = Math.floor((now.getTime() - new Date(value).getTime()) / 60_000);
-  if (minutes < 1) return vi.notify.justNow;
-  if (minutes < 60) return vi.notify.minutesAgo(minutes);
-  if (minutes < 24 * 60) return vi.notify.hoursAgo(Math.floor(minutes / 60));
-  if (minutes < 7 * 24 * 60) return vi.notify.daysAgo(Math.floor(minutes / (24 * 60)));
+  if (minutes < 1) return tx.notify.justNow;
+  if (minutes < 60) return tx.notify.minutesAgo(minutes);
+  if (minutes < 24 * 60) return tx.notify.hoursAgo(Math.floor(minutes / 60));
+  if (minutes < 7 * 24 * 60) return tx.notify.daysAgo(Math.floor(minutes / (24 * 60)));
   return formatDateTime(value);
 }
 

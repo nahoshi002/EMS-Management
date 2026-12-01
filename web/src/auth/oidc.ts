@@ -1,3 +1,4 @@
+import { language } from '@/i18n';
 import { tokenStore, type StoredToken } from './tokenStore';
 
 /**
@@ -79,6 +80,7 @@ export async function buildAuthorizeUrl(returnPath: string): Promise<string> {
     state: pending.state,
     code_challenge: await codeChallenge(pending.verifier),
     code_challenge_method: 'S256',
+    ui_locales: language, // trang đăng nhập của máy chủ hiện cùng ngôn ngữ (ADR-0013)
   });
   return `${origin()}${oidcConfig.authorizePath}?${params.toString()}`;
 }

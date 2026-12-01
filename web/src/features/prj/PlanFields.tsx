@@ -1,9 +1,9 @@
 import { Button, Col, DatePicker, Form, Input, InputNumber, Row, Space } from 'antd';
 import type { Dayjs } from 'dayjs';
 import type { Schemas } from '@/api/client';
-import { vi } from '@/i18n/vi';
 import { dayjs, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 export interface PlanValues {
   objective: string;
@@ -50,20 +50,20 @@ export function planToValues(view: Schemas['BaselineViewDto'], keepReason = true
 export function PlanFields({ showReason }: { showReason: boolean }) {
   return (
     <>
-      <Form.Item name="objective" label={vi.prj.objective} rules={required}><Input.TextArea rows={2} /></Form.Item>
-      <Form.Item name="scope" label={vi.prj.scope} rules={required}><Input.TextArea rows={2} /></Form.Item>
-      <Form.Item name="deliverables" label={vi.prj.deliverables} rules={required}><Input.TextArea rows={2} /></Form.Item>
+      <Form.Item name="objective" label={tx.prj.objective} rules={required}><Input.TextArea rows={2} /></Form.Item>
+      <Form.Item name="scope" label={tx.prj.scope} rules={required}><Input.TextArea rows={2} /></Form.Item>
+      <Form.Item name="deliverables" label={tx.prj.deliverables} rules={required}><Input.TextArea rows={2} /></Form.Item>
       <Row gutter={12}>
         <Col span={12}>
-          <Form.Item name="range" label={vi.time.dateRange} rules={required}>
+          <Form.Item name="range" label={tx.time.dateRange} rules={required}>
             <DatePicker.RangePicker format="DD/MM/YYYY" allowEmpty={[false, true]} style={{ width: '100%' }} />
           </Form.Item>
         </Col>
-        <Col span={8}><Form.Item name="budgetAmount" label={vi.prj.budget}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
-        <Col span={4}><Form.Item name="currencyCode" label={vi.fin.currency}><Input maxLength={3} /></Form.Item></Col>
+        <Col span={8}><Form.Item name="budgetAmount" label={tx.prj.budget}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+        <Col span={4}><Form.Item name="currencyCode" label={tx.fin.currency}><Input maxLength={3} /></Form.Item></Col>
       </Row>
       {showReason && (
-        <Form.Item name="changeReason" label={vi.prj.changeReason} rules={required}><Input.TextArea rows={2} /></Form.Item>
+        <Form.Item name="changeReason" label={tx.prj.changeReason} rules={required}><Input.TextArea rows={2} /></Form.Item>
       )}
       <Form.List name="milestones">
         {(fields, { add, remove }) => (
@@ -71,12 +71,12 @@ export function PlanFields({ showReason }: { showReason: boolean }) {
             {fields.map((field) => (
               <Space key={field.key} align="start">
                 <Form.Item name={[field.name, 'milestoneId']} hidden><Input /></Form.Item>
-                <Form.Item name={[field.name, 'name']} rules={required}><Input placeholder={vi.prj.milestones} style={{ width: 320 }} /></Form.Item>
+                <Form.Item name={[field.name, 'name']} rules={required}><Input placeholder={tx.prj.milestones} style={{ width: 320 }} /></Form.Item>
                 <Form.Item name={[field.name, 'dueDate']} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
                 <Button danger onClick={() => remove(field.name)}>−</Button>
               </Space>
             ))}
-            <Button onClick={() => add({ name: '', dueDate: dayjs().add(1, 'month') })}>{vi.prj.addMilestone}</Button>
+            <Button onClick={() => add({ name: '', dueDate: dayjs().add(1, 'month') })}>{tx.prj.addMilestone}</Button>
           </>
         )}
       </Form.List>

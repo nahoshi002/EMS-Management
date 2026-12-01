@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { StatusTag } from '@/shared/StatusTag';
 import { CertificateDrawer, validity } from './CertificateDrawer';
 import { CertificateFormModal, type Certificate } from './CertificateForm';
 import type { ColumnsType } from 'antd/es/table';
+import { tx } from '@/i18n';
 
 /** Giấy kiểm định/hiệu chuẩn của một thiết bị (trong chi tiết thiết bị). */
 export function CertificatesTab({ equipmentId }: { equipmentId: string }) {
@@ -23,7 +23,7 @@ export function CertificatesTab({ equipmentId }: { equipmentId: string }) {
     <>
       {can(P.certificate.create) && (
         <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>
-          {vi.common.create}
+          {tx.common.create}
         </Button>
       )}
       <CertificateTable rows={q.data?.items ?? []} loading={q.isFetching} onOpen={setViewing} />
@@ -58,19 +58,19 @@ export function CertificateTable({
       pagination={pagination ?? false}
       scroll={{ x: 900 }}
       columns={(decorate ?? ((c: ColumnsType<Certificate>) => c))([
-        ...(equipmentName ? [{ title: vi.eqc.equipment, dataIndex: 'equipmentId', render: (id: string) => equipmentName(id) }] : []),
-        { title: vi.eqc.kind, dataIndex: 'kind', width: 110, render: (k: string) => vi.eqc.kinds[k] ?? k },
-        { title: vi.shared.number, dataIndex: 'number', width: 130 },
-        { title: vi.shared.validFrom, render: (_: unknown, c: Certificate) => validity(c) },
-        { title: vi.eqc.verification, dataIndex: 'verificationStatus', width: 130, render: (s: string) => <StatusTag status={s} /> },
-        { title: vi.eqc.acceptance, dataIndex: 'acceptanceResult', width: 140, render: (s: string) => <StatusTag status={s} /> },
-        { title: vi.eqc.lifecycle, dataIndex: 'lifecycleStatus', width: 120, render: (s: string) => <StatusTag status={s} /> },
+        ...(equipmentName ? [{ title: tx.eqc.equipment, dataIndex: 'equipmentId', render: (id: string) => equipmentName(id) }] : []),
+        { title: tx.eqc.kind, dataIndex: 'kind', width: 110, render: (k: string) => tx.eqc.kinds[k] ?? k },
+        { title: tx.shared.number, dataIndex: 'number', width: 130 },
+        { title: tx.shared.validFrom, render: (_: unknown, c: Certificate) => validity(c) },
+        { title: tx.eqc.verification, dataIndex: 'verificationStatus', width: 130, render: (s: string) => <StatusTag status={s} /> },
+        { title: tx.eqc.acceptance, dataIndex: 'acceptanceResult', width: 140, render: (s: string) => <StatusTag status={s} /> },
+        { title: tx.eqc.lifecycle, dataIndex: 'lifecycleStatus', width: 120, render: (s: string) => <StatusTag status={s} /> },
         {
           title: '',
           width: 90,
           render: (_: unknown, c: Certificate) => (
             <Button size="small" onClick={() => onOpen(c.id)}>
-              {vi.common.detail}
+              {tx.common.detail}
             </Button>
           ),
         },

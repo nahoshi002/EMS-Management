@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { EmployeeSelect } from '@/shared/pickers';
 import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
+import { tx } from '@/i18n';
 
 type Branch = Schemas['BranchDto'];
 type Values = Schemas['SaveBranchRequest'];
@@ -36,7 +36,7 @@ export function BranchesPage() {
   );
 
   return (
-    <Card title={vi.branch.title}>
+    <Card title={tx.branch.title}>
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
@@ -46,7 +46,7 @@ export function BranchesPage() {
         filters={
           <Select
             allowClear
-            placeholder={vi.common.status}
+            placeholder={tx.common.status}
             style={{ width: 180 }}
             options={statusOptions(['Active', 'Inactive'])}
             value={status}
@@ -63,28 +63,28 @@ export function BranchesPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.common.code, dataIndex: 'code', width: 140 },
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.branch.address, dataIndex: 'address' },
-          { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.code, dataIndex: 'code', width: 140 },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.branch.address, dataIndex: 'address' },
+          { title: tx.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 320,
             render: (_, b) =>
               can(P.branch.update) && (
                 <Space>
                   <Button size="small" onClick={() => setEditing(b)}>
-                    {vi.common.edit}
+                    {tx.common.edit}
                   </Button>
                   <Button size="small" onClick={() => setManagerOf(b)}>
-                    {vi.branch.manager}
+                    {tx.branch.manager}
                   </Button>
                   <ConfirmButton
-                    title={`${b.status === 'Active' ? vi.common.deactivate : vi.common.activate} ${b.code}?`}
+                    title={`${b.status === 'Active' ? tx.common.deactivate : tx.common.activate} ${b.code}?`}
                     danger={b.status === 'Active'}
                     onConfirm={() => toggle.mutate(b)}
                   >
-                    {b.status === 'Active' ? vi.common.deactivate : vi.common.activate}
+                    {b.status === 'Active' ? tx.common.deactivate : tx.common.activate}
                   </ConfirmButton>
                 </Space>
               ),
@@ -93,29 +93,29 @@ export function BranchesPage() {
       />
       <EntityFormModal<Branch, Values>
         open={editing !== undefined}
-        title={editing ? `${vi.common.edit} ${vi.branch.title.toLowerCase()} ${editing.code}` : `${vi.common.create} ${vi.branch.title.toLowerCase()}`}
+        title={editing ? `${tx.common.edit} ${tx.branch.title.toLowerCase()} ${editing.code}` : `${tx.common.create} ${tx.branch.title.toLowerCase()}`}
         entity={editing}
         toValues={(b) => ({ code: b.code, name: b.name, address: b.address })}
         create={(v) => unwrap(api.POST('/api/v1/Branch', { body: v }))}
         update={(b, v, rv) => unwrap(api.PATCH('/api/v1/Branch/{id}', { params: { path: { id: b.id } }, body: v, headers: ifMatch(rv) }))}
         reload={(id) => unwrap(api.GET('/api/v1/Branch/{id}', { params: { path: { id } } }))}
         compare={[
-          { name: 'code', label: vi.common.code },
-          { name: 'name', label: vi.common.name },
-          { name: 'address', label: vi.branch.address },
+          { name: 'code', label: tx.common.code },
+          { name: 'name', label: tx.common.name },
+          { name: 'address', label: tx.branch.address },
         ]}
         invalidate={[['branch']]}
         onClose={() => setEditing(undefined)}
       >
         {() => (
           <>
-            <Form.Item name="code" label={vi.common.code} rules={[{ required: true, message: vi.common.required }, { max: 50 }]}>
+            <Form.Item name="code" label={tx.common.code} rules={[{ required: true, message: tx.common.required }, { max: 50 }]}>
               <Input />
             </Form.Item>
-            <Form.Item name="name" label={vi.common.name} rules={[{ required: true, message: vi.common.required }, { max: 255 }]}>
+            <Form.Item name="name" label={tx.common.name} rules={[{ required: true, message: tx.common.required }, { max: 255 }]}>
               <Input />
             </Form.Item>
-            <Form.Item name="address" label={vi.branch.address} normalize={(v: string) => v || null}>
+            <Form.Item name="address" label={tx.branch.address} normalize={(v: string) => v || null}>
               <Input.TextArea rows={2} />
             </Form.Item>
           </>
@@ -136,13 +136,13 @@ function BranchManagerModal({ branch, onClose }: { branch: Branch; onClose: () =
   const save = useApiMutation(
     (v: { employeeId?: string | null }) =>
       unwrap(api.PUT('/api/v1/Branch/{id}/Manager', { params: { path: { id: branch.id } }, body: { employeeId: v.employeeId ?? null } })),
-    { invalidate: [['branch', 'manager']], success: vi.branch.managerSaved, onSuccess: onClose },
+    { invalidate: [['branch', 'manager']], success: tx.branch.managerSaved, onSuccess: onClose },
   );
   return (
-    <Modal open title={vi.branch.managerTitle(branch.code)} onCancel={onClose} onOk={() => form.submit()} confirmLoading={save.isPending} destroyOnHidden>
+    <Modal open title={tx.branch.managerTitle(branch.code)} onCancel={onClose} onOk={() => form.submit()} confirmLoading={save.isPending} destroyOnHidden>
       {q.data && (
         <Form form={form} layout="vertical" initialValues={{ employeeId: q.data.employeeId ?? null }} onFinish={(v) => save.mutate(v)}>
-          <Form.Item name="employeeId" label={vi.branch.manager} extra={vi.branch.managerHint}>
+          <Form.Item name="employeeId" label={tx.branch.manager} extra={tx.branch.managerHint}>
             <EmployeeSelect />
           </Form.Item>
         </Form>

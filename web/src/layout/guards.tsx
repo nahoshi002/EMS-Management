@@ -2,7 +2,7 @@ import { Button, Result } from 'antd';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -24,8 +24,8 @@ export function Forbidden() {
     <Result
       status="403"
       title="403"
-      subTitle={vi.common.noPermission}
-      extra={<Button onClick={() => navigate('/')}>{vi.common.backHome}</Button>}
+      subTitle={tx.common.noPermission}
+      extra={<Button onClick={() => navigate('/')}>{tx.common.backHome}</Button>}
     />
   );
 }
@@ -36,8 +36,8 @@ export function NotFound() {
     <Result
       status="404"
       title="404"
-      subTitle={vi.common.notFound}
-      extra={<Button onClick={() => navigate('/')}>{vi.common.backHome}</Button>}
+      subTitle={tx.common.notFound}
+      extra={<Button onClick={() => navigate('/')}>{tx.common.backHome}</Button>}
     />
   );
 }

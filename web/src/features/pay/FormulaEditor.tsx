@@ -3,9 +3,9 @@ import { Button, Card, Checkbox, Col, Descriptions, Form, Input, InputNumber, Ro
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatAmount } from '@/shared/format';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 /**
  * Công thức lương khai báo (PayrollFormula, FR-PAY-002) nhập bằng form thay cho JSON thô (ui-gaps 2026-11-22). Máy chủ vẫn nhận/lưu đúng JSON cũ:
@@ -94,7 +94,7 @@ function usePositionCodes() {
   return (q.data?.items ?? []).map((p) => ({ value: p.code, label: `${p.code} · ${p.name}` }));
 }
 
-const t = () => vi.pay.formulaForm;
+const t = () => tx.pay.formulaForm;
 
 /** Các ô của công thức, đặt dưới tên trường <paramref name="name"/> của form cha. */
 export function FormulaFields({ name }: { name: string }) {
@@ -214,7 +214,7 @@ export function FormulaView({ raw }: { raw: string }) {
             { title: t().code, dataIndex: 'code' },
             { title: t().amount, dataIndex: 'amount', align: 'right', render: (n: number) => formatAmount(n) },
             { title: t().appliesTo, dataIndex: 'positions', render: (p?: string[]) => (p?.length ? p.join(', ') : t().allPositions) },
-            { title: t().prorated, dataIndex: 'prorated', render: (b?: boolean) => (b ? vi.common.yes : vi.common.no) },
+            { title: t().prorated, dataIndex: 'prorated', render: (b?: boolean) => (b ? tx.common.yes : tx.common.no) },
           ]} />
       )}
       {v.deductions.length > 0 && (

@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
@@ -17,16 +16,17 @@ import { ApprovalModes } from './ApprovalModes';
 import { emptyPlan, jsonToPlan, PlanEditor, planToJson, type PlanValues } from './PlanEditor';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx, locale } from '@/i18n';
 
 type Definition = Schemas['WorkflowDefinitionDto'];
 type Version = Schemas['WorkflowVersionDto'];
 
 /** Loại hồ sơ có quy trình duyệt (bỏ các loại chỉ dùng làm liên kết) – cho mục Chế độ duyệt (ADR-0010). */
 const NOT_APPROVABLE = new Set(["Employee_Credential", "Training_Commitment", "Time_Clock_Device", "Portal_Case", "Workflow_Definition"]);
-const approvalTypes = Object.entries(vi.approval.resourceTypes).filter(([value]) => !NOT_APPROVABLE.has(value)).map(([value, label]) => ({ value, label }));
+const approvalTypes = Object.entries(tx.approval.resourceTypes).filter(([value]) => !NOT_APPROVABLE.has(value)).map(([value, label]) => ({ value, label }));
 
-export const resourceTypeOptions = Object.entries(vi.approval.resourceTypes).map(([value, label]) => ({ value, label: `${value} – ${label}` }));
-export const resourceTypeLabel = (t: string) => (vi.approval.resourceTypes as Record<string, string>)[t] ?? t;
+export const resourceTypeOptions = Object.entries(tx.approval.resourceTypes).map(([value, label]) => ({ value, label: `${value} – ${label}` }));
+export const resourceTypeLabel = (t: string) => (tx.approval.resourceTypes as Record<string, string>)[t] ?? t;
 
 /** UI-SYS, FR-SYS-001/002: quy trình duyệt theo loại hồ sơ; phiên bản nháp → kích hoạt từ ngày hiệu lực; ngừng dùng không xóa. */
 export function WorkflowsPage() {
@@ -47,36 +47,36 @@ export function WorkflowsPage() {
   const manage = can(P.workflowDefinition.manage);
   return (
     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-    <Card title={vi.sys.workflows}>
+    <Card title={tx.sys.workflows}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <ClientTable<Definition> toolbar="full" onReload={() => void q.refetch()} onCreate={manage ? () => setCreating(true) : undefined}
         exportType="Workflow_Definition" exportParams={{ Resource_Type: filter }}
         filters={(
-          <AutoComplete allowClear placeholder={vi.sys.resourceType} style={{ width: 280 }} options={resourceTypeOptions}
+          <AutoComplete allowClear placeholder={tx.sys.resourceType} style={{ width: 280 }} options={resourceTypeOptions}
             onChange={(v?: string) => setFilter(v?.trim() || undefined)} filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())} />
         )}
         rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} columns={[
-        { title: vi.common.code, dataIndex: 'code', width: 160 },
-        { title: vi.common.name, dataIndex: 'name' },
-        { title: vi.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => <>{t} <span style={{ color: '#888' }}>({resourceTypeLabel(t)})</span></> },
-        { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+        { title: tx.common.code, dataIndex: 'code', width: 160 },
+        { title: tx.common.name, dataIndex: 'name' },
+        { title: tx.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => <>{t} <span style={{ color: '#888' }}>({resourceTypeLabel(t)})</span></> },
+        { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
         {
           title: '', width: 210, render: (_, d) => (
             <Space>
-              <Button size="small" onClick={() => setViewing(d)}>{vi.sys.versions}</Button>
+              <Button size="small" onClick={() => setViewing(d)}>{tx.sys.versions}</Button>
               {manage && (
-                <ConfirmButton title="?" onConfirm={() => toggle.mutate(d)}>{d.status === 'Active' ? vi.common.deactivate : vi.common.activate}</ConfirmButton>
+                <ConfirmButton title="?" onConfirm={() => toggle.mutate(d)}>{d.status === 'Active' ? tx.common.deactivate : tx.common.activate}</ConfirmButton>
               )}
             </Space>
           ),
         },
       ]} />
-      <FormModal<Schemas['CreateWorkflowDefinitionRequest']> open={creating} title={`${vi.common.create} ${vi.sys.workflows.toLowerCase()}`}
+      <FormModal<Schemas['CreateWorkflowDefinitionRequest']> open={creating} title={`${tx.common.create} ${tx.sys.workflows.toLowerCase()}`}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Workflow_Definition', { body: { ...v, resourceType: v.resourceType.trim() } }))}
         invalidate={[['workflowDefinition']]} onClose={() => setCreating(false)}>
-        <Form.Item name="code" label={vi.common.code} rules={required}><Input /></Form.Item>
-        <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
-        <Form.Item name="resourceType" label={vi.sys.resourceType} rules={required}>
+        <Form.Item name="code" label={tx.common.code} rules={required}><Input /></Form.Item>
+        <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
+        <Form.Item name="resourceType" label={tx.sys.resourceType} rules={required}>
           <AutoComplete options={resourceTypeOptions} filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())} />
         </Form.Item>
       </FormModal>
@@ -94,13 +94,13 @@ function PlanSummary({ definition }: { definition: string }) {
     <Space direction="vertical" size={2}>
       {plan.steps.map((s) => (
         <span key={s.code}>
-          <Tag>{s.order}</Tag><b>{s.code}</b>{s.name ? ` – ${s.name}` : ''}: {vi.sys.approverTypes[s.approverType] ?? s.approverType}
+          <Tag>{s.order}</Tag><b>{s.code}</b>{s.name ? ` – ${s.name}` : ''}: {tx.sys.approverTypes[s.approverType] ?? s.approverType}
           {s.approverType === 'Role' && ` ${s.roleCode}`}
           {s.approverType === 'Users' && ` ${(s.userIds ?? []).map((id) => users.name(id)).join(', ')}`}
-          {s.minAmount != null && <Tag color="gold" style={{ marginLeft: 6 }}>≥ {s.minAmount.toLocaleString('vi-VN')}</Tag>}
+          {s.minAmount != null && <Tag color="gold" style={{ marginLeft: 6 }}>≥ {s.minAmount.toLocaleString(locale())}</Tag>}
         </span>
       ))}
-      {plan.forbidSelfFinalApproval && <span style={{ color: '#888' }}>{vi.sys.forbidSelf}</span>}
+      {plan.forbidSelfFinalApproval && <span style={{ color: '#888' }}>{tx.sys.forbidSelf}</span>}
     </Space>
   );
 }
@@ -126,40 +126,40 @@ function VersionsDrawer({ definition, onClose }: { definition: Definition | null
       {definition && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.sys.resourceType}>{definition.resourceType} ({resourceTypeLabel(definition.resourceType)})</Descriptions.Item>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={definition.status} /></Descriptions.Item>
+            <Descriptions.Item label={tx.sys.resourceType}>{definition.resourceType} ({resourceTypeLabel(definition.resourceType)})</Descriptions.Item>
+            <Descriptions.Item label={tx.common.status}><StatusTag status={definition.status} /></Descriptions.Item>
           </Descriptions>
-          <Alert type="info" showIcon message={vi.sys.activateVersionHint} />
-          {manage && <Button onClick={() => setEditing('new')}>{vi.sys.newVersion}</Button>}
+          <Alert type="info" showIcon message={tx.sys.activateVersionHint} />
+          {manage && <Button onClick={() => setEditing('new')}>{tx.sys.newVersion}</Button>}
           {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
           <ClientTable<Version> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} columns={[
             { title: 'v', dataIndex: 'versionNumber', width: 50 },
-            { title: vi.sys.steps, dataIndex: 'definition', render: (d: string) => <PlanSummary definition={d} /> },
-            { title: vi.sys.effectiveFrom, dataIndex: 'effectiveFrom', width: 150, render: formatDateTime },
-            { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
+            { title: tx.sys.steps, dataIndex: 'definition', render: (d: string) => <PlanSummary definition={d} /> },
+            { title: tx.sys.effectiveFrom, dataIndex: 'effectiveFrom', width: 150, render: formatDateTime },
+            { title: tx.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
             {
               title: '', width: 200, render: (_, v) => manage && (
                 <Space wrap>
-                  {v.status === 'Draft' && <Button size="small" onClick={() => setEditing(v)}>{vi.common.edit}</Button>}
-                  {v.status === 'Draft' && <ConfirmButton title={vi.sys.activateVersionHint} onConfirm={() => act.mutate({ v, action: 'Activate' })}>{vi.common.activate}</ConfirmButton>}
-                  {v.status === 'Active' && <ConfirmButton title={`${vi.sys.retire}?`} onConfirm={() => act.mutate({ v, action: 'Retire' })}>{vi.sys.retire}</ConfirmButton>}
+                  {v.status === 'Draft' && <Button size="small" onClick={() => setEditing(v)}>{tx.common.edit}</Button>}
+                  {v.status === 'Draft' && <ConfirmButton title={tx.sys.activateVersionHint} onConfirm={() => act.mutate({ v, action: 'Activate' })}>{tx.common.activate}</ConfirmButton>}
+                  {v.status === 'Active' && <ConfirmButton title={`${tx.sys.retire}?`} onConfirm={() => act.mutate({ v, action: 'Retire' })}>{tx.sys.retire}</ConfirmButton>}
                 </Space>
               ),
             },
           ]} />
-          <FormModal<PlanValues> open={editing !== null} width={900} title={current ? `${vi.common.edit} v${current.versionNumber}` : vi.sys.newVersion}
+          <FormModal<PlanValues> open={editing !== null} width={900} title={current ? `${tx.common.edit} v${current.versionNumber}` : tx.sys.newVersion}
             initialValues={current ? jsonToPlan(current.definition, current.effectiveFrom) : emptyPlan()}
             versioned={current ? {
               rowVersion: current.rowVersion,
               reload: async () => {
                 const x = (await unwrap(api.GET('/api/v1/Workflow_Definition/{id}/Versions', { params: { path: { id: definition.id } } }))).find((y) => y.id === current.id);
-                if (!x) throw new Error(vi.common.notFound);
+                if (!x) throw new Error(tx.common.notFound);
                 return { values: jsonToPlan(x.definition, x.effectiveFrom), rowVersion: x.rowVersion };
               },
               compare: [
-                { name: 'effectiveFrom', label: vi.sys.effectiveFrom, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
-                { name: 'forbidSelfFinalApproval', label: vi.sys.forbidSelf },
-                { name: 'steps', label: vi.sys.steps, format: (v) => (Array.isArray(v) ? (v as { code?: string }[]).map((s) => s.code).join(' → ') : '—') },
+                { name: 'effectiveFrom', label: tx.sys.effectiveFrom, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
+                { name: 'forbidSelfFinalApproval', label: tx.sys.forbidSelf },
+                { name: 'steps', label: tx.sys.steps, format: (v) => (Array.isArray(v) ? (v as { code?: string }[]).map((s) => s.code).join(' → ') : '—') },
               ],
             } : undefined}
             onSubmit={(v, rv) => {

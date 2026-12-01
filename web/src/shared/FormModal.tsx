@@ -2,8 +2,8 @@ import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { Alert, App, Form, Input, Modal, type FormInstance } from 'antd';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError, errorMessage, toFormFieldErrors } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { ConflictPanel, type CompareField } from './ConflictPanel';
+import { tx } from '@/i18n';
 
 /**
  * Sửa hồ sơ có phiên bản (If-Match): gặp 412 thì giữ nội dung đang nhập, tải bản mới nhất và cho so sánh – lưu đè (gửi Row_Version mới)
@@ -61,7 +61,7 @@ export function FormModal<TValues extends object>(props: Props<TValues>) {
     try {
       const result = await onSubmit(values, rowVersionOverride ?? rowVersion);
       await Promise.all((invalidate ?? []).map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-      message.success(typeof result === 'string' ? result : (success ?? vi.common.done));
+      message.success(typeof result === 'string' ? result : (success ?? tx.common.done));
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.isVersionConflict && versioned) {
@@ -85,8 +85,8 @@ export function FormModal<TValues extends object>(props: Props<TValues>) {
       open={open}
       title={title}
       width={width ?? 560}
-      okText={okText ?? vi.common.save}
-      cancelText={vi.common.cancel}
+      okText={okText ?? tx.common.save}
+      cancelText={tx.common.cancel}
       okButtonProps={{ danger, loading: saving, disabled: latest !== null }}
       onOk={() => void submit()}
       onCancel={onClose}
@@ -146,14 +146,14 @@ export function ReasonModal({
     <FormModal<{ reason: string }>
       open={open}
       title={title}
-      okText={okText ?? vi.common.confirm}
+      okText={okText ?? tx.common.confirm}
       danger={danger}
       onSubmit={(v) => onSubmit(v.reason.trim())}
       invalidate={invalidate}
       onClose={onClose}
       extra={extra}
     >
-      <Form.Item name="reason" label={vi.shared.reason} rules={[{ required: true, whitespace: true, message: vi.common.required }, { max: 1000 }]}>
+      <Form.Item name="reason" label={tx.shared.reason} rules={[{ required: true, whitespace: true, message: tx.common.required }, { max: 1000 }]}>
         <Input.TextArea rows={3} />
       </Form.Item>
     </FormModal>

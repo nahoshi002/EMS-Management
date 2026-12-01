@@ -1,8 +1,8 @@
 import type { TablePaginationConfig } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useRef, useState } from 'react';
-import { vi } from '@/i18n/vi';
 import { decorateColumns, toParam, type ColumnFilter, type ListField } from './columnFilters';
+import { tx } from '@/i18n';
 
 export interface Paged<T> {
   items: T[];
@@ -50,7 +50,7 @@ export function useListState(defaultPageSize = 20) {
     total: data ? Number(data.totalCount) : 0,
     showSizeChanger: true,
     pageSizeOptions: [10, 20, 50, 100],
-    showTotal: (total) => vi.common.total(total),
+    showTotal: (total) => tx.common.total(total),
     onChange: (p, s) => {
       setPage(s !== pageSize ? 1 : p);
       setPageSize(s);

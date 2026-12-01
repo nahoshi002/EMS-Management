@@ -5,11 +5,11 @@ import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { downloadFile, rawFetch, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { SmartCaSignModal, useSigningAvailability } from '@/shared/SmartCaSign';
 import { AdvancedSearch, type ListField } from './columnFilters';
 import type { ClientListState } from './useClientList';
 import type { ListState } from './useListState';
+import { tx } from '@/i18n';
 
 /** Thanh công cụ danh sách: tìm kiếm + bộ lọc + tải lại + thêm mới. */
 export function ListToolbar({
@@ -47,7 +47,7 @@ export function ListToolbar({
     <div className="ems-toolbar">
       <div className="ems-toolbar-filters">
         {onSearch && (
-          <Input.Search allowClear placeholder={searchPlaceholder ?? vi.common.searchPlaceholder} onSearch={onSearch} style={{ width: 260 }} />
+          <Input.Search allowClear placeholder={searchPlaceholder ?? tx.common.searchPlaceholder} onSearch={onSearch} style={{ width: 260 }} />
         )}
         {filters}
         {list && searchFields && searchFields.length > 0 && (
@@ -57,12 +57,12 @@ export function ListToolbar({
       </div>
       <div className="ems-toolbar-actions">
         <Button icon={<ReloadOutlined />} onClick={onReload}>
-          {vi.common.reload}
+          {tx.common.reload}
         </Button>
         {exportType && <ExportButton type={exportType} params={exportParams} clientFiltered={client?.active} />}
         {onCreate && (
           <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
-            {createLabel ?? vi.common.create}
+            {createLabel ?? tx.common.create}
           </Button>
         )}
       </div>
@@ -85,7 +85,7 @@ export function ConfirmButton({
   loading?: boolean;
 }) {
   return (
-    <Popconfirm title={title} onConfirm={onConfirm} okText={vi.common.confirm} cancelText={vi.common.cancel}>
+    <Popconfirm title={title} onConfirm={onConfirm} okText={tx.common.confirm} cancelText={tx.common.cancel}>
       <Button size="small" danger={danger} loading={loading}>
         {children}
       </Button>
@@ -138,7 +138,7 @@ export function ExportButton({ type, params, label, clientFiltered }: {
       if (Array.isArray(v)) v.forEach((x) => query.append(k, x));
       else if (v !== undefined && v !== null && v !== '') query.set(k, String(v));
     }
-    if (clientFiltered) message.warning(vi.listFilter.exportIgnoresColumns, 6);
+    if (clientFiltered) message.warning(tx.listFilter.exportIgnoresColumns, 6);
     setBusy(true);
     try {
       await downloadFile(`/api/v1/Export?${query.toString()}`, `${type}.xlsx`);
@@ -148,7 +148,7 @@ export function ExportButton({ type, params, label, clientFiltered }: {
       setBusy(false);
     }
   };
-  return <Button icon={<FileExcelOutlined />} loading={busy} onClick={() => void run()}>{label ?? vi.common.exportExcel}</Button>;
+  return <Button icon={<FileExcelOutlined />} loading={busy} onClick={() => void run()}>{label ?? tx.common.exportExcel}</Button>;
 }
 
 /**
@@ -190,10 +190,10 @@ export function ReportFileButtons({ path, params, name }: { path: string; params
   };
   return (
     <Space wrap>
-      <Button icon={<FileExcelOutlined />} loading={busy === 'xlsx'} onClick={() => void run('xlsx')}>{vi.common.reportExcel}</Button>
-      <Button icon={<FilePdfOutlined />} loading={busy === 'pdf'} onClick={() => void run('pdf')}>{vi.common.reportPdf}</Button>
+      <Button icon={<FileExcelOutlined />} loading={busy === 'xlsx'} onClick={() => void run('xlsx')}>{tx.common.reportExcel}</Button>
+      <Button icon={<FilePdfOutlined />} loading={busy === 'pdf'} onClick={() => void run('pdf')}>{tx.common.reportPdf}</Button>
       {availability.data?.enabled && (
-        <Button icon={<SafetyCertificateOutlined />} onClick={() => setSigning(true)}>{vi.signing.signPdf}</Button>
+        <Button icon={<SafetyCertificateOutlined />} onClick={() => setSigning(true)}>{tx.signing.signPdf}</Button>
       )}
       <SmartCaSignModal open={signing} subject={`${name}.pdf`} onClose={() => setSigning(false)} start={startSigning} downloadable />
     </Space>

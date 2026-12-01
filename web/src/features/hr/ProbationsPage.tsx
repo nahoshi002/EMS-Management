@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
@@ -16,6 +15,7 @@ import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type View = Schemas['EmployeeProbationViewDto'];
 type Task = Schemas['OnboardingTaskDto'];
@@ -45,30 +45,30 @@ export function ProbationsPage() {
   });
 
   return (
-    <Card title={vi.nav2.probations}>
+    <Card title={tx.nav2.probations}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      <ClientTable<View> toolbar="full" onReload={() => void q.refetch()} onCreate={manage ? () => setOpening(true) : undefined} createLabel={vi.probation.open}
+      <ClientTable<View> toolbar="full" onReload={() => void q.refetch()} onCreate={manage ? () => setOpening(true) : undefined} createLabel={tx.probation.open}
         exportType="Employee_Probation" exportParams={{ Status: status, Ending_Within_Days: ending, Mine: mine || undefined }}
         filters={(
           <>
-            <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
-              options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'], vi.shared.probationStatus)} />
-            <InputNumber min={0} placeholder={vi.probation.endingWithin} style={{ width: 180 }} value={ending} onChange={(v) => setEnding(v)} />
-            <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{vi.probation.mine}</Checkbox>
+            <Select allowClear placeholder={tx.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
+              options={statusOptions(['Ongoing', 'Passed', 'Failed', 'Cancelled'], tx.shared.probationStatus)} />
+            <InputNumber min={0} placeholder={tx.probation.endingWithin} style={{ width: 180 }} value={ending} onChange={(v) => setEnding(v)} />
+            <Checkbox checked={mine} onChange={(e) => setMine(e.target.checked)}>{tx.probation.mine}</Checkbox>
           </>
         )}
         rowKey={(r) => r.probation.id} loading={q.isFetching} dataSource={q.data ?? []} pageSize={20} columns={[
-        { title: vi.probation.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },
-        { title: vi.probation.mentor, render: (_, r) => r.people[r.probation.mentorUserId] ?? users.name(r.probation.mentorUserId) },
-        { title: vi.probation.start, width: 110, render: (_, r) => formatDate(r.probation.startDate) },
-        { title: vi.probation.plannedEnd, width: 130, render: (_, r) => formatDate(r.probation.plannedEndDate) },
-        { title: vi.probation.daysLeft, width: 100, render: (_, r) => r.probation.status === 'Ongoing' && <DaysLeft days={r.daysLeft} /> },
-        { title: vi.probation.openTasks, dataIndex: 'openTasks', width: 110 },
-        { title: vi.probation.outcome, width: 150, render: (_, r) => <Outcome view={r} /> },
-        { title: vi.common.status, width: 140, render: (_, r) => <StatusTag status={r.probation.status} labels={vi.shared.probationStatus} /> },
-        { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.probation.id)}>{vi.common.detail}</Button> },
+        { title: tx.probation.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },
+        { title: tx.probation.mentor, render: (_, r) => r.people[r.probation.mentorUserId] ?? users.name(r.probation.mentorUserId) },
+        { title: tx.probation.start, width: 110, render: (_, r) => formatDate(r.probation.startDate) },
+        { title: tx.probation.plannedEnd, width: 130, render: (_, r) => formatDate(r.probation.plannedEndDate) },
+        { title: tx.probation.daysLeft, width: 100, render: (_, r) => r.probation.status === 'Ongoing' && <DaysLeft days={r.daysLeft} /> },
+        { title: tx.probation.openTasks, dataIndex: 'openTasks', width: 110 },
+        { title: tx.probation.outcome, width: 150, render: (_, r) => <Outcome view={r} /> },
+        { title: tx.common.status, width: 140, render: (_, r) => <StatusTag status={r.probation.status} labels={tx.shared.probationStatus} /> },
+        { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.probation.id)}>{tx.common.detail}</Button> },
       ]} />
-      <FormModal<OpenValues> open={opening} title={vi.probation.open} initialValues={{ start: dayjs(), plannedEnd: dayjs().add(60, 'day') }}
+      <FormModal<OpenValues> open={opening} title={tx.probation.open} initialValues={{ start: dayjs(), plannedEnd: dayjs().add(60, 'day') }}
         onSubmit={async (v) => {
           const r = await unwrap(api.POST('/api/v1/Employee_Probation', {
             body: { employeeId: v.employeeId, mentorEmployeeId: v.mentorEmployeeId, startDate: toDateOnly(v.start)!, plannedEndDate: toDateOnly(v.plannedEnd)! },
@@ -76,11 +76,11 @@ export function ProbationsPage() {
           setViewing(r.probation.id);
         }}
         invalidate={[['probation']]} onClose={() => setOpening(false)}>
-        <Form.Item name="employeeId" label={vi.probation.employee} rules={required}><EmployeeSelect /></Form.Item>
-        <Form.Item name="mentorEmployeeId" label={vi.probation.mentor} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
+        <Form.Item name="employeeId" label={tx.probation.employee} rules={required}><EmployeeSelect /></Form.Item>
+        <Form.Item name="mentorEmployeeId" label={tx.probation.mentor} rules={required} extra={tx.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
         <Space>
-          <Form.Item name="start" label={vi.probation.start} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-          <Form.Item name="plannedEnd" label={vi.probation.plannedEnd} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+          <Form.Item name="start" label={tx.probation.start} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+          <Form.Item name="plannedEnd" label={tx.probation.plannedEnd} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
         </Space>
       </FormModal>
       <ProbationDrawer id={viewing} onClose={() => setViewing(null)} />
@@ -89,15 +89,15 @@ export function ProbationsPage() {
 }
 
 function DaysLeft({ days }: { days: number }) {
-  if (days < 0) return <Tag color="red">{vi.probation.overdue} {-days}</Tag>;
+  if (days < 0) return <Tag color="red">{tx.probation.overdue} {-days}</Tag>;
   return <Tag color={days <= 7 ? 'orange' : undefined}>{days}</Tag>;
 }
 
 function Outcome({ view }: { view: View }) {
   if (!view.outcome) return null;
-  const label = vi.probation.outcomes[view.outcome] ?? view.outcome;
+  const label = tx.probation.outcomes[view.outcome] ?? view.outcome;
   return view.probation.status === 'Ongoing'
-    ? <Tag color="gold">{label} · {vi.probation.pendingEffective} {formatDate(view.effectiveDate)}</Tag>
+    ? <Tag color="gold">{label} · {tx.probation.pendingEffective} {formatDate(view.effectiveDate)}</Tag>
     : <Tag color={view.outcome === 'Passed' ? 'green' : 'red'}>{label}</Tag>;
 }
 
@@ -118,38 +118,38 @@ function ProbationDrawer({ id, onClose }: { id: string | null; onClose: () => vo
   const tag = p ? ifMatch(p.rowVersion) : undefined;
   const close = () => setModal(null);
   return (
-    <Drawer open={id !== null} onClose={onClose} width={960} destroyOnHidden title={v ? `${vi.nav2.probations} · ${v.employeeCode} – ${v.employeeName}` : vi.common.loading}>
+    <Drawer open={id !== null} onClose={onClose} width={960} destroyOnHidden title={v ? `${tx.nav2.probations} · ${v.employeeCode} – ${v.employeeName}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {v && p && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={p.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.probation.mentor}>{v.people[p.mentorUserId] ?? users.name(p.mentorUserId)}</Descriptions.Item>
-            <Descriptions.Item label={vi.probation.start}>{formatDate(p.startDate)}</Descriptions.Item>
-            <Descriptions.Item label={vi.probation.plannedEnd}>{formatDate(p.plannedEndDate)} {p.status === 'Ongoing' && <DaysLeft days={v.daysLeft} />}</Descriptions.Item>
-            <Descriptions.Item label={vi.probation.outcome} span={2}><Outcome view={v} /></Descriptions.Item>
+            <Descriptions.Item label={tx.common.status}><StatusTag status={p.status} /></Descriptions.Item>
+            <Descriptions.Item label={tx.probation.mentor}>{v.people[p.mentorUserId] ?? users.name(p.mentorUserId)}</Descriptions.Item>
+            <Descriptions.Item label={tx.probation.start}>{formatDate(p.startDate)}</Descriptions.Item>
+            <Descriptions.Item label={tx.probation.plannedEnd}>{formatDate(p.plannedEndDate)} {p.status === 'Ongoing' && <DaysLeft days={v.daysLeft} />}</Descriptions.Item>
+            <Descriptions.Item label={tx.probation.outcome} span={2}><Outcome view={v} /></Descriptions.Item>
           </Descriptions>
           {editable && (
             <Space wrap>
-              <Button size="small" onClick={() => setModal('edit')}>{vi.probation.edit}</Button>
-              <Button size="small" type="primary" onClick={() => setModal('conclude')}>{vi.probation.conclude}</Button>
-              <Button size="small" danger onClick={() => setModal('cancel')}>{vi.probation.cancel}</Button>
+              <Button size="small" onClick={() => setModal('edit')}>{tx.probation.edit}</Button>
+              <Button size="small" type="primary" onClick={() => setModal('conclude')}>{tx.probation.conclude}</Button>
+              <Button size="small" danger onClick={() => setModal('cancel')}>{tx.probation.cancel}</Button>
             </Space>
           )}
           <TasksTable probation={v} />
-          <FormModal<EditValues> open={modal === 'edit'} title={vi.probation.edit}
+          <FormModal<EditValues> open={modal === 'edit'} title={tx.probation.edit}
             initialValues={{ mentorEmployeeId: v.mentorEmployeeId ?? undefined, plannedEnd: fromDateOnly(p.plannedEndDate) ?? undefined }}
             onSubmit={(x) => unwrap(api.PATCH('/api/v1/Employee_Probation/{id}', {
               params: { path: { id: p.id } }, headers: tag,
               body: { mentorEmployeeId: x.mentorEmployeeId, plannedEndDate: toDateOnly(x.plannedEnd)!, reason: x.reason?.trim() || null },
             }))}
             invalidate={[['probation']]} onClose={close}>
-            <Form.Item name="mentorEmployeeId" label={vi.probation.mentor} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
-            <Form.Item name="plannedEnd" label={vi.probation.plannedEnd} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-            <Form.Item name="reason" label={vi.probation.extendReason}><Input.TextArea rows={2} /></Form.Item>
+            <Form.Item name="mentorEmployeeId" label={tx.probation.mentor} rules={required} extra={tx.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
+            <Form.Item name="plannedEnd" label={tx.probation.plannedEnd} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+            <Form.Item name="reason" label={tx.probation.extendReason}><Input.TextArea rows={2} /></Form.Item>
           </FormModal>
           <ConcludeModal open={modal === 'conclude'} view={v} onClose={close} />
-          <ReasonModal open={modal === 'cancel'} title={vi.probation.cancel}
+          <ReasonModal open={modal === 'cancel'} title={tx.probation.cancel}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Employee_Probation/{id}/Cancel', { params: { path: { id: p.id } }, body: { reason }, headers: tag }))}
             invalidate={[['probation']]} onClose={close} />
         </Space>
@@ -173,23 +173,23 @@ function ConcludeModal({ open, view, onClose }: { open: boolean; view: View; onC
   const approvedDecisions = (decisions.data ?? []).filter((d) => d.decision.status === 'Approved');
   const approvedEvaluations = (evaluations.data ?? []).filter((e) => e.evaluation.status === 'Approved');
   return (
-    <FormModal<Schemas['ConcludeProbationRequest']> open={open} width={640} title={vi.probation.conclude}
-      extra={<Alert type="info" showIcon style={{ marginBottom: 12 }} message={vi.probation.concludeHint} />}
+    <FormModal<Schemas['ConcludeProbationRequest']> open={open} width={640} title={tx.probation.conclude}
+      extra={<Alert type="info" showIcon style={{ marginBottom: 12 }} message={tx.probation.concludeHint} />}
       onSubmit={async (x) => {
         const r = await unwrap(api.POST('/api/v1/Employee_Probation/{id}/Conclude', {
           params: { path: { id: p.id } }, headers: ifMatch(p.rowVersion), body: { decisionId: x.decisionId, evaluationId: x.evaluationId ?? null },
         }));
         // Việc tiếp nhận còn mở chỉ cảnh báo (chốt 2026-11-13) – hiện cùng thông báo thành công.
-        return r.warnings.length > 0 ? `${vi.common.done} ${r.warnings.join(' ')}` : undefined;
+        return r.warnings.length > 0 ? `${tx.common.done} ${r.warnings.join(' ')}` : undefined;
       }}
       invalidate={[['probation']]} onClose={onClose}>
-      <Form.Item name="decisionId" label={vi.probation.decision} rules={required}>
+      <Form.Item name="decisionId" label={tx.probation.decision} rules={required}>
         <Select loading={decisions.isFetching} options={approvedDecisions.map((d) => ({
           value: d.decision.id,
-          label: `${d.decision.number} · ${d.decision.type} · ${vi.probation.effective} ${formatDate(d.decision.effectiveDate)}`,
+          label: `${d.decision.number} · ${d.decision.type} · ${tx.probation.effective} ${formatDate(d.decision.effectiveDate)}`,
         }))} />
       </Form.Item>
-      <Form.Item name="evaluationId" label={vi.probation.evaluation}>
+      <Form.Item name="evaluationId" label={tx.probation.evaluation}>
         <Select allowClear loading={evaluations.isFetching} options={approvedEvaluations.map((e) => ({
           value: e.evaluation.id, label: `${e.evaluation.period} · ${e.result ?? ''}`.slice(0, 120),
         }))} />
@@ -205,34 +205,34 @@ function TasksTable({ probation }: { probation: View }) {
   const [waiving, setWaiving] = useState<Task | null>(null);
   const manage = can(P.probation.manage);
   const today = dayjs().format('YYYY-MM-DD');
-  if (probation.tasks.length === 0) return <Alert type="info" showIcon message={vi.probation.noTemplate} />;
+  if (probation.tasks.length === 0) return <Alert type="info" showIcon message={tx.probation.noTemplate} />;
   return (
     <>
-      <ClientTable<Task> rowKey="id" size="small" title={() => vi.probation.tasks} dataSource={probation.tasks} columns={[
-        { title: vi.hr.taskType, dataIndex: 'type' },
-        { title: vi.crm.owner, dataIndex: 'ownerUserId', render: (u: string) => probation.people[u] ?? users.name(u) },
+      <ClientTable<Task> rowKey="id" size="small" title={() => tx.probation.tasks} dataSource={probation.tasks} columns={[
+        { title: tx.hr.taskType, dataIndex: 'type' },
+        { title: tx.crm.owner, dataIndex: 'ownerUserId', render: (u: string) => probation.people[u] ?? users.name(u) },
         {
-          title: vi.crm.dueAt, dataIndex: 'dueDate', width: 120,
+          title: tx.crm.dueAt, dataIndex: 'dueDate', width: 120,
           render: (d: string | null, t) => <span style={{ color: t.status === 'Open' && d && d < today ? '#cf1322' : undefined }}>{formatDate(d)}</span>,
         },
-        { title: vi.common.status, dataIndex: 'status', width: 110, render: (s: string) => <StatusTag status={s} /> },
+        { title: tx.common.status, dataIndex: 'status', width: 110, render: (s: string) => <StatusTag status={s} /> },
         {
           title: '', width: 200, render: (_, t) => t.status === 'Open' && (
             <Space>
-              {(manage || t.ownerUserId === me?.userId) && <Button size="small" onClick={() => setCompleting(t)}>{vi.probation.markDone}</Button>}
-              {manage && <Button size="small" onClick={() => setWaiving(t)}>{vi.hr.waive}</Button>}
+              {(manage || t.ownerUserId === me?.userId) && <Button size="small" onClick={() => setCompleting(t)}>{tx.probation.markDone}</Button>}
+              {manage && <Button size="small" onClick={() => setWaiving(t)}>{tx.hr.waive}</Button>}
             </Space>
           ),
         },
       ]} />
-      <FormModal<{ evidenceDocumentId: string }> open={completing !== null} title={vi.probation.markDone}
+      <FormModal<{ evidenceDocumentId: string }> open={completing !== null} title={tx.probation.markDone}
         onSubmit={(x) => unwrap(api.POST('/api/v1/Onboarding_Task/{id}/Complete', {
           params: { path: { id: completing!.id } }, body: x, headers: ifMatch(completing!.rowVersion),
         }))}
         invalidate={[['probation']]} onClose={() => setCompleting(null)}>
-        <Form.Item name="evidenceDocumentId" label={vi.hr.evidence} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="evidenceDocumentId" label={tx.hr.evidence} rules={required}><DocumentSelect /></Form.Item>
       </FormModal>
-      <ReasonModal open={waiving !== null} title={vi.hr.waive}
+      <ReasonModal open={waiving !== null} title={tx.hr.waive}
         onSubmit={(reason) => unwrap(api.POST('/api/v1/Onboarding_Task/{id}/Waive', {
           params: { path: { id: waiving!.id } }, body: { reason }, headers: ifMatch(waiving!.rowVersion),
         }))}

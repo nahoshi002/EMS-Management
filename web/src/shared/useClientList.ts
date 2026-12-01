@@ -2,9 +2,9 @@ import type { TablePaginationConfig } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useMemo, useRef, useState } from 'react';
-import { vi } from '@/i18n/vi';
 import { columnField, decorateColumns, type ColumnFilter, type ListField } from './columnFilters';
 import { fold, UUID_RE } from './text';
+import { tx } from '@/i18n';
 
 /**
  * Danh sách trả mảng (không phân trang ở máy chủ) – cùng bề mặt với useListState (ô tìm, lọc theo cột, tìm nâng cao, phân trang) nhưng
@@ -132,7 +132,7 @@ export function useClientList<T>(rows: readonly T[] | undefined, options?: { pag
     showSizeChanger: !options?.compact,
     pageSizeOptions: [10, 20, 50, 100],
     hideOnSinglePage: !!options?.compact,
-    showTotal: (total) => vi.common.total(total),
+    showTotal: (total) => tx.common.total(total),
     onChange: (p, s) => {
       setPage(s !== pageSize ? 1 : p);
       setPageSize(s);

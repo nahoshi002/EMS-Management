@@ -6,10 +6,10 @@ import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { useApiMutation } from '@/shared/useApiMutation';
+import { tx } from '@/i18n';
 
-const t = vi.sys.settings;
+const t = tx.sys.settings;
 type Item = Schemas['SettingItemDto'];
 type Group = Schemas['SettingGroupDto'];
 type Change = Schemas['SettingChange'];
@@ -84,7 +84,7 @@ function GroupCard({ group, manage, canSecret }: { group: Group; manage: boolean
         </div>
         {manage && (
           <Space>
-            <Button type="primary" htmlType="submit" loading={save.isPending}>{vi.common.save}</Button>
+            <Button type="primary" htmlType="submit" loading={save.isPending}>{tx.common.save}</Button>
             {TEST_CHANNELS[group.group] && <DeliveryTestButton channels={TEST_CHANNELS[group.group]} />}
           </Space>
         )}
@@ -112,7 +112,7 @@ function DeliveryTestButton({ channels }: { channels: string[] }) {
   return (
     <>
       <Button icon={<SendOutlined />} onClick={() => { form.resetFields(); setOpen(true); }}>{t.test.button}</Button>
-      <Modal open={open} title={t.test.title} okText={t.test.button} cancelText={vi.common.cancel} confirmLoading={send.isPending}
+      <Modal open={open} title={t.test.title} okText={t.test.button} cancelText={tx.common.cancel} confirmLoading={send.isPending}
         onCancel={() => setOpen(false)} onOk={() => form.submit()} destroyOnHidden>
         <Typography.Paragraph type="secondary">{t.test.hint}</Typography.Paragraph>
         <Form form={form} layout="vertical" initialValues={{ channel: channels[0] }} onFinish={(v) => send.mutate({ ...v, channel: v.channel ?? channels[0] })}>
@@ -121,11 +121,11 @@ function DeliveryTestButton({ channels }: { channels: string[] }) {
               <Select options={channels.map((c) => ({ value: c, label: t.test.channels[c] ?? c }))} />
             </Form.Item>
           )}
-          <Form.Item name="address" label={t.test.address[channel] ?? t.test.address.Email} rules={[{ required: true, whitespace: true, message: vi.common.required }]}>
+          <Form.Item name="address" label={t.test.address[channel] ?? t.test.address.Email} rules={[{ required: true, whitespace: true, message: tx.common.required }]}>
             <Input autoComplete="off" />
           </Form.Item>
           {channel === 'Zalo_Template' && (
-            <Form.Item name="zaloTemplateId" label={t.test.template} rules={[{ required: true, message: vi.common.required }]}>
+            <Form.Item name="zaloTemplateId" label={t.test.template} rules={[{ required: true, message: tx.common.required }]}>
               <Select loading={templates.isFetching} options={(templates.data ?? []).filter((x) => x.usable).map((x) => ({ value: x.id, label: x.name }))} />
             </Form.Item>
           )}

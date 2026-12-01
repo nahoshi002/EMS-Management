@@ -3,11 +3,11 @@ import { Alert, Badge, Button, DatePicker, Divider, Drawer, Dropdown, Input, Inp
 import type { ColumnsType } from 'antd/es/table';
 import type { Dayjs } from 'dayjs';
 import { useState, type ReactNode } from 'react';
-import { vi } from '@/i18n/vi';
 import { dayjs } from '@/shared/dates';
 import { statusOptions } from '@/shared/StatusTag';
+import { tx } from '@/i18n';
 
-const t = vi.listFilter;
+const t = tx.listFilter;
 
 /** Cột lọc được do máy chủ trả trong `fields` của danh sách (khóa SortMap – ADR-0011). */
 export interface ListField {

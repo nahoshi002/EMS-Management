@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
@@ -15,8 +14,9 @@ import { ZaloTemplateSelect } from './CareChannels';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
-const t = vi.crm.programs;
+const t = tx.crm.programs;
 const TRIGGERS = ['Birthday', 'Segment_Periodic', 'Case_Closed'];
 const CHANNELS = ['Email', 'Sms', 'Zalo', 'Zalo_Template', 'Care_Task'];
 const OUTCOME_COLORS: Record<string, string> = { Sent: 'green', Task_Created: 'blue', Scheduled: 'default', Failed: 'red' };
@@ -36,7 +36,7 @@ const programValues = (p: Program): Partial<ProgramForm> => ({
 });
 type SegmentForm = { code: string; name: string; segment?: string; noInteractionDays?: number; birthdayThisMonth?: boolean; hasOpenCareTask?: boolean };
 
-const yesNo = [{ value: true, label: vi.common.yes }, { value: false, label: vi.common.no }];
+const yesNo = [{ value: true, label: tx.common.yes }, { value: false, label: tx.common.no }];
 
 /** CRM: chương trình chăm sóc tự động + nhóm khách hàng động (chốt 2026-11-14). */
 export function CareProgramsPage() {
@@ -66,7 +66,7 @@ function ProgramsTab() {
   const segments = useSegments();
   const segmentName = (id: string | null) => segments.data?.find((s) => s.rule.id === id)?.rule.name ?? '';
   const submit = useApiMutation((p: Program) => unwrap(api.POST('/api/v1/Care_Program/{id}/Submit', { params: { path: { id: p.id } } })),
-    { invalidate: [['careProgram']], success: vi.common.submitted });
+    { invalidate: [['careProgram']], success: tx.common.submitted });
   const running = useApiMutation(({ p, on }: { p: Program; on: boolean }) => on
     ? unwrap(api.POST('/api/v1/Care_Program/{id}/Resume', { params: { path: { id: p.id } }, headers: ifMatch(p.rowVersion) }))
     : unwrap(api.POST('/api/v1/Care_Program/{id}/Pause', { params: { path: { id: p.id } }, headers: ifMatch(p.rowVersion) })),
@@ -84,13 +84,13 @@ function ProgramsTab() {
           { title: t.trigger, render: (_, p) => <>{t.triggers[p.trigger] ?? p.trigger}{p.customerSegmentRuleId && <div style={{ fontSize: 12 }}>{segmentName(p.customerSegmentRuleId)}</div>}</> },
           { title: t.channel, dataIndex: 'channel', render: (v: string) => t.channels[v] ?? v },
           { title: t.offset, render: (_, p) => `${p.offsetDays}${p.intervalDays ? ` / ${p.intervalDays}` : ''}` },
-          { title: vi.common.status, dataIndex: 'status', render: (v: string) => <StatusTag status={v} /> },
+          { title: tx.common.status, dataIndex: 'status', render: (v: string) => <StatusTag status={v} /> },
           {
             title: '',
             render: (_, p) => (
               <Space wrap>
                 <Button size="small" onClick={() => setRunsOf(p)}>{t.runs}</Button>
-                {manage && p.status !== 'Pending_Approval' && <Button size="small" onClick={() => setEditing(p)}>{vi.common.edit}</Button>}
+                {manage && p.status !== 'Pending_Approval' && <Button size="small" onClick={() => setEditing(p)}>{tx.common.edit}</Button>}
                 {p.status === 'Draft' && can(P.careProgram.submit) && <Button size="small" onClick={() => submit.mutate(p)}>{submitLabel.label}</Button>}
                 {p.status === 'Active' && manage && <Button size="small" onClick={() => running.mutate({ p, on: false })}>{t.pause}</Button>}
                 {p.status === 'Paused' && manage && <Button size="small" onClick={() => running.mutate({ p, on: true })}>{t.resume}</Button>}
@@ -104,7 +104,7 @@ function ProgramsTab() {
           rowVersion: current.rowVersion,
           reload: async () => {
             const x = (await unwrap(api.GET('/api/v1/Care_Program'))).find((y) => y.id === current.id);
-            if (!x) throw new Error(vi.common.notFound);
+            if (!x) throw new Error(tx.common.notFound);
             return { values: programValues(x), rowVersion: x.rowVersion };
           },
           compare: [
@@ -122,7 +122,7 @@ function ProgramsTab() {
             zaloTemplateId: v.channel === 'Zalo_Template' ? v.zaloTemplateId ?? null : null };
           if (current) await unwrap(api.PATCH('/api/v1/Care_Program/{id}', { params: { path: { id: current.id } }, body, headers: ifMatch(rv ?? current.rowVersion) }));
           else await unwrap(api.POST('/api/v1/Care_Program', { body }));
-          return vi.common.saved;
+          return tx.common.saved;
         }}
         invalidate={[['careProgram']]} onClose={() => setEditing(null)}>
         <Space wrap>
@@ -138,7 +138,7 @@ function ProgramsTab() {
         </Space>
         <Form.Item noStyle dependencies={['channel']}>
           {({ getFieldValue }) => getFieldValue('channel') === 'Zalo_Template' && (
-            <Form.Item name="zaloTemplateId" label={vi.crm.care.zaloOa.template} rules={required} extra={vi.crm.care.zaloOa.templateCost}>
+            <Form.Item name="zaloTemplateId" label={tx.crm.care.zaloOa.template} rules={required} extra={tx.crm.care.zaloOa.templateCost}>
               <ZaloTemplateSelect />
             </Form.Item>
           )}
@@ -191,8 +191,8 @@ function SegmentsTab() {
   const describe = (s: Segment) => [
     s.segment && `${t.segValue}: ${s.segment}`,
     s.noInteractionDays != null && `${t.noInteraction}: ${s.noInteractionDays}`,
-    s.birthdayThisMonth != null && `${t.birthdayThisMonth}: ${s.birthdayThisMonth ? vi.common.yes : vi.common.no}`,
-    s.hasOpenCareTask != null && `${t.hasOpenCareTask}: ${s.hasOpenCareTask ? vi.common.yes : vi.common.no}`,
+    s.birthdayThisMonth != null && `${t.birthdayThisMonth}: ${s.birthdayThisMonth ? tx.common.yes : tx.common.no}`,
+    s.hasOpenCareTask != null && `${t.hasOpenCareTask}: ${s.hasOpenCareTask ? tx.common.yes : tx.common.no}`,
   ].filter(Boolean).join(' · ');
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
@@ -203,13 +203,13 @@ function SegmentsTab() {
           { title: t.code, render: (_, s) => s.rule.code },
           { title: t.name, render: (_, s) => s.rule.name },
           { title: t.conditions, render: (_, s) => describe(s) },
-          { title: vi.common.status, render: (_, s) => <StatusTag status={s.rule.status} /> },
+          { title: tx.common.status, render: (_, s) => <StatusTag status={s.rule.status} /> },
           {
             title: '',
             render: (_, s) => (
               <Space wrap>
                 <Button size="small" onClick={() => setMembersOf(s)}>{t.members}</Button>
-                {manage && <Button size="small" onClick={() => setEditing(s)}>{vi.common.edit}</Button>}
+                {manage && <Button size="small" onClick={() => setEditing(s)}>{tx.common.edit}</Button>}
                 {manage && <Button size="small" onClick={() => toggle.mutate(s)}>{s.rule.status === 'Active' ? t.deactivate : t.activate}</Button>}
               </Space>
             ),
@@ -229,7 +229,7 @@ function SegmentsTab() {
               params: { path: { id: current.rule.id }, query: { Active: current.rule.status === 'Active' } }, body, headers: ifMatch(current.rule.rowVersion),
             }));
           } else await unwrap(api.POST('/api/v1/Customer_Segment_Rule', { body }));
-          return vi.common.saved;
+          return tx.common.saved;
         }}
         invalidate={[['careProgram', 'segments']]} onClose={() => setEditing(null)}>
         <Space wrap>
@@ -262,7 +262,7 @@ function MembersDrawer({ segment, onClose }: { segment: Segment | null; onClose:
           { title: t.customer, dataIndex: 'customerName' },
           { title: t.contact, dataIndex: 'contactName' },
           { title: 'Email', dataIndex: 'email' },
-          { title: vi.employee.phone, dataIndex: 'phone' },
+          { title: tx.employee.phone, dataIndex: 'phone' },
         ]} />
     </Drawer>
   );
@@ -288,7 +288,7 @@ function SurveysTab() {
           { title: t.customer, dataIndex: 'customerName' },
           { title: t.contact, dataIndex: 'contactName' },
           { title: s.program, dataIndex: 'programName' },
-          { title: vi.common.status, dataIndex: 'status', render: (v: string) => <Tag color={v === 'Answered' ? 'green' : v === 'Expired' ? 'default' : 'blue'}>{s.states[v] ?? v}</Tag> },
+          { title: tx.common.status, dataIndex: 'status', render: (v: string) => <Tag color={v === 'Answered' ? 'green' : v === 'Expired' ? 'default' : 'blue'}>{s.states[v] ?? v}</Tag> },
           { title: s.score, dataIndex: 'score', render: (v: number | null) => (v ? `${v}/5` : '') },
           { title: s.comment, dataIndex: 'comment', ellipsis: true },
           { title: s.answeredAt, dataIndex: 'answeredAt', render: (v: string | null) => formatDateTime(v) },

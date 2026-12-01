@@ -6,7 +6,6 @@ import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { filterOption, useDepartmentOptions, useEquipmentTypeOptions } from '@/shared/lookups';
 import { ListToolbar, ReportFileButtons, useOpenParam } from '@/shared/PageParts';
@@ -14,6 +13,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { EquipmentDrawer } from './EquipmentDrawer';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
+import { tx } from '@/i18n';
 
 type Equipment = Schemas['EquipmentDto'];
 type Values = Schemas['SaveEquipmentRequest'];
@@ -71,13 +71,13 @@ export function EquipmentPage() {
 
   return (
     <Card
-      title={vi.nav2.equipment}
+      title={tx.nav2.equipment}
       extra={
         can(P.equipment.report) && (
           <Space>
             {(['Statuses', 'Due', 'Costs'] as const).map((s) => (
               <Button key={s} size="small" icon={<DownloadOutlined />} onClick={() => void report(s)}>
-                {vi.shared.downloadCsv} · {vi.shared.reportSections[s] ?? s}
+                {tx.shared.downloadCsv} · {tx.shared.reportSections[s] ?? s}
               </Button>
             ))}
             <ReportFileButtons path="/api/v1/Equipment/Report" name="bao-cao-thiet-bi" />
@@ -93,13 +93,13 @@ export function EquipmentPage() {
         onCreate={can(P.equipment.create) ? () => setEditing(null) : undefined}
         filters={
           <>
-            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.ast.type} style={{ width: 200 }} options={types.options} value={typeId}
+            <Select allowClear showSearch filterOption={filterOption} placeholder={tx.ast.type} style={{ width: 200 }} options={types.options} value={typeId}
               onChange={(v) => { setTypeId(v); list.resetPage(); }} />
-            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.employee.department} style={{ width: 200 }} options={departments.options}
+            <Select allowClear showSearch filterOption={filterOption} placeholder={tx.employee.department} style={{ width: 200 }} options={departments.options}
               value={departmentId} onChange={(v) => { setDepartmentId(v); list.resetPage(); }} />
-            <Select allowClear placeholder={vi.ast.lifecycleStatus} style={{ width: 160 }} options={statusOptions(['Draft', 'Active', 'Disposed'])} value={lifecycle}
+            <Select allowClear placeholder={tx.ast.lifecycleStatus} style={{ width: 160 }} options={statusOptions(['Draft', 'Active', 'Disposed'])} value={lifecycle}
               onChange={(v) => { setLifecycle(v); list.resetPage(); }} />
-            <Select allowClear placeholder={vi.ast.technicalStatus} style={{ width: 170 }} options={statusOptions(['Operational', 'Faulty', 'Under_Maintenance'])}
+            <Select allowClear placeholder={tx.ast.technicalStatus} style={{ width: 170 }} options={statusOptions(['Operational', 'Faulty', 'Under_Maintenance'])}
               value={technical} onChange={(v) => { setTechnical(v); list.resetPage(); }} />
           </>
         }
@@ -111,24 +111,24 @@ export function EquipmentPage() {
         pagination={list.pagination(q.data)}
         scroll={{ x: 1000 }}
         columns={list.columns([
-          { title: vi.common.code, dataIndex: 'code', width: 130 },
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.ast.type, dataIndex: 'typeId', render: (id: string) => types.name(id) },
-          { title: vi.ast.model, dataIndex: 'model', width: 130 },
-          { title: vi.ast.serial, dataIndex: 'serialNumber', width: 140 },
-          { title: vi.ast.technicalStatus, dataIndex: 'technicalStatus', width: 150, render: (s: string) => <StatusTag status={s} /> },
-          { title: vi.ast.lifecycleStatus, dataIndex: 'lifecycleStatus', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.code, dataIndex: 'code', width: 130 },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.ast.type, dataIndex: 'typeId', render: (id: string) => types.name(id) },
+          { title: tx.ast.model, dataIndex: 'model', width: 130 },
+          { title: tx.ast.serial, dataIndex: 'serialNumber', width: 140 },
+          { title: tx.ast.technicalStatus, dataIndex: 'technicalStatus', width: 150, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.ast.lifecycleStatus, dataIndex: 'lifecycleStatus', width: 130, render: (s: string) => <StatusTag status={s} /> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 170,
             render: (_, e) => (
               <Space>
                 <Button size="small" onClick={() => setViewingId(e.id)}>
-                  {vi.common.detail}
+                  {tx.common.detail}
                 </Button>
                 {can(P.equipment.update) && e.lifecycleStatus !== 'Disposed' && (
                   <Button size="small" onClick={() => setEditing(e)}>
-                    {vi.common.edit}
+                    {tx.common.edit}
                   </Button>
                 )}
               </Space>
@@ -138,7 +138,7 @@ export function EquipmentPage() {
       />
       <EntityFormModal<Equipment, Values>
         open={editing !== undefined}
-        title={editing ? `${vi.common.edit} ${editing.code}` : `${vi.common.create} ${vi.nav2.equipment.toLowerCase()}`}
+        title={editing ? `${tx.common.edit} ${editing.code}` : `${tx.common.create} ${tx.nav2.equipment.toLowerCase()}`}
         entity={editing}
         toValues={(e) => ({ typeId: e.typeId, code: e.code, name: e.name, model: e.model, serialNumber: e.serialNumber, itemId: e.itemId })}
         create={async (v) => {
@@ -150,31 +150,31 @@ export function EquipmentPage() {
         }
         reload={(id) => unwrap(api.GET('/api/v1/Equipment/{id}', { params: { path: { id } } }))}
         compare={[
-          { name: 'typeId', label: vi.ast.type, format: (v) => types.name(v as string) },
-          { name: 'code', label: vi.common.code },
-          { name: 'name', label: vi.common.name },
-          { name: 'model', label: vi.ast.model },
-          { name: 'serialNumber', label: vi.ast.serial },
+          { name: 'typeId', label: tx.ast.type, format: (v) => types.name(v as string) },
+          { name: 'code', label: tx.common.code },
+          { name: 'name', label: tx.common.name },
+          { name: 'model', label: tx.ast.model },
+          { name: 'serialNumber', label: tx.ast.serial },
         ]}
         invalidate={[['equipment']]}
         onClose={() => setEditing(undefined)}
       >
         {() => (
           <>
-            <Form.Item name="typeId" label={vi.ast.type} rules={[{ required: true, message: vi.common.required }]}
-              extra={editing && editing.lifecycleStatus !== 'Draft' ? vi.shared.equipmentCodeLocked : undefined}>
+            <Form.Item name="typeId" label={tx.ast.type} rules={[{ required: true, message: tx.common.required }]}
+              extra={editing && editing.lifecycleStatus !== 'Draft' ? tx.shared.equipmentCodeLocked : undefined}>
               <Select showSearch filterOption={filterOption} options={types.options} disabled={!!editing && editing.lifecycleStatus !== 'Draft'} />
             </Form.Item>
-            <Form.Item name="code" label={vi.common.code} rules={[{ required: true, message: vi.common.required }, { max: 50 }]}>
+            <Form.Item name="code" label={tx.common.code} rules={[{ required: true, message: tx.common.required }, { max: 50 }]}>
               <Input disabled={!!editing && editing.lifecycleStatus !== 'Draft'} />
             </Form.Item>
-            <Form.Item name="name" label={vi.common.name} rules={[{ required: true, message: vi.common.required }, { max: 255 }]}>
+            <Form.Item name="name" label={tx.common.name} rules={[{ required: true, message: tx.common.required }, { max: 255 }]}>
               <Input />
             </Form.Item>
-            <Form.Item name="model" label={vi.ast.model} normalize={(v: string) => v || null}>
+            <Form.Item name="model" label={tx.ast.model} normalize={(v: string) => v || null}>
               <Input />
             </Form.Item>
-            <Form.Item name="serialNumber" label={vi.ast.serial} normalize={(v: string) => v || null}>
+            <Form.Item name="serialNumber" label={tx.ast.serial} normalize={(v: string) => v || null}>
               <Input />
             </Form.Item>
           </>

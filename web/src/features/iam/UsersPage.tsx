@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { useEmployeeOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
@@ -16,15 +15,16 @@ import { useListState } from '@/shared/useListState';
 import { UserRolesDrawer } from './UserRolesDrawer';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useUrlFilters } from '@/shared/urlFilters';
+import { tx } from '@/i18n';
 
 type User = Schemas['UserDto'];
 type Values = Schemas['SaveUserRequest'];
 type UserType = 'Employee' | 'Partner' | 'Service';
 
 const TYPES: UserType[] = ['Employee', 'Partner', 'Service'];
-const typeOptions = TYPES.map((t) => ({ value: t, label: vi.user.types[t] }));
+const typeOptions = TYPES.map((t) => ({ value: t, label: tx.user.types[t] }));
 
-/** FR-IAM-001/007: tài khoản, khóa/mở khóa (khóa thu hồi phiên), gán vai trò theo phạm vi. */
+/** FR-IAM-001/007: tài khoản, khóa/mở khóa (khóa thu hồi phiên), gán vai trò theo phạm tx. */
 export function UsersPage() {
   const { can } = useAuth();
   const list = useListState();
@@ -68,7 +68,7 @@ export function UsersPage() {
   );
 
   return (
-    <Card title={vi.user.title}>
+    <Card title={tx.user.title}>
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
@@ -79,7 +79,7 @@ export function UsersPage() {
           <>
             <Select
               allowClear
-              placeholder={vi.common.status}
+              placeholder={tx.common.status}
               style={{ width: 160 }}
               options={statusOptions(['Active', 'Locked'])}
               value={status}
@@ -90,7 +90,7 @@ export function UsersPage() {
             />
             <Select
               allowClear
-              placeholder={vi.user.type}
+              placeholder={tx.user.type}
               style={{ width: 160 }}
               options={typeOptions}
               value={type}
@@ -108,38 +108,38 @@ export function UsersPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.user.loginName, dataIndex: 'loginName' },
-          { title: vi.user.type, dataIndex: 'type', width: 130, render: (t: string) => vi.user.types[t] ?? t },
-          { title: vi.user.employee, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.user.loginName, dataIndex: 'loginName' },
+          { title: tx.user.type, dataIndex: 'type', width: 130, render: (t: string) => tx.user.types[t] ?? t },
+          { title: tx.user.employee, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 300,
             render: (_, u) => (
               <Space wrap>
                 {can(P.user.update) && (
                   <Button size="small" onClick={() => setEditing(u)}>
-                    {vi.common.edit}
+                    {tx.common.edit}
                   </Button>
                 )}
                 {can(P.userRole.read) && (
                   <Button size="small" onClick={() => setRolesOf(u)}>
-                    {vi.user.roles}
+                    {tx.user.roles}
                   </Button>
                 )}
                 {can(P.user.lock) &&
                   (u.status === 'Locked' ? (
-                    <ConfirmButton title={`${vi.user.unlock} ${u.loginName}?`} onConfirm={() => unlock.mutate(u)}>
-                      {vi.user.unlock}
+                    <ConfirmButton title={`${tx.user.unlock} ${u.loginName}?`} onConfirm={() => unlock.mutate(u)}>
+                      {tx.user.unlock}
                     </ConfirmButton>
                   ) : (
                     <Button size="small" danger onClick={() => setLocking(u)}>
-                      {vi.user.lock}
+                      {tx.user.lock}
                     </Button>
                   ))}
                 {can(P.user.resetPassword) && (
-                  <ConfirmButton title={vi.user.tempPasswordConfirm(u.loginName)} onConfirm={() => issueTempPassword.mutate(u)}>
-                    {vi.user.tempPassword}
+                  <ConfirmButton title={tx.user.tempPasswordConfirm(u.loginName)} onConfirm={() => issueTempPassword.mutate(u)}>
+                    {tx.user.tempPassword}
                   </ConfirmButton>
                 )}
               </Space>
@@ -150,7 +150,7 @@ export function UsersPage() {
 
       <EntityFormModal<User, Values>
         open={editing !== undefined}
-        title={editing ? `${vi.common.edit} ${editing.loginName}` : `${vi.common.create} ${vi.user.title.toLowerCase()}`}
+        title={editing ? `${tx.common.edit} ${editing.loginName}` : `${tx.common.create} ${tx.user.title.toLowerCase()}`}
         entity={editing}
         defaults={{ type: 'Employee' }}
         toValues={(u) => ({ loginName: u.loginName, type: u.type, employeeId: u.employeeId, identitySubject: u.identitySubject })}
@@ -166,26 +166,26 @@ export function UsersPage() {
         }
         reload={(id) => unwrap(api.GET('/api/v1/User/{id}', { params: { path: { id } } }))}
         compare={[
-          { name: 'loginName', label: vi.user.loginName },
-          { name: 'type', label: vi.user.type, format: (v) => vi.user.types[v as string] ?? String(v) },
-          { name: 'employeeId', label: vi.user.employee, format: (v) => employees.name(v as string | null) || '—' },
-          { name: 'identitySubject', label: vi.user.identitySubject },
+          { name: 'loginName', label: tx.user.loginName },
+          { name: 'type', label: tx.user.type, format: (v) => tx.user.types[v as string] ?? String(v) },
+          { name: 'employeeId', label: tx.user.employee, format: (v) => employees.name(v as string | null) || '—' },
+          { name: 'identitySubject', label: tx.user.identitySubject },
         ]}
         invalidate={[['user']]}
         onClose={() => setEditing(undefined)}
       >
         {() => (
           <>
-            <Form.Item name="loginName" label={vi.user.loginName} rules={[{ required: true, message: vi.common.required }, { max: 100 }]}>
+            <Form.Item name="loginName" label={tx.user.loginName} rules={[{ required: true, message: tx.common.required }, { max: 100 }]}>
               <Input autoComplete="off" />
             </Form.Item>
-            <Form.Item name="type" label={vi.user.type} rules={[{ required: true, message: vi.common.required }]}>
+            <Form.Item name="type" label={tx.user.type} rules={[{ required: true, message: tx.common.required }]}>
               <Select options={typeOptions} />
             </Form.Item>
-            <Form.Item name="employeeId" label={vi.user.employee}>
+            <Form.Item name="employeeId" label={tx.user.employee}>
               <EmployeeSelect disabled={!can(P.employee.read)} />
             </Form.Item>
-            <Form.Item name="identitySubject" label={vi.user.identitySubject}>
+            <Form.Item name="identitySubject" label={tx.user.identitySubject}>
               <Input />
             </Form.Item>
           </>
@@ -194,8 +194,8 @@ export function UsersPage() {
 
       <Modal
         open={locking !== null}
-        title={`${vi.user.lock} ${locking?.loginName ?? ''}`}
-        okText={vi.user.lock}
+        title={`${tx.user.lock} ${locking?.loginName ?? ''}`}
+        okText={tx.user.lock}
         okButtonProps={{ danger: true, loading: lock.isPending }}
         onCancel={() => setLocking(null)}
         destroyOnHidden
@@ -204,7 +204,7 @@ export function UsersPage() {
         })}
       >
         <Form form={lockForm} layout="vertical" preserve={false}>
-          <Form.Item name="reason" label={vi.user.lockReason} rules={[{ required: true, whitespace: true, message: vi.common.required }]}>
+          <Form.Item name="reason" label={tx.user.lockReason} rules={[{ required: true, whitespace: true, message: tx.common.required }]}>
             <Input.TextArea rows={3} />
           </Form.Item>
         </Form>
@@ -212,12 +212,12 @@ export function UsersPage() {
 
       <Modal
         open={issued !== null}
-        title={issued ? vi.user.tempPasswordTitle(issued.loginName) : ''}
+        title={issued ? tx.user.tempPasswordTitle(issued.loginName) : ''}
         onCancel={() => setIssued(null)}
-        footer={<Button onClick={() => setIssued(null)}>{vi.common.close}</Button>}
+        footer={<Button onClick={() => setIssued(null)}>{tx.common.close}</Button>}
         destroyOnHidden
       >
-        <Alert type="warning" showIcon message={vi.user.tempPasswordOnce} style={{ marginBottom: 16 }} />
+        <Alert type="warning" showIcon message={tx.user.tempPasswordOnce} style={{ marginBottom: 16 }} />
         <Typography.Paragraph copyable code style={{ fontSize: 18 }}>
           {issued?.password}
         </Typography.Paragraph>

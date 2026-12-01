@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { language, switchLanguage, toLanguage } from '@/i18n';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, onUnauthorized, unwrap, type Schemas } from '@/api/client';
 import { endSessionUrl } from './oidc';
@@ -44,6 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: 5 * 60_000,
     retry: false,
   });
+
+  // Đa ngôn ngữ (ADR-0013): tài khoản đã lưu ngôn ngữ khác ngôn ngữ đang chạy → đổi theo tài khoản (tải lại trang một lần).
+  const accountLanguage = meQuery.data?.language;
+  useEffect(() => {
+    if (accountLanguage && toLanguage(accountLanguage) !== language) switchLanguage(toLanguage(accountLanguage));
+  }, [accountLanguage]);
 
   const logout = useCallback(
     (options?: { endSession?: boolean }) => {

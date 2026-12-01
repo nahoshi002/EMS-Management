@@ -2,9 +2,9 @@ import { ClearOutlined } from '@ant-design/icons';
 import { Button, Input, Table, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
 import type { ReactNode } from 'react';
-import { vi } from '@/i18n/vi';
 import { ListToolbar } from './PageParts';
 import { useClientList } from './useClientList';
+import { tx } from '@/i18n';
 
 /** Thanh công cụ của ClientTable – để bảng dùng chung (vd ChangeRequestTable) nhận cấu hình từ trang. */
 export type ClientToolbarProps = {
@@ -48,11 +48,11 @@ export function ClientTable<T extends object>({
       {showCompact && (
         <div className="ems-toolbar ems-toolbar-compact">
           <div className="ems-toolbar-filters">
-            <Input.Search size="small" allowClear placeholder={searchPlaceholder ?? vi.common.searchPlaceholder} onSearch={list.setSearch} style={{ width: 240 }} />
+            <Input.Search size="small" allowClear placeholder={searchPlaceholder ?? tx.common.searchPlaceholder} onSearch={list.setSearch} style={{ width: 240 }} />
             {list.filters.length > 0 && (
-              <Tooltip title={vi.listFilter.clearAll}>
-                <Button size="small" icon={<ClearOutlined />} aria-label={vi.listFilter.clearAll} onClick={() => list.setFilters([])}>
-                  {vi.listFilter.active(list.filters.length)}
+              <Tooltip title={tx.listFilter.clearAll}>
+                <Button size="small" icon={<ClearOutlined />} aria-label={tx.listFilter.clearAll} onClick={() => list.setFilters([])}>
+                  {tx.listFilter.active(list.filters.length)}
                 </Button>
               </Tooltip>
             )}

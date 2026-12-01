@@ -7,7 +7,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
@@ -17,6 +16,7 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Task = Schemas['ProjectTaskDto'];
 
@@ -43,7 +43,7 @@ export function TasksPanel({ projectId }: { projectId: string }) {
 
   return (
     <>
-      {can(P.project.manage) && <Button type="primary" icon={<PlusOutlined />} style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{vi.common.create}</Button>}
+      {can(P.project.manage) && <Button type="primary" icon={<PlusOutlined />} style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{tx.common.create}</Button>}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <ClientTable<Task>
         rowKey="id"
@@ -52,18 +52,18 @@ export function TasksPanel({ projectId }: { projectId: string }) {
         dataSource={tasks}
         pageSize={50}
         columns={[
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.prj.parentTask, dataIndex: 'parentTaskId', render: (id: string | null) => nameOf(id) },
-          { title: vi.prj.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
-          { title: vi.prj.dueAt, dataIndex: 'dueAt', width: 140, render: formatDateTime },
-          { title: vi.prj.progress, dataIndex: 'progress', width: 140, render: (n: number) => <Progress percent={Math.round(n)} size="small" /> },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.prj.parentTask, dataIndex: 'parentTaskId', render: (id: string | null) => nameOf(id) },
+          { title: tx.prj.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
+          { title: tx.prj.dueAt, dataIndex: 'dueAt', width: 140, render: formatDateTime },
+          { title: tx.prj.progress, dataIndex: 'progress', width: 140, render: (n: number) => <Progress percent={Math.round(n)} size="small" /> },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
           {
             title: '', width: 150,
             render: (_, t) => (
               <Space>
-                <Button size="small" onClick={() => setViewing(t.id)}>{vi.common.detail}</Button>
-                {can(P.project.manage) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" onClick={() => setEditing(t)}>{vi.common.edit}</Button>}
+                <Button size="small" onClick={() => setViewing(t.id)}>{tx.common.detail}</Button>
+                {can(P.project.manage) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" onClick={() => setEditing(t)}>{tx.common.edit}</Button>}
               </Space>
             ),
           },
@@ -71,7 +71,7 @@ export function TasksPanel({ projectId }: { projectId: string }) {
       />
       <FormModal<TaskValues>
         open={editing !== undefined}
-        title={editing ? `${vi.common.edit} ${editing.name}` : `${vi.common.create} ${vi.prj.tasks.toLowerCase()}`}
+        title={editing ? `${tx.common.edit} ${editing.name}` : `${tx.common.create} ${tx.prj.tasks.toLowerCase()}`}
         initialValues={editing ? taskValues(editing) : {}}
         versioned={editing ? {
           rowVersion: editing.rowVersion,
@@ -80,10 +80,10 @@ export function TasksPanel({ projectId }: { projectId: string }) {
             return { values: taskValues(x), rowVersion: x.rowVersion };
           },
           compare: [
-            { name: 'name', label: vi.common.name },
-            { name: 'parentTaskId', label: vi.prj.parentTask, format: (v) => tasks.find((t) => t.id === v)?.name ?? '—' },
-            { name: 'ownerUserId', label: vi.prj.owner, format: (v) => users.name(v as string | null) || '—' },
-            { name: 'dueAt', label: vi.prj.dueAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
+            { name: 'name', label: tx.common.name },
+            { name: 'parentTaskId', label: tx.prj.parentTask, format: (v) => tasks.find((t) => t.id === v)?.name ?? '—' },
+            { name: 'ownerUserId', label: tx.prj.owner, format: (v) => users.name(v as string | null) || '—' },
+            { name: 'dueAt', label: tx.prj.dueAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
           ],
         } : undefined}
         onSubmit={(v, rv) => {
@@ -95,13 +95,13 @@ export function TasksPanel({ projectId }: { projectId: string }) {
         invalidate={[key, ['project', 'detail', projectId]]}
         onClose={() => setEditing(undefined)}
       >
-        <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
-        <Form.Item name="parentTaskId" label={vi.prj.parentTask}>
+        <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
+        <Form.Item name="parentTaskId" label={tx.prj.parentTask}>
           <Select allowClear options={tasks.filter((t) => t.id !== editing?.id).map((t) => ({ value: t.id, label: t.name }))} />
         </Form.Item>
-        <Form.Item name="ownerUserId" label={vi.prj.owner} rules={required}><UserSelect /></Form.Item>
-        <Form.Item name="dueAt" label={vi.prj.dueAt}><DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" /></Form.Item>
-        {editing && <Form.Item name="reason" label={vi.prj.reschedReason}><Input /></Form.Item>}
+        <Form.Item name="ownerUserId" label={tx.prj.owner} rules={required}><UserSelect /></Form.Item>
+        <Form.Item name="dueAt" label={tx.prj.dueAt}><DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" /></Form.Item>
+        {editing && <Form.Item name="reason" label={tx.prj.reschedReason}><Input /></Form.Item>}
       </FormModal>
       <TaskDrawer taskId={viewing} tasks={tasks} onClose={() => setViewing(null)} listKey={key} />
     </>
@@ -130,43 +130,43 @@ function TaskDrawer({ taskId, tasks, onClose, listKey }: { taskId: string | null
   );
 
   return (
-    <Drawer open={taskId !== null} onClose={onClose} width={860} destroyOnHidden title={t?.name ?? vi.common.loading}>
+    <Drawer open={taskId !== null} onClose={onClose} width={860} destroyOnHidden title={t?.name ?? tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {t && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Space wrap>
             <StatusTag status={t.status} />
             <Progress percent={Math.round(t.progress)} size="small" style={{ width: 160 }} />
-            {d.openIssueIds.length > 0 && <Tag color="red">{vi.prj.openIssues}: {d.openIssueIds.length}</Tag>}
+            {d.openIssueIds.length > 0 && <Tag color="red">{tx.prj.openIssues}: {d.openIssueIds.length}</Tag>}
           </Space>
           <Space wrap>
-            {can(P.projectTask.update) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" type="primary" onClick={() => setUpdating(true)}>{vi.prj.addUpdate}</Button>}
-            {can(P.project.manage) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" onClick={() => setDepending(true)}>{vi.prj.addDependency}</Button>}
+            {can(P.projectTask.update) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" type="primary" onClick={() => setUpdating(true)}>{tx.prj.addUpdate}</Button>}
+            {can(P.project.manage) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" onClick={() => setDepending(true)}>{tx.prj.addDependency}</Button>}
             {can(P.projectTask.update) && t.status !== 'Completed' && t.status !== 'Cancelled' && (
-              <ConfirmButton title={vi.labels.hoanThanhCongViecKhongDong} onConfirm={() => act.mutate({ action: 'Complete' })}>{vi.shared.complete}</ConfirmButton>
+              <ConfirmButton title={tx.labels.hoanThanhCongViecKhongDong} onConfirm={() => act.mutate({ action: 'Complete' })}>{tx.shared.complete}</ConfirmButton>
             )}
             {can(P.projectTask.update) && t.status === 'Completed' && (
-              <ConfirmButton title={`${vi.cs.reopen}?`} onConfirm={() => act.mutate({ action: 'Reopen' })}>{vi.cs.reopen}</ConfirmButton>
+              <ConfirmButton title={`${tx.cs.reopen}?`} onConfirm={() => act.mutate({ action: 'Reopen' })}>{tx.cs.reopen}</ConfirmButton>
             )}
-            {can(P.project.manage) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" danger onClick={() => setCancelling(true)}>{vi.shared.cancel}</Button>}
+            {can(P.project.manage) && !['Completed', 'Cancelled'].includes(t.status) && <Button size="small" danger onClick={() => setCancelling(true)}>{tx.shared.cancel}</Button>}
           </Space>
-          <ClientTable rowKey="id" size="small" title={() => vi.prj.dependencies} dataSource={d.dependencies.filter((x) => x.status === 'Active')}
+          <ClientTable rowKey="id" size="small" title={() => tx.prj.dependencies} dataSource={d.dependencies.filter((x) => x.status === 'Active')}
             columns={[
-              { title: vi.prj.tasks, dataIndex: 'predecessorTaskId', render: nameOf },
+              { title: tx.prj.tasks, dataIndex: 'predecessorTaskId', render: nameOf },
               { title: '', width: 90, render: (_, dep) => can(P.project.manage) && (
-                <ConfirmButton title={vi.labels.goPhuThuoc} danger onConfirm={() => act.mutate({ action: 'RemoveDep', depId: dep.id, depVersion: dep.rowVersion })}>{vi.eml.remove}</ConfirmButton>
+                <ConfirmButton title={tx.labels.goPhuThuoc} danger onConfirm={() => act.mutate({ action: 'RemoveDep', depId: dep.id, depVersion: dep.rowVersion })}>{tx.eml.remove}</ConfirmButton>
               ) },
             ]} />
-          <ClientTable rowKey="id" size="small" title={() => vi.prj.updates} dataSource={[...d.updates].reverse()} pageSize={10}
+          <ClientTable rowKey="id" size="small" title={() => tx.prj.updates} dataSource={[...d.updates].reverse()} pageSize={10}
             columns={[
-              { title: vi.common.createdAt, dataIndex: 'createdAt', width: 140, render: formatDateTime },
-              { title: vi.prj.kind, dataIndex: 'kind', width: 140, render: (k: string) => <Tag color={k === 'Issue' ? 'red' : k === 'Issue_Resolved' ? 'green' : undefined}>{vi.prj.kinds[k] ?? k}</Tag> },
-              { title: vi.prj.progress, dataIndex: 'progress', width: 90 },
-              { title: vi.shared.note, dataIndex: 'note' },
+              { title: tx.common.createdAt, dataIndex: 'createdAt', width: 140, render: formatDateTime },
+              { title: tx.prj.kind, dataIndex: 'kind', width: 140, render: (k: string) => <Tag color={k === 'Issue' ? 'red' : k === 'Issue_Resolved' ? 'green' : undefined}>{tx.prj.kinds[k] ?? k}</Tag> },
+              { title: tx.prj.progress, dataIndex: 'progress', width: 90 },
+              { title: tx.shared.note, dataIndex: 'note' },
             ]} />
           <FormModal<{ kind: string; progress: number | null; note: string | null; relatedUpdateId: string | null }>
             open={updating}
-            title={vi.prj.addUpdate}
+            title={tx.prj.addUpdate}
             initialValues={{ kind: 'Progress', progress: t.progress }}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Project_Task/{id}/Update', {
               params: { path: { id: t.id } },
@@ -175,27 +175,27 @@ function TaskDrawer({ taskId, tasks, onClose, listKey }: { taskId: string | null
             invalidate={invalidate}
             onClose={() => setUpdating(false)}
           >
-            <Form.Item name="kind" label={vi.prj.kind} rules={required}><Select options={Object.entries(vi.prj.kinds).map(([value, label]) => ({ value, label }))} /></Form.Item>
-            <Form.Item name="progress" label={vi.prj.progress}><InputNumber min={0} max={100} /></Form.Item>
-            <Form.Item name="relatedUpdateId" label={vi.shared.resolvedIssue}>
+            <Form.Item name="kind" label={tx.prj.kind} rules={required}><Select options={Object.entries(tx.prj.kinds).map(([value, label]) => ({ value, label }))} /></Form.Item>
+            <Form.Item name="progress" label={tx.prj.progress}><InputNumber min={0} max={100} /></Form.Item>
+            <Form.Item name="relatedUpdateId" label={tx.shared.resolvedIssue}>
               <Select allowClear options={d.updates.filter((u) => u.kind === 'Issue' && d.openIssueIds.includes(u.id)).map((u) => ({ value: u.id, label: u.note ?? u.id }))} />
             </Form.Item>
-            <Form.Item name="note" label={vi.shared.note}><Input.TextArea rows={3} /></Form.Item>
+            <Form.Item name="note" label={tx.shared.note}><Input.TextArea rows={3} /></Form.Item>
           </FormModal>
           <FormModal<{ predecessorTaskId: string }>
             open={depending}
-            title={vi.prj.addDependency}
+            title={tx.prj.addDependency}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Project_Task/{id}/Dependency', { params: { path: { id: t.id } }, body: v }))}
             invalidate={invalidate}
             onClose={() => setDepending(false)}
           >
-            <Form.Item name="predecessorTaskId" label={vi.prj.dependencies} rules={required}>
+            <Form.Item name="predecessorTaskId" label={tx.prj.dependencies} rules={required}>
               <Select showSearch optionFilterProp="label" options={tasks.filter((x) => x.id !== t.id).map((x) => ({ value: x.id, label: x.name }))} />
             </Form.Item>
           </FormModal>
           <ReasonModal
             open={cancelling}
-            title={`${vi.shared.cancel} ${t.name}`}
+            title={`${tx.shared.cancel} ${t.name}`}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Project_Task/{id}/Cancel', { params: { path: { id: t.id } }, body: { reason }, headers: ifMatch(t.rowVersion) }))}
             invalidate={invalidate}
             onClose={() => setCancelling(false)}

@@ -1,4 +1,4 @@
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 /** ProblemDetails (RFC 9457) kèm phần mở rộng của tài liệu 03: errorCode, fieldErrors, correlationId, traceId. */
 export interface Problem {
@@ -57,11 +57,11 @@ export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     const { title, detail } = error.problem;
     if (detail && title && detail !== title) return `${title}: ${detail}`;
-    return detail ?? title ?? vi.errors.unknown;
+    return detail ?? title ?? tx.errors.unknown;
   }
-  if (error instanceof TypeError) return vi.errors.network;
+  if (error instanceof TypeError) return tx.errors.network;
   if (error instanceof Error) return error.message;
-  return vi.errors.unknown;
+  return tx.errors.unknown;
 }
 
 /** Chuyển fieldErrors của máy chủ thành lỗi trường của antd Form (khóa theo camelCase). */

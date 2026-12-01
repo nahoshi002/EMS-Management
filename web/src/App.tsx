@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider } from 'antd';
+import enUS from 'antd/locale/en_US';
 import viVN from 'antd/locale/vi_VN';
+import { language } from '@/i18n';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Spin } from 'antd';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom';
@@ -255,7 +257,7 @@ export const routes: RouteObject[] = [
 
 export function Providers({ client, children }: { client: QueryClient; children: ReactNode }) {
   return (
-    <ConfigProvider locale={viVN} theme={emsTheme}>
+    <ConfigProvider locale={language === 'en' ? enUS : viVN} theme={emsTheme}>
       <AntApp>
         <QueryClientProvider client={client}>
           <AuthProvider>{children}</AuthProvider>

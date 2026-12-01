@@ -1,9 +1,9 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ApiError, toApiError } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { renderWithProviders } from '@/test/render';
 import { eligibilityOf, NotEligibleAlert, type EligibilityResult } from './Eligibility';
+import { tx } from '@/i18n';
 
 const blocked: EligibilityResult = {
   logId: 'l1',
@@ -39,8 +39,8 @@ describe('Điều kiện sử dụng thiết bị (SQ06, BR-EQC)', () => {
 
   it('"Chưa xác định" cũng hiện là bị chặn, kèm từng lý do', () => {
     renderWithProviders(<NotEligibleAlert result={blocked} />);
-    expect(screen.getByText(vi.ast.notEligibleTitle)).toBeInTheDocument();
-    expect(screen.getByText(vi.status.Undetermined)).toBeInTheDocument();
+    expect(screen.getByText(tx.ast.notEligibleTitle)).toBeInTheDocument();
+    expect(screen.getByText(tx.status.Undetermined)).toBeInTheDocument();
     expect(screen.getByText(blocked.reasons[0].message)).toBeInTheDocument();
   });
 });

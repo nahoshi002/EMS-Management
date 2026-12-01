@@ -2,14 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Space, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
-import { vi } from '@/i18n/vi';
 import { formatDate } from '@/shared/dates';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DocumentDrawer } from './DocumentDrawer';
 import { AssignmentTable, CloseAssignmentModal } from './DocumentWork';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
-const t = vi.document;
+const t = tx.document;
 type Assignment = Schemas['AssignmentViewDto'];
 
 /** Việc văn bản của tôi (chốt 2026-11-14): văn bản giao cho tôi / đơn vị của tôi (FR-DOC-003) và văn bản tôi cần đọc, xác nhận (FR-DOC-008). */
@@ -41,7 +41,7 @@ export function MyDocumentsPage() {
               locale={{ emptyText: t.nothing }} pageSize={20}
               columns={[
                 { title: t.title, render: (_, r) => <Button type="link" size="small" onClick={() => setViewingId(r.documentId)}>{`${r.documentCode} – ${r.documentName}`}</Button> },
-                { title: vi.document.versionNumber, dataIndex: 'versionNumber', width: 100 },
+                { title: tx.document.versionNumber, dataIndex: 'versionNumber', width: 100 },
                 { title: t.dueDate, width: 120, render: (_, r) => formatDate(r.dueDate) },
                 {
                   title: '', width: 160,

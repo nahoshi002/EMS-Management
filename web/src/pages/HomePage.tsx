@@ -5,14 +5,14 @@ import { useNavigate } from 'react-router-dom';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
+import { tx, locale } from '@/i18n';
 
 type Widget = Schemas['DashboardWidgetDto'];
 type Point = Schemas['DashboardPointDto'];
 
-const d = vi.home.dashboard;
+const d = tx.home.dashboard;
 const GROUP_ORDER = ['Me', 'Workforce', 'HR', 'Payroll', 'Training', 'Equipment', 'Supply', 'Finance', 'Customer', 'Risk', 'Project', 'Document', 'Leadership', 'System'];
 // Một màu cho mọi thanh (đại lượng, không phải danh tính) – đã kiểm tra tương phản với nền trắng.
 const BAR = '#1677ff';
@@ -20,16 +20,16 @@ const BAR = '#1677ff';
 function pointLabel(label: string): string {
   if (/^\d{4}-\d{2}$/.test(label)) return `${label.slice(5)}/${label.slice(0, 4)}`;
   if (/^[1-5]$/.test(label)) return d.score(label);
-  return d.points[label] ?? (vi.status as Record<string, string>)[label] ?? label;
+  return d.points[label] ?? (tx.status as Record<string, string>)[label] ?? label;
 }
 
 function formatValue(w: Widget): string {
   if (w.value === null || w.value === undefined) return '—';
-  if (w.key === 'CRM.Satisfaction_30d') return `${w.value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}/5`;
-  if (w.unit === 'h') return `${w.value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ`;
+  if (w.key === 'CRM.Satisfaction_30d') return `${w.value.toLocaleString(locale(), { maximumFractionDigits: 2 })}/5`;
+  if (w.unit === 'h') return tx.misc.hours(w.value.toLocaleString(locale(), { maximumFractionDigits: 1 }));
   if (w.unit) return formatAmount(w.value, w.unit);
   if (w.key === 'PAY.Latest_Gross') return formatAmount(w.value);
-  return w.value.toLocaleString('vi-VN');
+  return w.value.toLocaleString(locale());
 }
 
 /** Mức độ: biểu tượng + chữ (không chỉ dựa vào màu). Info không gắn nhãn. */
@@ -55,13 +55,13 @@ function MeterList({ points }: { points: Point[] }) {
   return (
     <div style={{ marginTop: 8 }}>
       {points.map((p) => (
-        <Tooltip key={p.label} title={`${pointLabel(p.label)}: ${p.value.toLocaleString('vi-VN')}`}>
+        <Tooltip key={p.label} title={`${pointLabel(p.label)}: ${p.value.toLocaleString(locale())}`}>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 2fr 40px', gap: 8, alignItems: 'center', padding: '2px 0' }}>
             <Typography.Text type="secondary" ellipsis style={{ fontSize: 12 }}>{pointLabel(p.label)}</Typography.Text>
             <div style={{ height: 8, background: token.colorFillSecondary, borderRadius: 4 }}>
               <div style={{ width: `${(p.value / max) * 100}%`, minWidth: p.value > 0 ? 4 : 0, height: 8, background: BAR, borderRadius: 4 }} />
             </div>
-            <Typography.Text style={{ fontSize: 12, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.value.toLocaleString('vi-VN')}</Typography.Text>
+            <Typography.Text style={{ fontSize: 12, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.value.toLocaleString(locale())}</Typography.Text>
           </div>
         </Tooltip>
       ))}
@@ -78,7 +78,7 @@ function MonthColumns({ points, title }: { points: Point[]; title: string }) {
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>{title}</Typography.Text>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 56, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
         {points.map((p) => (
-          <Tooltip key={p.label} title={`${pointLabel(p.label)}: ${p.value.toLocaleString('vi-VN')}`}>
+          <Tooltip key={p.label} title={`${pointLabel(p.label)}: ${p.value.toLocaleString(locale())}`}>
             <div style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
               <div style={{ width: '100%', maxWidth: 24, height: `${(p.value / max) * 100}%`, minHeight: p.value > 0 ? 2 : 0, background: BAR, borderRadius: '4px 4px 0 0' }} />
             </div>
@@ -133,7 +133,7 @@ function WidgetTile({ w }: { w: Widget }) {
         <Space align="baseline" wrap>
           <Typography.Text strong style={{ fontSize: 28, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>{formatValue(w)}</Typography.Text>
           {!isMeter && !!w.total && w.key !== 'CRM.Satisfaction_30d' && (
-            <Typography.Text type="secondary">{d.outOf(w.total.toLocaleString('vi-VN'))}</Typography.Text>
+            <Typography.Text type="secondary">{d.outOf(w.total.toLocaleString(locale()))}</Typography.Text>
           )}
         </Space>
         <SeverityTag severity={w.severity} />
@@ -162,7 +162,7 @@ export function HomePage() {
       <Card styles={{ body: { padding: '16px 24px' } }}>
         <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
           <div>
-            <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>{vi.home.welcome(me?.loginName ?? '')}</Typography.Title>
+            <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>{tx.home.welcome(me?.loginName ?? '')}</Typography.Title>
             <Typography.Text type="secondary">{d.scopeHint}</Typography.Text>
           </div>
           <Space>

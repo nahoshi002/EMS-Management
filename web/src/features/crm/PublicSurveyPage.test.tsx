@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it, vi as vitest } from 'vitest';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 const STATE = vitest.hoisted(() => ({ answered: null as null | { score: number; comment: string | null } }));
 
@@ -37,7 +37,7 @@ function renderAt(path: string) {
   return router;
 }
 
-const t = vi.crm.publicSurvey;
+const t = tx.crm.publicSurvey;
 
 describe('khảo sát hài lòng công khai (chốt 2026-11-14)', () => {
   it('không cần đăng nhập: chọn mức hài lòng, góp ý, gửi một lần', async () => {

@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { api, rawFetch, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from './dates';
 import { DocumentSelect, EmployeeSelect } from './pickers';
+import { tx } from '@/i18n';
 
 /**
  * Chọn hồ sơ theo loại (tìm theo mã/tên phía máy chủ) thay cho ô nhập UUID (ui-gaps 2026-11-22). Loại chưa có danh sách tra cứu hoặc người dùng
@@ -111,7 +111,7 @@ export function ResourceSelect({ type, value, onChange, disabled, placeholder }:
   if (type === 'Document') return <DocumentSelect value={value} onChange={onChange} disabled={disabled} />;
   if (!allowed) {
     return (
-      <Input value={value ?? ''} disabled={disabled || !type} placeholder={type ? vi.shared.uuidHint : vi.shared.pickTypeFirst}
+      <Input value={value ?? ''} disabled={disabled || !type} placeholder={type ? tx.shared.uuidHint : tx.shared.pickTypeFirst}
         onChange={(e) => onChange?.(e.target.value.trim() || null)} />
     );
   }
@@ -122,14 +122,14 @@ export function ResourceSelect({ type, value, onChange, disabled, placeholder }:
       showSearch
       allowClear
       filterOption={false}
-      placeholder={placeholder ?? vi.shared.searchResource}
+      placeholder={placeholder ?? tx.shared.searchResource}
       onSearch={setSearch}
       loading={list.isFetching}
       options={options}
       value={value ?? undefined}
       disabled={disabled}
       onChange={(v) => onChange?.(v ?? null)}
-      notFoundContent={list.isFetching ? vi.common.loading : vi.common.empty}
+      notFoundContent={list.isFetching ? tx.common.loading : tx.common.empty}
     />
   );
 }
@@ -158,7 +158,7 @@ export function ProjectTaskSelect({ value, onChange, disabled }: { value?: strin
   return (
     <Space.Compact style={{ width: '100%' }}>
       <div style={{ width: '50%' }}>
-        <ResourceSelect type="Project" value={projectId} disabled={disabled} placeholder={vi.shared.pickProject}
+        <ResourceSelect type="Project" value={projectId} disabled={disabled} placeholder={tx.shared.pickProject}
           onChange={(v) => { setProjectId(v); onChange?.(null); }} />
       </div>
       <Select
@@ -167,7 +167,7 @@ export function ProjectTaskSelect({ value, onChange, disabled }: { value?: strin
         showSearch
         optionFilterProp="label"
         disabled={disabled || (!projectId && !value)}
-        placeholder={vi.shared.pickTask}
+        placeholder={tx.shared.pickTask}
         value={value ?? undefined}
         options={[
           ...(tasks.data ?? []).map((t) => ({ value: t.id, label: t.name })),

@@ -6,7 +6,6 @@ import { api, downloadFile, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { filterOption, useEquipmentOptions } from '@/shared/lookups';
 import { ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { statusOptions } from '@/shared/StatusTag';
@@ -15,6 +14,7 @@ import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { CertificateDrawer } from './CertificateDrawer';
 import { CertificateFormModal } from './CertificateForm';
 import { CertificateTable } from './CertificatesTab';
+import { tx } from '@/i18n';
 
 type Kind = 'Inspection' | 'Calibration';
 type Lifecycle = 'Draft' | 'Active' | 'Revoked';
@@ -65,13 +65,13 @@ export function CertificatesPage() {
 
   return (
     <Card
-      title={vi.eqc.title}
+      title={tx.eqc.title}
       extra={
         can(P.certificate.report) && (
           <Space>
             {(['Expiring', 'Statuses', 'Unconfigured'] as const).map((s) => (
               <Button key={s} size="small" icon={<DownloadOutlined />} onClick={() => void report(s)}>
-                {vi.shared.downloadCsv} · {vi.shared.reportSections[s] ?? s}
+                {tx.shared.downloadCsv} · {tx.shared.reportSections[s] ?? s}
               </Button>
             ))}
             <ReportFileButtons path="/api/v1/Equipment_Certificate/Report" name="bao-cao-giay-thiet-bi" />
@@ -87,13 +87,13 @@ export function CertificatesPage() {
         onCreate={can(P.certificate.create) ? () => setCreating(true) : undefined}
         filters={
           <>
-            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.eqc.equipment} style={{ width: 220 }} options={equipment.options}
+            <Select allowClear showSearch filterOption={filterOption} placeholder={tx.eqc.equipment} style={{ width: 220 }} options={equipment.options}
               value={equipmentId} onChange={(v) => { setEquipmentId(v); list.resetPage(); }} />
-            <Select allowClear placeholder={vi.eqc.kind} style={{ width: 140 }} value={kind}
-              options={Object.entries(vi.eqc.kinds).map(([value, label]) => ({ value, label }))} onChange={(v) => { setKind(v as Kind); list.resetPage(); }} />
-            <Select allowClear placeholder={vi.eqc.lifecycle} style={{ width: 150 }} value={lifecycle} options={statusOptions(['Draft', 'Active', 'Revoked'])}
+            <Select allowClear placeholder={tx.eqc.kind} style={{ width: 140 }} value={kind}
+              options={Object.entries(tx.eqc.kinds).map(([value, label]) => ({ value, label }))} onChange={(v) => { setKind(v as Kind); list.resetPage(); }} />
+            <Select allowClear placeholder={tx.eqc.lifecycle} style={{ width: 150 }} value={lifecycle} options={statusOptions(['Draft', 'Active', 'Revoked'])}
               onChange={(v) => { setLifecycle(v); list.resetPage(); }} />
-            <Select allowClear placeholder={vi.eqc.verification} style={{ width: 160 }} value={verification}
+            <Select allowClear placeholder={tx.eqc.verification} style={{ width: 160 }} value={verification}
               options={statusOptions(['Pending', 'Verified', 'Needs_Info', 'Rejected'])} onChange={(v) => { setVerification(v); list.resetPage(); }} />
           </>
         }

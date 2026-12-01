@@ -8,7 +8,6 @@ import { api, downloadFile, ifMatch, rawFetch, unwrap, type Schemas } from '@/ap
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
@@ -19,6 +18,7 @@ import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { AssignmentsTab, ReadRequirementsTab, RegistryBlock } from './DocumentWork';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
 type DocumentDto = Schemas['DocumentDto'];
 type Version = Schemas['DocumentVersionDto'];
@@ -48,10 +48,10 @@ const TRANSITION_PERMISSION: Record<Transition, string> = {
 };
 
 const TRANSITION_LABEL: Record<Transition, string> = {
-  Sign: vi.document.sign,
-  Publish: vi.document.publish,
-  Supersede: vi.document.supersede,
-  Archive: vi.document.archive,
+  Sign: tx.document.sign,
+  Publish: tx.document.publish,
+  Supersede: tx.document.supersede,
+  Archive: tx.document.archive,
 };
 
 export function DocumentDrawer({ documentId, onClose }: { documentId: string | null; onClose: () => void }) {
@@ -98,12 +98,12 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
   const oneStep = !policy.approvalEnabled && policy.signingMode === 'Off';
   const publishDirect = useApiMutation(
     (x: DocumentDto) => unwrap(api.POST('/api/v1/Document/{id}/Publish_Direct', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
-    { invalidate: [['document'], ['workflowProgress']], success: vi.common.done },
+    { invalidate: [['document'], ['workflowProgress']], success: tx.common.done },
   );
 
   const submit = useApiMutation(
     (x: DocumentDto) => unwrap(api.POST('/api/v1/Document/{id}/Submit', { params: { path: { id: x.id } } })),
-    { invalidate: [['document'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
+    { invalidate: [['document'], ['workflowTask'], ['workflowProgress']], success: tx.common.submitted },
   );
 
   const transition = useApiMutation(
@@ -141,7 +141,7 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
     try {
       await rawFetch(`/api/v1/Document/${documentId}/Versions`, { method: 'POST', body: form });
       await queryClient.invalidateQueries({ queryKey: ['document', 'versions', documentId] });
-      message.success(vi.common.saved);
+      message.success(tx.common.saved);
       setFile(null);
       uploadForm.resetFields();
     } catch (e) {
@@ -160,45 +160,45 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
   };
 
   return (
-    <Drawer open={documentId !== null} onClose={onClose} width={960} title={d ? `${d.code} · ${d.name}` : vi.common.loading} destroyOnHidden>
+    <Drawer open={documentId !== null} onClose={onClose} width={960} title={d ? `${d.code} · ${d.name}` : tx.common.loading} destroyOnHidden>
       {doc.error && <Alert type="error" showIcon message={errorMessage(doc.error)} />}
       {d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           {/* Chốt 2026-11-14: thông tin văn bản đến/đi theo đơn vị + loại. */}
           <RegistryBlock documentId={d.id} status={d.status} />
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.common.code}>{d.code}</Descriptions.Item>
-            <Descriptions.Item label={vi.common.status}>
+            <Descriptions.Item label={tx.common.code}>{d.code}</Descriptions.Item>
+            <Descriptions.Item label={tx.common.status}>
               <StatusTag status={d.status} />
             </Descriptions.Item>
-            <Descriptions.Item label={vi.common.name} span={2}>
+            <Descriptions.Item label={tx.common.name} span={2}>
               {d.name}
             </Descriptions.Item>
-            <Descriptions.Item label={vi.document.typeCode}>{d.type}</Descriptions.Item>
-            <Descriptions.Item label={vi.document.classification}>{d.classification}</Descriptions.Item>
-            <Descriptions.Item label={vi.workflowProgress.label} span={2}>
+            <Descriptions.Item label={tx.document.typeCode}>{d.type}</Descriptions.Item>
+            <Descriptions.Item label={tx.document.classification}>{d.classification}</Descriptions.Item>
+            <Descriptions.Item label={tx.workflowProgress.label} span={2}>
               <WorkflowProgress resourceType="Document" resourceId={d.id} />
             </Descriptions.Item>
-            <Descriptions.Item label={vi.signing.status} span={2}>
+            <Descriptions.Item label={tx.signing.status} span={2}>
               <Space wrap>
                 <SigningStatusTag info={digital.data?.[0]} />
-                {digital.data?.[0]?.signerName && <Typography.Text type="secondary">{vi.signing.signedBy}: {digital.data[0].signerName}</Typography.Text>}
+                {digital.data?.[0]?.signerName && <Typography.Text type="secondary">{tx.signing.signedBy}: {digital.data[0].signerName}</Typography.Text>}
                 {digital.data?.[0]?.status === 'Failed' && digital.data[0].error && <Typography.Text type="danger">{digital.data[0].error}</Typography.Text>}
               </Space>
             </Descriptions.Item>
-            <Descriptions.Item label={vi.common.createdAt}>{formatDateTime(d.createdAt)}</Descriptions.Item>
-            <Descriptions.Item label={vi.common.updatedAt}>{formatDateTime(d.updatedAt)}</Descriptions.Item>
+            <Descriptions.Item label={tx.common.createdAt}>{formatDateTime(d.createdAt)}</Descriptions.Item>
+            <Descriptions.Item label={tx.common.updatedAt}>{formatDateTime(d.updatedAt)}</Descriptions.Item>
           </Descriptions>
 
           <Space wrap>
             {isDraft && can(P.document.submit) && !(oneStep && can(P.document.publish)) && (
-              <ConfirmButton title={policy.approvalEnabled ? vi.common.submitConfirm : vi.approvalMode.confirmHint} onConfirm={() => submit.mutate(d)} loading={submit.isPending}>
-                {policy.approvalEnabled ? vi.common.submit : vi.approvalMode.confirm}
+              <ConfirmButton title={policy.approvalEnabled ? tx.common.submitConfirm : tx.approvalMode.confirmHint} onConfirm={() => submit.mutate(d)} loading={submit.isPending}>
+                {policy.approvalEnabled ? tx.common.submit : tx.approvalMode.confirm}
               </ConfirmButton>
             )}
             {isDraft && oneStep && can(P.document.submit) && can(P.document.publish) && (
-              <ConfirmButton title={vi.approvalMode.publishDirectConfirm} onConfirm={() => publishDirect.mutate(d)} loading={publishDirect.isPending}>
-                {vi.approvalMode.publishDirect}
+              <ConfirmButton title={tx.approvalMode.publishDirectConfirm} onConfirm={() => publishDirect.mutate(d)} loading={publishDirect.isPending}>
+                {tx.approvalMode.publishDirect}
               </ConfirmButton>
             )}
             {(TRANSITIONS[d.status] ?? [])
@@ -211,7 +211,7 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                 </ConfirmButton>
               ))}
             {(d.status === 'Reviewed' || d.status === 'Signed') && can(P.document.sign) && signingAvailability.data?.enabled && policy.signingMode !== 'Off' && (
-              <Button size="small" icon={<SafetyCertificateOutlined />} onClick={() => setSigning(true)}>{vi.signing.sign}</Button>
+              <Button size="small" icon={<SafetyCertificateOutlined />} onClick={() => setSigning(true)}>{tx.signing.sign}</Button>
             )}
           </Space>
           <SmartCaSignModal
@@ -230,13 +230,13 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
             }}
           />
 
-          {!isDraft && <Alert type="info" showIcon message={vi.document.draftOnly} />}
+          {!isDraft && <Alert type="info" showIcon message={tx.document.draftOnly} />}
 
           <Tabs
             items={[
               {
                 key: 'versions',
-                label: vi.document.versions,
+                label: tx.document.versions,
                 children: (
                   <>
                     {canUpdate && (
@@ -251,17 +251,17 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                             onRemove={() => setFile(null)}
                             fileList={file ? [{ uid: '1', name: file.name, status: 'done' }] : []}
                           >
-                            <Button icon={<UploadOutlined />}>{vi.document.fileName}</Button>
+                            <Button icon={<UploadOutlined />}>{tx.document.fileName}</Button>
                           </Upload>
                         </Form.Item>
-                        <Form.Item name="effectiveFrom" label={vi.common.effectiveFrom}>
+                        <Form.Item name="effectiveFrom" label={tx.common.effectiveFrom}>
                           <DatePicker format="DD/MM/YYYY" />
                         </Form.Item>
-                        <Form.Item name="effectiveTo" label={vi.common.effectiveTo}>
+                        <Form.Item name="effectiveTo" label={tx.common.effectiveTo}>
                           <DatePicker format="DD/MM/YYYY" />
                         </Form.Item>
                         <Button type="primary" disabled={!file} loading={uploading} onClick={() => void doUpload()}>
-                          {vi.document.upload}
+                          {tx.document.upload}
                         </Button>
                       </Form>
                     )}
@@ -271,13 +271,13 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                       loading={versions.isFetching}
                       dataSource={versions.data ?? []}
                       columns={[
-                        { title: vi.document.versionNumber, dataIndex: 'versionNumber', width: 90 },
-                        { title: vi.document.fileName, dataIndex: 'fileName' },
-                        { title: vi.document.size, dataIndex: 'sizeBytes', width: 100, render: (n: number) => formatSize(n) },
-                        { title: vi.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
-                        { title: vi.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
+                        { title: tx.document.versionNumber, dataIndex: 'versionNumber', width: 90 },
+                        { title: tx.document.fileName, dataIndex: 'fileName' },
+                        { title: tx.document.size, dataIndex: 'sizeBytes', width: 100, render: (n: number) => formatSize(n) },
+                        { title: tx.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
+                        { title: tx.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
                         {
-                          title: vi.document.checksum,
+                          title: tx.document.checksum,
                           dataIndex: 'checksum',
                           width: 120,
                           render: (c: string) => <Typography.Text code copyable={{ text: c }}>{c.slice(0, 10)}</Typography.Text>,
@@ -288,7 +288,7 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                           render: (_, v) =>
                             can(P.document.download) && (
                               <Button size="small" icon={<DownloadOutlined />} onClick={() => void download(v)}>
-                                {vi.document.download}
+                                {tx.document.download}
                               </Button>
                             ),
                         },
@@ -299,12 +299,12 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
               },
               {
                 key: 'links',
-                label: vi.document.links,
+                label: tx.document.links,
                 children: (
                   <>
                     {canUpdate && (
                       <Button style={{ marginBottom: 12 }} onClick={() => setLinking(true)}>
-                        {vi.document.addLink}
+                        {tx.document.addLink}
                       </Button>
                     )}
                     <ClientTable<Link>
@@ -313,17 +313,17 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                       loading={links.isFetching}
                       dataSource={links.data ?? []}
                       columns={[
-                        { title: vi.document.sourceType, dataIndex: 'sourceType' },
-                        { title: vi.document.sourceId, dataIndex: 'sourceId', render: (id: string) => <Typography.Text code>{id}</Typography.Text> },
-                        { title: vi.document.accessPolicy, dataIndex: 'accessPolicy' },
-                        { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
+                        { title: tx.document.sourceType, dataIndex: 'sourceType' },
+                        { title: tx.document.sourceId, dataIndex: 'sourceId', render: (id: string) => <Typography.Text code>{id}</Typography.Text> },
+                        { title: tx.document.accessPolicy, dataIndex: 'accessPolicy' },
+                        { title: tx.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
                       ]}
                     />
                   </>
                 ),
               },
-              { key: 'assignments', label: vi.document.assignments, children: <AssignmentsTab documentId={d.id} /> },
-              { key: 'reads', label: vi.document.readRequirements, children: <ReadRequirementsTab documentId={d.id} status={d.status} /> },
+              { key: 'assignments', label: tx.document.assignments, children: <AssignmentsTab documentId={d.id} /> },
+              { key: 'reads', label: tx.document.readRequirements, children: <ReadRequirementsTab documentId={d.id} status={d.status} /> },
             ]}
           />
         </Space>
@@ -331,31 +331,31 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
 
       <Modal
         open={linking}
-        title={vi.document.addLink}
+        title={tx.document.addLink}
         onCancel={() => setLinking(false)}
         okButtonProps={{ loading: addLink.isPending }}
         destroyOnHidden
         onOk={onValid(linkForm, (v) => addLink.mutate(v))}
       >
         <Form form={linkForm} layout="vertical" preserve={false}>
-          <Form.Item name="sourceType" label={vi.document.sourceType} rules={[{ required: true, message: vi.common.required }, { max: 100 }]}>
+          <Form.Item name="sourceType" label={tx.document.sourceType} rules={[{ required: true, message: tx.common.required }, { max: 100 }]}>
             <AutoComplete
               placeholder="Employee, Department, Equipment…"
-              options={Object.entries(vi.approval.resourceTypes).map(([value, label]) => ({ value, label: `${value} – ${label}` }))}
+              options={Object.entries(tx.approval.resourceTypes).map(([value, label]) => ({ value, label: `${value} – ${label}` }))}
               filterOption={(input, o) => String(o?.label ?? "").toLowerCase().includes(input.toLowerCase())}
             />
           </Form.Item>
           <Form.Item
             name="sourceId"
-            label={vi.document.sourceId}
+            label={tx.document.sourceId}
             rules={[
-              { required: true, message: vi.common.required },
+              { required: true, message: tx.common.required },
               { pattern: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, message: 'UUID' },
             ]}
           >
             <ResourceByTypeSelect typeField="sourceType" />
           </Form.Item>
-          <Form.Item name="accessPolicy" label={vi.document.accessPolicy} rules={[{ required: true, message: vi.common.required }, { max: 100 }]}>
+          <Form.Item name="accessPolicy" label={tx.document.accessPolicy} rules={[{ required: true, message: tx.common.required }, { max: 100 }]}>
             <Input />
           </Form.Item>
         </Form>

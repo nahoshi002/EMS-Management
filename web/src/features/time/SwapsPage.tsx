@@ -5,7 +5,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, todayDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { ConfirmButton } from '@/shared/PageParts';
@@ -13,9 +12,10 @@ import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Swap = Schemas['ShiftSwapViewDto'];
-const s = vi.time.swap;
+const s = tx.time.swap;
 const shiftText = (x?: Schemas['SwapShiftInfoDto'] | null) => (x ? `${formatDate(x.workDate)} · ${x.shiftCode}` : '');
 
 /** Đổi ca / nhờ làm thay (chốt 2026-11-14): đồng nghiệp đồng ý → trưởng khoa duyệt qua SYS → lịch làm việc cập nhật. */
@@ -101,7 +101,7 @@ function CreateSwap({ shift, onClose }: { shift: Schemas['ShiftAssignmentDto'] |
                 <Select options={(colleague?.shifts ?? []).map((x) => ({ value: x.assignmentId, label: shiftText(x) }))} />
               </Form.Item>
             )}
-            <Form.Item name="reason" label={vi.shared.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
+            <Form.Item name="reason" label={tx.shared.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
           </>
         );
       }}
@@ -136,8 +136,8 @@ function SwapTable({ query }: { query: 'mine' | 'all' }) {
           { title: s.type, render: (_, x) => s.types[x.request.type] ?? x.request.type },
           { title: s.requester, render: (_, x) => `${x.requesterName} (${shiftText(x.requesterShift)})` },
           { title: s.colleague, render: (_, x) => `${x.counterpartName}${x.counterpartShift ? ` (${shiftText(x.counterpartShift)})` : ''}` },
-          { title: vi.shared.reason, render: (_, x) => x.request.reason },
-          { title: vi.common.status, render: (_, x) => <StatusTag status={x.request.status} /> },
+          { title: tx.shared.reason, render: (_, x) => x.request.reason },
+          { title: tx.common.status, render: (_, x) => <StatusTag status={x.request.status} /> },
           {
             title: '',
             render: (_, x) => (
@@ -149,7 +149,7 @@ function SwapTable({ query }: { query: 'mine' | 'all' }) {
                   </>
                 )}
                 {x.iAmRequester && x.request.status === 'Pending_Counterpart' && (
-                  <ConfirmButton title={`${vi.common.cancel}?`} onConfirm={() => cancel.mutate(x)}>{vi.common.cancel}</ConfirmButton>
+                  <ConfirmButton title={`${tx.common.cancel}?`} onConfirm={() => cancel.mutate(x)}>{tx.common.cancel}</ConfirmButton>
                 )}
               </Space>
             ),

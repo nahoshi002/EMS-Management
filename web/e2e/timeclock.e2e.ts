@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode } from './helpers';
+import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode, searchList } from './helpers';
 
 /**
  * Máy chấm công LAN (chốt 2026-11-14: ZKTeco tự đẩy ADMS/iClock): đăng ký máy qua giao diện → giả lập máy đẩy ATTLOG tới /iclock → nhật ký đồng bộ báo
@@ -105,7 +105,9 @@ test('máy chấm công kết nối qua IP: tìm máy, thêm, đồng bộ ngay 
     await expect(m.getByLabel('Số serial (SN)')).toHaveValue(serial);
     await m.getByLabel('Tên / vị trí đặt').fill(`Máy IP ${run}`);
     await m.getByRole('button', { name: 'Lưu' }).click();
+    await expect(m).toBeHidden();
 
+    await searchList(page.locator('.ant-tabs-tabpane-active'), serial);
     const row = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: serial });
     await expect(row).toContainText('EMS kết nối qua IP');
     await expect(row).toContainText(`127.0.0.1:${port}`);

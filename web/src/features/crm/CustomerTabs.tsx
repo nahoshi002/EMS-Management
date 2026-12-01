@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, fromDateOnly, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
@@ -14,6 +13,7 @@ import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Contact = Schemas['ContactDto'];
 type CareTask = Schemas['CustomerCareTaskDto'];
@@ -45,21 +45,21 @@ export function interactionBody(v: InteractionValues) {
 export function InteractionFields({ contacts, resultRequired }: { contacts: Contact[]; resultRequired?: boolean }) {
   return (
     <>
-      <Form.Item name="type" label={vi.crm.interactionType} rules={required}>
-        <Select options={Object.entries(vi.crm.interactionTypes).map(([value, label]) => ({ value, label }))} />
+      <Form.Item name="type" label={tx.crm.interactionType} rules={required}>
+        <Select options={Object.entries(tx.crm.interactionTypes).map(([value, label]) => ({ value, label }))} />
       </Form.Item>
-      <Form.Item name="contactId" label={vi.crm.contacts}>
+      <Form.Item name="contactId" label={tx.crm.contacts}>
         <Select allowClear options={contacts.filter((c) => c.status === 'Active').map((c) => ({ value: c.id, label: c.name }))} />
       </Form.Item>
-      <Form.Item name="occurredAt" label={vi.labels.thoiDiem} rules={required}><DatePicker {...dateTime} /></Form.Item>
-      <Form.Item name="result" label={vi.crm.result} rules={resultRequired ? required : undefined}><Input.TextArea rows={2} /></Form.Item>
-      <Form.Item name="withNext" valuePropName="checked"><Checkbox>{vi.crm.nextAction}</Checkbox></Form.Item>
+      <Form.Item name="occurredAt" label={tx.labels.thoiDiem} rules={required}><DatePicker {...dateTime} /></Form.Item>
+      <Form.Item name="result" label={tx.crm.result} rules={resultRequired ? required : undefined}><Input.TextArea rows={2} /></Form.Item>
+      <Form.Item name="withNext" valuePropName="checked"><Checkbox>{tx.crm.nextAction}</Checkbox></Form.Item>
       <Form.Item noStyle shouldUpdate={(a: InteractionValues, b: InteractionValues) => a.withNext !== b.withNext}>
         {({ getFieldValue }) => getFieldValue('withNext') && (
           <>
-            <Form.Item name="nextTitle" label={vi.common.name} rules={required}><Input /></Form.Item>
-            <Form.Item name="nextOwnerEmployeeId" label={vi.crm.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
-            <Form.Item name="nextDueAt" label={vi.crm.dueAt} rules={required}><DatePicker {...dateTime} /></Form.Item>
+            <Form.Item name="nextTitle" label={tx.common.name} rules={required}><Input /></Form.Item>
+            <Form.Item name="nextOwnerEmployeeId" label={tx.crm.owner} rules={required} extra={tx.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
+            <Form.Item name="nextDueAt" label={tx.crm.dueAt} rules={required}><DatePicker {...dateTime} /></Form.Item>
           </>
         )}
       </Form.Item>
@@ -78,15 +78,15 @@ export function InteractionsTab({ customerId, contacts }: { customerId: string; 
   const contactName = (id: string | null) => contacts.find((c) => c.id === id)?.name ?? '';
   return (
     <>
-      {can(P.interaction.record) && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setRecording(true)}>{vi.crm.recordInteraction}</Button>}
+      {can(P.interaction.record) && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setRecording(true)}>{tx.crm.recordInteraction}</Button>}
       <ClientTable rowKey={(r) => r.interaction.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} columns={[
-        { title: vi.labels.thoiDiem, width: 150, render: (_, r) => formatDateTime(r.interaction.occurredAt) },
-        { title: vi.crm.interactionType, width: 110, render: (_, r) => vi.crm.interactionTypes[r.interaction.type] ?? r.interaction.type },
-        { title: vi.crm.contacts, render: (_, r) => contactName(r.interaction.contactId) },
-        { title: vi.crm.result, render: (_, r) => r.interaction.result },
-        { title: vi.labels.chuTri, render: (_, r) => r.hostName ?? users.name(r.hostUserId) },
+        { title: tx.labels.thoiDiem, width: 150, render: (_, r) => formatDateTime(r.interaction.occurredAt) },
+        { title: tx.crm.interactionType, width: 110, render: (_, r) => tx.crm.interactionTypes[r.interaction.type] ?? r.interaction.type },
+        { title: tx.crm.contacts, render: (_, r) => contactName(r.interaction.contactId) },
+        { title: tx.crm.result, render: (_, r) => r.interaction.result },
+        { title: tx.labels.chuTri, render: (_, r) => r.hostName ?? users.name(r.hostUserId) },
       ]} />
-      <FormModal<InteractionValues> open={recording} width={640} title={vi.crm.recordInteraction} initialValues={{ type: 'Call', occurredAt: dayjs() }}
+      <FormModal<InteractionValues> open={recording} width={640} title={tx.crm.recordInteraction} initialValues={{ type: 'Call', occurredAt: dayjs() }}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Customer/{id}/Interaction', { params: { path: { id: customerId } }, body: interactionBody(v) }))}
         invalidate={[['customer'], ['careTask']]} onClose={() => setRecording(false)}>
         <InteractionFields contacts={contacts} />
@@ -111,25 +111,25 @@ export function OpportunitiesTab({ customerId }: { customerId: string }) {
   const current = editing !== 'new' ? editing?.opportunity : undefined;
   return (
     <>
-      {manage && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setEditing('new')}>{vi.crm.addOpportunity}</Button>}
+      {manage && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setEditing('new')}>{tx.crm.addOpportunity}</Button>}
       <ClientTable<OppView> rowKey={(r) => r.opportunity.id} size="small" loading={q.isFetching} dataSource={q.data ?? []} columns={[
-        { title: vi.common.name, render: (_, r) => r.opportunity.name },
-        { title: vi.crm.stage, width: 120, render: (_, r) => r.opportunity.stage },
-        { title: vi.crm.expectedAmount, width: 140, render: (_, r) => formatAmount(r.opportunity.expectedAmount) },
-        { title: vi.crm.probability, width: 90, render: (_, r) => (r.opportunity.probability == null ? '' : `${r.opportunity.probability} %`) },
-        { title: vi.crm.expectedClose, width: 120, render: (_, r) => formatDate(r.opportunity.expectedCloseDate) },
-        { title: vi.common.status, width: 110, render: (_, r) => <StatusTag status={r.opportunity.status} /> },
-        { title: vi.shared.reason, render: (_, r) => r.closeReason },
+        { title: tx.common.name, render: (_, r) => r.opportunity.name },
+        { title: tx.crm.stage, width: 120, render: (_, r) => r.opportunity.stage },
+        { title: tx.crm.expectedAmount, width: 140, render: (_, r) => formatAmount(r.opportunity.expectedAmount) },
+        { title: tx.crm.probability, width: 90, render: (_, r) => (r.opportunity.probability == null ? '' : `${r.opportunity.probability} %`) },
+        { title: tx.crm.expectedClose, width: 120, render: (_, r) => formatDate(r.opportunity.expectedCloseDate) },
+        { title: tx.common.status, width: 110, render: (_, r) => <StatusTag status={r.opportunity.status} /> },
+        { title: tx.shared.reason, render: (_, r) => r.closeReason },
         {
           title: '', width: 170, render: (_, r) => manage && r.opportunity.status === 'Open' && (
             <Space>
-              <Button size="small" onClick={() => setEditing(r)}>{vi.common.edit}</Button>
-              <Button size="small" onClick={() => setClosing(r)}>{vi.crm.closeOpportunity}</Button>
+              <Button size="small" onClick={() => setEditing(r)}>{tx.common.edit}</Button>
+              <Button size="small" onClick={() => setClosing(r)}>{tx.crm.closeOpportunity}</Button>
             </Space>
           ),
         },
       ]} />
-      <FormModal<OpportunityValues> open={editing !== null} title={current ? vi.common.edit : vi.crm.addOpportunity}
+      <FormModal<OpportunityValues> open={editing !== null} title={current ? tx.common.edit : tx.crm.addOpportunity}
         initialValues={current ? { ...current, expectedCloseDate: fromDateOnly(current.expectedCloseDate) } : {}}
         versioned={current ? {
           rowVersion: current.rowVersion,
@@ -138,11 +138,11 @@ export function OpportunitiesTab({ customerId }: { customerId: string }) {
             return { values: { ...x, expectedCloseDate: fromDateOnly(x.expectedCloseDate) }, rowVersion: x.rowVersion };
           },
           compare: [
-            { name: 'name', label: vi.common.name },
-            { name: 'stage', label: vi.crm.stage },
-            { name: 'expectedAmount', label: vi.crm.expectedAmount, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
-            { name: 'probability', label: vi.crm.probability, format: (v) => (v === null || v === undefined ? '—' : `${v as number}%`) },
-            { name: 'expectedCloseDate', label: vi.crm.expectedClose },
+            { name: 'name', label: tx.common.name },
+            { name: 'stage', label: tx.crm.stage },
+            { name: 'expectedAmount', label: tx.crm.expectedAmount, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
+            { name: 'probability', label: tx.crm.probability, format: (v) => (v === null || v === undefined ? '—' : `${v as number}%`) },
+            { name: 'expectedCloseDate', label: tx.crm.expectedClose },
           ],
         } : undefined}
         onSubmit={(v, rv) => {
@@ -152,20 +152,20 @@ export function OpportunitiesTab({ customerId }: { customerId: string }) {
             : unwrap(api.POST('/api/v1/Customer/{id}/Opportunity', { params: { path: { id: customerId } }, body }));
         }}
         invalidate={[['customer']]} onClose={() => setEditing(null)}>
-        <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
-        <Form.Item name="stage" label={vi.crm.stage} rules={required} extra={vi.labels.theoDanhMucGiaiDoanCau}><Input /></Form.Item>
-        <Form.Item name="expectedAmount" label={vi.crm.expectedAmount}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
+        <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
+        <Form.Item name="stage" label={tx.crm.stage} rules={required} extra={tx.labels.theoDanhMucGiaiDoanCau}><Input /></Form.Item>
+        <Form.Item name="expectedAmount" label={tx.crm.expectedAmount}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item>
         {/* Xác suất tính theo % (0–100) như máy chủ và báo cáo giá trị có trọng số (CustomerReport: giá trị × xác suất / 100). */}
-        <Form.Item name="probability" label={vi.crm.probability}><InputNumber min={0} max={100} step={5} suffix="%" style={{ width: "100%" }} /></Form.Item>
-        <Form.Item name="expectedCloseDate" label={vi.crm.expectedClose}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+        <Form.Item name="probability" label={tx.crm.probability}><InputNumber min={0} max={100} step={5} suffix="%" style={{ width: "100%" }} /></Form.Item>
+        <Form.Item name="expectedCloseDate" label={tx.crm.expectedClose}><DatePicker format="DD/MM/YYYY" /></Form.Item>
       </FormModal>
-      <FormModal<Schemas['CloseOpportunityRequest']> open={closing !== null} title={vi.crm.closeOpportunity} initialValues={{ outcome: 'Won' }}
+      <FormModal<Schemas['CloseOpportunityRequest']> open={closing !== null} title={tx.crm.closeOpportunity} initialValues={{ outcome: 'Won' }}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Opportunity/{id}/Close', { params: { path: { id: closing!.opportunity.id } }, body: v, headers: ifMatch(closing!.opportunity.rowVersion) }))}
         invalidate={[['customer']]} onClose={() => setClosing(null)}>
-        <Form.Item name="outcome" label={vi.crm.result} rules={required}>
-          <Select options={Object.entries(vi.crm.outcomes).map(([value, label]) => ({ value, label }))} />
+        <Form.Item name="outcome" label={tx.crm.result} rules={required}>
+          <Select options={Object.entries(tx.crm.outcomes).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
-        <Form.Item name="reason" label={vi.shared.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
+        <Form.Item name="reason" label={tx.shared.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
       </FormModal>
     </>
   );
@@ -196,39 +196,39 @@ export function CareTasksTable({ rows, loading, createFor, customerName }: { row
   const now = dayjs();
   return (
     <>
-      {manage && createFor && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setEditing('new')}>{vi.crm.addCareTask}</Button>}
+      {manage && createFor && <Button size="small" style={{ marginBottom: 8 }} onClick={() => setEditing('new')}>{tx.crm.addCareTask}</Button>}
       <ClientTable<CareView> rowKey={(r) => r.task.id} size="small" loading={loading} dataSource={rows} columns={[
-        ...(customerName ? [{ title: vi.crm.customers, render: (_: unknown, r: CareView) => customerName(r.task.customerId) }] : []),
-        { title: vi.common.name, render: (_, r) => r.task.title },
-        { title: vi.crm.owner, render: (_, r) => r.ownerName ?? users.name(r.task.ownerUserId) },
+        ...(customerName ? [{ title: tx.crm.customers, render: (_: unknown, r: CareView) => customerName(r.task.customerId) }] : []),
+        { title: tx.common.name, render: (_, r) => r.task.title },
+        { title: tx.crm.owner, render: (_, r) => r.ownerName ?? users.name(r.task.ownerUserId) },
         {
-          title: vi.crm.dueAt, width: 150,
+          title: tx.crm.dueAt, width: 150,
           render: (_, r) => <span style={{ color: r.task.status === 'Open' && dayjs(r.task.dueAt).isBefore(now) ? '#cf1322' : undefined }}>{formatDateTime(r.task.dueAt)}</span>,
         },
-        { title: vi.common.status, width: 110, render: (_, r) => <StatusTag status={r.task.status} /> },
+        { title: tx.common.status, width: 110, render: (_, r) => <StatusTag status={r.task.status} /> },
         {
           title: '', width: 250, render: (_, r) => manage && r.task.status === 'Open' && (
             <Space>
-              <Button size="small" type="primary" onClick={() => setCompleting(r.task)}>{vi.crm.completeCare}</Button>
-              <Button size="small" onClick={() => setEditing(r)}>{vi.common.edit}</Button>
-              <Button size="small" danger onClick={() => setCancelling(r.task)}>{vi.shared.cancel}</Button>
+              <Button size="small" type="primary" onClick={() => setCompleting(r.task)}>{tx.crm.completeCare}</Button>
+              <Button size="small" onClick={() => setEditing(r)}>{tx.common.edit}</Button>
+              <Button size="small" danger onClick={() => setCancelling(r.task)}>{tx.shared.cancel}</Button>
             </Space>
           ),
         },
       ]} />
-      <FormModal<Schemas['CreateCareTaskRequest'] & { due: Dayjs }> open={editing !== null} title={current ? vi.common.edit : vi.crm.addCareTask}
+      <FormModal<Schemas['CreateCareTaskRequest'] & { due: Dayjs }> open={editing !== null} title={current ? tx.common.edit : tx.crm.addCareTask}
         initialValues={current ? { title: current.task.title, ownerEmployeeId: current.ownerEmployeeId ?? undefined, due: dayjs(current.task.dueAt) } : {}}
         versioned={current ? {
           rowVersion: current.task.rowVersion,
           reload: async () => {
             const x = (await unwrap(api.GET('/api/v1/Customer_Care_Task', { params: { query: { Customer_ID: current.task.customerId } } }))).find((y) => y.task.id === current.task.id);
-            if (!x) throw new Error(vi.common.notFound);
+            if (!x) throw new Error(tx.common.notFound);
             return { values: { title: x.task.title, ownerEmployeeId: x.ownerEmployeeId ?? undefined, due: dayjs(x.task.dueAt) }, rowVersion: x.task.rowVersion };
           },
           compare: [
-            { name: 'title', label: vi.common.name },
-            { name: 'ownerEmployeeId', label: vi.crm.owner, format: (v) => (v === current.ownerEmployeeId ? (current.ownerName ?? String(v)) : v ? String(v).slice(0, 8) : '—') },
-            { name: 'due', label: vi.crm.dueAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
+            { name: 'title', label: tx.common.name },
+            { name: 'ownerEmployeeId', label: tx.crm.owner, format: (v) => (v === current.ownerEmployeeId ? (current.ownerName ?? String(v)) : v ? String(v).slice(0, 8) : '—') },
+            { name: 'due', label: tx.crm.dueAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
           ],
         } : undefined}
         onSubmit={(v, rv) => {
@@ -238,16 +238,16 @@ export function CareTasksTable({ rows, loading, createFor, customerName }: { row
             : unwrap(api.POST('/api/v1/Customer/{id}/Care_Task', { params: { path: { id: createFor! } }, body }));
         }}
         invalidate={[['careTask'], ['customer']]} onClose={() => setEditing(null)}>
-        <Form.Item name="title" label={vi.common.name} rules={required}><Input /></Form.Item>
-        <Form.Item name="ownerEmployeeId" label={vi.crm.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
-        <Form.Item name="due" label={vi.crm.dueAt} rules={required}><DatePicker {...dateTime} /></Form.Item>
+        <Form.Item name="title" label={tx.common.name} rules={required}><Input /></Form.Item>
+        <Form.Item name="ownerEmployeeId" label={tx.crm.owner} rules={required} extra={tx.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
+        <Form.Item name="due" label={tx.crm.dueAt} rules={required}><DatePicker {...dateTime} /></Form.Item>
       </FormModal>
-      <FormModal<InteractionValues> open={completing !== null} width={640} title={vi.crm.completeCare} initialValues={{ type: 'Call', occurredAt: dayjs() }}
+      <FormModal<InteractionValues> open={completing !== null} width={640} title={tx.crm.completeCare} initialValues={{ type: 'Call', occurredAt: dayjs() }}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Customer_Care_Task/{id}/Complete', { params: { path: { id: completing!.id } }, body: { ...interactionBody(v), result: v.result ?? '' }, headers: ifMatch(completing!.rowVersion) }))}
         invalidate={[['careTask'], ['customer']]} onClose={() => setCompleting(null)}>
         <InteractionFields contacts={contactsQ.data?.contacts ?? []} resultRequired />
       </FormModal>
-      <ReasonModal open={cancelling !== null} title={vi.shared.cancel}
+      <ReasonModal open={cancelling !== null} title={tx.shared.cancel}
         onSubmit={(reason) => unwrap(api.POST('/api/v1/Customer_Care_Task/{id}/Cancel', { params: { path: { id: cancelling!.id } }, body: { reason }, headers: ifMatch(cancelling!.rowVersion) }))}
         invalidate={[['careTask'], ['customer']]} onClose={() => setCancelling(null)} />
     </>

@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
@@ -18,6 +17,7 @@ import { useUrlFilters } from '@/shared/urlFilters';
 import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Need = Schemas['TrainingNeedDto'];
 type NeedStatus = 'Open' | 'Planned' | 'Closed' | 'Rejected';
@@ -47,35 +47,35 @@ export function NeedsPage() {
       .join(' · ');
 
   return (
-    <Card title={vi.trn.needs}>
+    <Card title={tx.trn.needs}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <ClientTable<Need>
         toolbar="full"
         onReload={() => void q.refetch()}
-        onCreate={can(P.need.create) ? () => setCreating(true) : undefined} createLabel={vi.trn.newNeed}
+        onCreate={can(P.need.create) ? () => setCreating(true) : undefined} createLabel={tx.trn.newNeed}
         exportType="Training_Need" exportParams={{ Status: status }}
-        filters={<Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
+        filters={<Select allowClear placeholder={tx.common.status} style={{ width: 170 }} value={status} onChange={setStatus}
           options={statusOptions(['Open', 'Planned', 'Closed', 'Rejected'])} />}
         rowKey="id"
         loading={q.isFetching}
         dataSource={q.data ?? []}
         pageSize={20}
         columns={[
-          { title: vi.trn.objective, dataIndex: 'objective' },
-          { title: vi.trn.target, render: (_, n) => target(n) },
-          { title: vi.shared.reason, dataIndex: 'reason', ellipsis: true },
-          { title: vi.trn.course, dataIndex: 'trainingCourseId', render: (id: string | null) => (id ? courses.name(id) || shortId(id) : '') },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
-          { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
+          { title: tx.trn.objective, dataIndex: 'objective' },
+          { title: tx.trn.target, render: (_, n) => target(n) },
+          { title: tx.shared.reason, dataIndex: 'reason', ellipsis: true },
+          { title: tx.trn.course, dataIndex: 'trainingCourseId', render: (id: string | null) => (id ? courses.name(id) || shortId(id) : '') },
+          { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 240,
             render: (_, n) =>
               canManage && ['Open', 'Planned'].includes(n.status) && (
                 <Space wrap>
-                  <Button size="small" onClick={() => setPlanning(n)}>{vi.trn.plan}</Button>
-                  <Button size="small" onClick={() => setClosing({ need: n, rejected: false })}>{vi.trn.close}</Button>
-                  <Button size="small" danger onClick={() => setClosing({ need: n, rejected: true })}>{vi.trn.reject}</Button>
+                  <Button size="small" onClick={() => setPlanning(n)}>{tx.trn.plan}</Button>
+                  <Button size="small" onClick={() => setClosing({ need: n, rejected: false })}>{tx.trn.close}</Button>
+                  <Button size="small" danger onClick={() => setClosing({ need: n, rejected: true })}>{tx.trn.reject}</Button>
                 </Space>
               ),
           },
@@ -83,7 +83,7 @@ export function NeedsPage() {
       />
       <FormModal<Schemas['CreateTrainingNeedRequest']>
         open={creating}
-        title={vi.trn.newNeed}
+        title={tx.trn.newNeed}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Training_Need', {
             body: { employeeId: v.employeeId ?? null, positionId: v.positionId ?? null, credentialTypeId: v.credentialTypeId ?? null, objective: v.objective, reason: v.reason },
@@ -92,15 +92,15 @@ export function NeedsPage() {
         invalidate={[['need']]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="objective" label={vi.trn.objective} rules={required}><Input.TextArea rows={2} /></Form.Item>
-        <Form.Item name="employeeId" label={vi.cer.employee}><EmployeeSelect /></Form.Item>
-        <Form.Item name="positionId" label={vi.cer.position}><Select allowClear showSearch filterOption={filterOption} options={positions.options} /></Form.Item>
-        <Form.Item name="credentialTypeId" label={vi.cer.credentialType}><Select allowClear showSearch filterOption={filterOption} options={types.options} /></Form.Item>
-        <Form.Item name="reason" label={vi.shared.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
+        <Form.Item name="objective" label={tx.trn.objective} rules={required}><Input.TextArea rows={2} /></Form.Item>
+        <Form.Item name="employeeId" label={tx.cer.employee}><EmployeeSelect /></Form.Item>
+        <Form.Item name="positionId" label={tx.cer.position}><Select allowClear showSearch filterOption={filterOption} options={positions.options} /></Form.Item>
+        <Form.Item name="credentialTypeId" label={tx.cer.credentialType}><Select allowClear showSearch filterOption={filterOption} options={types.options} /></Form.Item>
+        <Form.Item name="reason" label={tx.shared.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
       </FormModal>
       <FormModal<{ trainingCourseId: string }>
         open={planning !== null}
-        title={vi.trn.plan}
+        title={tx.trn.plan}
         initialValues={{ trainingCourseId: planning?.trainingCourseId ?? undefined }}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Training_Need/{id}/Plan', { params: { path: { id: planning!.id } }, body: v, headers: ifMatch(planning!.rowVersion) }))
@@ -108,13 +108,13 @@ export function NeedsPage() {
         invalidate={[['need'], ['course']]}
         onClose={() => setPlanning(null)}
       >
-        <Form.Item name="trainingCourseId" label={vi.trn.course} rules={required}>
+        <Form.Item name="trainingCourseId" label={tx.trn.course} rules={required}>
           <Select showSearch filterOption={filterOption} options={courses.options} />
         </Form.Item>
       </FormModal>
       <ReasonModal
         open={closing !== null}
-        title={closing?.rejected ? vi.trn.reject : vi.trn.close}
+        title={closing?.rejected ? tx.trn.reject : tx.trn.close}
         danger={!!closing?.rejected}
         onSubmit={(reason) =>
           unwrap(api.POST('/api/v1/Training_Need/{id}/Close', {
@@ -137,9 +137,9 @@ export function TrainingReportPage() {
   });
   const r = q.data;
   return (
-    <Card title={vi.trn.report}>
+    <Card title={tx.trn.report}>
       <Space style={{ marginBottom: 16 }}>
-        {vi.shared.period}
+        {tx.shared.period}
         <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
         <ReportFileButtons path="/api/v1/Training_Course/Report" params={{ From: toDateOnly(range[0]) ?? '', To: toDateOnly(range[1]) ?? '' }} name="bao-cao-dao-tao" />
       </Space>
@@ -148,12 +148,12 @@ export function TrainingReportPage() {
         <Space direction="vertical" size="large" style={{ width: '100%' }}>
           <Row gutter={16}>
             {([
-              [vi.trn.enrolled, r.enrolled],
-              [vi.trn.attended, r.attended],
-              [vi.trn.completed, r.completed],
-              [vi.trn.passed, r.passed],
-              [vi.trn.credentialsRecorded, r.credentialsRecorded],
-              [vi.trn.openNeeds, r.openNeeds],
+              [tx.trn.enrolled, r.enrolled],
+              [tx.trn.attended, r.attended],
+              [tx.trn.completed, r.completed],
+              [tx.trn.passed, r.passed],
+              [tx.trn.credentialsRecorded, r.credentialsRecorded],
+              [tx.trn.openNeeds, r.openNeeds],
             ] as const).map(([title, value]) => (
               <Col key={title} xs={12} md={4}><Statistic title={title} value={value} /></Col>
             ))}
@@ -161,31 +161,31 @@ export function TrainingReportPage() {
           <Row gutter={16}>
             <Col xs={24} md={12}>
               {/* Phễu đào tạo: thứ tự cố định (không sắp xếp) để thấy hao hụt từng bước. */}
-              <ChartCard title={vi.charts.trainingFunnel}>
+              <ChartCard title={tx.charts.trainingFunnel}>
                 <BarList sort={false} items={[
-                  { key: 'enrolled', label: vi.trn.enrolled, value: r.enrolled },
-                  { key: 'attended', label: vi.trn.attended, value: r.attended },
-                  { key: 'completed', label: vi.trn.completed, value: r.completed },
-                  { key: 'passed', label: vi.trn.passed, value: r.passed },
+                  { key: 'enrolled', label: tx.trn.enrolled, value: r.enrolled },
+                  { key: 'attended', label: tx.trn.attended, value: r.attended },
+                  { key: 'completed', label: tx.trn.completed, value: r.completed },
+                  { key: 'passed', label: tx.trn.passed, value: r.passed },
                 ]} />
               </ChartCard>
             </Col>
             <Col xs={24} md={12}>
-              <ChartCard title={vi.nav2.courses}><BarList items={countItems(r.coursesByStatus)} /></ChartCard>
+              <ChartCard title={tx.nav2.courses}><BarList items={countItems(r.coursesByStatus)} /></ChartCard>
             </Col>
             <Col xs={24}>
               {r.costs.map((c) => (
-                <RateMeter key={c.currencyCode} label={vi.charts.budgetUsed(c.currencyCode)} part={c.actual} total={c.budget} format={(n) => formatAmount(n)} />
+                <RateMeter key={c.currencyCode} label={tx.charts.budgetUsed(c.currencyCode)} part={c.actual} total={c.budget} format={(n) => formatAmount(n)} />
               ))}
-              <ClientTable rowKey="currencyCode" size="small" title={() => vi.trn.costs} dataSource={r.costs}
+              <ClientTable rowKey="currencyCode" size="small" title={() => tx.trn.costs} dataSource={r.costs}
                 columns={[
-                  { title: vi.trn.currency, dataIndex: 'currencyCode', width: 90 },
-                  { title: vi.trn.budget, dataIndex: 'budget', render: (n: number) => formatAmount(n) },
-                  { title: vi.trn.actualCost, dataIndex: 'actual', render: (n: number) => formatAmount(n) },
+                  { title: tx.trn.currency, dataIndex: 'currencyCode', width: 90 },
+                  { title: tx.trn.budget, dataIndex: 'budget', render: (n: number) => formatAmount(n) },
+                  { title: tx.trn.actualCost, dataIndex: 'actual', render: (n: number) => formatAmount(n) },
                 ]} />
             </Col>
           </Row>
-          <span style={{ color: '#888' }}>{vi.cer.basis}: {r.basis} · {formatDateTime(r.generatedAt)}</span>
+          <span style={{ color: '#888' }}>{tx.cer.basis}: {r.basis} · {formatDateTime(r.generatedAt)}</span>
         </Space>
       )}
     </Card>

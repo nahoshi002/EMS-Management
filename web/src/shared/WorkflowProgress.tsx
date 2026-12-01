@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { NodeIndexOutlined } from '@ant-design/icons';
 import { Alert, Button, Popover, Space, Tooltip, Typography } from 'antd';
 import { api, unwrap, type Schemas } from '@/api/client';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { StatusTag } from '@/shared/StatusTag';
+import { tx } from '@/i18n';
 
-const t = vi.workflowProgress;
+const t = tx.workflowProgress;
 export type WorkflowProgressInfo = Schemas['WorkflowProgressDto'];
 
 /** Tiến trình duyệt của một hồ sơ (2026-11-28): truy vấn dùng chung để làm mới sau khi trình/duyệt. */

@@ -5,7 +5,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useDepartmentOptions } from '@/shared/lookups';
@@ -14,10 +13,11 @@ import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Device = Schemas['TimeClockDeviceViewDto'];
 type Enrollment = Schemas['TimeClockEnrollmentViewDto'];
-const t = vi.time.clock;
+const t = tx.time.clock;
 
 /** Máy chấm công LAN (chốt 2026-11-23: EMS kết nối máy qua IP tĩnh và tải lượt – mặc định; máy tự đẩy ADMS vẫn dùng được) và mã chấm công của nhân viên. */
 export function TimeClocksPage() {
@@ -110,10 +110,10 @@ function DevicesTab() {
                   <Button size="small" type="primary" loading={sync.isPending && sync.variables === r} onClick={() => sync.mutate(r)}>{t.syncNow}</Button>
                 )}
                 <Button size="small" onClick={() => setLogOf(r)}>{t.log}</Button>
-                {manage && <Button size="small" onClick={() => setEditing(r)}>{vi.common.edit}</Button>}
+                {manage && <Button size="small" onClick={() => setEditing(r)}>{tx.common.edit}</Button>}
                 {manage && (
-                  <ConfirmButton title={`${r.device.status === 'Active' ? vi.common.deactivate : vi.common.activate}?`} onConfirm={() => toggle.mutate(r)}>
-                    {r.device.status === 'Active' ? vi.common.deactivate : vi.common.activate}
+                  <ConfirmButton title={`${r.device.status === 'Active' ? tx.common.deactivate : tx.common.activate}?`} onConfirm={() => toggle.mutate(r)}>
+                    {r.device.status === 'Active' ? tx.common.deactivate : tx.common.activate}
                   </ConfirmButton>
                 )}
               </Space>
@@ -124,13 +124,13 @@ function DevicesTab() {
       <FormModal<SaveDevice>
         open={editing !== null}
         width={640}
-        title={current ? `${vi.common.edit} · ${current.device.serialNumber}` : t.addDevice}
+        title={current ? `${tx.common.edit} · ${current.device.serialNumber}` : t.addDevice}
         initialValues={current ? formValues(current.device) : { timeZoneOffsetMinutes: 420, connectionMode: 'Pull' }}
         versioned={current ? {
           rowVersion: current.device.rowVersion,
           reload: async () => {
             const x = (await unwrap(api.GET('/api/v1/Time_Clock_Device'))).find((y) => y.device.id === current.device.id)?.device;
-            if (!x) throw new Error(vi.common.notFound);
+            if (!x) throw new Error(tx.common.notFound);
             return { values: formValues(x), rowVersion: x.rowVersion };
           },
           compare: [
@@ -317,8 +317,8 @@ function EnrollmentsTab() {
         pageSize={50}
         columns={[
           { title: t.pin, render: (_, r) => <Typography.Text code>{r.enrollment.pin}</Typography.Text> },
-          { title: vi.time.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },
-          { title: vi.common.status, render: (_, r) => <Tag color={r.enrollment.status === 'Active' ? 'green' : 'default'}>{t.pinStatuses[r.enrollment.status] ?? r.enrollment.status}</Tag> },
+          { title: tx.time.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },
+          { title: tx.common.status, render: (_, r) => <Tag color={r.enrollment.status === 'Active' ? 'green' : 'default'}>{t.pinStatuses[r.enrollment.status] ?? r.enrollment.status}</Tag> },
           {
             title: '',
             render: (_, r) => manage && r.enrollment.status === 'Active' && (
@@ -330,7 +330,7 @@ function EnrollmentsTab() {
       <FormModal<Schemas['SaveTimeClockEnrollmentRequest']> open={adding} title={t.addPin}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Time_Clock_Enrollment', { body: { employeeId: v.employeeId, pin: v.pin.trim() } }))}
         invalidate={[['timeClock']]} onClose={() => setAdding(false)}>
-        <Form.Item name="employeeId" label={vi.time.employee} rules={required}><EmployeeSelect /></Form.Item>
+        <Form.Item name="employeeId" label={tx.time.employee} rules={required}><EmployeeSelect /></Form.Item>
         <Form.Item name="pin" label={t.pin} rules={required} extra={t.pinFieldHint}><Input /></Form.Item>
       </FormModal>
     </Space>

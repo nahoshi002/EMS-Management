@@ -13,9 +13,9 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { formatDateTime, formatRelative } from '@/shared/dates';
 import { resourceHref } from '@/shared/resourceLinks';
+import { tx } from '@/i18n';
 
 export type Notification = Schemas['MyNotificationDto'];
 export type NotificationVariant = 'staff' | 'portal';
@@ -33,7 +33,7 @@ const CATEGORY_META: Record<string, { icon: ReactNode; color: string }> = {
 };
 
 const metaOf = (category: string) => CATEGORY_META[category] ?? CATEGORY_META.Other;
-export const categoryLabel = (category: string) => vi.notify.categories[category] ?? vi.notify.categories.Other;
+export const categoryLabel = (category: string) => tx.notify.categories[category] ?? tx.notify.categories.Other;
 
 /** Biểu tượng tròn của nhóm (nền nhạt cùng tông). */
 export function CategoryIcon({ category, size = 34 }: { category: string; size?: number }) {
@@ -94,7 +94,7 @@ export function useMarkAllNotificationsRead() {
     mutationFn: (category?: string) =>
       unwrap(api.POST('/api/v1/Notification/Read_All', { params: { query: category ? { Category: category } : {} } })),
     onSuccess: (count) => {
-      message.success(vi.notify.markedAll(count));
+      message.success(tx.notify.markedAll(count));
       void invalidate();
     },
     onError: (e) => message.error(errorMessage(e)),
@@ -121,9 +121,9 @@ export function useOpenNotification(variant: NotificationVariant = 'staff') {
       }
       const target = await unwrap(api.GET('/api/v1/Notification/{id}/Open', { params: { path: { id: n.id } } }));
       const href = resourceHref(target.sourceType, target.sourceId);
-      if (!target.canOpen) message.warning(vi.eml.cannotOpen);
+      if (!target.canOpen) message.warning(tx.eml.cannotOpen);
       else if (href) navigate(href);
-      else message.info(vi.notify.noSourcePage);
+      else message.info(tx.notify.noSourcePage);
     } catch (e) {
       message.error(errorMessage(e));
     }
@@ -150,7 +150,7 @@ export function NotificationItem({ n, onOpen, onMarkRead, showCategory = true }:
       tabIndex={0}
       data-notification={n.id}
       data-unread={unread}
-      aria-label={`${unread ? `${vi.notify.unread}: ` : ''}${n.title}`}
+      aria-label={`${unread ? `${tx.notify.unread}: ` : ''}${n.title}`}
       onClick={() => onOpen(n)}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(n); } }}
       onMouseEnter={() => setHover(true)}
@@ -178,19 +178,19 @@ export function NotificationItem({ n, onOpen, onMarkRead, showCategory = true }:
         <div style={{ fontSize: 12, color: token.colorTextTertiary, marginTop: 2 }}>
           {showCategory && <>{categoryLabel(n.category)} · </>}
           <span title={formatDateTime(n.createdAt)}>{formatRelative(n.createdAt)}</span>
-          {!unread && <> · {vi.notify.read}</>}
+          {!unread && <> · {tx.notify.read}</>}
         </div>
       </div>
       {unread && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
           <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: token.colorPrimary, marginTop: 6 }} />
           {onMarkRead && (
-            <Tooltip title={vi.notify.markRead}>
+            <Tooltip title={tx.notify.markRead}>
               <Button
                 type="text"
                 size="small"
                 icon={<CheckOutlined />}
-                aria-label={vi.notify.markRead}
+                aria-label={tx.notify.markRead}
                 onClick={(e) => { e.stopPropagation(); onMarkRead(n); }}
               />
             </Tooltip>
@@ -241,8 +241,8 @@ function NotificationPanel({ variant, unreadByCategory, unread, onClose }: {
     <div style={{ width: 400, maxWidth: 'calc(100vw - 32px)' }} data-testid="notification-panel">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px 8px' }}>
         <div>
-          <Typography.Text strong style={{ fontSize: 15 }}>{vi.notify.title}</Typography.Text>
-          {unread > 0 && <Typography.Text type="secondary" style={{ marginInlineStart: 8, fontSize: 12 }}>{vi.notify.unreadCount(unread)}</Typography.Text>}
+          <Typography.Text strong style={{ fontSize: 15 }}>{tx.notify.title}</Typography.Text>
+          {unread > 0 && <Typography.Text type="secondary" style={{ marginInlineStart: 8, fontSize: 12 }}>{tx.notify.unreadCount(unread)}</Typography.Text>}
         </div>
         <Button
           type="link"
@@ -253,7 +253,7 @@ function NotificationPanel({ variant, unreadByCategory, unread, onClose }: {
           onClick={() => markAll.mutate(category)}
           style={{ paddingInline: 0 }}
         >
-          {category ? vi.notify.markCategoryRead : vi.notify.markAllRead}
+          {category ? tx.notify.markCategoryRead : tx.notify.markAllRead}
         </Button>
       </div>
       <div style={{ padding: '0 16px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -263,14 +263,14 @@ function NotificationPanel({ variant, unreadByCategory, unread, onClose }: {
           value={view}
           onChange={(v) => setView(v as 'all' | 'unread')}
           options={[
-            { value: 'all', label: vi.notify.all },
-            { value: 'unread', label: unread > 0 ? `${vi.notify.unread} (${unread})` : vi.notify.unread },
+            { value: 'all', label: tx.notify.all },
+            { value: 'unread', label: unread > 0 ? `${tx.notify.unread} (${unread})` : tx.notify.unread },
           ]}
         />
         {variant === 'staff' && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label={vi.notify.category}>
-            {chip(undefined, vi.notify.all, 0)}
-            {NOTIFICATION_CATEGORIES.map((c) => chip(c, <>{metaOf(c).icon} {vi.notify.categoriesShort[c]}</>, unreadByCategory[c] ?? 0))}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} role="group" aria-label={tx.notify.category}>
+            {chip(undefined, tx.notify.all, 0)}
+            {NOTIFICATION_CATEGORIES.map((c) => chip(c, <>{metaOf(c).icon} {tx.notify.categoriesShort[c]}</>, unreadByCategory[c] ?? 0))}
           </div>
         )}
       </div>
@@ -278,7 +278,7 @@ function NotificationPanel({ variant, unreadByCategory, unread, onClose }: {
         {list.isLoading ? (
           <div style={{ padding: 32, textAlign: 'center' }}><Spin /></div>
         ) : items.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={view === 'unread' ? vi.notify.emptyUnread : vi.notify.empty} style={{ padding: '24px 0' }} />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={view === 'unread' ? tx.notify.emptyUnread : tx.notify.empty} style={{ padding: '24px 0' }} />
         ) : (
           items.map((n) => (
             <NotificationItem
@@ -293,7 +293,7 @@ function NotificationPanel({ variant, unreadByCategory, unread, onClose }: {
       </div>
       <div style={{ borderTop: `1px solid ${token.colorSplit}`, padding: 4, textAlign: 'center' }}>
         <Button type="link" block onClick={() => { onClose(); navigate(variant === 'portal' ? '/portal/notifications' : '/notifications'); }}>
-          {vi.notify.viewAll}
+          {tx.notify.viewAll}
         </Button>
       </div>
     </div>
@@ -326,7 +326,7 @@ export function NotificationBell({ variant = 'staff' }: { variant?: Notification
         <Button
           type="text"
           icon={<BellOutlined style={{ fontSize: 18 }} />}
-          aria-label={unread > 0 ? `${vi.nav2.notifications} (${vi.notify.unreadCount(unread)})` : vi.nav2.notifications}
+          aria-label={unread > 0 ? `${tx.nav2.notifications} (${tx.notify.unreadCount(unread)})` : tx.nav2.notifications}
           aria-haspopup="dialog"
           aria-expanded={open}
         />
