@@ -70,7 +70,7 @@ Chủ dự án yêu cầu thêm tiếng Anh với các điều kiện:
 
 | Nơi | Cách thêm | Kiểm tra |
 | --- | --- | --- |
-| Máy chủ | Viết câu tiếng Việt như cũ, thêm bản dịch vào `Localization/en.json` của project. Có thể dùng công cụ trích (`i18n-extract`) để thêm khóa rỗng rồi điền. | `TranslationCoverageTests` đỏ khi thiếu bản dịch cho lỗi, `Texts.T/F`, `[PermissionInfo]` hoặc tệp danh mục |
+| Máy chủ | Viết câu tiếng Việt như cũ, thêm bản dịch vào `Localization/en.json` của project. Công cụ `node tools/i18n/extract.cjs src` thêm khóa còn thiếu (giá trị rỗng) rồi điền; `--report` liệt kê số câu thiếu. | `TranslationCoverageTests` đỏ khi thiếu bản dịch cho lỗi, `Texts.T/F`, `[PermissionInfo]` hoặc tệp danh mục |
 | Web | Thêm khóa vào `vi.ts` và `en/*.ts` (hoặc `en.ts`). | `tsc` báo thiếu khóa hoặc sai tham số; `i18n.test.ts` kiểm đủ khóa và không sót chữ tiếng Việt |
 | App | Thêm khóa vào `vi.ts` và `en.ts`. | `tsc` và `__tests__/i18n-test.ts` |
 
