@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Prepare docs for the site (diagram pages, template variables as text)
+        run: python3 .github/pages-prepare.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Build with Jekyll
