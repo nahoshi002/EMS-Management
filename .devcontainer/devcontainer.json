@@ -1,0 +1,26 @@
+// GitHub Codespaces: chạy toàn bộ EMS (SQL Server, API, Worker, web nginx, Mailpit, Seq) bằng docker compose có sẵn trong deploy/.
+// Môi trường Development, chỉ để thử với dữ liệu mẫu – không nhập dữ liệu thật. Hướng dẫn: .devcontainer/README.md
+{
+  "name": "EMS NAH Management",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/powershell:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  // SQL Server cần ≥ 2 GB RAM; dựng image .NET + Node cùng lúc → máy 4 lõi / 16 GB.
+  "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },
+  // Lần tạo: dựng image, chạy hệ thống, nạp dữ liệu mẫu. Mỗi lần mở lại codespace: chỉ khởi động container.
+  "postCreateCommand": "bash .devcontainer/start.sh create",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [8443, 5080, 8025],
+  "portsAttributes": {
+    "8443": { "label": "Web EMS", "protocol": "https", "onAutoForward": "notify" },
+    "5080": { "label": "API (/scalar)", "onAutoForward": "silent" },
+    "8025": { "label": "Mailpit (thư Worker gửi)", "onAutoForward": "silent" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "customizations": {
+    "codespaces": { "openFiles": [".devcontainer/README.md"] }
+  }
+}

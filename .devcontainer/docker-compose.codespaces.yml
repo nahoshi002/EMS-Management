@@ -1,0 +1,13 @@
+# Ghi đè cho GitHub Codespaces, dùng cùng deploy/docker-compose.dev.yml + deploy/docker-compose.app.yml (gọi qua .devcontainer/start.sh).
+# Web trong Codespaces có địa chỉ https://<tên-codespace>-8443.app.github.dev (không kèm cổng), không phải https://localhost:8443,
+# nên đăng nhập OIDC và đường dẫn khảo sát phải dùng địa chỉ đó. EMS_PUBLIC_URL do start.sh đặt.
+services:
+  ems-api:
+    environment:
+      Auth__Oidc__Issuer: "${EMS_PUBLIC_URL:?Chạy qua .devcontainer/start.sh}/"
+      Auth__Oidc__Clients__0__RedirectUris__0: "${EMS_PUBLIC_URL:?Chạy qua .devcontainer/start.sh}/auth/callback"
+      Auth__Oidc__Clients__0__PostLogoutRedirectUris__0: "${EMS_PUBLIC_URL:?Chạy qua .devcontainer/start.sh}/login"
+      Crm__Survey__PublicBaseUrl: "${EMS_PUBLIC_URL:?Chạy qua .devcontainer/start.sh}/survey"
+  ems-worker:
+    environment:
+      Crm__Survey__PublicBaseUrl: "${EMS_PUBLIC_URL:?Chạy qua .devcontainer/start.sh}/survey"
