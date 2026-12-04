@@ -72,6 +72,14 @@ AGENTS.md   mandatory rules for people and AI coding agents (loaded by CLAUDE.md
 
 ## Getting started
 
+### Try it in GitHub Codespaces (nothing to install)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nahoshi002/EMS-Management?quickstart=1)
+
+Runs the whole system (SQL Server, API, Worker, web) with sample data in a 4-core codespace. The first start takes 10–20 minutes.
+Then open the **Web EMS (8443)** port and use quick sign-in with company code `NAH` and user `admin`. Sample data only, never real data.
+Details: [.devcontainer/README.md](https://github.com/nahoshi002/EMS-Management/blob/master/.devcontainer/README.md).
+
 ### Run the whole system with Docker (no .NET or Node needed)
 
 ```bash

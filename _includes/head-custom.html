@@ -4,7 +4,9 @@
   pre.mermaid { background: none; text-align: center; overflow-x: auto; }
 </style>
 <script type="module">
-  const blocks = document.querySelectorAll("div.language-mermaid");
+  // GitHub Pages writes <pre><code class="language-mermaid">; with the Rouge highlighter it is <div class="language-mermaid">.
+  const blocks = [...document.querySelectorAll("div.language-mermaid, pre > code.language-mermaid")]
+    .map((el) => (el.tagName === "CODE" ? el.parentElement : el));
   if (blocks.length > 0) {
     for (const block of blocks) {
       const diagram = document.createElement("pre");
