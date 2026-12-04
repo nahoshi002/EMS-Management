@@ -2,7 +2,8 @@
 // Môi trường Development, chỉ để thử với dữ liệu mẫu – không nhập dữ liệu thật. Hướng dẫn: .devcontainer/README.md
 {
   "name": "EMS NAH Management",
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  // Ghim Ubuntu 24.04: tag "ubuntu" đã lên 26.04, nơi docker-in-docker (moby) chưa cài được.
+  "image": "mcr.microsoft.com/devcontainers/base:noble",
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
     "ghcr.io/devcontainers/features/powershell:1": {},
