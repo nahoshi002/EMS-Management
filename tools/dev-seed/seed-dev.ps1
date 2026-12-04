@@ -15,11 +15,13 @@ function Call($method, $path, $body = $null, $token = $null, $ifMatch = $null) {
     if ($token) { $headers['Authorization'] = "Bearer $token" }
     if ($ifMatch) { $headers['If-Match'] = $ifMatch }
     $params = @{ Method = $method; Uri = "$base$path"; Headers = $headers; UseBasicParsing = $true }
+    # PowerShell 7 (pwsh – Linux/macOS, Codespaces): nhận cả phản hồi lỗi thay vì ném HttpResponseException, như nhánh catch của Windows PowerShell 5.1.
+    if ($PSVersionTable.PSVersion.Major -ge 7) { $params['SkipHttpErrorCheck'] = $true }
     if ($null -ne $body) { $params['Body'] = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json $body -Depth 8)); $params['ContentType'] = 'application/json; charset=utf-8' }
     try {
         $r = Invoke-WebRequest @params
         $content = [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray())
-        return [pscustomobject]@{ Status = [int]$r.StatusCode; ETag = $r.Headers['ETag']; Body = if ($content) { $content | ConvertFrom-Json } else { $null }; Raw = $content }
+        return [pscustomobject]@{ Status = [int]$r.StatusCode; ETag = @($r.Headers['ETag'])[0]; Body = if ($content) { $content | ConvertFrom-Json } else { $null }; Raw = $content }
     } catch [System.Net.WebException] {
         $resp = $_.Exception.Response
         if ($null -eq $resp) { throw }
