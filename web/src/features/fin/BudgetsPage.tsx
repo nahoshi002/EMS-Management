@@ -7,7 +7,6 @@ import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
@@ -21,6 +20,7 @@ import { useListState } from '@/shared/useListState';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Budget = Schemas['BudgetDto'];
 type BudgetDetail = Schemas['BudgetDetailDto'];
@@ -53,13 +53,13 @@ export function BudgetsPage() {
   });
 
   return (
-    <Card title={vi.fin.budgets}>
+    <Card title={tx.fin.budgets}>
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Budget" exportParams={{ ...list.query, Status: status }}
         onCreate={can(P.budget.manage) ? () => setCreating(true) : undefined}
-        filters={<Select allowClear placeholder={vi.common.status} style={{ width: 170 }} options={statusOptions(['Draft', 'Active', 'Superseded', 'Closed'])}
+        filters={<Select allowClear placeholder={tx.common.status} style={{ width: 170 }} options={statusOptions(['Draft', 'Active', 'Superseded', 'Closed'])}
           value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />}
       />
       <Table<Budget>
@@ -68,14 +68,14 @@ export function BudgetsPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.common.code, dataIndex: 'code', width: 150 },
-          { title: vi.time.version, dataIndex: 'versionNumber', width: 90 },
-          { title: vi.pur.department, dataIndex: 'departmentId', render: (id: string | null) => departments.name(id) },
-          { title: vi.time.startDate, dataIndex: 'startDate', width: 110, render: formatDate },
-          { title: vi.time.endDate, dataIndex: 'endDate', width: 110, render: formatDate },
-          { title: vi.fin.currency, dataIndex: 'currencyCode', width: 80 },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-          { title: '', width: 90, render: (_, b) => <Button size="small" onClick={() => setViewing(b.id)}>{vi.common.detail}</Button> },
+          { title: tx.common.code, dataIndex: 'code', width: 150 },
+          { title: tx.time.version, dataIndex: 'versionNumber', width: 90 },
+          { title: tx.pur.department, dataIndex: 'departmentId', render: (id: string | null) => departments.name(id) },
+          { title: tx.time.startDate, dataIndex: 'startDate', width: 110, render: formatDate },
+          { title: tx.time.endDate, dataIndex: 'endDate', width: 110, render: formatDate },
+          { title: tx.fin.currency, dataIndex: 'currencyCode', width: 80 },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: '', width: 90, render: (_, b) => <Button size="small" onClick={() => setViewing(b.id)}>{tx.common.detail}</Button> },
         ], q.data)}
       />
       <BudgetFormModal open={creating} onClose={() => setCreating(false)} onSaved={setViewing} />
@@ -98,13 +98,13 @@ function BudgetFormModal({ open, detail, onClose, onSaved }: { open: boolean; de
     <FormModal<BudgetValues>
       open={open}
       width={860}
-      title={b ? `${vi.common.edit} ${b.code} v${b.versionNumber}` : `${vi.common.create} ${vi.fin.budgets.toLowerCase()}`}
+      title={b ? `${tx.common.edit} ${b.code} v${b.versionNumber}` : `${tx.common.create} ${tx.fin.budgets.toLowerCase()}`}
       initialValues={
         b && detail
           ? budgetValues(detail)
           : { currencyCode: 'VND', range: [dayjs().startOf('year'), dayjs().endOf('year')], lines: [{ categoryCode: '', approvedAmount: 0, adjustmentAmount: 0 }] }
       }
-      extra={isRevision ? <Alert type="info" showIcon message={vi.fin.reviseHint} style={{ marginBottom: 12 }} /> : undefined}
+      extra={isRevision ? <Alert type="info" showIcon message={tx.fin.reviseHint} style={{ marginBottom: 12 }} /> : undefined}
       versioned={b ? {
         rowVersion: b.rowVersion,
         reload: async () => {
@@ -112,10 +112,10 @@ function BudgetFormModal({ open, detail, onClose, onSaved }: { open: boolean; de
           return { values: budgetValues(x), rowVersion: x.budget.rowVersion };
         },
         compare: [
-          { name: 'departmentId', label: vi.pur.department, format: (v) => departments.name(v as string | null) || '—' },
-          { name: 'range', label: vi.time.dateRange, format: (v) => (Array.isArray(v) ? v.map((d: Dayjs) => d.format('DD/MM/YYYY')).join(' – ') : '—') },
-          { name: 'currencyCode', label: vi.fin.currency },
-          { name: 'lines', label: vi.pur.lines },
+          { name: 'departmentId', label: tx.pur.department, format: (v) => departments.name(v as string | null) || '—' },
+          { name: 'range', label: tx.time.dateRange, format: (v) => (Array.isArray(v) ? v.map((d: Dayjs) => d.format('DD/MM/YYYY')).join(' – ') : '—') },
+          { name: 'currencyCode', label: tx.fin.currency },
+          { name: 'lines', label: tx.pur.lines },
         ],
       } : undefined}
       onSubmit={async (v, rv) => {
@@ -135,26 +135,26 @@ function BudgetFormModal({ open, detail, onClose, onSaved }: { open: boolean; de
       onClose={onClose}
     >
       <Row gutter={12}>
-        <Col span={6}><Form.Item name="code" label={vi.common.code} rules={required}><Input disabled={!!b} /></Form.Item></Col>
-        <Col span={10}><Form.Item name="departmentId" label={vi.pur.department}><Select allowClear showSearch filterOption={filterOption} options={departments.options} /></Form.Item></Col>
-        <Col span={8}><Form.Item name="projectId" label={vi.fin.project} rules={[uuidRule]}><ResourceSelect type="Project" disabled={!!b} /></Form.Item></Col>
+        <Col span={6}><Form.Item name="code" label={tx.common.code} rules={required}><Input disabled={!!b} /></Form.Item></Col>
+        <Col span={10}><Form.Item name="departmentId" label={tx.pur.department}><Select allowClear showSearch filterOption={filterOption} options={departments.options} /></Form.Item></Col>
+        <Col span={8}><Form.Item name="projectId" label={tx.fin.project} rules={[uuidRule]}><ResourceSelect type="Project" disabled={!!b} /></Form.Item></Col>
       </Row>
       <Row gutter={12}>
-        <Col span={16}><Form.Item name="range" label={vi.time.dateRange} rules={required}><DatePicker.RangePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
-        <Col span={8}><Form.Item name="currencyCode" label={vi.fin.currency} rules={[...required, { len: 3, message: 'ISO 4217' }]}><Input maxLength={3} /></Form.Item></Col>
+        <Col span={16}><Form.Item name="range" label={tx.time.dateRange} rules={required}><DatePicker.RangePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
+        <Col span={8}><Form.Item name="currencyCode" label={tx.fin.currency} rules={[...required, { len: 3, message: 'ISO 4217' }]}><Input maxLength={3} /></Form.Item></Col>
       </Row>
       <Form.List name="lines">
         {(fields, { add, remove }) => (
           <>
             {fields.map((field) => (
               <Space key={field.key} align="start">
-                <Form.Item name={[field.name, 'categoryCode']} rules={required}><Input placeholder={vi.fin.category} style={{ width: 200 }} disabled={isRevision} /></Form.Item>
-                <Form.Item name={[field.name, 'approvedAmount']} rules={required}><InputNumber placeholder={vi.fin.approved} min={0} style={{ width: 200 }} disabled={isRevision} /></Form.Item>
-                <Form.Item name={[field.name, 'adjustmentAmount']}><InputNumber placeholder={vi.fin.adjustment} style={{ width: 200 }} /></Form.Item>
+                <Form.Item name={[field.name, 'categoryCode']} rules={required}><Input placeholder={tx.fin.category} style={{ width: 200 }} disabled={isRevision} /></Form.Item>
+                <Form.Item name={[field.name, 'approvedAmount']} rules={required}><InputNumber placeholder={tx.fin.approved} min={0} style={{ width: 200 }} disabled={isRevision} /></Form.Item>
+                <Form.Item name={[field.name, 'adjustmentAmount']}><InputNumber placeholder={tx.fin.adjustment} style={{ width: 200 }} /></Form.Item>
                 {!isRevision && <Button danger onClick={() => remove(field.name)} disabled={fields.length === 1}>−</Button>}
               </Space>
             ))}
-            {!isRevision && <Button onClick={() => add({ categoryCode: '', approvedAmount: 0, adjustmentAmount: 0 })}>{vi.fin.addLine}</Button>}
+            {!isRevision && <Button onClick={() => add({ categoryCode: '', approvedAmount: 0, adjustmentAmount: 0 })}>{tx.fin.addLine}</Button>}
           </>
         )}
       </Form.List>
@@ -176,7 +176,7 @@ function BudgetDrawer({ budgetId, onClose, onOpen }: { budgetId: string | null; 
   const b = d?.budget;
 
   const submit = useApiMutation((id: string) => unwrap(api.POST('/api/v1/Budget/{id}/Submit', { params: { path: { id } } })),
-    { invalidate: [['budget'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted });
+    { invalidate: [['budget'], ['workflowTask'], ['workflowProgress']], success: tx.common.submitted });
   const revise = useApiMutation((id: string) => unwrap(api.POST('/api/v1/Budget/{id}/Revise', { params: { path: { id } } })),
     { invalidate: [['budget']], onSuccess: (x) => onOpen(x.budget.id) });
   const close = useApiMutation((x: Budget) => unwrap(api.POST('/api/v1/Budget/{id}/Close', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
@@ -194,7 +194,7 @@ function BudgetDrawer({ budgetId, onClose, onOpen }: { budgetId: string | null; 
   const sum = (k: keyof LineFigure) => (d?.lines ?? []).reduce((s, l) => s + (l[k] as number), 0);
 
   return (
-    <Drawer open={budgetId !== null} onClose={onClose} width={1040} destroyOnHidden title={b ? `${b.code} v${b.versionNumber}` : vi.common.loading}>
+    <Drawer open={budgetId !== null} onClose={onClose} width={1040} destroyOnHidden title={b ? `${b.code} v${b.versionNumber}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {b && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -206,17 +206,17 @@ function BudgetDrawer({ budgetId, onClose, onOpen }: { budgetId: string | null; 
             <span>{b.currencyCode}</span>
           </Space>
           <Space wrap>
-            {b.status === 'Draft' && can(P.budget.manage) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
+            {b.status === 'Draft' && can(P.budget.manage) && <Button size="small" onClick={() => setEditing(true)}>{tx.common.edit}</Button>}
             {b.status === 'Draft' && can(P.budget.submit) && (
               <SubmitButton resourceType="Budget" onConfirm={() => submit.mutate(b.id)} />
             )}
             {b.status === 'Active' && can(P.budget.manage) && (
               <>
-                <ConfirmButton title={`${vi.fin.revise}?`} onConfirm={() => revise.mutate(b.id)}>{vi.fin.revise}</ConfirmButton>
-                <ConfirmButton title={`${vi.fin.closeBudget}?`} danger onConfirm={() => close.mutate(b)}>{vi.fin.closeBudget}</ConfirmButton>
+                <ConfirmButton title={`${tx.fin.revise}?`} onConfirm={() => revise.mutate(b.id)}>{tx.fin.revise}</ConfirmButton>
+                <ConfirmButton title={`${tx.fin.closeBudget}?`} danger onConfirm={() => close.mutate(b)}>{tx.fin.closeBudget}</ConfirmButton>
               </>
             )}
-            {can(P.budget.report) && <Button size="small" icon={<DownloadOutlined />} onClick={() => void report()}>{vi.shared.downloadCsv}</Button>}
+            {can(P.budget.report) && <Button size="small" icon={<DownloadOutlined />} onClick={() => void report()}>{tx.shared.downloadCsv}</Button>}
             {can(P.budget.report) && <ReportFileButtons path="/api/v1/Budget/Report" params={{ Budget_ID: budgetId }} name={`ngan-sach-${b?.code ?? ''}`} />}
           </Space>
           <Table<LineFigure>
@@ -226,20 +226,20 @@ function BudgetDrawer({ budgetId, onClose, onOpen }: { budgetId: string | null; 
             pagination={false}
             summary={() => (
               <Table.Summary.Row>
-                <Table.Summary.Cell index={0}><strong>{vi.fin.total}</strong></Table.Summary.Cell>
+                <Table.Summary.Cell index={0}><strong>{tx.fin.total}</strong></Table.Summary.Cell>
                 {(['approvedAmount', 'adjustmentAmount', 'totalAmount', 'committedAmount', 'actualAmount', 'availableAmount'] as const).map((k, i) => (
                   <Table.Summary.Cell key={k} index={i + 1} align="right"><strong>{money(sum(k))}</strong></Table.Summary.Cell>
                 ))}
               </Table.Summary.Row>
             )}
             columns={[
-              { title: vi.fin.category, dataIndex: 'categoryCode' },
-              { title: vi.fin.approved, dataIndex: 'approvedAmount', align: 'right', render: money },
-              { title: vi.fin.adjustment, dataIndex: 'adjustmentAmount', align: 'right', render: money },
-              { title: vi.fin.total, dataIndex: 'totalAmount', align: 'right', render: money },
-              { title: vi.fin.committed, dataIndex: 'committedAmount', align: 'right', render: money },
-              { title: vi.fin.actual, dataIndex: 'actualAmount', align: 'right', render: money },
-              { title: vi.fin.available, dataIndex: 'availableAmount', align: 'right', render: (n: number) => <strong style={{ color: n < 0 ? '#cf1322' : undefined }}>{money(n)}</strong> },
+              { title: tx.fin.category, dataIndex: 'categoryCode' },
+              { title: tx.fin.approved, dataIndex: 'approvedAmount', align: 'right', render: money },
+              { title: tx.fin.adjustment, dataIndex: 'adjustmentAmount', align: 'right', render: money },
+              { title: tx.fin.total, dataIndex: 'totalAmount', align: 'right', render: money },
+              { title: tx.fin.committed, dataIndex: 'committedAmount', align: 'right', render: money },
+              { title: tx.fin.actual, dataIndex: 'actualAmount', align: 'right', render: money },
+              { title: tx.fin.available, dataIndex: 'availableAmount', align: 'right', render: (n: number) => <strong style={{ color: n < 0 ? '#cf1322' : undefined }}>{money(n)}</strong> },
             ]}
           />
           <BudgetFormModal open={editing} detail={d} onClose={() => setEditing(false)} />

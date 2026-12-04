@@ -2,12 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { DatePicker, Form, Input, Radio, Select, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { api, unwrap, type Schemas } from '@/api/client';
-import { vi } from '@/i18n/vi';
 import { fromDateOnly, toDateOnly } from '@/shared/dates';
 import { DepartmentSelect } from '@/shared/pickers';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
-const t = vi.document;
+const t = tx.document;
 export const DIRECTIONS = ['Outgoing', 'Incoming', 'Internal'] as const;
 export const URGENCIES = ['Normal', 'Urgent', 'Flash'] as const;
 
@@ -86,7 +86,7 @@ export function DetailFields({ locked = false }: { locked?: boolean }) {
       </Space>
       <Space wrap align="start">
         <Form.Item name="number" label={t.number} extra={t.numberHint} rules={incoming ? required : []} style={{ width: 260 }}>
-          <Input maxLength={50} placeholder={vi.labels.t12QdBv} />
+          <Input maxLength={50} placeholder={tx.labels.t12QdBv} />
         </Form.Item>
         <Form.Item name="documentDate" label={t.documentDate} rules={incoming || number?.trim() ? required : []}>
           <DatePicker format="DD/MM/YYYY" />

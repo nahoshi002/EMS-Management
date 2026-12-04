@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { FormModal } from '@/shared/FormModal';
 import { ConfirmButton, ExportButton, ListToolbar } from '@/shared/PageParts';
@@ -15,6 +14,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Partner = Schemas['PartnerDto'];
 type Values = Schemas['SavePartnerRequest'];
@@ -23,10 +23,10 @@ type SupplierView = Schemas['SupplierViewDto'];
 /** Đối tác dùng chung (GĐ 1 – PUR) và vai trò nhà cung cấp, đánh giá FR-PUR-007. */
 export function PartnersPage() {
   return (
-    <Card title={vi.pur.partners}>
+    <Card title={tx.pur.partners}>
       <Tabs items={[
-        { key: 'partners', label: vi.pur.partners, children: <PartnersTab /> },
-        { key: 'suppliers', label: vi.pur.suppliers, children: <SuppliersTab /> },
+        { key: 'partners', label: tx.pur.partners, children: <PartnersTab /> },
+        { key: 'suppliers', label: tx.pur.suppliers, children: <SuppliersTab /> },
       ]} />
     </Card>
   );
@@ -60,7 +60,7 @@ function PartnersTab() {
         onReload={() => void q.refetch()}
         exportType="Partner" exportParams={{ ...list.query, Status: status }}
         onCreate={canManage ? () => setEditing(null) : undefined}
-        filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status}
+        filters={<Select allowClear placeholder={tx.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status}
           onChange={(v) => { setStatus(v); list.resetPage(); }} />}
       />
       <Table<Partner>
@@ -69,23 +69,23 @@ function PartnersTab() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.common.code, dataIndex: 'code', width: 130 },
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.pur.partnerType, dataIndex: 'type', width: 130 },
-          { title: vi.pur.taxNumber, dataIndex: 'taxNumber', width: 140 },
-          { title: vi.pur.email, dataIndex: 'email' },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.code, dataIndex: 'code', width: 130 },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.pur.partnerType, dataIndex: 'type', width: 130 },
+          { title: tx.pur.taxNumber, dataIndex: 'taxNumber', width: 140 },
+          { title: tx.pur.email, dataIndex: 'email' },
+          { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 330,
             render: (_, p) => canManage && (
               <Space wrap>
-                <Button size="small" onClick={() => setEditing(p)}>{vi.common.edit}</Button>
-                <ConfirmButton title={`${p.status === 'Active' ? vi.common.deactivate : vi.common.activate} ${p.code}?`} danger={p.status === 'Active'} onConfirm={() => toggle.mutate(p)}>
-                  {p.status === 'Active' ? vi.common.deactivate : vi.common.activate}
+                <Button size="small" onClick={() => setEditing(p)}>{tx.common.edit}</Button>
+                <ConfirmButton title={`${p.status === 'Active' ? tx.common.deactivate : tx.common.activate} ${p.code}?`} danger={p.status === 'Active'} onConfirm={() => toggle.mutate(p)}>
+                  {p.status === 'Active' ? tx.common.deactivate : tx.common.activate}
                 </ConfirmButton>
                 {can(P.supplier.manage) && p.status === 'Active' && !supplierPartnerIds.has(p.id) && (
-                  <ConfirmButton title={`${vi.pur.makeSupplier}?`} onConfirm={() => makeSupplier.mutate(p)}>{vi.pur.makeSupplier}</ConfirmButton>
+                  <ConfirmButton title={`${tx.pur.makeSupplier}?`} onConfirm={() => makeSupplier.mutate(p)}>{tx.pur.makeSupplier}</ConfirmButton>
                 )}
               </Space>
             ),
@@ -94,28 +94,28 @@ function PartnersTab() {
       />
       <EntityFormModal<Partner, Values>
         open={editing !== undefined}
-        title={editing ? `${vi.common.edit} ${editing.code}` : `${vi.common.create} ${vi.pur.partners.toLowerCase()}`}
+        title={editing ? `${tx.common.edit} ${editing.code}` : `${tx.common.create} ${tx.pur.partners.toLowerCase()}`}
         entity={editing}
         toValues={(p) => ({ code: p.code, name: p.name, type: p.type, taxNumber: p.taxNumber, email: p.email })}
         create={(v) => unwrap(api.POST('/api/v1/Partner', { body: { ...v, taxNumber: v.taxNumber || null, email: v.email || null } }))}
         update={(p, v, rv) => unwrap(api.PATCH('/api/v1/Partner/{id}', { params: { path: { id: p.id } }, body: { ...v, taxNumber: v.taxNumber || null, email: v.email || null }, headers: ifMatch(rv) }))}
         reload={(id) => unwrap(api.GET('/api/v1/Partner/{id}', { params: { path: { id } } }))}
         compare={[
-          { name: 'name', label: vi.common.name },
-          { name: 'type', label: vi.pur.partnerType },
-          { name: 'taxNumber', label: vi.pur.taxNumber },
-          { name: 'email', label: vi.pur.email },
+          { name: 'name', label: tx.common.name },
+          { name: 'type', label: tx.pur.partnerType },
+          { name: 'taxNumber', label: tx.pur.taxNumber },
+          { name: 'email', label: tx.pur.email },
         ]}
         invalidate={[['partner']]}
         onClose={() => setEditing(undefined)}
       >
         {() => (
           <>
-            <Form.Item name="code" label={vi.common.code} rules={required}><Input disabled={!!editing} /></Form.Item>
-            <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
-            <Form.Item name="type" label={vi.pur.partnerType} rules={required} extra={vi.shared.configuredHint}><Input /></Form.Item>
-            <Form.Item name="taxNumber" label={vi.pur.taxNumber}><Input /></Form.Item>
-            <Form.Item name="email" label={vi.pur.email} rules={[{ type: 'email' }]}><Input /></Form.Item>
+            <Form.Item name="code" label={tx.common.code} rules={required}><Input disabled={!!editing} /></Form.Item>
+            <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
+            <Form.Item name="type" label={tx.pur.partnerType} rules={required} extra={tx.shared.configuredHint}><Input /></Form.Item>
+            <Form.Item name="taxNumber" label={tx.pur.taxNumber}><Input /></Form.Item>
+            <Form.Item name="email" label={tx.pur.email} rules={[{ type: 'email' }]}><Input /></Form.Item>
           </>
         )}
       </EntityFormModal>
@@ -142,8 +142,8 @@ function SuppliersTab() {
   return (
     <>
       <Space style={{ marginBottom: 12 }}>
-        <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status} onChange={setStatus} />
-        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+        <Select allowClear placeholder={tx.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status} onChange={setStatus} />
+        <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{tx.common.reload}</Button>
         <ExportButton type="Supplier" params={{ Status: status }} />
       </Space>
       <ClientTable<SupplierView>
@@ -152,18 +152,18 @@ function SuppliersTab() {
         dataSource={q.data ?? []}
         pageSize={20}
         columns={[
-          { title: vi.common.code, dataIndex: 'partnerCode', width: 130 },
-          { title: vi.common.name, dataIndex: 'partnerName' },
-          { title: vi.pur.rating, render: (_, s) => s.supplier.rating },
-          { title: vi.common.status, width: 140, render: (_, s) => <StatusTag status={s.supplier.status} /> },
+          { title: tx.common.code, dataIndex: 'partnerCode', width: 130 },
+          { title: tx.common.name, dataIndex: 'partnerName' },
+          { title: tx.pur.rating, render: (_, s) => s.supplier.rating },
+          { title: tx.common.status, width: 140, render: (_, s) => <StatusTag status={s.supplier.status} /> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 240,
             render: (_, s) => canManage && (
               <Space>
-                <Button size="small" onClick={() => setEvaluating(s)}>{vi.pur.evaluate}</Button>
-                <ConfirmButton title={`${s.supplier.status === 'Active' ? vi.common.deactivate : vi.common.activate}?`} danger={s.supplier.status === 'Active'} onConfirm={() => toggle.mutate(s)}>
-                  {s.supplier.status === 'Active' ? vi.common.deactivate : vi.common.activate}
+                <Button size="small" onClick={() => setEvaluating(s)}>{tx.pur.evaluate}</Button>
+                <ConfirmButton title={`${s.supplier.status === 'Active' ? tx.common.deactivate : tx.common.activate}?`} danger={s.supplier.status === 'Active'} onConfirm={() => toggle.mutate(s)}>
+                  {s.supplier.status === 'Active' ? tx.common.deactivate : tx.common.activate}
                 </ConfirmButton>
               </Space>
             ),
@@ -172,16 +172,16 @@ function SuppliersTab() {
       />
       <FormModal<Schemas['EvaluateSupplierRequest']>
         open={evaluating !== null}
-        title={`${vi.pur.evaluate} · ${evaluating?.partnerName ?? ''}`}
+        title={`${tx.pur.evaluate} · ${evaluating?.partnerName ?? ''}`}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Supplier/{id}/Evaluate', { params: { path: { id: evaluating!.supplier.id } }, body: v, headers: ifMatch(evaluating!.supplier.rowVersion) }))
         }
         invalidate={[['supplier']]}
         onClose={() => setEvaluating(null)}
       >
-        <Form.Item name="rating" label={vi.pur.rating} rules={required}><Input /></Form.Item>
-        <Form.Item name="period" label={vi.pur.period} rules={required} extra={vi.labels.viDu2026}><Input /></Form.Item>
-        <Form.Item name="evidenceDocumentId" label={vi.pur.evidence} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="rating" label={tx.pur.rating} rules={required}><Input /></Form.Item>
+        <Form.Item name="period" label={tx.pur.period} rules={required} extra={tx.labels.viDu2026}><Input /></Form.Item>
+        <Form.Item name="evidenceDocumentId" label={tx.pur.evidence} rules={required}><DocumentSelect /></Form.Item>
       </FormModal>
     </>
   );

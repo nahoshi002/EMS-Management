@@ -33,7 +33,7 @@ internal sealed class CreateDelegationValidator : AbstractValidator<CreateDelega
         RuleFor(x => x.FromUserId).RequiredId();
         RuleFor(x => x.ToUserId).RequiredId();
         RuleFor(x => x.ScopeType).RequiredText(50);
-        RuleFor(x => x.EffectiveTo).GreaterThan(x => x.EffectiveFrom).WithMessage("Ngày kết thúc ủy quyền phải sau ngày bắt đầu.");
+        RuleFor(x => x.EffectiveTo).GreaterThan(x => x.EffectiveFrom).WithMessage(_ => Texts.T("Ngày kết thúc ủy quyền phải sau ngày bắt đầu."));
     }
 }
 

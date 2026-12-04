@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { Button, Card, Chip, colors, Empty, ErrorText, Loading, Segmented, type IconName, SearchBox } from '@/components/ui';
 import { formatDateTime, formatRelative } from '@/lib/dates';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 import { useDebounced, usePullRefresh } from '@/lib/listSearch';
 
 const PAGE = 30;
@@ -25,7 +25,7 @@ const CATEGORY_META: Record<string, { color: string; icon: IconName }> = {
   Other: { color: '#6b7280', icon: 'notifications' },
 };
 const metaOf = (c: string) => CATEGORY_META[c] ?? CATEGORY_META.Other;
-const labelOf = (c: string) => vi.notifications.categories[c] ?? vi.notifications.categories.Other;
+const labelOf = (c: string) => tx.notifications.categories[c] ?? tx.notifications.categories.Other;
 
 /** Loại hồ sơ nguồn → màn hình trên app (loại không có màn trên app thì chỉ đánh dấu đã đọc; xem chi tiết trên web). */
 const SOURCE_ROUTES: Record<string, Href> = {
@@ -96,19 +96,19 @@ export default function NotificationsScreen() {
   const header = (
     <View style={styles.header}>
       <Card
-        title={unread > 0 ? `${vi.notifications.title} · ${vi.notifications.unreadCount(unread)}` : vi.notifications.title}
+        title={unread > 0 ? `${tx.notifications.title} · ${tx.notifications.unreadCount(unread)}` : tx.notifications.title}
         right={
-          <Button small icon="checkmark-done" title={category ? vi.notifications.markCategoryRead : vi.notifications.markAllRead} disabled={pending === 0}
+          <Button small icon="checkmark-done" title={category ? tx.notifications.markCategoryRead : tx.notifications.markAllRead} disabled={pending === 0}
             loading={markAll.isPending} onPress={() => markAll.mutate()} testID="notification-mark-all" />
         }
       >
         <Segmented value={unreadOnly ? 'unread' : 'all'} onChange={(v) => setUnreadOnly(v === 'unread')}
-          options={[{ value: 'all', label: vi.notifications.all }, { value: 'unread', label: unread > 0 ? `${vi.notifications.unread} (${unread})` : vi.notifications.unread }]} />
+          options={[{ value: 'all', label: tx.notifications.all }, { value: 'unread', label: unread > 0 ? `${tx.notifications.unread} (${unread})` : tx.notifications.unread }]} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <Chip testID="notification-category-all" label={vi.notifications.all} selected={!category} onPress={() => setCategory(undefined)} />
+          <Chip testID="notification-category-all" label={tx.notifications.all} selected={!category} onPress={() => setCategory(undefined)} />
           {CATEGORIES.map((c) => {
             const count = byCategory[c] ?? 0;
-            const label = count > 0 ? `${vi.notifications.categoriesShort[c]} ${count > 99 ? '99+' : count}` : vi.notifications.categoriesShort[c];
+            const label = count > 0 ? `${tx.notifications.categoriesShort[c]} ${count > 99 ? '99+' : count}` : tx.notifications.categoriesShort[c];
             return <Chip key={c} testID={`notification-category-${c}`} label={label} color={metaOf(c).color} selected={category === c} onPress={() => setCategory(c)} />;
           })}
         </ScrollView>
@@ -118,7 +118,7 @@ export default function NotificationsScreen() {
       {list.isLoading && <Loading />}
       <ErrorText error={list.error ?? markRead.error ?? markAll.error} />
       {!list.isLoading && items.length === 0 && (
-        <Card><Empty icon="notifications-off-outline" text={term ? vi.common.noMatch : unreadOnly ? vi.notifications.noneUnread : vi.notifications.none} /></Card>
+        <Card><Empty icon="notifications-off-outline" text={term ? tx.common.noMatch : unreadOnly ? tx.notifications.noneUnread : tx.notifications.none} /></Card>
       )}
     </View>
   );
@@ -133,7 +133,7 @@ export default function NotificationsScreen() {
         )}
         ListHeaderComponent={header}
         ListFooterComponent={list.hasNextPage
-          ? <View style={styles.footer}><Button title={vi.notifications.more} icon="chevron-down" onPress={() => void list.fetchNextPage()} loading={list.isFetchingNextPage} /></View>
+          ? <View style={styles.footer}><Button title={tx.notifications.more} icon="chevron-down" onPress={() => void list.fetchNextPage()} loading={list.isFetchingNextPage} /></View>
           : undefined}
         onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage(); }}
         onEndReachedThreshold={0.5}
@@ -155,8 +155,8 @@ function Item({ n, first, last, onOpen, onMarkRead }: {
   return (
     <View style={[styles.item, isUnread && styles.itemUnread, first && styles.itemFirst, last && styles.itemLast]}>
       <Pressable testID={`notification-${n.id}`} accessibilityRole="button"
-        accessibilityLabel={`${isUnread ? `${vi.notifications.unread}: ` : ''}${n.title}, ${formatDateTime(n.createdAt)}`}
-        accessibilityHint={route ? vi.notifications.openHint : isUnread ? vi.notifications.markRead : undefined}
+        accessibilityLabel={`${isUnread ? `${tx.notifications.unread}: ` : ''}${n.title}, ${formatDateTime(n.createdAt)}`}
+        accessibilityHint={route ? tx.notifications.openHint : isUnread ? tx.notifications.markRead : undefined}
         onPress={() => onOpen(n)}
         style={({ pressed }) => [styles.main, pressed && { opacity: 0.85 }]}>
         <View style={[styles.badge, { backgroundColor: `${color}1a` }]}>
@@ -165,7 +165,7 @@ function Item({ n, first, last, onOpen, onMarkRead }: {
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, isUnread ? styles.titleUnread : styles.titleRead]} numberOfLines={3}>{n.title}</Text>
           <Text style={styles.meta}>
-            {labelOf(n.category)} · {formatRelative(n.createdAt)}{isUnread ? '' : ` · ${vi.notifications.read}`}
+            {labelOf(n.category)} · {formatRelative(n.createdAt)}{isUnread ? '' : ` · ${tx.notifications.read}`}
           </Text>
         </View>
         {!isUnread && route && <Ionicons name="chevron-forward" size={18} color={colors.faint} />}
@@ -173,7 +173,7 @@ function Item({ n, first, last, onOpen, onMarkRead }: {
       {isUnread && (
         <View style={styles.side}>
           <View style={styles.dot} />
-          <Pressable testID={`notification-read-${n.id}`} accessibilityRole="button" accessibilityLabel={vi.notifications.markRead} hitSlop={8}
+          <Pressable testID={`notification-read-${n.id}`} accessibilityRole="button" accessibilityLabel={tx.notifications.markRead} hitSlop={8}
             onPress={() => onMarkRead(n)}>
             <Ionicons name="checkmark" size={20} color={colors.muted} />
           </Pressable>

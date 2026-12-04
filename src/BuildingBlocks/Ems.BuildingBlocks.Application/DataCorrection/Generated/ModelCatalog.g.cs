@@ -1781,6 +1781,19 @@ public static partial class ModelCatalog
             ["System_Setting_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["System_Setting_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
+        ["Platform.Translation"] = new("SYS", "Thư viện ngôn ngữ: bản sửa (override) chữ giao diện và thông báo theo ngôn ngữ – thắng bản dịch gốc đi kèm mã nguồn", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Translation_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Translation_Language"] = new("Mã ngôn ngữ: vi | en", null, null, false),
+            ["Translation_Key"] = new("Khóa: đường dẫn từ điển web/app (vd web:common.save) hoặc câu tiếng Việt gốc của máy chủ (server:…)", null, null, false),
+            ["Translation_Value"] = new("Bản dịch thay thế", null, null, false),
+            ["Translation_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Translation_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Translation_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Translation_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Translation_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Platform.Workflow_Definition"] = new("SYS", "Loại quy trình và mã nghiệp vụ", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Workflow_Definition_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
@@ -2379,6 +2392,18 @@ public static partial class ModelCatalog
             ["User_Credential_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
             ["User_Credential_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["User_Credential_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
+        ["Security.User_Preference"] = new("IAM", "Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["User_Preference_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["User_ID"] = new("Tài khoản (1–1)", "User", null, false),
+            ["User_Preference_Language"] = new("Mã ngôn ngữ giao diện: vi | en", null, null, false),
+            ["User_Preference_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["User_Preference_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["User_Preference_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["User_Preference_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["User_Preference_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
         ["Security.User_Role"] = new("IAM", "Vai trò người dùng có phạm vi", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {

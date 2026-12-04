@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import { currentAccessToken } from '@/auth/oidc';
+import { language } from '@/i18n';
 import { toApiError } from './problem';
 import type { components, paths } from './schema';
 
@@ -19,6 +20,8 @@ export function onUnauthorized(listener: UnauthorizedListener): () => void {
 
 /** Gắn access token (OIDC: tự làm mới bằng refresh token khi sắp hết hạn – KT-01). */
 async function authHeaders(headers: Headers): Promise<void> {
+  // Đa ngôn ngữ (ADR-0013): lỗi/nhãn từ máy chủ theo ngôn ngữ người dùng.
+  if (!headers.has('Accept-Language')) headers.set('Accept-Language', language);
   const token = await currentAccessToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 }

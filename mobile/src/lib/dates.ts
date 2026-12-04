@@ -1,7 +1,7 @@
 // NFR-TIME-001: máy chủ lưu UTC, giao diện hiển thị theo Asia/Ho_Chi_Minh. Việt Nam không có giờ mùa hè (luôn UTC+7) nên tính trực tiếp, không phụ thuộc
 // dữ liệu múi giờ của Intl trên từng máy Android.
 
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 const OFFSET_MS = 7 * 60 * 60 * 1000;
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -50,10 +50,8 @@ export function vnDateTime(date: string, time: string): string {
   return `${date}T${time.length === 5 ? `${time}:00` : time}+07:00`;
 }
 
-const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-
 export function weekday(date: string): string {
-  return WEEKDAYS[new Date(`${date.slice(0, 10)}T00:00:00Z`).getUTCDay()];
+  return tx.misc.weekdays[new Date(`${date.slice(0, 10)}T00:00:00Z`).getUTCDay()];
 }
 
 /** "dd/mm/yyyy" → "yyyy-MM-dd" (null nếu sai hoặc ngày không tồn tại). */
@@ -75,9 +73,9 @@ export function isTime(text: string): boolean {
 export function formatRelative(value: string | null | undefined, now: Date = new Date()): string {
   if (!value) return '';
   const minutes = Math.floor((now.getTime() - new Date(value).getTime()) / 60_000);
-  if (minutes < 1) return vi.notifications.justNow;
-  if (minutes < 60) return vi.notifications.minutesAgo(minutes);
-  if (minutes < 24 * 60) return vi.notifications.hoursAgo(Math.floor(minutes / 60));
-  if (minutes < 7 * 24 * 60) return vi.notifications.daysAgo(Math.floor(minutes / (24 * 60)));
+  if (minutes < 1) return tx.notifications.justNow;
+  if (minutes < 60) return tx.notifications.minutesAgo(minutes);
+  if (minutes < 24 * 60) return tx.notifications.hoursAgo(Math.floor(minutes / 60));
+  if (minutes < 7 * 24 * 60) return tx.notifications.daysAgo(Math.floor(minutes / (24 * 60)));
   return formatDateTime(value);
 }

@@ -6,12 +6,12 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { filterOption, useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
 type Employee = Schemas['EmployeeDto'];
 type Assignment = Schemas['EmployeeAssignmentDto'];
@@ -73,7 +73,7 @@ export function AssignmentsPanel({ employee }: { employee: Employee }) {
     <>
       {canManage && (
         <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setAdding(true)}>
-          {vi.employee.addAssignment}
+          {tx.employee.addAssignment}
         </Button>
       )}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 16 }} />}
@@ -83,19 +83,19 @@ export function AssignmentsPanel({ employee }: { employee: Employee }) {
         loading={q.isFetching}
         dataSource={q.data ?? []}
         columns={[
-          { title: vi.employee.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
-          { title: vi.employee.position, dataIndex: 'positionId', render: (id: string) => positions.name(id) },
-          { title: vi.employee.isPrimary, dataIndex: 'isPrimary', width: 80, render: (v: boolean) => (v ? <Tag color="blue">{vi.employee.isPrimary}</Tag> : null) },
-          { title: vi.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
-          { title: vi.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
+          { title: tx.employee.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
+          { title: tx.employee.position, dataIndex: 'positionId', render: (id: string) => positions.name(id) },
+          { title: tx.employee.isPrimary, dataIndex: 'isPrimary', width: 80, render: (v: boolean) => (v ? <Tag color="blue">{tx.employee.isPrimary}</Tag> : null) },
+          { title: tx.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
+          { title: tx.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 120,
             render: (_, a) =>
               canManage &&
               !a.effectiveTo && (
                 <Button size="small" onClick={() => setEnding(a)}>
-                  {vi.common.end}
+                  {tx.common.end}
                 </Button>
               ),
           },
@@ -104,7 +104,7 @@ export function AssignmentsPanel({ employee }: { employee: Employee }) {
 
       <Modal
         open={adding}
-        title={vi.employee.addAssignment}
+        title={tx.employee.addAssignment}
         onCancel={() => setAdding(false)}
         okButtonProps={{ loading: add.isPending }}
         destroyOnHidden
@@ -115,13 +115,13 @@ export function AssignmentsPanel({ employee }: { employee: Employee }) {
           <DepartmentPositionFields departmentOptions={departments.options} />
 
           <Form.Item name="isPrimary" valuePropName="checked">
-            <Checkbox>{vi.employee.isPrimary}</Checkbox>
+            <Checkbox>{tx.employee.isPrimary}</Checkbox>
           </Form.Item>
           <Space>
-            <Form.Item name="effectiveFrom" label={vi.common.effectiveFrom} rules={[{ required: true, message: vi.common.required }]}>
+            <Form.Item name="effectiveFrom" label={tx.common.effectiveFrom} rules={[{ required: true, message: tx.common.required }]}>
               <DatePicker format="DD/MM/YYYY" />
             </Form.Item>
-            <Form.Item name="effectiveTo" label={vi.common.effectiveTo}>
+            <Form.Item name="effectiveTo" label={tx.common.effectiveTo}>
               <DatePicker format="DD/MM/YYYY" />
             </Form.Item>
           </Space>
@@ -130,7 +130,7 @@ export function AssignmentsPanel({ employee }: { employee: Employee }) {
 
       <Modal
         open={ending !== null}
-        title={vi.employee.endAssignment}
+        title={tx.employee.endAssignment}
         onCancel={() => setEnding(null)}
         okButtonProps={{ loading: end.isPending }}
         destroyOnHidden
@@ -140,7 +140,7 @@ export function AssignmentsPanel({ employee }: { employee: Employee }) {
         })}
       >
         <Form form={endForm} layout="vertical" preserve={false}>
-          <Form.Item name="effectiveTo" label={vi.employee.endDate} rules={[{ required: true, message: vi.common.required }]}>
+          <Form.Item name="effectiveTo" label={tx.employee.endDate} rules={[{ required: true, message: tx.common.required }]}>
             <DatePicker format="DD/MM/YYYY" />
           </Form.Item>
         </Form>
@@ -156,10 +156,10 @@ function DepartmentPositionFields({ departmentOptions }: { departmentOptions: { 
   const positions = usePositionOptions(departmentId);
   return (
     <>
-      <Form.Item name="departmentId" label={vi.employee.department} rules={[{ required: true, message: vi.common.required }]}>
+      <Form.Item name="departmentId" label={tx.employee.department} rules={[{ required: true, message: tx.common.required }]}>
         <Select showSearch filterOption={filterOption} options={departmentOptions} onChange={() => form.setFieldValue('positionId', undefined)} />
       </Form.Item>
-      <Form.Item name="positionId" label={vi.employee.position} rules={[{ required: true, message: vi.common.required }]}>
+      <Form.Item name="positionId" label={tx.employee.position} rules={[{ required: true, message: tx.common.required }]}>
         <Select showSearch filterOption={filterOption} options={positions.options} disabled={!departmentId} />
       </Form.Item>
     </>

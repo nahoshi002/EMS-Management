@@ -1,6 +1,8 @@
 // Bản đồ vùng chấm công (Google Maps – quyết định 2026-11-23): trang HTML nhỏ chạy Google Maps JavaScript API trong WebView (iPhone/Android) hoặc iframe
 // (bản web xem thử). Dùng cùng API key trình duyệt với web (đặt ở Quản trị → Cấu hình hệ thống), nên iPhone dùng được Google Maps cả trong Expo Go.
 
+import { language, tx } from '@/i18n';
+
 export interface MapZone {
   name: string;
   latitude: number;
@@ -50,7 +52,7 @@ function drawMe(){
   if(!map||!me)return;
   var p={lat:me.latitude,lng:me.longitude};
   if(meMarker)meMarker.setPosition(p);
-  else meMarker=new google.maps.Marker({map:map,position:p,title:'Vị trí của bạn',icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#52c41a',fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+  else meMarker=new google.maps.Marker({map:map,position:p,title:${embed(tx.misc.myPosition)},icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#52c41a',fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
   if(me.accuracy){
     if(meCircle){meCircle.setCenter(p);meCircle.setRadius(me.accuracy);}
     else meCircle=new google.maps.Circle({map:map,center:p,radius:me.accuracy,strokeOpacity:0,fillColor:'#52c41a',fillOpacity:0.15});
@@ -76,8 +78,8 @@ function init(){
   if(me)drawMe();
   else if(zones.length>1)map.fitBounds(zoneBounds,24);
 }
-window.gm_authFailure=function(){document.body.innerHTML='<p style="padding:12px;color:#cf1322">Google Maps từ chối API key (kiểm tra key và tên miền được phép).</p>';};
-</script><script async src="https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=init&language=vi&region=VN"></script></body></html>`;
+window.gm_authFailure=function(){var p=document.createElement('p');p.style.cssText='padding:12px;color:#cf1322';p.textContent=${embed(tx.misc.mapKeyRejected)};document.body.innerHTML='';document.body.appendChild(p);};
+</script><script async src="https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=init&language=${language}&region=VN"></script></body></html>`;
 }
 
 /** Lệnh JS gửi vị trí mới vào trang bản đồ đang mở (WebView.injectJavaScript); trang chưa sẵn sàng thì bỏ qua – vị trí gửi lại khi tải xong. */

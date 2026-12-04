@@ -96,12 +96,13 @@ public class ModelGenTests
         // + mẫu tin ZBS, người quan tâm OA (2026-11-23, chủ dự án: kênh Zalo mẫu + mẫu dự phòng; tự gắn người liên hệ trùng số điện thoại).
         // + module cấu hình (2026-11-23, chủ dự án: tham số tích hợp sửa trên màn hình, lưu CSDL, áp dụng ngay).
         // + lượt ký số VNPT SmartCA (2026-11-28, chủ dự án: ký văn bản DOC và báo cáo PDF).
+        // + đa ngôn ngữ (2026-11-29, chủ dự án: ngôn ngữ lưu theo tài khoản, thư viện ngôn ngữ lưu CSDL).
         Assert.Equal(["Attendance_Geofence", "Branch_Manager", "Care_Program", "Care_Program_Run", "Case_Attachment", "Case_Feedback", "Case_Link", "Case_Participant", "Channel_Message", "Contact_Consent", "Contact_Detail", "Contact_Portal_Account", "Corrective_Action_Detail", "Customer_Care_Task", "Customer_Segment_Rule", "Document_Assignment", "Document_Detail", "Document_Read_Requirement", "Document_Type",
             "Employee_Change_Request", "Employee_Credential_Renewal", "Employee_Credential_Verification", "Employee_Photo", "Employee_Probation", "Item_Unit_Conversion", "Item_Warehouse_Setting", "Mobile_Device", "Mobile_Punch",
             "Onboarding_Task", "Position_Leadership", "Project_Baseline", "Project_Labor_Rate", "Project_Task_Dependency", "Project_Task_Update", "Risk_Incident", "Risk_Link", "Risk_Review", "Roster", "Roster_Entry", "Rotation_Pattern", "Shift_Swap_Request", "Signing_Request", "SLA_Policy_State", "Staffing_Requirement",
             "Stock_Count_Line", "Survey_Invitation", "System_Setting", "Time_Clock_Batch", "Time_Clock_Device", "Time_Clock_Enrollment", "Training_Commitment", "Training_Course_Detail",
             "Training_Enrollment_State", "Training_Need",
-            "Training_Repayment", "User_Credential", "Work_Shift_Setting", "Workflow_Policy", "Zalo_OA_Connection", "Zalo_OA_Follower", "Zalo_Template"], extensions.Select(e => e.Name).Order());
+            "Training_Repayment", "Translation", "User_Credential", "User_Preference", "Work_Shift_Setting", "Workflow_Policy", "Zalo_OA_Connection", "Zalo_OA_Follower", "Zalo_Template"], extensions.Select(e => e.Name).Order());
         Assert.All(extensions, e => Assert.False(string.IsNullOrWhiteSpace(e.Extension)));
         Assert.All(extensions, e => Assert.Equal(BaseKind.CompanyScoped, Planner.Plan(e, config, []).Kind)); // đủ trường kỹ thuật theo quy ước
 

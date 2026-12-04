@@ -23,7 +23,7 @@ public sealed record GetStockAlertsQuery(DateOnly? ReferenceDate, Guid? Warehous
 
 internal sealed class GetStockReportValidator : AbstractValidator<GetStockReportQuery>
 {
-    public GetStockReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("To phải không trước From.");
+    public GetStockReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage(_ => Texts.T("To phải không trước From."));
 }
 
 internal sealed class StockReportHandlers(IInventoryDbContext db, InvAccess access, TimeProvider clock) :

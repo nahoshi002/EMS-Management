@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it, vi as vitest } from 'vitest';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 // openapi-fetch giữ tham chiếu fetch lúc tạo client → thay trước khi import module.
 vitest.hoisted(() => {
@@ -42,7 +42,7 @@ function renderHome() {
   return router;
 }
 
-const d = vi.home.dashboard;
+const d = tx.home.dashboard;
 const tile = (key: string) => document.querySelector(`[data-widget="${key}"]`) as HTMLElement;
 
 describe('trang tổng quan theo quyền (chốt 2026-11-14)', () => {
@@ -57,7 +57,7 @@ describe('trang tổng quan theo quyền (chốt 2026-11-14)', () => {
     expect(order).toEqual(['CER.Credentials_Expired', 'CER.Credentials_Expiring']);
     expect(within(tile('CER.Credentials_Expired')).getByText(d.severity.Danger)).toBeInTheDocument();
     // Biểu đồ trạng thái dịch nhãn; ngân sách hiện tỉ lệ đã dùng.
-    expect(within(tile('CASE.Open')).getByText(vi.status.In_Progress)).toBeInTheDocument();
+    expect(within(tile('CASE.Open')).getByText(tx.status.In_Progress)).toBeInTheDocument();
     expect(within(tile('FIN.Budget_Used')).getByText(/95%/)).toBeInTheDocument();
   });
 

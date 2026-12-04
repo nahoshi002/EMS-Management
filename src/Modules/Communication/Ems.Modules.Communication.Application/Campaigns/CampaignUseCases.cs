@@ -56,7 +56,7 @@ public sealed record AddEmailAttachmentCommand(Guid CampaignId, Guid DocumentVer
 
 internal sealed class SetEmailRecipientValuesValidator : AbstractValidator<SetEmailRecipientValuesCommand>
 {
-    public SetEmailRecipientValuesValidator() => RuleFor(x => x.Values).NotNull().WithMessage("Thiếu giá trị biến (values).");
+    public SetEmailRecipientValuesValidator() => RuleFor(x => x.Values).NotNull().WithMessage(_ => Texts.T("Thiếu giá trị biến (values)."));
 }
 
 internal sealed class CreateEmailCampaignValidator : AbstractValidator<CreateEmailCampaignCommand>
@@ -66,7 +66,7 @@ internal sealed class CreateEmailCampaignValidator : AbstractValidator<CreateEma
         RuleFor(x => x.TemplateVersionId).OptionalId();
         RuleFor(x => x.Subject).OptionalText(500);
         RuleFor(x => x).Must(x => x.TemplateVersionId.HasValue || (!string.IsNullOrWhiteSpace(x.Subject) && !string.IsNullOrWhiteSpace(x.Body)))
-            .WithName("Subject").WithMessage("Tự soạn cần tiêu đề và nội dung, hoặc chọn phiên bản mẫu.");
+            .WithName("Subject").WithMessage(_ => Texts.T("Tự soạn cần tiêu đề và nội dung, hoặc chọn phiên bản mẫu."));
     }
 }
 
@@ -75,7 +75,7 @@ internal sealed class UpdateEmailCampaignValidator : AbstractValidator<UpdateEma
     public UpdateEmailCampaignValidator()
     {
         RuleFor(x => x.Subject).RequiredText(500);
-        RuleFor(x => x.Body).Must(b => !string.IsNullOrWhiteSpace(b)).WithMessage("Trường Body là bắt buộc.");
+        RuleFor(x => x.Body).Must(b => !string.IsNullOrWhiteSpace(b)).WithMessage(_ => Texts.T("Trường Body là bắt buộc."));
     }
 }
 

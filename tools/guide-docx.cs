@@ -1,7 +1,7 @@
 #:project ../src/BuildingBlocks/Ems.BuildingBlocks.Infrastructure/Ems.BuildingBlocks.Infrastructure.csproj
 // Chuyển một chương hướng dẫn Markdown (docs/guides/*.md) sang Word .docx để bàn giao (quyết định 2026-11-28: hướng dẫn cài đặt "Markdown + Word").
 // Bản Markdown là gốc; sửa Markdown rồi chạy lại:
-//   dotnet run tools/guide-docx.cs -- EMS-Management/EMS_repo_starter/docs/guides/22-cai-dat-he-thong.md
+//   dotnet run tools/guide-docx.cs -- docs/guides/22-cai-dat-he-thong.md
 // Trình bày: A4, Times New Roman 13, lề trên 20 – dưới 20 – trái 30 – phải 15 mm, số trang giữa phía trên (NĐ 30/2020); mã lệnh Consolas 9,5.
 // Dùng DocumentFormat.OpenXml có sẵn (kéo theo ClosedXML) – không thêm gói. Hỗ trợ phần Markdown các chương hướng dẫn dùng: tiêu đề, đoạn, trích dẫn,
 // danh sách (gạch đầu dòng / số, lồng nhau), bảng, khối mã (mermaid in dạng mã kèm ghi chú), **đậm**, `mã`, [liên kết](…) → chữ.

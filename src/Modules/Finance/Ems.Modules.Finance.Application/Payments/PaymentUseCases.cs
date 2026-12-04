@@ -84,8 +84,8 @@ internal sealed class GetCashFlowValidator : AbstractValidator<GetCashFlowQuery>
 {
     public GetCashFlowValidator()
     {
-        RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("Đến ngày không được trước từ ngày.");
-        RuleFor(x => x).Must(x => x.To.DayNumber - x.From.DayNumber <= 366 * 3).WithName("To").WithMessage("Tối đa 3 năm mỗi lần.");
+        RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage(_ => Texts.T("Đến ngày không được trước từ ngày."));
+        RuleFor(x => x).Must(x => x.To.DayNumber - x.From.DayNumber <= 366 * 3).WithName("To").WithMessage(_ => Texts.T("Tối đa 3 năm mỗi lần."));
     }
 }
 
@@ -156,7 +156,7 @@ internal sealed class PaymentHandlers(
             .Select(p => p.Id).Take(5).ToListAsync(cancellationToken);
         if (duplicates.Count > 0)
         {
-            if (string.IsNullOrWhiteSpace(command.DuplicateOverrideReason)) return FinanceErrors.DuplicateSuspected("thanh toán", duplicates);
+            if (string.IsNullOrWhiteSpace(command.DuplicateOverrideReason)) return FinanceErrors.DuplicateSuspected(Texts.T("thanh toán"), duplicates);
             if (!await permissions.HasPermissionAsync(FinancePermissions.DuplicateOverride, cancellationToken)) return FinanceErrors.OverrideNotAllowed;
         }
 

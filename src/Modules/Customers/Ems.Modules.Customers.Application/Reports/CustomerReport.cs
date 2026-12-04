@@ -20,7 +20,7 @@ public sealed record GetCustomerReportQuery(DateOnly From, DateOnly To, string? 
 
 internal sealed class GetCustomerReportValidator : AbstractValidator<GetCustomerReportQuery>
 {
-    public GetCustomerReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("To phải không trước From.");
+    public GetCustomerReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage(_ => Texts.T("To phải không trước From."));
 }
 
 internal sealed class CustomerReportHandler(ICustomersDbContext db, CustomerAccess access, IFinanceModuleApi finance, TimeProvider clock)

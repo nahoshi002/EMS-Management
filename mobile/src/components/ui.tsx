@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -150,15 +150,15 @@ export function SearchBox({ value, onChangeText, placeholder, count, testID }: {
     <View style={{ gap: 4 }}>
       <View style={styles.search}>
         <Ionicons name="search" size={18} color={colors.muted} />
-        <TextInput testID={testID} accessibilityLabel={vi.common.search} placeholder={placeholder ?? vi.common.searchPlaceholder} placeholderTextColor={colors.faint}
+        <TextInput testID={testID} accessibilityLabel={tx.common.search} placeholder={placeholder ?? tx.common.searchPlaceholder} placeholderTextColor={colors.faint}
           value={value} onChangeText={onChangeText} autoCorrect={false} autoCapitalize="none" returnKeyType="search" style={styles.searchInput} />
         {value ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={vi.common.clearSearch} onPress={() => onChangeText('')} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tx.common.clearSearch} onPress={() => onChangeText('')} hitSlop={10}>
             <Ionicons name="close-circle" size={18} color={colors.muted} />
           </Pressable>
         ) : null}
       </View>
-      {value.trim() && count ? <Text style={styles.hint}>{vi.common.matches(count.shown, count.total)}</Text> : null}
+      {value.trim() && count ? <Text style={styles.hint}>{tx.common.matches(count.shown, count.total)}</Text> : null}
     </View>
   );
 }
@@ -166,7 +166,7 @@ export function SearchBox({ value, onChangeText, placeholder, count, testID }: {
 /** Nút "Xem thêm" khi danh sách còn mục chưa hiện (phân trang 10 mục). */
 export function ShowMore({ remaining, onPress, loading, testID }: { remaining: number; onPress: () => void; loading?: boolean; testID?: string }) {
   if (remaining <= 0) return null;
-  return <Button testID={testID} small icon="chevron-down" title={vi.common.showMore(remaining)} onPress={onPress} loading={loading} />;
+  return <Button testID={testID} small icon="chevron-down" title={tx.common.showMore(remaining)} onPress={onPress} loading={loading} />;
 }
 
 /** Nhãn trạng thái nền nhạt (luôn có chữ, không chỉ dựa vào màu). */

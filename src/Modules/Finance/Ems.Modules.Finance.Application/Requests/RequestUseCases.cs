@@ -55,7 +55,7 @@ internal sealed class CreateFinanceRequestValidator : AbstractValidator<CreateFi
     public CreateFinanceRequestValidator()
     {
         RuleFor(x => x.Type).Must(t => Enum.TryParse<FinanceRequestType>(t, true, out _))
-            .WithMessage($"Loại đề nghị: {string.Join(", ", Enum.GetNames<FinanceRequestType>())}.");
+            .WithMessage(_ => Texts.F("Loại đề nghị: {0}.", string.Join(", ", Enum.GetNames<FinanceRequestType>())));
         RuleFor(x => x.Amount).GreaterThan(0);
         RuleFor(x => x.DuplicateOverrideReason).MaximumLength(1000);
     }
@@ -124,7 +124,7 @@ internal sealed class FinanceRequestHandlers(
             .Where(r => r.Type == request.Type && r.EmployeeId == request.EmployeeId && r.PartnerId == request.PartnerId && r.Amount == request.Amount
                 && r.CurrencyCode == request.CurrencyCode && r.Status != FinanceRequestStatus.Rejected && r.Status != FinanceRequestStatus.Cancelled)
             .Select(r => r.Id).Take(5).ToListAsync(cancellationToken);
-        var duplicate = await DuplicateGateAsync("đề nghị", duplicates, command.DuplicateOverrideReason, cancellationToken);
+        var duplicate = await DuplicateGateAsync(Texts.T("đề nghị"), duplicates, command.DuplicateOverrideReason, cancellationToken);
         if (duplicate.IsFailure) return duplicate.Error;
 
         db.FinanceRequests.Add(request);

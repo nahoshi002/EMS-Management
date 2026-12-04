@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { filterOption } from '@/shared/lookups';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Account = Schemas['PortalAccountViewDto'];
 
@@ -27,37 +27,37 @@ export function PortalAccountsTab({ customerId, contacts, active }: { customerId
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
-      {active && <Button size="small" type="primary" onClick={() => setGranting(true)}>{vi.portal.grant}</Button>}
+      {active && <Button size="small" type="primary" onClick={() => setGranting(true)}>{tx.portal.grant}</Button>}
       <ClientTable<Account>
         rowKey={(r) => r.account.id}
         size="small"
         loading={q.isFetching}
         dataSource={q.data ?? []}
         columns={[
-          { title: vi.portal.contact, render: (_, r) => <>{r.contactName}{r.contactEmail ? ` · ${r.contactEmail}` : ''}</> },
-          { title: vi.portal.loginName, render: (_, r) => <>{r.loginName}{!r.userActive && <Tag style={{ marginLeft: 8 }}>{vi.portal.userLocked}</Tag>}</> },
+          { title: tx.portal.contact, render: (_, r) => <>{r.contactName}{r.contactEmail ? ` · ${r.contactEmail}` : ''}</> },
+          { title: tx.portal.loginName, render: (_, r) => <>{r.loginName}{!r.userActive && <Tag style={{ marginLeft: 8 }}>{tx.portal.userLocked}</Tag>}</> },
           {
-            title: vi.common.status,
-            render: (_, r) => <Tag color={r.account.status === 'Active' ? 'green' : 'default'}>{vi.portal.accountStatuses[r.account.status] ?? r.account.status}</Tag>,
+            title: tx.common.status,
+            render: (_, r) => <Tag color={r.account.status === 'Active' ? 'green' : 'default'}>{tx.portal.accountStatuses[r.account.status] ?? r.account.status}</Tag>,
           },
-          { title: vi.shared.reason, render: (_, r) => r.account.note ?? '' },
-          { title: vi.common.createdAt, render: (_, r) => formatDateTime(r.account.createdAt) },
+          { title: tx.shared.reason, render: (_, r) => r.account.note ?? '' },
+          { title: tx.common.createdAt, render: (_, r) => formatDateTime(r.account.createdAt) },
           {
             title: '',
-            render: (_, r) => r.account.status === 'Active' && <Button size="small" danger onClick={() => setRevoking(r)}>{vi.portal.revoke}</Button>,
+            render: (_, r) => r.account.status === 'Active' && <Button size="small" danger onClick={() => setRevoking(r)}>{tx.portal.revoke}</Button>,
           },
         ]}
       />
-      <FormModal<Schemas['GrantPortalAccountRequest']> open={granting} title={vi.portal.grant}
-        extra={<Alert type="info" showIcon message={vi.portal.grantHint} style={{ marginBottom: 16 }} />}
+      <FormModal<Schemas['GrantPortalAccountRequest']> open={granting} title={tx.portal.grant}
+        extra={<Alert type="info" showIcon message={tx.portal.grantHint} style={{ marginBottom: 16 }} />}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Contact_Portal_Account', { body: { contactId: v.contactId, loginName: v.loginName.trim() } }))}
         invalidate={[['customer', 'portalAccounts']]} onClose={() => setGranting(false)}>
-        <Form.Item name="contactId" label={vi.portal.contact} rules={required}>
+        <Form.Item name="contactId" label={tx.portal.contact} rules={required}>
           <Select showSearch filterOption={filterOption} options={contacts.filter((c) => c.status === 'Active').map((c) => ({ value: c.id, label: c.email ? `${c.name} · ${c.email}` : c.name }))} />
         </Form.Item>
-        <Form.Item name="loginName" label={vi.portal.loginName} rules={required}><Input autoComplete="off" /></Form.Item>
+        <Form.Item name="loginName" label={tx.portal.loginName} rules={required}><Input autoComplete="off" /></Form.Item>
       </FormModal>
-      <ReasonModal open={revoking !== null} title={vi.portal.revoke}
+      <ReasonModal open={revoking !== null} title={tx.portal.revoke}
         onSubmit={(reason) => unwrap(api.POST('/api/v1/Contact_Portal_Account/{id}/Revoke', {
           params: { path: { id: revoking!.account.id } }, body: { reason }, headers: ifMatch(revoking!.account.rowVersion),
         }))}

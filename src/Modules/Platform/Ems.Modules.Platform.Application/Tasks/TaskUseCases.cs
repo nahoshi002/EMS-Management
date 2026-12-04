@@ -26,7 +26,7 @@ internal sealed class DecideWorkflowTaskValidator : AbstractValidator<DecideWork
     {
         RuleFor(x => x.Reason).MaximumLength(1000);
         RuleFor(x => x.Reason).Must(r => !string.IsNullOrWhiteSpace(r)).When(x => x.Decision != WorkflowTaskDecision.Approved)
-            .WithMessage("Từ chối hoặc trả bổ sung phải có lý do (FR-SYS-003).");
+            .WithMessage(_ => Texts.T("Từ chối hoặc trả bổ sung phải có lý do (FR-SYS-003)."));
     }
 }
 

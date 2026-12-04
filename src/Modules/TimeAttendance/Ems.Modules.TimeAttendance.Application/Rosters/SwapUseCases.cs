@@ -186,7 +186,8 @@ internal sealed class SwapHandlers(
         if (check.Value.Count > 0) return RosterErrors.ConstraintsViolated(check.Value);
         db.ShiftSwapRequests.Add(request);
         await db.SaveChangesAsync(cancellationToken);
-        await NotifyAsync(request.CounterpartEmployeeId, request, $"Đồng nghiệp đề nghị {(type == ShiftSwapRequestType.Swap ? "đổi ca" : "làm thay")} – chờ bạn trả lời",
+        await NotifyAsync(request.CounterpartEmployeeId, request, () => type == ShiftSwapRequestType.Swap
+                ? Texts.T("Đồng nghiệp đề nghị đổi ca – chờ bạn trả lời") : Texts.T("Đồng nghiệp đề nghị làm thay – chờ bạn trả lời"),
             cancellationToken);
         return (await ViewsAsync([request], me, cancellationToken))[0];
     }
@@ -204,7 +205,7 @@ internal sealed class SwapHandlers(
         {
             request.Decline(now);
             await db.SaveChangesAsync(cancellationToken);
-            await NotifyAsync(request.RequesterEmployeeId, request, "Đồng nghiệp từ chối đề nghị đổi ca", cancellationToken);
+            await NotifyAsync(request.RequesterEmployeeId, request, () => Texts.T("Đồng nghiệp từ chối đề nghị đổi ca"), cancellationToken);
             return (await ViewsAsync([request], me, cancellationToken))[0];
         }
         var check = await planner.CheckAsync(request.Type, request.RequesterEmployeeId, request.ShiftAssignmentId, request.CounterpartEmployeeId,
@@ -221,7 +222,7 @@ internal sealed class SwapHandlers(
             await db.SaveChangesAsync(CancellationToken.None);
             return submitted.Error;
         }
-        await NotifyAsync(request.RequesterEmployeeId, request, "Đồng nghiệp đồng ý đổi ca – đã trình trưởng khoa duyệt", cancellationToken);
+        await NotifyAsync(request.RequesterEmployeeId, request, () => Texts.T("Đồng nghiệp đồng ý đổi ca – đã trình trưởng khoa duyệt"), cancellationToken);
         return (await ViewsAsync([request], me, cancellationToken))[0];
     }
 
@@ -240,10 +241,10 @@ internal sealed class SwapHandlers(
         return (await ViewsAsync([request], me, cancellationToken))[0];
     }
 
-    private async Task NotifyAsync(Guid employeeId, ShiftSwapRequest request, string title, CancellationToken cancellationToken)
+    private async Task NotifyAsync(Guid employeeId, ShiftSwapRequest request, Func<string> title, CancellationToken cancellationToken)
     {
         if (await security.FindActiveUserIdByEmployeeAsync(employeeId, cancellationToken) is not { } user) return;
-        await notifications.PublishAsync(new NotificationRequest([user], SwapWorkflow.Type, request.Id, title,
+        await notifications.PublishAsync(NotificationRequest.Localized([user], SwapWorkflow.Type, request.Id, title,
             $"Swap:{request.Id:N}:{request.Status}"), cancellationToken);
     }
 
@@ -306,8 +307,8 @@ internal sealed class SwapWorkflow(ITimeDbContext db, SwapPlanner planner, ISecu
         var users = (await security.GetActiveUserIdsByEmployeesAsync([request.RequesterEmployeeId, request.CounterpartEmployeeId], cancellationToken))
             .Values.ToList();
         if (users.Count > 0)
-            await notifications.PublishAsync(new NotificationRequest(users, Type, request.Id,
-                ok ? "Đề nghị đổi ca đã được duyệt – lịch làm việc đã cập nhật" : "Đề nghị đổi ca không được chấp thuận", $"Swap_Result:{request.Id:N}"), cancellationToken);
+            await notifications.PublishAsync(NotificationRequest.Localized(users, Type, request.Id,
+                () => ok ? Texts.T("Đề nghị đổi ca đã được duyệt – lịch làm việc đã cập nhật") : Texts.T("Đề nghị đổi ca không được chấp thuận"), $"Swap_Result:{request.Id:N}"), cancellationToken);
     }
 }
 

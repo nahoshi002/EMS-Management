@@ -25,6 +25,10 @@ public static class DependencyInjection
     public static IServiceCollection AddEmsInfrastructureCore(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
+        // Đa ngôn ngữ (ADR-0013): bản dịch gốc nhúng trong mã + bản sửa trên CSDL; một nguồn cho mỗi chuỗi kết nối, dùng chung cả tiến trình.
+        var texts = Localization.EmsTextProvider.For(configuration.GetConnectionString("Ems"));
+        Ems.SharedKernel.Localization.Texts.UseProvider(texts);
+        services.TryAddSingleton(texts);
         services.TryAddScoped<ICurrentUser, AnonymousCurrentUser>();
         services.TryAddScoped<ICorrelationContext, DefaultCorrelationContext>();
         services.TryAddScoped<EmsDbContextServices>();

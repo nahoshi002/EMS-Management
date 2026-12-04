@@ -5,11 +5,11 @@ import { api, ifMatch, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
-const t = vi.approvalMode;
+const t = tx.approvalMode;
 
 /** Giá trị ô chọn: Workflow | Workflow:1..3 | Off. */
 function toChoice(mode?: string | null, maxLevels?: number | null) {
@@ -56,7 +56,7 @@ export function ApprovalModes({ resourceTypes }: { resourceTypes: { value: strin
         loading={q.isFetching}
         dataSource={rows}
         columns={[
-          { title: vi.sys.resourceType, dataIndex: 'label', render: (l: string, r) => <>{l} <Typography.Text type="secondary">({r.value})</Typography.Text></> },
+          { title: tx.sys.resourceType, dataIndex: 'label', render: (l: string, r) => <>{l} <Typography.Text type="secondary">({r.value})</Typography.Text></> },
           {
             title: t.mode,
             width: 280,

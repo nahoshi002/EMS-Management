@@ -48,13 +48,13 @@ internal static class ChangeValueRules
 {
     public static string? Problem(string field, string? value) => field switch
     {
-        ChangeFields.Name when string.IsNullOrWhiteSpace(value) => "Họ tên không được để trống.",
-        ChangeFields.Name when value!.Trim().Length > 200 => "Họ tên tối đa 200 ký tự.",
-        ChangeFields.BirthDate when !string.IsNullOrWhiteSpace(value) && !DateOnly.TryParseExact(value, "yyyy-MM-dd", out _) => "Ngày sinh dạng yyyy-MM-dd.",
-        ChangeFields.Email when !string.IsNullOrWhiteSpace(value) && (value.Length > 320 || !MailAddress.TryCreate(value.Trim(), out _)) => "Email không hợp lệ.",
-        ChangeFields.Phone when value?.Trim().Length > 30 => "Điện thoại tối đa 30 ký tự.",
-        ChangeFields.IdentityNumber when value?.Trim().Length > 50 => "Số CCCD tối đa 50 ký tự.",
-        _ when !ChangeFields.All.Contains(field) => "Chỉ đề nghị sửa họ tên, ngày sinh, email, điện thoại, số CCCD.",
+        ChangeFields.Name when string.IsNullOrWhiteSpace(value) => Texts.T("Họ tên không được để trống."),
+        ChangeFields.Name when value!.Trim().Length > 200 => Texts.T("Họ tên tối đa 200 ký tự."),
+        ChangeFields.BirthDate when !string.IsNullOrWhiteSpace(value) && !DateOnly.TryParseExact(value, "yyyy-MM-dd", out _) => Texts.T("Ngày sinh dạng yyyy-MM-dd."),
+        ChangeFields.Email when !string.IsNullOrWhiteSpace(value) && (value.Length > 320 || !MailAddress.TryCreate(value.Trim(), out _)) => Texts.T("Email không hợp lệ."),
+        ChangeFields.Phone when value?.Trim().Length > 30 => Texts.T("Điện thoại tối đa 30 ký tự."),
+        ChangeFields.IdentityNumber when value?.Trim().Length > 50 => Texts.T("Số CCCD tối đa 50 ký tự."),
+        _ when !ChangeFields.All.Contains(field) => Texts.T("Chỉ đề nghị sửa họ tên, ngày sinh, email, điện thoại, số CCCD."),
         _ => null,
     };
 
@@ -66,7 +66,7 @@ internal sealed class ChangeRequestValidator : AbstractValidator<CreateMyChangeR
     public ChangeRequestValidator()
     {
         RuleFor(x => x.Reason).RequiredText(1000);
-        RuleFor(x => x.Changes).Cascade(CascadeMode.Stop).NotNull().Must(c => c.Count > 0).WithMessage("Chọn ít nhất một trường cần sửa.");
+        RuleFor(x => x.Changes).Cascade(CascadeMode.Stop).NotNull().Must(c => c.Count > 0).WithMessage(_ => Texts.T("Chọn ít nhất một trường cần sửa."));
         RuleForEach(x => x.Changes).Must(kv => ChangeValueRules.Problem(kv.Key, kv.Value) is null)
             .WithMessage((_, kv) => ChangeValueRules.Problem(kv.Key, kv.Value)).When(x => x.Changes is not null);
     }
@@ -77,7 +77,7 @@ internal sealed class UpdateChangeRequestValidator : AbstractValidator<UpdateMyC
     public UpdateChangeRequestValidator()
     {
         RuleFor(x => x.Reason).RequiredText(1000);
-        RuleFor(x => x.Changes).Cascade(CascadeMode.Stop).NotNull().Must(c => c.Count > 0).WithMessage("Chọn ít nhất một trường cần sửa.");
+        RuleFor(x => x.Changes).Cascade(CascadeMode.Stop).NotNull().Must(c => c.Count > 0).WithMessage(_ => Texts.T("Chọn ít nhất một trường cần sửa."));
         RuleForEach(x => x.Changes).Must(kv => ChangeValueRules.Problem(kv.Key, kv.Value) is null)
             .WithMessage((_, kv) => ChangeValueRules.Problem(kv.Key, kv.Value)).When(x => x.Changes is not null);
     }
@@ -87,7 +87,7 @@ internal sealed class AttachEvidenceValidator : AbstractValidator<AttachChangeRe
 {
     public AttachEvidenceValidator()
     {
-        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage("Thiếu tên tệp.");
-        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage("Nội dung tệp không đọc được.");
+        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage(_ => Texts.T("Thiếu tên tệp."));
+        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage(_ => Texts.T("Nội dung tệp không đọc được."));
     }
 }

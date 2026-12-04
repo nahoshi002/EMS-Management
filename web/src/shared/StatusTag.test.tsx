@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { vi } from '@/i18n/vi';
 import { StatusTag, statusOptions } from './StatusTag';
+import { tx } from '@/i18n';
 
 describe('StatusTag (ui-gaps nhãn trạng thái)', () => {
   it('nháp đang chờ duyệt (pendingApproval) hiện "Chờ duyệt"; nháp chưa trình vẫn "Nháp"', () => {
@@ -12,10 +12,10 @@ describe('StatusTag (ui-gaps nhãn trạng thái)', () => {
   });
 
   it('nhãn theo ngữ cảnh ghi đè nhãn chung', () => {
-    render(<><StatusTag status="Returned" labels={vi.shared.assignmentStatus} /><StatusTag status="Paid" labels={vi.shared.receiptStatus} /></>);
+    render(<><StatusTag status="Returned" labels={tx.shared.assignmentStatus} /><StatusTag status="Paid" labels={tx.shared.receiptStatus} /></>);
     expect(screen.getByText('Đã thu hồi')).toBeTruthy();
     expect(screen.getByText('Đã thu đủ')).toBeTruthy();
-    expect(statusOptions(['Failed'], vi.shared.probationStatus)).toEqual([{ value: 'Failed', label: 'Không đạt' }]);
+    expect(statusOptions(['Failed'], tx.shared.probationStatus)).toEqual([{ value: 'Failed', label: 'Không đạt' }]);
   });
 
   it('mã ma trận năng lực có nhãn tiếng Việt', () => {

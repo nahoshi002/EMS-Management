@@ -92,7 +92,7 @@ internal sealed class AddTaskUpdateValidator : AbstractValidator<AddTaskUpdateCo
     public AddTaskUpdateValidator()
     {
         RuleFor(x => x.Kind).IsEnumName(typeof(ProjectTaskUpdateKind), caseSensitive: true)
-            .WithMessage("Progress, Comment, Issue hoặc Issue_Resolved.");
+            .WithMessage(_ => Texts.T("Progress, Comment, Issue hoặc Issue_Resolved."));
         RuleFor(x => x.Note).MaximumLength(2000);
     }
 }

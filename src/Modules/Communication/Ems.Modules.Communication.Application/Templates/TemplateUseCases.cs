@@ -57,7 +57,7 @@ internal sealed class CreateEmailTemplateVersionValidator : AbstractValidator<Cr
     {
         RuleFor(x => x.TemplateId).RequiredId();
         RuleFor(x => x.Subject).RequiredText(500);
-        RuleFor(x => x.Body).Must(b => !string.IsNullOrWhiteSpace(b)).WithMessage("Trường Body là bắt buộc.");
+        RuleFor(x => x.Body).Must(b => !string.IsNullOrWhiteSpace(b)).WithMessage(_ => Texts.T("Trường Body là bắt buộc."));
         RuleFor(x => x.AllowedVariables).NotNull();
     }
 }

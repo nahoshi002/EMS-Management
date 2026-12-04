@@ -4,10 +4,10 @@ import type { Dayjs } from 'dayjs';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs } from '@/shared/dates';
 import { filterOption, useUserOptions } from '@/shared/lookups';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 
 /**
@@ -89,7 +89,7 @@ export const emptyPlan = (): Partial<PlanValues> => ({
 /** Chuỗi duyệt tuần tự theo cấp: 1 = trưởng khoa/phòng; 2 = + đơn vị cấp trên; 3 = + cấp cao nhất; 4 = + chi nhánh. */
 export function levelSteps(count: number): StepValues[] {
   return MANAGER_LEVELS.slice(0, count).map((level, i) => ({
-    code: `CAP_${i + 1}`, name: vi.sys.managerLevels[level], order: i + 1, approverType: 'ManagerLevel', level,
+    code: `CAP_${i + 1}`, name: tx.sys.managerLevels[level], order: i + 1, approverType: 'ManagerLevel', level,
   }));
 }
 
@@ -114,41 +114,41 @@ export function PlanEditor() {
   return (
     <>
       <Space wrap>
-        <Form.Item name="effectiveFrom" label={vi.sys.effectiveFrom} rules={required}><DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" /></Form.Item>
-        <Form.Item name="forbidSelfFinalApproval" valuePropName="checked" label=" "><Checkbox>{vi.sys.forbidSelf}</Checkbox></Form.Item>
+        <Form.Item name="effectiveFrom" label={tx.sys.effectiveFrom} rules={required}><DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" /></Form.Item>
+        <Form.Item name="forbidSelfFinalApproval" valuePropName="checked" label=" "><Checkbox>{tx.sys.forbidSelf}</Checkbox></Form.Item>
       </Space>
-      <Form.List name="steps" rules={[{ validator: async (_, v?: unknown[]) => { if (!v?.length) throw new Error(vi.common.required); } }]}>
+      <Form.List name="steps" rules={[{ validator: async (_, v?: unknown[]) => { if (!v?.length) throw new Error(tx.common.required); } }]}>
         {(fields, { add, remove }, { errors }) => (
           <Space direction="vertical" style={{ width: '100%' }}>
             {fields.map((f) => (
-              <Card key={f.key} size="small" extra={<Button size="small" danger onClick={() => remove(f.name)}>{vi.labels.xoaBuoc}</Button>}>
+              <Card key={f.key} size="small" extra={<Button size="small" danger onClick={() => remove(f.name)}>{tx.labels.xoaBuoc}</Button>}>
                 <Space wrap align="start">
-                  <Form.Item preserve name={[f.name, 'code']} label={vi.sys.stepCode} rules={[...required, { max: 50 }]}><Input style={{ width: 140 }} /></Form.Item>
-                  <Form.Item preserve name={[f.name, 'name']} label={vi.sys.stepName}><Input style={{ width: 200 }} /></Form.Item>
-                  <Form.Item preserve name={[f.name, 'order']} label={vi.sys.order} rules={required} tooltip={vi.sys.orderHint}><InputNumber min={1} /></Form.Item>
-                  <Form.Item preserve name={[f.name, 'minAmount']} label={vi.sys.minAmount}><InputNumber min={0} style={{ width: 160 }} /></Form.Item>
-                  <Form.Item preserve name={[f.name, 'categories']} label={vi.sys.categories} tooltip={vi.sys.categoriesHint}>
+                  <Form.Item preserve name={[f.name, 'code']} label={tx.sys.stepCode} rules={[...required, { max: 50 }]}><Input style={{ width: 140 }} /></Form.Item>
+                  <Form.Item preserve name={[f.name, 'name']} label={tx.sys.stepName}><Input style={{ width: 200 }} /></Form.Item>
+                  <Form.Item preserve name={[f.name, 'order']} label={tx.sys.order} rules={required} tooltip={tx.sys.orderHint}><InputNumber min={1} /></Form.Item>
+                  <Form.Item preserve name={[f.name, 'minAmount']} label={tx.sys.minAmount}><InputNumber min={0} style={{ width: 160 }} /></Form.Item>
+                  <Form.Item preserve name={[f.name, 'categories']} label={tx.sys.categories} tooltip={tx.sys.categoriesHint}>
                     <Select mode="tags" style={{ minWidth: 200 }} tokenSeparators={[',', ' ']} open={false} />
                   </Form.Item>
-                  <Form.Item preserve name={[f.name, 'requiredForLeaders']} valuePropName="checked" label={vi.sys.requiredForLeaders} tooltip={vi.sys.requiredForLeadersHint}>
+                  <Form.Item preserve name={[f.name, 'requiredForLeaders']} valuePropName="checked" label={tx.sys.requiredForLeaders} tooltip={tx.sys.requiredForLeadersHint}>
                     <Switch />
                   </Form.Item>
                 </Space>
                 <Space wrap align="start">
-                  <Form.Item preserve name={[f.name, 'approverType']} label={vi.sys.approverType} rules={required}>
-                    <Select style={{ width: 230 }} options={Object.entries(vi.sys.approverTypes).map(([value, label]) => ({ value, label }))} />
+                  <Form.Item preserve name={[f.name, 'approverType']} label={tx.sys.approverType} rules={required}>
+                    <Select style={{ width: 230 }} options={Object.entries(tx.sys.approverTypes).map(([value, label]) => ({ value, label }))} />
                   </Form.Item>
                   <Form.Item noStyle shouldUpdate>
                     {({ getFieldValue }) => {
                       const type = getFieldValue(['steps', f.name, 'approverType']) as string | undefined;
                       if (type === 'ManagerLevel') return (
-                        <Form.Item preserve name={[f.name, 'level']} label={vi.sys.managerLevel} rules={required}>
-                          <Select style={{ width: 240 }} options={MANAGER_LEVELS.map((value) => ({ value, label: vi.sys.managerLevels[value] }))} />
+                        <Form.Item preserve name={[f.name, 'level']} label={tx.sys.managerLevel} rules={required}>
+                          <Select style={{ width: 240 }} options={MANAGER_LEVELS.map((value) => ({ value, label: tx.sys.managerLevels[value] }))} />
                         </Form.Item>
                       );
-                      if (type === 'Role') return <Form.Item preserve name={[f.name, 'roleCode']} label={vi.sys.roleCode} rules={required}><RoleCodeSelect /></Form.Item>;
+                      if (type === 'Role') return <Form.Item preserve name={[f.name, 'roleCode']} label={tx.sys.roleCode} rules={required}><RoleCodeSelect /></Form.Item>;
                       if (type === 'Users') return (
-                        <Form.Item preserve name={[f.name, 'userIds']} label={vi.sys.userIds} rules={required}>
+                        <Form.Item preserve name={[f.name, 'userIds']} label={tx.sys.userIds} rules={required}>
                           <Select mode="multiple" style={{ minWidth: 300 }} filterOption={filterOption} options={users.options} />
                         </Form.Item>
                       );
@@ -159,16 +159,16 @@ export function PlanEditor() {
               </Card>
             ))}
             <Space wrap>
-              <Button onClick={() => add({ code: `B${fields.length + 1}`, order: fields.length + 1, approverType: 'Role' })}>{vi.sys.addStep}</Button>
+              <Button onClick={() => add({ code: `B${fields.length + 1}`, order: fields.length + 1, approverType: 'Role' })}>{tx.sys.addStep}</Button>
               {/* Biểu mẫu cha preserve={false}: các ô bước đặt preserve để ô cũ gỡ ra không xóa giá trị bước mới. */}
               <Dropdown menu={{
-                items: MANAGER_LEVELS.map((_, i) => ({ key: String(i + 1), label: vi.sys.levelTemplates(i + 1) })),
+                items: MANAGER_LEVELS.map((_, i) => ({ key: String(i + 1), label: tx.sys.levelTemplates(i + 1) })),
                 onClick: ({ key }) => {
                   remove(fields.map((x) => x.name));
                   levelSteps(Number(key)).forEach((step) => add(step));
                 },
               }}>
-                <Button title={vi.sys.levelTemplateHint}>{vi.sys.levelTemplate}</Button>
+                <Button title={tx.sys.levelTemplateHint}>{tx.sys.levelTemplate}</Button>
               </Dropdown>
             </Space>
             <Form.ErrorList errors={errors} />

@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { Form, Input } from 'antd';
 import { describe, expect, it, vi as vitest } from 'vitest';
 import { ApiError } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { renderWithProviders } from '@/test/render';
 import { FormModal } from './FormModal';
+import { tx } from '@/i18n';
 
 type Values = { name: string; note: string };
 const conflict = () => new ApiError(412, { title: 'Phiên bản hồ sơ đã thay đổi', errorCode: 'VERSION_MISMATCH' });
@@ -34,7 +34,7 @@ describe('FormModal – xung đột phiên bản (412) cho form sửa có versio
   it('gửi Row_Version của bản đang mở', async () => {
     const submit = vitest.fn(async () => ({}));
     const { onClose } = setup(submit);
-    await userEvent.click(screen.getByRole('button', { name: vi.common.save }));
+    await userEvent.click(screen.getByRole('button', { name: tx.common.save }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(submit).toHaveBeenCalledWith({ name: 'Tên cũ', note: 'ghi chú' }, 'v1');
   });
@@ -45,15 +45,15 @@ describe('FormModal – xung đột phiên bản (412) cho form sửa có versio
     const name = screen.getByLabelText('Tên');
     await userEvent.clear(name);
     await userEvent.type(name, 'Bản của tôi');
-    await userEvent.click(screen.getByRole('button', { name: vi.common.save }));
+    await userEvent.click(screen.getByRole('button', { name: tx.common.save }));
 
-    expect(await screen.findByText(vi.errors.conflictTitle)).toBeInTheDocument();
+    expect(await screen.findByText(tx.errors.conflictTitle)).toBeInTheDocument();
     expect(reload).toHaveBeenCalled();
     expect(screen.getByText('Người khác đã sửa')).toBeInTheDocument();
     expect(screen.getByLabelText('Tên')).toHaveValue('Bản của tôi');
-    expect(screen.getByRole('button', { name: vi.common.save })).toBeDisabled();
+    expect(screen.getByRole('button', { name: tx.common.save })).toBeDisabled();
 
-    await userEvent.click(screen.getByRole('button', { name: vi.errors.conflictUseMine }));
+    await userEvent.click(screen.getByRole('button', { name: tx.errors.conflictUseMine }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(submit).toHaveBeenLastCalledWith({ name: 'Bản của tôi', note: 'ghi chú' }, 'v2');
   });
@@ -61,11 +61,11 @@ describe('FormModal – xung đột phiên bản (412) cho form sửa có versio
   it('lấy bản mới → nạp giá trị máy chủ, lần lưu sau dùng Row_Version mới', async () => {
     const submit = vitest.fn().mockRejectedValueOnce(conflict()).mockResolvedValueOnce({});
     const { onClose } = setup(submit);
-    await userEvent.click(screen.getByRole('button', { name: vi.common.save }));
-    await userEvent.click(await screen.findByRole('button', { name: vi.errors.conflictUseServer }));
+    await userEvent.click(screen.getByRole('button', { name: tx.common.save }));
+    await userEvent.click(await screen.findByRole('button', { name: tx.errors.conflictUseServer }));
     expect(screen.getByLabelText('Tên')).toHaveValue('Người khác đã sửa');
-    expect(screen.queryByText(vi.errors.conflictTitle)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: vi.common.save }));
+    expect(screen.queryByText(tx.errors.conflictTitle)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: tx.common.save }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(submit).toHaveBeenLastCalledWith({ name: 'Người khác đã sửa', note: 'ghi chú mới' }, 'v2');
   });
@@ -77,8 +77,8 @@ describe('FormModal – xung đột phiên bản (412) cho form sửa có versio
         <Form.Item name="name" label="Tên"><Input /></Form.Item>
       </FormModal>,
     );
-    await userEvent.click(screen.getByRole('button', { name: vi.common.save }));
+    await userEvent.click(screen.getByRole('button', { name: tx.common.save }));
     expect(await screen.findByText('Phiên bản hồ sơ đã thay đổi', { exact: false })).toBeInTheDocument();
-    expect(screen.queryByText(vi.errors.conflictTitle)).not.toBeInTheDocument();
+    expect(screen.queryByText(tx.errors.conflictTitle)).not.toBeInTheDocument();
   });
 });

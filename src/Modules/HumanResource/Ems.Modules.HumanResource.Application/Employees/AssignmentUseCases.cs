@@ -51,7 +51,7 @@ internal sealed class CreateAssignmentValidator : AbstractValidator<CreateAssign
         RuleFor(x => x.PositionId).NotEqual(Guid.Empty);
         RuleFor(x => x.DepartmentId).NotEqual(Guid.Empty);
         RuleFor(x => x.EffectiveTo).GreaterThan(x => x.EffectiveFrom).When(x => x.EffectiveTo.HasValue)
-            .WithMessage("Ngày kết thúc phải sau ngày bắt đầu.");
+            .WithMessage(_ => Texts.T("Ngày kết thúc phải sau ngày bắt đầu."));
     }
 }
 

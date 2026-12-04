@@ -1,0 +1,4 @@
+{
+  "Format phải là csv hoặc xlsx.": "Format must be csv or xlsx.",
+  "decision phải là Approved, Rejected hoặc Returned.": "decision must be Approved, Rejected or Returned."
+}

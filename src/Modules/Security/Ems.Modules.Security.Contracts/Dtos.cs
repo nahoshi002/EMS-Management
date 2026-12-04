@@ -28,8 +28,15 @@ public sealed record UserRoleDto(
     Guid Id, Guid UserId, Guid RoleId, string RoleCode, string ScopeType, Guid? ScopeId,
     DateTimeOffset EffectiveFrom, DateTimeOffset? EffectiveTo, bool IsEffective, string RowVersion) : IVersionedDto;
 
-/// <summary><paramref name="EmployeeId"/>: nhân viên gắn với tài khoản (null nếu không gắn) – để giao diện mặc định "người phụ trách là tôi" khi chọn theo nhân viên.</summary>
-public sealed record CurrentUserDto(Guid UserId, Guid CompanyId, string LoginName, string Type, IReadOnlyCollection<string> Permissions, Guid? EmployeeId);
+/// <summary>
+/// <paramref name="EmployeeId"/>: nhân viên gắn với tài khoản (null nếu không gắn) – để giao diện mặc định "người phụ trách là tôi" khi chọn theo nhân viên.
+/// <paramref name="Language"/>: ngôn ngữ giao diện lưu theo tài khoản (vi | en, 2026-11-29).
+/// </summary>
+public sealed record CurrentUserDto(Guid UserId, Guid CompanyId, string LoginName, string Type, IReadOnlyCollection<string> Permissions, Guid? EmployeeId,
+    string Language);
+
+/// <summary>Đổi ngôn ngữ giao diện của chính mình.</summary>
+public sealed record SetMyLanguageRequest(string? Language);
 
 // Thân yêu cầu HTTP.
 

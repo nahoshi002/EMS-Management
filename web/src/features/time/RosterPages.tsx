@@ -5,7 +5,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
@@ -16,10 +15,11 @@ import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type RosterView = Schemas['RosterViewDto'];
 type ShiftSetting = Schemas['ShiftSettingViewDto'];
-const r = vi.time.roster;
+const r = tx.time.roster;
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 function useShiftSettings() {
@@ -72,7 +72,7 @@ function RosterList() {
           { title: r.department, render: (_, x) => departments.name(x.departmentId) },
           { title: r.period, render: (_, x) => `${formatDate(x.startDate)} – ${formatDate(x.endDate)}` },
           { title: r.version, dataIndex: 'versionNumber' },
-          { title: vi.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
           { title: r.note, dataIndex: 'note', ellipsis: true },
         ]}
       />
@@ -117,7 +117,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
   );
   const submit = useApiMutation(
     () => unwrap(api.POST('/api/v1/Roster/{id}/Submit', { params: { path: { id: d!.roster.id } } })),
-    { invalidate: [['roster']], success: vi.common.submitted },
+    { invalidate: [['roster']], success: tx.common.submitted },
   );
   const cancel = useApiMutation(
     () => unwrap(api.POST('/api/v1/Roster/{id}/Cancel', { params: { path: { id: d!.roster.id } }, headers: tag })),
@@ -148,7 +148,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
   const code = (shiftId?: string | null) => (shiftId ? (shifts.byId.get(shiftId)?.shift.code ?? '?') : '');
   const shortagesByDate = (date: string) => lookup.shortages.get(date) ?? [];
   const options = useMemo(
-    () => shifts.list.map((s: ShiftSetting) => ({ value: s.shift.id, label: `${s.shift.code}${s.kind === 'Duty' ? vi.shared.duty : ''}` })),
+    () => shifts.list.map((s: ShiftSetting) => ({ value: s.shift.id, label: `${s.shift.code}${s.kind === 'Duty' ? tx.shared.duty : ''}` })),
     [shifts.list],
   );
   // Chỉ ô đang sửa mới là ô chọn (trước đây mọi ô đều là Select – hàng nghìn ô chọn trên một bảng).
@@ -156,7 +156,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
 
   return (
     <Drawer open={id !== null} onClose={onClose} width="95%" destroyOnHidden
-      title={d ? `${r.title} · ${departments.name(d.roster.departmentId)} · ${formatDate(d.roster.startDate)}–${formatDate(d.roster.endDate)} · v${d.roster.versionNumber}` : vi.common.loading}>
+      title={d ? `${r.title} · ${departments.name(d.roster.departmentId)} · ${formatDate(d.roster.startDate)}–${formatDate(d.roster.endDate)} · v${d.roster.versionNumber}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {d && (
         <Space direction="vertical" style={{ width: '100%' }}>
@@ -169,7 +169,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
               <ConfirmButton title={submitLabel.title()} onConfirm={() => submit.mutate()}>{submitLabel.label}</ConfirmButton>
             )}
             {d.roster.status === 'Published' && can(P.roster.manage) && <Button onClick={() => setVersionOpen(true)}>{r.newVersion}</Button>}
-            {manage && <ConfirmButton title={`${vi.common.cancel}?`} onConfirm={() => cancel.mutate()}>{vi.common.cancel}</ConfirmButton>}
+            {manage && <ConfirmButton title={`${tx.common.cancel}?`} onConfirm={() => cancel.mutate()}>{tx.common.cancel}</ConfirmButton>}
           </Space>
           {d.roster.note && <Alert type="info" showIcon message={d.roster.note} />}
           {d.violations.length > 0 && (
@@ -187,7 +187,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
             scroll={{ x: 'max-content' }}
             dataSource={d.employees}
             columns={[
-              { title: vi.time.employee, fixed: 'left', width: 200, render: (_, e) => <><b>{e.code}</b> {e.name}</> },
+              { title: tx.time.employee, fixed: 'left', width: 200, render: (_, e) => <><b>{e.code}</b> {e.name}</> },
               ...dates.map((date) => {
                 const shortage = shortagesByDate(date);
                 return {
@@ -228,7 +228,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
               }),
               { title: r.load, fixed: 'right', width: 140, render: (_, e) => {
                 const l = lookup.loads.get(e.employeeId);
-                return l ? `${l.shifts} ca · ${l.nights} đêm · ${l.duties} trực` : '';
+                return l ? tx.misc.rosterLoad(l.shifts, l.nights, l.duties) : '';
               } },
             ]}
           />
@@ -236,7 +236,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
           <FormModal<{ reason: string }> open={versionOpen} title={r.newVersion}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Roster/{id}/New_Version', { params: { path: { id: d.roster.id } }, body: { reason: v.reason } }))}
             invalidate={[['roster']]} onClose={() => setVersionOpen(false)}>
-            <Form.Item name="reason" label={vi.shared.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
+            <Form.Item name="reason" label={tx.shared.reason} rules={required}><Input.TextArea rows={2} /></Form.Item>
           </FormModal>
         </Space>
       )}
@@ -258,7 +258,7 @@ function PatternModal({ open, roster, onClose }: { open: boolean; roster: Roster
       <Form.Item name="rotationPatternId" label={r.pattern} rules={required}>
         <Select options={(patterns.data ?? []).filter((p) => p.pattern.status === 'Active').map((p) => ({ value: p.pattern.id, label: `${p.pattern.code} · ${p.days.map((x) => x ?? '–').join('-')}` }))} />
       </Form.Item>
-      <Form.Item name="employeeIds" label={vi.time.employees} rules={required}>
+      <Form.Item name="employeeIds" label={tx.time.employees} rules={required}>
         <Select mode="multiple" optionFilterProp="label" options={roster.employees.map((e) => ({ value: e.employeeId, label: `${e.code} ${e.name}` }))} />
       </Form.Item>
       <Form.Item name="cycleStart" label={r.cycleStart} extra={r.cycleStartHint}><DatePicker format="DD/MM/YYYY" /></Form.Item>
@@ -297,8 +297,8 @@ function RequirementsTab() {
           { title: r.position, render: (_, x) => (x.positionId ? positions.name(x.positionId) : r.anyPosition) },
           { title: r.minCount, dataIndex: 'minCount' },
           { title: r.days, dataIndex: 'daysOfWeek' },
-          { title: vi.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
-          { title: '', render: (_, x) => can(P.roster.manage) && <Button size="small" onClick={() => setEditing(x)}>{vi.common.edit}</Button> },
+          { title: tx.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
+          { title: '', render: (_, x) => can(P.roster.manage) && <Button size="small" onClick={() => setEditing(x)}>{tx.common.edit}</Button> },
         ]}
       />
       <FormModal<Schemas['SaveStaffingRequirementRequest'] & { active?: boolean }> open={editing !== null} title={r.requirements}
@@ -307,7 +307,7 @@ function RequirementsTab() {
           rowVersion: current.rowVersion,
           reload: async () => {
             const x = (await unwrap(api.GET('/api/v1/Staffing_Requirement', { params: { query: { Department_ID: current.departmentId } } }))).find((y) => y.id === current.id);
-            if (!x) throw new Error(vi.common.notFound);
+            if (!x) throw new Error(tx.common.notFound);
             return { values: { ...x, active: x.status === 'Active' }, rowVersion: x.rowVersion };
           },
           compare: [
@@ -353,10 +353,10 @@ function PatternsTab() {
         rowKey={(x) => x.pattern.id} size="small" loading={q.isFetching} dataSource={q.data ?? []}
         columns={[
           { title: r.code, render: (_, x) => x.pattern.code },
-          { title: vi.common.name, render: (_, x) => x.pattern.name },
+          { title: tx.common.name, render: (_, x) => x.pattern.name },
           { title: r.cycle, render: (_, x) => x.days.map((d) => d ?? '–').join(' · ') },
-          { title: vi.common.status, render: (_, x) => <StatusTag status={x.pattern.status} /> },
-          { title: '', render: (_, x) => can(P.roster.manage) && <Button size="small" onClick={() => setEditing(x)}>{vi.common.edit}</Button> },
+          { title: tx.common.status, render: (_, x) => <StatusTag status={x.pattern.status} /> },
+          { title: '', render: (_, x) => can(P.roster.manage) && <Button size="small" onClick={() => setEditing(x)}>{tx.common.edit}</Button> },
         ]}
       />
       <FormModal<{ code: string; name: string; days: string; active?: boolean }> open={editing !== null} title={r.patterns}
@@ -365,11 +365,11 @@ function PatternsTab() {
           rowVersion: current.pattern.rowVersion,
           reload: async () => {
             const x = (await unwrap(api.GET('/api/v1/Rotation_Pattern'))).find((y) => y.pattern.id === current.pattern.id);
-            if (!x) throw new Error(vi.common.notFound);
+            if (!x) throw new Error(tx.common.notFound);
             return { values: patternValues(x), rowVersion: x.pattern.rowVersion };
           },
           compare: [
-            { name: 'name', label: vi.common.name },
+            { name: 'name', label: tx.common.name },
             { name: 'days', label: r.cycle },
             { name: 'active', label: r.active },
           ],
@@ -383,7 +383,7 @@ function PatternsTab() {
         }}
         invalidate={[['roster']]} onClose={() => setEditing(null)}>
         <Form.Item name="code" label={r.code} rules={required}><Input disabled={!!current} /></Form.Item>
-        <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
+        <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
         <Form.Item name="days" label={r.cycle} rules={required} extra={r.cycleHint}><Input placeholder="S,C,D,-" /></Form.Item>
         {current && <Form.Item name="active" valuePropName="checked"><Checkbox>{r.active}</Checkbox></Form.Item>}
       </FormModal>
@@ -402,12 +402,12 @@ function ShiftSettingsTab() {
         rowKey={(x) => x.shift.id} size="small" loading={shifts.query.isFetching} dataSource={shifts.list}
         columns={[
           { title: r.code, render: (_, x) => x.shift.code },
-          { title: vi.common.name, render: (_, x) => x.shift.name },
+          { title: tx.common.name, render: (_, x) => x.shift.name },
           { title: r.hours, render: (_, x) => `${x.shift.startTime.slice(0, 5)}–${x.shift.endTime.slice(0, 5)}${x.shift.crossesMidnight ? ' (+1)' : ''}` },
           { title: r.kind, render: (_, x) => <Tag color={x.kind === 'Duty' ? 'purple' : 'blue'}>{r.kinds[x.kind] ?? x.kind}</Tag> },
           { title: r.night, render: (_, x) => (x.isNight ? '✓' : '') },
-          { title: r.restAfter, render: (_, x) => (x.restAfterMinutes ? `${x.restAfterMinutes / 60} giờ` : r.defaultRest) },
-          { title: '', render: (_, x) => can(P.roster.manage) && <Button size="small" onClick={() => setEditing(x)}>{vi.common.edit}</Button> },
+          { title: r.restAfter, render: (_, x) => (x.restAfterMinutes ? tx.misc.hours(String(x.restAfterMinutes / 60)) : r.defaultRest) },
+          { title: '', render: (_, x) => can(P.roster.manage) && <Button size="small" onClick={() => setEditing(x)}>{tx.common.edit}</Button> },
         ]}
       />
       <FormModal<Schemas['SaveShiftSettingRequest']> open={editing !== null} title={editing ? `${r.shiftSettings} · ${editing.shift.code}` : ''}

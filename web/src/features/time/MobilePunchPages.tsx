@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { GoogleMap, useMapConfig } from "@/shared/GoogleMap";
@@ -16,10 +15,11 @@ import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Zone = Schemas['AttendanceGeofenceDto'];
 type Punch = Schemas['MobilePunchViewDto'];
-const t = vi.time.mobile;
+const t = tx.time.mobile;
 // Google Maps (quyết định 2026-11-23): liên kết mở Google Maps không cần API key; bản đồ nhúng dùng key ở Cấu hình hệ thống.
 const mapUrl = (lat: number, lon: number) => `https://www.google.com/maps?q=${lat},${lon}`;
 
@@ -71,9 +71,9 @@ export function GeofencesPage() {
               title: '',
               render: (_, z) => manage && (
                 <Space>
-                  <Button size="small" onClick={() => setEditing(z)}>{vi.common.edit}</Button>
-                  <ConfirmButton title={`${z.status === 'Active' ? vi.common.deactivate : vi.common.activate}?`} onConfirm={() => toggle.mutate(z)}>
-                    {z.status === 'Active' ? vi.common.deactivate : vi.common.activate}
+                  <Button size="small" onClick={() => setEditing(z)}>{tx.common.edit}</Button>
+                  <ConfirmButton title={`${z.status === 'Active' ? tx.common.deactivate : tx.common.activate}?`} onConfirm={() => toggle.mutate(z)}>
+                    {z.status === 'Active' ? tx.common.deactivate : tx.common.activate}
                   </ConfirmButton>
                 </Space>
               ),
@@ -84,7 +84,7 @@ export function GeofencesPage() {
       <FormModal<Schemas["SaveGeofenceRequest"]>
         open={editing !== null}
         width={760}
-        title={current ? `${vi.common.edit} · ${current.code}` : t.addGeofence}
+        title={current ? `${tx.common.edit} · ${current.code}` : t.addGeofence}
         initialValues={current
           ? { code: current.code, name: current.name, latitude: current.latitude, longitude: current.longitude, radiusMeters: current.radiusMeters, departmentId: current.departmentId }
           : { radiusMeters: 200 }}
@@ -92,7 +92,7 @@ export function GeofencesPage() {
           rowVersion: current.rowVersion,
           reload: async () => {
             const x = (await unwrap(api.GET('/api/v1/Attendance_Geofence', { params: { query: { Include_Inactive: true } } }))).find((y) => y.id === current.id);
-            if (!x) throw new Error(vi.common.notFound);
+            if (!x) throw new Error(tx.common.notFound);
             return { values: { code: x.code, name: x.name, latitude: x.latitude, longitude: x.longitude, radiusMeters: x.radiusMeters, departmentId: x.departmentId }, rowVersion: x.rowVersion };
           },
           compare: [
@@ -199,7 +199,7 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
               <>
                 {r.punch.accuracyMeters != null ? `±${t.meters(r.punch.accuracyMeters)}` : '—'}
                 {r.punch.latitude != null && r.punch.longitude != null && (
-                  <div><a href={mapUrl(r.punch.latitude, r.punch.longitude)} target="_blank" rel="noreferrer">{t.map}</a>{mapKey && <> · <a onClick={() => setViewing(r)}>{vi.maps.view}</a></>}</div>
+                  <div><a href={mapUrl(r.punch.latitude, r.punch.longitude)} target="_blank" rel="noreferrer">{t.map}</a>{mapKey && <> · <a onClick={() => setViewing(r)}>{tx.maps.view}</a></>}</div>
                 )}
               </>
             ),
@@ -229,7 +229,7 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
         {viewing?.punch.latitude != null && viewing.punch.longitude != null && (
           <GoogleMap height={380}
             circles={(zones.data ?? []).map((z) => ({ key: z.id, name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters }))}
-            points={[{ key: viewing.punch.id, latitude: viewing.punch.latitude, longitude: viewing.punch.longitude, title: vi.maps.punchPoint }]} />
+            points={[{ key: viewing.punch.id, latitude: viewing.punch.latitude, longitude: viewing.punch.longitude, title: tx.maps.punchPoint }]} />
         )}
       </Modal>
       <ReasonModal
@@ -259,7 +259,7 @@ function GeofenceMapField({ others }: { others: Zone[] }) {
   if (!config.data?.googleApiKey) return null;
   const has = typeof latitude === 'number' && typeof longitude === 'number';
   return (
-    <Form.Item label={vi.maps.title} extra={vi.maps.pickHint}>
+    <Form.Item label={tx.maps.title} extra={tx.maps.pickHint}>
       <GoogleMap height={320}
         circles={others.map((z) => ({ key: z.id, name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters, color: '#8c8c8c' }))}
         editable={has ? { key: 'edit', name: '', latitude: latitude!, longitude: longitude!, radiusMeters: radius } : null}

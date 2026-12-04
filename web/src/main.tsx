@@ -1,14 +1,20 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@/shared/dates';
 import '@/shared/global.css';
-import { App } from './App';
+import { initI18n } from '@/i18n';
 
-const root = document.getElementById('root');
-if (!root) throw new Error('Thiếu phần tử #root.');
+// Đa ngôn ngữ (ADR-0013): chọn từ điển TRƯỚC khi nạp giao diện – mọi module dùng `tx` (kể cả ở cấp module) đều nhận đúng ngôn ngữ.
+async function start() {
+  await initI18n();
+  await import('@/shared/dates');
+  const { App } = await import('./App');
+  const root = document.getElementById('root');
+  if (!root) throw new Error('Thiếu phần tử #root.');
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+void start();

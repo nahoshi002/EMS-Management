@@ -445,3 +445,44 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261129155057_Translations'
+)
+BEGIN
+    CREATE TABLE [Platform].[Translation] (
+        [Translation_ID] uniqueidentifier NOT NULL,
+        [Translation_Language] nvarchar(10) NOT NULL,
+        [Translation_Key] nvarchar(400) NOT NULL,
+        [Translation_Value] nvarchar(max) NOT NULL,
+        [Translation_Created_At] datetimeoffset NOT NULL,
+        [Translation_Created_By_User_ID] uniqueidentifier NULL,
+        [Translation_Updated_At] datetimeoffset NULL,
+        [Translation_Updated_By_User_ID] uniqueidentifier NULL,
+        [Translation_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Translation] PRIMARY KEY ([Translation_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261129155057_Translations'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Translation_Company_ID_Translation_Language_Translation_Key] ON [Platform].[Translation] ([Company_ID], [Translation_Language], [Translation_Key]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261129155057_Translations'
+)
+BEGIN
+    INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
+    VALUES (N'20261129155057_Translations', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

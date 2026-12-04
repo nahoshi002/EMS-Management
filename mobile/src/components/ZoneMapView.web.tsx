@@ -1,5 +1,6 @@
 import { createElement, memo, useMemo } from 'react';
 import { View } from 'react-native';
+import { tx } from '@/i18n';
 import { zoneMapHtml, type MapPosition, type MapZone } from '@/lib/zoneMap';
 
 /**
@@ -14,7 +15,7 @@ export const ZoneMapView = memo(function ZoneMapView({ apiKey, mapId, zones, pos
   return (
     <View style={{ height, borderRadius: 12, overflow: 'hidden' }} testID="zone-map">
       {createElement('iframe', {
-        title: 'Bản đồ vùng chấm công',
+        title: tx.misc.mapTitle,
         srcDoc: html,
         style: { border: 0, width: '100%', height: '100%' },
       })}

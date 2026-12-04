@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { Form, Input } from 'antd';
 import { describe, expect, it, vi as vitest } from 'vitest';
 import { ApiError } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { renderWithProviders } from '@/test/render';
 import { EntityFormModal } from './EntityFormModal';
+import { tx } from '@/i18n';
 
 interface Branch {
   id: string;
@@ -58,7 +58,7 @@ describe('EntityFormModal – xung đột phiên bản (412)', { timeout: 15_000
   it('gửi If-Match theo Row_Version của bản đang mở', async () => {
     const update = vitest.fn(async () => ({}));
     const { onClose } = setup(update);
-    await userEvent.click(screen.getByRole('button', { name: vi.common.save }));
+    await userEvent.click(screen.getByRole('button', { name: tx.common.save }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(update).toHaveBeenCalledWith(original, { code: 'CN01', name: 'Chi nhánh cũ' }, 'v1');
   });
@@ -70,15 +70,15 @@ describe('EntityFormModal – xung đột phiên bản (412)', { timeout: 15_000
     const name = screen.getByLabelText('Tên');
     await userEvent.clear(name);
     await userEvent.type(name, 'Bản nháp của tôi');
-    await userEvent.click(screen.getByRole('button', { name: vi.common.save }));
+    await userEvent.click(screen.getByRole('button', { name: tx.common.save }));
 
-    expect(await screen.findByText(vi.errors.conflictTitle)).toBeInTheDocument();
+    expect(await screen.findByText(tx.errors.conflictTitle)).toBeInTheDocument();
     expect(reload).toHaveBeenCalledWith('b1');
     expect(screen.getByText('Người khác đã sửa')).toBeInTheDocument();
     expect(screen.getByLabelText('Tên')).toHaveValue('Bản nháp của tôi');
     expect(onClose).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: vi.errors.conflictUseMine }));
+    await userEvent.click(screen.getByRole('button', { name: tx.errors.conflictUseMine }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(update).toHaveBeenLastCalledWith(original, { code: 'CN01', name: 'Bản nháp của tôi' }, 'v2');
   });
@@ -87,10 +87,10 @@ describe('EntityFormModal – xung đột phiên bản (412)', { timeout: 15_000
     const update = vitest.fn().mockRejectedValueOnce(conflict());
     setup(update);
     await userEvent.type(screen.getByLabelText('Tên'), ' x');
-    await userEvent.click(screen.getByRole('button', { name: vi.common.save }));
-    await userEvent.click(await screen.findByRole('button', { name: vi.errors.conflictUseServer }));
+    await userEvent.click(screen.getByRole('button', { name: tx.common.save }));
+    await userEvent.click(await screen.findByRole('button', { name: tx.errors.conflictUseServer }));
     expect(screen.getByLabelText('Tên')).toHaveValue('Người khác đã sửa');
-    expect(screen.queryByText(vi.errors.conflictTitle)).not.toBeInTheDocument();
+    expect(screen.queryByText(tx.errors.conflictTitle)).not.toBeInTheDocument();
   });
 
   it('lỗi trường từ máy chủ hiện ngay dưới ô nhập', async () => {
@@ -98,7 +98,7 @@ describe('EntityFormModal – xung đột phiên bản (412)', { timeout: 15_000
       new ApiError(400, { title: 'Dữ liệu không hợp lệ', fieldErrors: { Name: ['Tên quá dài.'] } }),
     );
     setup(update);
-    await userEvent.click(screen.getByRole('button', { name: vi.common.save }));
+    await userEvent.click(screen.getByRole('button', { name: tx.common.save }));
     expect(await screen.findByText('Tên quá dài.')).toBeInTheDocument();
   });
 });

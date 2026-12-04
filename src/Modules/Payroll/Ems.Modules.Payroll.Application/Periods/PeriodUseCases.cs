@@ -49,7 +49,7 @@ public sealed record SetPayrollItemsCommand(Guid PeriodId, IReadOnlyList<Payroll
 
 internal sealed class SetPayrollItemsValidator : FluentValidation.AbstractValidator<SetPayrollItemsCommand>
 {
-    public SetPayrollItemsValidator() => RuleFor(x => x.Items).NotNull().WithMessage("Thiếu danh sách khoản phát sinh (items).");
+    public SetPayrollItemsValidator() => RuleFor(x => x.Items).NotNull().WithMessage(_ => Texts.T("Thiếu danh sách khoản phát sinh (items)."));
 }
 
 [RequirePermission(PayrollPermissions.PeriodManage)]

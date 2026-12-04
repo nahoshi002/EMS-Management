@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
+import { LanguageSwitch } from '@/shared/LanguageSwitch';
 
-const t = vi.crm.publicSurvey;
+const t = tx.crm.publicSurvey;
 
 /** Trang khảo sát hài lòng công khai (chốt 2026-11-14): không cần đăng nhập – mã trong đường dẫn là bằng chứng; trả lời một lần, trước hạn. */
 export function PublicSurveyPage() {
@@ -40,7 +41,7 @@ export function PublicSurveyPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '48px 16px', background: '#f5f5f5' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '48px 16px', background: '#f5f5f5' }}>
       <Card title={t.title} style={{ width: '100%', maxWidth: 560 }}>
         {q.isLoading && <Spin />}
         {q.error && <Result status="warning" title={t.notFound} />}
@@ -62,6 +63,7 @@ export function PublicSurveyPage() {
           </Space>
         )}
       </Card>
+      <div style={{ marginTop: 12 }}><LanguageSwitch /></div>
     </div>
   );
 }

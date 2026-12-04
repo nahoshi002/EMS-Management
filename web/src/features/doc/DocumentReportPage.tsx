@@ -4,13 +4,13 @@ import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { DepartmentSelect } from '@/shared/pickers';
 import { BarList, ChartCard, RateMeter } from '@/shared/charts';
 import { ReportFileButtons } from '@/shared/PageParts';
+import { tx } from '@/i18n';
 
-const t = vi.document;
+const t = tx.document;
 type Count = Schemas['DocumentReportCountDto'];
 
 /** Phân bố theo nhóm: thanh ngang xếp hạng, số ghi trực tiếp (ui-gaps 2026-11-22: báo cáo dạng biểu đồ). */
@@ -57,16 +57,16 @@ export function DocumentReportPage() {
           <Alert type="info" showIcon message={r.basis} description={t.autoArchiveHint} />
           <Row gutter={[16, 16]}>
             <Col xs={24}>
-              <ChartCard title={vi.charts.completion}>
-                <RateMeter label={vi.charts.assignmentsDone} part={r.assignmentsDone} total={r.assignments} />
-                <RateMeter label={vi.charts.assignmentsOnTime} part={r.assignmentsDoneOnTime} total={r.assignmentsDone} warnBelow={0.9} />
-                <RateMeter label={vi.charts.readsConfirmed} part={r.readersConfirmed} total={r.readersRequired} />
+              <ChartCard title={tx.charts.completion}>
+                <RateMeter label={tx.charts.assignmentsDone} part={r.assignmentsDone} total={r.assignments} />
+                <RateMeter label={tx.charts.assignmentsOnTime} part={r.assignmentsDoneOnTime} total={r.assignmentsDone} warnBelow={0.9} />
+                <RateMeter label={tx.charts.readsConfirmed} part={r.readersConfirmed} total={r.readersRequired} />
               </ChartCard>
             </Col>
             <Col xs={24} lg={12}><CountTable title={t.department} rows={r.byDepartment} /></Col>
             <Col xs={24} lg={12}><CountTable title={t.type} rows={r.byType} /></Col>
             <Col xs={24} md={8}><CountTable title={t.direction} rows={r.byDirection} label={(v) => t.directions[v] ?? v} /></Col>
-            <Col xs={24} md={8}><CountTable title={t.statusLabel} rows={r.byStatus} label={(v) => (vi.status as Record<string, string>)[v] ?? v} /></Col>
+            <Col xs={24} md={8}><CountTable title={t.statusLabel} rows={r.byStatus} label={(v) => (tx.status as Record<string, string>)[v] ?? v} /></Col>
             <Col xs={24} md={8}><CountTable title={t.urgency} rows={r.byUrgency} label={(v) => t.urgencies[v] ?? v} /></Col>
           </Row>
           <Typography.Text type="secondary">{formatDateTime(r.generatedAt)}</Typography.Text>

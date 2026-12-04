@@ -1,4 +1,5 @@
 import * as AuthSession from 'expo-auth-session';
+import { language } from '@/i18n';
 import * as WebBrowser from 'expo-web-browser';
 import { normalizeServerUrl, type TokenSource } from '@/api/client';
 import type { StoredSession } from './session';
@@ -55,6 +56,7 @@ export async function signInWithBrowser(server: string): Promise<StoredSession |
     redirectUri: redirectUri(),
     responseType: AuthSession.ResponseType.Code,
     usePKCE: true,
+    extraParams: { ui_locales: language }, // trang đăng nhập của máy chủ cùng ngôn ngữ app (ADR-0013)
   });
   const result = await request.promptAsync(discovery);
   if (result.type === 'cancel' || result.type === 'dismiss') return null;

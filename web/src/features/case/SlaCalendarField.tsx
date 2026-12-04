@@ -1,7 +1,7 @@
 import { Button, DatePicker, Space, Table, TimePicker, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { vi } from '@/i18n/vi';
 import { dayjs } from '@/shared/dates';
+import { tx } from '@/i18n';
 
 /**
  * Lịch làm việc của chính sách SLA (FR-CASE-004) nhập bằng bảng ngày/khung giờ + ngày nghỉ thay cho JSON thô (ui-gaps 2026-11-22).
@@ -43,7 +43,7 @@ export interface SlaCalendarProblem {
 
 /** Kiểm tra giống máy chủ: giờ cuối sau giờ đầu, không chồng lấn, có ít nhất một khung giờ. */
 export function findSlaCalendarProblem(c: SlaCalendar | null): SlaCalendarProblem | null {
-  const t = vi.cs.calendarForm;
+  const t = tx.cs.calendarForm;
   if (!c) return { message: t.invalid };
   let any = false;
   for (const d of DAYS) {
@@ -63,7 +63,7 @@ export const validateSlaCalendar = (c: SlaCalendar | null): string | null => fin
 
 /** Ô nhập cho Form.Item: value/onChange là chuỗi JSON. */
 export function SlaCalendarField({ value, onChange }: { value?: string; onChange?: (v: string) => void }) {
-  const t = vi.cs.calendarForm;
+  const t = tx.cs.calendarForm;
   const parsed = parseSlaCalendar(value);
   if (value && !parsed) {
     return (
@@ -141,7 +141,7 @@ export function SlaCalendarField({ value, onChange }: { value?: string; onChange
 export function summarizeSlaCalendar(raw: unknown): string {
   const c = parseSlaCalendar(typeof raw === 'string' ? raw : null);
   if (!c) return '—';
-  const t = vi.cs.calendarForm;
+  const t = tx.cs.calendarForm;
   const days = DAYS.filter((d) => (c.days[d] ?? []).length).map((d) => `${t.days[d]} ${(c.days[d] ?? []).map((w) => `${w[0]}–${w[1]}`).join(', ')}`);
   return [...days, c.holidays.length ? `${t.holidays}: ${c.holidays.length}` : ''].filter(Boolean).join('; ');
 }

@@ -13,7 +13,20 @@ public interface INotificationPublisher
 }
 
 /// <param name="SourceType">Tên thực thể sổ 06 của hồ sơ nguồn (vd Equipment_Certificate) – mở hồ sơ kiểm tra quyền theo loại này.</param>
-public sealed record NotificationRequest(IReadOnlyCollection<Guid> UserIds, string SourceType, Guid SourceId, string Title, string DeduplicationPrefix);
+/// <param name="Title">Tiêu đề tiếng Việt (khi không có <see cref="LocalizedTitle"/>).</param>
+public sealed record NotificationRequest(IReadOnlyCollection<Guid> UserIds, string SourceType, Guid SourceId, string Title, string DeduplicationPrefix)
+{
+    /// <summary>
+    /// Đa ngôn ngữ (ADR-0013): tạo tiêu đề theo ngôn ngữ của TỪNG người nhận – hàm được gọi một lần cho mỗi ngôn ngữ, trong phạm vi
+    /// <c>LanguageContext.Use(ngôn ngữ người nhận)</c>, nên viết <c>() =&gt; Texts.F("…{0}…", x)</c>. Tiêu đề lưu theo ngôn ngữ lúc tạo.
+    /// </summary>
+    public Func<string>? LocalizedTitle { get; init; }
+
+    /// <summary>Thông báo có tiêu đề theo ngôn ngữ người nhận.</summary>
+    public static NotificationRequest Localized(IReadOnlyCollection<Guid> userIds, string sourceType, Guid sourceId, Func<string> title,
+        string deduplicationPrefix) =>
+        new(userIds, sourceType, sourceId, "", deduplicationPrefix) { LocalizedTitle = title };
+}
 
 /// <summary>Thông báo của người đang đăng nhập. <paramref name="Category"/>: nhóm suy từ loại hồ sơ nguồn (Case, Document, Personnel,
 /// Schedule, Equipment, Other).</summary>

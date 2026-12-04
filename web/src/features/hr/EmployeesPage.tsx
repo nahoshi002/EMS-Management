@@ -6,7 +6,6 @@ import { useSearchParams } from 'react-router-dom';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDate, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
@@ -18,6 +17,7 @@ import { useListState } from '@/shared/useListState';
 import { EmployeeDrawer, type EmployeeTab } from './EmployeeDrawer';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
+import { tx } from '@/i18n';
 
 type Employee = Schemas['EmployeeDto'];
 
@@ -100,11 +100,11 @@ export function EmployeesPage() {
 
   const submit = useApiMutation(
     (e: Employee) => unwrap(api.POST('/api/v1/Employee/{id}/Submit', { params: { path: { id: e.id } } })),
-    { invalidate: [['employee'], ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
+    { invalidate: [['employee'], ['workflowTask'], ['workflowProgress']], success: tx.common.submitted },
   );
 
   return (
-    <Card title={vi.employee.title}>
+    <Card title={tx.employee.title}>
       <ViewFilterTag view={contractDays ? 'Contract_Expiring' : undefined} onClear={() => { setContractDays(undefined); url.clear('Contract_Expiring_Days'); list.resetPage(); }} />
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
@@ -116,7 +116,7 @@ export function EmployeesPage() {
           <>
             <Select
               allowClear
-              placeholder={vi.common.status}
+              placeholder={tx.common.status}
               style={{ width: 170 }}
               options={statusOptions(['Draft', 'Active', 'Inactive'])}
               value={status}
@@ -129,7 +129,7 @@ export function EmployeesPage() {
               allowClear
               showSearch
               filterOption={filterOption}
-              placeholder={vi.employee.department}
+              placeholder={tx.employee.department}
               style={{ width: 240 }}
               options={departments.options}
               value={departmentId}
@@ -148,36 +148,36 @@ export function EmployeesPage() {
         pagination={list.pagination(q.data)}
         scroll={{ x: 1000 }}
         columns={list.columns([
-          { title: vi.common.code, dataIndex: 'code', width: 110 },
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.employee.birthDate, dataIndex: 'birthDate', width: 110, render: formatDate },
-          { title: vi.employee.email, dataIndex: 'email' },
-          { title: vi.employee.phone, dataIndex: 'phone', width: 130 },
-          { title: vi.employee.hireDate, dataIndex: 'hireDate', width: 120, render: formatDate },
-          { title: vi.common.status, dataIndex: 'status', width: 170, render: (s: string, e) => <><StatusTag status={s} />{s === 'Draft' && <WorkflowProgressButton resourceType="Employee" resourceId={e.id} />}</> },
+          { title: tx.common.code, dataIndex: 'code', width: 110 },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.employee.birthDate, dataIndex: 'birthDate', width: 110, render: formatDate },
+          { title: tx.employee.email, dataIndex: 'email' },
+          { title: tx.employee.phone, dataIndex: 'phone', width: 130 },
+          { title: tx.employee.hireDate, dataIndex: 'hireDate', width: 120, render: formatDate },
+          { title: tx.common.status, dataIndex: 'status', width: 170, render: (s: string, e) => <><StatusTag status={s} />{s === 'Draft' && <WorkflowProgressButton resourceType="Employee" resourceId={e.id} />}</> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 320,
             render: (_, e) => (
               <Space wrap>
                 {can(P.employee.update) && (
                   <Button size="small" onClick={() => setEditing(e)}>
-                    {vi.common.edit}
+                    {tx.common.edit}
                   </Button>
                 )}
                 <Button size="small" onClick={() => setProfile({ employee: e })}>
-                  {vi.hr.detail}
+                  {tx.hr.detail}
                 </Button>
                 {e.status === 'Draft' && can(P.employee.submit) && (
                   <SubmitButton resourceType="Employee" onConfirm={() => submit.mutate(e)} />
                 )}
                 {e.status !== 'Draft' && can(P.employee.update) && (
                   <ConfirmButton
-                    title={`${e.status === 'Active' ? vi.common.deactivate : vi.common.activate} ${e.code}?`}
+                    title={`${e.status === 'Active' ? tx.common.deactivate : tx.common.activate} ${e.code}?`}
                     danger={e.status === 'Active'}
                     onConfirm={() => toggle.mutate(e)}
                   >
-                    {e.status === 'Active' ? vi.common.deactivate : vi.common.activate}
+                    {e.status === 'Active' ? tx.common.deactivate : tx.common.activate}
                   </ConfirmButton>
                 )}
               </Space>
@@ -187,7 +187,7 @@ export function EmployeesPage() {
       />
       <EntityFormModal<Employee, Values>
         open={editing !== undefined}
-        title={editing ? `${vi.common.edit} ${editing.code}` : `${vi.common.create} ${vi.employee.title.toLowerCase()}`}
+        title={editing ? `${tx.common.edit} ${editing.code}` : `${tx.common.create} ${tx.employee.title.toLowerCase()}`}
         entity={editing}
         toValues={(e) => ({
           code: e.code,
@@ -204,13 +204,13 @@ export function EmployeesPage() {
         }
         reload={(id) => unwrap(api.GET('/api/v1/Employee/{id}', { params: { path: { id } } }))}
         compare={[
-          { name: 'code', label: vi.common.code },
-          { name: 'name', label: vi.common.name },
-          { name: 'birthDate', label: vi.employee.birthDate },
-          { name: 'email', label: vi.employee.email },
-          { name: 'phone', label: vi.employee.phone },
-          ...(canIdentity ? [{ name: 'identityNumber' as const, label: vi.employee.identityNumber }] : []),
-          { name: 'hireDate', label: vi.employee.hireDate },
+          { name: 'code', label: tx.common.code },
+          { name: 'name', label: tx.common.name },
+          { name: 'birthDate', label: tx.employee.birthDate },
+          { name: 'email', label: tx.employee.email },
+          { name: 'phone', label: tx.employee.phone },
+          ...(canIdentity ? [{ name: 'identityNumber' as const, label: tx.employee.identityNumber }] : []),
+          { name: 'hireDate', label: tx.employee.hireDate },
         ]}
         invalidate={[['employee']]}
         onClose={() => setEditing(undefined)}
@@ -219,42 +219,42 @@ export function EmployeesPage() {
           <>
             <Row gutter={12}>
               <Col span={12}>
-                <Form.Item name="code" label={vi.common.code} rules={[{ required: true, message: vi.common.required }, { max: 50 }]}>
+                <Form.Item name="code" label={tx.common.code} rules={[{ required: true, message: tx.common.required }, { max: 50 }]}>
                   <Input />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="name" label={vi.common.name} rules={[{ required: true, message: vi.common.required }, { max: 255 }]}>
+                <Form.Item name="name" label={tx.common.name} rules={[{ required: true, message: tx.common.required }, { max: 255 }]}>
                   <Input />
                 </Form.Item>
               </Col>
             </Row>
             <Row gutter={12}>
               <Col span={12}>
-                <Form.Item name="birthDate" label={vi.employee.birthDate}>
+                <Form.Item name="birthDate" label={tx.employee.birthDate}>
                   <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="hireDate" label={vi.employee.hireDate}>
+                <Form.Item name="hireDate" label={tx.employee.hireDate}>
                   <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
                 </Form.Item>
               </Col>
             </Row>
             <Row gutter={12}>
               <Col span={12}>
-                <Form.Item name="email" label={vi.employee.email} rules={[{ type: 'email' }]}>
+                <Form.Item name="email" label={tx.employee.email} rules={[{ type: 'email' }]}>
                   <Input />
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item name="phone" label={vi.employee.phone}>
+                <Form.Item name="phone" label={tx.employee.phone}>
                   <Input />
                 </Form.Item>
               </Col>
             </Row>
             {canIdentity && (
-              <Form.Item name="identityNumber" label={vi.employee.identityNumber} rules={[{ max: 50 }]}>
+              <Form.Item name="identityNumber" label={tx.employee.identityNumber} rules={[{ max: 50 }]}>
                 <Input />
               </Form.Item>
             )}

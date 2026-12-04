@@ -122,9 +122,9 @@ public sealed class DbContextCorrectionSource<TContext>(TContext context) : IDat
         foreach (var (column, raw) in values)
         {
             var field = t.Table.Fields.FirstOrDefault(f => string.Equals(f.Column, column, StringComparison.OrdinalIgnoreCase));
-            if (field is null) return Error.Validation("OVERRIDE_FIELD_UNKNOWN", $"Không có cột {column} (hoặc cột bị ẩn).",
+            if (field is null) return Error.Validation("OVERRIDE_FIELD_UNKNOWN", Texts.F("Không có cột {0} (hoặc cột bị ẩn).", column),
                 new Dictionary<string, string[]> { [column] = ["Không có cột này."] });
-            if (field.System) return Error.Validation("OVERRIDE_FIELD_SYSTEM", $"{column} là trường hệ thống, không sửa được.",
+            if (field.System) return Error.Validation("OVERRIDE_FIELD_SYSTEM", Texts.F("{0} là trường hệ thống, không sửa được.", column),
                 new Dictionary<string, string[]> { [column] = ["Trường hệ thống."] });
             var property = entry.Property(field.Property);
             var parsed = CorrectionValues.Parse(field.Column, property.Metadata.ClrType, raw, field.Nullable, field.MaxLength);

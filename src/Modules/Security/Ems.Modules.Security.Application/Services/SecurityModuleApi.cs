@@ -10,6 +10,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Ems.Modules.Security.Application.Services;
 
 /// <summary>Chạy trước khi có phiên (lúc kiểm tra token) nên bỏ bộ lọc công ty và tự lọc theo công ty trong token.</summary>
+/// <summary>Ngôn ngữ người nhận (ADR-0013) cho phân hệ khác qua BuildingBlocks – không cần tham chiếu Contracts của IAM.</summary>
+internal sealed class UserLanguages(ISecurityModuleApi security) : Ems.BuildingBlocks.Application.Localization.IUserLanguages
+{
+    public Task<IReadOnlyDictionary<Guid, string>> GetAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
+        security.GetUserLanguagesAsync(userIds, cancellationToken);
+}
+
 internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider clock) : ISecurityModuleApi
 {
     public async Task<int> LockEmployeeAccountsAsync(Guid employeeId, string reason, CancellationToken cancellationToken = default)
@@ -80,6 +87,14 @@ internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider cloc
             .Select(u => new { EmployeeId = u.EmployeeId!.Value, u.Id }).ToListAsync(cancellationToken);
         // FR-IAM-001: tối đa một tài khoản hoạt động mỗi nhân viên – vẫn chọn một nếu dữ liệu cũ lệch.
         return rows.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.First().Id);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetUserLanguagesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0) return new Dictionary<Guid, string>();
+        var ids = userIds.Distinct().ToList();
+        return await db.UserPreferences.IgnoreQueryFilters().AsNoTracking().Where(p => ids.Contains(p.UserId))
+            .ToDictionaryAsync(p => p.UserId, p => p.Language, cancellationToken);
     }
 
     public async Task<Guid?> FindEffectiveDelegationAsync(Guid fromUserId, Guid toUserId, string resourceType, DateTimeOffset at,

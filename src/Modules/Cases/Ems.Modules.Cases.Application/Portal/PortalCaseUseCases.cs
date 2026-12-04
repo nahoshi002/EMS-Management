@@ -50,21 +50,21 @@ internal sealed class CreatePortalCaseValidator : AbstractValidator<CreatePortal
     public CreatePortalCaseValidator()
     {
         RuleFor(x => x.Type).RequiredText(50);
-        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung hồ sơ.");
+        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung hồ sơ."));
     }
 }
 
 internal sealed class AddPortalMessageValidator : AbstractValidator<AddPortalMessageCommand>
 {
-    public AddPortalMessageValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung.");
+    public AddPortalMessageValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung."));
 }
 
 internal sealed class UploadPortalAttachmentValidator : AbstractValidator<UploadPortalAttachmentCommand>
 {
     public UploadPortalAttachmentValidator()
     {
-        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage("Thiếu tên tệp.");
-        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage("Nội dung tệp không đọc được.");
+        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage(_ => Texts.T("Thiếu tên tệp."));
+        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage(_ => Texts.T("Nội dung tệp không đọc được."));
     }
 }
 
@@ -72,7 +72,7 @@ internal sealed class RecordPortalFeedbackValidator : AbstractValidator<RecordPo
 {
     public RecordPortalFeedbackValidator()
     {
-        RuleFor(x => x.Satisfaction).InclusiveBetween(1, 5).When(x => x.Satisfaction is not null).WithMessage("Mức hài lòng từ 1 đến 5.");
+        RuleFor(x => x.Satisfaction).InclusiveBetween(1, 5).When(x => x.Satisfaction is not null).WithMessage(_ => Texts.T("Mức hài lòng từ 1 đến 5."));
         RuleFor(x => x.Note).MaximumLength(2000);
     }
 }
@@ -164,10 +164,10 @@ internal sealed class PortalCaseHandlers(
         if (item.Status == CaseStatus.Waiting_Info)
         {
             item.ContinueWork();
-            if (await sla.IsPausedAsync(item.Id, cancellationToken)) sla.Record(item, SLAEventType.Resumed, "Khách hàng đã bổ sung qua cổng");
+            if (await sla.IsPausedAsync(item.Id, cancellationToken)) sla.Record(item, SLAEventType.Resumed, LocalizedText.Encode("Khách hàng đã bổ sung qua cổng"));
         }
         await db.SaveChangesAsync(cancellationToken);
-        await NotifyOwnerAsync(item, $"Khách hàng gửi trao đổi mới trong hồ sơ {item.Number}", cancellationToken);
+        await NotifyOwnerAsync(item, () => Texts.F("Khách hàng gửi trao đổi mới trong hồ sơ {0}", item.Number), cancellationToken);
         return await DetailAsync(item, me, cancellationToken);
     }
 
@@ -184,7 +184,7 @@ internal sealed class PortalCaseHandlers(
         db.CaseAttachments.Add(CaseAttachment.Create(item.CompanyId, item.Id, created.Value.Id, fileName, CaseAttachmentVisibility.Public,
             CaseAttachmentOrigin.Requester));
         await db.SaveChangesAsync(cancellationToken);
-        await NotifyOwnerAsync(item, $"Khách hàng gửi tệp {fileName} trong hồ sơ {item.Number}", cancellationToken);
+        await NotifyOwnerAsync(item, () => Texts.F("Khách hàng gửi tệp {0} trong hồ sơ {1}", fileName, item.Number), cancellationToken);
         return await DetailAsync(item, me, cancellationToken);
     }
 
@@ -227,10 +227,10 @@ internal sealed class PortalCaseHandlers(
                             && (c.Status != CaseStatus.Draft || c.CreatedByUserId == me.UserId)
                             && (c.Classification == CaseClassification.Normal || c.CreatedByUserId == me.UserId));
 
-    private async Task NotifyOwnerAsync(Case item, string title, CancellationToken cancellationToken)
+    private async Task NotifyOwnerAsync(Case item, Func<string> title, CancellationToken cancellationToken)
     {
         if (item.OwnerUserId is not { } owner) return;
-        await notifications.PublishAsync(new NotificationRequest([owner], CaseWorkflow.Type, item.Id, title,
+        await notifications.PublishAsync(NotificationRequest.Localized([owner], CaseWorkflow.Type, item.Id, title,
             $"Case_Portal:{item.Id:N}:{Now:yyyyMMddHHmmssfff}"), cancellationToken);
     }
 

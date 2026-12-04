@@ -4,9 +4,9 @@ import { Alert, App, Button, Form, Input, Modal, Space, Spin, Tag, Typography } 
 import { useState } from 'react';
 import { api, downloadFile, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
-const t = vi.signing;
+const t = tx.signing;
 export type SigningInfo = Schemas['SigningRequestInfo'];
 
 const ACTIVE = ['Pending', 'Waiting_Confirm'];
@@ -103,10 +103,10 @@ export function SmartCaSignModal({
               downloadable && info?.status === 'Signed' && (
                 <Button key="dl" type="primary" icon={<DownloadOutlined />} onClick={() => void download()}>{t.download}</Button>
               ),
-              <Button key="close" onClick={close}>{vi.common.close}</Button>,
+              <Button key="close" onClick={close}>{tx.common.close}</Button>,
             ]
           : [
-              <Button key="cancel" onClick={close}>{vi.common.cancel}</Button>,
+              <Button key="cancel" onClick={close}>{tx.common.cancel}</Button>,
               <Button key="ok" type="primary" loading={busy} onClick={() => form.submit()}>{t.start}</Button>,
             ]
       }
@@ -117,7 +117,7 @@ export function SmartCaSignModal({
       {!requestId && (
         <Form form={form} layout="vertical" onFinish={(v) => void submit(v)}>
           <Form.Item name="signerIdNumber" label={t.idNumber} extra={t.idNumberHint}
-            rules={[{ required: true, whitespace: true, message: vi.common.required }, { pattern: /^[0-9A-Za-z-]{6,20}$/, message: t.idNumberHint }]}>
+            rules={[{ required: true, whitespace: true, message: tx.common.required }, { pattern: /^[0-9A-Za-z-]{6,20}$/, message: t.idNumberHint }]}>
             <Input autoComplete="off" maxLength={20} inputMode="numeric" autoFocus />
           </Form.Item>
         </Form>

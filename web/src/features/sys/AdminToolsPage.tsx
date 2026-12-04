@@ -6,14 +6,14 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { UserSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
-const t = vi.adminTools;
+const t = tx.adminTools;
 type TableInfo = Schemas['OverrideTableDto'];
 type RecordInfo = Schemas['OverrideRecordDto'];
 type FieldInfo = Schemas['OverrideFieldDto'];
@@ -98,7 +98,7 @@ function DataTab({ level, reason, setReason }: { level: number; reason: string; 
         pageSize={20}
         columns={[
           { title: t.summary, dataIndex: 'summary', render: (s: string) => s || '—' },
-          { title: vi.common.status, dataIndex: 'status', width: 180, render: (s?: string | null) => (s ? <StatusTag status={s} /> : null) },
+          { title: tx.common.status, dataIndex: 'status', width: 180, render: (s?: string | null) => (s ? <StatusTag status={s} /> : null) },
           { title: 'ID', dataIndex: 'id', width: 320, render: (id: string) => <Typography.Text code copyable>{id}</Typography.Text> },
           { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => open(r.id)}>{t.open}</Button> },
         ]}
@@ -111,7 +111,7 @@ function DataTab({ level, reason, setReason }: { level: number; reason: string; 
         onSubmit={async (v) => { setReason(v.reason.trim()); setOpening(asking); }}
         onClose={() => setAsking(null)}
       >
-        <Form.Item name="reason" label={t.reasonTitle} rules={[{ required: true, whitespace: true, message: vi.common.required }, { max: 1000 }]}>
+        <Form.Item name="reason" label={t.reasonTitle} rules={[{ required: true, whitespace: true, message: tx.common.required }, { max: 1000 }]}>
           <Input.TextArea rows={2} autoFocus />
         </Form.Item>
       </FormModal>
@@ -202,15 +202,15 @@ function RecordDrawer({ table, id, reason, level, onClose }: { table: string; id
               ]}
             />
             {editing && (
-              <Form.Item name="reason" label={t.editReason} rules={[{ required: true, whitespace: true, message: vi.common.required }, { max: 1000 }]} style={{ marginTop: 16 }}>
+              <Form.Item name="reason" label={t.editReason} rules={[{ required: true, whitespace: true, message: tx.common.required }, { max: 1000 }]} style={{ marginTop: 16 }}>
                 <Input.TextArea rows={2} />
               </Form.Item>
             )}
           </Form>
           {editing && (
             <Space>
-              <Button type="primary" danger loading={saving} onClick={() => void save(r)}>{vi.common.save}</Button>
-              <Button onClick={() => { setEditing(false); setError(null); }}>{vi.common.cancel}</Button>
+              <Button type="primary" danger loading={saving} onClick={() => void save(r)}>{tx.common.save}</Button>
+              <Button onClick={() => { setEditing(false); setError(null); }}>{tx.common.cancel}</Button>
             </Space>
           )}
         </Space>
@@ -251,7 +251,7 @@ function StuckTab() {
         <div className="ems-toolbar-filters">
           <Space><span>{t.overdueDays}</span><InputNumber min={0} max={365} value={days} onChange={(v) => setDays(v ?? 3)} /></Space>
         </div>
-        <div className="ems-toolbar-actions"><Button onClick={() => void q.refetch()}>{vi.common.reload}</Button></div>
+        <div className="ems-toolbar-actions"><Button onClick={() => void q.refetch()}>{tx.common.reload}</Button></div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <ClientTable<Stuck>
@@ -263,8 +263,8 @@ function StuckTab() {
         scroll={{ x: 1100 }}
         columns={[
           { title: t.resource, width: 220, render: (_, s) => <><div>{s.resourceType}</div><Typography.Text type="secondary" copyable style={{ fontSize: 12 }}>{s.resourceId}</Typography.Text></> },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-          { title: vi.workflowProgress.submittedBy, dataIndex: 'submittedBy', width: 200 },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.workflowProgress.submittedBy, dataIndex: 'submittedBy', width: 200 },
           { title: t.waitingSince, dataIndex: 'waitingSince', width: 150, render: formatDateTime },
           { title: '', dataIndex: 'problems', width: 220, render: (p: string[]) => p.map((x) => <Tag color="orange" key={x}>{t.problems[x] ?? x}</Tag>) },
           {
@@ -274,7 +274,7 @@ function StuckTab() {
                 {s.pendingTasks.map((task) => (
                   <Space key={task.taskId}>
                     <span>{task.stepCode}: {task.assignedTo}</span>
-                    {!task.assigneeActive && <Tag color="red">{vi.status.Locked}</Tag>}
+                    {!task.assigneeActive && <Tag color="red">{tx.status.Locked}</Tag>}
                     <Button size="small" onClick={() => setReassigning({ taskId: task.taskId, step: task.stepCode })}>{t.reassign}</Button>
                   </Space>
                 ))}
@@ -303,8 +303,8 @@ function StuckTab() {
         }))}
         onClose={() => setReassigning(null)}
       >
-        <Form.Item name="newUserId" label={t.newApprover} rules={[{ required: true, message: vi.common.required }]}><UserSelect /></Form.Item>
-        <Form.Item name="reason" label={vi.shared.reason} rules={[{ required: true, whitespace: true, message: vi.common.required }, { max: 1000 }]}>
+        <Form.Item name="newUserId" label={t.newApprover} rules={[{ required: true, message: tx.common.required }]}><UserSelect /></Form.Item>
+        <Form.Item name="reason" label={tx.shared.reason} rules={[{ required: true, whitespace: true, message: tx.common.required }, { max: 1000 }]}>
           <Input.TextArea rows={2} />
         </Form.Item>
       </FormModal>
@@ -352,7 +352,7 @@ function AccountsTab() {
         pageSize={20}
         columns={[
           { title: t.account, dataIndex: 'summary' },
-          { title: vi.common.status, dataIndex: 'status', width: 160, render: (s?: string | null) => (s ? <StatusTag status={s} /> : null) },
+          { title: tx.common.status, dataIndex: 'status', width: 160, render: (s?: string | null) => (s ? <StatusTag status={s} /> : null) },
           {
             title: '',
             width: 260,
@@ -378,14 +378,14 @@ function AccountsTab() {
         }))}
         onClose={() => setGranting(null)}
       >
-        <Form.Item name="roleId" label={t.role} rules={[{ required: true, message: vi.common.required }]}>
+        <Form.Item name="roleId" label={t.role} rules={[{ required: true, message: tx.common.required }]}>
           <Select showSearch optionFilterProp="label" loading={roles.isFetching}
             options={(roles.data ?? []).map((r) => ({ value: r.id, label: r.summary || r.id }))} />
         </Form.Item>
-        <Form.Item name="until" label={t.until} extra={t.untilHint} rules={[{ required: true, message: vi.common.required }]}>
+        <Form.Item name="until" label={t.until} extra={t.untilHint} rules={[{ required: true, message: tx.common.required }]}>
           <DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" />
         </Form.Item>
-        <Form.Item name="reason" label={vi.shared.reason} rules={[{ required: true, whitespace: true, message: vi.common.required }, { max: 1000 }]}>
+        <Form.Item name="reason" label={tx.shared.reason} rules={[{ required: true, whitespace: true, message: tx.common.required }, { max: 1000 }]}>
           <Input.TextArea rows={2} />
         </Form.Item>
       </FormModal>
@@ -409,7 +409,7 @@ function LogTab() {
           <Select allowClear placeholder={t.logAction} style={{ width: 220 }} value={action} onChange={(v) => { setAction(v); setPage(1); }}
             options={Object.entries(t.logActions).map(([value, label]) => ({ value, label }))} />
         </div>
-        <div className="ems-toolbar-actions"><Button onClick={() => void q.refetch()}>{vi.common.reload}</Button></div>
+        <div className="ems-toolbar-actions"><Button onClick={() => void q.refetch()}>{tx.common.reload}</Button></div>
       </div>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <ClientTable

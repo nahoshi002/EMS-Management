@@ -5,7 +5,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
@@ -13,8 +12,9 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx, locale } from '@/i18n';
 
-const c = vi.crm.care;
+const c = tx.crm.care;
 const CHANNELS = ['Email', 'Sms', 'Zalo'] as const;
 
 /** Chăm sóc người liên hệ (chốt 2026-11-14): ngày sinh, Zalo user id, đồng ý nhận tin theo kênh (giữ lịch sử ghi nhận). */
@@ -41,7 +41,7 @@ export function ContactCareDrawer({ contact, onClose }: { contact: Schemas['Cont
               }}>
               <Form.Item name="birthDate" label={c.birthDate}><DatePicker format="DD/MM/YYYY" /></Form.Item>
               <Form.Item name="zaloUserId" label={c.zalo} tooltip={z.pickFollowerHint}><ZaloFollowerInput /></Form.Item>
-              {manage && <Button htmlType="submit">{vi.common.save}</Button>}
+              {manage && <Button htmlType="submit">{tx.common.save}</Button>}
             </Form>
           </Card>
           <Card size="small" title={c.consent} extra={<Typography.Text type="secondary">{c.consentHint}</Typography.Text>}>
@@ -64,7 +64,7 @@ export function ContactCareDrawer({ contact, onClose }: { contact: Schemas['Cont
             dataSource={d.history}
             columns={[
               { title: c.channel, dataIndex: 'channel', render: (v: string) => c.channels[v] ?? v },
-              { title: vi.common.status, dataIndex: 'status', render: (v: string) => <Tag color={v === 'Granted' ? 'green' : 'default'}>{c.statuses[v] ?? v}</Tag> },
+              { title: tx.common.status, dataIndex: 'status', render: (v: string) => <Tag color={v === 'Granted' ? 'green' : 'default'}>{c.statuses[v] ?? v}</Tag> },
               { title: c.source, dataIndex: 'source' },
               { title: c.recordedAt, dataIndex: 'recordedAt', render: (v: string) => formatDateTime(v) },
             ]} />
@@ -99,8 +99,8 @@ export function CustomerMessagesTab({ customerId, contacts }: { customerId: stri
           { title: c.channel, dataIndex: 'channel', render: (v: string) => c.channels[v] ?? v },
           { title: c.to, render: (_, m) => `${m.contactName ?? ''} (${m.address})` },
           { title: c.body, dataIndex: 'body', ellipsis: true },
-          { title: vi.common.status, render: (_, m) => <><StatusTag status={m.status} />{m.lastError && <div style={{ color: '#cf1322', fontSize: 12 }}>{m.lastError}</div>}</> },
-          { title: vi.common.createdAt, dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
+          { title: tx.common.status, render: (_, m) => <><StatusTag status={m.status} />{m.lastError && <div style={{ color: '#cf1322', fontSize: 12 }}>{m.lastError}</div>}</> },
+          { title: tx.common.createdAt, dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
         ]} />
       <FormModal<{ channel: string; contactIds: string[]; body?: string; zaloTemplateId?: string }> open={sending} title={c.send} initialValues={{ channel: 'Sms' }}
         extra={<Alert type="info" showIcon message={c.sendHint} style={{ marginBottom: 16 }} />}
@@ -153,17 +153,17 @@ export function ChannelMessagesPage() {
       <Space direction="vertical" style={{ width: '100%' }}>
         <ClientTable<Schemas['ChannelMessageDto']> toolbar="full" onReload={() => void q.refetch()}
           exportType="Channel_Message" exportParams={{ Status: status }}
-          filters={<Select allowClear placeholder={vi.common.status} style={{ width: 200 }} value={status} onChange={setStatus}
-            options={['Queued', 'Sent', 'Failed', 'Cancelled'].map((x) => ({ value: x, label: (vi.status as Record<string, string>)[x] ?? x }))} />}
+          filters={<Select allowClear placeholder={tx.common.status} style={{ width: 200 }} value={status} onChange={setStatus}
+            options={['Queued', 'Sent', 'Failed', 'Cancelled'].map((x) => ({ value: x, label: (tx.status as Record<string, string>)[x] ?? x }))} />}
           rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
           columns={[
             { title: c.channel, dataIndex: 'channel', render: (v: string) => c.channels[v] ?? v },
             { title: c.to, dataIndex: 'address' },
             { title: c.body, dataIndex: 'body', ellipsis: true },
             { title: c.source, render: (_, m) => m.sourceType },
-            { title: vi.common.status, render: (_, m) => <><StatusTag status={m.status} />{m.lastError && <div style={{ color: '#cf1322', fontSize: 12 }}>{m.lastError}</div>}</> },
+            { title: tx.common.status, render: (_, m) => <><StatusTag status={m.status} />{m.lastError && <div style={{ color: '#cf1322', fontSize: 12 }}>{m.lastError}</div>}</> },
             { title: c.attempts, dataIndex: 'attemptCount' },
-            { title: vi.common.createdAt, dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
+            { title: tx.common.createdAt, dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
             { title: '', render: (_, m) => m.status === 'Failed' && can(P.channelMessage.manage) && <Button size="small" onClick={() => retry.mutate(m)}>{c.retry}</Button> },
           ]} />
       </Space>
@@ -220,7 +220,7 @@ export function ZaloOaCard() {
             <>
               <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>{z.help}</Typography.Paragraph>
               <Form form={form} layout="inline" onFinish={(v) => connect.mutate(v, { onSettled: () => void q.refetch() })}>
-                <Form.Item name="refreshToken" label={z.refreshToken} rules={[{ required: true, whitespace: true, message: vi.common.required }]}>
+                <Form.Item name="refreshToken" label={z.refreshToken} rules={[{ required: true, whitespace: true, message: tx.common.required }]}>
                   <Input.Password autoComplete="off" style={{ width: 320 }} visibilityToggle={false} />
                 </Form.Item>
                 <Form.Item name="oaId" label={z.oaId}><Input style={{ width: 200 }} /></Form.Item>
@@ -256,7 +256,7 @@ export function ZaloTemplateSelect({ value, onChange }: { value?: string; onChan
       options={(q.data ?? []).map((t) => ({
         value: t.id,
         disabled: !t.usable,
-        label: `${t.name}${t.price != null ? ` · ${t.price.toLocaleString('vi-VN')}đ/tin` : ''}${t.usable ? '' : ` (${z.notUsable})`}`,
+        label: `${t.name}${t.price != null ? ` · ${tx.misc.pricePerMessage(t.price.toLocaleString(locale()))}` : ''}${t.usable ? '' : ` (${z.notUsable})`}`,
       }))} />
   );
 }
@@ -295,8 +295,8 @@ export function ZaloTemplatesCard() {
             { title: z.templateName, render: (_, t) => <>{t.name}<div style={{ fontSize: 12, color: '#8c8c8c' }}>ID {t.zaloId}</div></> },
             { title: z.zaloStatus, render: (_, t) => (t.status === 'Removed' ? <Tag>{z.removed}</Tag> : <Tag color={t.zaloStatus === 'ENABLE' ? 'green' : 'orange'}>{t.zaloStatus ?? '—'}</Tag>) },
             { title: z.tag, dataIndex: 'tag', render: (v: string | null) => (v ? z.tags[v] ?? v : '—') },
-            { title: z.price, dataIndex: 'price', render: (v: number | null) => (v != null ? `${v.toLocaleString('vi-VN')}đ` : '—') },
-            { title: z.usable, render: (_, t) => <Tag color={t.usable ? 'green' : 'default'}>{t.usable ? vi.common.yes : vi.common.no}</Tag> },
+            { title: z.price, dataIndex: 'price', render: (v: number | null) => (v != null ? tx.misc.price(v.toLocaleString(locale())) : '—') },
+            { title: z.usable, render: (_, t) => <Tag color={t.usable ? 'green' : 'default'}>{t.usable ? tx.common.yes : tx.common.no}</Tag> },
             { title: z.fallback, render: (_, t) => (t.isFallback ? <Tag color="blue">{z.fallbackOn}</Tag> : null) },
             {
               title: '',
@@ -358,7 +358,7 @@ export function ZaloFollowersPage() {
           columns={[
             { title: z.follower, render: (_, f) => <>{f.sharedName ?? '—'}<div style={{ fontSize: 12, color: '#8c8c8c' }}>ID {f.userId}</div></> },
             { title: z.sharedPhone, dataIndex: 'sharedPhone', render: (v: string | null) => v ?? '—' },
-            { title: vi.common.status, render: (_, f) => <Tag color={f.status === 'Following' ? 'green' : 'default'}>{z.followerStatuses[f.status] ?? f.status}</Tag> },
+            { title: tx.common.status, render: (_, f) => <Tag color={f.status === 'Following' ? 'green' : 'default'}>{z.followerStatuses[f.status] ?? f.status}</Tag> },
             { title: z.lastInteraction, render: (_, f) => <InteractionCell at={f.lastInteractionAt} /> },
             { title: z.linkedContact, render: (_, f) => (f.contactName ? <>{f.contactName}<div style={{ fontSize: 12 }}>{f.customerName}</div></> : '—') },
             {
@@ -403,11 +403,11 @@ function LinkFollowerModal({ follower, onClose }: { follower: Schemas['ZaloFollo
     <FormModal<{ contactId: string }> open={follower !== null} title={follower ? `${z.link} · ${follower.sharedName ?? follower.userId}` : ''}
       onSubmit={(v) => unwrap(api.POST('/api/v1/Zalo_Follower/{userId}/Link', { params: { path: { userId: follower!.userId } }, body: { contactId: v.contactId } }))}
       invalidate={[['zaloFollower'], ['customer', 'care']]} onClose={() => { setCustomerId(undefined); onClose(); }}>
-      <Form.Item label={vi.crm.partner}>
+      <Form.Item label={tx.crm.partner}>
         <Select showSearch filterOption={false} onSearch={setCustomerSearch} value={customerId} onChange={setCustomerId} loading={customers.isFetching}
           options={(customers.data?.items ?? []).map((r) => ({ value: r.customer.id, label: `${r.partnerCode} – ${r.partnerName}` }))} />
       </Form.Item>
-      <Form.Item name="contactId" label={vi.crm.contacts} rules={required}>
+      <Form.Item name="contactId" label={tx.crm.contacts} rules={required}>
         <Select disabled={!customerId} loading={detail.isFetching}
           options={(detail.data?.contacts ?? []).filter((x) => x.status === 'Active').map((x) => ({ value: x.id, label: `${x.name}${x.phone ? ` · ${x.phone}` : ''}` }))} />
       </Form.Item>

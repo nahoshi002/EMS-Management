@@ -154,10 +154,10 @@ internal sealed class DefinitionHandlers(
         foreach (var step in version.GetPlan().Steps)
         {
             if (step.Approver.Type == ApproverTypes.Role && !await security.RoleExistsAsync(step.Approver.RoleCode!, cancellationToken))
-                return PlatformErrors.ApproverReferenceInvalid($"Bước '{step.Code}': vai trò '{step.Approver.RoleCode}' không tồn tại hoặc đã ngừng.");
+                return PlatformErrors.ApproverReferenceInvalid(Texts.F("Bước '{0}': vai trò '{1}' không tồn tại hoặc đã ngừng.", step.Code, step.Approver.RoleCode));
             if (step.Approver.Type == ApproverTypes.Users
                 && (await security.GetActiveUserIdsAsync(step.Approver.UserIds.ToList(), cancellationToken)).Count != step.Approver.UserIds.Count)
-                return PlatformErrors.ApproverReferenceInvalid($"Bước '{step.Code}': có tài khoản không tồn tại hoặc đang bị khóa.");
+                return PlatformErrors.ApproverReferenceInvalid(Texts.F("Bước '{0}': có tài khoản không tồn tại hoặc đang bị khóa.", step.Code));
         }
 
         version.Activate();

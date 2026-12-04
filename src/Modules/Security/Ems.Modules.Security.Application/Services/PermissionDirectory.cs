@@ -38,8 +38,8 @@ public sealed class PermissionDirectory
         return permission with
         {
             Module = ModuleOf(permission.Code),
-            Name = d?.Name ?? permission.Code,
-            Description = d?.Description ?? "",
+            Name = d is null ? permission.Code : Texts.T(d.Name), // đa ngôn ngữ (ADR-0013): tên/mô tả quyền theo ngôn ngữ người xem
+            Description = d is null ? "" : Texts.T(d.Description),
             Sensitive = (d?.Sensitive ?? false) || entry.Definition.SensitiveField is not null,
             CompanyWideOnly = d?.CompanyWideOnly ?? false,
         };

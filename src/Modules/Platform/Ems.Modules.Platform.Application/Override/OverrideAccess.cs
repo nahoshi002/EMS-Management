@@ -20,7 +20,7 @@ public static class OverrideErrors
         "Cần quyền công cụ quản trị vượt quyền đủ mức (phạm vi toàn công ty).");
 
     public static Error TablePermission(string permission) => Error.Forbidden("OVERRIDE_TABLE_FORBIDDEN",
-        $"Bảng này chứa dữ liệu nhạy cảm – cần thêm quyền {permission} của phân hệ.");
+        Texts.F("Bảng này chứa dữ liệu nhạy cảm – cần thêm quyền {0} của phân hệ.", permission));
 
     public static Error SelfProtected(string reason) => Error.Forbidden("OVERRIDE_SELF_FORBIDDEN", reason);
 }

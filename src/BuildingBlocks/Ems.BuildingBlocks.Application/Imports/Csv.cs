@@ -68,7 +68,7 @@ public static class Csv
             }
         }
 
-        if (inQuotes) throw new CsvFormatException($"Thiếu dấu nháy đóng ở bản ghi bắt đầu dòng {recordLine}.");
+        if (inQuotes) throw new CsvFormatException(Texts.F("Thiếu dấu nháy đóng ở bản ghi bắt đầu dòng {0}.", recordLine));
         fields.Add(field.ToString());
         if (fields.Count > 1 || fields[0].Length > 0) records.Add((recordLine, fields.ToArray()));
         return records;

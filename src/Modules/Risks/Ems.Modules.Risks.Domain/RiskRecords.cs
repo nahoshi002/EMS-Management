@@ -398,14 +398,14 @@ public static class RiskErrors
     public static readonly Error CriteriaNotConfigured = Error.BusinessRule("RSK_CRITERIA_NOT_CONFIGURED",
         "Chưa cấu hình bộ tiêu chí đánh giá hiện hành (Risk:Criteria – FR-RSK-002).");
 
-    public static Error ScoreOutOfScale(string field, int max) => Error.Validation(field, $"Điểm phải từ 1 đến {max} theo thang của phiên bản tiêu chí.");
+    public static Error ScoreOutOfScale(string field, int max) => Error.Validation(field, Texts.F("Điểm phải từ 1 đến {0} theo thang của phiên bản tiêu chí.", max));
 
     public static readonly Error LinkRemoved = Error.Conflict("RSK_LINK_REMOVED", "Liên kết đã được gỡ.");
 
     public static readonly Error LinkExists = Error.Conflict("RSK_LINK_EXISTS", "Đã có liên kết này.");
 
     public static Error SourceTypeNotSupported(string type) => Error.Validation("sourceType",
-        $"Loại liên kết '{type}' không hỗ trợ: Equipment, Project, Department, Workflow_Definition (FR-RSK-001).");
+        Texts.F("Loại liên kết '{0}' không hỗ trợ: Equipment, Project, Department, Workflow_Definition (FR-RSK-001).", type));
 
     public static readonly Error ContentRequired = Error.Validation("content", "Ghi đủ bối cảnh, nguyên nhân và hậu quả của rủi ro (FR-RSK-001).");
 

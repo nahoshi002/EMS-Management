@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { ReportFileButtons } from '@/shared/PageParts';
@@ -17,6 +16,7 @@ import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type PolicyView = Schemas['SlaPolicyViewDto'];
 const calendarRule = {
@@ -40,61 +40,61 @@ export function SlaPoliciesPage() {
   const q = useQuery({ queryKey: ['slaPolicy', 'list'], queryFn: () => unwrap(api.GET('/api/v1/SLA_Policy')) });
   const submit = useApiMutation(
     (p: PolicyView) => unwrap(api.POST('/api/v1/SLA_Policy/{id}/Submit', { params: { path: { id: p.policy.id } }, headers: ifMatch(p.policy.rowVersion) })),
-    { invalidate: [['slaPolicy'], ['approval']], success: vi.common.submitted },
+    { invalidate: [['slaPolicy'], ['approval']], success: tx.common.submitted },
   );
   const manage = can(P.slaPolicy.manage);
   const current = editing !== 'new' ? editing?.policy : undefined;
   return (
-    <Card title={vi.cs.slaPolicies}>
+    <Card title={tx.cs.slaPolicies}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <ClientTable<PolicyView> toolbar="full" onReload={() => void q.refetch()} onCreate={manage ? () => setEditing('new') : undefined}
         rowKey={(r) => r.policy.id} loading={q.isFetching} dataSource={q.data ?? []} columns={[
-        { title: vi.common.code, render: (_, r) => `${r.policy.code} v${r.policy.versionNumber}` },
-        { title: vi.cs.responseMinutes, width: 150, render: (_, r) => r.policy.responseMinutes },
-        { title: vi.cs.resolutionMinutes, width: 160, render: (_, r) => r.policy.resolutionMinutes },
-        { title: vi.cs.pauseStates, render: (_, r) => <Space size={4} wrap>{pauseList(r.policy.pauseStates).map((s) => <StatusTag key={s} status={s} />)}</Space> },
-        { title: vi.common.status, width: 120, render: (_, r) => <StatusTag status={r.status} /> },
-        { title: vi.labels.duyetLuc, width: 150, render: (_, r) => formatDateTime(r.approvedAt) },
+        { title: tx.common.code, render: (_, r) => `${r.policy.code} v${r.policy.versionNumber}` },
+        { title: tx.cs.responseMinutes, width: 150, render: (_, r) => r.policy.responseMinutes },
+        { title: tx.cs.resolutionMinutes, width: 160, render: (_, r) => r.policy.resolutionMinutes },
+        { title: tx.cs.pauseStates, render: (_, r) => <Space size={4} wrap>{pauseList(r.policy.pauseStates).map((s) => <StatusTag key={s} status={s} />)}</Space> },
+        { title: tx.common.status, width: 120, render: (_, r) => <StatusTag status={r.status} /> },
+        { title: tx.labels.duyetLuc, width: 150, render: (_, r) => formatDateTime(r.approvedAt) },
         {
           title: '', width: 170, render: (_, r) => r.status === 'Draft' && (
             <Space>
-              {manage && <Button size="small" onClick={() => setEditing(r)}>{vi.common.edit}</Button>}
+              {manage && <Button size="small" onClick={() => setEditing(r)}>{tx.common.edit}</Button>}
               {can(P.slaPolicy.submit) && <SubmitButton resourceType="SLA_Policy" onConfirm={() => submit.mutate(r)} />}
             </Space>
           ),
         },
       ]} />
-      <FormModal<Schemas['SaveSlaPolicyRequest']> open={editing !== null} width={900} title={current ? vi.common.edit : vi.common.create}
-        extra={<Alert type="info" showIcon style={{ marginBottom: 12 }} message={vi.labels.suaChinhSachDangHieuLuc} />}
+      <FormModal<Schemas['SaveSlaPolicyRequest']> open={editing !== null} width={900} title={current ? tx.common.edit : tx.common.create}
+        extra={<Alert type="info" showIcon style={{ marginBottom: 12 }} message={tx.labels.suaChinhSachDangHieuLuc} />}
         initialValues={current ?? { calendarDefinition: serializeSlaCalendar(DEFAULT_SLA_CALENDAR), pauseStates: '["Waiting_Info"]' }}
         versioned={current ? {
           rowVersion: current.rowVersion,
           reload: async () => {
             const x = (await unwrap(api.GET('/api/v1/SLA_Policy'))).find((y) => y.policy.id === current.id)?.policy;
-            if (!x) throw new Error(vi.common.notFound);
+            if (!x) throw new Error(tx.common.notFound);
             return { values: x, rowVersion: x.rowVersion };
           },
           compare: [
-            { name: 'responseMinutes', label: vi.cs.responseMinutes },
-            { name: 'resolutionMinutes', label: vi.cs.resolutionMinutes },
-            { name: 'calendarDefinition', label: vi.cs.calendar, format: summarizeSlaCalendar },
-            { name: 'pauseStates', label: vi.cs.pauseStates, format: (v) => pauseList(String(v ?? '[]')).map((s) => vi.status[s] ?? s).join(', ') || '—' },
+            { name: 'responseMinutes', label: tx.cs.responseMinutes },
+            { name: 'resolutionMinutes', label: tx.cs.resolutionMinutes },
+            { name: 'calendarDefinition', label: tx.cs.calendar, format: summarizeSlaCalendar },
+            { name: 'pauseStates', label: tx.cs.pauseStates, format: (v) => pauseList(String(v ?? '[]')).map((s) => tx.status[s] ?? s).join(', ') || '—' },
           ],
         } : undefined}
         onSubmit={(v, rv) => current
           ? unwrap(api.PATCH('/api/v1/SLA_Policy/{id}', { params: { path: { id: current.id } }, body: v, headers: ifMatch(rv ?? current.rowVersion) }))
           : unwrap(api.POST('/api/v1/SLA_Policy', { body: v }))}
         invalidate={[['slaPolicy']]} onClose={() => setEditing(null)}>
-        <Form.Item name="code" label={vi.common.code} rules={required}><Input disabled={current !== undefined} /></Form.Item>
+        <Form.Item name="code" label={tx.common.code} rules={required}><Input disabled={current !== undefined} /></Form.Item>
         <Space>
-          <Form.Item name="responseMinutes" label={vi.cs.responseMinutes} rules={required}><InputNumber min={1} /></Form.Item>
-          <Form.Item name="resolutionMinutes" label={vi.cs.resolutionMinutes} rules={required}><InputNumber min={1} /></Form.Item>
+          <Form.Item name="responseMinutes" label={tx.cs.responseMinutes} rules={required}><InputNumber min={1} /></Form.Item>
+          <Form.Item name="resolutionMinutes" label={tx.cs.resolutionMinutes} rules={required}><InputNumber min={1} /></Form.Item>
         </Space>
         {/* validateStatus="": lỗi chỉ tô đỏ khung giờ sai (SlaCalendarField tự đặt status), không tô mọi ô – lỗi UI 2026-11-22 */}
-        <Form.Item name="calendarDefinition" label={vi.cs.calendar} rules={[...required, calendarRule]} extra={vi.cs.calendarHint} validateStatus="">
+        <Form.Item name="calendarDefinition" label={tx.cs.calendar} rules={[...required, calendarRule]} extra={tx.cs.calendarHint} validateStatus="">
           <SlaCalendarField />
         </Form.Item>
-        <Form.Item name="pauseStates" label={vi.cs.pauseStates} rules={required} extra={vi.cs.pauseStatesHint} {...pauseStatesProps}>
+        <Form.Item name="pauseStates" label={tx.cs.pauseStates} rules={required} extra={tx.cs.pauseStatesHint} {...pauseStatesProps}>
           <Select mode="multiple" options={statusOptions([...PAUSABLE_STATUSES])} />
         </Form.Item>
       </FormModal>
@@ -110,9 +110,9 @@ export function CaseReportPage() {
     queryFn: () => unwrap(api.GET('/api/v1/Case/Report', { params: { query: { From: toDateOnly(range[0])!, To: toDateOnly(range[1])! } } })),
   });
   const r = q.data;
-  const minutes = (v: number | null) => (v === null ? '—' : `${Math.round(v)} phút`);
+  const minutes = (v: number | null) => (v === null ? '—' : tx.misc.minutes(Math.round(v)));
   return (
-    <Card title={vi.cs.report}>
+    <Card title={tx.cs.report}>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
           <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
@@ -126,43 +126,43 @@ export function CaseReportPage() {
       {r && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.labels.coSoTinh} span={3}>{r.basis}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.tiepNhan}>{r.received}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.daDong}>{r.closed}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.moLai}>{r.reopened}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.tbPhanHoi}>{minutes(r.averageResponseMinutes)}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.tbGiaiQuyet}>{minutes(r.averageResolutionMinutes)}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.quaHanDangMo}>{r.openOverdueNow}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.viPhamHanPhanHoi}>{r.responseBreached}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.viPhamHanGiaiQuyet}>{r.resolutionBreachedByUnit}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.choNguoiGui}>{r.casesWithWaiting} hồ sơ · {r.waitingForRequesterMinutes} phút</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.mucHaiLongTb}>{r.averageSatisfaction === null ? '—' : r.averageSatisfaction.toFixed(2)}</Descriptions.Item>
-            <Descriptions.Item label={vi.labels.khongCoSla}>{r.withoutSlaPolicy}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.coSoTinh} span={3}>{r.basis}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.tiepNhan}>{r.received}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.daDong}>{r.closed}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.moLai}>{r.reopened}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.tbPhanHoi}>{minutes(r.averageResponseMinutes)}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.tbGiaiQuyet}>{minutes(r.averageResolutionMinutes)}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.quaHanDangMo}>{r.openOverdueNow}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.viPhamHanPhanHoi}>{r.responseBreached}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.viPhamHanGiaiQuyet}>{r.resolutionBreachedByUnit}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.choNguoiGui}>{tx.misc.casesWaiting(r.casesWithWaiting, r.waitingForRequesterMinutes)}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.mucHaiLongTb}>{r.averageSatisfaction === null ? '—' : r.averageSatisfaction.toFixed(2)}</Descriptions.Item>
+            <Descriptions.Item label={tx.labels.khongCoSla}>{r.withoutSlaPolicy}</Descriptions.Item>
           </Descriptions>
           <Row gutter={[12, 12]}>
             <Col xs={24} lg={12}>
-              <ChartCard title={vi.charts.slaTitle}>
+              <ChartCard title={tx.charts.slaTitle}>
                 {/* Vi phạm phản hồi tính trên hồ sơ tiếp nhận trong kỳ có chính sách SLA (CaseReport: withSla). */}
-                <RateMeter label={vi.charts.responseOnTime} part={r.received - r.withoutSlaPolicy - r.responseBreached} total={r.received - r.withoutSlaPolicy} warnBelow={0.9} />
+                <RateMeter label={tx.charts.responseOnTime} part={r.received - r.withoutSlaPolicy - r.responseBreached} total={r.received - r.withoutSlaPolicy} warnBelow={0.9} />
                 {/* Vi phạm hạn giải quyết tính cả hồ sơ còn mở – không chia cho số đã đóng; hiện số đếm. */}
                 <BarList sort={false} items={[
-                  { key: 'response', label: vi.labels.viPhamHanPhanHoi, value: r.responseBreached },
-                  { key: 'resolution', label: vi.labels.viPhamHanGiaiQuyet, value: r.resolutionBreachedByUnit },
-                  { key: 'overdue', label: vi.labels.quaHanDangMo, value: r.openOverdueNow },
+                  { key: 'response', label: tx.labels.viPhamHanPhanHoi, value: r.responseBreached },
+                  { key: 'resolution', label: tx.labels.viPhamHanGiaiQuyet, value: r.resolutionBreachedByUnit },
+                  { key: 'overdue', label: tx.labels.quaHanDangMo, value: r.openOverdueNow },
                 ]} />
               </ChartCard>
             </Col>
-            <Col xs={24} lg={12}><ChartCard title={vi.cs.causeCategory}><BarList items={countItems(r.byCause)} /></ChartCard></Col>
-            <Col xs={24} lg={12}><ChartCard title={vi.cs.type}><BarList items={countItems(r.byType)} /></ChartCard></Col>
-            <Col xs={24} lg={12}><ChartCard title={vi.cs.priority}><BarList items={countItems(r.byPriority)} /></ChartCard></Col>
-            <Col xs={24} lg={12}><ChartCard title={vi.common.status}><BarList items={countItems(r.byStatus)} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={tx.cs.causeCategory}><BarList items={countItems(r.byCause)} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={tx.cs.type}><BarList items={countItems(r.byType)} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={tx.cs.priority}><BarList items={countItems(r.byPriority)} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={tx.common.status}><BarList items={countItems(r.byStatus)} /></ChartCard></Col>
             <Col xs={24} lg={12}>
-              <ChartCard title={vi.cs.satisfaction}>
-                <BarList sort={false} items={countItems([...r.satisfactionDistribution].sort((a, b) => a.key.localeCompare(b.key)), (k) => vi.charts.score(k))} />
+              <ChartCard title={tx.cs.satisfaction}>
+                <BarList sort={false} items={countItems([...r.satisfactionDistribution].sort((a, b) => a.key.localeCompare(b.key)), (k) => tx.charts.score(k))} />
               </ChartCard>
             </Col>
           </Row>
-          <div style={{ color: '#888' }}>{vi.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
+          <div style={{ color: '#888' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}
     </Card>

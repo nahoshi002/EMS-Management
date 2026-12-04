@@ -6,6 +6,32 @@
 const LEAVE_TYPES: Record<string, string> = { Annual: 'Phép năm', Sick: 'Nghỉ ốm', Unpaid: 'Nghỉ không lương' };
 
 export const vi = {
+  // Đa ngôn ngữ (ADR-0013, 2026-11-29): nút đổi ngôn ngữ (tên ngôn ngữ luôn viết bằng chính ngôn ngữ đó).
+  language: {
+    label: 'Ngôn ngữ',
+    vi: 'Tiếng Việt',
+    en: 'English',
+    saving: 'Đang đổi ngôn ngữ…',
+  },
+  // Đơn vị, ghép chữ nhỏ trước đây viết thẳng trong component (gom 2026-11-29).
+  misc: {
+    keepEmpty: '(bỏ trống = giữ nguyên)',
+    requiredWhenOwnerChanges: '(bắt buộc khi đổi chủ trì)',
+    minutes: (n: number | string) => `${n} phút`,
+    casesWaiting: (cases: number, minutes: number) => `${cases} hồ sơ · ${minutes} phút`,
+    paused: (n: number) => `(dừng ${n})`,
+    pricePerMessage: (price: string) => `${price}đ/tin`,
+    price: (price: string) => `${price}đ`,
+    rosterLoad: (shifts: number, nights: number, duties: number) => `${shifts} ca · ${nights} đêm · ${duties} trực`,
+    hours: (h: string) => `${h} giờ`,
+    needsPermission: (type: string, permission: string) => `${type} (cần quyền ${permission})`,
+    commitRows: (label: string, rows: number) => `${label} ${rows} dòng?`,
+    inPeriod: (label: string) => `${label} trong kỳ`,
+    rangeTo: (label: string) => `${label} – đến`,
+    remaining: (text: string, n: number) => `${text} (${n} còn lại)`,
+    permissionsCount: (n: number, policy: string) => `${n} quyền · ${policy}`,
+    cancelChanges: 'Hủy bản thay đổi',
+  },
   /** Ký số VNPT SmartCA (2026-11-28). */
   // Bật/tắt trình duyệt theo loại hồ sơ (chốt 2026-11-28, ADR-0010).
   approvalMode: {

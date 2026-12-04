@@ -23,8 +23,8 @@ public static class QueryableExtensions
             {
                 return Result.Failure<IQueryable<T>>(Error.Validation(
                     "INVALID_SORT_FIELD",
-                    $"Không hỗ trợ sắp xếp theo '{name}'. Trường cho phép: {string.Join(", ", map.Fields)}.",
-                    new Dictionary<string, string[]> { ["sort_By"] = [$"Trường '{name}' không được phép."] }));
+                    Texts.F("Không hỗ trợ sắp xếp theo '{0}'. Trường cho phép: {1}.", name, string.Join(", ", map.Fields)),
+                    new Dictionary<string, string[]> { ["sort_By"] = [Texts.F("Trường '{0}' không được phép.", name)] }));
             }
 
             ordered = Order(ordered ?? query, key, descending, isFirst: ordered is null);

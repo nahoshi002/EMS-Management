@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { ConfirmButton, ListToolbar } from '@/shared/PageParts';
@@ -13,6 +12,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Template = Schemas['EmailTemplateDto'];
 type Version = Schemas['EmailTemplateVersionDto'];
@@ -54,14 +54,14 @@ export function TemplatesPage() {
   );
 
   return (
-    <Card title={vi.eml.templates}>
+    <Card title={tx.eml.templates}>
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Email_Template" exportParams={{ ...list.query, Status: status }}
         onCreate={canManage ? () => setCreating(true) : undefined}
         filters={
-          <Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status}
+          <Select allowClear placeholder={tx.common.status} style={{ width: 160 }} options={statusOptions(['Active', 'Inactive'])} value={status}
             onChange={(v) => { setStatus(v); list.resetPage(); }} />
         }
       />
@@ -71,20 +71,20 @@ export function TemplatesPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.common.code, dataIndex: 'code', width: 180 },
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.eml.moduleCode, dataIndex: 'moduleCode', width: 110 },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.code, dataIndex: 'code', width: 180 },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.eml.moduleCode, dataIndex: 'moduleCode', width: 110 },
+          { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 220,
             render: (_, t) => (
               <Space>
-                <Button size="small" onClick={() => setViewing(t.id)}>{vi.eml.versions}</Button>
+                <Button size="small" onClick={() => setViewing(t.id)}>{tx.eml.versions}</Button>
                 {canManage && (
-                  <ConfirmButton title={`${t.status === 'Active' ? vi.common.deactivate : vi.common.activate} ${t.code}?`}
+                  <ConfirmButton title={`${t.status === 'Active' ? tx.common.deactivate : tx.common.activate} ${t.code}?`}
                     danger={t.status === 'Active'} onConfirm={() => toggle.mutate(t)}>
-                    {t.status === 'Active' ? vi.common.deactivate : vi.common.activate}
+                    {t.status === 'Active' ? tx.common.deactivate : tx.common.activate}
                   </ConfirmButton>
                 )}
               </Space>
@@ -94,14 +94,14 @@ export function TemplatesPage() {
       />
       <FormModal<Schemas['CreateEmailTemplateRequest']>
         open={creating}
-        title={`${vi.common.create} ${vi.eml.templates.toLowerCase()}`}
+        title={`${tx.common.create} ${tx.eml.templates.toLowerCase()}`}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Email_Template', { body: v }))}
         invalidate={[['emailTemplate']]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="code" label={vi.common.code} rules={[...required, { max: 100 }]}><Input /></Form.Item>
-        <Form.Item name="name" label={vi.common.name} rules={[...required, { max: 255 }]}><Input /></Form.Item>
-        <Form.Item name="moduleCode" label={vi.eml.moduleCode} rules={[...required, { max: 20 }]} extra={vi.labels.maPhanHeDungMauVi}>
+        <Form.Item name="code" label={tx.common.code} rules={[...required, { max: 100 }]}><Input /></Form.Item>
+        <Form.Item name="name" label={tx.common.name} rules={[...required, { max: 255 }]}><Input /></Form.Item>
+        <Form.Item name="moduleCode" label={tx.eml.moduleCode} rules={[...required, { max: 20 }]} extra={tx.labels.maPhanHeDungMauVi}>
           <Input />
         </Form.Item>
       </FormModal>
@@ -129,8 +129,8 @@ function TemplateDrawer({ templateId, onClose }: { templateId: string | null; on
 
   const t = q.data?.template;
   return (
-    <Drawer open={templateId !== null} onClose={onClose} width={960} destroyOnHidden title={t ? `${t.code} · ${t.name}` : vi.common.loading}
-      extra={canManage && <Button type="primary" onClick={() => setEditing(null)}>{vi.eml.newVersion}</Button>}>
+    <Drawer open={templateId !== null} onClose={onClose} width={960} destroyOnHidden title={t ? `${t.code} · ${t.name}` : tx.common.loading}
+      extra={canManage && <Button type="primary" onClick={() => setEditing(null)}>{tx.eml.newVersion}</Button>}>
       <ClientTable<Version>
         rowKey="id"
         size="small"
@@ -142,24 +142,24 @@ function TemplateDrawer({ templateId, onClose }: { templateId: string | null; on
           ),
         }}
         columns={[
-          { title: vi.eqc.version, dataIndex: 'versionNumber', width: 90 },
-          { title: vi.eml.subject, dataIndex: 'subject' },
+          { title: tx.eqc.version, dataIndex: 'versionNumber', width: 90 },
+          { title: tx.eml.subject, dataIndex: 'subject' },
           {
-            title: vi.eml.allowedVariables,
+            title: tx.eml.allowedVariables,
             dataIndex: 'allowedVariables',
             render: (raw: string) => <Space size={4} wrap>{parseVariables(raw).map((x) => <Tag key={x}>{x}</Tag>)}</Space>,
           },
-          { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
-          { title: vi.common.updatedAt, width: 140, render: (_, v) => formatDateTime(v.updatedAt ?? v.createdAt) },
+          { title: tx.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.updatedAt, width: 140, render: (_, v) => formatDateTime(v.updatedAt ?? v.createdAt) },
           {
             title: '',
             width: 180,
             render: (_, v) =>
               canManage && v.status === 'Draft' && (
                 <Space>
-                  <Button size="small" onClick={() => setEditing(v)}>{vi.common.edit}</Button>
-                  <ConfirmButton title={`${vi.eml.activateVersion} v${v.versionNumber}?`} onConfirm={() => activate.mutate(v)}>
-                    {vi.eml.activateVersion}
+                  <Button size="small" onClick={() => setEditing(v)}>{tx.common.edit}</Button>
+                  <ConfirmButton title={`${tx.eml.activateVersion} v${v.versionNumber}?`} onConfirm={() => activate.mutate(v)}>
+                    {tx.eml.activateVersion}
                   </ConfirmButton>
                 </Space>
               ),
@@ -170,19 +170,19 @@ function TemplateDrawer({ templateId, onClose }: { templateId: string | null; on
         <FormModal<VersionValues>
           open={editing !== undefined}
           width={760}
-          title={editing ? `${vi.common.edit} v${editing.versionNumber}` : vi.eml.newVersion}
+          title={editing ? `${tx.common.edit} v${editing.versionNumber}` : tx.eml.newVersion}
           initialValues={editing ? { subject: editing.subject, body: editing.body, allowedVariables: parseVariables(editing.allowedVariables) } : { allowedVariables: [] }}
           versioned={editing ? {
             rowVersion: editing.rowVersion,
             reload: async () => {
               const x = (await unwrap(api.GET('/api/v1/Email_Template/{id}', { params: { path: { id: templateId } } }))).versions.find((y) => y.id === editing.id);
-              if (!x) throw new Error(vi.common.notFound);
+              if (!x) throw new Error(tx.common.notFound);
               return { values: { subject: x.subject, body: x.body, allowedVariables: parseVariables(x.allowedVariables) }, rowVersion: x.rowVersion };
             },
             compare: [
-              { name: 'subject', label: vi.eml.subject },
-              { name: 'body', label: vi.eml.body, format: (v) => (v ? `${String(v).slice(0, 120)}${String(v).length > 120 ? '…' : ''}` : '—') },
-              { name: 'allowedVariables', label: vi.eml.allowedVariables, format: (v) => (Array.isArray(v) && v.length ? v.join(', ') : '—') },
+              { name: 'subject', label: tx.eml.subject },
+              { name: 'body', label: tx.eml.body, format: (v) => (v ? `${String(v).slice(0, 120)}${String(v).length > 120 ? '…' : ''}` : '—') },
+              { name: 'allowedVariables', label: tx.eml.allowedVariables, format: (v) => (Array.isArray(v) && v.length ? v.join(', ') : '—') },
             ],
           } : undefined}
           onSubmit={(v, rv) => {
@@ -194,11 +194,11 @@ function TemplateDrawer({ templateId, onClose }: { templateId: string | null; on
           invalidate={[key]}
           onClose={() => setEditing(undefined)}
         >
-          <Form.Item name="subject" label={vi.eml.subject} rules={required}><Input /></Form.Item>
-          <Form.Item name="allowedVariables" label={vi.eml.allowedVariables} extra={vi.eml.variablesHint}>
+          <Form.Item name="subject" label={tx.eml.subject} rules={required}><Input /></Form.Item>
+          <Form.Item name="allowedVariables" label={tx.eml.allowedVariables} extra={tx.eml.variablesHint}>
             <Select mode="tags" tokenSeparators={[',', ' ']} open={false} />
           </Form.Item>
-          <Form.Item name="body" label={vi.eml.body} rules={required}><Input.TextArea rows={12} /></Form.Item>
+          <Form.Item name="body" label={tx.eml.body} rules={required}><Input.TextArea rows={12} /></Form.Item>
         </FormModal>
       )}
     </Drawer>

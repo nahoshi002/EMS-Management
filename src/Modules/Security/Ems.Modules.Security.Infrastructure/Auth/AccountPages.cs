@@ -28,49 +28,54 @@ internal static class AccountPages
         .warn{background:#fffbe6;border:1px solid #ffe58f;color:#874d00}
         .info{background:#e6f4ff;border:1px solid #91caff;color:#003eb3}
         ul.rules{font-size:13px;color:#595959;padding-left:18px;margin:12px 0 0}
+        p.lang{text-align:center;font-size:13px;margin:20px 0 0;color:#8c8c8c}
+        p.lang a{color:#1677ff;text-decoration:none;margin:0 6px}
+        p.lang b{margin:0 6px;color:#1f1f1f}
         """;
 
     public static string Login(string antiforgery, string returnUrl, string? companyCode, string? loginName, string? error, string? warning)
     {
         var body = new StringBuilder();
-        body.Append("<h1>Đăng nhập EMS</h1><p class=\"sub\">EMS NAH Management</p>");
+        body.Append($"<h1>{Encoder.Encode(Texts.T("Đăng nhập EMS"))}</h1><p class=\"sub\">EMS NAH Management</p>");
         AppendMessage(body, "error", error);
         AppendMessage(body, "warn", warning);
         body.Append($"<form method=\"post\" action=\"{AccountEndpoints.LoginPath}\" autocomplete=\"on\">");
         body.Append(Hidden("__af", antiforgery)).Append(Hidden("returnUrl", returnUrl));
-        body.Append(Input("companyCode", "Mã công ty", "text", companyCode, "organization", autofocus: string.IsNullOrEmpty(companyCode)));
-        body.Append(Input("loginName", "Tên đăng nhập", "text", loginName, "username", autofocus: !string.IsNullOrEmpty(companyCode) && string.IsNullOrEmpty(loginName)));
-        body.Append(Input("password", "Mật khẩu", "password", null, "current-password", autofocus: !string.IsNullOrEmpty(loginName)));
-        body.Append("<button type=\"submit\">Đăng nhập</button></form>");
-        return Layout("Đăng nhập", body.ToString());
+        body.Append(Input("companyCode", Texts.T("Mã công ty"), "text", companyCode, "organization", autofocus: string.IsNullOrEmpty(companyCode)));
+        body.Append(Input("loginName", Texts.T("Tên đăng nhập"), "text", loginName, "username", autofocus: !string.IsNullOrEmpty(companyCode) && string.IsNullOrEmpty(loginName)));
+        body.Append(Input("password", Texts.T("Mật khẩu"), "password", null, "current-password", autofocus: !string.IsNullOrEmpty(loginName)));
+        body.Append($"<button type=\"submit\">{Encoder.Encode(Texts.T("Đăng nhập"))}</button></form>");
+        return Layout(Texts.T("Đăng nhập"), body.ToString());
     }
 
     public static string ChangePassword(string antiforgery, string returnUrl, string loginName, string? reason, string? error)
     {
         var body = new StringBuilder();
-        body.Append("<h1>Đổi mật khẩu</h1>");
-        body.Append($"<p class=\"sub\">Tài khoản {Encoder.Encode(loginName)}</p>");
+        body.Append($"<h1>{Encoder.Encode(Texts.T("Đổi mật khẩu"))}</h1>");
+        body.Append($"<p class=\"sub\">{Encoder.Encode(Texts.F("Tài khoản {0}", loginName))}</p>");
         AppendMessage(body, "info", reason);
         AppendMessage(body, "error", error);
         body.Append($"<form method=\"post\" action=\"{AccountEndpoints.ChangePasswordPath}\">");
         body.Append(Hidden("__af", antiforgery)).Append(Hidden("returnUrl", returnUrl));
-        body.Append(Input("currentPassword", "Mật khẩu hiện tại", "password", null, "current-password", autofocus: true));
-        body.Append(Input("newPassword", "Mật khẩu mới", "password", null, "new-password"));
-        body.Append(Input("confirmPassword", "Nhập lại mật khẩu mới", "password", null, "new-password"));
-        body.Append("<ul class=\"rules\"><li>Tối thiểu 8 ký tự</li><li>Có ít nhất 1 chữ in hoa</li><li>Có ít nhất 1 ký tự đặc biệt (vd ! @ # $ %)</li>"
-                    + "<li>Khác mật khẩu hiện tại</li></ul>");
-        body.Append("<button type=\"submit\">Đổi mật khẩu</button></form>");
-        return Layout("Đổi mật khẩu", body.ToString());
+        body.Append(Input("currentPassword", Texts.T("Mật khẩu hiện tại"), "password", null, "current-password", autofocus: true));
+        body.Append(Input("newPassword", Texts.T("Mật khẩu mới"), "password", null, "new-password"));
+        body.Append(Input("confirmPassword", Texts.T("Nhập lại mật khẩu mới"), "password", null, "new-password"));
+        body.Append("<ul class=\"rules\">");
+        foreach (var rule in (string[])["Tối thiểu 8 ký tự", "Có ít nhất 1 chữ in hoa", "Có ít nhất 1 ký tự đặc biệt (vd ! @ # $ %)", "Khác mật khẩu hiện tại"])
+            body.Append($"<li>{Encoder.Encode(Texts.T(rule))}</li>");
+        body.Append("</ul>");
+        body.Append($"<button type=\"submit\">{Encoder.Encode(Texts.T("Đổi mật khẩu"))}</button></form>");
+        return Layout(Texts.T("Đổi mật khẩu"), body.ToString());
     }
 
     public static string Expiring(int days, string changeUrl, string continueUrl)
     {
         var body = new StringBuilder();
-        body.Append("<h1>Mật khẩu sắp hết hạn</h1>");
-        AppendMessage(body, "warn", $"Mật khẩu của bạn hết hạn sau {days} ngày. Sau thời hạn này bạn phải đổi mật khẩu mới đăng nhập được.");
-        body.Append($"<a class=\"btn\" href=\"{Encoder.Encode(changeUrl)}\">Đổi ngay</a>");
-        body.Append($"<a class=\"btn secondary\" href=\"{Encoder.Encode(continueUrl)}\">Để sau</a>");
-        return Layout("Mật khẩu sắp hết hạn", body.ToString());
+        body.Append($"<h1>{Encoder.Encode(Texts.T("Mật khẩu sắp hết hạn"))}</h1>");
+        AppendMessage(body, "warn", Texts.F("Mật khẩu của bạn hết hạn sau {0} ngày. Sau thời hạn này bạn phải đổi mật khẩu mới đăng nhập được.", days));
+        body.Append($"<a class=\"btn\" href=\"{Encoder.Encode(changeUrl)}\">{Encoder.Encode(Texts.T("Đổi ngay"))}</a>");
+        body.Append($"<a class=\"btn secondary\" href=\"{Encoder.Encode(continueUrl)}\">{Encoder.Encode(Texts.T("Để sau"))}</a>");
+        return Layout(Texts.T("Mật khẩu sắp hết hạn"), body.ToString());
     }
 
     public static string Message(string title, string text, string? linkUrl = null, string? linkText = null)
@@ -78,7 +83,7 @@ internal static class AccountPages
         var body = new StringBuilder();
         body.Append($"<h1>{Encoder.Encode(title)}</h1>");
         AppendMessage(body, "info", text);
-        if (linkUrl is not null) body.Append($"<a class=\"btn\" href=\"{Encoder.Encode(linkUrl)}\">{Encoder.Encode(linkText ?? "Tiếp tục")}</a>");
+        if (linkUrl is not null) body.Append($"<a class=\"btn\" href=\"{Encoder.Encode(linkUrl)}\">{Encoder.Encode(linkText ?? Texts.T("Tiếp tục"))}</a>");
         return Layout(title, body.ToString());
     }
 
@@ -87,12 +92,15 @@ internal static class AccountPages
 
     private static string Layout(string title, string body) => $"""
         <!doctype html>
-        <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <html lang="{LanguageContext.Current}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
         <meta name="robots" content="noindex"><title>{Encoder.Encode(title)} · EMS</title>
         <link rel="icon" type="image/svg+xml" href="{Favicon}">
         <link rel="stylesheet" href="{AccountEndpoints.CssPath}"></head>
-        <body><main>{body}</main></body></html>
+        <body><main>{body}{LanguageSwitch}</main></body></html>
         """;
+
+    /// <summary>Chỗ đặt liên kết đổi ngôn ngữ – AccountEndpoints.Html thay bằng liên kết giữ nguyên tham số của trang.</summary>
+    internal const string LanguageSwitch = "<!--ems-language-switch-->";
 
     private static void AppendMessage(StringBuilder body, string kind, string? text)
     {

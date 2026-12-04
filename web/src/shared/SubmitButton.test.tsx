@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi as vitest } from 'vitest';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 // Chế độ duyệt theo loại hồ sơ (ADR-0010): Budget tắt duyệt, Leave_Request bật.
 vitest.hoisted(() => {
@@ -31,11 +31,11 @@ function renderButton(resourceType: string) {
 describe('SubmitButton – nhãn theo chế độ trình duyệt (ADR-0010)', () => {
   it('bật duyệt → "Trình duyệt"', async () => {
     renderButton('Leave_Request');
-    expect(await screen.findByRole('button', { name: vi.common.submit })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: tx.common.submit })).toBeInTheDocument();
   });
 
   it('tắt duyệt → "Xác nhận"', async () => {
     renderButton('Budget');
-    expect(await screen.findByRole('button', { name: vi.approvalMode.confirm })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: tx.approvalMode.confirm })).toBeInTheDocument();
   });
 });

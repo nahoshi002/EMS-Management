@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Badge, Button, Card, Segmented, Select, Space, Table, Tooltip, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { api, unwrap } from '@/api/client';
-import { vi } from '@/i18n/vi';
 import { formatDateTime, formatRelative } from '@/shared/dates';
 import { useListState } from '@/shared/useListState';
 import { useUrlFilters } from '@/shared/urlFilters';
@@ -18,6 +17,7 @@ import {
   type Notification,
 } from './NotificationCenter';
 import { ListToolbar } from '@/shared/PageParts';
+import { tx } from '@/i18n';
 
 /** FR-EML-012: thông báo của tôi – lọc chưa đọc/nhóm, chưa đọc nền xanh nhạt + chữ đậm, bấm dòng để mở hồ sơ nguồn. */
 export function NotificationsPage() {
@@ -41,31 +41,31 @@ export function NotificationsPage() {
   const pending = category ? (byCategory[category] ?? 0) : (summary.data?.unread ?? 0);
   return (
     <Card
-      title={vi.nav2.notifications}
+      title={tx.nav2.notifications}
       extra={
         <Space>
           <Button icon={<CheckOutlined />} disabled={pending === 0} loading={markAll.isPending} onClick={() => markAll.mutate(category)}>
-            {category ? vi.notify.markCategoryRead : vi.notify.markAllRead}
+            {category ? tx.notify.markCategoryRead : tx.notify.markAllRead}
           </Button>
         </Space>
       }
     >
       {/* Thanh tìm kiếm chung (2026-11-28): ô tìm + Tìm nâng cao + Tải lại như mọi danh sách. */}
-      <ListToolbar list={list} fields={q.data?.fields} onSearch={list.setSearch} searchPlaceholder={vi.common.searchTitle} onReload={() => void q.refetch()}
+      <ListToolbar list={list} fields={q.data?.fields} onSearch={list.setSearch} searchPlaceholder={tx.common.searchTitle} onReload={() => void q.refetch()}
         filters={(
       <>
         <Segmented
           value={unreadOnly ? 'unread' : 'all'}
           onChange={(v) => { setUnreadOnly(v === 'unread'); list.resetPage(); }}
           options={[
-            { value: 'all', label: vi.notify.all },
-            { value: 'unread', label: summary.data?.unread ? `${vi.notify.unread} (${summary.data.unread})` : vi.notify.unread },
+            { value: 'all', label: tx.notify.all },
+            { value: 'unread', label: summary.data?.unread ? `${tx.notify.unread} (${summary.data.unread})` : tx.notify.unread },
           ]}
         />
         <Select
           allowClear
-          placeholder={vi.notify.allCategories}
-          aria-label={vi.notify.category}
+          placeholder={tx.notify.allCategories}
+          aria-label={tx.notify.category}
           value={category}
           onChange={(v?: string) => { setCategory(v); list.resetPage(); }}
           style={{ width: 240 }}
@@ -95,7 +95,7 @@ export function NotificationsPage() {
         } as React.HTMLAttributes<HTMLElement>)}
         columns={list.columns([
           {
-            title: vi.notify.content,
+            title: tx.notify.content,
             dataIndex: 'title',
             render: (t: string, n) => (
               <Space align="start" size={10}>
@@ -107,26 +107,26 @@ export function NotificationsPage() {
               </Space>
             ),
           },
-          { title: vi.notify.category, dataIndex: 'category', width: 200, render: (c: string) => <CategoryTag category={c} /> },
+          { title: tx.notify.category, dataIndex: 'category', width: 200, render: (c: string) => <CategoryTag category={c} /> },
           {
-            title: vi.common.createdAt,
+            title: tx.common.createdAt,
             dataIndex: 'createdAt',
             width: 160,
             render: (v: string) => <Tooltip title={formatDateTime(v)}>{formatRelative(v)}</Tooltip>,
           },
           {
-            title: vi.common.status,
+            title: tx.common.status,
             width: 150,
             render: (_, n) =>
               n.readAt ? (
-                <Typography.Text type="secondary">{vi.notify.read}</Typography.Text>
+                <Typography.Text type="secondary">{tx.notify.read}</Typography.Text>
               ) : (
                 <Button
                   size="small"
                   icon={<CheckOutlined />}
                   onClick={(e) => { e.stopPropagation(); markRead.mutate(n); }}
                 >
-                  {vi.notify.markRead}
+                  {tx.notify.markRead}
                 </Button>
               ),
           },

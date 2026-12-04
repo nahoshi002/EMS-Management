@@ -1,7 +1,7 @@
 import { Tag } from 'antd';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 /**
  * Bộ lọc ban đầu lấy từ URL – thẻ trang chủ mở danh sách đã lọc đúng điều kiện đếm (ui-gaps 2026-11-22). Tên tham số trùng tham số API
@@ -27,7 +27,7 @@ export function ViewFilterTag({ view, onClear }: { view: string | undefined; onC
   if (!view) return null;
   return (
     <Tag color="blue" closable onClose={(e) => { e.preventDefault(); onClear(); }} style={{ padding: '4px 8px', marginBottom: 8 }}>
-      {vi.common.filteredBy(vi.views[view] ?? view)}
+      {tx.common.filteredBy(tx.views[view] ?? view)}
     </Tag>
   );
 }

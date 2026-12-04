@@ -1,4 +1,4 @@
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 /** ProblemDetails (RFC 9457) kèm phần mở rộng của tài liệu 03: errorCode, fieldErrors. */
 export interface Problem {
@@ -43,11 +43,11 @@ export function errorMessage(error: unknown): string {
     const { title, detail, fieldErrors } = error.problem;
     const firstField = fieldErrors ? Object.values(fieldErrors).flat()[0] : undefined;
     if (firstField) return firstField;
-    if (error.status === 403 && !detail) return vi.errors.forbidden;
+    if (error.status === 403 && !detail) return tx.errors.forbidden;
     if (detail && title && detail !== title) return `${title}: ${detail}`;
-    return detail ?? title ?? vi.errors.unknown;
+    return detail ?? title ?? tx.errors.unknown;
   }
-  if (error instanceof TypeError) return vi.errors.network;
+  if (error instanceof TypeError) return tx.errors.network;
   if (error instanceof Error) return error.message;
-  return vi.errors.unknown;
+  return tx.errors.unknown;
 }

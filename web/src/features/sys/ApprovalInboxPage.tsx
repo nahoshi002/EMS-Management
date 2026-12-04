@@ -4,13 +4,13 @@ import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Tag, Typogra
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag } from '@/shared/StatusTag';
 import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
 type QueueItem = Schemas['WorkflowTaskQueueItemDto'];
 export type Decision = 'Approved' | 'Rejected' | 'Returned';
@@ -18,9 +18,9 @@ export type Decision = 'Approved' | 'Rejected' | 'Returned';
 const resourceLink = (type: string, id: string) => <ResourceLink type={type} id={id} />;
 
 const DECISION_LABEL: Record<Decision, string> = {
-  Approved: vi.approval.approve,
-  Rejected: vi.approval.reject,
-  Returned: vi.approval.return,
+  Approved: tx.approval.approve,
+  Rejected: tx.approval.reject,
+  Returned: tx.approval.return,
 };
 
 /** API-SYS-07: hộp việc của người duyệt – duyệt, từ chối hoặc trả bổ sung một bước (lý do bắt buộc khi không duyệt). */
@@ -34,7 +34,7 @@ export function ApprovalInboxPage() {
   });
 
   return (
-    <Card title={vi.approval.title}>
+    <Card title={tx.approval.title}>
       {tasks.error && <Alert type="error" showIcon message={errorMessage(tasks.error)} style={{ marginBottom: 16 }} />}
       <ClientTable<QueueItem>
         toolbar="full"
@@ -44,31 +44,31 @@ export function ApprovalInboxPage() {
             value={status}
             onChange={(v) => setStatus(v as typeof status)}
             options={[
-              { value: 'Pending', label: vi.status.Pending },
-              { value: 'Completed', label: vi.status.Completed },
+              { value: 'Pending', label: tx.status.Pending },
+              { value: 'Completed', label: tx.status.Completed },
             ]}
           />
         )}
         rowKey={(r) => r.task.id}
         loading={tasks.isFetching}
         dataSource={tasks.data ?? []}
-        locale={{ emptyText: vi.approval.empty }}
+        locale={{ emptyText: tx.approval.empty }}
         pageSize={20}
         columns={[
           {
-            title: vi.approval.resourceType,
+            title: tx.approval.resourceType,
             dataIndex: 'resourceType',
-            render: (t: string) => vi.approval.resourceTypes[t] ?? t,
+            render: (t: string) => tx.approval.resourceTypes[t] ?? t,
           },
-          { title: vi.approval.resourceId, render: (_, r) => resourceLink(r.resourceType, r.resourceId) },
-          { title: vi.approval.step, render: (_, r) => r.task.stepCode },
-          { title: vi.approval.receivedAt, render: (_, r) => formatDateTime(r.task.createdAt) },
+          { title: tx.approval.resourceId, render: (_, r) => resourceLink(r.resourceType, r.resourceId) },
+          { title: tx.approval.step, render: (_, r) => r.task.stepCode },
+          { title: tx.approval.receivedAt, render: (_, r) => formatDateTime(r.task.createdAt) },
           {
-            title: vi.approval.viaDelegation,
-            render: (_, r) => (r.viaDelegationId ? <Tag color="purple">{vi.approval.viaDelegation}</Tag> : null),
+            title: tx.approval.viaDelegation,
+            render: (_, r) => (r.viaDelegationId ? <Tag color="purple">{tx.approval.viaDelegation}</Tag> : null),
           },
           {
-            title: vi.common.status,
+            title: tx.common.status,
             render: (_, r) => (
               <Space size={4}>
                 <StatusTag status={r.task.status} />
@@ -77,18 +77,18 @@ export function ApprovalInboxPage() {
             ),
           },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             render: (_, r) =>
               r.task.status === 'Pending' ? (
                 <Space wrap>
                   <Button size="small" type="primary" icon={<CheckOutlined />} onClick={() => setDeciding({ item: r, decision: 'Approved' })}>
-                    {vi.approval.approve}
+                    {tx.approval.approve}
                   </Button>
                   <Button size="small" icon={<RollbackOutlined />} onClick={() => setDeciding({ item: r, decision: 'Returned' })}>
-                    {vi.approval.return}
+                    {tx.approval.return}
                   </Button>
                   <Button size="small" danger icon={<CloseOutlined />} onClick={() => setDeciding({ item: r, decision: 'Rejected' })}>
-                    {vi.approval.reject}
+                    {tx.approval.reject}
                   </Button>
                 </Space>
               ) : (
@@ -112,7 +112,7 @@ export function DecideModal({ target, onClose }: { target: { item: QueueItem; de
           body: { decision: v.decision, reason: v.reason },
         }),
       ),
-    { invalidate: [['workflowTask'], ['workflowProgress']], success: vi.approval.decided, onSuccess: onClose },
+    { invalidate: [['workflowTask'], ['workflowProgress']], success: tx.approval.decided, onSuccess: onClose },
   );
 
   const requireReason = target?.decision !== 'Approved';
@@ -120,8 +120,8 @@ export function DecideModal({ target, onClose }: { target: { item: QueueItem; de
   return (
     <Modal
       open={target !== null}
-      title={target ? vi.approval.decideTitle(DECISION_LABEL[target.decision]) : ''}
-      okText={target ? DECISION_LABEL[target.decision] : vi.common.confirm}
+      title={target ? tx.approval.decideTitle(DECISION_LABEL[target.decision]) : ''}
+      okText={target ? DECISION_LABEL[target.decision] : tx.common.confirm}
       okButtonProps={{ danger: target?.decision === 'Rejected', loading: decide.isPending }}
       onCancel={onClose}
       destroyOnHidden
@@ -131,16 +131,16 @@ export function DecideModal({ target, onClose }: { target: { item: QueueItem; de
     >
       {target && (
         <Typography.Paragraph>
-          {vi.approval.resourceTypes[target.item.resourceType] ?? target.item.resourceType} ·{' '}
-          {resourceLink(target.item.resourceType, target.item.resourceId)} · {vi.approval.step}: {target.item.task.stepCode}
+          {tx.approval.resourceTypes[target.item.resourceType] ?? target.item.resourceType} ·{' '}
+          {resourceLink(target.item.resourceType, target.item.resourceId)} · {tx.approval.step}: {target.item.task.stepCode}
         </Typography.Paragraph>
       )}
       <Form form={form} layout="vertical" preserve={false}>
         <Form.Item
           name="reason"
-          label={vi.approval.reason}
+          label={tx.approval.reason}
           rules={[
-            { required: requireReason, whitespace: true, message: vi.approval.reasonRequired },
+            { required: requireReason, whitespace: true, message: tx.approval.reasonRequired },
             { max: 1000 },
           ]}
         >

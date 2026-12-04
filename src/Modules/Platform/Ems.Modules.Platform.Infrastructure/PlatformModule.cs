@@ -48,6 +48,22 @@ public sealed class PlatformModule : IModule
         services.AddScoped<Application.Override.IOverrideLogReader, OverrideLogReader>();
     }
 
+    /// <summary>
+    /// Thư viện ngôn ngữ (ADR-0013): bản sửa chữ giao diện của web/app theo ngôn ngữ – không cần đăng nhập (trang đăng nhập, khảo sát công khai
+    /// cũng dùng); chỉ có chữ giao diện, không có dữ liệu nghiệp vụ. Khóa trả về đã bỏ tiền tố "web:"/"app:".
+    /// </summary>
+    public void MapPublicEndpoints(IEndpointRouteBuilder app) =>
+        app.MapGet($"{ModuleExtensions.ApiPrefix}/Public/Translation/{{scope}}/{{language}}",
+                (string scope, string language, BuildingBlocks.Infrastructure.Localization.EmsTextProvider texts, HttpContext http) =>
+                {
+                    if (scope is not ("web" or "app") || Languages.Match(language) is not { } code) return Results.NotFound();
+                    http.Response.Headers.CacheControl = "no-cache";
+                    return Results.Ok(texts.Overrides(code, scope + ":"));
+                })
+            .AllowAnonymous().WithTags("SYS")
+            .Produces<IReadOnlyDictionary<string, string>>()
+            .WithSummary("Thư viện ngôn ngữ: bản sửa chữ giao diện web/app theo ngôn ngữ (vi | en)");
+
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
         MapDefinitions(api);

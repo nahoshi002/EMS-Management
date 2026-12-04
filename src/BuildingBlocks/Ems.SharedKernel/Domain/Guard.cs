@@ -9,8 +9,8 @@ public static class Guard
     public static string Required(string? value, string field, int maxLength)
     {
         var trimmed = value?.Trim();
-        if (string.IsNullOrEmpty(trimmed)) throw Invalid(field, $"Trường {field} là bắt buộc.");
-        if (trimmed.Length > maxLength) throw Invalid(field, $"Trường {field} tối đa {maxLength} ký tự.");
+        if (string.IsNullOrEmpty(trimmed)) throw Invalid(field, Texts.F("Trường {0} là bắt buộc.", field));
+        if (trimmed.Length > maxLength) throw Invalid(field, Texts.F("Trường {0} tối đa {1} ký tự.", field, maxLength));
         return trimmed;
     }
 
@@ -19,15 +19,15 @@ public static class Guard
     {
         var trimmed = value?.Trim();
         if (string.IsNullOrEmpty(trimmed)) return null;
-        if (trimmed.Length > maxLength) throw Invalid(field, $"Trường {field} tối đa {maxLength} ký tự.");
+        if (trimmed.Length > maxLength) throw Invalid(field, Texts.F("Trường {0} tối đa {1} ký tự.", field, maxLength));
         return trimmed;
     }
 
     public static Guid Required(Guid value, string field) =>
-        value == Guid.Empty ? throw Invalid(field, $"Trường {field} là bắt buộc.") : value;
+        value == Guid.Empty ? throw Invalid(field, Texts.F("Trường {0} là bắt buộc.", field)) : value;
 
     public static int NonNegative(int value, string field) =>
-        value < 0 ? throw Invalid(field, $"Trường {field} không được âm.") : value;
+        value < 0 ? throw Invalid(field, Texts.F("Trường {0} không được âm.", field)) : value;
 
     /// <summary>Ném lỗi đã cho nếu điều kiện đúng.</summary>
     public static void Against(bool condition, Error error)

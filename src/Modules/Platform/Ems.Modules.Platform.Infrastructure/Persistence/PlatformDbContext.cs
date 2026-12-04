@@ -25,6 +25,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
     public DbSet<SigningRequest> SigningRequests => Set<SigningRequest>();
     public DbSet<WorkflowPolicy> WorkflowPolicies => Set<WorkflowPolicy>();
+    public DbSet<Translation> Translations => Set<Translation>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);
@@ -81,4 +82,11 @@ internal sealed partial class WorkflowTaskConfiguration
     partial void ConfigureCustom(EntityTypeBuilder<WorkflowTask> builder) =>
         // Hàng đợi duyệt: việc đang chờ của một người.
         builder.HasIndex(x => new { x.AssignedUserId, x.Status });
+}
+
+internal sealed partial class TranslationConfiguration
+{
+    // Thư viện ngôn ngữ (ADR-0013): mỗi (ngôn ngữ, khóa) một bản sửa trong công ty.
+    partial void ConfigureCustom(EntityTypeBuilder<Translation> builder) =>
+        builder.HasCompanyUniqueIndex(nameof(Translation.Language), nameof(Translation.Key));
 }

@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it, vi as vitest } from 'vitest';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 const PERMISSIONS = vitest.hoisted(() => ({ list: [] as string[] }));
 
@@ -72,7 +72,7 @@ const TIME_PAY = [
 describe('khung ứng dụng sau đăng nhập (mọi trang GĐ 4–6 hiển thị được)', () => {
   it('trang chủ hiển thị với quyền TIME/PAY', async () => {
     renderAt('/', TIME_PAY);
-    expect(await screen.findByText(vi.home.welcome('tester'))).toBeInTheDocument();
+    expect(await screen.findByText(tx.home.welcome('tester'))).toBeInTheDocument();
   });
 
   it.each(['/pay/periods', '/pay/policies', '/pay/payslips', '/time/attendance', '/time/leaves', '/time/schedule', '/time/periods', '/time/shifts', '/time/raw',

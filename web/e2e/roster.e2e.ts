@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode } from './helpers';
+import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode, searchList } from './helpers';
 
 /**
  * Phân ca bệnh viện (chốt 2026-11-14): các thẻ của màn hình Phân ca, tạo mẫu xoay ca qua giao diện, mở bảng phân ca dạng lưới (bảng lập qua API cho khoa
@@ -37,6 +37,8 @@ test('phân ca: thẻ định biên/mẫu/thuộc tính ca, tạo mẫu xoay ca,
   await m.getByLabel('Tên').fill('Mẫu E2E');
   await m.getByLabel('Chu kỳ').fill(`E2E${run},-,-`);
   await m.getByRole('button', { name: 'Lưu' }).click();
+  await expect(m).toBeHidden();
+  await searchList(page.locator('.ant-tabs-tabpane-active'), `M${run}`);
   await expect(page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: `M${run}` })).toContainText(`E2E${run} · – · –`);
 
   // Lưới bảng phân ca mở bằng ?open= (thông báo/duyệt dẫn tới).

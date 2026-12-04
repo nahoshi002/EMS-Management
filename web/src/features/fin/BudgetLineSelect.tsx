@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatAmount } from '@/shared/format';
 import { filterOption } from '@/shared/lookups';
+import { tx } from '@/i18n';
 
 interface Props {
   value?: string | null;
@@ -62,7 +62,7 @@ export function BudgetLineSelect({ value, onChange, disabled }: Props) {
   }, [value, budgetId, budgets.data, queryClient]);
 
   if (!can(P.budget.read)) {
-    return <Input value={value ?? ''} disabled={disabled} placeholder={vi.shared.uuidHint} onChange={(e) => onChange?.(e.target.value.trim() || null)} />;
+    return <Input value={value ?? ''} disabled={disabled} placeholder={tx.shared.uuidHint} onChange={(e) => onChange?.(e.target.value.trim() || null)} />;
   }
   const currency = detail.data?.budget.currencyCode ?? '';
   return (
@@ -70,7 +70,7 @@ export function BudgetLineSelect({ value, onChange, disabled }: Props) {
       <Select
         showSearch
         filterOption={filterOption}
-        placeholder={vi.fin.pickBudget}
+        placeholder={tx.fin.pickBudget}
         style={{ width: '45%' }}
         value={budgetId ?? undefined}
         disabled={disabled}
@@ -84,14 +84,14 @@ export function BudgetLineSelect({ value, onChange, disabled }: Props) {
       <Select
         showSearch
         filterOption={filterOption}
-        placeholder={vi.fin.budgetLine}
+        placeholder={tx.fin.budgetLine}
         style={{ width: '55%' }}
         value={value ?? undefined}
         disabled={disabled || !budgetId}
         loading={detail.isFetching}
         options={(detail.data?.lines ?? []).map((l) => ({
           value: l.id,
-          label: `${l.categoryCode} · ${vi.fin.available} ${formatAmount(l.availableAmount, currency)}`,
+          label: `${l.categoryCode} · ${tx.fin.available} ${formatAmount(l.availableAmount, currency)}`,
         }))}
         onChange={(v: string) => onChange?.(v)}
       />

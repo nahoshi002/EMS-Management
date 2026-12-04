@@ -1,4 +1,5 @@
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
+import { language } from '@/i18n';
 import { toApiError } from './problem';
 import type { components, paths } from './schema';
 
@@ -21,6 +22,8 @@ export function onUnauthorized(listener: () => void): () => void {
 
 const auth: Middleware = {
   async onRequest({ request }) {
+    // Đa ngôn ngữ (ADR-0013): lỗi/nhãn từ máy chủ theo ngôn ngữ người dùng.
+    if (!request.headers.has('Accept-Language')) request.headers.set('Accept-Language', language);
     const token = tokenSource ? await tokenSource() : null;
     if (token) request.headers.set('Authorization', `Bearer ${token}`);
     return request;

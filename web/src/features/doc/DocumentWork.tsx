@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
@@ -13,8 +12,9 @@ import { DepartmentSelect, EmployeeMultiSelect, EmployeeSelect } from '@/shared/
 import { DetailFields, DirectionTag, fromDetail, toDetailRequest, UrgencyTag, type DetailValues } from './RegistryParts';
 import { ClientTable, type ClientToolbarProps } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
-const t = vi.document;
+const t = tx.document;
 type Assignment = Schemas['AssignmentViewDto'];
 
 /** Thông tin văn bản đến/đi + sửa (trước khi phát hành; sau khi duyệt khóa loại và đơn vị) hoặc phân loại văn bản cũ. */
@@ -99,7 +99,7 @@ export function AssignmentTable({ rows, loading, onAction, canCancel, showDocume
         { title: t.instruction, render: (_, a) => a.assignment.instruction, ellipsis: true },
         { title: t.dueDate, width: 110, render: (_, a) => <>{formatDate(a.assignment.dueDate)} {a.overdue && <Tag color="red">{t.overdue}</Tag>}</> },
         {
-          title: vi.common.status, width: 200,
+          title: tx.common.status, width: 200,
           render: (_, a) => (
             <Space direction="vertical" size={0}>
               <Tag color={a.assignment.status === 'Done' ? 'green' : a.assignment.status === 'Cancelled' ? 'default' : 'blue'}>
@@ -183,7 +183,7 @@ export function ReadRequirementsTab({ documentId, status }: { documentId: string
             <Space direction="vertical" style={{ width: '100%' }} size={2}>
               <Space wrap>
                 <Typography.Text strong>{r.targetName}</Typography.Text>
-                <Typography.Text type="secondary">{`${vi.document.versionNumber} ${r.versionNumber}`}</Typography.Text>
+                <Typography.Text type="secondary">{`${tx.document.versionNumber} ${r.versionNumber}`}</Typography.Text>
                 {r.requirement.dueDate && <Typography.Text type="secondary">{`${t.dueDate}: ${formatDate(r.requirement.dueDate)}`}</Typography.Text>}
               </Space>
               <Progress percent={r.required === 0 ? 0 : Math.round((r.read / r.required) * 100)} format={() => `${r.read}/${r.required}`} size="small" />

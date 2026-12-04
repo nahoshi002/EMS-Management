@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { usePullRefresh } from '@/lib/listSearch';
 import { useMyShifts, useShiftNames } from '@/lib/shifts';
 import { formatDate, todayVn, weekday } from '@/lib/dates';
-import { vi } from '@/i18n/vi';
+import { tx, locale } from '@/i18n';
 import { severityTone } from '@/lib/tones';
 
 /** Ô "Việc của tôi" → màn hình tương ứng trong app (ô không có màn trên app thì chỉ hiện số). */
@@ -34,18 +34,18 @@ export default function HomeScreen() {
   const todayShifts = useMemo(() => (myShifts.data ?? []).filter((s) => s.workDate === today), [myShifts.data, today]);
   const shiftName = useShiftNames(todayShifts.length > 0);
   const pull = usePullRefresh(dashboard.refetch, myShifts.refetch);
-  const mine = (dashboard.data?.widgets ?? []).filter((w) => w.group === 'Me' && vi.home.widgets[w.key]);
+  const mine = (dashboard.data?.widgets ?? []).filter((w) => w.group === 'Me' && tx.home.widgets[w.key]);
   const swapsToAnswer = mine.find((w) => w.key === 'TIME.My_Swaps_To_Answer')?.value ?? 0;
   const name = profile.data?.employee.name ?? me?.loginName ?? '';
 
   const quick: { title: string; icon: IconName; href: Href; show: boolean; tone?: Tone; badge?: number }[] = [
-    { title: vi.home.punch, icon: 'finger-print', href: '/time', show: can(P.mobilePunch.use) },
-    { title: vi.home.leave, icon: 'calendar', href: '/leave', show: can(P.leave.create) || can(P.leave.read), tone: 'success' },
-    { title: vi.home.swaps, icon: 'swap-horizontal', href: '/swaps', show: can(P.shiftSwap.create), tone: 'warning', badge: swapsToAnswer ?? 0 },
-    { title: vi.home.equipment, icon: 'medkit', href: '/equipment', show: can(P.booking.create) || can(P.equipment.read), tone: 'danger' },
-    { title: vi.home.payslips, icon: 'wallet', href: '/payslips', show: can(P.payslip.read), tone: 'success' },
-    { title: vi.home.documents, icon: 'document-text', href: '/work', show: can(P.document.read) },
-    { title: vi.home.profile, icon: 'id-card', href: '/profile', show: !!me?.employeeId, tone: 'default' },
+    { title: tx.home.punch, icon: 'finger-print', href: '/time', show: can(P.mobilePunch.use) },
+    { title: tx.home.leave, icon: 'calendar', href: '/leave', show: can(P.leave.create) || can(P.leave.read), tone: 'success' },
+    { title: tx.home.swaps, icon: 'swap-horizontal', href: '/swaps', show: can(P.shiftSwap.create), tone: 'warning', badge: swapsToAnswer ?? 0 },
+    { title: tx.home.equipment, icon: 'medkit', href: '/equipment', show: can(P.booking.create) || can(P.equipment.read), tone: 'danger' },
+    { title: tx.home.payslips, icon: 'wallet', href: '/payslips', show: can(P.payslip.read), tone: 'success' },
+    { title: tx.home.documents, icon: 'document-text', href: '/work', show: can(P.document.read) },
+    { title: tx.home.profile, icon: 'id-card', href: '/profile', show: !!me?.employeeId, tone: 'default' },
   ];
   const planned = todayShifts.filter((s) => s.status === 'Planned');
 
@@ -54,7 +54,7 @@ export default function HomeScreen() {
       <View style={styles.hero}>
         <Avatar name={name || '?'} size={52} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.hello}>{vi.home.hello(me?.loginName ?? '')}</Text>
+          <Text style={styles.hello}>{tx.home.hello(me?.loginName ?? '')}</Text>
           {name && name !== me?.loginName ? <Text style={styles.name}>{name}</Text> : null}
           <Text style={styles.date}>{`${weekday(today)}, ${formatDate(today)}`}</Text>
         </View>
@@ -65,16 +65,16 @@ export default function HomeScreen() {
           <View style={styles.today}>
             <IconBubble name="time" tone={planned.length > 0 ? 'primary' : 'default'} size={44} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.todayLabel}>{vi.home.todayShift}</Text>
+              <Text style={styles.todayLabel}>{tx.home.todayShift}</Text>
               <Text style={styles.todayValue}>
-                {myShifts.isLoading ? vi.common.loading : planned.length > 0 ? planned.map((s) => shiftName(s.workShiftId) || vi.home.hasShift).join(' · ') : vi.home.noShiftToday}
+                {myShifts.isLoading ? tx.common.loading : planned.length > 0 ? planned.map((s) => shiftName(s.workShiftId) || tx.home.hasShift).join(' · ') : tx.home.noShiftToday}
               </Text>
             </View>
           </View>
         </Card>
       )}
 
-      <Card title={vi.home.quick} icon="flash">
+      <Card title={tx.home.quick} icon="flash">
         <View style={styles.grid}>
           {quick.filter((q) => q.show).map((q) => (
             <ActionTile key={q.title} title={q.title} icon={q.icon} tone={q.tone} badge={q.badge} onPress={() => router.push(q.href)} />
@@ -82,10 +82,10 @@ export default function HomeScreen() {
         </View>
       </Card>
 
-      <Section title={vi.home.stats} />
+      <Section title={tx.home.stats} />
       {dashboard.isLoading && <Loading />}
       <ErrorText error={dashboard.error} />
-      {!dashboard.isLoading && mine.length === 0 && <Card><Empty text={vi.common.empty} /></Card>}
+      {!dashboard.isLoading && mine.length === 0 && <Card><Empty text={tx.common.empty} /></Card>}
       <View style={styles.stats}>
         {pairs(mine).map((pair, i) => (
           <View key={i} style={styles.statRow}>
@@ -93,8 +93,8 @@ export default function HomeScreen() {
               const tone = severityTone(w.severity);
               const route = WIDGET_ROUTES[w.key];
               return (
-                <StatTile key={w.key} testID={`widget-${w.key}`} value={w.value == null ? '–' : w.value.toLocaleString('vi-VN')} label={vi.home.widgets[w.key]}
-                  tone={tone} note={tone === 'danger' ? vi.home.danger : tone === 'warning' ? vi.home.warning : undefined}
+                <StatTile key={w.key} testID={`widget-${w.key}`} value={w.value == null ? '–' : w.value.toLocaleString(locale())} label={tx.home.widgets[w.key]}
+                  tone={tone} note={tone === 'danger' ? tx.home.danger : tone === 'warning' ? tx.home.warning : undefined}
                   onPress={route ? () => router.push(route) : undefined} />
               );
             })}

@@ -26,7 +26,8 @@ internal sealed class PortalNotifier(
     ISystemEmailSender emails,
     INotificationPublisher notifications,
     TimeProvider clock,
-    ILogger<PortalNotifier> logger)
+    ILogger<PortalNotifier> logger,
+    Ems.BuildingBlocks.Application.Localization.IUserLanguages languages)
 {
     /// <summary>Loại nguồn thông báo trên cổng (mở trang hồ sơ của cổng, kiểm quyền theo liên kết người liên hệ).</summary>
     public const string SourceType = "Portal_Case";
@@ -50,15 +51,22 @@ internal sealed class PortalNotifier(
     public async Task<bool> NotifyCustomerAsync(Case item, PortalEvent what, string content, CancellationToken cancellationToken)
     {
         if (await SubmitterAsync(item, cancellationToken) is not { } submitter) return false;
-        var title = $"Hồ sơ {item.Number}: {Titles[what]}";
+        string Title() => Texts.F("Hồ sơ {0}: {1}", item.Number, Texts.T(Titles[what]));
         try
         {
-            await notifications.PublishAsync(new NotificationRequest([submitter.UserId], SourceType, item.Id, title,
+            await notifications.PublishAsync(NotificationRequest.Localized([submitter.UserId], SourceType, item.Id, Title,
                 $"Portal_{what}:{item.Id:N}:{clock.GetUtcNow():yyyyMMddHHmmssfff}"), cancellationToken);
             if (string.IsNullOrWhiteSpace(submitter.ContactEmail)) return false;
-            var body = $"<p>Kính gửi {Encode(submitter.ContactName)},</p><p>{Encode(Titles[what])} – hồ sơ <b>{Encode(item.Number)}</b>:</p>"
+            // Đa ngôn ngữ (ADR-0013): email theo ngôn ngữ tài khoản cổng của người liên hệ.
+            var language = (await languages.GetAsync([submitter.UserId], cancellationToken)).GetValueOrDefault(submitter.UserId);
+            string title, body;
+            using (LanguageContext.Use(language))
+            {
+                title = Title();
+                body = Texts.F("<p>Kính gửi {0},</p><p>{1} – hồ sơ <b>{2}</b>:</p>", Encode(submitter.ContactName), Encode(Texts.T(Titles[what])), Encode(item.Number))
                        + $"<blockquote>{Encode(content.Trim()).Replace("\n", "<br/>")}</blockquote>"
-                       + "<p>Quý khách xem chi tiết và trả lời trên cổng khách hàng.</p>";
+                       + Texts.T("<p>Quý khách xem chi tiết và trả lời trên cổng khách hàng.</p>");
+            }
             var sent = await emails.SendAsync(new SystemEmailRequest(submitter.ContactEmail, title, body, submitter.ContactId, CaseWorkflow.Type, item.Id,
                 $"Cổng EXT – {what}"), cancellationToken);
             if (sent.IsFailure) logger.LogWarning("Không lập được email {Event} cho hồ sơ {CaseId}: {Code}", what, item.Id, sent.Error.Code);
@@ -76,8 +84,9 @@ internal sealed class PortalNotifier(
     {
         try
         {
-            await notifications.PublishAsync(new NotificationRequest([submitter.CustomerOwnerUserId], CaseWorkflow.Type, item.Id,
-                $"Hồ sơ mới từ cổng: {item.Number} – {submitter.CustomerName} ({submitter.ContactName})", $"Portal_New:{item.Id:N}"), cancellationToken);
+            await notifications.PublishAsync(NotificationRequest.Localized([submitter.CustomerOwnerUserId], CaseWorkflow.Type, item.Id,
+                () => Texts.F("Hồ sơ mới từ cổng: {0} – {1} ({2})", item.Number, submitter.CustomerName, submitter.ContactName), $"Portal_New:{item.Id:N}"),
+                cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

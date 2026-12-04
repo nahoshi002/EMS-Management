@@ -1,5 +1,5 @@
+import { tx } from '@/i18n';
 import { Alert, Button, Space, Table } from 'antd';
-import { vi } from '@/i18n/vi';
 
 export interface CompareField<TValues> {
   name: keyof TValues & string;
@@ -10,11 +10,11 @@ export interface CompareField<TValues> {
 function show(field: { format?: (v: unknown) => string }, value: unknown): string {
   if (field.format) return field.format(value);
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? vi.common.yes : vi.common.no;
+  if (typeof value === 'boolean') return value ? tx.common.yes : tx.common.no;
   if (typeof value === 'object' && 'format' in value && typeof (value as { format: unknown }).format === 'function') {
     return (value as { format: (f: string) => string }).format('DD/MM/YYYY');
   }
-  if (Array.isArray(value)) return vi.errors.items(value.length);
+  if (Array.isArray(value)) return tx.errors.items(value.length);
   return String(value);
 }
 
@@ -35,24 +35,24 @@ export function ConflictPanel<TValues>({ compare, server, mine, saving, onUseMin
       type="warning"
       showIcon
       style={{ marginBottom: 16 }}
-      message={vi.errors.conflictTitle}
+      message={tx.errors.conflictTitle}
       description={
         <Space direction="vertical" style={{ width: '100%' }}>
-          <span>{vi.errors.conflictBody}</span>
+          <span>{tx.errors.conflictBody}</span>
           <Table
             size="small"
             pagination={false}
             rowKey="name"
             dataSource={compare.map((f) => ({ name: f.name, label: f.label, server: show(f, server[f.name]), mine: show(f, mine[f.name]) }))}
             columns={[
-              { title: vi.errors.field, dataIndex: 'label' },
-              { title: vi.errors.serverValue, dataIndex: 'server' },
-              { title: vi.errors.myValue, dataIndex: 'mine', render: (v: string, row) => (v !== row.server ? <strong>{v}</strong> : v) },
+              { title: tx.errors.field, dataIndex: 'label' },
+              { title: tx.errors.serverValue, dataIndex: 'server' },
+              { title: tx.errors.myValue, dataIndex: 'mine', render: (v: string, row) => (v !== row.server ? <strong>{v}</strong> : v) },
             ]}
           />
           <Space wrap>
-            <Button danger onClick={onUseMine} loading={saving}>{vi.errors.conflictUseMine}</Button>
-            <Button onClick={onUseServer}>{vi.errors.conflictUseServer}</Button>
+            <Button danger onClick={onUseMine} loading={saving}>{tx.errors.conflictUseMine}</Button>
+            <Button onClick={onUseServer}>{tx.errors.conflictUseServer}</Button>
           </Space>
         </Space>
       }

@@ -60,11 +60,11 @@ internal sealed class UploadDocumentVersionValidator : AbstractValidator<UploadD
 {
     public UploadDocumentVersionValidator()
     {
-        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage("Thiếu tên tệp.")
-            .Must(n => Path.GetFileName(n).Length <= 300).WithMessage("Tên tệp tối đa 300 ký tự.");
-        RuleFor(x => x.Content).Must(s => s.CanSeek && s.CanRead).WithMessage("Nội dung tệp không đọc được.");
+        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage(_ => Texts.T("Thiếu tên tệp."))
+            .Must(n => Path.GetFileName(n).Length <= 300).WithMessage(_ => Texts.T("Tên tệp tối đa 300 ký tự."));
+        RuleFor(x => x.Content).Must(s => s.CanSeek && s.CanRead).WithMessage(_ => Texts.T("Nội dung tệp không đọc được."));
         RuleFor(x => x.EffectiveTo).GreaterThan(x => x.EffectiveFrom).When(x => x.EffectiveFrom.HasValue && x.EffectiveTo.HasValue)
-            .WithMessage("Ngày hết hiệu lực phải sau ngày bắt đầu hiệu lực.");
+            .WithMessage(_ => Texts.T("Ngày hết hiệu lực phải sau ngày bắt đầu hiệu lực."));
     }
 }
 

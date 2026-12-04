@@ -1,6 +1,6 @@
-import { vi } from '@/i18n/vi';
 import { useApprovalPolicy } from './approvalPolicy';
 import { ConfirmButton } from './PageParts';
+import { tx } from '@/i18n';
 
 /**
  * Nhãn nút trình theo chế độ trình duyệt của loại hồ sơ (ADR-0010): bật duyệt → "Trình duyệt"; tắt duyệt → "Xác nhận" (hồ sơ được duyệt
@@ -10,9 +10,9 @@ export function useSubmitLabel(resourceType: string) {
   const policy = useApprovalPolicy(resourceType);
   return {
     approvalEnabled: policy.approvalEnabled,
-    label: policy.approvalEnabled ? vi.common.submit : vi.approvalMode.confirm,
+    label: policy.approvalEnabled ? tx.common.submit : tx.approvalMode.confirm,
     /** Câu hỏi xác nhận; <paramref name="hint"/> = lưu ý riêng của màn (vd giữ ngân sách). */
-    title: (hint?: string) => [policy.approvalEnabled ? vi.common.submitConfirm : vi.approvalMode.confirmHint, hint].filter(Boolean).join(' '),
+    title: (hint?: string) => [policy.approvalEnabled ? tx.common.submitConfirm : tx.approvalMode.confirmHint, hint].filter(Boolean).join(' '),
   };
 }
 

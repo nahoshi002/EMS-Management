@@ -202,6 +202,24 @@ internal sealed class GetCurrentUserHandler(ISecurityDbContext db, ICurrentUser 
         if (user is null) return CommonErrors.NotFound(nameof(User));
 
         var codes = await permissions.GetGrantedCodesAsync(cancellationToken);
-        return new CurrentUserDto(user.Id, user.CompanyId, user.LoginName, user.Type.ToString(), codes, user.EmployeeId);
+        var language = await db.UserPreferences.AsNoTracking().Where(p => p.UserId == user.Id).Select(p => p.Language).FirstOrDefaultAsync(cancellationToken);
+        return new CurrentUserDto(user.Id, user.CompanyId, user.LoginName, user.Type.ToString(), codes, user.EmployeeId, language ?? Languages.Default);
+    }
+}
+
+/// <summary>Người dùng tự đổi ngôn ngữ giao diện (2026-11-29): chỉ tài khoản đang đăng nhập, không cần quyền riêng. Trả ngôn ngữ đã lưu.</summary>
+[AllowAuthenticated]
+public sealed record SetMyLanguageCommand(string? Language) : ICommand<string>;
+
+internal sealed class SetMyLanguageHandler(ISecurityDbContext db, ICurrentUser currentUser) : ICommandHandler<SetMyLanguageCommand, string>
+{
+    public async Task<Result<string>> Handle(SetMyLanguageCommand command, CancellationToken cancellationToken)
+    {
+        if (Languages.Match(command.Language) is not { } language) return UserPreference.LanguageNotSupported;
+        var preference = await db.UserPreferences.FirstOrDefaultAsync(p => p.UserId == currentUser.UserId, cancellationToken);
+        if (preference is null) db.UserPreferences.Add(UserPreference.Create(currentUser.CompanyId, currentUser.UserId, language));
+        else preference.SetLanguage(language);
+        await db.SaveChangesAsync(cancellationToken);
+        return language;
     }
 }

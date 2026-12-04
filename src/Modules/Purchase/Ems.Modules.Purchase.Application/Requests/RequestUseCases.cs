@@ -64,13 +64,13 @@ internal sealed class RequestLinesValidator : AbstractValidator<IReadOnlyList<Pu
 {
     public RequestLinesValidator()
     {
-        RuleFor(x => x).NotEmpty().WithMessage("Nhu cầu cần ít nhất một dòng.");
+        RuleFor(x => x).NotEmpty().WithMessage(_ => Texts.T("Nhu cầu cần ít nhất một dòng."));
         RuleForEach(x => x).ChildRules(l =>
         {
             l.RuleFor(x => x.Description).RequiredText(500);
             l.RuleFor(x => x.Quantity).GreaterThanOrEqualTo(0);
             l.RuleFor(x => x.EstimatedAmount).GreaterThanOrEqualTo(0);
-            l.RuleFor(x => x.BudgetLineId).RequiredId().WithMessage("Mỗi dòng phải có nguồn ngân sách (UAT-065).");
+            l.RuleFor(x => x.BudgetLineId).RequiredId().WithMessage(_ => Texts.T("Mỗi dòng phải có nguồn ngân sách (UAT-065)."));
         });
     }
 }

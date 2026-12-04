@@ -5,13 +5,13 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 type Role = Schemas['RoleDto'];
 type Permission = Schemas['PermissionDto'];
 type Template = Schemas['RoleTemplateDto'];
 
-const r = vi.role;
+const r = tx.role;
 const POLICIES = ['Assignment', 'Department', 'Self'] as const;
 // Thứ tự module theo menu; mã lạ xếp cuối.
 const MODULE_ORDER = ['ORG', 'IAM', 'HR', 'CER', 'TRN', 'TIME', 'PAY', 'AST', 'EQC', 'DOC', 'EML', 'FIN', 'PUR', 'INV', 'PRJ', 'RSK', 'CRM', 'CASE', 'SYS'];
@@ -147,13 +147,13 @@ export function RolePermissionsDrawer({ role, onClose }: { role: Role | null; on
       );
       await queryClient.invalidateQueries({ queryKey: ['role'] });
       setReviewing(false);
-      message.success(vi.common.saved);
+      message.success(tx.common.saved);
     } catch (e) {
       // 412: tập quyền đã bị người khác đổi – tải lại bản mới, giữ lựa chọn hiện tại để người dùng xem lại rồi lưu.
       if (e instanceof ApiError && e.isVersionConflict) {
         keepSelection.current = true;
         await detail.refetch();
-        setError(`${vi.errors.conflictTitle}. ${vi.errors.conflictBody}`);
+        setError(`${tx.errors.conflictTitle}. ${tx.errors.conflictBody}`);
       } else {
         setError(errorMessage(e));
       }
@@ -174,7 +174,7 @@ export function RolePermissionsDrawer({ role, onClose }: { role: Role | null; on
       extra={canEdit && (
         <Space>
           <Button onClick={() => setTemplateOpen(true)}>{r.template}</Button>
-          <Button type="primary" onClick={() => setReviewing(true)} disabled={!detail.data}>{vi.common.save}</Button>
+          <Button type="primary" onClick={() => setReviewing(true)} disabled={!detail.data}>{tx.common.save}</Button>
         </Space>
       )}
     >
@@ -287,7 +287,7 @@ export function RolePermissionsDrawer({ role, onClose }: { role: Role | null; on
                 <List.Item>
                   <Space direction="vertical" size={0}>
                     <Typography.Text>{`${r.modules[m.module] ?? m.module}: ${m.actions} · ${m.scope}`}</Typography.Text>
-                    <Typography.Text type="secondary">{`${m.permissionCodes.length} quyền · ${r.policies[m.policy]}`}</Typography.Text>
+                    <Typography.Text type="secondary">{tx.misc.permissionsCount(m.permissionCodes.length, r.policies[m.policy])}</Typography.Text>
                   </Space>
                 </List.Item>
               )} />

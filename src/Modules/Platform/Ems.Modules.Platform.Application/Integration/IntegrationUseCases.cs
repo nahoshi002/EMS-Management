@@ -48,7 +48,7 @@ internal sealed class ReceiveIntegrationMessageValidator : AbstractValidator<Rec
         RuleFor(x => x.SystemCode).RequiredText(100);
         RuleFor(x => x.ExternalEventId).RequiredText(200);
         RuleFor(x => x.MessageType).RequiredText(100);
-        RuleFor(x => x.Payload.ValueKind).NotEqual(JsonValueKind.Undefined).WithMessage("Thiếu payload.");
+        RuleFor(x => x.Payload.ValueKind).NotEqual(JsonValueKind.Undefined).WithMessage(_ => Texts.T("Thiếu payload."));
     }
 }
 

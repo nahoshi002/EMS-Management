@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
@@ -21,6 +20,7 @@ import { ActionsTable } from './ActionsPage';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Risk = Schemas['RiskDto'];
 type RiskStatus = 'Identified' | 'Assessed' | 'Pending_Decision' | 'Treating' | 'Monitoring' | 'Closed';
@@ -45,30 +45,30 @@ export function RisksPage() {
   });
 
   return (
-    <Card title={vi.rsk.risks}>
+    <Card title={tx.rsk.risks}>
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Risk" exportParams={{ ...list.query, Status: status, ...(reviewDue ? { ReviewDue: true } : {}) }}
         onCreate={can(P.risk.manage) ? () => setCreating(true) : undefined}
         filters={<>
-          <Select allowClear placeholder={vi.common.status} style={{ width: 170 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+          <Select allowClear placeholder={tx.common.status} style={{ width: 170 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
             options={statusOptions(['Identified', 'Assessed', 'Pending_Decision', 'Treating', 'Monitoring', 'Closed'])} />
-          <Checkbox checked={reviewDue} onChange={(e) => { setReviewDue(e.target.checked); list.resetPage(); }}>{vi.rsk.reviewDue}</Checkbox>
+          <Checkbox checked={reviewDue} onChange={(e) => { setReviewDue(e.target.checked); list.resetPage(); }}>{tx.rsk.reviewDue}</Checkbox>
         </>}
       />
       <Table<Risk> rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.common.code, dataIndex: 'code', width: 130 },
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.rsk.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
-          { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
-          { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{vi.common.detail}</Button> },
+          { title: tx.common.code, dataIndex: 'code', width: 130 },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.rsk.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
+          { title: tx.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
+          { title: '', width: 90, render: (_, r) => <Button size="small" onClick={() => setViewing(r.id)}>{tx.common.detail}</Button> },
         ], q.data)} />
       <FormModal<RiskValues>
         open={creating}
         width={720}
-        title={`${vi.common.create} ${vi.rsk.risks.toLowerCase()}`}
+        title={`${tx.common.create} ${tx.rsk.risks.toLowerCase()}`}
         onSubmit={async (v) => { const r = await unwrap(api.POST('/api/v1/Risk', { body: v })); setViewing(r.risk.id); }}
         invalidate={[['risk']]}
         onClose={() => setCreating(false)}
@@ -83,12 +83,12 @@ export function RisksPage() {
 function RiskFields({ withCode }: { withCode: boolean }) {
   return (
     <>
-      {withCode && <Form.Item name="code" label={vi.common.code} rules={required}><Input /></Form.Item>}
-      <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
-      <Form.Item name="ownerUserId" label={vi.rsk.owner} rules={required}><UserSelect /></Form.Item>
-      <Form.Item name="context" label={vi.rsk.context} rules={required}><Input.TextArea rows={2} /></Form.Item>
-      <Form.Item name="cause" label={vi.rsk.cause} rules={required}><Input.TextArea rows={2} /></Form.Item>
-      <Form.Item name="consequence" label={vi.rsk.consequence} rules={required}><Input.TextArea rows={2} /></Form.Item>
+      {withCode && <Form.Item name="code" label={tx.common.code} rules={required}><Input /></Form.Item>}
+      <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
+      <Form.Item name="ownerUserId" label={tx.rsk.owner} rules={required}><UserSelect /></Form.Item>
+      <Form.Item name="context" label={tx.rsk.context} rules={required}><Input.TextArea rows={2} /></Form.Item>
+      <Form.Item name="cause" label={tx.rsk.cause} rules={required}><Input.TextArea rows={2} /></Form.Item>
+      <Form.Item name="consequence" label={tx.rsk.consequence} rules={required}><Input.TextArea rows={2} /></Form.Item>
     </>
   );
 }
@@ -118,68 +118,68 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
   const close = () => setModal(null);
 
   return (
-    <Drawer open={riskId !== null} onClose={onClose} width={1040} destroyOnHidden title={r ? `${r.code} · ${r.name}` : vi.common.loading}>
+    <Drawer open={riskId !== null} onClose={onClose} width={1040} destroyOnHidden title={r ? `${r.code} · ${r.name}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {r && d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.rsk.owner}>{users.name(r.ownerUserId)}</Descriptions.Item>
-            <Descriptions.Item label={vi.rsk.nextReview}>{formatDate(d.nextReviewDate)}</Descriptions.Item>
-            <Descriptions.Item label={vi.rsk.level}>
-              {d.latest ? <Space>{d.latest.assessment.residualLevel ?? '—'} · {vi.rsk.score} {d.latest.score}{d.aboveThreshold && <Tag color="red">{vi.rsk.aboveThreshold}</Tag>}</Space> : '—'}
+            <Descriptions.Item label={tx.common.status}><StatusTag status={r.status} /></Descriptions.Item>
+            <Descriptions.Item label={tx.rsk.owner}>{users.name(r.ownerUserId)}</Descriptions.Item>
+            <Descriptions.Item label={tx.rsk.nextReview}>{formatDate(d.nextReviewDate)}</Descriptions.Item>
+            <Descriptions.Item label={tx.rsk.level}>
+              {d.latest ? <Space>{d.latest.assessment.residualLevel ?? '—'} · {tx.rsk.score} {d.latest.score}{d.aboveThreshold && <Tag color="red">{tx.rsk.aboveThreshold}</Tag>}</Space> : '—'}
             </Descriptions.Item>
-            <Descriptions.Item label={vi.rsk.context} span={2}>{d.content.context}</Descriptions.Item>
-            <Descriptions.Item label={vi.rsk.cause} span={3}>{d.content.cause}</Descriptions.Item>
-            <Descriptions.Item label={vi.rsk.consequence} span={3}>{d.content.consequence}</Descriptions.Item>
+            <Descriptions.Item label={tx.rsk.context} span={2}>{d.content.context}</Descriptions.Item>
+            <Descriptions.Item label={tx.rsk.cause} span={3}>{d.content.cause}</Descriptions.Item>
+            <Descriptions.Item label={tx.rsk.consequence} span={3}>{d.content.consequence}</Descriptions.Item>
           </Descriptions>
           <Space wrap>
-            {manage && <Button size="small" onClick={() => setModal('edit')}>{vi.common.edit}</Button>}
-            {manage && <Button size="small" type="primary" onClick={() => setModal('assess')}>{vi.rsk.assess}</Button>}
-            {can(P.risk.submit) && ['Assessed', 'Monitoring'].includes(r.status) && <Button size="small" onClick={() => setModal('decide')}>{vi.rsk.decision}</Button>}
-            {manage && ['Treating', 'Monitoring'].includes(r.status) && <Button size="small" onClick={() => setModal('follow')}>{vi.rsk.followUp}</Button>}
-            {manage && <Button size="small" onClick={() => setModal('link')}>{vi.rsk.addLink}</Button>}
-            {manage && <Button size="small" onClick={() => setModal('incident')}>{vi.rsk.linkIncident}</Button>}
-            {manage && ['Identified', 'Assessed', 'Monitoring'].includes(r.status) && <Button size="small" danger onClick={() => setModal('close')}>{vi.pur.close}</Button>}
+            {manage && <Button size="small" onClick={() => setModal('edit')}>{tx.common.edit}</Button>}
+            {manage && <Button size="small" type="primary" onClick={() => setModal('assess')}>{tx.rsk.assess}</Button>}
+            {can(P.risk.submit) && ['Assessed', 'Monitoring'].includes(r.status) && <Button size="small" onClick={() => setModal('decide')}>{tx.rsk.decision}</Button>}
+            {manage && ['Treating', 'Monitoring'].includes(r.status) && <Button size="small" onClick={() => setModal('follow')}>{tx.rsk.followUp}</Button>}
+            {manage && <Button size="small" onClick={() => setModal('link')}>{tx.rsk.addLink}</Button>}
+            {manage && <Button size="small" onClick={() => setModal('incident')}>{tx.rsk.linkIncident}</Button>}
+            {manage && ['Identified', 'Assessed', 'Monitoring'].includes(r.status) && <Button size="small" danger onClick={() => setModal('close')}>{tx.pur.close}</Button>}
           </Space>
           <Tabs items={[
-            { key: 'assess', label: vi.rsk.assessments, children: (
+            { key: 'assess', label: tx.rsk.assessments, children: (
               <ClientTable rowKey={(a) => a.assessment.id} size="small" dataSource={[...d.assessments].reverse()}
                 columns={[
-                  { title: vi.common.createdAt, render: (_, a) => formatDateTime(a.assessment.assessedAt) },
-                  { title: vi.rsk.criteria, render: (_, a) => a.assessment.criteriaVersion },
-                  { title: vi.rsk.likelihood, render: (_, a) => a.assessment.likelihood },
-                  { title: vi.rsk.impact, render: (_, a) => a.assessment.impact },
-                  { title: vi.rsk.score, dataIndex: 'score' },
-                  { title: vi.rsk.level, render: (_, a) => a.assessment.residualLevel },
-                  { title: '', dataIndex: 'acceptable', render: (ok: boolean | null) => ok === false ? <Tag color="red">{vi.rsk.aboveThreshold}</Tag> : null },
+                  { title: tx.common.createdAt, render: (_, a) => formatDateTime(a.assessment.assessedAt) },
+                  { title: tx.rsk.criteria, render: (_, a) => a.assessment.criteriaVersion },
+                  { title: tx.rsk.likelihood, render: (_, a) => a.assessment.likelihood },
+                  { title: tx.rsk.impact, render: (_, a) => a.assessment.impact },
+                  { title: tx.rsk.score, dataIndex: 'score' },
+                  { title: tx.rsk.level, render: (_, a) => a.assessment.residualLevel },
+                  { title: '', dataIndex: 'acceptable', render: (ok: boolean | null) => ok === false ? <Tag color="red">{tx.rsk.aboveThreshold}</Tag> : null },
                 ]} />) },
-            { key: 'reviews', label: vi.rsk.reviews, children: (
+            { key: 'reviews', label: tx.rsk.reviews, children: (
               <ClientTable rowKey="id" size="small" dataSource={d.reviews}
                 columns={[
-                  { title: vi.approval.step, dataIndex: 'decision', render: (x: string) => <StatusTag status={x} /> },
-                  { title: vi.shared.note, dataIndex: 'note' },
-                  { title: vi.rsk.nextReview, dataIndex: 'nextReviewDate', render: formatDate },
-                  { title: vi.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
-                  { title: vi.common.createdAt, dataIndex: 'createdAt', render: formatDateTime },
+                  { title: tx.approval.step, dataIndex: 'decision', render: (x: string) => <StatusTag status={x} /> },
+                  { title: tx.shared.note, dataIndex: 'note' },
+                  { title: tx.rsk.nextReview, dataIndex: 'nextReviewDate', render: formatDate },
+                  { title: tx.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
+                  { title: tx.common.createdAt, dataIndex: 'createdAt', render: formatDateTime },
                 ]} />) },
-            { key: 'actions', label: vi.rsk.actions, children: <ActionsTable rows={d.actions} /> },
-            { key: 'links', label: vi.rsk.links, children: (
+            { key: 'actions', label: tx.rsk.actions, children: <ActionsTable rows={d.actions} /> },
+            { key: 'links', label: tx.rsk.links, children: (
               <Space direction="vertical" style={{ width: '100%' }}>
                 <ClientTable rowKey="id" size="small" dataSource={d.links.filter((l) => l.status === 'Active')}
                   columns={[
-                    { title: vi.cs.sourceType, dataIndex: 'sourceType', render: (t: string) => vi.rsk.linkTypes[t] ?? t },
-                    { title: vi.cs.sourceId, dataIndex: 'sourceId' },
-                    { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title={vi.labels.goLienKet} danger onConfirm={() => remove.mutate({ kind: 'link', id: l.id })}>{vi.eml.remove}</ConfirmButton> },
+                    { title: tx.cs.sourceType, dataIndex: 'sourceType', render: (t: string) => tx.rsk.linkTypes[t] ?? t },
+                    { title: tx.cs.sourceId, dataIndex: 'sourceId' },
+                    { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title={tx.labels.goLienKet} danger onConfirm={() => remove.mutate({ kind: 'link', id: l.id })}>{tx.eml.remove}</ConfirmButton> },
                   ]} />
-                <ClientTable rowKey="id" size="small" title={() => vi.rsk.incidents} dataSource={d.incidents.filter((l) => l.status === 'Active')}
+                <ClientTable rowKey="id" size="small" title={() => tx.rsk.incidents} dataSource={d.incidents.filter((l) => l.status === 'Active')}
                   columns={[
-                    { title: vi.rsk.incidents, dataIndex: 'incidentId' },
-                    { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title={vi.labels.goLienKet} danger onConfirm={() => remove.mutate({ kind: 'incident', id: l.id })}>{vi.eml.remove}</ConfirmButton> },
+                    { title: tx.rsk.incidents, dataIndex: 'incidentId' },
+                    { title: '', width: 80, render: (_, l) => manage && <ConfirmButton title={tx.labels.goLienKet} danger onConfirm={() => remove.mutate({ kind: 'incident', id: l.id })}>{tx.eml.remove}</ConfirmButton> },
                   ]} />
               </Space>) },
           ]} />
-          <FormModal<RiskValues> open={modal === 'edit'} width={720} title={vi.common.edit}
+          <FormModal<RiskValues> open={modal === 'edit'} width={720} title={tx.common.edit}
             initialValues={riskValues(d)}
             versioned={{
               rowVersion: r.rowVersion,
@@ -188,47 +188,47 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
                 return { values: riskValues(x), rowVersion: x.risk.rowVersion };
               },
               compare: [
-                { name: 'name', label: vi.common.name },
-                { name: 'ownerUserId', label: vi.rsk.owner, format: (v) => users.name(v as string | null) || '—' },
-                { name: 'context', label: vi.rsk.context },
-                { name: 'cause', label: vi.rsk.cause },
-                { name: 'consequence', label: vi.rsk.consequence },
+                { name: 'name', label: tx.common.name },
+                { name: 'ownerUserId', label: tx.rsk.owner, format: (v) => users.name(v as string | null) || '—' },
+                { name: 'context', label: tx.rsk.context },
+                { name: 'cause', label: tx.rsk.cause },
+                { name: 'consequence', label: tx.rsk.consequence },
               ],
             }}
             onSubmit={(v, rv) => unwrap(api.PATCH('/api/v1/Risk/{id}', { params: { path: { id: r.id } }, body: v, headers: ifMatch(rv ?? r.rowVersion) }))} invalidate={[['risk']]} onClose={close}>
             <RiskFields withCode={false} />
           </FormModal>
-          <FormModal<{ likelihood: number; impact: number }> open={modal === 'assess'} title={vi.rsk.assess}
+          <FormModal<{ likelihood: number; impact: number }> open={modal === 'assess'} title={tx.rsk.assess}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Assessment', { params: { path: { id: r.id } }, body: v, headers: tag }))} invalidate={[['risk']]} onClose={close}>
             <Space>
-              <Form.Item name="likelihood" label={vi.rsk.likelihood} rules={required}><InputNumber min={1} /></Form.Item>
-              <Form.Item name="impact" label={vi.rsk.impact} rules={required}><InputNumber min={1} /></Form.Item>
+              <Form.Item name="likelihood" label={tx.rsk.likelihood} rules={required}><InputNumber min={1} /></Form.Item>
+              <Form.Item name="impact" label={tx.rsk.impact} rules={required}><InputNumber min={1} /></Form.Item>
             </Space>
           </FormModal>
-          <FormModal<{ decision: string; note: string | null; nextReviewDate: Dayjs | null }> open={modal === 'decide'} title={vi.rsk.decision} okText={submitLabel.label}
+          <FormModal<{ decision: string; note: string | null; nextReviewDate: Dayjs | null }> open={modal === 'decide'} title={tx.rsk.decision} okText={submitLabel.label}
             initialValues={{ decision: d.aboveThreshold ? 'Treat' : 'Accept' }}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Submit', { params: { path: { id: r.id } }, body: { decision: v.decision, note: v.note || null, nextReviewDate: toDateOnly(v.nextReviewDate) } }))}
             invalidate={[['risk'], ['workflowTask'], ['workflowProgress']]} onClose={close}>
-            <Form.Item name="decision" label={vi.rsk.decision} rules={required}><Select options={Object.entries(vi.rsk.decisions).map(([value, label]) => ({ value, label }))} /></Form.Item>
-            <Form.Item name="nextReviewDate" label={vi.rsk.nextReview}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-            <Form.Item name="note" label={vi.shared.note}><Input.TextArea rows={2} /></Form.Item>
+            <Form.Item name="decision" label={tx.rsk.decision} rules={required}><Select options={Object.entries(tx.rsk.decisions).map(([value, label]) => ({ value, label }))} /></Form.Item>
+            <Form.Item name="nextReviewDate" label={tx.rsk.nextReview}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+            <Form.Item name="note" label={tx.shared.note}><Input.TextArea rows={2} /></Form.Item>
           </FormModal>
-          <FormModal<{ note: string | null; nextReviewDate: Dayjs }> open={modal === 'follow'} title={vi.rsk.followUp}
+          <FormModal<{ note: string | null; nextReviewDate: Dayjs }> open={modal === 'follow'} title={tx.rsk.followUp}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Follow_Up', { params: { path: { id: r.id } }, body: { note: v.note || null, nextReviewDate: toDateOnly(v.nextReviewDate) ?? '' }, headers: tag }))}
             invalidate={[['risk']]} onClose={close}>
-            <Form.Item name="nextReviewDate" label={vi.rsk.nextReview} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-            <Form.Item name="note" label={vi.shared.note}><Input.TextArea rows={2} /></Form.Item>
+            <Form.Item name="nextReviewDate" label={tx.rsk.nextReview} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+            <Form.Item name="note" label={tx.shared.note}><Input.TextArea rows={2} /></Form.Item>
           </FormModal>
-          <FormModal<Schemas['AddRiskLinkRequest']> open={modal === 'link'} title={vi.rsk.addLink}
+          <FormModal<Schemas['AddRiskLinkRequest']> open={modal === 'link'} title={tx.rsk.addLink}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Link', { params: { path: { id: r.id } }, body: v }))} invalidate={[key]} onClose={close}>
-            <Form.Item name="sourceType" label={vi.cs.sourceType} rules={required}><Select options={Object.entries(vi.rsk.linkTypes).map(([value, label]) => ({ value, label }))} /></Form.Item>
-            <Form.Item name="sourceId" label={vi.cs.sourceId} rules={[...required, uuidRule]}><ResourceByTypeSelect typeField="sourceType" /></Form.Item>
+            <Form.Item name="sourceType" label={tx.cs.sourceType} rules={required}><Select options={Object.entries(tx.rsk.linkTypes).map(([value, label]) => ({ value, label }))} /></Form.Item>
+            <Form.Item name="sourceId" label={tx.cs.sourceId} rules={[...required, uuidRule]}><ResourceByTypeSelect typeField="sourceType" /></Form.Item>
           </FormModal>
-          <FormModal<{ incidentId: string }> open={modal === 'incident'} title={vi.rsk.linkIncident}
+          <FormModal<{ incidentId: string }> open={modal === 'incident'} title={tx.rsk.linkIncident}
             onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Incident', { params: { path: { id: r.id } }, body: v }))} invalidate={[key]} onClose={close}>
-            <Form.Item name="incidentId" label={vi.rsk.incidents} rules={[...required, uuidRule]}><ResourceSelect type="Incident" /></Form.Item>
+            <Form.Item name="incidentId" label={tx.rsk.incidents} rules={[...required, uuidRule]}><ResourceSelect type="Incident" /></Form.Item>
           </FormModal>
-          <ReasonModal open={modal === 'close'} title={vi.pur.close}
+          <ReasonModal open={modal === 'close'} title={tx.pur.close}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Risk/{id}/Close', { params: { path: { id: r.id } }, body: { reason }, headers: tag }))} invalidate={[['risk']]} onClose={close} />
         </Space>
       )}

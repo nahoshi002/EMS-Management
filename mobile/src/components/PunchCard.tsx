@@ -6,7 +6,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { formatDate, formatTime, todayVn, weekday } from '@/lib/dates';
 import { pendingPunch, punchNow, sendPunch, type PunchResult } from '@/lib/punch';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 import { Button, Card, colors, Muted, Notice } from './ui';
 
 type Outcome = { text: string; tone: 'success' | 'warning' | 'danger' };
@@ -14,10 +14,10 @@ type Outcome = { text: string; tone: 'success' | 'warning' | 'danger' };
 /** Kết quả lượt chấm → thông điệp cho người dùng. */
 export function describePunch(result: PunchResult, locationProblem: 'denied' | 'unavailable' | null): Outcome {
   const time = formatTime(result.punch.occurredAt);
-  if (result.punch.status === 'Accepted') return { text: vi.punch.accepted(time, result.geofenceName ?? ''), tone: 'success' };
-  const reason = vi.punch.reasons[result.punch.reviewReason ?? ''] ?? result.punch.reviewReason ?? '';
-  const prefix = locationProblem === 'denied' ? `${vi.punch.locationDenied} ` : locationProblem === 'unavailable' ? `${vi.punch.locationUnavailable} ` : '';
-  return { text: `${prefix}${vi.punch.pending(time, reason)}`, tone: 'warning' };
+  if (result.punch.status === 'Accepted') return { text: tx.punch.accepted(time, result.geofenceName ?? ''), tone: 'success' };
+  const reason = tx.punch.reasons[result.punch.reviewReason ?? ''] ?? result.punch.reviewReason ?? '';
+  const prefix = locationProblem === 'denied' ? `${tx.punch.locationDenied} ` : locationProblem === 'unavailable' ? `${tx.punch.locationUnavailable} ` : '';
+  return { text: `${prefix}${tx.punch.pending(time, reason)}`, tone: 'warning' };
 }
 
 /** Đồng hồ giờ Việt Nam, cập nhật mỗi 15 giây. */
@@ -41,7 +41,7 @@ export function PunchCard() {
   const today = todayVn();
 
   if (!can(P.mobilePunch.use)) {
-    return <Card title={vi.punch.title} icon="finger-print"><Notice tone="primary" text={vi.punch.noPermission} /></Card>;
+    return <Card title={tx.punch.title} icon="finger-print"><Notice tone="primary" text={tx.punch.noPermission} /></Card>;
   }
 
   const finish = async (run: () => Promise<Outcome>) => {
@@ -50,7 +50,7 @@ export function PunchCard() {
       setOutcome(await run());
       await queryClient.invalidateQueries({ queryKey: ['myPunches'] });
     } catch (error) {
-      setOutcome(error instanceof TypeError ? { text: vi.punch.offlineSaved, tone: 'danger' } : { text: errorMessage(error), tone: 'danger' });
+      setOutcome(error instanceof TypeError ? { text: tx.punch.offlineSaved, tone: 'danger' } : { text: errorMessage(error), tone: 'danger' });
     } finally {
       setBusy(false);
       await queryClient.invalidateQueries({ queryKey: ['pendingPunch'] });
@@ -60,7 +60,7 @@ export function PunchCard() {
   return (
     <Card>
       <View style={styles.clockWrap}>
-        <Text style={styles.clock} accessibilityLabel={vi.punch.clockLabel(clock)}>{clock}</Text>
+        <Text style={styles.clock} accessibilityLabel={tx.punch.clockLabel(clock)}>{clock}</Text>
         <Text style={styles.day}>{`${weekday(today)}, ${formatDate(today)}`}</Text>
       </View>
       <Button
@@ -68,18 +68,18 @@ export function PunchCard() {
         big
         icon="finger-print"
         variant="primary"
-        title={busy ? vi.punch.working : vi.punch.button}
+        title={busy ? tx.punch.working : tx.punch.button}
         loading={busy}
         onPress={() => void finish(async () => {
           const { result, reading } = await punchNow();
           return describePunch(result, reading.problem);
         })}
       />
-      <Muted>{vi.punch.hint}</Muted>
+      <Muted>{tx.punch.hint}</Muted>
       {pending.data && (
         <>
-          <Notice tone="warning" text={vi.punch.pendingResend} />
-          <Button title={vi.punch.resend} icon="refresh" onPress={() => void finish(async () => describePunch(await sendPunch(pending.data!), null))} disabled={busy} />
+          <Notice tone="warning" text={tx.punch.pendingResend} />
+          <Button title={tx.punch.resend} icon="refresh" onPress={() => void finish(async () => describePunch(await sendPunch(pending.data!), null))} disabled={busy} />
         </>
       )}
       <Notice text={outcome?.text ?? null} tone={outcome?.tone ?? 'success'} />

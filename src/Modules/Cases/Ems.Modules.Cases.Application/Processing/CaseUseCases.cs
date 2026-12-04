@@ -116,7 +116,7 @@ internal sealed class CreateCaseValidator : AbstractValidator<CreateCaseCommand>
         RuleFor(x => x.Type).RequiredText(50);
         RuleFor(x => x.Priority).RequiredText(30);
         RuleFor(x => x.Classification).IsEnumName(typeof(CaseClassification), caseSensitive: true).When(x => x.Classification is not null);
-        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung hồ sơ.");
+        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung hồ sơ."));
     }
 }
 
@@ -134,8 +134,8 @@ internal sealed class UploadAttachmentValidator : AbstractValidator<UploadCaseAt
 {
     public UploadAttachmentValidator()
     {
-        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage("Thiếu tên tệp.");
-        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage("Nội dung tệp không đọc được.");
+        RuleFor(x => x.FileName).Must(n => !string.IsNullOrWhiteSpace(Path.GetFileName(n))).WithMessage(_ => Texts.T("Thiếu tên tệp."));
+        RuleFor(x => x.Content).NotNull().Must(s => s.CanRead && s.CanSeek).WithMessage(_ => Texts.T("Nội dung tệp không đọc được."));
         RuleFor(x => x.Visibility).IsEnumName(typeof(CaseAttachmentVisibility), caseSensitive: true).When(x => x.Visibility is not null);
     }
 }
@@ -153,12 +153,12 @@ internal sealed class ClassifyCaseValidator : AbstractValidator<ClassifyCaseComm
 
 internal sealed class TextCommandValidator : AbstractValidator<RequestCaseInfoCommand>
 {
-    public TextCommandValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung.");
+    public TextCommandValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung."));
 }
 
 internal sealed class SupplementValidator : AbstractValidator<SupplementCaseCommand>
 {
-    public SupplementValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung bổ sung.");
+    public SupplementValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung bổ sung."));
 }
 
 internal sealed class ContinueValidator : AbstractValidator<ContinueCaseCommand>
@@ -168,12 +168,12 @@ internal sealed class ContinueValidator : AbstractValidator<ContinueCaseCommand>
 
 internal sealed class SubmitResolutionValidator : AbstractValidator<SubmitCaseResolutionCommand>
 {
-    public SubmitResolutionValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập kết quả xử lý.");
+    public SubmitResolutionValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập kết quả xử lý."));
 }
 
 internal sealed class CloseCaseValidator : AbstractValidator<CloseCaseCommand>
 {
-    public CloseCaseValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung phản hồi.");
+    public CloseCaseValidator() => RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung phản hồi."));
 }
 
 internal sealed class ReopenCaseValidator : AbstractValidator<ReopenCaseCommand>
@@ -185,8 +185,8 @@ internal sealed class AddActivityValidator : AbstractValidator<AddCaseActivityCo
 {
     public AddActivityValidator()
     {
-        RuleFor(x => x.Type).Must(t => t is "Message" or "Note").WithMessage("Message (công khai) hoặc Note (nội bộ).");
-        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage("Nhập nội dung.");
+        RuleFor(x => x.Type).Must(t => t is "Message" or "Note").WithMessage(_ => Texts.T("Message (công khai) hoặc Note (nội bộ)."));
+        RuleFor(x => x.Content).Must(c => !string.IsNullOrWhiteSpace(c)).WithMessage(_ => Texts.T("Nhập nội dung."));
     }
 }
 
@@ -364,13 +364,14 @@ internal sealed class CaseHandlers(
             var policy = await sla.PolicyForPriorityAsync(item.Priority, cancellationToken);
             if (policy is not null && policy.Id != item.SLAPolicyId)
             {
-                if (item.SLAPolicyId is null) sla.Record(item, SLAEventType.Started, "Áp chính sách SLA theo ưu tiên mới", policy.Id);
-                else sla.Record(item, SLAEventType.Policy_Changed, $"Chính sách {policy.Code} v{policy.VersionNumber}", policy.Id);
+                if (item.SLAPolicyId is null) sla.Record(item, SLAEventType.Started, LocalizedText.Encode("Áp chính sách SLA theo ưu tiên mới"), policy.Id);
+                else sla.Record(item, SLAEventType.Policy_Changed, LocalizedText.Encode("Chính sách {0} v{1}", policy.Code, policy.VersionNumber), policy.Id);
                 item.ChangePolicy(policy.Id);
             }
         }
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Classification, CaseActivityVisibility.Internal,
-            $"{before.Type}/{before.Priority}/{before.Classification} → {item.Type}/{item.Priority}/{item.Classification}. Lý do: {command.Reason!.Trim()}", Now));
+            LocalizedText.Encode("{0}/{1}/{2} → {3}/{4}/{5}. Lý do: {6}", before.Type, before.Priority, before.Classification, item.Type, item.Priority,
+                item.Classification, command.Reason!.Trim()), Now));
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }
@@ -387,7 +388,8 @@ internal sealed class CaseHandlers(
         if (item.OwnerUserId is { } previous && previous != owner && string.IsNullOrWhiteSpace(command.Reason)) return CaseErrors.ReasonRequired;
         var names = await access.NamesAsync([owner, item.OwnerUserId ?? Guid.Empty], cancellationToken);
         string Name(Guid id) => names.GetValueOrDefault(id)?.Name ?? id.ToString();
-        var text = item.OwnerUserId is not { } old ? $"Giao chủ trì {Name(owner)}" : $"Đổi chủ trì {Name(old)} → {Name(owner)}. Lý do: {command.Reason?.Trim()}";
+        var text = item.OwnerUserId is not { } old ? LocalizedText.Encode("Giao chủ trì {0}", Name(owner))
+            : LocalizedText.Encode("Đổi chủ trì {0} → {1}. Lý do: {2}", Name(old), Name(owner), command.Reason?.Trim());
         item.Assign(owner);
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Assignment, CaseActivityVisibility.Internal, text, Now));
         await db.SaveChangesAsync(cancellationToken);
@@ -408,7 +410,7 @@ internal sealed class CaseHandlers(
         db.CaseParticipants.Add(CaseParticipant.Create(item.CompanyId, item.Id, userId));
         var participantName = (await access.NamesAsync([userId], cancellationToken)).GetValueOrDefault(userId)?.Name ?? userId.ToString();
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Assignment, CaseActivityVisibility.Internal,
-            $"Thêm người phối hợp {participantName}", Now));
+            LocalizedText.Encode("Thêm người phối hợp {0}", participantName), Now));
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }
@@ -420,7 +422,7 @@ internal sealed class CaseHandlers(
         if (participant is null || item is null) return CommonErrors.NotFound(nameof(CaseParticipant));
         participant.Remove();
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Assignment, CaseActivityVisibility.Internal,
-            $"Gỡ người phối hợp {participant.UserId}", Now));
+            LocalizedText.Encode("Gỡ người phối hợp {0}", participant.UserId), Now));
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }
@@ -470,7 +472,7 @@ internal sealed class CaseHandlers(
         if (version.IsFailure) return version.Error;
         if (!item.IsWorking) return CaseErrors.CaseNotWorking;
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Info_Provided, CaseActivityVisibility.Public, command.Content, Now));
-        if (item.Status == CaseStatus.Waiting_Info) await ContinueAsync(item, "Người gửi đã bổ sung", cancellationToken);
+        if (item.Status == CaseStatus.Waiting_Info) await ContinueAsync(item, LocalizedText.Encode("Người gửi đã bổ sung"), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }
@@ -483,7 +485,7 @@ internal sealed class CaseHandlers(
         if (item.Status != CaseStatus.Waiting_Info) return CaseErrors.CaseNotWorking;
         await ContinueAsync(item, command.Content, cancellationToken);
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Note, CaseActivityVisibility.Internal,
-            $"Tiếp tục xử lý: {command.Content.Trim()}", Now));
+            LocalizedText.Encode("Tiếp tục xử lý: {0}", command.Content.Trim()), Now));
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }
@@ -531,12 +533,12 @@ internal sealed class CaseHandlers(
         if (item.CustomerId is { } closedCustomer) await customers.CaseClosedAsync(closedCustomer, item.Id, cancellationToken);
         if (item.EmployeeId is { } employee && await access.UserOfEmployeeAsync(employee, cancellationToken) is { } requester)
         {
-            await notifications.PublishAsync(new NotificationRequest([requester], CaseWorkflow.Type, item.Id, $"Hồ sơ {item.Number} đã có kết quả xử lý",
+            await notifications.PublishAsync(NotificationRequest.Localized([requester], CaseWorkflow.Type, item.Id, () => Texts.F("Hồ sơ {0} đã có kết quả xử lý", item.Number),
                 $"Case_Closed:{item.Id:N}:{Now:yyyyMMddHHmmss}"), cancellationToken);
-            note = "Đã gửi thông báo cho người gửi.";
+            note = Texts.T("Đã gửi thông báo cho người gửi.");
         }
         else if (await notifier.NotifyCustomerAsync(item, Portal.PortalEvent.Closed, command.Content, cancellationToken))
-            note = "Đã gửi email phản hồi tới người liên hệ đã gửi hồ sơ qua cổng.";
+            note = Texts.T("Đã gửi email phản hồi tới người liên hệ đã gửi hồ sơ qua cổng.");
         else if (item.CustomerId is { } customerId)
         {
             var draft = await emails.CreateCustomerDraftAsync($"Phản hồi hồ sơ {item.Number}",
@@ -544,9 +546,10 @@ internal sealed class CaseHandlers(
             if (draft.IsSuccess && draft.Value.Included > 0)
             {
                 campaign = draft.Value.CampaignId;
-                note = "Đã lập đợt email nháp tới người liên hệ của khách hàng: chốt, trình duyệt và xếp lịch gửi ở EML.";
+                note = Texts.T("Đã lập đợt email nháp tới người liên hệ của khách hàng: chốt, trình duyệt và xếp lịch gửi ở EML.");
             }
-            else note = draft.IsFailure ? $"Chưa lập được email phản hồi ({draft.Error.Code}) – gửi qua EML thủ công." : "Khách hàng chưa có người liên hệ có email.";
+            else note = draft.IsFailure ? Texts.F("Chưa lập được email phản hồi ({0}) – gửi qua EML thủ công.", draft.Error.Code)
+                : Texts.T("Khách hàng chưa có người liên hệ có email.");
         }
         return new CloseCaseResultDto(await DetailAsync(item, cancellationToken), campaign, note);
     }
@@ -731,6 +734,7 @@ internal sealed class CaseHandlers(
         var activities = await db.CaseActivities.AsNoTracking().Where(a => a.CaseId == item.Id)
             .Where(a => internalAllowed || a.Visibility == CaseActivityVisibility.Public)
             .OrderBy(a => a.OccurredAt).ThenBy(a => a.CreatedAt).Select(CaseActivityMappings.Projection).ToListAsync(cancellationToken);
+        activities = activities.Select(a => a with { Content = LocalizedText.Render(a.Content)! }).ToList(); // đa ngôn ngữ (ADR-0013)
         var participants = requesterView ? []
             : await db.CaseParticipants.AsNoTracking().Where(p => p.CaseId == item.Id).Select(CaseParticipantMappings.Projection).ToListAsync(cancellationToken);
         var links = requesterView ? []
@@ -744,7 +748,7 @@ internal sealed class CaseHandlers(
             var policy = await db.SLAPolicies.AsNoTracking().FirstAsync(p => p.Id == f.PolicyId, cancellationToken);
             slaDto = new CaseSlaDto(policy.Id, policy.Code, policy.VersionNumber, f.ResponseTargetMinutes, f.ResolutionTargetMinutes, f.ElapsedMinutes,
                 f.PausedMinutes, f.ResponseMinutes, f.ResolutionMinutes, f.Running, f.Paused, f.ResponseDueAt, f.ResolutionDueAt, f.ResponseBreached,
-                f.ResolutionBreached, requesterView ? [] : computed.Events.Select(e => e.ToDto()).ToList());
+                f.ResolutionBreached, requesterView ? [] : computed.Events.Select(e => e.ToDto()).Select(dto => dto with { Reason = LocalizedText.Render(dto.Reason) }).ToList());
         }
         // FR-CASE-007, SQ10, AC07: sự cố và hành động khắc phục lập từ hồ sơ – thông tin nội bộ, người gửi không thấy.
         IReadOnlyList<CaseIncidentView> incidents = requesterView ? []

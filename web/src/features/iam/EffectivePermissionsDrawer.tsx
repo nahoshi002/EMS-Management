@@ -3,14 +3,14 @@ import { Alert, Collapse, Drawer, Empty, Input, List, Space, Tag, Tooltip, Typog
 import { useMemo, useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 type Effective = Schemas['EffectivePermissionDto'];
-const r = vi.role;
+const r = tx.role;
 const MODULE_ORDER = ['ORG', 'IAM', 'HR', 'CER', 'TRN', 'TIME', 'PAY', 'AST', 'EQC', 'DOC', 'EML', 'FIN', 'PUR', 'INV', 'PRJ', 'RSK', 'CRM', 'CASE', 'SYS'];
 
 function scopeText(s: Schemas['EffectivePermissionSourceDto']): string {
-  const scope = s.scopeName ?? vi.user.scopeTypes[s.scope] ?? s.scope;
+  const scope = s.scopeName ?? tx.user.scopeTypes[s.scope] ?? s.scope;
   return s.scope === s.assignedScope && s.scopeId === s.assignedScopeId ? scope : `${scope} (${r.policies[s.policy] ?? s.policy})`;
 }
 

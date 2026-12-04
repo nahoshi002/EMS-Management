@@ -1,0 +1,14 @@
+{
+  "Chưa xác thực": "Not authenticated",
+  "Dữ liệu không hợp lệ": "Invalid data",
+  "Format phải là json, csv, xlsx hoặc pdf.": "Format must be json, csv, xlsx or pdf.",
+  "Không có quyền": "Forbidden",
+  "Không tìm thấy": "Not found",
+  "Lỗi hệ thống": "System error",
+  "Phiên bản hồ sơ đã thay đổi": "Record version has changed",
+  "Thiếu điều kiện phiên bản": "Version precondition required",
+  "Vi phạm quy tắc nghiệp vụ": "Business rule violation",
+  "Xung đột trạng thái": "Status conflict",
+  "Yêu cầu không đúng định dạng.": "The request is malformed.",
+  "Đã xảy ra lỗi hệ thống. Vui lòng báo quản trị kèm mã tương quan.": "A system error occurred. Please report it to the administrator with the correlation ID."
+}

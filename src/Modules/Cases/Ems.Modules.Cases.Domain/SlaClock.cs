@@ -22,18 +22,18 @@ public sealed class SlaCalendar
 
     public static Result<SlaCalendar> Parse(string? json)
     {
-        if (string.IsNullOrWhiteSpace(json)) return CaseErrors.CalendarInvalid("trống");
+        if (string.IsNullOrWhiteSpace(json)) return CaseErrors.CalendarInvalid(Texts.T("trống"));
         try
         {
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
             if (!root.TryGetProperty("days", out var daysElement) || daysElement.ValueKind != JsonValueKind.Object)
-                return CaseErrors.CalendarInvalid("thiếu \"days\"");
+                return CaseErrors.CalendarInvalid(Texts.T("thiếu \"days\""));
             var days = new Dictionary<DayOfWeek, List<(TimeOnly, TimeOnly)>>();
             foreach (var day in daysElement.EnumerateObject())
             {
                 if (!Enum.TryParse<DayOfWeek>(day.Name, ignoreCase: false, out var dayOfWeek) || int.TryParse(day.Name, out _))
-                    return CaseErrors.CalendarInvalid($"ngày '{day.Name}' (dùng Monday…Sunday)");
+                    return CaseErrors.CalendarInvalid(Texts.F("ngày '{0}' (dùng Monday…Sunday)", day.Name));
                 var windows = new List<(TimeOnly, TimeOnly)>();
                 foreach (var window in day.Value.EnumerateArray())
                 {
@@ -42,28 +42,28 @@ public sealed class SlaCalendar
                         || !TimeOnly.TryParseExact(parts[0], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var from)
                         || !TimeOnly.TryParseExact(parts[1], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var to)
                         || to <= from)
-                        return CaseErrors.CalendarInvalid($"khung giờ của {day.Name} phải là [\"HH:mm\",\"HH:mm\"] với giờ cuối sau giờ đầu");
+                        return CaseErrors.CalendarInvalid(Texts.F("khung giờ của {0} phải là [\"HH:mm\",\"HH:mm\"] với giờ cuối sau giờ đầu", day.Name));
                     windows.Add((from, to));
                 }
                 windows.Sort((a, b) => a.Item1.CompareTo(b.Item1));
                 for (var i = 1; i < windows.Count; i++)
-                    if (windows[i].Item1 < windows[i - 1].Item2) return CaseErrors.CalendarInvalid($"khung giờ của {day.Name} chồng lấn");
+                    if (windows[i].Item1 < windows[i - 1].Item2) return CaseErrors.CalendarInvalid(Texts.F("khung giờ của {0} chồng lấn", day.Name));
                 days[dayOfWeek] = windows;
             }
-            if (days.Values.All(w => w.Count == 0)) return CaseErrors.CalendarInvalid("không có khung giờ làm việc nào");
+            if (days.Values.All(w => w.Count == 0)) return CaseErrors.CalendarInvalid(Texts.T("không có khung giờ làm việc nào"));
             var holidays = new HashSet<DateOnly>();
             if (root.TryGetProperty("holidays", out var holidaysElement))
                 foreach (var holiday in holidaysElement.EnumerateArray())
                 {
                     if (!DateOnly.TryParseExact(holiday.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-                        return CaseErrors.CalendarInvalid("ngày nghỉ dạng yyyy-MM-dd");
+                        return CaseErrors.CalendarInvalid(Texts.T("ngày nghỉ dạng yyyy-MM-dd"));
                     holidays.Add(date);
                 }
             return new SlaCalendar(days, holidays);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
-            return CaseErrors.CalendarInvalid("JSON sai cấu trúc");
+            return CaseErrors.CalendarInvalid(Texts.T("JSON sai cấu trúc"));
         }
     }
 

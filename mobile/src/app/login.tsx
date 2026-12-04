@@ -6,7 +6,8 @@ import { useAuth } from '@/auth/AuthContext';
 import { sessionStore } from '@/auth/session';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, colors, ErrorText, Field, Muted, Notice } from '@/components/ui';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
+import { LanguageSwitch } from '@/components/LanguageSwitch';
 
 // Bản web: cùng địa chỉ với trang (triển khai sau nginx); bản xem thử Expo (cổng 8081) → API dev cổng 5080 cùng máy.
 // Điện thoại/emulator dùng giá trị trong app.json.
@@ -60,25 +61,26 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
             <View style={styles.logo}><Ionicons name="medical" size={34} color="#fff" /></View>
-            <Text style={styles.brand}>{vi.appName}</Text>
-            <Text style={styles.title}>{vi.login.subtitle}</Text>
+            <Text style={styles.brand}>{tx.appName}</Text>
+            <Text style={styles.title}>{tx.login.subtitle}</Text>
           </View>
-          {sessionExpired && <Notice tone="warning" text={vi.login.expired} />}
+          <LanguageSwitch />
+          {sessionExpired && <Notice tone="warning" text={tx.login.expired} />}
           <View style={styles.form}>
-            <Text style={styles.formTitle}>{vi.login.title}</Text>
-            <Field label={vi.login.server} hint={vi.login.serverHint} value={server} onChangeText={setServer} autoCapitalize="none"
+            <Text style={styles.formTitle}>{tx.login.title}</Text>
+            <Field label={tx.login.server} hint={tx.login.serverHint} value={server} onChangeText={setServer} autoCapitalize="none"
               autoCorrect={false} keyboardType="url" />
             <ErrorText error={error} />
-            <Button title={vi.login.submit} icon="log-in-outline" variant="primary" onPress={() => void run('oidc', () => signIn(server.trim()))} disabled={!hasServer}
+            <Button title={tx.login.submit} icon="log-in-outline" variant="primary" onPress={() => void run('oidc', () => signIn(server.trim()))} disabled={!hasServer}
               loading={busy === 'oidc'} />
-            <Muted>{vi.login.hint}</Muted>
+            <Muted>{tx.login.hint}</Muted>
           </View>
           {__DEV__ && (
             <View style={[styles.form, styles.dev]}>
-              <Text style={styles.devTitle}>{vi.login.devTitle}</Text>
-              <Field label={vi.login.companyCode} value={companyCode} onChangeText={setCompanyCode} autoCapitalize="characters" autoCorrect={false} />
-              <Field label={vi.login.loginName} value={loginName} onChangeText={setLoginName} autoCapitalize="none" autoCorrect={false} />
-              <Button title={vi.login.devSubmit} onPress={() =>
+              <Text style={styles.devTitle}>{tx.login.devTitle}</Text>
+              <Field label={tx.login.companyCode} value={companyCode} onChangeText={setCompanyCode} autoCapitalize="characters" autoCorrect={false} />
+              <Field label={tx.login.loginName} value={loginName} onChangeText={setLoginName} autoCapitalize="none" autoCorrect={false} />
+              <Button title={tx.login.devSubmit} onPress={() =>
                 void run('dev', () => login({ server: server.trim(), companyCode: companyCode.trim(), loginName: loginName.trim() }))}
                 disabled={!devValid} loading={busy === 'dev'} />
             </View>

@@ -86,12 +86,12 @@ internal sealed class SetRolePermissionsValidator : AbstractValidator<SetRolePer
     {
         RuleFor(x => x.Permissions).Cascade(CascadeMode.Stop).NotNull()
             .Must(items => items.Select(i => i.PermissionId).Distinct().Count() == items.Count)
-            .WithMessage("Danh sách quyền bị trùng.");
+            .WithMessage(_ => Texts.T("Danh sách quyền bị trùng."));
         RuleForEach(x => x.Permissions).ChildRules(item =>
         {
             item.RuleFor(i => i.PermissionId).NotEqual(Guid.Empty);
             item.RuleFor(i => i.ScopePolicy).Must(p => RoleScopePolicies.Accepted.Contains(p?.Trim()))
-                .WithMessage("Chính sách phạm vi chỉ nhận: Assignment (theo phân công), Department (tối đa trong đơn vị), Self (chỉ bản thân).");
+                .WithMessage(_ => Texts.T("Chính sách phạm vi chỉ nhận: Assignment (theo phân công), Department (tối đa trong đơn vị), Self (chỉ bản thân)."));
         });
     }
 }

@@ -7,7 +7,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDateTime, toIsoOffset } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useDepartmentOptions } from '@/shared/lookups';
@@ -21,6 +20,7 @@ import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Campaign = Schemas['EmailCampaignDto'];
 type Recipient = Schemas['EmailRecipientDto'];
@@ -37,7 +37,7 @@ function Counts({ value }: { value: unknown }) {
     <Space size={4} wrap>
       {Object.entries(value as Record<string, unknown>).map(([k, n]) => (
         <Tag key={k}>
-          {vi.status[k] ?? k}: {String(n)}
+          {tx.status[k] ?? k}: {String(n)}
         </Tag>
       ))}
     </Space>
@@ -69,7 +69,7 @@ function cleanValues(values: Record<string, string | undefined> | undefined): Re
 
 /** Giá trị biến riêng: mỗi biến một ô (thay ô JSON – ui-gaps 2026-11-22). */
 function VariableValueFields({ variables }: { variables: string[] }) {
-  if (variables.length === 0) return <Typography.Text type="secondary">{vi.eml.noVariables}</Typography.Text>;
+  if (variables.length === 0) return <Typography.Text type="secondary">{tx.eml.noVariables}</Typography.Text>;
   return (
     <>
       {variables.map((name) => (
@@ -107,38 +107,38 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
   const editable = c && ['Draft', 'Frozen', 'Approved'].includes(c.status);
 
   return (
-    <Drawer open={campaignId !== null} onClose={onClose} width={1040} destroyOnHidden title={c ? c.subject : vi.common.loading}>
+    <Drawer open={campaignId !== null} onClose={onClose} width={1040} destroyOnHidden title={c ? c.subject : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {c && q.data && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={c.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.eml.scheduleAt}>{formatDateTime(c.scheduledAt)}</Descriptions.Item>
-            <Descriptions.Item label={vi.eml.recipients}><Counts value={q.data.recipients} /></Descriptions.Item>
-            <Descriptions.Item label={vi.eml.messages}><Counts value={q.data.messages} /></Descriptions.Item>
+            <Descriptions.Item label={tx.common.status}><StatusTag status={c.status} /></Descriptions.Item>
+            <Descriptions.Item label={tx.eml.scheduleAt}>{formatDateTime(c.scheduledAt)}</Descriptions.Item>
+            <Descriptions.Item label={tx.eml.recipients}><Counts value={q.data.recipients} /></Descriptions.Item>
+            <Descriptions.Item label={tx.eml.messages}><Counts value={q.data.messages} /></Descriptions.Item>
           </Descriptions>
           <WorkflowProgressLine resourceType="Email_Campaign" resourceId={c.id} />
           <Space wrap>
-            {editable && can(P.campaign.update) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
+            {editable && can(P.campaign.update) && <Button size="small" onClick={() => setEditing(true)}>{tx.common.edit}</Button>}
             {c.status === 'Draft' && can(P.campaign.approve) && (
-              <ConfirmButton title={vi.eml.approveHint} onConfirm={() => act.mutate({ x: c, action: 'Approve' })}>{vi.eml.approve}</ConfirmButton>
+              <ConfirmButton title={tx.eml.approveHint} onConfirm={() => act.mutate({ x: c, action: 'Approve' })}>{tx.eml.approve}</ConfirmButton>
             )}
             {c.status === 'Frozen' && can(P.campaign.submit) && (
               <SubmitButton resourceType="Email_Campaign" onConfirm={() => act.mutate({ x: c, action: 'Submit' })} />
             )}
             {c.status === 'Approved' && can(P.campaign.schedule) && (
-              <Button size="small" type="primary" onClick={() => setScheduling(true)}>{vi.eml.schedule}</Button>
+              <Button size="small" type="primary" onClick={() => setScheduling(true)}>{tx.eml.schedule}</Button>
             )}
             {['Draft', 'Frozen', 'Approved', 'Scheduled'].includes(c.status) && can(P.campaign.cancel) && (
-              <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => act.mutate({ x: c, action: 'Cancel' })}>{vi.shared.cancel}</ConfirmButton>
+              <ConfirmButton title={`${tx.shared.cancel}?`} danger onConfirm={() => act.mutate({ x: c, action: 'Cancel' })}>{tx.shared.cancel}</ConfirmButton>
             )}
           </Space>
-          {editable && c.status !== 'Draft' && <Alert type="info" showIcon message={vi.eml.approveHint} />}
+          {editable && c.status !== 'Draft' && <Alert type="info" showIcon message={tx.eml.approveHint} />}
           <Tabs
             items={[
               {
                 key: 'content',
-                label: vi.eml.content,
+                label: tx.eml.content,
                 children: (
                   <Space direction="vertical" style={{ width: '100%' }}>
                     <Typography.Text strong>{c.subject}</Typography.Text>
@@ -146,18 +146,18 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
                   </Space>
                 ),
               },
-              { key: 'recipients', label: vi.eml.recipients, children: <RecipientsTab campaign={c} /> },
-              { key: 'preview', label: vi.eml.preview, children: <PreviewTab campaign={c} /> },
-              ...(can(P.emailMessage.read) ? [{ key: 'messages', label: vi.eml.messages, children: <MessagesTab campaign={c} /> }] : []),
+              { key: 'recipients', label: tx.eml.recipients, children: <RecipientsTab campaign={c} /> },
+              { key: 'preview', label: tx.eml.preview, children: <PreviewTab campaign={c} /> },
+              ...(can(P.emailMessage.read) ? [{ key: 'messages', label: tx.eml.messages, children: <MessagesTab campaign={c} /> }] : []),
             ]}
           />
 
           <FormModal<{ subject: string; body: string }>
             open={editing}
             width={760}
-            title={vi.common.edit}
+            title={tx.common.edit}
             initialValues={{ subject: c.subject, body: c.body }}
-            extra={c.status !== 'Draft' ? <Alert type="warning" showIcon message={vi.eml.approveHint} style={{ marginBottom: 12 }} /> : undefined}
+            extra={c.status !== 'Draft' ? <Alert type="warning" showIcon message={tx.eml.approveHint} style={{ marginBottom: 12 }} /> : undefined}
             versioned={{
               rowVersion: c.rowVersion,
               reload: async () => {
@@ -165,20 +165,20 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
                 return { values: { subject: x.subject, body: x.body }, rowVersion: x.rowVersion };
               },
               compare: [
-                { name: 'subject', label: vi.eml.subject },
-                { name: 'body', label: vi.eml.body, format: (v) => (v ? `${String(v).slice(0, 120)}${String(v).length > 120 ? '…' : ''}` : '—') },
+                { name: 'subject', label: tx.eml.subject },
+                { name: 'body', label: tx.eml.body, format: (v) => (v ? `${String(v).slice(0, 120)}${String(v).length > 120 ? '…' : ''}` : '—') },
               ],
             }}
             onSubmit={(v, rv) => unwrap(api.PATCH('/api/v1/Email_Campaign/{id}', { params: { path: { id: c.id } }, body: v, headers: ifMatch(rv ?? c.rowVersion) }))}
             invalidate={[['campaign']]}
             onClose={() => setEditing(false)}
           >
-            <Form.Item name="subject" label={vi.eml.subject} rules={required}><Input /></Form.Item>
-            <Form.Item name="body" label={vi.eml.body} rules={required}><Input.TextArea rows={12} /></Form.Item>
+            <Form.Item name="subject" label={tx.eml.subject} rules={required}><Input /></Form.Item>
+            <Form.Item name="body" label={tx.eml.body} rules={required}><Input.TextArea rows={12} /></Form.Item>
           </FormModal>
           <FormModal<{ scheduledAt: Dayjs | null }>
             open={scheduling}
-            title={vi.eml.schedule}
+            title={tx.eml.schedule}
             onSubmit={(v) =>
               unwrap(api.POST('/api/v1/Email_Campaign/{id}/Schedule', {
                 params: { path: { id: c.id } }, body: { scheduledAt: toIsoOffset(v.scheduledAt) }, headers: ifMatch(c.rowVersion),
@@ -187,7 +187,7 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
             invalidate={[['campaign']]}
             onClose={() => setScheduling(false)}
           >
-            <Form.Item name="scheduledAt" label={vi.eml.scheduleAt}>
+            <Form.Item name="scheduledAt" label={tx.eml.scheduleAt}>
               <DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" style={{ width: '100%' }} />
             </Form.Item>
           </FormModal>
@@ -227,13 +227,13 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
     <>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
-          <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
+          <Select allowClear placeholder={tx.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
             options={statusOptions(['Included', 'Removed', 'Invalid_Address', 'Duplicate', 'Test'])} />
         </div>
         <div className="ems-toolbar-actions">
-          {can(P.campaign.testSend) && <Button icon={<SendOutlined />} onClick={() => setTesting(true)}>{vi.eml.testSend}</Button>}
-          {canUpdate && <Button icon={<PaperClipOutlined />} onClick={() => setAttaching(true)}>{vi.eml.attachments}</Button>}
-          {canUpdate && <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>{vi.eml.addRecipients}</Button>}
+          {can(P.campaign.testSend) && <Button icon={<SendOutlined />} onClick={() => setTesting(true)}>{tx.eml.testSend}</Button>}
+          {canUpdate && <Button icon={<PaperClipOutlined />} onClick={() => setAttaching(true)}>{tx.eml.attachments}</Button>}
+          {canUpdate && <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>{tx.eml.addRecipients}</Button>}
         </div>
       </div>
       <ClientTable<Recipient>
@@ -243,21 +243,21 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
         dataSource={q.data ?? []}
         pageSize={50}
         columns={[
-          { title: vi.eml.address, dataIndex: 'address' },
-          { title: vi.eml.employees, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
+          { title: tx.eml.address, dataIndex: 'address' },
+          { title: tx.eml.employees, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
           {
-            title: vi.eml.values, dataIndex: 'personalizationSnapshot', ellipsis: true,
+            title: tx.eml.values, dataIndex: 'personalizationSnapshot', ellipsis: true,
             render: (raw: string | null) => Object.entries(parseValues(raw)).map(([k, v]) => `${k}: ${v}`).join(' · '),
           },
-          { title: vi.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
           {
             title: '',
             width: 170,
             render: (_, r) =>
               canUpdate && r.status === 'Included' && (
                 <Space>
-                  <Button size="small" onClick={() => setValuesOf(r)}>{vi.eml.values}</Button>
-                  <ConfirmButton title={`${vi.eml.remove} ${r.address}?`} danger onConfirm={() => remove.mutate(r)}>{vi.eml.remove}</ConfirmButton>
+                  <Button size="small" onClick={() => setValuesOf(r)}>{tx.eml.values}</Button>
+                  <ConfirmButton title={`${tx.eml.remove} ${r.address}?`} danger onConfirm={() => remove.mutate(r)}>{tx.eml.remove}</ConfirmButton>
                 </Space>
               ),
           },
@@ -267,7 +267,7 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
       <FormModal<{ employeeIds: string[]; departmentId: string | null; addresses: string; values?: Record<string, string> }>
         open={adding}
         width={680}
-        title={vi.eml.addRecipients}
+        title={tx.eml.addRecipients}
         onSubmit={async (v) => {
           const result = await unwrap(
             api.POST('/api/v1/Email_Campaign/{id}/Recipients', {
@@ -280,25 +280,25 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
               },
             }),
           );
-          return vi.eml.addResult(result.included, result.invalidAddress, result.duplicate);
+          return tx.eml.addResult(result.included, result.invalidAddress, result.duplicate);
         }}
         invalidate={[key, ['campaign', 'detail', campaign.id]]}
         onClose={() => setAdding(false)}
       >
-        <Form.Item name="employeeIds" label={vi.eml.employees}>
+        <Form.Item name="employeeIds" label={tx.eml.employees}>
           <EmployeeMultiSelect />
         </Form.Item>
-        <Form.Item name="departmentId" label={vi.eml.departmentAll}>
+        <Form.Item name="departmentId" label={tx.eml.departmentAll}>
           <Select allowClear showSearch filterOption={filterOption} options={departments.options} />
         </Form.Item>
-        <Form.Item name="addresses" label={vi.eml.addresses}><Input.TextArea rows={3} /></Form.Item>
-        <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{vi.eml.values}: {vi.eml.valuesHint}</Typography.Paragraph>
+        <Form.Item name="addresses" label={tx.eml.addresses}><Input.TextArea rows={3} /></Form.Item>
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{tx.eml.values}: {tx.eml.valuesHint}</Typography.Paragraph>
         <VariableValueFields variables={variables} />
       </FormModal>
 
       <FormModal<{ values?: Record<string, string> }>
         open={valuesOf !== null}
-        title={`${vi.eml.values} · ${valuesOf?.address ?? ''}`}
+        title={`${tx.eml.values} · ${valuesOf?.address ?? ''}`}
         initialValues={{ values: parseValues(valuesOf?.personalizationSnapshot) }}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Email_Campaign/{id}/Recipients/{recipientId}/Values', {
@@ -308,13 +308,13 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
         invalidate={[key]}
         onClose={() => setValuesOf(null)}
       >
-        <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{vi.eml.valuesHint}</Typography.Paragraph>
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{tx.eml.valuesHint}</Typography.Paragraph>
         <VariableValueFields variables={[...new Set([...variables, ...Object.keys(parseValues(valuesOf?.personalizationSnapshot))])]} />
       </FormModal>
 
       <FormModal<{ documentVersionId: string; recipientId: string | null }>
         open={attaching}
-        title={vi.eml.attachments}
+        title={tx.eml.attachments}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Email_Campaign/{id}/Attachments', {
             params: { path: { id: campaign.id } }, body: { documentVersionId: v.documentVersionId, recipientId: v.recipientId ?? null },
@@ -323,22 +323,22 @@ function RecipientsTab({ campaign }: { campaign: Campaign }) {
         invalidate={[['campaign', 'detail', campaign.id]]}
         onClose={() => setAttaching(false)}
       >
-        <Form.Item name="documentVersionId" label={vi.shared.documentVersion} rules={required}><DocumentVersionSelect /></Form.Item>
-        <Form.Item name="recipientId" label={vi.eml.attachTo} extra={vi.eml.attachAll}>
+        <Form.Item name="documentVersionId" label={tx.shared.documentVersion} rules={required}><DocumentVersionSelect /></Form.Item>
+        <Form.Item name="recipientId" label={tx.eml.attachTo} extra={tx.eml.attachAll}>
           <Select allowClear showSearch filterOption={filterOption} options={recipientOptions} />
         </Form.Item>
       </FormModal>
 
       <FormModal<{ recipientId: string; address: string }>
         open={testing}
-        title={vi.eml.testSend}
+        title={tx.eml.testSend}
         onSubmit={(v) => unwrap(api.POST('/api/v1/Email_Campaign/{id}/Test_Send', { params: { path: { id: campaign.id } }, body: v }))}
         onClose={() => setTesting(false)}
       >
-        <Form.Item name="recipientId" label={vi.eml.recipients} rules={required}>
+        <Form.Item name="recipientId" label={tx.eml.recipients} rules={required}>
           <Select showSearch filterOption={filterOption} options={recipientOptions} />
         </Form.Item>
-        <Form.Item name="address" label={vi.eml.testAddress} rules={[...required, { type: 'email' }]}><Input /></Form.Item>
+        <Form.Item name="address" label={tx.eml.testAddress} rules={[...required, { type: 'email' }]}><Input /></Form.Item>
       </FormModal>
     </>
   );
@@ -349,11 +349,11 @@ function PreviewTab({ campaign }: { campaign: Campaign }) {
   const [data, setData] = useState<Preview[] | null>(null);
   const preview = useApiMutation(
     () => unwrap(api.POST('/api/v1/Email_Campaign/{id}/Preview', { params: { path: { id: campaign.id } }, body: null })),
-    { onSuccess: setData, success: vi.eml.preview },
+    { onSuccess: setData, success: tx.eml.preview },
   );
   return (
     <Space direction="vertical" style={{ width: '100%' }}>
-      <Button onClick={() => preview.mutate(undefined)} loading={preview.isPending}>{vi.eml.preview}</Button>
+      <Button onClick={() => preview.mutate(undefined)} loading={preview.isPending}>{tx.eml.preview}</Button>
       {data && (
         <List
           bordered
@@ -364,7 +364,7 @@ function PreviewTab({ campaign }: { campaign: Campaign }) {
               <Space direction="vertical" style={{ width: '100%' }}>
                 <Space wrap>
                   <Typography.Text strong>{p.address}</Typography.Text>
-                  {p.missingVariables.map((m) => <Tag key={m} color="red">{vi.eml.missing}: {m}</Tag>)}
+                  {p.missingVariables.map((m) => <Tag key={m} color="red">{tx.eml.missing}: {m}</Tag>)}
                   {p.attachments.map((a) => <Tag key={a}>{a}</Tag>)}
                 </Space>
                 <Typography.Text>{p.subject}</Typography.Text>
@@ -397,7 +397,7 @@ function MessagesTab({ campaign }: { campaign: Campaign }) {
   return (
     <>
       <Space style={{ marginBottom: 12 }}>
-        <Select allowClear placeholder={vi.common.status} style={{ width: 220 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
+        <Select allowClear placeholder={tx.common.status} style={{ width: 220 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
           options={statusOptions(['Queued', 'Sending', 'Retry_Scheduled', 'Accepted_By_Provider', 'Delivered', 'Bounced', 'Failed', 'Unknown', 'Cancelled'])} />
       </Space>
       <Table<Message>
@@ -408,23 +408,23 @@ function MessagesTab({ campaign }: { campaign: Campaign }) {
         pagination={list.pagination(q.data)}
         expandable={{ expandedRowRender: (m) => <Attempts messageId={m.id} /> }}
         columns={list.columns([
-          { title: vi.eml.subject, dataIndex: 'renderedSubject', ellipsis: true },
-          { title: vi.common.status, dataIndex: 'status', width: 200, render: (s: string) => <StatusTag status={s} /> },
-          { title: vi.common.updatedAt, width: 150, render: (_, m) => formatDateTime(m.updatedAt ?? m.createdAt) },
+          { title: tx.eml.subject, dataIndex: 'renderedSubject', ellipsis: true },
+          { title: tx.common.status, dataIndex: 'status', width: 200, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.updatedAt, width: 150, render: (_, m) => formatDateTime(m.updatedAt ?? m.createdAt) },
           {
             title: '',
             width: 110,
             render: (_, m) =>
               m.status === 'Unknown' && can(P.emailMessage.reconcile) && (
-                <Button size="small" danger onClick={() => setReconciling(m)}>{vi.eml.reconcile}</Button>
+                <Button size="small" danger onClick={() => setReconciling(m)}>{tx.eml.reconcile}</Button>
               ),
           },
         ], q.data)}
       />
       <FormModal<{ outcome: string; reason: string }>
         open={reconciling !== null}
-        title={vi.eml.reconcile}
-        extra={<Alert type="warning" showIcon message={vi.eml.reconcileHint} style={{ marginBottom: 12 }} />}
+        title={tx.eml.reconcile}
+        extra={<Alert type="warning" showIcon message={tx.eml.reconcileHint} style={{ marginBottom: 12 }} />}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Email_Message/{id}/Reconcile', {
             params: { path: { id: reconciling!.id } }, body: v, headers: ifMatch(reconciling!.rowVersion),
@@ -433,10 +433,10 @@ function MessagesTab({ campaign }: { campaign: Campaign }) {
         invalidate={[key, ['campaign', 'detail', campaign.id]]}
         onClose={() => setReconciling(null)}
       >
-        <Form.Item name="outcome" label={vi.eml.outcome} rules={required}>
-          <Select options={Object.entries(vi.eml.outcomes).map(([value, label]) => ({ value, label }))} />
+        <Form.Item name="outcome" label={tx.eml.outcome} rules={required}>
+          <Select options={Object.entries(tx.eml.outcomes).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
-        <Form.Item name="reason" label={vi.shared.reason} rules={[{ required: true, whitespace: true, message: vi.common.required }]}>
+        <Form.Item name="reason" label={tx.shared.reason} rules={[{ required: true, whitespace: true, message: tx.common.required }]}>
           <Input.TextArea rows={3} />
         </Form.Item>
       </FormModal>
@@ -458,10 +458,10 @@ export function Attempts({ messageId }: { messageId: string }) {
       dataSource={q.data ?? []}
       columns={[
         { title: '#', dataIndex: 'attemptNumber', width: 50 },
-        { title: vi.eml.attempts, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
-        { title: vi.shared.result, dataIndex: 'result', width: 160, render: (s: string) => <StatusTag status={s} /> },
-        { title: vi.labels.ma, dataIndex: 'providerResponseCode', width: 100 },
-        { title: vi.shared.note, dataIndex: 'errorSummary' },
+        { title: tx.eml.attempts, dataIndex: 'occurredAt', width: 150, render: formatDateTime },
+        { title: tx.shared.result, dataIndex: 'result', width: 160, render: (s: string) => <StatusTag status={s} /> },
+        { title: tx.labels.ma, dataIndex: 'providerResponseCode', width: 100 },
+        { title: tx.shared.note, dataIndex: 'errorSummary' },
       ]}
     />
   );

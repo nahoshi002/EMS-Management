@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { authHeader, currentServer } from '@/api/client';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 // Mở tệp văn bản trên app (bổ sung GĐ 7, 2026-11-15): tải phiên bản qua API-DOC-07 (máy chủ kiểm quyền và ghi nhật ký tải như web – FR-DOC-006, SQ11)
 // vào thư mục tạm của app, rồi mở bằng trình xem của hệ điều hành (Quick Look trên iOS, ứng dụng xem tệp trên Android). Máy không xem được loại tệp
@@ -20,9 +20,9 @@ export function safeFileName(name: string): string {
 /** Lỗi tải ("UnableToDownload … 403") → câu cho người dùng. */
 export function downloadErrorMessage(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
-  if (/\b(401|403)\b/.test(text)) return vi.errors.forbidden;
-  if (/\b404\b/.test(text)) return vi.work.fileMissing;
-  return vi.errors.network;
+  if (/\b(401|403)\b/.test(text)) return tx.errors.forbidden;
+  if (/\b404\b/.test(text)) return tx.work.fileMissing;
+  return tx.errors.network;
 }
 
 function folder(): Directory {
@@ -50,7 +50,7 @@ export async function openDocumentVersion(versionId: string, fileName: string, m
     await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: fileName });
     return;
   }
-  throw new DocumentOpenError(vi.work.cannotOpen);
+  throw new DocumentOpenError(tx.work.cannotOpen);
 }
 
 /** Đăng xuất: xóa mọi tệp văn bản đã tải về máy. */

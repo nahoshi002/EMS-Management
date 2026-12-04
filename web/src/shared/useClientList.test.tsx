@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { vi } from '@/i18n/vi';
 import { ClientTable } from './ClientTable';
 import { fold, inferField, matchesFilter } from './useClientList';
+import { tx } from '@/i18n';
 
 describe('useClientList – lọc trên trình duyệt (2026-11-28)', () => {
   it('tìm không dấu', () => {
@@ -37,7 +37,7 @@ describe('ClientTable', () => {
   it('phân trang 10 dòng và tìm không dấu trên mọi trang', () => {
     render(<ClientTable rowKey="id" dataSource={rows} columns={columns} />);
     expect(document.querySelectorAll('.ant-table-tbody tr.ant-table-row')).toHaveLength(10);
-    const box = screen.getByPlaceholderText(vi.common.searchPlaceholder);
+    const box = screen.getByPlaceholderText(tx.common.searchPlaceholder);
     fireEvent.change(box, { target: { value: 'nguyen duc' } });
     fireEvent.keyDown(box, { key: 'Enter', code: 'Enter', keyCode: 13 });
     const body = document.querySelector('.ant-table-tbody') as HTMLElement;
@@ -47,7 +47,7 @@ describe('ClientTable', () => {
 
   it('bảng ít dòng không hiện ô tìm, không hiện phân trang', () => {
     render(<ClientTable rowKey="id" dataSource={rows.slice(0, 3)} columns={columns} />);
-    expect(screen.queryByPlaceholderText(vi.common.searchPlaceholder)).toBeNull();
+    expect(screen.queryByPlaceholderText(tx.common.searchPlaceholder)).toBeNull();
     expect(document.querySelector('.ant-pagination')).toBeNull();
   });
 });

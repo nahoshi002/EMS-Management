@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it, vi as vitest } from 'vitest';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 const USER = vitest.hoisted(() => ({ type: 'Partner', permissions: [] as string[] }));
 
@@ -47,19 +47,19 @@ describe('cổng EXT (chốt 2026-11-14)', () => {
     const router = renderAt('/', 'Partner', EXT);
     expect(await screen.findByText('HS-20261114-0001', undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/portal');
-    expect(screen.getByText(vi.portal.statuses.Waiting_Info)).toBeInTheDocument();
-    expect(screen.queryByText(vi.nav.home)).not.toBeInTheDocument(); // không có menu nội bộ
+    expect(screen.getByText(tx.portal.statuses.Waiting_Info)).toBeInTheDocument();
+    expect(screen.queryByText(tx.nav.home)).not.toBeInTheDocument(); // không có menu nội bộ
   });
 
   it('thông tin tổ chức chỉ đọc', async () => {
     renderAt('/portal/profile', 'Partner', EXT);
     expect(await screen.findByText('KH01 – Công ty A', undefined, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByText(vi.portal.readOnly)).toBeInTheDocument();
+    expect(screen.getByText(tx.portal.readOnly)).toBeInTheDocument();
   });
 
   it('tài khoản nhân viên không dùng khu cổng', async () => {
     const router = renderAt('/portal', 'Employee', []);
-    expect(await screen.findByText(vi.home.welcome('khach01'), undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(tx.home.welcome('khach01'), undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 });

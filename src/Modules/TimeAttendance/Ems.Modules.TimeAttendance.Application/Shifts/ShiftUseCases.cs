@@ -62,8 +62,8 @@ internal sealed class AssignShiftsValidator : AbstractValidator<AssignShiftsComm
     {
         RuleFor(x => x.EmployeeIds).NotEmpty();
         RuleFor(x => x.WorkShiftId).RequiredId();
-        RuleFor(x => x.ToDate).GreaterThanOrEqualTo(x => x.FromDate).WithMessage("Đến ngày không được trước từ ngày.");
-        RuleFor(x => x).Must(x => x.ToDate.DayNumber - x.FromDate.DayNumber < 366).WithName("ToDate").WithMessage("Phân ca tối đa 366 ngày mỗi lần.");
+        RuleFor(x => x.ToDate).GreaterThanOrEqualTo(x => x.FromDate).WithMessage(_ => Texts.T("Đến ngày không được trước từ ngày."));
+        RuleFor(x => x).Must(x => x.ToDate.DayNumber - x.FromDate.DayNumber < 366).WithName("ToDate").WithMessage(_ => Texts.T("Phân ca tối đa 366 ngày mỗi lần."));
     }
 }
 
@@ -72,7 +72,7 @@ internal sealed class ImportAttendanceRawValidator : AbstractValidator<ImportAtt
     public ImportAttendanceRawValidator()
     {
         RuleFor(x => x.Source).RequiredText(100);
-        RuleFor(x => x.Events).Cascade(CascadeMode.Stop).NotEmpty().Must(e => e.Count <= 10_000).WithMessage("Tối đa 10.000 lượt mỗi lô.");
+        RuleFor(x => x.Events).Cascade(CascadeMode.Stop).NotEmpty().Must(e => e.Count <= 10_000).WithMessage(_ => Texts.T("Tối đa 10.000 lượt mỗi lô."));
     }
 }
 
@@ -208,14 +208,14 @@ internal sealed class RawIngestion(ITimeDbContext db, ICurrentUser currentUser, 
         foreach (var p in punches)
         {
             var errors = new List<string>();
-            if (string.IsNullOrWhiteSpace(p.Source) || p.Source.Trim().Length > 100) errors.Add("Thiếu nguồn hoặc quá 100 ký tự.");
-            if (string.IsNullOrWhiteSpace(p.SourceEventId) || p.SourceEventId.Trim().Length > 150) errors.Add("Thiếu mã sự kiện nguồn hoặc quá 150 ký tự.");
-            if (p.OccurredAt is null) errors.Add("Thiếu hoặc sai thời điểm (ISO 8601 có múi giờ).");
-            if (p.PayloadHash is { } h && !string.IsNullOrWhiteSpace(h) && h.Trim().Length != 64) errors.Add("Mã băm phải có 64 ký tự.");
+            if (string.IsNullOrWhiteSpace(p.Source) || p.Source.Trim().Length > 100) errors.Add(Texts.T("Thiếu nguồn hoặc quá 100 ký tự."));
+            if (string.IsNullOrWhiteSpace(p.SourceEventId) || p.SourceEventId.Trim().Length > 150) errors.Add(Texts.T("Thiếu mã sự kiện nguồn hoặc quá 150 ký tự."));
+            if (p.OccurredAt is null) errors.Add(Texts.T("Thiếu hoặc sai thời điểm (ISO 8601 có múi giờ)."));
+            if (p.PayloadHash is { } h && !string.IsNullOrWhiteSpace(h) && h.Trim().Length != 64) errors.Add(Texts.T("Mã băm phải có 64 ký tự."));
             Guid employeeId = default;
             if (p.EmployeeId is { } known) employeeId = known;
             else if (string.IsNullOrWhiteSpace(p.EmployeeCode) || !employees.TryGetValue(p.EmployeeCode.Trim(), out employeeId))
-                errors.Add($"Không tìm thấy nhân viên mã '{p.EmployeeCode}'.");
+                errors.Add(Texts.F("Không tìm thấy nhân viên mã '{0}'.", p.EmployeeCode));
             if (errors.Count > 0)
             {
                 outcomes.Add(new Outcome(p.Index, p.SourceEventId, "Error", string.Join(" ", errors)));
@@ -228,7 +228,7 @@ internal sealed class RawIngestion(ITimeDbContext db, ICurrentUser currentUser, 
             {
                 outcomes.Add(prior.SameAs(employeeId, p.OccurredAt!.Value, p.PayloadHash)
                     ? new Outcome(p.Index, key.Item2, "Duplicate", null)
-                    : new Outcome(p.Index, key.Item2, "Conflict", TimeErrors.RawConflict.Message));
+                    : new Outcome(p.Index, key.Item2, "Conflict", Texts.T(TimeErrors.RawConflict.Message)));
                 continue;
             }
 

@@ -44,6 +44,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Public/Translation/{scope}/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thư viện ngôn ngữ: bản sửa chữ giao diện web/app theo ngôn ngữ (vi | en) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scope: string;
+                    language: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Public/Zalo/Webhook": {
         parameters: {
             query?: never;
@@ -154,6 +195,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -344,6 +386,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Branch/{id}/Manager": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Người phụ trách chi nhánh (nguồn người duyệt cấp chi nhánh) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchManagerInfo"];
+                    };
+                };
+            };
+        };
+        /** Gán / bỏ người phụ trách chi nhánh */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBranchManagerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BranchManagerInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Department": {
         parameters: {
             query?: never;
@@ -363,6 +469,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -685,6 +792,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -729,6 +837,84 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Position/Leadership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vai trò lãnh đạo (Head/Deputy) của các chức danh */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PositionLeadershipInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Position/{id}/Leadership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Gán vai trò lãnh đạo cho chức danh: Head = trưởng, Deputy = phó, null = bỏ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetPositionLeadershipRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PositionLeadershipInfo"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -911,6 +1097,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Me/Language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đổi ngôn ngữ giao diện của tài khoản hiện tại (vi | en) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetMyLanguageRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Me/Dashboard": {
         parameters: {
             query?: never;
@@ -964,6 +1190,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -1355,6 +1582,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -3968,6 +4196,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -4366,6 +4595,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -4556,6 +4786,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Document/{id}/Digital_Signing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái ký số của văn bản (lượt ký mới nhất) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SigningRequestInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ký số VNPT SmartCA phiên bản PDF mới nhất của văn bản đã duyệt – người ký xác nhận trên app; bản đã ký thành phiên bản mới */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SigningStartBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SigningRequestInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Document/{id}/Publish": {
         parameters: {
             query?: never;
@@ -4566,6 +4860,44 @@ export interface paths {
         get?: never;
         put?: never;
         /** SQ11 · Phát hành bản bất biến (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DocumentDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document/{id}/Publish_Direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phát hành một bước từ Nháp khi tắt trình duyệt văn bản (ADR-0010, If-Match) */
         post: {
             parameters: {
                 query?: never;
@@ -5164,6 +5496,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -6035,6 +6368,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -6079,6 +6413,45 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Workflow_Instance/Progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tiến trình duyệt của một hồ sơ: bước, người đang chờ (ai xem được hồ sơ thì xem được) */
+        get: {
+            parameters: {
+                query: {
+                    Resource_Type: string;
+                    Resource_ID: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowProgressResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6495,6 +6868,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -6763,6 +7137,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -6964,6 +7339,717 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Signing_Request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các lượt ký số của tôi (mới nhất trước) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SigningRequestInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ký số VNPT SmartCA một báo cáo PDF (multipart: file, signerIdNumber, description) – người ký xác nhận trên app */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        file: components["schemas"]["IFormFile"];
+                    } & {
+                        signerIdNumber?: string;
+                    } & {
+                        description?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SigningRequestInfo"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Signing_Request/Availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ký số VNPT SmartCA đã cấu hình chưa (giả lập hay thật) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SigningAvailabilityDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Signing_Request/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái một lượt ký số của tôi */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SigningRequestInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Signing_Request/{id}/File": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải bản PDF đã ký số của lượt ký do tôi yêu cầu */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 1 · Danh sách bảng tra cứu được */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OverrideTableDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 1 · Tìm bản ghi theo mã/tên/ID (tối đa 50) */
+        get: {
+            parameters: {
+                query: {
+                    Table: string;
+                    Search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OverrideRowDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 1 · Xem bản ghi (ghi nhật ký kèm lý do tra cứu) */
+        get: {
+            parameters: {
+                query: {
+                    Table: string;
+                    Reason: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OverrideRecordDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mức 3 · Sửa trường/trạng thái (If-Match, lý do bắt buộc; không chạy quy tắc nghiệp vụ) */
+        patch: {
+            parameters: {
+                query: {
+                    Table: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateOverrideRecordRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OverrideRecordDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Stuck_Workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 2 · Hồ sơ trình duyệt bị kẹt (thiếu người duyệt, người được giao bị khóa, chờ quá hạn) */
+        get: {
+            parameters: {
+                query?: {
+                    Overdue_Days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StuckWorkflowDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Workflow_Task/{id}/Reassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 2 · Giao lại bước duyệt chưa quyết */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReassignWorkflowTaskRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StuckTaskDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Workflow_Instance/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 2 · Hủy quy trình đang chạy (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OverrideReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Workflow_Instance/{id}/Resolve_Approvers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 2 · Xác định lại người duyệt cho hồ sơ đang giữ chờ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OverrideReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/User/{id}/Unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 3 · Mở khóa tài khoản */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OverrideReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/User/{id}/Emergency_Role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mức 3 · Cấp vai trò khẩn cấp có thời hạn */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OverrideGrantRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Admin_Override/Log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mức 1 · Nhật ký vượt quyền */
+        get: {
+            parameters: {
+                query?: {
+                    Page_Number?: number;
+                    Page_Size?: number;
+                    Sort_By?: string;
+                    Search?: string;
+                    Filter?: string[];
+                    From?: string;
+                    To?: string;
+                    Action?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfOverrideLogEntryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Workflow_Policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chế độ duyệt của các loại hồ sơ đã cấu hình + công tắc chung */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowPoliciesDto"];
+                    };
+                };
+            };
+        };
+        /** Đặt chế độ duyệt cho một loại hồ sơ: Workflow (có thể tối đa 1–3 cấp) hoặc Off (trình là duyệt ngay) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveWorkflowPolicyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowPolicyRowDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Workflow_Policy/Effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chế độ duyệt đang áp dụng cho loại hồ sơ + chế độ trình ký văn bản (để giao diện đổi nút) */
+        get: {
+            parameters: {
+                query: {
+                    Resource_Type: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EffectiveWorkflowPolicyDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Equipment_Type": {
         parameters: {
             query?: never;
@@ -6980,6 +8066,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -7156,6 +8243,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -7657,6 +8745,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path: {
@@ -7822,6 +8911,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -8277,6 +9367,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -8676,6 +9767,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Delivery_Test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi thử cấu hình Email/SMS/Zalo tới một địa chỉ (nội dung cố định, xếp hàng cho Worker gửi) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DeliveryTestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliveryTestResult"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Channel_Message": {
         parameters: {
             query?: never;
@@ -8996,6 +10127,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -9262,6 +10394,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -9855,6 +10988,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path: {
@@ -9871,6 +11005,87 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PagedResultOfEmailMessageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Email_Message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hàng chờ email: mọi thư (đợt gửi, thư hệ thống, gửi thử) – trạng thái, số lần thử, lỗi gần nhất */
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["EmailMessageStatus"];
+                    From?: null | string;
+                    To?: null | string;
+                    Page_Number?: number;
+                    Page_Size?: number;
+                    Sort_By?: string;
+                    Search?: string;
+                    Filter?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfEmailQueueItemDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Email_Message/Summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hàng chờ email: số thư theo trạng thái */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailQueueCountDto"][];
                     };
                 };
             };
@@ -9980,6 +11195,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -11949,6 +13165,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -12425,6 +13642,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -12711,6 +13929,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -13117,6 +14336,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -13848,6 +15068,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -14236,6 +15457,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -14564,6 +15786,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -15351,6 +16574,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -15638,6 +16862,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -15883,6 +17108,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -16104,6 +17330,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -16263,6 +17490,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -16655,6 +17883,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -16905,6 +18134,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -17582,6 +18812,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -18963,6 +20194,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -20880,6 +22112,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -22235,6 +23468,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -22736,6 +23970,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -23110,6 +24345,7 @@ export interface paths {
                     Page_Size?: number;
                     Sort_By?: string;
                     Search?: string;
+                    Filter?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -24944,6 +26180,12 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        BranchManagerInfo: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            employeeId: null | string;
+        };
         BudgetDetailDto: {
             budget: components["schemas"]["BudgetDto"];
             lines: components["schemas"]["BudgetLineFigureDto"][];
@@ -26104,6 +27346,7 @@ export interface components {
             permissions: string[];
             /** Format: uuid */
             employeeId: null | string;
+            language: string;
         };
         CustomerCareTaskDto: {
             /** Format: uuid */
@@ -26382,6 +27625,17 @@ export interface components {
             createdAt: string;
             rowVersion: string;
         };
+        DeliveryTestRequest: {
+            channel: string;
+            address: string;
+            /** Format: uuid */
+            zaloTemplateId: null | string;
+        };
+        DeliveryTestResult: {
+            /** Format: uuid */
+            id: string;
+            channel: string;
+        };
         DepartmentDto: {
             /** Format: uuid */
             id: string;
@@ -26651,6 +27905,14 @@ export interface components {
             scopeId: null | string;
             scopeName: null | string;
         };
+        EffectiveWorkflowPolicyDto: {
+            resourceType: string;
+            approvalEnabled: boolean;
+            /** Format: int32 */
+            maxLevels: null | number;
+            globalOff: boolean;
+            documentSigningMode: string;
+        };
         EligibilityReasonDto: {
             code: string;
             message: string;
@@ -26753,6 +28015,28 @@ export interface components {
             body: string;
             missingVariables: string[];
             attachments: string[];
+        };
+        EmailQueueCountDto: {
+            status: string;
+            /** Format: int32 */
+            count: number;
+        };
+        EmailQueueItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            emailCampaignId: string;
+            address: string;
+            subject: string;
+            status: string;
+            /** Format: int32 */
+            attempts: number;
+            lastError: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
         };
         EmailRecipientDto: {
             /** Format: uuid */
@@ -27761,6 +29045,11 @@ export interface components {
             /** Format: uuid */
             contactId: null | string;
         };
+        ListField: {
+            name: string;
+            kind: string;
+            options: null | string[];
+        };
         LockUserRequest: {
             reason: string;
         };
@@ -28128,6 +29417,69 @@ export interface components {
             /** Format: date-time */
             startAt: string;
         };
+        OverrideFieldDto: {
+            column: string;
+            label: string;
+            kind: string;
+            nullable: boolean;
+            /** Format: int32 */
+            maxLength: null | number;
+            options: null | string[];
+            reference: null | string;
+            editable: boolean;
+            masked: boolean;
+        };
+        OverrideGrantRoleRequest: {
+            /** Format: uuid */
+            roleId: string;
+            /** Format: date-time */
+            effectiveTo: string;
+            reason: string;
+        };
+        OverrideLogEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: uuid */
+            actorUserId: null | string;
+            actor: null | string;
+            resourceType: string;
+            /** Format: uuid */
+            resourceId: null | string;
+            action: string;
+            details: null | string;
+        };
+        OverrideReasonRequest: {
+            reason: string;
+        };
+        OverrideRecordDto: {
+            table: components["schemas"]["OverrideTableDto"];
+            /** Format: uuid */
+            id: string;
+            rowVersion: string;
+            fields: components["schemas"]["OverrideFieldDto"][];
+            values: {
+                [key: string]: string;
+            };
+            protectedReason: null | string;
+        };
+        OverrideRowDto: {
+            /** Format: uuid */
+            id: string;
+            summary: string;
+            status: null | string;
+        };
+        OverrideTableDto: {
+            key: string;
+            schema: string;
+            table: string;
+            module: string;
+            purpose: string;
+            readOnlyReason: null | string;
+            requiredPermission: null | string;
+            accessible: boolean;
+        };
         PagedResultOfAttendanceListItemDto: {
             items: components["schemas"]["AttendanceListItemDto"][];
             /** Format: int32 */
@@ -28138,6 +29490,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfBranchDto: {
             items: components["schemas"]["BranchDto"][];
@@ -28149,6 +29502,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfBudgetDto: {
             items: components["schemas"]["BudgetDto"][];
@@ -28160,6 +29514,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfCaseListItemDto: {
             items: components["schemas"]["CaseListItemDto"][];
@@ -28171,6 +29526,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfCorrectiveActionSummary: {
             items: components["schemas"]["CorrectiveActionSummary"][];
@@ -28182,6 +29538,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfCustomerListItemDto: {
             items: components["schemas"]["CustomerListItemDto"][];
@@ -28193,6 +29550,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfDebtBalanceDto: {
             items: components["schemas"]["DebtBalanceDto"][];
@@ -28204,6 +29562,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfDepartmentDto: {
             items: components["schemas"]["DepartmentDto"][];
@@ -28215,6 +29574,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfDocumentDto: {
             items: components["schemas"]["DocumentDto"][];
@@ -28226,6 +29586,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEmailCampaignDto: {
             items: components["schemas"]["EmailCampaignDto"][];
@@ -28237,6 +29598,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEmailMessageDto: {
             items: components["schemas"]["EmailMessageDto"][];
@@ -28248,6 +29610,19 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
+        };
+        PagedResultOfEmailQueueItemDto: {
+            items: components["schemas"]["EmailQueueItemDto"][];
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEmailTemplateDto: {
             items: components["schemas"]["EmailTemplateDto"][];
@@ -28259,6 +29634,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEmployeeDto: {
             items: components["schemas"]["EmployeeDto"][];
@@ -28270,6 +29646,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEquipmentCertificateDto: {
             items: components["schemas"]["EquipmentCertificateDto"][];
@@ -28281,6 +29658,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEquipmentDto: {
             items: components["schemas"]["EquipmentDto"][];
@@ -28292,6 +29670,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEquipmentEligibilityLogDto: {
             items: components["schemas"]["EquipmentEligibilityLogDto"][];
@@ -28303,6 +29682,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfEquipmentTypeDto: {
             items: components["schemas"]["EquipmentTypeDto"][];
@@ -28314,6 +29694,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfFinanceRequestDto: {
             items: components["schemas"]["FinanceRequestDto"][];
@@ -28325,6 +29706,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfImportBatchDto: {
             items: components["schemas"]["ImportBatchDto"][];
@@ -28336,6 +29718,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfIncidentDto: {
             items: components["schemas"]["IncidentDto"][];
@@ -28347,6 +29730,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfIntegrationMessageDto: {
             items: components["schemas"]["IntegrationMessageDto"][];
@@ -28358,6 +29742,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfItemDto: {
             items: components["schemas"]["ItemDto"][];
@@ -28369,6 +29754,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfLeaveRequestListItemDto: {
             items: components["schemas"]["LeaveRequestListItemDto"][];
@@ -28380,6 +29766,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfMaintenanceRequestListItemDto: {
             items: components["schemas"]["MaintenanceRequestListItemDto"][];
@@ -28391,6 +29778,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfMyNotificationDto: {
             items: components["schemas"]["MyNotificationDto"][];
@@ -28402,6 +29790,19 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
+        };
+        PagedResultOfOverrideLogEntryDto: {
+            items: components["schemas"]["OverrideLogEntryDto"][];
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+            /** Format: int32 */
+            totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPartnerDto: {
             items: components["schemas"]["PartnerDto"][];
@@ -28413,6 +29814,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPaymentDto: {
             items: components["schemas"]["PaymentDto"][];
@@ -28424,6 +29826,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPayrollPeriodViewDto: {
             items: components["schemas"]["PayrollPeriodViewDto"][];
@@ -28435,6 +29838,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPositionDto: {
             items: components["schemas"]["PositionDto"][];
@@ -28446,6 +29850,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfProjectDto: {
             items: components["schemas"]["ProjectDto"][];
@@ -28457,6 +29862,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPurchaseOrderDto: {
             items: components["schemas"]["PurchaseOrderDto"][];
@@ -28468,6 +29874,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfPurchaseRequestDto: {
             items: components["schemas"]["PurchaseRequestDto"][];
@@ -28479,6 +29886,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfRegistryEntryDto: {
             items: components["schemas"]["RegistryEntryDto"][];
@@ -28490,6 +29898,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfRiskDto: {
             items: components["schemas"]["RiskDto"][];
@@ -28501,6 +29910,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfRoleDto: {
             items: components["schemas"]["RoleDto"][];
@@ -28512,6 +29922,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfStockMovementDto: {
             items: components["schemas"]["StockMovementDto"][];
@@ -28523,6 +29934,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfUserDto: {
             items: components["schemas"]["UserDto"][];
@@ -28534,6 +29946,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfWarehouseDto: {
             items: components["schemas"]["WarehouseDto"][];
@@ -28545,6 +29958,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfWorkflowInstanceListItemDto: {
             items: components["schemas"]["WorkflowInstanceListItemDto"][];
@@ -28556,6 +29970,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PagedResultOfWorkShiftDto: {
             items: components["schemas"]["WorkShiftDto"][];
@@ -28567,6 +29982,7 @@ export interface components {
             totalCount: number;
             /** Format: int32 */
             totalPages?: number;
+            fields?: null | components["schemas"]["ListField"][];
         };
         PartnerDto: {
             /** Format: uuid */
@@ -28994,6 +30410,11 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        PositionLeadershipInfo: {
+            /** Format: uuid */
+            positionId: string;
+            role: null | string;
         };
         PositionRequirementDto: {
             /** Format: uuid */
@@ -29463,6 +30884,11 @@ export interface components {
             people: components["schemas"]["ReadPersonDto"][];
         };
         ReasonRequest: {
+            reason: string;
+        };
+        ReassignWorkflowTaskRequest: {
+            /** Format: uuid */
+            newUserId: string;
             reason: string;
         };
         ReceivableDto: {
@@ -30361,6 +31787,12 @@ export interface components {
             code: string;
             name: string;
         };
+        SaveWorkflowPolicyRequest: {
+            resourceType: string;
+            mode: string;
+            /** Format: int32 */
+            maxLevels: null | number;
+        };
         SaveWorkflowVersionRequest: {
             definition: components["schemas"]["JsonElement"];
             /** Format: date-time */
@@ -30426,12 +31858,22 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        SetBranchManagerRequest: {
+            /** Format: uuid */
+            employeeId: null | string;
+        };
         SetLotQualityRequest: {
             qualityStatus: string;
             reason: string;
         };
+        SetMyLanguageRequest: {
+            language: null | string;
+        };
         SetPayrollItemsRequest: {
             items: components["schemas"]["PayrollItemRequest"][];
+        };
+        SetPositionLeadershipRequest: {
+            role: null | string;
         };
         SetRecipientValuesRequest: {
             values: {
@@ -30529,6 +31971,31 @@ export interface components {
             iAmRequester: boolean;
             iAmCounterpart: boolean;
             rowVersion?: null | string;
+        };
+        SigningAvailabilityDto: {
+            enabled: boolean;
+            simulated: boolean;
+        };
+        SigningRequestInfo: {
+            /** Format: uuid */
+            id: string;
+            sourceType: string;
+            /** Format: uuid */
+            sourceId: null | string;
+            fileName: string;
+            status: string;
+            displayCode: string;
+            signerName: null | string;
+            error: null | string;
+            /** Format: date-time */
+            expiresAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            completedAt: null | string;
+        };
+        SigningStartBody: {
+            signerIdNumber: null | string;
         };
         SLAEventDto: {
             /** Format: uuid */
@@ -30853,6 +32320,32 @@ export interface components {
             /** Format: double */
             openQuantity: number;
             rowVersion?: null | string;
+        };
+        StuckTaskDto: {
+            /** Format: uuid */
+            taskId: string;
+            stepCode: string;
+            /** Format: uuid */
+            assignedUserId: string;
+            assignedTo: string;
+            assigneeActive: boolean;
+            status: string;
+        };
+        StuckWorkflowDto: {
+            /** Format: uuid */
+            instanceId: string;
+            resourceType: string;
+            /** Format: uuid */
+            resourceId: string;
+            status: string;
+            submittedBy: null | string;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            waitingSince: null | string;
+            pendingTasks: components["schemas"]["StuckTaskDto"][];
+            problems: string[];
+            rowVersion: string;
         };
         SubmitAnalysisRequest: {
             rootCause: string;
@@ -31479,6 +32972,12 @@ export interface components {
             /** Format: int32 */
             workedMinutes: number;
         };
+        UpdateOverrideRecordRequest: {
+            changes: {
+                [key: string]: string;
+            };
+            reason: string;
+        };
         UpdatePayrollPeriodRequest: {
             salaryPolicyCode: string;
         };
@@ -31692,6 +33191,47 @@ export interface components {
         };
         /** @enum {unknown} */
         WorkflowInstanceStatus: "Draft" | "Submitted" | "In_Review" | "Approved" | "Rejected" | "Needs_Revision" | "Cancelled" | null;
+        WorkflowPoliciesDto: {
+            globalOff: boolean;
+            policies: components["schemas"]["WorkflowPolicyRowDto"][];
+        };
+        WorkflowPolicyRowDto: {
+            resourceType: string;
+            mode: string;
+            /** Format: int32 */
+            maxLevels: null | number;
+            rowVersion: null | string;
+        };
+        WorkflowProgressAssigneeDto: {
+            name: string;
+            status: string;
+            decision: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+        };
+        WorkflowProgressDto: {
+            /** Format: uuid */
+            instanceId: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            submittedBy: null | string;
+            approversMissing: boolean;
+            steps: components["schemas"]["WorkflowProgressStepDto"][];
+        };
+        WorkflowProgressResult: {
+            current: null | components["schemas"]["WorkflowProgressDto"];
+        };
+        WorkflowProgressStepDto: {
+            code: string;
+            name: null | string;
+            /** Format: int32 */
+            order: number;
+            state: string;
+            assignees: components["schemas"]["WorkflowProgressAssigneeDto"][];
+        };
         WorkflowQueueRowDto: {
             resourceType: string;
             stepCode: string;

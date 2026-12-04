@@ -79,9 +79,10 @@ public sealed class CertificateReminderService(
             var milestone = days.Where(d => left <= d).DefaultIfEmpty(-1).Min();
             if (milestone < 0) continue;
 
-            created += await notifications.PublishAsync(new NotificationRequest(recipients, "Equipment_Certificate", certificate.Id,
-                $"Giấy {(certificate.Kind == EquipmentCertificateKind.Inspection ? "kiểm định" : "hiệu chuẩn")} {certificate.Number} của thiết bị "
-                + $"{codes[certificate.EquipmentId]} hết hiệu lực sau ngày {lastDay:dd/MM/yyyy} (còn {Math.Max(left, 0)} ngày) – lập kế hoạch thực hiện lại.",
+            created += await notifications.PublishAsync(NotificationRequest.Localized(recipients, "Equipment_Certificate", certificate.Id,
+                () => Texts.F("Giấy {0} {1} của thiết bị {2} hết hiệu lực sau ngày {3:dd/MM/yyyy} (còn {4} ngày) – lập kế hoạch thực hiện lại.",
+                    Texts.T(certificate.Kind == EquipmentCertificateKind.Inspection ? "kiểm định" : "hiệu chuẩn"), certificate.Number,
+                    codes[certificate.EquipmentId], lastDay, Math.Max(left, 0)),
                 $"EQC-REMINDER:{certificate.Id:N}:{milestone}"), cancellationToken);
         }
         return created;

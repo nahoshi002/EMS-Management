@@ -42,7 +42,7 @@ internal sealed class EffectivePermissionHandler(ISecurityDbContext db, GrantRes
         return grants.GroupBy(g => g.Code).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
         {
             var description = directory.Describe(g.Key);
-            return new EffectivePermissionDto(g.Key, PermissionDirectory.ModuleOf(g.Key), description?.Name ?? g.Key, description?.Description ?? "",
+            return new EffectivePermissionDto(g.Key, PermissionDirectory.ModuleOf(g.Key), description is null ? g.Key : Texts.T(description.Name), description is null ? "" : Texts.T(description.Description),
                 description?.Sensitive ?? false, description?.CompanyWideOnly ?? false,
                 g.Select(x => new EffectivePermissionSourceDto(x.RoleCode, x.RoleName, x.AssignedScope.ToString(), x.AssignedScopeId, x.Policy, x.ScopeType.ToString(),
                     x.ScopeId, Name(x.ScopeType, x.ScopeId))).Distinct().ToList());

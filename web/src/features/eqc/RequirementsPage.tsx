@@ -5,12 +5,12 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useEquipmentOptions, useEquipmentTypeOptions } from '@/shared/lookups';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Requirement = Schemas['EquipmentRequirementDto'];
 type Kind = 'Inspection' | 'Calibration';
@@ -59,7 +59,7 @@ export function RequirementsPage() {
 
 
   return (
-    <Card title={vi.eqc.requirementTitle}>
+    <Card title={tx.eqc.requirementTitle}>
       <ClientTable<Requirement>
         toolbar="full"
         onReload={() => void q.refetch()}
@@ -67,10 +67,10 @@ export function RequirementsPage() {
         onCreate={canManage ? () => setAdding(true) : undefined}
         filters={
           <>
-            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.ast.type} style={{ width: 200 }} options={types.options} value={typeId} onChange={setTypeId} />
-            <Select allowClear showSearch filterOption={filterOption} placeholder={vi.eqc.equipment} style={{ width: 220 }} options={equipment.options} value={equipmentId} onChange={setEquipmentId} />
-            <Select allowClear placeholder={vi.eqc.kind} style={{ width: 140 }} value={kind}
-              options={Object.entries(vi.eqc.kinds).map(([value, label]) => ({ value, label }))} onChange={(v) => setKind(v as Kind)} />
+            <Select allowClear showSearch filterOption={filterOption} placeholder={tx.ast.type} style={{ width: 200 }} options={types.options} value={typeId} onChange={setTypeId} />
+            <Select allowClear showSearch filterOption={filterOption} placeholder={tx.eqc.equipment} style={{ width: 220 }} options={equipment.options} value={equipmentId} onChange={setEquipmentId} />
+            <Select allowClear placeholder={tx.eqc.kind} style={{ width: 140 }} value={kind}
+              options={Object.entries(tx.eqc.kinds).map(([value, label]) => ({ value, label }))} onChange={(v) => setKind(v as Kind)} />
           </>
         }
         rowKey="id"
@@ -80,29 +80,29 @@ export function RequirementsPage() {
         scroll={{ x: 1000 }}
         columns={[
           {
-            title: vi.eqc.appliesTo,
-            render: (_, r) => (r.equipmentId ? `${vi.eqc.equipment}: ${equipment.name(r.equipmentId)}` : `${vi.ast.type}: ${types.name(r.equipmentTypeId)}`),
+            title: tx.eqc.appliesTo,
+            render: (_, r) => (r.equipmentId ? `${tx.eqc.equipment}: ${equipment.name(r.equipmentId)}` : `${tx.ast.type}: ${types.name(r.equipmentTypeId)}`),
           },
-          { title: vi.eqc.kind, dataIndex: 'kind', width: 110, render: (k: string) => vi.eqc.kinds[k] ?? k },
-          { title: vi.eqc.version, dataIndex: 'versionNumber', width: 90 },
-          { title: vi.eqc.scope, dataIndex: 'scope', ellipsis: true },
+          { title: tx.eqc.kind, dataIndex: 'kind', width: 110, render: (k: string) => tx.eqc.kinds[k] ?? k },
+          { title: tx.eqc.version, dataIndex: 'versionNumber', width: 90 },
+          { title: tx.eqc.scope, dataIndex: 'scope', ellipsis: true },
           {
-            title: vi.eqc.isRequired,
+            title: tx.eqc.isRequired,
             width: 170,
             render: (_, r) => (
               <Space size={4} wrap>
-                {r.isRequired ? <Tag color="blue">{vi.eqc.isRequired}</Tag> : <Tag color="purple">{vi.labels.mien}</Tag>}
-                {r.expiryRequired && <Tag>{vi.eqc.expiryRequired}</Tag>}
+                {r.isRequired ? <Tag color="blue">{tx.eqc.isRequired}</Tag> : <Tag color="purple">{tx.labels.mien}</Tag>}
+                {r.expiryRequired && <Tag>{tx.eqc.expiryRequired}</Tag>}
               </Space>
             ),
           },
-          { title: vi.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
-          { title: vi.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
-          { title: vi.shared.basis, dataIndex: 'basis', ellipsis: true },
+          { title: tx.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
+          { title: tx.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
+          { title: tx.shared.basis, dataIndex: 'basis', ellipsis: true },
           {
             title: '',
             width: 140,
-            render: (_, r) => canManage && !r.effectiveTo && <Button size="small" onClick={() => setEnding(r)}>{vi.eqc.endRequirement}</Button>,
+            render: (_, r) => canManage && !r.effectiveTo && <Button size="small" onClick={() => setEnding(r)}>{tx.eqc.endRequirement}</Button>,
           },
         ]}
       />
@@ -110,9 +110,9 @@ export function RequirementsPage() {
       <FormModal<AddValues>
         open={adding}
         width={640}
-        title={vi.eqc.addRequirement}
+        title={tx.eqc.addRequirement}
         initialValues={{ target: 'type', kind: 'Inspection', isRequired: true, expiryRequired: true, effectiveFrom: dayjs() }}
-        extra={<Alert type="info" showIcon message={vi.eqc.exemptHint} style={{ marginBottom: 12 }} />}
+        extra={<Alert type="info" showIcon message={tx.eqc.exemptHint} style={{ marginBottom: 12 }} />}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Equipment_Requirement', {
             body: {
@@ -136,7 +136,7 @@ export function RequirementsPage() {
 
       <FormModal<{ effectiveTo: Dayjs }>
         open={ending !== null}
-        title={vi.eqc.endRequirement}
+        title={tx.eqc.endRequirement}
         initialValues={{ effectiveTo: dayjs() }}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Equipment_Requirement/{id}/End', {
@@ -146,7 +146,7 @@ export function RequirementsPage() {
         invalidate={[['requirement']]}
         onClose={() => setEnding(null)}
       >
-        <Form.Item name="effectiveTo" label={vi.common.effectiveTo} rules={required}>
+        <Form.Item name="effectiveTo" label={tx.common.effectiveTo} rules={required}>
           <DatePicker format="DD/MM/YYYY" />
         </Form.Item>
       </FormModal>
@@ -166,33 +166,33 @@ function AddFields({
   const target = Form.useWatch('target', form);
   return (
     <>
-      <Form.Item name="target" label={vi.eqc.appliesTo}>
-        <Radio.Group options={[{ value: 'type', label: vi.ast.type }, { value: 'equipment', label: vi.eqc.equipment }]} />
+      <Form.Item name="target" label={tx.eqc.appliesTo}>
+        <Radio.Group options={[{ value: 'type', label: tx.ast.type }, { value: 'equipment', label: tx.eqc.equipment }]} />
       </Form.Item>
       {target === 'equipment' ? (
-        <Form.Item name="equipmentId" label={vi.eqc.equipment} rules={required}>
+        <Form.Item name="equipmentId" label={tx.eqc.equipment} rules={required}>
           <Select showSearch filterOption={filterOption} options={equipmentOptions} />
         </Form.Item>
       ) : (
-        <Form.Item name="equipmentTypeId" label={vi.ast.type} rules={required}>
+        <Form.Item name="equipmentTypeId" label={tx.ast.type} rules={required}>
           <Select showSearch filterOption={filterOption} options={typeOptions} />
         </Form.Item>
       )}
-      <Form.Item name="kind" label={vi.eqc.kind} rules={required}>
-        <Select options={Object.entries(vi.eqc.kinds).map(([value, label]) => ({ value, label }))} />
+      <Form.Item name="kind" label={tx.eqc.kind} rules={required}>
+        <Select options={Object.entries(tx.eqc.kinds).map(([value, label]) => ({ value, label }))} />
       </Form.Item>
-      <Form.Item name="scope" label={vi.eqc.scope} rules={[...required, { max: 500 }]}>
+      <Form.Item name="scope" label={tx.eqc.scope} rules={[...required, { max: 500 }]}>
         <Input.TextArea rows={2} />
       </Form.Item>
       <Space>
-        <Form.Item name="isRequired" valuePropName="checked"><Checkbox>{vi.eqc.isRequired}</Checkbox></Form.Item>
-        <Form.Item name="expiryRequired" valuePropName="checked"><Checkbox>{vi.eqc.expiryRequired}</Checkbox></Form.Item>
+        <Form.Item name="isRequired" valuePropName="checked"><Checkbox>{tx.eqc.isRequired}</Checkbox></Form.Item>
+        <Form.Item name="expiryRequired" valuePropName="checked"><Checkbox>{tx.eqc.expiryRequired}</Checkbox></Form.Item>
       </Space>
       <Space>
-        <Form.Item name="effectiveFrom" label={vi.common.effectiveFrom} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-        <Form.Item name="effectiveTo" label={vi.common.effectiveTo}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+        <Form.Item name="effectiveFrom" label={tx.common.effectiveFrom} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+        <Form.Item name="effectiveTo" label={tx.common.effectiveTo}><DatePicker format="DD/MM/YYYY" /></Form.Item>
       </Space>
-      <Form.Item name="basis" label={vi.shared.basis} rules={[...required]}>
+      <Form.Item name="basis" label={tx.shared.basis} rules={[...required]}>
         <Input.TextArea rows={2} />
       </Form.Item>
     </>

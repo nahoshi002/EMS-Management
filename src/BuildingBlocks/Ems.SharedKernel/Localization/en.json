@@ -1,0 +1,8 @@
+{
+  "Không thể chuyển trạng thái từ {0} sang {1}.": "Cannot change the status from {0} to {1}.",
+  "Ngày kết thúc phải sau ngày bắt đầu.": "The end date must be after the start date.",
+  "Thời điểm kết thúc phải sau thời điểm bắt đầu.": "The end time must be after the start time.",
+  "Trường {0} không được âm.": "Field {0} cannot be negative.",
+  "Trường {0} là bắt buộc.": "Field {0} is required.",
+  "Trường {0} tối đa {1} ký tự.": "Field {0} can be at most {1} characters."
+}

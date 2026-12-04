@@ -56,10 +56,10 @@ internal sealed class BudgetLinesValidator : AbstractValidator<IReadOnlyList<Bud
 {
     public BudgetLinesValidator()
     {
-        RuleFor(x => x).NotEmpty().WithMessage("Ngân sách cần ít nhất một khoản mục.");
+        RuleFor(x => x).NotEmpty().WithMessage(_ => Texts.T("Ngân sách cần ít nhất một khoản mục."));
         RuleForEach(x => x).ChildRules(l => l.RuleFor(x => x.CategoryCode).RequiredText(50));
         RuleFor(x => x).Must(l => l.Select(x => x.CategoryCode?.Trim().ToUpperInvariant()).Distinct().Count() == l.Count)
-            .WithMessage("Khoản mục trùng mã.");
+            .WithMessage(_ => Texts.T("Khoản mục trùng mã."));
     }
 }
 

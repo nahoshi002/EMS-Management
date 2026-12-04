@@ -29,11 +29,11 @@ internal sealed class DeliveryTestHandler(ISystemEmailSender email, IChannelMess
     public async Task<Result<DeliveryTestResult>> Handle(SendDeliveryTestCommand command, CancellationToken cancellationToken)
     {
         var at = Ems.SharedKernel.Time.EmsTime.FormatLocal(clock.GetUtcNow());
-        var text = $"EMS gửi thử cấu hình lúc {at}. Nhận được tin này nghĩa là cấu hình gửi đang hoạt động.";
+        var text = Texts.F("EMS gửi thử cấu hình lúc {0}. Nhận được tin này nghĩa là cấu hình gửi đang hoạt động.", at);
         if (string.Equals(command.Channel, "Email", StringComparison.OrdinalIgnoreCase))
         {
-            var sent = await email.SendAsync(new SystemEmailRequest(command.Address, "[EMS] Thư gửi thử cấu hình",
-                $"<p>{text}</p><p>Thư tự động từ màn Cấu hình hệ thống – không cần trả lời.</p>", null, SourceType, currentUser.UserId,
+            var sent = await email.SendAsync(new SystemEmailRequest(command.Address, Texts.T("[EMS] Thư gửi thử cấu hình"),
+                $"<p>{text}</p>" + Texts.T("<p>Thư tự động từ màn Cấu hình hệ thống – không cần trả lời.</p>"), null, SourceType, currentUser.UserId,
                 "Gửi thử cấu hình SMTP"), cancellationToken);
             return sent.IsSuccess ? new DeliveryTestResult(sent.Value, "Email") : sent.Error;
         }

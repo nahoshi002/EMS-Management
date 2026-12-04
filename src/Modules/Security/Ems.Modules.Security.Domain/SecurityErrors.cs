@@ -25,7 +25,7 @@ public static class SecurityErrors
     public static readonly Error DelegationPeriodInvalid = Error.Validation("effectiveTo", "Ngày kết thúc ủy quyền phải sau ngày bắt đầu.");
 
     public static Error DelegationScopeInvalid(string scope) => Error.Validation("scopeType",
-        $"Phạm vi ủy quyền '{scope}' không hợp lệ: dùng 'All' hoặc loại hồ sơ có quy trình duyệt.");
+        Texts.F("Phạm vi ủy quyền '{0}' không hợp lệ: dùng 'All' hoặc loại hồ sơ có quy trình duyệt.", scope));
 
     public static readonly Error UserRoleAlreadyEnded = Error.Conflict(
         "IAM_USER_ROLE_ALREADY_ENDED", "Phân quyền đã hết hiệu lực.");

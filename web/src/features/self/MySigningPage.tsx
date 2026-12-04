@@ -3,12 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Card, Typography } from 'antd';
 import { api, downloadFile, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { formatDateTime } from '@/shared/dates';
 import { SigningStatusTag, type SigningInfo } from '@/shared/SmartCaSign';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
-const t = vi.signing;
+const t = tx.signing;
 
 /** Ký số của tôi (2026-11-28): các lượt ký số VNPT SmartCA tôi đã yêu cầu; tải lại bản đã ký. */
 export function MySigningPage() {
@@ -38,13 +38,13 @@ export function MySigningPage() {
         pageSize={20}
         scroll={{ x: 1100 }}
         columns={[
-          { title: vi.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
+          { title: tx.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
           { title: t.source, dataIndex: 'sourceType', width: 120, render: (s: string) => t.sources[s] ?? s },
           { title: t.file, dataIndex: 'fileName', width: 260, ellipsis: true },
           { title: t.code, dataIndex: 'displayCode', width: 130 },
-          { title: vi.common.status, dataIndex: 'status', width: 190, render: (_, r) => <SigningStatusTag info={r} /> },
+          { title: tx.common.status, dataIndex: 'status', width: 190, render: (_, r) => <SigningStatusTag info={r} /> },
           { title: t.signedBy, dataIndex: 'signerName', width: 200, ellipsis: true },
-          { title: vi.shared.note, dataIndex: 'error', ellipsis: true, render: (e?: string | null) => e && <Typography.Text type="danger">{e}</Typography.Text> },
+          { title: tx.shared.note, dataIndex: 'error', ellipsis: true, render: (e?: string | null) => e && <Typography.Text type="danger">{e}</Typography.Text> },
           {
             title: '',
             width: 150,

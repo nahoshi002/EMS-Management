@@ -3,6 +3,19 @@ import { resourceTypeLabels, widgetLabels } from './shared';
 /** Chuỗi giao diện tiếng Việt của app di động (NFR-UI-001). */
 export const vi = {
   appName: 'EMS NAH',
+  // Đa ngôn ngữ (ADR-0013, 2026-11-29): nút đổi ngôn ngữ (tên ngôn ngữ viết bằng chính ngôn ngữ đó) và chữ nhỏ trước đây viết thẳng trong mã.
+  language: {
+    label: 'Ngôn ngữ',
+    vi: 'Tiếng Việt',
+    en: 'English',
+  },
+  misc: {
+    weekdays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+    money: (amount: string) => `${amount} đ`,
+    mapTitle: 'Bản đồ vùng chấm công',
+    myPosition: 'Vị trí của bạn',
+    mapKeyRejected: 'Google Maps từ chối API key (kiểm tra key và tên miền được phép).',
+  },
   common: {
     save: 'Lưu',
     cancel: 'Hủy',
@@ -303,3 +316,5 @@ export const vi = {
     component: (code: string) => code,
   },
 };
+
+export type Vi = typeof vi;

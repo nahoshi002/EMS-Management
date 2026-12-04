@@ -73,7 +73,7 @@ internal sealed class PublishingHandlers(
         {
             var rendered = CampaignRenderer.Render(campaign, r);
             return new EmailPreviewDto(r.Id, r.Address, rendered.Subject, rendered.Body, rendered.Missing,
-                rendered.Attachments.Select(a => files.TryGetValue(a, out var f) ? $"{f.FileName} (v{f.VersionNumber})" : $"{a} (không tồn tại)").ToList());
+                rendered.Attachments.Select(a => files.TryGetValue(a, out var f) ? $"{f.FileName} (v{f.VersionNumber})" : Texts.F("{0} (không tồn tại)", a)).ToList());
         }).ToList());
     }
 
@@ -98,7 +98,7 @@ internal sealed class PublishingHandlers(
         // FR-EML-005: đúng phiên bản tệp, trong quyền tải của người chốt; tệp gửi ra ngoài cần quyền chia sẻ.
         var denied = new Dictionary<string, string[]>();
         foreach (var file in included.SelectMany(r => r.Snapshot.Attachments).Distinct())
-            if (!await documents.CanDownloadVersionAsync(file, cancellationToken)) denied[file.ToString()] = ["Ngoài quyền tải hoặc không tồn tại."];
+            if (!await documents.CanDownloadVersionAsync(file, cancellationToken)) denied[file.ToString()] = [Texts.T("Ngoài quyền tải hoặc không tồn tại.")];
         if (denied.Count > 0) return CommunicationErrors.AttachmentNotAllowed(denied);
         if (included.Any(r => r.EmployeeId is null && r.Snapshot.Attachments.Count > 0)
             && !await permissions.HasPermissionAsync(CommunicationPermissions.CampaignShareExternal, cancellationToken))
@@ -174,7 +174,7 @@ internal sealed class PublishingHandlers(
             return CommunicationErrors.MissingVariables(new Dictionary<string, string[]> { [source.Address] = rendered.Missing.ToArray() });
         foreach (var file in rendered.Attachments)
             if (!await documents.CanDownloadVersionAsync(file, cancellationToken))
-                return CommunicationErrors.AttachmentNotAllowed(new Dictionary<string, string[]> { [file.ToString()] = ["Ngoài quyền tải."] });
+                return CommunicationErrors.AttachmentNotAllowed(new Dictionary<string, string[]> { [file.ToString()] = [Texts.T("Ngoài quyền tải.")] });
         // Địa chỉ gửi thử là địa chỉ ngoài (không gắn nhân viên): cùng điều kiện tệp đính kèm như khi chốt (FR-EML-005).
         if (rendered.Attachments.Count > 0 && !await permissions.HasPermissionAsync(CommunicationPermissions.CampaignShareExternal, cancellationToken))
             return CommunicationErrors.ExternalSharingNotAllowed;

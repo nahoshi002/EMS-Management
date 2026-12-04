@@ -17,7 +17,7 @@ public sealed record GetCaseReportQuery(DateOnly From, DateOnly To, string? Type
 
 internal sealed class GetCaseReportValidator : AbstractValidator<GetCaseReportQuery>
 {
-    public GetCaseReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("To phải không trước From.");
+    public GetCaseReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage(_ => Texts.T("To phải không trước From."));
 }
 
 internal sealed class CaseReportHandler(ICasesDbContext db, CaseAccess access, SlaService sla, TimeProvider clock) : IQueryHandler<GetCaseReportQuery, CaseReportDto>

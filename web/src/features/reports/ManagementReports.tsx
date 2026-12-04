@@ -4,7 +4,6 @@ import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, downloadFile, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { BarList, ChartCard, GroupedColumns, SeriesLegend, StackedMeter } from '@/shared/charts';
 import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
@@ -13,12 +12,13 @@ import { ResourceSelect } from '@/shared/ResourceSelect';
 import { ReportFileButtons } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
 /**
  * Báo cáo quản trị dạng biểu đồ (ui-gaps 2026-11-22) – dùng các API báo cáo đã có nhưng chưa có màn hình:
  * API-HR-06 nhân sự theo đơn vị, API-FIN-06 ngân sách so với thực hiện (FR-FIN-008), API-AST-06 thiết bị.
  */
-const r = vi.reports;
+const r = tx.reports;
 const top = <T,>(rows: T[], value: (x: T) => number, n = 8) => [...rows].sort((a, b) => value(b) - value(a)).slice(0, n);
 
 function Kpis({ items }: { items: [string, number | string][] }) {
@@ -44,14 +44,14 @@ export function HrReportPage() {
   });
   const d = q.data;
   // Nhiều đơn vị có thể trùng tên → nhãn kèm mã; cột dùng mã cho gọn.
-  const name = (x: { code: string | null; name: string | null }) => [x.code, x.name].filter(Boolean).join(' · ') || vi.shared.unknown;
-  const short = (x: { code: string | null; name: string | null }) => x.code ?? x.name ?? vi.shared.unknown;
+  const name = (x: { code: string | null; name: string | null }) => [x.code, x.name].filter(Boolean).join(' · ') || tx.shared.unknown;
+  const short = (x: { code: string | null; name: string | null }) => x.code ?? x.name ?? tx.shared.unknown;
   const moving = d ? top(d.departments, (x) => x.newPrimary + x.transfersIn + x.primaryEnded + x.transfersOut) : [];
   return (
-    <Card title={r.hr} extra={<a onClick={() => void downloadFile(`/api/v1/Employee/Report?From=${query.From}&To=${query.To}&Format=csv&Section=Departments`, 'bao-cao-nhan-su.csv')}>{vi.sys.downloadCsv}</a>}>
+    <Card title={r.hr} extra={<a onClick={() => void downloadFile(`/api/v1/Employee/Report?From=${query.From}&To=${query.To}&Format=csv&Section=Departments`, 'bao-cao-nhan-su.csv')}>{tx.sys.downloadCsv}</a>}>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
-          {vi.shared.period}
+          {tx.shared.period}
           <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
           <div style={{ width: 260 }}><DepartmentSelect value={departmentId} onChange={setDepartmentId} /></div>
         </div>
@@ -75,7 +75,7 @@ export function HrReportPage() {
             <Col xs={24} lg={12}>
               <ChartCard title={r.movementByUnit}>
                 {moving.every((x) => x.newPrimary + x.transfersIn + x.primaryEnded + x.transfersOut === 0)
-                  ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={vi.charts.noData} />
+                  ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx.charts.noData} />
                   : <GroupedColumns categories={moving.map(short)}
                       series={[{ name: r.joined, values: moving.map((x) => x.newPrimary + x.transfersIn) }, { name: r.left, values: moving.map((x) => x.primaryEnded + x.transfersOut) }]} />}
               </ChartCard>
@@ -84,9 +84,9 @@ export function HrReportPage() {
           {d.incompleteProfiles.length > 0 && (
             <ClientTable rowKey="employeeId" size="small" title={() => r.incompleteTitle} dataSource={d.incompleteProfiles} pageSize={10}
               columns={[
-                { title: vi.common.code, dataIndex: 'code', width: 120 },
-                { title: vi.common.name, dataIndex: 'name' },
-                { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+                { title: tx.common.code, dataIndex: 'code', width: 120 },
+                { title: tx.common.name, dataIndex: 'name' },
+                { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
                 { title: r.missing, dataIndex: 'reasons', render: (x: string[]) => x.map((m) => <Tag key={m}>{m}</Tag>) },
               ]} />
           )}
@@ -107,7 +107,7 @@ export function BudgetReportPage() {
   const rows = d?.rows ?? [];
   const byCurrency = [...new Set(rows.map((x) => x.currencyCode))];
   return (
-    <Card title={r.budget} extra={<a onClick={() => void downloadFile(`/api/v1/Budget/Report?Format=csv${budgetId ? `&Budget_ID=${budgetId}` : ''}`, 'ngan-sach-thuc-hien.csv')}>{vi.sys.downloadCsv}</a>}>
+    <Card title={r.budget} extra={<a onClick={() => void downloadFile(`/api/v1/Budget/Report?Format=csv${budgetId ? `&Budget_ID=${budgetId}` : ''}`, 'ngan-sach-thuc-hien.csv')}>{tx.sys.downloadCsv}</a>}>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
           <div style={{ width: 320 }}><ResourceSelect type="Budget" value={budgetId} onChange={setBudgetId} placeholder={r.allBudgets} /></div>
@@ -120,7 +120,7 @@ export function BudgetReportPage() {
       {d && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Alert type="info" showIcon message={r.budgetBasis(formatDateTime(d.asOf), d.countedStatuses.join(', '))} />
-          {rows.length === 0 && <Empty description={vi.charts.noData} />}
+          {rows.length === 0 && <Empty description={tx.charts.noData} />}
           {byCurrency.map((currency) => {
             const list = rows.filter((x) => x.currencyCode === currency);
             const sum = (f: (x: (typeof list)[number]) => number) => list.reduce((t, x) => t + f(x), 0);
@@ -140,7 +140,7 @@ export function BudgetReportPage() {
           <ClientTable rowKey={(x) => `${x.budgetId}-${x.categoryCode}`} size="small" dataSource={rows} pageSize={20}
             columns={[
               { title: r.budgetCode, render: (_, x) => `${x.budgetCode} v${x.versionNumber}`, width: 140 },
-              { title: vi.labels.donVi, dataIndex: 'departmentName' },
+              { title: tx.labels.donVi, dataIndex: 'departmentName' },
               { title: r.category, dataIndex: 'categoryCode', width: 140 },
               { title: r.period, render: (_, x) => `${formatDate(x.startDate)} – ${formatDate(x.endDate)}`, width: 200 },
               { title: r.total, dataIndex: 'totalAmount', align: 'right', render: (n: number, x) => formatAmount(n, x.currencyCode) },
@@ -168,13 +168,13 @@ export function EquipmentReportPage() {
   const sumBy = (key: (x: NonNullable<typeof d>['statuses'][number]) => string, label: (k: string) => string) =>
     Object.entries((d?.statuses ?? []).reduce<Record<string, number>>((acc, x) => ({ ...acc, [key(x)]: (acc[key(x)] ?? 0) + x.count }), {}))
       .map(([k, v]) => ({ key: k, label: label(k), value: v }));
-  const unitNames = new Map((d?.statuses ?? []).map((x) => [x.departmentId ?? '', x.departmentName ?? x.departmentCode ?? vi.shared.unknown]));
+  const unitNames = new Map((d?.statuses ?? []).map((x) => [x.departmentId ?? '', x.departmentName ?? x.departmentCode ?? tx.shared.unknown]));
   const costly = d ? top(d.costs, (x) => x.totalCost) : [];
   return (
     <Card title={r.equipment}>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
-          {vi.shared.period}
+          {tx.shared.period}
           <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
           <div style={{ width: 260 }}><DepartmentSelect value={departmentId} onChange={setDepartmentId} /></div>
         </div>
@@ -190,12 +190,12 @@ export function EquipmentReportPage() {
             [r.maintenanceCost, formatAmount(d.costs.reduce((t, x) => t + x.totalCost, 0))],
           ]} />
           <Row gutter={[12, 12]}>
-            <Col xs={24} lg={12}><ChartCard title={r.byUnit}><BarList items={sumBy((x) => x.departmentId ?? '', (k) => unitNames.get(k) ?? vi.shared.unknown)} /></ChartCard></Col>
-            <Col xs={24} lg={12}><ChartCard title={r.byTechnical}><BarList items={sumBy((x) => x.technicalStatus, (k) => vi.status[k as keyof typeof vi.status] ?? k)} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={r.byUnit}><BarList items={sumBy((x) => x.departmentId ?? '', (k) => unitNames.get(k) ?? tx.shared.unknown)} /></ChartCard></Col>
+            <Col xs={24} lg={12}><ChartCard title={r.byTechnical}><BarList items={sumBy((x) => x.technicalStatus, (k) => tx.status[k as keyof typeof tx.status] ?? k)} /></ChartCard></Col>
             <Col xs={24}>
               <ChartCard title={r.costTop}>
                 {costly.length === 0
-                  ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={vi.charts.noData} />
+                  ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx.charts.noData} />
                   : <GroupedColumns categories={costly.map((x) => x.equipmentCode)} format={(n) => formatAmount(n)}
                       series={[{ name: r.preventive, values: costly.map((x) => x.preventiveCost) }, { name: r.breakdown, values: costly.map((x) => x.breakdownCost) }]} />}
               </ChartCard>
@@ -205,11 +205,11 @@ export function EquipmentReportPage() {
             <ClientTable rowKey="requestId" size="small" title={() => r.maintenanceDueTitle(formatDate(d.dueBefore))} dataSource={d.maintenanceDue}
               pageSize={10}
               columns={[
-                { title: vi.common.code, dataIndex: 'equipmentCode', width: 140 },
-                { title: vi.common.name, dataIndex: 'equipmentName' },
+                { title: tx.common.code, dataIndex: 'equipmentCode', width: 140 },
+                { title: tx.common.name, dataIndex: 'equipmentName' },
                 { title: r.dueDate, dataIndex: 'dueDate', width: 130, render: formatDate },
-                { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
-                { title: '', dataIndex: 'overdue', width: 110, render: (o: boolean) => (o ? <Tag color="red">{vi.views.Overdue}</Tag> : null) },
+                { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+                { title: '', dataIndex: 'overdue', width: 110, render: (o: boolean) => (o ? <Tag color="red">{tx.views.Overdue}</Tag> : null) },
               ]} />
           )}
         </Space>

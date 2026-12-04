@@ -56,7 +56,7 @@ internal sealed class ExportHandlers(
         var allowed = new List<ExportTypeDto>();
         foreach (var handler in handlers.OrderBy(h => h.ExportType))
             if (await permissions.HasPermissionAsync(handler.RequiredPermission, cancellationToken))
-                allowed.Add(new ExportTypeDto(handler.ExportType, handler.RequiredPermission, handler.Filters, ExportTitles.Of(handler.ExportType) ?? handler.Title));
+                allowed.Add(new ExportTypeDto(handler.ExportType, handler.RequiredPermission, handler.Filters, Texts.T(ExportTitles.Of(handler.ExportType) ?? handler.Title))); // tên trên màn hình theo ngôn ngữ người xem; tệp xuất vẫn tiếng Việt
         return Result.Success<IReadOnlyList<ExportTypeDto>>(allowed);
     }
 
@@ -64,7 +64,7 @@ internal sealed class ExportHandlers(
     {
         var handler = handlers.FirstOrDefault(h => h.ExportType.Equals(query.Type?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (handler is null)
-            return Error.BusinessRule("EXPORT_TYPE_NOT_SUPPORTED", $"Loại dữ liệu '{query.Type}' chưa hỗ trợ xuất.");
+            return Error.BusinessRule("EXPORT_TYPE_NOT_SUPPORTED", Texts.F("Loại dữ liệu '{0}' chưa hỗ trợ xuất.", query.Type));
 
         // Cùng quyền với danh sách (BR-IAM-01): thiếu quyền → 403 và ghi nhật ký từ chối (AC12).
         if (!await permissions.HasPermissionAsync(handler.RequiredPermission, cancellationToken))
@@ -94,7 +94,7 @@ internal sealed class ExportHandlers(
         var table = await handler.ExportAsync(new ExportFilters(query.Filters, columns), maxRows, cancellationToken);
         if (table.IsFailure) return table.Error;
         if (table.Value.Rows.Count > maxRows)
-            return Error.BusinessRule("EXPORT_TOO_LARGE", $"Kết quả vượt {maxRows} dòng; hãy thu hẹp bộ lọc.");
+            return Error.BusinessRule("EXPORT_TOO_LARGE", Texts.F("Kết quả vượt {0} dòng; hãy thu hẹp bộ lọc.", maxRows));
 
         // FR-SYS-007: nhật ký xuất tệp – loại, bộ lọc, số dòng. Ghi trước khi trả tệp.
         db.RecordAccess($"Export:{handler.ExportType}", null, "Export",

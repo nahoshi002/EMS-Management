@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { useUserOptions } from '@/shared/lookups';
@@ -16,6 +15,7 @@ import { PlanFields, planToRequest, type PlanValues } from './PlanFields';
 import { ProjectDrawer } from './ProjectDrawer';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Project = Schemas['ProjectDto'];
 type ProjectStatus = 'Draft' | 'Active' | 'Closed' | 'Cancelled';
@@ -37,13 +37,13 @@ export function ProjectsPage() {
   });
 
   return (
-    <Card title={vi.prj.projects}>
+    <Card title={tx.prj.projects}>
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
         exportType="Project" exportParams={{ ...list.query, Status: status }}
         onCreate={can(P.project.create) ? () => setCreating(true) : undefined}
-        filters={<Select allowClear placeholder={vi.common.status} style={{ width: 160 }} options={statusOptions(['Draft', 'Active', 'Closed', 'Cancelled'])}
+        filters={<Select allowClear placeholder={tx.common.status} style={{ width: 160 }} options={statusOptions(['Draft', 'Active', 'Closed', 'Cancelled'])}
           value={status} onChange={(v) => { setStatus(v); list.resetPage(); }} />}
       />
       <Table<Project>
@@ -52,20 +52,20 @@ export function ProjectsPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.common.code, dataIndex: 'code', width: 130 },
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.prj.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
-          { title: vi.time.startDate, dataIndex: 'startDate', width: 110, render: formatDate },
-          { title: vi.time.endDate, dataIndex: 'endDate', width: 110, render: formatDate },
-          { title: vi.time.version, dataIndex: 'baselineVersion', width: 90 },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
-          { title: '', width: 90, render: (_, p) => <Button size="small" onClick={() => setViewing(p.id)}>{vi.common.detail}</Button> },
+          { title: tx.common.code, dataIndex: 'code', width: 130 },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.prj.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
+          { title: tx.time.startDate, dataIndex: 'startDate', width: 110, render: formatDate },
+          { title: tx.time.endDate, dataIndex: 'endDate', width: 110, render: formatDate },
+          { title: tx.time.version, dataIndex: 'baselineVersion', width: 90 },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+          { title: '', width: 90, render: (_, p) => <Button size="small" onClick={() => setViewing(p.id)}>{tx.common.detail}</Button> },
         ], q.data)}
       />
       <FormModal<PlanValues & { code: string; name: string; ownerUserId: string }>
         open={creating}
         width={860}
-        title={`${vi.common.create} ${vi.prj.projects.toLowerCase()}`}
+        title={`${tx.common.create} ${tx.prj.projects.toLowerCase()}`}
         initialValues={{ currencyCode: 'VND', range: [dayjs(), null], milestones: [] }}
         onSubmit={async (v) => {
           const created = await unwrap(api.POST('/api/v1/Project', { body: { code: v.code, name: v.name, ownerUserId: v.ownerUserId, plan: planToRequest(v) } }));
@@ -74,9 +74,9 @@ export function ProjectsPage() {
         invalidate={[['project']]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="code" label={vi.common.code} rules={required}><Input /></Form.Item>
-        <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
-        <Form.Item name="ownerUserId" label={vi.prj.owner} rules={required}><UserSelect /></Form.Item>
+        <Form.Item name="code" label={tx.common.code} rules={required}><Input /></Form.Item>
+        <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
+        <Form.Item name="ownerUserId" label={tx.prj.owner} rules={required}><UserSelect /></Form.Item>
         <PlanFields showReason={false} />
       </FormModal>
       <ProjectDrawer projectId={viewing} onClose={() => setViewing(null)} />

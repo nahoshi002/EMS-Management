@@ -44,8 +44,8 @@ public sealed class RetentionArchiver(IDocumentsDbContext db, DocumentPeople peo
             var users = await people.UsersAsync([], [group.Key], cancellationToken);
             if (users.Count == 0) continue;
             foreach (var item in group)
-                await notifications.PublishAsync(new NotificationRequest(users, "Document", item.Document.Id,
-                    $"Văn bản {item.Document.Code} – {item.Document.Name} hết hạn lưu ({item.RetentionUntil:dd/MM/yyyy}), đã chuyển lưu trữ",
+                await notifications.PublishAsync(NotificationRequest.Localized(users, "Document", item.Document.Id,
+                    () => Texts.F("Văn bản {0} – {1} hết hạn lưu ({2:dd/MM/yyyy}), đã chuyển lưu trữ", item.Document.Code, item.Document.Name, item.RetentionUntil),
                     $"DOC_RETENTION:{item.Document.Id:N}"), cancellationToken);
         }
         logger.LogInformation("Hết hạn lưu: đã chuyển lưu trữ {Count} văn bản.", due.Count);
@@ -61,7 +61,7 @@ public sealed record GetDocumentReportQuery(DateOnly From, DateOnly To, Guid? De
 
 internal sealed class GetDocumentReportValidator : AbstractValidator<GetDocumentReportQuery>
 {
-    public GetDocumentReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage("To phải không trước From.");
+    public GetDocumentReportValidator() => RuleFor(x => x.To).GreaterThanOrEqualTo(x => x.From).WithMessage(_ => Texts.T("To phải không trước From."));
 }
 
 internal sealed class DocumentReportHandler(IDocumentsDbContext db, DocumentAccess access, DocumentPeople people, TimeProvider clock)

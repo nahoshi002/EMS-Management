@@ -1,5 +1,5 @@
+import { tx } from '@/i18n';
 import { Tag } from 'antd';
-import { vi } from '@/i18n/vi';
 
 const COLORS: Record<string, string> = {
   Active: 'green',
@@ -137,10 +137,10 @@ const COLORS: Record<string, string> = {
 export function StatusTag({ status, pending, labels }: { status: string | null | undefined; pending?: boolean; labels?: Record<string, string> }) {
   if (!status) return null;
   const shown = pending && status === 'Draft' ? 'Pending_Approval' : status;
-  return <Tag color={COLORS[shown] ?? 'default'}>{labels?.[shown] ?? vi.status[shown] ?? shown}</Tag>;
+  return <Tag color={COLORS[shown] ?? 'default'}>{labels?.[shown] ?? tx.status[shown] ?? shown}</Tag>;
 }
 
 /** Tùy chọn lọc trạng thái cho Select; <paramref name="labels"/> ghi đè nhãn chung theo ngữ cảnh. */
 export function statusOptions(values: readonly string[], labels?: Record<string, string>) {
-  return values.map((v) => ({ value: v, label: labels?.[v] ?? vi.status[v] ?? v }));
+  return values.map((v) => ({ value: v, label: labels?.[v] ?? tx.status[v] ?? v }));
 }

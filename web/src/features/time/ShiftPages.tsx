@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { FormModal } from '@/shared/FormModal';
@@ -19,6 +18,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Shift = Schemas['WorkShiftDto'];
 type Assignment = Schemas['ShiftAssignmentDto'];
@@ -50,7 +50,7 @@ export function WorkShiftsPage() {
     code: v.code, name: v.name, startTime: toTime(v.startTime), endTime: toTime(v.endTime), crossesMidnight: v.crossesMidnight, breakMinutes: v.breakMinutes ?? 0,
   });
   return (
-    <Card title={vi.time.shifts}>
+    <Card title={tx.time.shifts}>
       <ListToolbar list={list} fields={q.data?.fields} onSearch={list.setSearch} onReload={() => void q.refetch()} exportType="Work_Shift" exportParams={list.query} onCreate={can(P.workShift.manage) ? () => setEditing(null) : undefined} />
       <Table<Shift>
         rowKey="id"
@@ -58,18 +58,18 @@ export function WorkShiftsPage() {
         dataSource={q.data?.items ?? []}
         pagination={list.pagination(q.data)}
         columns={list.columns([
-          { title: vi.common.code, dataIndex: 'code', width: 120 },
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.time.startTime, dataIndex: 'startTime', width: 100, render: shortTime },
-          { title: vi.time.endTime, dataIndex: 'endTime', width: 100, render: shortTime },
-          { title: vi.time.crossesMidnight, dataIndex: 'crossesMidnight', width: 100, render: (b: boolean) => (b ? vi.common.yes : '') },
-          { title: vi.time.breakMinutes, dataIndex: 'breakMinutes', width: 150 },
-          { title: '', width: 90, render: (_, s) => can(P.workShift.manage) && <Button size="small" onClick={() => setEditing(s)}>{vi.common.edit}</Button> },
+          { title: tx.common.code, dataIndex: 'code', width: 120 },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.time.startTime, dataIndex: 'startTime', width: 100, render: shortTime },
+          { title: tx.time.endTime, dataIndex: 'endTime', width: 100, render: shortTime },
+          { title: tx.time.crossesMidnight, dataIndex: 'crossesMidnight', width: 100, render: (b: boolean) => (b ? tx.common.yes : '') },
+          { title: tx.time.breakMinutes, dataIndex: 'breakMinutes', width: 150 },
+          { title: '', width: 90, render: (_, s) => can(P.workShift.manage) && <Button size="small" onClick={() => setEditing(s)}>{tx.common.edit}</Button> },
         ], q.data)}
       />
       <EntityFormModal<Shift, ShiftValues>
         open={editing !== undefined}
-        title={editing ? `${vi.common.edit} ${editing.code}` : `${vi.common.create} ${vi.time.shift.toLowerCase()}`}
+        title={editing ? `${tx.common.edit} ${editing.code}` : `${tx.common.create} ${tx.time.shift.toLowerCase()}`}
         entity={editing}
         defaults={{ crossesMidnight: false, breakMinutes: 60 }}
         toValues={(s) => ({ code: s.code, name: s.name, startTime: fromTime(s.startTime), endTime: fromTime(s.endTime), crossesMidnight: s.crossesMidnight, breakMinutes: s.breakMinutes })}
@@ -78,31 +78,31 @@ export function WorkShiftsPage() {
         reload={async (id) => {
           const all = await unwrap(api.GET('/api/v1/Work_Shift', { params: { query: { Page_Size: 200 } } }));
           const found = all.items.find((x) => x.id === id);
-          if (!found) throw new Error(vi.common.notFound);
+          if (!found) throw new Error(tx.common.notFound);
           return found;
         }}
         compare={[
-          { name: 'code', label: vi.common.code },
-          { name: 'name', label: vi.common.name },
-          { name: 'startTime', label: vi.time.startTime, format: (v) => (v ? (v as Dayjs).format('HH:mm') : '—') },
-          { name: 'endTime', label: vi.time.endTime, format: (v) => (v ? (v as Dayjs).format('HH:mm') : '—') },
-          { name: 'crossesMidnight', label: vi.time.crossesMidnight },
-          { name: 'breakMinutes', label: vi.time.breakMinutes },
+          { name: 'code', label: tx.common.code },
+          { name: 'name', label: tx.common.name },
+          { name: 'startTime', label: tx.time.startTime, format: (v) => (v ? (v as Dayjs).format('HH:mm') : '—') },
+          { name: 'endTime', label: tx.time.endTime, format: (v) => (v ? (v as Dayjs).format('HH:mm') : '—') },
+          { name: 'crossesMidnight', label: tx.time.crossesMidnight },
+          { name: 'breakMinutes', label: tx.time.breakMinutes },
         ]}
         invalidate={[['workShift']]}
         onClose={() => setEditing(undefined)}
       >
         {() => (
           <>
-            {editing && <p style={{ color: '#888' }}>{vi.time.shiftHint}</p>}
-            <Form.Item name="code" label={vi.common.code} rules={required}><Input /></Form.Item>
-            <Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item>
+            {editing && <p style={{ color: '#888' }}>{tx.time.shiftHint}</p>}
+            <Form.Item name="code" label={tx.common.code} rules={required}><Input /></Form.Item>
+            <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
             <Space>
-              <Form.Item name="startTime" label={vi.time.startTime} rules={required}><TimePicker format="HH:mm" minuteStep={5} /></Form.Item>
-              <Form.Item name="endTime" label={vi.time.endTime} rules={required}><TimePicker format="HH:mm" minuteStep={5} /></Form.Item>
-              <Form.Item name="breakMinutes" label={vi.time.breakMinutes}><InputNumber min={0} /></Form.Item>
+              <Form.Item name="startTime" label={tx.time.startTime} rules={required}><TimePicker format="HH:mm" minuteStep={5} /></Form.Item>
+              <Form.Item name="endTime" label={tx.time.endTime} rules={required}><TimePicker format="HH:mm" minuteStep={5} /></Form.Item>
+              <Form.Item name="breakMinutes" label={tx.time.breakMinutes}><InputNumber min={0} /></Form.Item>
             </Space>
-            <Form.Item name="crossesMidnight" valuePropName="checked"><Checkbox>{vi.time.crossesMidnight}</Checkbox></Form.Item>
+            <Form.Item name="crossesMidnight" valuePropName="checked"><Checkbox>{tx.time.crossesMidnight}</Checkbox></Form.Item>
           </>
         )}
       </EntityFormModal>
@@ -133,14 +133,14 @@ export function SchedulePage() {
   );
 
   return (
-    <Card title={vi.time.schedule} extra={canManage && <Button type="primary" onClick={() => setAssigning(true)}>{vi.time.assign}</Button>}>
+    <Card title={tx.time.schedule} extra={canManage && <Button type="primary" onClick={() => setAssigning(true)}>{tx.time.assign}</Button>}>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
           <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
           <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
         </div>
         <div className="ems-toolbar-actions">
-          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{vi.common.reload}</Button>
+          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{tx.common.reload}</Button>
           <ExportButton type="Shift_Assignment" params={{ Employee_ID: employeeId, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
         </div>
       </div>
@@ -150,38 +150,38 @@ export function SchedulePage() {
         dataSource={[...(q.data ?? [])].sort((a, b) => a.workDate.localeCompare(b.workDate))}
         pageSize={50}
         columns={[
-          { title: vi.time.workDate, dataIndex: 'workDate', width: 120, render: formatDate },
-          { title: vi.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
-          { title: vi.time.shift, dataIndex: 'workShiftId', render: (id: string) => shifts.name(id) },
-          { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.time.workDate, dataIndex: 'workDate', width: 120, render: formatDate },
+          { title: tx.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
+          { title: tx.time.shift, dataIndex: 'workShiftId', render: (id: string) => shifts.name(id) },
+          { title: tx.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
           {
             title: '',
             width: 90,
             render: (_, a) => canManage && a.status === 'Planned' && (
-              <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => cancel.mutate(a)}>{vi.shared.cancel}</ConfirmButton>
+              <ConfirmButton title={`${tx.shared.cancel}?`} danger onConfirm={() => cancel.mutate(a)}>{tx.shared.cancel}</ConfirmButton>
             ),
           },
         ]}
       />
       <FormModal<{ employeeIds: string[]; workShiftId: string; range: [Dayjs, Dayjs] }>
         open={assigning}
-        title={vi.time.assign}
+        title={tx.time.assign}
         onSubmit={async (v) => {
           const rows = await unwrap(api.POST('/api/v1/Shift_Assignment', {
             body: { employeeIds: v.employeeIds, workShiftId: v.workShiftId, fromDate: toDateOnly(v.range[0]) ?? '', toDate: toDateOnly(v.range[1]) ?? '' },
           }));
-          return `${vi.common.saved} (${rows.length})`;
+          return `${tx.common.saved} (${rows.length})`;
         }}
         invalidate={[['shiftAssignment']]}
         onClose={() => setAssigning(false)}
       >
-        <Form.Item name="employeeIds" label={vi.time.employees} rules={required}>
+        <Form.Item name="employeeIds" label={tx.time.employees} rules={required}>
           <EmployeeMultiSelect />
         </Form.Item>
-        <Form.Item name="workShiftId" label={vi.time.shift} rules={required}>
+        <Form.Item name="workShiftId" label={tx.time.shift} rules={required}>
           <Select showSearch filterOption={filterOption} options={shifts.options} />
         </Form.Item>
-        <Form.Item name="range" label={vi.time.dateRange} rules={required}>
+        <Form.Item name="range" label={tx.time.dateRange} rules={required}>
           <DatePicker.RangePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
         </Form.Item>
       </FormModal>

@@ -6,17 +6,17 @@ namespace Ems.BuildingBlocks.Application.Validation;
 public static class RuleBuilderExtensions
 {
     public static IRuleBuilderOptions<T, string> RequiredText<T>(this IRuleBuilder<T, string> rule, int maxLength) =>
-        rule.Must(v => !string.IsNullOrWhiteSpace(v)).WithMessage("Trường {PropertyName} là bắt buộc.")
-            .MaximumLength(maxLength).WithMessage($"Trường {{PropertyName}} tối đa {maxLength} ký tự.");
+        rule.Must(v => !string.IsNullOrWhiteSpace(v)).WithMessage(_ => Texts.T("Trường {PropertyName} là bắt buộc."))
+            .MaximumLength(maxLength).WithMessage(_ => Texts.T("Trường {PropertyName} tối đa {MaxLength} ký tự."));
 
     public static IRuleBuilderOptions<T, string?> OptionalText<T>(this IRuleBuilder<T, string?> rule, int maxLength) =>
-        rule.MaximumLength(maxLength).WithMessage($"Trường {{PropertyName}} tối đa {maxLength} ký tự.");
+        rule.MaximumLength(maxLength).WithMessage(_ => Texts.T("Trường {PropertyName} tối đa {MaxLength} ký tự."));
 
     public static IRuleBuilderOptions<T, Guid> RequiredId<T>(this IRuleBuilder<T, Guid> rule) =>
-        rule.NotEqual(Guid.Empty).WithMessage("Trường {PropertyName} là bắt buộc.");
+        rule.NotEqual(Guid.Empty).WithMessage(_ => Texts.T("Trường {PropertyName} là bắt buộc."));
 
     public static IRuleBuilderOptions<T, Guid?> OptionalId<T>(this IRuleBuilder<T, Guid?> rule) =>
-        rule.Must(v => v is null || v != Guid.Empty).WithMessage("Trường {PropertyName} không hợp lệ.");
+        rule.Must(v => v is null || v != Guid.Empty).WithMessage(_ => Texts.T("Trường {PropertyName} không hợp lệ."));
 
     public static IRuleBuilderOptions<T, string> Reason<T>(this IRuleBuilder<T, string> rule, int maxLength = 500) =>
         rule.RequiredText(maxLength);

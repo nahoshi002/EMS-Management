@@ -7,7 +7,7 @@ import { Platform, type ColorValue } from 'react-native';
 import { api, unwrap } from '@/api/client';
 import { colors, type IconName } from '@/components/ui';
 import { headerOptions } from '@/components/headerOptions';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 import { setBadge, subscribePush } from '@/lib/push';
 
 /** Biểu tượng tab: đặc khi đang chọn, viền khi không. */
@@ -51,19 +51,19 @@ export default function TabsLayout() {
         tabBarStyle: Platform.OS === 'web' ? { borderTopColor: colors.border, height: 62, paddingTop: 6, paddingBottom: 8 } : { borderTopColor: colors.border },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: vi.tabs.home, tabBarIcon: icon('home-outline', 'home') }} />
-      <Tabs.Screen name="time" options={{ title: vi.tabs.time, tabBarIcon: icon('finger-print-outline', 'finger-print') }} />
-      <Tabs.Screen name="work" options={{ title: vi.tabs.work, tabBarIcon: icon('checkmark-done-circle-outline', 'checkmark-done-circle') }} />
+      <Tabs.Screen name="index" options={{ title: tx.tabs.home, tabBarIcon: icon('home-outline', 'home') }} />
+      <Tabs.Screen name="time" options={{ title: tx.tabs.time, tabBarIcon: icon('finger-print-outline', 'finger-print') }} />
+      <Tabs.Screen name="work" options={{ title: tx.tabs.work, tabBarIcon: icon('checkmark-done-circle-outline', 'checkmark-done-circle') }} />
       <Tabs.Screen
         name="notifications"
         options={{
-          title: vi.tabs.notifications,
+          title: tx.tabs.notifications,
           tabBarIcon: icon('notifications-outline', 'notifications'),
           tabBarBadge: count > 0 ? (count > 99 ? '99+' : count) : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.danger, fontSize: 10 },
         }}
       />
-      <Tabs.Screen name="me" options={{ title: vi.tabs.me, tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
+      <Tabs.Screen name="me" options={{ title: tx.tabs.me, tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
     </Tabs>
   );
 }

@@ -385,7 +385,7 @@ public static class InventoryErrors
         "Đơn vị đã có quy đổi còn hiệu lực trùng khoảng: kết thúc dòng cũ trước khi thêm hệ số mới.");
 
     public static Error ConversionMissing(string unit) => Error.BusinessRule("INV_CONVERSION_MISSING",
-        $"Không có quy đổi còn hiệu lực cho đơn vị '{unit}' tại ngày chứng từ (FR-INV-001).");
+        Texts.F("Không có quy đổi còn hiệu lực cho đơn vị '{0}' tại ngày chứng từ (FR-INV-001).", unit));
 
     public static readonly Error ThresholdInvalid = Error.Validation("threshold", "Ngưỡng cảnh báo không âm.");
 

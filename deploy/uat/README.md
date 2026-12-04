@@ -1,6 +1,6 @@
 # Dựng môi trường UAT – từng bước cho CNTT
 
-Đi kèm kế hoạch UAT (`EMS-Management/EMS_repo_starter/docs/plan/uat-plan-2026-11-22.md`, mục 1–2). Chi tiết từng lệnh ở `deploy/README.md`;
+Đi kèm kế hoạch UAT (`docs/plan/uat-plan-2026-11-22.md`, mục 1–2). Chi tiết từng lệnh ở `deploy/README.md`;
 tệp này là thứ tự làm và cách tự kiểm tra sau mỗi bước. Không đưa mật khẩu, chuỗi kết nối, khóa vào repo hoặc vào phiếu yêu cầu.
 
 | Bước | Ai | Việc | Kiểm tra |

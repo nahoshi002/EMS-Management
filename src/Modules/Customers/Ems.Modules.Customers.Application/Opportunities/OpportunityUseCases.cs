@@ -61,7 +61,7 @@ internal sealed class CloseOpportunityValidator : AbstractValidator<CloseOpportu
 {
     public CloseOpportunityValidator()
     {
-        RuleFor(x => x.Outcome).Must(o => o is "Won" or "Lost" or "Cancelled").WithMessage("Won, Lost hoặc Cancelled.");
+        RuleFor(x => x.Outcome).Must(o => o is "Won" or "Lost" or "Cancelled").WithMessage(_ => Texts.T("Won, Lost hoặc Cancelled."));
         RuleFor(x => x.Reason).RequiredText(1000);
     }
 }

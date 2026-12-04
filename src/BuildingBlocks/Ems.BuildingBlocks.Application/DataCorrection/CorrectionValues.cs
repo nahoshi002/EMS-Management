@@ -50,7 +50,7 @@ public static class CorrectionValues
         if (t == typeof(string))
         {
             if (raw.Length == 0 && !nullable) return Invalid(column, "Trường bắt buộc, không được để trống.");
-            if (maxLength is { } max && raw.Length > max) return Invalid(column, $"Tối đa {max} ký tự.");
+            if (maxLength is { } max && raw.Length > max) return Invalid(column, Texts.F("Tối đa {0} ký tự.", max));
             return Result.Success<object?>(raw.Length == 0 && nullable ? null : raw);
         }
 
@@ -60,7 +60,7 @@ public static class CorrectionValues
         if (t.IsEnum)
         {
             ok = Enum.TryParse(t, raw, ignoreCase: false, out value) && Enum.IsDefined(t, value!) && !int.TryParse(raw, out _);
-            if (!ok) return Invalid(column, $"Giá trị phải là một trong: {string.Join(", ", Enum.GetNames(t))}.");
+            if (!ok) return Invalid(column, Texts.F("Giá trị phải là một trong: {0}.", string.Join(", ", Enum.GetNames(t))));
         }
         else if (t == typeof(bool)) { ok = bool.TryParse(raw, out var v); value = v; }
         else if (t == typeof(int)) { ok = int.TryParse(raw, NumberStyles.Integer, c, out var v); value = v; }
@@ -78,7 +78,7 @@ public static class CorrectionValues
         else if (t == typeof(Guid)) { ok = Guid.TryParse(raw, out var v) && v != Guid.Empty; value = v; }
         else return Invalid(column, "Kiểu dữ liệu này không sửa được bằng công cụ.");
 
-        return ok ? Result.Success<object?>(value) : Invalid(column, $"Giá trị không đúng định dạng {KindOf(t)}.");
+        return ok ? Result.Success<object?>(value) : Invalid(column, Texts.F("Giá trị không đúng định dạng {0}.", KindOf(t)));
     }
 
     private static Error Invalid(string column, string message) =>

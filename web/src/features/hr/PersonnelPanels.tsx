@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { formatDate, formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
@@ -18,6 +17,7 @@ import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Contract = Schemas['EmployeeContractDto'];
 type DecisionView = Schemas['EmployeeDecisionViewDto'];
@@ -54,7 +54,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
 
   const submit = useApiMutation(
     (c: Contract) => unwrap(api.POST('/api/v1/Employee_Contract/{id}/Submit', { params: { path: { id: c.id } } })),
-    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
+    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: tx.common.submitted },
   );
 
   const toBody = (v: ContractValues) => ({
@@ -67,7 +67,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
 
   return (
     <>
-      {canManage && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{vi.hr.newContract}</Button>}
+      {canManage && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{tx.hr.newContract}</Button>}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <ClientTable<Contract>
         rowKey="id"
@@ -75,22 +75,22 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
         loading={q.isFetching}
         dataSource={contracts}
         columns={[
-          { title: vi.shared.number, dataIndex: 'number', width: 140 },
-          { title: vi.hr.contractType, dataIndex: 'type' },
-          { title: vi.hr.parentContract, dataIndex: 'parentContractId', render: (id: string | null) => (id ? numberOf(id) : '') },
-          { title: vi.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
-          { title: vi.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
-          { title: vi.common.status, dataIndex: 'status', width: 160, render: (s: string, x) => <><StatusTag status={s} />{s === 'Draft' && <WorkflowProgressButton resourceType="Employee_Contract" resourceId={x.id} />}</> },
+          { title: tx.shared.number, dataIndex: 'number', width: 140 },
+          { title: tx.hr.contractType, dataIndex: 'type' },
+          { title: tx.hr.parentContract, dataIndex: 'parentContractId', render: (id: string | null) => (id ? numberOf(id) : '') },
+          { title: tx.common.effectiveFrom, dataIndex: 'effectiveFrom', width: 110, render: formatDate },
+          { title: tx.common.effectiveTo, dataIndex: 'effectiveTo', width: 110, render: formatDate },
+          { title: tx.common.status, dataIndex: 'status', width: 160, render: (s: string, x) => <><StatusTag status={s} />{s === 'Draft' && <WorkflowProgressButton resourceType="Employee_Contract" resourceId={x.id} />}</> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 230,
             render: (_, c) => (
               <Space wrap>
-                {c.status === 'Draft' && canManage && <Button size="small" onClick={() => setEditing(c)}>{vi.common.edit}</Button>}
+                {c.status === 'Draft' && canManage && <Button size="small" onClick={() => setEditing(c)}>{tx.common.edit}</Button>}
                 {c.status === 'Draft' && can(P.contract.submit) && (
                   <SubmitButton resourceType="Employee_Contract" onConfirm={() => submit.mutate(c)} />
                 )}
-                {c.status === 'Active' && canManage && <Button size="small" danger onClick={() => setTerminating(c)}>{vi.hr.terminate}</Button>}
+                {c.status === 'Active' && canManage && <Button size="small" danger onClick={() => setTerminating(c)}>{tx.hr.terminate}</Button>}
               </Space>
             ),
           },
@@ -99,7 +99,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
       <FormModal<ContractValues>
         open={editing !== undefined}
         width={680}
-        title={editing ? `${vi.common.edit} ${editing.number}` : vi.hr.newContract}
+        title={editing ? `${tx.common.edit} ${editing.number}` : tx.hr.newContract}
         initialValues={
           editing
             ? contractValues(editing)
@@ -112,11 +112,11 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
             return { values: contractValues(x), rowVersion: x.rowVersion };
           },
           compare: [
-            { name: 'number', label: vi.shared.number },
-            { name: 'type', label: vi.hr.contractType },
-            { name: 'effectiveFrom', label: vi.common.effectiveFrom },
-            { name: 'effectiveTo', label: vi.common.effectiveTo },
-            { name: 'documentId', label: vi.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+            { name: 'number', label: tx.shared.number },
+            { name: 'type', label: tx.hr.contractType },
+            { name: 'effectiveFrom', label: tx.common.effectiveFrom },
+            { name: 'effectiveTo', label: tx.common.effectiveTo },
+            { name: 'documentId', label: tx.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
           ],
         } : undefined}
         onSubmit={(v, rv) =>
@@ -127,22 +127,22 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
         invalidate={[key]}
         onClose={() => setEditing(undefined)}
       >
-        <Form.Item name="parentContractId" label={vi.hr.parentContract}>
+        <Form.Item name="parentContractId" label={tx.hr.parentContract}>
           <Select allowClear disabled={!!editing} options={contracts.filter((c) => !c.parentContractId).map((c) => ({ value: c.id, label: `${c.number} · ${c.type}` }))} />
         </Form.Item>
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="number" label={vi.shared.number} rules={required}><Input /></Form.Item></Col>
-          <Col span={12}><Form.Item name="type" label={vi.hr.contractType} rules={required} extra={vi.shared.configuredHint}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="number" label={tx.shared.number} rules={required}><Input /></Form.Item></Col>
+          <Col span={12}><Form.Item name="type" label={tx.hr.contractType} rules={required} extra={tx.shared.configuredHint}><Input /></Form.Item></Col>
         </Row>
         <Row gutter={12}>
-          <Col span={12}><Form.Item name="effectiveFrom" label={vi.common.effectiveFrom} rules={required}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
-          <Col span={12}><Form.Item name="effectiveTo" label={vi.common.effectiveTo}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="effectiveFrom" label={tx.common.effectiveFrom} rules={required}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="effectiveTo" label={tx.common.effectiveTo}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
         </Row>
-        <Form.Item name="documentId" label={vi.shared.document} extra={vi.labels.trinhDuyetCanVanBanHop}><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document} extra={tx.labels.trinhDuyetCanVanBanHop}><DocumentSelect /></Form.Item>
       </FormModal>
       <ReasonModal
         open={terminating !== null}
-        title={`${vi.hr.terminate} ${terminating?.number ?? ''}`}
+        title={`${tx.hr.terminate} ${terminating?.number ?? ''}`}
         onSubmit={(reason) =>
           unwrap(api.POST('/api/v1/Employee_Contract/{id}/Terminate', { params: { path: { id: terminating!.id } }, body: { reason }, headers: ifMatch(terminating!.rowVersion) }))
         }
@@ -179,14 +179,14 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
 
   const submit = useApiMutation(
     (d: DecisionView) => unwrap(api.POST('/api/v1/Employee_Decision/{id}/Submit', { params: { path: { id: d.decision.id } } })),
-    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
+    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: tx.common.submitted },
   );
 
   const toBody = (v: DecisionValues) => ({ type: v.type, number: v.number, effectiveDate: toDateOnly(v.effectiveDate) ?? '', documentId: v.documentId ?? null });
 
   return (
     <>
-      {canManage && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{vi.hr.newDecision}</Button>}
+      {canManage && <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEditing(null)}>{tx.hr.newDecision}</Button>}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       <ClientTable<DecisionView>
         rowKey={(d) => d.decision.id}
@@ -198,30 +198,30 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
           expandedRowRender: (d) => <TasksTable tasks={d.tasks} />,
         }}
         columns={[
-          { title: vi.shared.number, render: (_, d) => d.decision.number, width: 140 },
+          { title: tx.shared.number, render: (_, d) => d.decision.number, width: 140 },
           {
-            title: vi.hr.decisionType,
+            title: tx.hr.decisionType,
             render: (_, d) => (
               <Space size={4}>
                 {d.decision.type}
-                {d.restricted && <Tag color="red">{vi.hr.restricted}</Tag>}
-                {d.termination && <Tag color="volcano">{vi.hr.termination}</Tag>}
+                {d.restricted && <Tag color="red">{tx.hr.restricted}</Tag>}
+                {d.termination && <Tag color="volcano">{tx.hr.termination}</Tag>}
               </Space>
             ),
           },
-          { title: vi.hr.effectiveDate, width: 120, render: (_, d) => formatDate(d.decision.effectiveDate) },
-          { title: vi.common.status, width: 160, render: (_, d) => <><StatusTag status={d.decision.status} />{d.decision.status === 'Draft' && <WorkflowProgressButton resourceType="Employee_Decision" resourceId={d.decision.id} />}</> },
+          { title: tx.hr.effectiveDate, width: 120, render: (_, d) => formatDate(d.decision.effectiveDate) },
+          { title: tx.common.status, width: 160, render: (_, d) => <><StatusTag status={d.decision.status} />{d.decision.status === 'Draft' && <WorkflowProgressButton resourceType="Employee_Decision" resourceId={d.decision.id} />}</> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 230,
             render: (_, d) => (
               <Space wrap>
-                {d.decision.status === 'Draft' && canManage && <Button size="small" onClick={() => setEditing(d)}>{vi.common.edit}</Button>}
+                {d.decision.status === 'Draft' && canManage && <Button size="small" onClick={() => setEditing(d)}>{tx.common.edit}</Button>}
                 {d.decision.status === 'Draft' && can(P.decision.submit) && (
                   <SubmitButton resourceType="Employee_Decision" onConfirm={() => submit.mutate(d)} />
                 )}
                 {d.decision.status !== 'Cancelled' && canManage && (
-                  <Button size="small" danger onClick={() => setCancelling(d)}>{vi.shared.cancel}</Button>
+                  <Button size="small" danger onClick={() => setCancelling(d)}>{tx.shared.cancel}</Button>
                 )}
               </Space>
             ),
@@ -230,7 +230,7 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
       />
       <FormModal<DecisionValues>
         open={editing !== undefined}
-        title={editing ? `${vi.common.edit} ${editing.decision.number}` : vi.hr.newDecision}
+        title={editing ? `${tx.common.edit} ${editing.decision.number}` : tx.hr.newDecision}
         initialValues={
           editing
             ? decisionValues(editing)
@@ -243,10 +243,10 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
             return { values: decisionValues(x), rowVersion: x.decision.rowVersion };
           },
           compare: [
-            { name: 'type', label: vi.hr.decisionType },
-            { name: 'number', label: vi.shared.number },
-            { name: 'effectiveDate', label: vi.hr.effectiveDate },
-            { name: 'documentId', label: vi.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+            { name: 'type', label: tx.hr.decisionType },
+            { name: 'number', label: tx.shared.number },
+            { name: 'effectiveDate', label: tx.hr.effectiveDate },
+            { name: 'documentId', label: tx.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
           ],
         } : undefined}
         onSubmit={(v, rv) =>
@@ -257,14 +257,14 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
         invalidate={[key]}
         onClose={() => setEditing(undefined)}
       >
-        <Form.Item name="type" label={vi.hr.decisionType} rules={required} extra={vi.shared.configuredHint}><Input /></Form.Item>
-        <Form.Item name="number" label={vi.shared.number} rules={required}><Input /></Form.Item>
-        <Form.Item name="effectiveDate" label={vi.hr.effectiveDate} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-        <Form.Item name="documentId" label={vi.shared.document}><DocumentSelect /></Form.Item>
+        <Form.Item name="type" label={tx.hr.decisionType} rules={required} extra={tx.shared.configuredHint}><Input /></Form.Item>
+        <Form.Item name="number" label={tx.shared.number} rules={required}><Input /></Form.Item>
+        <Form.Item name="effectiveDate" label={tx.hr.effectiveDate} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect /></Form.Item>
       </FormModal>
       <ReasonModal
         open={cancelling !== null}
-        title={`${vi.shared.cancel} ${cancelling?.decision.number ?? ''}`}
+        title={`${tx.shared.cancel} ${cancelling?.decision.number ?? ''}`}
         onSubmit={(reason) =>
           unwrap(api.POST('/api/v1/Employee_Decision/{id}/Cancel', {
             params: { path: { id: cancelling!.decision.id } }, body: { reason }, headers: ifMatch(cancelling!.decision.rowVersion),
@@ -285,11 +285,11 @@ function TasksTable({ tasks, actions, people }: { tasks: Task[]; actions?: (t: T
       size="small"
       dataSource={tasks}
       columns={[
-        { title: vi.hr.taskType, dataIndex: 'type' },
-        { title: vi.shared.owner, dataIndex: 'ownerUserId', render: (id: string) => people?.[id] ?? (users.name(id) || shortId(id)) },
-        { title: vi.shared.dueDate, dataIndex: 'dueDate', width: 110, render: formatDate },
-        { title: vi.common.status, dataIndex: 'status', width: 110, render: (s: string) => <StatusTag status={s} /> },
-        { title: vi.hr.evidence, dataIndex: 'evidenceDocumentId', width: 110, render: (id: string | null) => shortId(id) },
+        { title: tx.hr.taskType, dataIndex: 'type' },
+        { title: tx.shared.owner, dataIndex: 'ownerUserId', render: (id: string) => people?.[id] ?? (users.name(id) || shortId(id)) },
+        { title: tx.shared.dueDate, dataIndex: 'dueDate', width: 110, render: formatDate },
+        { title: tx.common.status, dataIndex: 'status', width: 110, render: (s: string) => <StatusTag status={s} /> },
+        { title: tx.hr.evidence, dataIndex: 'evidenceDocumentId', width: 110, render: (id: string | null) => shortId(id) },
         ...(actions ? [{ title: '', width: 170, render: (_: unknown, t: Task) => actions(t) }] : []),
       ]}
     />
@@ -317,24 +317,24 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
       {o && (
         <>
           <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={vi.hr.checklistComplete}>{o.checklistComplete ? <Tag color="green">{vi.common.yes}</Tag> : <Tag color="orange">{vi.common.no}</Tag>}</Descriptions.Item>
-            <Descriptions.Item label={vi.hr.accountActive}>{o.accountActive ? <Tag color="orange">{vi.common.yes}</Tag> : <Tag>{vi.common.no}</Tag>}</Descriptions.Item>
-            <Descriptions.Item label={vi.hr.heldEquipment}>
+            <Descriptions.Item label={tx.hr.checklistComplete}>{o.checklistComplete ? <Tag color="green">{tx.common.yes}</Tag> : <Tag color="orange">{tx.common.no}</Tag>}</Descriptions.Item>
+            <Descriptions.Item label={tx.hr.accountActive}>{o.accountActive ? <Tag color="orange">{tx.common.yes}</Tag> : <Tag>{tx.common.no}</Tag>}</Descriptions.Item>
+            <Descriptions.Item label={tx.hr.heldEquipment}>
               {o.equipment.length === 0 ? '—' : o.equipment.map((e) => <Tag key={e.equipmentId}>{e.code} · {e.name} ({formatDateTime(e.startAt)})</Tag>)}
             </Descriptions.Item>
-            <Descriptions.Item label={vi.hr.advances}>
+            <Descriptions.Item label={tx.hr.advances}>
               {o.advances.length === 0 ? '—' : o.advances.map((a) => <Tag key={a.currencyCode} color="orange">{formatAmount(a.balance, a.currencyCode)}</Tag>)}
             </Descriptions.Item>
           </Descriptions>
-          {canManage && <Button type="primary" style={{ alignSelf: 'flex-start' }} onClick={() => setAdding(true)}>{vi.hr.newTask}</Button>}
+          {canManage && <Button type="primary" style={{ alignSelf: 'flex-start' }} onClick={() => setAdding(true)}>{tx.hr.newTask}</Button>}
           <TasksTable
             tasks={o.tasks}
             people={o.people}
             actions={(t) =>
               canManage && t.status === 'Open' && (
                 <Space>
-                  <Button size="small" type="primary" onClick={() => setCompleting(t)}>{vi.shared.complete}</Button>
-                  <Button size="small" onClick={() => setWaiving(t)}>{vi.hr.waive}</Button>
+                  <Button size="small" type="primary" onClick={() => setCompleting(t)}>{tx.shared.complete}</Button>
+                  <Button size="small" onClick={() => setWaiving(t)}>{tx.hr.waive}</Button>
                 </Space>
               )
             }
@@ -343,31 +343,31 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
       )}
       <FormModal<{ type: string; ownerEmployeeId: string; dueDate: Dayjs | null }>
         open={adding}
-        title={vi.hr.newTask}
+        title={tx.hr.newTask}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Offboarding_Task', { body: { employeeId, type: v.type, ownerEmployeeId: v.ownerEmployeeId, dueDate: toDateOnly(v.dueDate) } }))
         }
         invalidate={[key]}
         onClose={() => setAdding(false)}
       >
-        <Form.Item name="type" label={vi.hr.taskType} rules={required}><Input /></Form.Item>
-        <Form.Item name="ownerEmployeeId" label={vi.shared.owner} rules={required} extra={vi.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
-        <Form.Item name="dueDate" label={vi.shared.dueDate}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+        <Form.Item name="type" label={tx.hr.taskType} rules={required}><Input /></Form.Item>
+        <Form.Item name="ownerEmployeeId" label={tx.shared.owner} rules={required} extra={tx.hr.pickByEmployee}><EmployeeSelect /></Form.Item>
+        <Form.Item name="dueDate" label={tx.shared.dueDate}><DatePicker format="DD/MM/YYYY" /></Form.Item>
       </FormModal>
       <FormModal<{ evidenceDocumentId: string }>
         open={completing !== null}
-        title={`${vi.shared.complete} · ${completing?.type ?? ''}`}
+        title={`${tx.shared.complete} · ${completing?.type ?? ''}`}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Offboarding_Task/{id}/Complete', { params: { path: { id: completing!.id } }, body: v, headers: ifMatch(completing!.rowVersion) }))
         }
         invalidate={[key]}
         onClose={() => setCompleting(null)}
       >
-        <Form.Item name="evidenceDocumentId" label={vi.hr.evidence} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="evidenceDocumentId" label={tx.hr.evidence} rules={required}><DocumentSelect /></Form.Item>
       </FormModal>
       <ReasonModal
         open={waiving !== null}
-        title={`${vi.hr.waive} · ${waiving?.type ?? ''}`}
+        title={`${tx.hr.waive} · ${waiving?.type ?? ''}`}
         onSubmit={(reason) =>
           unwrap(api.POST('/api/v1/Offboarding_Task/{id}/Waive', { params: { path: { id: waiving!.id } }, body: { reason }, headers: ifMatch(waiving!.rowVersion) }))
         }

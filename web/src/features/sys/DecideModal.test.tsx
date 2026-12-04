@@ -2,8 +2,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi as vitest } from 'vitest';
-import { vi } from '@/i18n/vi';
 import { renderWithProviders } from '@/test/render';
+import { tx } from '@/i18n';
 
 // openapi-fetch giữ tham chiếu fetch lúc tạo client → thay trước khi import module.
 const fetchMock = vitest.hoisted(() => {
@@ -47,8 +47,8 @@ function open(decision: 'Approved' | 'Rejected' | 'Returned') {
 describe('Hộp việc duyệt – quyết định (API-SYS-07)', () => {
   it('từ chối mà không nêu lý do thì không gọi API', async () => {
     open('Rejected');
-    await userEvent.click(screen.getByRole('button', { name: vi.approval.reject }));
-    expect(await screen.findByText(vi.approval.reasonRequired)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: tx.approval.reject }));
+    expect(await screen.findByText(tx.approval.reasonRequired)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -60,7 +60,7 @@ describe('Hộp việc duyệt – quyết định (API-SYS-07)', () => {
       }),
     );
     const onClose = open('Approved');
-    await userEvent.click(screen.getByRole('button', { name: vi.approval.approve }));
+    await userEvent.click(screen.getByRole('button', { name: tx.approval.approve }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
 
     const request = fetchMock.mock.calls[0][0];
@@ -77,8 +77,8 @@ describe('Hộp việc duyệt – quyết định (API-SYS-07)', () => {
       }),
     );
     const onClose = open('Returned');
-    await userEvent.type(screen.getByLabelText(vi.approval.reason), '  Thiếu phụ lục  ');
-    await userEvent.click(screen.getByRole('button', { name: vi.approval.return }));
+    await userEvent.type(screen.getByLabelText(tx.approval.reason), '  Thiếu phụ lục  ');
+    await userEvent.click(screen.getByRole('button', { name: tx.approval.return }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const request = fetchMock.mock.calls.at(-1)![0];
     expect(await request.json()).toEqual({ decision: 'Returned', reason: 'Thiếu phụ lục' });

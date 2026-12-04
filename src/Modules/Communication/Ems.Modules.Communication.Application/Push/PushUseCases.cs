@@ -59,7 +59,7 @@ internal sealed class RegisterMobileDeviceValidator : AbstractValidator<Register
     {
         RuleFor(x => x.PushToken).RequiredText(200);
         RuleFor(x => x.DeviceName).MaximumLength(200);
-        RuleFor(x => x.Platform).Must(p => Enum.TryParse<MobileDevicePlatform>(p, true, out _)).WithMessage("Nền tảng là Android hoặc Ios.");
+        RuleFor(x => x.Platform).Must(p => Enum.TryParse<MobileDevicePlatform>(p, true, out _)).WithMessage(_ => Texts.T("Nền tảng là Android hoặc Ios."));
     }
 }
 
@@ -100,8 +100,8 @@ internal sealed class MobileDeviceHandlers(ICommunicationDbContext db, ICurrentU
 /// Worker (từng công ty): với mỗi máy đang dùng, đếm thông báo chưa đọc của tài khoản tạo sau mốc đã đẩy; có thì đẩy "Bạn có N thông báo mới"
 /// (badge = tổng chưa đọc) rồi dời mốc. Lỗi mạng giữ mốc để thử lại lượt sau; token hết hiệu lực → ngừng máy.
 /// </summary>
-public sealed class PushDispatcher(ICommunicationDbContext db, IEnumerable<IPushProvider> providers, IOptions<PushOptions> options, TimeProvider clock,
-    ILogger<PushDispatcher> logger)
+public sealed class PushDispatcher(ICommunicationDbContext db, IEnumerable<IPushProvider> providers, IOptions<PushOptions> options,
+    ILogger<PushDispatcher> logger, Ems.BuildingBlocks.Application.Localization.IUserLanguages? languages = null)
 {
     public async Task<int> RunAsync(int batchSize, CancellationToken cancellationToken)
     {
@@ -130,13 +130,17 @@ public sealed class PushDispatcher(ICommunicationDbContext db, IEnumerable<IPush
         var recent = (await db.Notifications.AsNoTracking().Where(n => userIds.Contains(n.UserId) && n.ReadAt == null && n.CreatedAt > since)
             .Select(n => new { n.UserId, n.CreatedAt }).ToListAsync(cancellationToken)).ToLookup(n => n.UserId);
 
+        // Đa ngôn ngữ (ADR-0013): câu đẩy theo ngôn ngữ chủ máy.
+        var userLanguages = languages is null ? new Dictionary<Guid, string>() : await languages.GetAsync(userIds, cancellationToken);
         var pending = new List<(MobileDevice Device, PushMessage Message, DateTimeOffset Until)>();
         foreach (var device in devices)
         {
             var mark = device.NotifiedUntil ?? device.LastSeenAt;
             var fresh = recent[device.UserId].Where(n => n.CreatedAt > mark).ToList();
             if (fresh.Count == 0) continue;
-            pending.Add((device, new PushMessage(device.PushToken, settings.Title, $"Bạn có {fresh.Count} thông báo mới", totals.GetValueOrDefault(device.UserId, fresh.Count)), fresh.Max(n => n.CreatedAt)));
+            string body;
+            using (LanguageContext.Use(userLanguages.GetValueOrDefault(device.UserId))) body = Texts.F("Bạn có {0} thông báo mới", fresh.Count);
+            pending.Add((device, new PushMessage(device.PushToken, settings.Title, body, totals.GetValueOrDefault(device.UserId, fresh.Count)), fresh.Max(n => n.CreatedAt)));
         }
         if (pending.Count == 0) return 0;
 

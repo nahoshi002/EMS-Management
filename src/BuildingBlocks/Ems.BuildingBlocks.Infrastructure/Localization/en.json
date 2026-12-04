@@ -1,0 +1,10 @@
+{
+  "Bảng chỉ thêm (AGENTS.md quy tắc 10) – chỉ xem.": "Append-only table (AGENTS.md rule 10) – read only.",
+  "Bảng không có Row_Version – không sửa được an toàn.": "The table has no Row_Version – it cannot be edited safely.",
+  "Không có cột này.": "There is no such column.",
+  "Không có cột {0} (hoặc cột bị ẩn).": "There is no column {0} (or the column is hidden).",
+  "Trường hệ thống.": "System field.",
+  "Tệp không phải xlsx hợp lệ.": "The file is not a valid xlsx file.",
+  "Tệp xlsx không có trang tính.": "The xlsx file has no worksheet.",
+  "{0} là trường hệ thống, không sửa được.": "{0} is a system field and cannot be edited."
+}

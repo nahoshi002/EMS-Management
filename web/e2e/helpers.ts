@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
 export const apiUrl = process.env.E2E_API_URL ?? 'http://localhost:5080';
 export const companyCode = process.env.E2E_COMPANY ?? 'NAH';
@@ -34,6 +34,16 @@ export async function openMenu(page: Page, group: string | null, item: string): 
     await scope.locator('> .ant-menu-submenu-title').click();
   }
   await scope.locator('.ant-menu-item').filter({ hasText: new RegExp(`^${item}$`) }).first().click();
+}
+
+/**
+ * Gõ từ khóa vào ô tìm của thanh công cụ danh sách trong phạm vi (trang hoặc tab đang mở) – dữ liệu thử tích lũy qua nhiều lần chạy làm dòng vừa tạo
+ * có thể nằm ở trang 2.
+ */
+export async function searchList(scope: Page | Locator, text: string): Promise<void> {
+  const box = scope.locator('.ems-toolbar input').first();
+  await box.fill(text);
+  await box.press('Enter');
 }
 
 /** Ghi lỗi console/trang để test khẳng định không có lỗi JS khi thao tác. */

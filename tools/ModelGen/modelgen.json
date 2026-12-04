@@ -1,6 +1,6 @@
 {
   // Đường dẫn tính từ gốc repo (thư mục chứa EMS.sln).
-  "modelPath": "EMS-Management/EMS_repo_starter/docs/model",
+  "modelPath": "docs/model",
 
   // Số liệu kiểm tra khi sinh (SPEC.md "Kiểm tra khi sinh", docs/model/README.md).
   "expected": { "entities": 105, "fields": 1302, "foreignKeys": 465 },
@@ -13,7 +13,7 @@
       // IAM viết tay (GĐ 1); chỉ bảng mở rộng User_Credential (chốt 2026-11-22: KT-01) được sinh phần lặp lại.
       "module": "Security",
       "schema": "Security",
-      "entities": [ "User_Credential" ]
+      "entities": [ "User_Credential", "User_Preference" ]
     },
     {
       // ORG viết tay (GĐ 1); chỉ bảng mở rộng Branch_Manager (chốt 2026-11-28: duyệt theo cấp – trưởng chi nhánh) và Position_Leadership
@@ -42,7 +42,7 @@
       // SYS – quy trình duyệt dùng chung. Audit_Log (cũng ở schema Platform) do SharedDbContext sở hữu.
       "module": "Platform",
       "schema": "Platform",
-      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message", "System_Setting", "Signing_Request", "Workflow_Policy" ]
+      "entities": [ "Workflow_Definition", "Workflow_Version", "Workflow_Instance", "Workflow_Task", "Import_Batch", "Integration_Message", "System_Setting", "Signing_Request", "Workflow_Policy", "Translation" ]
     },
     {
       // AST + EQC dùng chung schema Asset (D02: EQC là nghiệp vụ con của trang thiết bị) → một phân hệ mã nguồn, một DbContext.
@@ -698,6 +698,15 @@
       ]
     },
     {
+      "module": "IAM", "schema": "Security", "name": "User_Preference",
+      "purpose": "Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này",
+      "decision": "2026-11-29 (chủ dự án): thêm tiếng Anh cho toàn hệ thống trừ bảng biểu báo cáo; ngôn ngữ lưu theo tài khoản, mặc định tiếng Việt",
+      "fields": [
+        { "name": "User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Tài khoản (1–1)" },
+        { "name": "User_Preference_Language", "type": "nvarchar(10)", "required": true, "meaning": "Mã ngôn ngữ giao diện: vi | en" }
+      ]
+    },
+    {
       "module": "TIME", "schema": "Attendance", "name": "Attendance_Geofence",
       "purpose": "Vùng chấm công bằng điện thoại: toạ độ tâm, bán kính (mét), khoa/phòng gắn kèm",
       "decision": "KT-05/GĐ 7 – chốt 2026-11-14: nhiều vùng, mỗi vùng có bán kính (mặc định 200 m); ở trong bất kỳ vùng đang dùng nào là hợp lệ",
@@ -799,6 +808,16 @@
         { "name": "System_Setting_Key", "type": "nvarchar(200)", "required": true, "meaning": "Khóa cấu hình .NET (vd Email:Smtp:Host)" },
         { "name": "System_Setting_Value", "type": "nvarchar(max)", "required": false, "meaning": "Giá trị (khóa bí mật: bản mã hóa)" },
         { "name": "System_Setting_Is_Secret", "type": "bit", "required": true, "meaning": "Giá trị đã mã hóa bằng khóa chủ" }
+      ]
+    },
+    {
+      "module": "SYS", "schema": "Platform", "name": "Translation",
+      "purpose": "Thư viện ngôn ngữ: bản sửa (override) chữ giao diện và thông báo theo ngôn ngữ – thắng bản dịch gốc đi kèm mã nguồn",
+      "decision": "2026-11-29 (chủ dự án): thư viện ngôn ngữ lưu trên CSDL; bản dịch gốc nằm trong mã, CSDL chỉ giữ bản người có quyền sửa (màn hình sửa làm sau); áp dụng cho toàn hệ thống cài đặt",
+      "fields": [
+        { "name": "Translation_Language", "type": "nvarchar(10)", "required": true, "meaning": "Mã ngôn ngữ: vi | en" },
+        { "name": "Translation_Key", "type": "nvarchar(400)", "required": true, "meaning": "Khóa: đường dẫn từ điển web/app (vd web:common.save) hoặc câu tiếng Việt gốc của máy chủ (server:…)" },
+        { "name": "Translation_Value", "type": "nvarchar(max)", "required": true, "meaning": "Bản dịch thay thế" }
       ]
     },
     {

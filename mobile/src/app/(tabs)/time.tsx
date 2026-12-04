@@ -12,7 +12,7 @@ import { useMemo } from 'react';
 import { usePullRefresh } from '@/lib/listSearch';
 import { useMyShifts, useShiftNames } from '@/lib/shifts';
 import { punchTone } from '@/lib/tones';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 /** Tab Chấm công: nút chấm công GPS, lối vào đơn nghỉ / đổi ca, lịch ca 14 ngày tới, lượt chấm 7 ngày. */
 export default function TimeScreen() {
@@ -38,15 +38,15 @@ export default function TimeScreen() {
       <PunchMapCard />
       {(canLeave || canSwap) && (
         <Card>
-          {canLeave && <Row icon="calendar" iconTone="success" title={vi.leave.title} subtitle={vi.time.leaveHint} onPress={() => router.push('/leave')} last={!canSwap} />}
-          {canSwap && <Row icon="swap-horizontal" iconTone="warning" title={vi.swaps.title} subtitle={vi.time.swapHint} onPress={() => router.push('/swaps')} last />}
+          {canLeave && <Row icon="calendar" iconTone="success" title={tx.leave.title} subtitle={tx.time.leaveHint} onPress={() => router.push('/leave')} last={!canSwap} />}
+          {canSwap && <Row icon="swap-horizontal" iconTone="warning" title={tx.swaps.title} subtitle={tx.time.swapHint} onPress={() => router.push('/swaps')} last />}
         </Card>
       )}
       {can(P.shift.read) && (
-        <Card title={vi.shifts.title} icon="calendar-outline">
+        <Card title={tx.shifts.title} icon="calendar-outline">
           {shifts.isLoading && <Loading />}
           <ErrorText error={shifts.error} />
-          {!shifts.isLoading && planned.length === 0 && <Empty text={vi.shifts.none} icon="calendar-clear-outline" />}
+          {!shifts.isLoading && planned.length === 0 && <Empty text={tx.shifts.none} icon="calendar-clear-outline" />}
           {planned.map((s, i) => {
             const isToday = s.workDate === today;
             return (
@@ -56,11 +56,11 @@ export default function TimeScreen() {
                   <Text style={[styles.dateMonth, isToday && styles.dateToday]}>{`Th${Number(s.workDate.slice(5, 7))}`}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.shiftTitle}>{isToday ? vi.shifts.today : weekday(s.workDate)}</Text>
+                  <Text style={styles.shiftTitle}>{isToday ? tx.shifts.today : weekday(s.workDate)}</Text>
                   <Text style={styles.shiftSub}>{shiftName(s.workShiftId) || formatDate(s.workDate)}</Text>
                 </View>
                 {canSwap && !isToday && (
-                  <Button small icon="swap-horizontal" title={vi.swaps.request}
+                  <Button small icon="swap-horizontal" title={tx.swaps.request}
                     onPress={() => router.push({ pathname: '/swaps', params: { shift: s.id } })} />
                 )}
               </View>
@@ -69,10 +69,10 @@ export default function TimeScreen() {
         </Card>
       )}
       {can(P.mobilePunch.use) && (
-        <Card title={vi.punch.history} icon="time-outline">
+        <Card title={tx.punch.history} icon="time-outline">
           {punches.isLoading && <Loading />}
           <ErrorText error={punches.error} />
-          {punches.data?.length === 0 && <Empty text={vi.common.empty} />}
+          {punches.data?.length === 0 && <Empty text={tx.common.empty} />}
           {punches.data?.map((p, i) => (
             <Row
               key={p.punch.id}
@@ -80,9 +80,9 @@ export default function TimeScreen() {
               icon={p.punch.status === 'Accepted' ? 'checkmark' : p.punch.status === 'Rejected' ? 'close' : 'hourglass-outline'}
               iconTone={punchTone(p.punch.status)}
               title={formatDateTime(p.punch.occurredAt)}
-              subtitle={[p.geofenceName, p.punch.distanceMeters != null ? vi.punch.distance(p.punch.distanceMeters) : null,
-                p.punch.reviewReason ? vi.punch.reasons[p.punch.reviewReason] : null].filter(Boolean).join(' · ')}
-              right={<Tag text={vi.punch.statuses[p.punch.status] ?? p.punch.status}
+              subtitle={[p.geofenceName, p.punch.distanceMeters != null ? tx.punch.distance(p.punch.distanceMeters) : null,
+                p.punch.reviewReason ? tx.punch.reasons[p.punch.reviewReason] : null].filter(Boolean).join(' · ')}
+              right={<Tag text={tx.punch.statuses[p.punch.status] ?? p.punch.status}
                 tone={punchTone(p.punch.status)} />}
             />
           ))}

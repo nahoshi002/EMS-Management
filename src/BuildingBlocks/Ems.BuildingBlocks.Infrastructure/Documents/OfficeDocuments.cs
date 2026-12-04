@@ -349,11 +349,11 @@ public sealed class ClosedXmlSpreadsheetReader : ISpreadsheetReader
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            throw new InvalidDataException("Tệp không phải xlsx hợp lệ.", ex);
+            throw new InvalidDataException(Texts.T("Tệp không phải xlsx hợp lệ."), ex);
         }
         using (workbook)
         {
-            var sheet = workbook.Worksheets.FirstOrDefault() ?? throw new InvalidDataException("Tệp xlsx không có trang tính.");
+            var sheet = workbook.Worksheets.FirstOrDefault() ?? throw new InvalidDataException(Texts.T("Tệp xlsx không có trang tính."));
             var used = sheet.RangeUsed();
             if (used is null) return [];
             var lastColumn = used.LastColumn().ColumnNumber();

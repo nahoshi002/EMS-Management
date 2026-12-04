@@ -25,11 +25,11 @@ public static class DocumentErrors
 
     /// <summary>NAH thiết kế mục DOC: kiểm soát loại tệp và dung lượng khi tiếp nhận.</summary>
     public static Error FileTypeNotAllowed(string mimeType) => Error.Validation("DOC_FILE_TYPE_NOT_ALLOWED",
-        $"Loại tệp '{mimeType}' không được phép hoặc nội dung tệp không khớp loại đã khai báo.",
+        Texts.F("Loại tệp '{0}' không được phép hoặc nội dung tệp không khớp loại đã khai báo.", mimeType),
         new Dictionary<string, string[]> { ["file"] = ["Loại tệp không được phép."] });
 
     public static Error FileTooLarge(long maxBytes) => Error.Validation("DOC_FILE_TOO_LARGE",
-        $"Tệp vượt dung lượng cho phép ({maxBytes / (1024 * 1024)} MB).",
+        Texts.F("Tệp vượt dung lượng cho phép ({0} MB).", maxBytes / (1024 * 1024)),
         new Dictionary<string, string[]> { ["file"] = ["Tệp vượt dung lượng cho phép."] });
 
     /// <summary>BR-DOC-01: checksum lưu cùng phiên bản không khớp nội dung đọc từ kho tệp.</summary>
@@ -58,7 +58,7 @@ public static class DocumentErrors
 
     /// <summary>Quy tắc 11: loại nguồn phải nằm trong danh mục cho phép (có bộ kiểm tra của phân hệ sở hữu).</summary>
     public static Error SourceTypeNotSupported(string sourceType) => new("DOC_SOURCE_TYPE_NOT_SUPPORTED",
-        $"Loại hồ sơ nguồn '{sourceType}' chưa được hỗ trợ liên kết.", ErrorType.BusinessRule)
+        Texts.F("Loại hồ sơ nguồn '{0}' chưa được hỗ trợ liên kết.", sourceType), ErrorType.BusinessRule)
     {
         FieldErrors = new Dictionary<string, string[]> { ["sourceType"] = ["Loại hồ sơ nguồn không hợp lệ."] },
     };

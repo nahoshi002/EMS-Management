@@ -25,5 +25,5 @@ public sealed class StateMachine<TState>(string errorPrefix) where TState : stru
             ? to
             : throw new DomainException(Error.Conflict(
                 $"{errorPrefix}_INVALID_STATUS_TRANSITION",
-                $"Không thể chuyển trạng thái từ {from} sang {to}."));
+                Texts.F("Không thể chuyển trạng thái từ {0} sang {1}.", from, to)));
 }

@@ -5,11 +5,12 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { changePasswordUrl } from '@/auth/oidc';
 import { NotificationBell } from '@/features/eml/NotificationCenter';
-import { vi } from '@/i18n/vi';
 import { isGroup, visibleNav } from './nav';
 import { isPortalUser } from './PortalLayout';
 import { EmployeeAvatar } from '@/shared/EmployeePhoto';
 import { BRAND } from '@/shared/theme';
+import { tx } from '@/i18n';
+import { LanguageSwitch } from '@/shared/LanguageSwitch';
 
 const { Header, Sider, Content } = Layout;
 
@@ -74,21 +75,21 @@ export function AppLayout() {
               color: '#fff',
               borderBottom: '1px solid rgba(255,255,255,0.08)',
             }}
-            title={vi.app.name}
+            title={tx.app.name}
           >
             <span style={{
               width: 32, height: 32, borderRadius: 8, background: BRAND, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
               fontWeight: 700, fontSize: 11, letterSpacing: 0.5, flex: '0 0 auto',
-            }}>{vi.app.shortName}</span>
+            }}>{tx.app.shortName}</span>
             {!collapsed && (
               <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, minWidth: 0 }}>
-                <span style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap' }}>{vi.app.brandTitle}</span>
-                <span style={{ fontSize: 11, opacity: 0.65, whiteSpace: 'nowrap' }}>{vi.app.brandSubtitle}</span>
+                <span style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap' }}>{tx.app.brandTitle}</span>
+                <span style={{ fontSize: 11, opacity: 0.65, whiteSpace: 'nowrap' }}>{tx.app.brandSubtitle}</span>
               </span>
             )}
           </div>
           <nav
-            aria-label={vi.app.name}
+            aria-label={tx.app.name}
             style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.35) transparent' }}
           >
             <Menu
@@ -120,15 +121,16 @@ export function AppLayout() {
             {current && <Typography.Text strong style={{ fontSize: 15 }}>{current.page}</Typography.Text>}
           </div>
           <Space size="middle" style={{ flex: '0 0 auto' }}>
+          <LanguageSwitch account />
           <NotificationBell />
           <Dropdown
             menu={{
               items: [
                 // FR-HR-008: "Hồ sơ của tôi" khi tài khoản gắn nhân viên (không cần quyền HR).
-                ...(me?.employeeId ? [{ key: 'profile', icon: <IdcardOutlined />, label: vi.self.myProfile }] : []),
-                { key: 'signing', icon: <SafetyCertificateOutlined />, label: vi.signing.mine },
-                ...(isOidcSession ? [{ key: 'password', icon: <KeyOutlined />, label: vi.auth.changePassword }] : []),
-                { key: 'logout', icon: <LogoutOutlined />, label: vi.auth.signOut },
+                ...(me?.employeeId ? [{ key: 'profile', icon: <IdcardOutlined />, label: tx.self.myProfile }] : []),
+                { key: 'signing', icon: <SafetyCertificateOutlined />, label: tx.signing.mine },
+                ...(isOidcSession ? [{ key: 'password', icon: <KeyOutlined />, label: tx.auth.changePassword }] : []),
+                { key: 'logout', icon: <LogoutOutlined />, label: tx.auth.signOut },
               ],
               onClick: ({ key }) => {
                 if (key === 'profile') navigate('/me/profile');

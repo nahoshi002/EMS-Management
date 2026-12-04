@@ -24,7 +24,7 @@ public sealed partial class WorkflowPolicy
 
     public void Change(WorkflowPolicyMode mode, int? maxLevels)
     {
-        Guard.Against(maxLevels is < 1 or > MaxLevelLimit, Error.Validation("maxLevels", $"Số cấp tối đa từ 1 đến {MaxLevelLimit}, hoặc để trống."));
+        Guard.Against(maxLevels is < 1 or > MaxLevelLimit, Error.Validation("maxLevels", Texts.F("Số cấp tối đa từ 1 đến {0}, hoặc để trống.", MaxLevelLimit)));
         Mode = mode;
         MaxLevels = mode == WorkflowPolicyMode.Off ? null : maxLevels;
     }

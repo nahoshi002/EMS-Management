@@ -2,8 +2,8 @@ import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { Alert, App, Button, Form, Modal, type FormInstance } from 'antd';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, errorMessage, toFormFieldErrors } from '@/api/problem';
-import { vi } from '@/i18n/vi';
 import { ConflictPanel, type CompareField } from './ConflictPanel';
+import { tx } from '@/i18n';
 
 export interface Versioned {
   id: string;
@@ -69,7 +69,7 @@ export function EntityFormModal<TEntity extends Versioned, TValues extends objec
       if (base) await update(base, values, rowVersionOverride ?? base.rowVersion);
       else await create(values);
       await Promise.all(invalidate.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-      message.success(vi.common.saved);
+      message.success(tx.common.saved);
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.isVersionConflict && base) {
@@ -117,10 +117,10 @@ export function EntityFormModal<TEntity extends Versioned, TValues extends objec
       maskClosable={false}
       footer={[
         <Button key="cancel" onClick={onClose}>
-          {vi.common.cancel}
+          {tx.common.cancel}
         </Button>,
         <Button key="save" type="primary" loading={saving} disabled={latest !== null} onClick={() => void save()}>
-          {vi.common.save}
+          {tx.common.save}
         </Button>,
       ]}
     >

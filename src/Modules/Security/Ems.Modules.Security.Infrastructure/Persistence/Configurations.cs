@@ -117,3 +117,13 @@ internal sealed partial class UserCredentialConfiguration
         builder.Property(x => x.PasswordHash).IsAuditRedacted(); // Audit_Log không chứa mã băm mật khẩu
     }
 }
+
+/// <summary>2026-11-29: tùy chọn cá nhân (ngôn ngữ giao diện), 1–1 với User.</summary>
+internal sealed partial class UserPreferenceConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<UserPreference> builder)
+    {
+        builder.HasCompanyScopedReference<UserPreference, User>(nameof(UserPreference.UserId));
+        builder.HasCompanyUniqueIndex(nameof(UserPreference.UserId));
+    }
+}

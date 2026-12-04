@@ -53,7 +53,7 @@ internal sealed class NotificationHandlers(
         new(n.Id, n.SourceType, n.SourceId, n.Title, n.CreatedAt, n.ReadAt, Convert.ToBase64String(n.RowVersion), NotificationCategories.Of(n.SourceType));
 
     private static Error InvalidCategory(string category) =>
-        Error.Validation("Category", $"Nhóm thông báo '{category}' không hợp lệ ({string.Join(", ", NotificationCategories.All)}).");
+        Error.Validation("Category", Texts.F("Nhóm thông báo '{0}' không hợp lệ ({1}).", category, string.Join(", ", NotificationCategories.All)));
 
     private IQueryable<Notification> Mine(string? category)
     {
@@ -122,7 +122,8 @@ internal sealed class NotificationHandlers(
 /// (FR-EQC-011 "chạy lại không tạo cùng một thông báo cho cùng giấy cùng mốc cùng người nhận"). Hai Worker cùng tạo → unique index
 /// chặn bản thứ hai, bỏ qua lỗi trùng.
 /// </summary>
-internal sealed class NotificationPublisher(ICommunicationDbContext db, ICurrentUser currentUser, ILogger<NotificationPublisher> logger)
+internal sealed class NotificationPublisher(ICommunicationDbContext db, ICurrentUser currentUser, ILogger<NotificationPublisher> logger,
+    Ems.BuildingBlocks.Application.Localization.IUserLanguages? languages = null)
     : INotificationPublisher
 {
     public async Task<int> PublishAsync(NotificationRequest request, CancellationToken cancellationToken = default)
@@ -132,9 +133,28 @@ internal sealed class NotificationPublisher(ICommunicationDbContext db, ICurrent
         var existing = (await db.Notifications.IgnoreQueryFilters().Where(n => values.Contains(n.DeduplicationKey))
             .Select(n => n.DeduplicationKey).ToListAsync(cancellationToken)).ToHashSet();
 
-        var fresh = keys.Where(k => !existing.Contains(k.Value))
-            .Select(k => Notification.Create(currentUser.CompanyId, k.Key, request.SourceType, request.SourceId, request.Title, k.Value)).ToList();
-        if (fresh.Count == 0) return 0;
+        var pending = keys.Where(k => !existing.Contains(k.Value)).ToList();
+        if (pending.Count == 0) return 0;
+        // Đa ngôn ngữ (ADR-0013): tiêu đề theo ngôn ngữ của từng người nhận (mỗi ngôn ngữ dựng một lần).
+        var titles = new Dictionary<Guid, string>();
+        if (request.LocalizedTitle is { } localized && languages is not null)
+        {
+            foreach (var (language, users) in await Ems.BuildingBlocks.Application.Localization.UserLanguagesExtensions.GroupAsync(languages, pending.Select(k => k.Key).ToList(), cancellationToken))
+            {
+                string title;
+                using (LanguageContext.Use(language)) title = localized();
+                foreach (var user in users) titles[user] = title;
+            }
+        }
+        else if (request.LocalizedTitle is { } vietnamese)
+        {
+            string title;
+            using (LanguageContext.Use(Languages.Default)) title = vietnamese();
+            foreach (var k in pending) titles[k.Key] = title;
+        }
+        var fresh = pending
+            .Select(k => Notification.Create(currentUser.CompanyId, k.Key, request.SourceType, request.SourceId,
+                titles.TryGetValue(k.Key, out var t) ? t : request.Title, k.Value)).ToList();
 
         // Thường không trùng: lưu cả nhóm người nhận trong một lần (tối ưu 2026-11-29 – trước đây mỗi người một lần lưu).
         db.Notifications.AddRange(fresh);

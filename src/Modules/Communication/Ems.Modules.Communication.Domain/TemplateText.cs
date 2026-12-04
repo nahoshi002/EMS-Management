@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using System.Text.Unicode;
@@ -46,5 +45,5 @@ public static partial class TemplateText
     }
 
     /// <summary>Đánh dấu bản gửi thử (FR-EML-006).</summary>
-    public static string TestSubject(string subject) => new StringBuilder("[GỬI THỬ] ").Append(subject).ToString();
+    public static string TestSubject(string subject) => Texts.F("[GỬI THỬ] {0}", subject);
 }

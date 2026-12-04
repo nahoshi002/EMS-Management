@@ -50,7 +50,7 @@ internal sealed class OpenProbationValidator : AbstractValidator<OpenProbationCo
     {
         RuleFor(x => x.EmployeeId).RequiredId();
         RuleFor(x => x.MentorEmployeeId).RequiredId();
-        RuleFor(x => x.PlannedEndDate).GreaterThanOrEqualTo(x => x.StartDate).WithMessage("Ngày dự kiến kết thúc không được trước ngày bắt đầu.");
+        RuleFor(x => x.PlannedEndDate).GreaterThanOrEqualTo(x => x.StartDate).WithMessage(_ => Texts.T("Ngày dự kiến kết thúc không được trước ngày bắt đầu."));
     }
 }
 

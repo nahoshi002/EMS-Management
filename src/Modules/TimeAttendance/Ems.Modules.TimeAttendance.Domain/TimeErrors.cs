@@ -55,7 +55,7 @@ public static class TimeErrors
         Field("endAt", "Không hợp lệ."));
 
     public static Error LeaveTypeUnknown(string type) => Error.Validation("TIME_LEAVE_TYPE_UNKNOWN",
-        $"Loại nghỉ '{type}' chưa được cấu hình.", Field("type", "Loại nghỉ chưa cấu hình."));
+        Texts.F("Loại nghỉ '{0}' chưa được cấu hình.", type), Field("type", "Loại nghỉ chưa cấu hình."));
 
     /// <summary>FR-TIME-004: chặn khoảng thời gian trùng.</summary>
     public static readonly Error LeaveOverlap = Error.Conflict("TIME_LEAVE_OVERLAP", "Đã có đơn nghỉ khác (nháp hoặc đã duyệt) trùng khoảng thời gian (FR-TIME-004).");
@@ -68,7 +68,7 @@ public static class TimeErrors
         "Khoảng nghỉ không giao với ca nào đã phân: chưa xác định được số ngày nghỉ.");
 
     public static Error LeaveQuotaExceeded(decimal requested, decimal remaining) => Error.BusinessRule("TIME_LEAVE_QUOTA_EXCEEDED",
-        $"Không đủ quỹ phép: đề nghị {requested} ngày, còn {remaining} ngày (FR-TIME-004).");
+        Texts.F("Không đủ quỹ phép: đề nghị {0} ngày, còn {1} ngày (FR-TIME-004).", requested, remaining));
 
     public static readonly Error RawConflict = Error.Conflict("TIME_RAW_CONFLICT",
         "Mã sự kiện nguồn đã có với nội dung khác: không ghi đè dữ liệu gốc (FR-TIME-002, BR-INT-01).");

@@ -46,7 +46,7 @@ internal sealed class CreateEquipmentAssignmentValidator : AbstractValidator<Cre
         RuleFor(x => x.EquipmentId).RequiredId();
         RuleFor(x => x.DepartmentId).RequiredId();
         RuleFor(x => x.EmployeeId).OptionalId();
-        RuleFor(x => x.EndAt).GreaterThan(x => x.StartAt).When(x => x.EndAt.HasValue).WithMessage("Thời điểm kết thúc phải sau thời điểm bắt đầu.");
+        RuleFor(x => x.EndAt).GreaterThan(x => x.StartAt).When(x => x.EndAt.HasValue).WithMessage(_ => Texts.T("Thời điểm kết thúc phải sau thời điểm bắt đầu."));
     }
 }
 

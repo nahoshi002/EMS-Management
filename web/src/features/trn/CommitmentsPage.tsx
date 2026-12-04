@@ -7,7 +7,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
@@ -21,11 +20,12 @@ import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { useSubmitLabel } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type View = Schemas['TrainingCommitmentViewDto'];
 type Repayment = Schemas['TrainingRepaymentDto'];
 type Status = 'Draft' | 'Active' | 'Fulfilled' | 'Breached' | 'Waived';
-const t = vi.trn.commitment;
+const t = tx.trn.commitment;
 const commitmentValues = (x: Schemas['TrainingCommitmentViewDto']) => ({
   trainingEnrollmentId: x.commitment.trainingEnrollmentId, serviceMonths: x.commitment.serviceMonths, amount: x.commitment.amount,
   currencyCode: x.commitment.currencyCode, startDate: dayjs(x.commitment.startDate), signedDocumentId: x.commitment.signedDocumentId,
@@ -74,7 +74,7 @@ export function CommitmentsPage() {
   );
   const submit = useApiMutation(
     (r: Repayment) => unwrap(api.POST('/api/v1/Training_Repayment/{id}/Submit', { params: { path: { id: r.id } } })),
-    { invalidate: [['commitment']], success: vi.common.submitted },
+    { invalidate: [['commitment']], success: tx.common.submitted },
   );
 
   return (
@@ -88,7 +88,7 @@ export function CommitmentsPage() {
         exportType="Training_Commitment" exportParams={{ Status: status, Employee_ID: employeeId }}
         filters={(
           <>
-            <Select allowClear placeholder={vi.common.status} style={{ width: 190 }} value={status} onChange={(v) => { setStatus(v); setHighlight(null); }}
+            <Select allowClear placeholder={tx.common.status} style={{ width: 190 }} value={status} onChange={(v) => { setStatus(v); setHighlight(null); }}
               options={statusOptions(['Draft', 'Active', 'Fulfilled', 'Breached', 'Waived'])} />
             <div style={{ width: 280 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v ?? undefined); setHighlight(null); }} /></div>
             {highlight && <Button onClick={() => setHighlight(null)}>{t.showAll}</Button>}
@@ -103,18 +103,18 @@ export function CommitmentsPage() {
             onCancel={setCancelling} onCollect={setCollecting} submitting={submit.isPending} />
         ) }}
         columns={[
-          { title: vi.cer.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },
-          { title: vi.trn.course, render: (_, r) => `${r.courseCode} · ${r.courseName}` },
+          { title: tx.cer.employee, render: (_, r) => `${r.employeeCode} – ${r.employeeName}` },
+          { title: tx.trn.course, render: (_, r) => `${r.courseCode} · ${r.courseName}` },
           { title: t.months, dataIndex: ['commitment', 'serviceMonths'], width: 90 },
           { title: t.amount, width: 160, render: (_, r) => formatAmount(r.commitment.amount, r.commitment.currencyCode) },
           { title: t.period, width: 200, render: (_, r) => `${formatDate(r.commitment.startDate)} → ${formatDate(r.commitment.endDate)}` },
-          { title: vi.common.status, width: 150, render: (_, r) => <StatusTag status={r.commitment.status} /> },
+          { title: tx.common.status, width: 150, render: (_, r) => <StatusTag status={r.commitment.status} /> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 220,
             render: (_, r) => canManage && (
               <Space wrap>
-                {r.commitment.status === 'Draft' && <Button size="small" onClick={() => setEditing(r)}>{vi.common.edit}</Button>}
+                {r.commitment.status === 'Draft' && <Button size="small" onClick={() => setEditing(r)}>{tx.common.edit}</Button>}
                 {r.commitment.status === 'Draft' && (
                   <Button size="small" type="primary" loading={activate.isPending} onClick={() => activate.mutate(r)}>{t.activate}</Button>
                 )}
@@ -200,9 +200,9 @@ function RepaymentPanel({ repayment: r, canManage, onAdjust, onSubmit, onCancel,
       <Descriptions.Item label={t.basisDate}>{formatDate(r.basisDate)}</Descriptions.Item>
       <Descriptions.Item label={t.calculated}>{formatAmount(r.calculatedAmount, r.currencyCode)}</Descriptions.Item>
       <Descriptions.Item label={t.finalAmount}>{formatAmount(r.amount, r.currencyCode)}</Descriptions.Item>
-      <Descriptions.Item label={vi.common.status}><StatusTag status={r.status} /><WorkflowProgressButton resourceType="Training_Repayment" resourceId={r.id} /></Descriptions.Item>
+      <Descriptions.Item label={tx.common.status}><StatusTag status={r.status} /><WorkflowProgressButton resourceType="Training_Repayment" resourceId={r.id} /></Descriptions.Item>
       <Descriptions.Item label={t.collectedOn}>{formatDate(r.collectedOn)}</Descriptions.Item>
-      <Descriptions.Item label={vi.shared.note}>{r.note}</Descriptions.Item>
+      <Descriptions.Item label={tx.shared.note}>{r.note}</Descriptions.Item>
     </Descriptions>
   );
 }
@@ -226,7 +226,7 @@ function CommitmentModal({ editing, onClose }: { editing: View | 'new' | null; o
         compare: [
           { name: 'serviceMonths', label: t.months },
           { name: 'amount', label: t.amount, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
-          { name: 'currencyCode', label: vi.trn.currency },
+          { name: 'currencyCode', label: tx.trn.currency },
           { name: 'startDate', label: t.startDate },
           { name: 'signedDocumentId', label: t.signedDocument, format: (v) => (v ? String(v).slice(0, 8) : '—') },
         ],
@@ -249,7 +249,7 @@ function CommitmentModal({ editing, onClose }: { editing: View | 'new' | null; o
           <Space size="middle" style={{ display: 'flex' }} align="start">
             <Form.Item name="serviceMonths" label={t.months} rules={required}><InputNumber min={1} max={240} /></Form.Item>
             <Form.Item name="amount" label={t.amount} rules={required}><InputNumber min={0} style={{ width: 200 }} /></Form.Item>
-            <Form.Item name="currencyCode" label={vi.trn.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} /></Form.Item>
+            <Form.Item name="currencyCode" label={tx.trn.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} /></Form.Item>
             <Form.Item name="startDate" label={t.startDate} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
           </Space>
           <Form.Item name="signedDocumentId" label={t.signedDocument} extra={t.signedDocumentHint}><DocumentSelect /></Form.Item>
@@ -278,7 +278,7 @@ function EnrollmentFields({ form }: { form: FormInstance<CommitmentForm> }) {
   const approved = (course.data?.enrollments ?? []).filter((e) => e.state === 'Approved');
   return (
     <>
-      <Form.Item name="trainingCourseId" label={vi.trn.course} rules={required}>
+      <Form.Item name="trainingCourseId" label={tx.trn.course} rules={required}>
         <Select showSearch filterOption={filterOption} options={courses.options} onChange={() => form.setFieldValue('trainingEnrollmentId', undefined)} />
       </Form.Item>
       <Form.Item name="trainingEnrollmentId" label={t.learner} rules={required} extra={t.learnerHint}>

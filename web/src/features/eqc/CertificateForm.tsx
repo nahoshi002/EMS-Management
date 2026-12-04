@@ -1,11 +1,11 @@
 import { Checkbox, Col, DatePicker, Form, Input, Row, Select } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
-import { vi } from '@/i18n/vi';
 import { fromDateOnly, toDateOnly, toIsoOffset, dayjs } from '@/shared/dates';
 import { EntityFormModal } from '@/shared/EntityFormModal';
 import { filterOption, useEquipmentOptions } from '@/shared/lookups';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 export type Certificate = Schemas['EquipmentCertificateDto'];
 
@@ -86,7 +86,7 @@ export function CertificateFormModal({
     <EntityFormModal<Certificate, CertificateValues>
       open={open}
       width={720}
-      title={entity ? `${vi.common.edit} ${entity.number}` : defaults?.previousCertificateId ? vi.eqc.renew : `${vi.common.create} ${vi.eqc.title.toLowerCase()}`}
+      title={entity ? `${tx.common.edit} ${entity.number}` : defaults?.previousCertificateId ? tx.eqc.renew : `${tx.common.create} ${tx.eqc.title.toLowerCase()}`}
       entity={entity}
       defaults={{ kind: 'Inspection', timeBasis: 'Date_Only', noExpiry: false, ...defaults }}
       toValues={certificateToValues}
@@ -99,13 +99,13 @@ export function CertificateFormModal({
       }
       reload={reloadCertificate}
       compare={[
-        { name: 'number', label: vi.shared.number },
-        { name: 'issuer', label: vi.shared.issuer },
-        { name: 'performedDate', label: vi.eqc.performedDate },
-        { name: 'issuedDate', label: vi.eqc.issuedDate },
-        { name: 'validFrom', label: vi.shared.validFrom },
-        { name: 'validTo', label: vi.shared.validTo },
-        { name: 'noExpiry', label: vi.shared.noExpiry },
+        { name: 'number', label: tx.shared.number },
+        { name: 'issuer', label: tx.shared.issuer },
+        { name: 'performedDate', label: tx.eqc.performedDate },
+        { name: 'issuedDate', label: tx.eqc.issuedDate },
+        { name: 'validFrom', label: tx.shared.validFrom },
+        { name: 'validTo', label: tx.shared.validTo },
+        { name: 'noExpiry', label: tx.shared.noExpiry },
       ]}
       invalidate={[['certificate']]}
       onClose={onClose}
@@ -122,7 +122,7 @@ function CertificateFields({ equipmentOptions, lockEquipment }: { equipmentOptio
   const exact = timeBasis === 'Exact_Time';
   return (
     <>
-      <Form.Item name="equipmentId" label={vi.eqc.equipment} rules={required} extra={lockEquipment ? vi.shared.certificateEquipmentLocked : undefined}>
+      <Form.Item name="equipmentId" label={tx.eqc.equipment} rules={required} extra={lockEquipment ? tx.shared.certificateEquipmentLocked : undefined}>
         <Select showSearch filterOption={filterOption} options={equipmentOptions} disabled={lockEquipment} />
       </Form.Item>
       <Form.Item name="previousCertificateId" hidden>
@@ -130,54 +130,54 @@ function CertificateFields({ equipmentOptions, lockEquipment }: { equipmentOptio
       </Form.Item>
       <Row gutter={12}>
         <Col span={8}>
-          <Form.Item name="kind" label={vi.eqc.kind} rules={required}>
-            <Select options={Object.entries(vi.eqc.kinds).map(([value, label]) => ({ value, label }))} />
+          <Form.Item name="kind" label={tx.eqc.kind} rules={required}>
+            <Select options={Object.entries(tx.eqc.kinds).map(([value, label]) => ({ value, label }))} />
           </Form.Item>
         </Col>
         <Col span={8}>
-          <Form.Item name="number" label={vi.shared.number} rules={[...required, { max: 100 }]}>
+          <Form.Item name="number" label={tx.shared.number} rules={[...required, { max: 100 }]}>
             <Input />
           </Form.Item>
         </Col>
         <Col span={8}>
-          <Form.Item name="issuer" label={vi.shared.issuer} rules={[...required, { max: 255 }]}>
+          <Form.Item name="issuer" label={tx.shared.issuer} rules={[...required, { max: 255 }]}>
             <Input />
           </Form.Item>
         </Col>
       </Row>
       <Row gutter={12}>
         <Col span={12}>
-          <Form.Item name="performedDate" label={vi.eqc.performedDate} rules={required}>
+          <Form.Item name="performedDate" label={tx.eqc.performedDate} rules={required}>
             <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item name="issuedDate" label={vi.eqc.issuedDate} rules={required}>
+          <Form.Item name="issuedDate" label={tx.eqc.issuedDate} rules={required}>
             <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
           </Form.Item>
         </Col>
       </Row>
       <Row gutter={12}>
         <Col span={12}>
-          <Form.Item name="timeBasis" label={vi.eqc.timeBasis} rules={required}>
-            <Select options={Object.entries(vi.eqc.timeBases).map(([value, label]) => ({ value, label }))} />
+          <Form.Item name="timeBasis" label={tx.eqc.timeBasis} rules={required}>
+            <Select options={Object.entries(tx.eqc.timeBases).map(([value, label]) => ({ value, label }))} />
           </Form.Item>
         </Col>
         <Col span={12}>
           <Form.Item name="noExpiry" valuePropName="checked" label=" ">
-            <Checkbox>{vi.shared.noExpiry}</Checkbox>
+            <Checkbox>{tx.shared.noExpiry}</Checkbox>
           </Form.Item>
         </Col>
       </Row>
       {exact ? (
         <Row gutter={12}>
           <Col span={12}>
-            <Form.Item name="validFromAt" label={vi.eqc.validFromAt} rules={required}>
+            <Form.Item name="validFromAt" label={tx.eqc.validFromAt} rules={required}>
               <DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" style={{ width: '100%' }} />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="validUntilAt" label={vi.eqc.validUntilAt} rules={noExpiry ? [] : required}>
+            <Form.Item name="validUntilAt" label={tx.eqc.validUntilAt} rules={noExpiry ? [] : required}>
               <DatePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" style={{ width: '100%' }} disabled={!!noExpiry} />
             </Form.Item>
           </Col>
@@ -185,12 +185,12 @@ function CertificateFields({ equipmentOptions, lockEquipment }: { equipmentOptio
       ) : (
         <Row gutter={12}>
           <Col span={12}>
-            <Form.Item name="validFrom" label={vi.shared.validFrom} rules={required}>
+            <Form.Item name="validFrom" label={tx.shared.validFrom} rules={required}>
               <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
             </Form.Item>
           </Col>
           <Col span={12}>
-            <Form.Item name="validTo" label={vi.shared.validTo} rules={noExpiry ? [] : required}>
+            <Form.Item name="validTo" label={tx.shared.validTo} rules={noExpiry ? [] : required}>
               <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} disabled={!!noExpiry} />
             </Form.Item>
           </Col>

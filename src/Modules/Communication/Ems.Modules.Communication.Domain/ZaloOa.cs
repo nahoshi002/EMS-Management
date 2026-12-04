@@ -121,7 +121,7 @@ public sealed partial class ZaloTemplate
     {
         var names = GetParameters().Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
         var unknown = mapping.Keys.FirstOrDefault(k => !names.Contains(k));
-        Guard.Against(unknown is not null, Error.Validation("mapping", $"Mẫu không có tham số '{unknown}'."));
+        Guard.Against(unknown is not null, Error.Validation("mapping", Texts.F("Mẫu không có tham số '{0}'.", unknown)));
         var clean = mapping.Where(m => !string.IsNullOrWhiteSpace(m.Value)).ToDictionary(m => m.Key, m => m.Value.Trim());
         Guard.Against(clean.Values.Any(v => v.Length > 500), Error.Validation("mapping", "Nội dung điền một tham số tối đa 500 ký tự."));
         ParamMap = System.Text.Json.JsonSerializer.Serialize(clean, Json);
@@ -146,7 +146,7 @@ public sealed partial class ZaloTemplate
             var value = mapping.TryGetValue(p.Name, out var expression) ? Fill(expression, variables) : "";
             if (p.MaxLength is > 0 and var max && value.Length > max) value = value[..max];
             if (p.Required && string.IsNullOrWhiteSpace(value))
-                return Error.Validation("templateData", $"Tham số bắt buộc '{p.Name}' của mẫu ZBS rỗng.");
+                return Error.Validation("templateData", Texts.F("Tham số bắt buộc '{0}' của mẫu ZBS rỗng.", p.Name));
             if (!string.IsNullOrEmpty(value)) data[p.Name] = value;
         }
         return data;
@@ -213,5 +213,5 @@ public static class ZaloOaErrors
 
     public static Error ApiFailed(string detail) => Error.BusinessRule("ZALO_API_FAILED", detail);
 
-    public static Error RefreshRejected(string detail) => Error.Conflict("ZALO_OA_REFRESH_REJECTED", $"Zalo không chấp nhận refresh token: {detail}");
+    public static Error RefreshRejected(string detail) => Error.Conflict("ZALO_OA_REFRESH_REJECTED", Texts.F("Zalo không chấp nhận refresh token: {0}", detail));
 }

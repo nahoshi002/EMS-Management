@@ -401,3 +401,9 @@ logs/
 *.log
 # Kết quả sinh tạm của ModelGen (báo cáo diff).
 tools/ModelGen/out/
+# Cấu hình IDE/AI riêng từng máy (cầu nối Visual Studio ↔ Claude Code) – không đưa lên repo (dọn 2026-11-29)
+.claude/
+.mcp.json
+# Kho tệp cục bộ khi Dev; tệp tạm của Office
+.filestore/
+~$*

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { completeLogin, OidcError } from '@/auth/oidc';
-import { vi } from '@/i18n/vi';
+import { tx } from '@/i18n';
 
 /** KT-01: máy chủ đăng nhập chuyển về đây kèm mã ủy quyền → đổi lấy token rồi vào trang người dùng định mở. */
 export function AuthCallbackPage() {
@@ -23,7 +23,7 @@ export function AuthCallbackPage() {
         navigate(returnPath, { replace: true });
       })
       .catch((e: unknown) =>
-        setError(e instanceof OidcError && e.code === 'invalid_state' ? vi.auth.callbackInvalidState : `${vi.auth.callbackFailed} ${errorMessage(e)}`),
+        setError(e instanceof OidcError && e.code === 'invalid_state' ? tx.auth.callbackInvalidState : `${tx.auth.callbackFailed} ${errorMessage(e)}`),
       );
   }, [location.search, navigate, signIn]);
 
@@ -34,11 +34,11 @@ export function AuthCallbackPage() {
           <>
             <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />
             <Button type="primary" block onClick={() => navigate('/login', { replace: true })}>
-              {vi.auth.backToLogin}
+              {tx.auth.backToLogin}
             </Button>
           </>
         ) : (
-          <Spin tip={vi.auth.callbackWorking}>
+          <Spin tip={tx.auth.callbackWorking}>
             <div style={{ height: 80 }} />
           </Spin>
         )}

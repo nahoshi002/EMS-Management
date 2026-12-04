@@ -6,7 +6,6 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
@@ -21,6 +20,7 @@ import { WorkflowProgressButton, WorkflowProgressLine } from '@/shared/WorkflowP
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { tx } from '@/i18n';
 
 type Course = Schemas['TrainingCourseDto'];
 type CourseView = Schemas['TrainingCourseViewDto'];
@@ -57,7 +57,7 @@ export function CoursesPage() {
   });
 
   return (
-    <Card title={vi.nav2.courses}>
+    <Card title={tx.nav2.courses}>
       <ClientTable<Course>
         toolbar="full"
         onReload={() => void q.refetch()}
@@ -66,7 +66,7 @@ export function CoursesPage() {
         filters={(
           <>
             <ViewFilterTag view={startingWithin ? 'Upcoming' : undefined} onClear={() => { setStartingWithin(undefined); url.clear('Starting_Within_Days'); }} />
-            <Select allowClear placeholder={vi.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
+            <Select allowClear placeholder={tx.common.status} style={{ width: 180 }} value={status} onChange={setStatus}
               options={statusOptions(['Draft', 'Pending_Approval', 'Approved', 'In_Progress', 'Completed', 'Cancelled'])} />
           </>
         )}
@@ -75,13 +75,13 @@ export function CoursesPage() {
         dataSource={q.data ?? []}
         pageSize={20}
         columns={[
-          { title: vi.common.code, dataIndex: 'code', width: 130 },
-          { title: vi.common.name, dataIndex: 'name' },
-          { title: vi.trn.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
-          { title: vi.trn.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },
-          { title: vi.trn.budget, dataIndex: 'budgetAmount', width: 130, render: (n: number | null) => formatAmount(n) },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
-          { title: '', width: 90, render: (_, c) => <Button size="small" onClick={() => setViewing(c.id)}>{vi.common.detail}</Button> },
+          { title: tx.common.code, dataIndex: 'code', width: 130 },
+          { title: tx.common.name, dataIndex: 'name' },
+          { title: tx.trn.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
+          { title: tx.trn.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },
+          { title: tx.trn.budget, dataIndex: 'budgetAmount', width: 130, render: (n: number | null) => formatAmount(n) },
+          { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: '', width: 90, render: (_, c) => <Button size="small" onClick={() => setViewing(c.id)}>{tx.common.detail}</Button> },
         ]}
       />
       <CourseFormModal open={creating} onClose={() => setCreating(false)} />
@@ -103,7 +103,7 @@ function CourseFormModal({ open, view, onClose }: { open: boolean; view?: Course
     <FormModal<CourseValues>
       open={open}
       width={720}
-      title={c ? `${vi.common.edit} ${c.code}` : `${vi.common.create} ${vi.trn.course.toLowerCase()}`}
+      title={c ? `${tx.common.edit} ${c.code}` : `${tx.common.create} ${tx.trn.course.toLowerCase()}`}
       initialValues={
         view && d ? courseValues(view) : { currencyCode: 'VND' }
       }
@@ -114,14 +114,14 @@ function CourseFormModal({ open, view, onClose }: { open: boolean; view?: Course
           return { values: courseValues(x), rowVersion: x.course.rowVersion };
         },
         compare: [
-          { name: 'name', label: vi.common.name },
-          { name: 'range', label: `${vi.trn.startAt} – ${vi.trn.endAt}`, format: (v) => (Array.isArray(v) ? v.map((d: Dayjs) => d.format('DD/MM/YYYY HH:mm')).join(' – ') : '—') },
-          { name: 'budgetAmount', label: vi.trn.budget, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
-          { name: 'instructor', label: vi.trn.instructor },
-          { name: 'location', label: vi.trn.location },
+          { name: 'name', label: tx.common.name },
+          { name: 'range', label: `${tx.trn.startAt} – ${tx.trn.endAt}`, format: (v) => (Array.isArray(v) ? v.map((d: Dayjs) => d.format('DD/MM/YYYY HH:mm')).join(' – ') : '—') },
+          { name: 'budgetAmount', label: tx.trn.budget, format: (v) => (v === null || v === undefined ? '—' : formatAmount(v as number)) },
+          { name: 'instructor', label: tx.trn.instructor },
+          { name: 'location', label: tx.trn.location },
         ],
       } : undefined}
-      extra={c && c.status !== 'Draft' ? <Alert type="info" showIcon message={vi.labels.tangDuToanQuaNguongSe} style={{ marginBottom: 12 }} /> : undefined}
+      extra={c && c.status !== 'Draft' ? <Alert type="info" showIcon message={tx.labels.tangDuToanQuaNguongSe} style={{ marginBottom: 12 }} /> : undefined}
       onSubmit={(v, rv) => {
         const body = {
           name: v.name,
@@ -141,21 +141,21 @@ function CourseFormModal({ open, view, onClose }: { open: boolean; view?: Course
       onClose={onClose}
     >
       <Row gutter={12}>
-        <Col span={8}><Form.Item name="code" label={vi.common.code} rules={required}><Input disabled={!!c} /></Form.Item></Col>
-        <Col span={16}><Form.Item name="name" label={vi.common.name} rules={required}><Input /></Form.Item></Col>
+        <Col span={8}><Form.Item name="code" label={tx.common.code} rules={required}><Input disabled={!!c} /></Form.Item></Col>
+        <Col span={16}><Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item></Col>
       </Row>
-      <Form.Item name="range" label={`${vi.trn.startAt} – ${vi.trn.endAt}`} rules={required}>
+      <Form.Item name="range" label={`${tx.trn.startAt} – ${tx.trn.endAt}`} rules={required}>
         <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" style={{ width: '100%' }} />
       </Form.Item>
       <Row gutter={12}>
-        <Col span={12}><Form.Item name="budgetAmount" label={vi.trn.budget}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
-        <Col span={12}><Form.Item name="currencyCode" label={vi.trn.currency} rules={[{ len: 3, message: 'ISO 4217 (VND, USD…)' }]}><Input maxLength={3} /></Form.Item></Col>
+        <Col span={12}><Form.Item name="budgetAmount" label={tx.trn.budget}><InputNumber min={0} style={{ width: '100%' }} /></Form.Item></Col>
+        <Col span={12}><Form.Item name="currencyCode" label={tx.trn.currency} rules={[{ len: 3, message: 'ISO 4217 (VND, USD…)' }]}><Input maxLength={3} /></Form.Item></Col>
       </Row>
       <Row gutter={12}>
-        <Col span={12}><Form.Item name="instructor" label={vi.trn.instructor}><Input /></Form.Item></Col>
-        <Col span={12}><Form.Item name="location" label={vi.trn.location}><Input /></Form.Item></Col>
+        <Col span={12}><Form.Item name="instructor" label={tx.trn.instructor}><Input /></Form.Item></Col>
+        <Col span={12}><Form.Item name="location" label={tx.trn.location}><Input /></Form.Item></Col>
       </Row>
-      <Form.Item name="credentialTypeId" label={vi.trn.credentialType}>
+      <Form.Item name="credentialTypeId" label={tx.trn.credentialType}>
         <Select allowClear showSearch filterOption={filterOption} options={types.options} />
       </Form.Item>
     </FormModal>
@@ -188,44 +188,44 @@ function CourseDrawer({ courseId, onClose }: { courseId: string | null; onClose:
   );
 
   return (
-    <Drawer open={courseId !== null} onClose={onClose} width={1040} destroyOnHidden title={c ? `${c.code} · ${c.name}` : vi.common.loading}>
+    <Drawer open={courseId !== null} onClose={onClose} width={1040} destroyOnHidden title={c ? `${c.code} · ${c.name}` : tx.common.loading}>
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       {c && view && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={vi.common.status}><StatusTag status={c.status} /></Descriptions.Item>
-            <Descriptions.Item label={vi.trn.startAt}>{formatDateTime(c.startAt)}</Descriptions.Item>
-            <Descriptions.Item label={vi.trn.endAt}>{formatDateTime(c.endAt)}</Descriptions.Item>
-            <Descriptions.Item label={vi.trn.budget}>{formatAmount(c.budgetAmount, view.detail.currencyCode)}</Descriptions.Item>
-            <Descriptions.Item label={vi.trn.actualCost}>{formatAmount(view.detail.actualCost, view.detail.currencyCode)}</Descriptions.Item>
-            <Descriptions.Item label={vi.trn.credentialType}>{types.name(view.detail.credentialTypeId)}</Descriptions.Item>
-            <Descriptions.Item label={vi.trn.instructor}>{view.detail.instructor}</Descriptions.Item>
-            <Descriptions.Item label={vi.trn.location} span={2}>{view.detail.location}</Descriptions.Item>
+            <Descriptions.Item label={tx.common.status}><StatusTag status={c.status} /></Descriptions.Item>
+            <Descriptions.Item label={tx.trn.startAt}>{formatDateTime(c.startAt)}</Descriptions.Item>
+            <Descriptions.Item label={tx.trn.endAt}>{formatDateTime(c.endAt)}</Descriptions.Item>
+            <Descriptions.Item label={tx.trn.budget}>{formatAmount(c.budgetAmount, view.detail.currencyCode)}</Descriptions.Item>
+            <Descriptions.Item label={tx.trn.actualCost}>{formatAmount(view.detail.actualCost, view.detail.currencyCode)}</Descriptions.Item>
+            <Descriptions.Item label={tx.trn.credentialType}>{types.name(view.detail.credentialTypeId)}</Descriptions.Item>
+            <Descriptions.Item label={tx.trn.instructor}>{view.detail.instructor}</Descriptions.Item>
+            <Descriptions.Item label={tx.trn.location} span={2}>{view.detail.location}</Descriptions.Item>
           </Descriptions>
           <WorkflowProgressLine resourceType="Training_Course" resourceId={c.id} />
           {canManage && (
             <Space wrap>
-              {['Draft', 'Approved'].includes(c.status) && <Button size="small" onClick={() => setEditing(true)}>{vi.common.edit}</Button>}
+              {['Draft', 'Approved'].includes(c.status) && <Button size="small" onClick={() => setEditing(true)}>{tx.common.edit}</Button>}
               {c.status === 'Draft' && can(P.course.submit) && (
                 <SubmitButton resourceType="Training_Course" onConfirm={() => act.mutate({ x: c, action: 'Submit' })} />
               )}
-              {c.status === 'Approved' && <ConfirmButton title={`${vi.shared.start}?`} onConfirm={() => act.mutate({ x: c, action: 'Start' })}>{vi.shared.start}</ConfirmButton>}
-              {c.status === 'In_Progress' && <Button size="small" type="primary" onClick={() => setCompleting(true)}>{vi.shared.complete}</Button>}
-              {!['Completed', 'Cancelled'].includes(c.status) && <Button size="small" danger onClick={() => setCancelling(true)}>{vi.shared.cancel}</Button>}
+              {c.status === 'Approved' && <ConfirmButton title={`${tx.shared.start}?`} onConfirm={() => act.mutate({ x: c, action: 'Start' })}>{tx.shared.start}</ConfirmButton>}
+              {c.status === 'In_Progress' && <Button size="small" type="primary" onClick={() => setCompleting(true)}>{tx.shared.complete}</Button>}
+              {!['Completed', 'Cancelled'].includes(c.status) && <Button size="small" danger onClick={() => setCancelling(true)}>{tx.shared.cancel}</Button>}
             </Space>
           )}
           <Tabs
             items={[
-              { key: 'enrollments', label: `${vi.trn.enrollments} (${view.enrollments.length})`, children: <EnrollmentsTab view={view} /> },
+              { key: 'enrollments', label: `${tx.trn.enrollments} (${view.enrollments.length})`, children: <EnrollmentsTab view={view} /> },
               {
                 key: 'needs',
-                label: `${vi.trn.needs} (${view.needs.length})`,
+                label: `${tx.trn.needs} (${view.needs.length})`,
                 children: (
                   <ClientTable rowKey="id" size="small" dataSource={view.needs}
                     columns={[
-                      { title: vi.trn.objective, dataIndex: 'objective' },
-                      { title: vi.shared.reason, dataIndex: 'reason' },
-                      { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
+                      { title: tx.trn.objective, dataIndex: 'objective' },
+                      { title: tx.shared.reason, dataIndex: 'reason' },
+                      { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} /> },
                     ]} />
                 ),
               },
@@ -234,18 +234,18 @@ function CourseDrawer({ courseId, onClose }: { courseId: string | null; onClose:
           <CourseFormModal open={editing} view={view} onClose={() => setEditing(false)} />
           <FormModal<{ actualCost: number | null }>
             open={completing}
-            title={`${vi.shared.complete} ${c.code}`}
+            title={`${tx.shared.complete} ${c.code}`}
             onSubmit={(v) =>
               unwrap(api.POST('/api/v1/Training_Course/{id}/Complete', { params: { path: { id: c.id } }, body: { actualCost: v.actualCost ?? null }, headers: ifMatch(c.rowVersion) }))
             }
             invalidate={[['course']]}
             onClose={() => setCompleting(false)}
           >
-            <Form.Item name="actualCost" label={`${vi.trn.actualCost} (${view.detail.currencyCode ?? ''})`}><InputNumber min={0} style={{ width: 240 }} /></Form.Item>
+            <Form.Item name="actualCost" label={`${tx.trn.actualCost} (${view.detail.currencyCode ?? ''})`}><InputNumber min={0} style={{ width: 240 }} /></Form.Item>
           </FormModal>
           <ReasonModal
             open={cancelling}
-            title={`${vi.shared.cancel} ${c.code}`}
+            title={`${tx.shared.cancel} ${c.code}`}
             onSubmit={(reason) => unwrap(api.POST('/api/v1/Training_Course/{id}/Cancel', { params: { path: { id: c.id } }, body: { reason }, headers: ifMatch(c.rowVersion) }))}
             invalidate={[['course']]}
             onClose={() => setCancelling(false)}
@@ -285,7 +285,7 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
 
   const submit = useApiMutation(
     (e: Enrollment) => unwrap(api.POST('/api/v1/Training_Enrollment/{id}/Submit', { params: { path: { id: e.enrollment.id } } })),
-    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: vi.common.submitted },
+    { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: tx.common.submitted },
   );
 
   const options = (map: Record<string, string>) => Object.entries(map).map(([value, label]) => ({ value, label }));
@@ -293,16 +293,16 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
   return (
     <>
       {canManage && !['Completed', 'Cancelled'].includes(course.status) && (
-        <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEnrolling(true)}>{vi.trn.enroll}</Button>
+        <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setEnrolling(true)}>{tx.trn.enroll}</Button>
       )}
       <ClientTable<Enrollment>
         rowKey={(e) => e.enrollment.id}
         size="small"
         dataSource={view.enrollments}
         columns={[
-          { title: vi.cer.employee, render: (_, e) => <EmployeeName id={e.enrollment.employeeId} /> },
+          { title: tx.cer.employee, render: (_, e) => <EmployeeName id={e.enrollment.employeeId} /> },
           {
-            title: vi.trn.state,
+            title: tx.trn.state,
             width: 160,
             render: (_, e) => (
               <Space direction="vertical" size={0}>
@@ -312,21 +312,21 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
               </Space>
             ),
           },
-          { title: vi.trn.attendance, width: 100, render: (_, e) => vi.trn.attendances[e.enrollment.attendanceResult ?? ''] ?? e.enrollment.attendanceResult },
-          { title: vi.trn.completion, width: 120, render: (_, e) => vi.trn.completions[e.enrollment.completionResult ?? ''] ?? e.enrollment.completionResult },
+          { title: tx.trn.attendance, width: 100, render: (_, e) => tx.trn.attendances[e.enrollment.attendanceResult ?? ''] ?? e.enrollment.attendanceResult },
+          { title: tx.trn.completion, width: 120, render: (_, e) => tx.trn.completions[e.enrollment.completionResult ?? ''] ?? e.enrollment.completionResult },
           {
-            title: vi.trn.assessment,
+            title: tx.trn.assessment,
             render: (_, e) => {
               const [head, ...rest] = (e.enrollment.assessmentResult ?? '').split(':');
-              return head ? [vi.trn.assessments[head] ?? head, ...rest].join(':') : '';
+              return head ? [tx.trn.assessments[head] ?? head, ...rest].join(':') : '';
             },
           },
           {
-            title: vi.shared.warnings,
+            title: tx.shared.warnings,
             render: (_, e) => <Space size={4} wrap>{e.warnings.map((w) => <Tag key={w} color="orange">{w}</Tag>)}</Space>,
           },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 300,
             render: (_, e) =>
               canManage && e.state !== 'Withdrawn' && (
@@ -335,13 +335,13 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
                     <SubmitButton resourceType="Training_Enrollment" onConfirm={() => submit.mutate(e)} />
                   )}
                   {['In_Progress', 'Completed'].includes(course.status) && (
-                    <Button size="small" onClick={() => setResultOf(e)}>{vi.trn.recordResult}</Button>
+                    <Button size="small" onClick={() => setResultOf(e)}>{tx.trn.recordResult}</Button>
                   )}
                   {e.enrollment.assessmentResult?.startsWith('Passed') && !e.enrollment.employeeCredentialId && view.detail.credentialTypeId && (
-                    <Button size="small" type="primary" onClick={() => setCredentialOf(e)}>{vi.trn.recordCredential}</Button>
+                    <Button size="small" type="primary" onClick={() => setCredentialOf(e)}>{tx.trn.recordCredential}</Button>
                   )}
                   {!['Completed', 'Cancelled'].includes(course.status) && (
-                    <Button size="small" danger onClick={() => setWithdrawing(e)}>{vi.trn.withdraw}</Button>
+                    <Button size="small" danger onClick={() => setWithdrawing(e)}>{tx.trn.withdraw}</Button>
                   )}
                 </Space>
               ),
@@ -350,19 +350,19 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
       />
       <FormModal<{ employeeId: string }>
         open={enrolling}
-        title={vi.trn.enroll}
+        title={tx.trn.enroll}
         onSubmit={async (v) => {
           const result = await unwrap(api.POST('/api/v1/Training_Enrollment', { body: { trainingCourseId: course.id, employeeId: v.employeeId } }));
-          return result.warnings.length > 0 ? `${vi.common.saved} ${vi.shared.warnings}: ${result.warnings.join('; ')}` : vi.common.saved;
+          return result.warnings.length > 0 ? `${tx.common.saved} ${tx.shared.warnings}: ${result.warnings.join('; ')}` : tx.common.saved;
         }}
         invalidate={[key]}
         onClose={() => setEnrolling(false)}
       >
-        <Form.Item name="employeeId" label={vi.cer.employee} rules={required}><EmployeeSelect /></Form.Item>
+        <Form.Item name="employeeId" label={tx.cer.employee} rules={required}><EmployeeSelect /></Form.Item>
       </FormModal>
       <FormModal<ResultValues>
         open={resultOf !== null}
-        title={vi.trn.recordResult}
+        title={tx.trn.recordResult}
         initialValues={
           resultOf
             ? {
@@ -383,16 +383,16 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
         invalidate={[key]}
         onClose={() => setResultOf(null)}
       >
-        <Form.Item name="attendance" label={vi.trn.attendance}><Select allowClear options={options(vi.trn.attendances)} /></Form.Item>
-        <Form.Item name="completion" label={vi.trn.completion}><Select allowClear options={options(vi.trn.completions)} /></Form.Item>
-        <Form.Item name="assessment" label={vi.trn.assessment}><Select allowClear options={options(vi.trn.assessments)} /></Form.Item>
-        <Form.Item name="assessmentNote" label={vi.trn.assessmentNote}><Input /></Form.Item>
+        <Form.Item name="attendance" label={tx.trn.attendance}><Select allowClear options={options(tx.trn.attendances)} /></Form.Item>
+        <Form.Item name="completion" label={tx.trn.completion}><Select allowClear options={options(tx.trn.completions)} /></Form.Item>
+        <Form.Item name="assessment" label={tx.trn.assessment}><Select allowClear options={options(tx.trn.assessments)} /></Form.Item>
+        <Form.Item name="assessmentNote" label={tx.trn.assessmentNote}><Input /></Form.Item>
       </FormModal>
       <FormModal<CredentialValues>
         open={credentialOf !== null}
-        title={vi.trn.recordCredential}
+        title={tx.trn.recordCredential}
         initialValues={{ validFrom: dayjs(course.endAt), noExpiry: false }}
-        extra={<Alert type="info" showIcon message={vi.trn.credentialHint} style={{ marginBottom: 12 }} />}
+        extra={<Alert type="info" showIcon message={tx.trn.credentialHint} style={{ marginBottom: 12 }} />}
         onSubmit={(v) =>
           unwrap(api.POST('/api/v1/Training_Enrollment/{id}/Credential', {
             params: { path: { id: credentialOf!.enrollment.id } },
@@ -406,18 +406,18 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
         invalidate={[key, ['credential']]}
         onClose={() => setCredentialOf(null)}
       >
-        <Form.Item name="number" label={vi.shared.number} rules={required}><Input /></Form.Item>
-        <Form.Item name="issuer" label={vi.shared.issuer} rules={required}><Input /></Form.Item>
+        <Form.Item name="number" label={tx.shared.number} rules={required}><Input /></Form.Item>
+        <Form.Item name="issuer" label={tx.shared.issuer} rules={required}><Input /></Form.Item>
         <Space>
-          <Form.Item name="validFrom" label={vi.shared.validFrom} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-          <Form.Item name="validTo" label={vi.shared.validTo}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-          <Form.Item name="noExpiry" valuePropName="checked" label=" "><Checkbox>{vi.shared.noExpiry}</Checkbox></Form.Item>
+          <Form.Item name="validFrom" label={tx.shared.validFrom} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+          <Form.Item name="validTo" label={tx.shared.validTo}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+          <Form.Item name="noExpiry" valuePropName="checked" label=" "><Checkbox>{tx.shared.noExpiry}</Checkbox></Form.Item>
         </Space>
-        <Form.Item name="documentId" label={vi.shared.document}><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect /></Form.Item>
       </FormModal>
       <ReasonModal
         open={withdrawing !== null}
-        title={vi.trn.withdraw}
+        title={tx.trn.withdraw}
         onSubmit={(reason) =>
           unwrap(api.POST('/api/v1/Training_Enrollment/{id}/Withdraw', {
             params: { path: { id: withdrawing!.enrollment.id } }, body: { reason }, headers: ifMatch(withdrawing!.enrollment.rowVersion),

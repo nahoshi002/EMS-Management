@@ -61,7 +61,7 @@ public sealed class ExportFilters(IReadOnlyDictionary<string, string?> values, I
         : Invalid<TEnum?>(name, $"phải là một trong {string.Join(", ", System.Enum.GetNames<TEnum>())}");
 
     private static Result<T> Invalid<T>(string name, string message) =>
-        Result.Failure<T>(Error.Validation("EXPORT_FILTER_INVALID", $"Tham số {name} {message}.",
+        Result.Failure<T>(Error.Validation("EXPORT_FILTER_INVALID", Texts.F("Tham số {0} {1}.", name, message),
             new Dictionary<string, string[]> { [name] = [$"{name} {message}."] }));
 
     public static string? Format(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

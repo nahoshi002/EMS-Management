@@ -223,7 +223,7 @@ public static class TimeClockErrors
     public static readonly Error SerialMismatch = Error.Conflict("TIME_CLOCK_SERIAL_MISMATCH",
         "Máy ở địa chỉ IP này có số serial khác với máy đã đăng ký – kiểm tra IP cài trên máy.");
 
-    public static Error Unreachable(string detail) => Error.Conflict("TIME_CLOCK_UNREACHABLE", $"Không kết nối được máy chấm công: {detail}");
+    public static Error Unreachable(string detail) => Error.Conflict("TIME_CLOCK_UNREACHABLE", Texts.F("Không kết nối được máy chấm công: {0}", detail));
 
     public static readonly Error SerialExists =Error.Conflict("TIME_CLOCK_SERIAL_EXISTS", "Số serial máy đã được đăng ký.");
 

@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { filterOption, useUserOptions } from './lookups';
 import { rememberPersonNames, usePersonNames } from './personNames';
+import { tx } from '@/i18n';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const uuidRule = { pattern: UUID, message: 'UUID' };
@@ -23,7 +23,7 @@ function UuidInput({ value, onChange, disabled }: ValueProps) {
     <Input
       value={value ?? ''}
       disabled={disabled}
-      placeholder={vi.shared.uuidHint}
+      placeholder={tx.shared.uuidHint}
       onChange={(e) => onChange?.(e.target.value.trim() || null)}
     />
   );
@@ -87,7 +87,7 @@ export function EmployeeSelect(props: ValueProps & { allowClear?: boolean; place
       onSearch={s.setSearch}
       loading={s.loading}
       options={s.options}
-      placeholder={props.placeholder ?? vi.shared.searchEmployee}
+      placeholder={props.placeholder ?? tx.shared.searchEmployee}
       style={{ width: '100%', ...props.style }} /* không tràn khỏi ô bao (thanh lọc đặt độ rộng ở thẻ div ngoài) */
       value={props.value ?? undefined}
       disabled={props.disabled}
@@ -99,7 +99,7 @@ export function EmployeeSelect(props: ValueProps & { allowClear?: boolean; place
 /** Chọn nhiều nhân viên – tìm phía máy chủ. */
 export function EmployeeMultiSelect({ value, onChange, disabled }: { value?: string[]; onChange?: (value: string[]) => void; disabled?: boolean }) {
   const s = useEmployeeSearch(value ?? []);
-  if (!s.enabled) return <Select mode="tags" style={{ width: '100%' }} value={value} onChange={onChange} disabled={disabled} placeholder={vi.shared.uuidHint} />;
+  if (!s.enabled) return <Select mode="tags" style={{ width: '100%' }} value={value} onChange={onChange} disabled={disabled} placeholder={tx.shared.uuidHint} />;
   return (
     <Select
       style={{ width: '100%' }}
@@ -109,7 +109,7 @@ export function EmployeeMultiSelect({ value, onChange, disabled }: { value?: str
       onSearch={s.setSearch}
       loading={s.loading}
       options={s.options}
-      placeholder={vi.shared.searchEmployee}
+      placeholder={tx.shared.searchEmployee}
       value={value}
       disabled={disabled}
       onChange={(v: string[]) => { s.remember(v); onChange?.(v); }}
@@ -134,7 +134,7 @@ export function DepartmentSelect(props: ValueProps & { allowClear?: boolean; pla
       showSearch
       allowClear={props.allowClear ?? true}
       filterOption={filterOption}
-      placeholder={props.placeholder ?? vi.shared.pickDepartment}
+      placeholder={props.placeholder ?? tx.shared.pickDepartment}
       style={{ width: '100%' }}
       options={options}
       value={props.value ?? undefined}
@@ -192,8 +192,8 @@ function PersonSearchSelect({ value, onChange, disabled }: ValueProps) {
       filterOption={false}
       onSearch={setSearch}
       loading={results.isFetching}
-      placeholder={vi.shared.searchPerson}
-      notFoundContent={term.length < SEARCH_MIN ? vi.shared.searchPersonHint : undefined}
+      placeholder={tx.shared.searchPerson}
+      notFoundContent={term.length < SEARCH_MIN ? tx.shared.searchPersonHint : undefined}
       options={options}
       value={value ?? undefined}
       disabled={disabled}
@@ -218,7 +218,7 @@ export function DocumentSelect(props: ValueProps) {
   const [search, setSearch] = useState('');
   const q = useDocumentSearch(search, can(P.document.read));
   if (!can(P.document.read)) return <UuidInput {...props} />;
-  const options = (q.data?.items ?? []).map((d) => ({ value: d.id, label: `${d.code} · ${d.name} (${vi.status[d.status] ?? d.status})` }));
+  const options = (q.data?.items ?? []).map((d) => ({ value: d.id, label: `${d.code} · ${d.name} (${tx.status[d.status] ?? d.status})` }));
   if (props.value && !options.some((o) => o.value === props.value)) options.unshift({ value: props.value, label: props.value });
   return (
     <Select
@@ -226,7 +226,7 @@ export function DocumentSelect(props: ValueProps) {
       showSearch
       allowClear
       filterOption={false}
-      placeholder={vi.shared.pickDocument}
+      placeholder={tx.shared.pickDocument}
       onSearch={setSearch}
       loading={q.isFetching}
       options={options}
@@ -258,7 +258,7 @@ export function DocumentVersionSelect(props: ValueProps) {
       />
       <Select
         style={{ width: '100%' }}
-        placeholder={vi.shared.documentVersion}
+        placeholder={tx.shared.documentVersion}
         disabled={!documentId || props.disabled}
         loading={versions.isFetching}
         value={props.value ?? undefined}

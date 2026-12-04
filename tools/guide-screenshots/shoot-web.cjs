@@ -1,4 +1,4 @@
-// Chụp lại ảnh màn hình web cho tài liệu hướng dẫn (EMS-Management/EMS_repo_starter/docs/guides/images).
+// Chụp lại ảnh màn hình web cho tài liệu hướng dẫn (docs/guides/images).
 // Yêu cầu:
 //  - build web ở chế độ dev-token để chụp nhanh mọi màn hình bằng tài khoản thử:
 //      (trong web/)  VITE_AUTH_MODE=dev-token node node_modules/vite/bin/vite.js build
@@ -14,7 +14,7 @@ const path = require('node:path');
 const repo = path.resolve(__dirname, '..', '..');
 const { chromium } = require(path.join(repo, 'web', 'node_modules', '@playwright', 'test'));
 const dist = path.join(repo, 'web', 'dist');
-const out = path.join(repo, 'EMS-Management', 'EMS_repo_starter', 'docs', 'guides', 'images');
+const out = path.join(repo, 'docs', 'guides', 'images');
 const login = process.argv[2] ?? 'toanquyen';
 const PORT = Number(process.env.SHOOT_PORT ?? 5173);
 const API = { host: 'localhost', port: 5080 };

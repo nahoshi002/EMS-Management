@@ -1,0 +1,18 @@
+{
+  "Không thể ủy quyền cho chính mình.": "You cannot delegate to yourself.",
+  "Không tự gán vai trò cho chính mình hoặc sửa quyền của vai trò mình đang giữ (tách nhiệm vụ, BR-IAM-02).": "You cannot assign a role to yourself or edit the permissions of a role you hold (segregation of duties, BR-IAM-02).",
+  "Mật khẩu hiện tại không đúng.": "The current password is incorrect.",
+  "Mật khẩu mới phải khác mật khẩu hiện tại.": "The new password must be different from the current password.",
+  "Mật khẩu phải có ít nhất 1 chữ in hoa.": "The password must contain at least 1 uppercase letter.",
+  "Mật khẩu phải có ít nhất 1 ký tự đặc biệt (vd ! @ # $ %).": "The password must contain at least 1 special character (e.g. ! @ # $ %).",
+  "Mật khẩu tối thiểu 8 ký tự.": "The password must be at least 8 characters.",
+  "Ngày kết thúc ủy quyền phải sau ngày bắt đầu.": "The delegation end date must be after the start date.",
+  "Ngôn ngữ không hỗ trợ (vi hoặc en).": "Unsupported language (vi or en).",
+  "Nhân viên đã có một tài khoản đang hoạt động (FR-IAM-001).": "The employee already has an active account (FR-IAM-001).",
+  "Phân quyền đã hết hiệu lực.": "The role assignment has already ended.",
+  "Phạm vi Company hoặc Self không dùng mã đối tượng phạm vi.": "Company or Self scope does not use a scope object ID.",
+  "Phạm vi Department hoặc Assigned_Record cần mã đối tượng phạm vi.": "Department or Assigned_Record scope requires a scope object ID.",
+  "Phạm vi ủy quyền '{0}' không hợp lệ: dùng 'All' hoặc loại hồ sơ có quy trình duyệt.": "Invalid delegation scope '{0}': use 'All' or a record type that has an approval workflow.",
+  "Tên đăng nhập đã tồn tại trong công ty.": "The login name already exists in the company.",
+  "Vai trò đã ngừng sử dụng, không thể gán.": "The role is inactive and cannot be assigned."
+}

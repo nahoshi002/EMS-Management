@@ -341,8 +341,8 @@ public static class DependencyInjection
     private static SharedKernel.Results.Result<int?> Int(ExportFilters f, string name) =>
         f.Text(name) is not { } s ? SharedKernel.Results.Result.Success<int?>(null)
         : int.TryParse(s, out var n) && n >= 0 ? SharedKernel.Results.Result.Success<int?>(n)
-        : SharedKernel.Results.Result.Failure<int?>(SharedKernel.Results.Error.Validation("EXPORT_FILTER_INVALID", $"Tham số {name} phải là số nguyên không âm.",
-            new Dictionary<string, string[]> { [name] = [$"{name} phải là số nguyên không âm."] }));
+        : SharedKernel.Results.Result.Failure<int?>(SharedKernel.Results.Error.Validation("EXPORT_FILTER_INVALID", Texts.F("Tham số {0} phải là số nguyên không âm.", name),
+            new Dictionary<string, string[]> { [name] = [Texts.F("{0} phải là số nguyên không âm.", name)] }));
 
     private static void AddResource(IServiceCollection services, string type, string permission,
         Func<IHumanResourceDbContext, Guid, CancellationToken, Task<Guid?>> employeeOf) =>

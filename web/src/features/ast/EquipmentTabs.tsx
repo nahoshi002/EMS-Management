@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { vi } from '@/i18n/vi';
 import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal } from '@/shared/FormModal';
@@ -18,13 +17,14 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { eligibilityOf, EligibilityView, NotEligibleAlert, type EligibilityResult } from './Eligibility';
 import { ClientTable } from '@/shared/ClientTable';
+import { tx } from '@/i18n';
 
 type Equipment = Schemas['EquipmentDto'];
 type Assignment = Schemas['EquipmentAssignmentDto'];
 type Booking = Schemas['EquipmentBookingDto'];
 type Maintenance = Schemas['MaintenanceRequestDto'];
 
-const range = [{ required: true, message: vi.common.required }];
+const range = [{ required: true, message: tx.common.required }];
 const RANGE_FORMAT = 'DD/MM/YYYY HH:mm';
 
 /** FR-AST-002/003: bàn giao, điều chuyển, cho mượn – người nhận xác nhận; thu hồi. */
@@ -55,7 +55,7 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
     <>
       {canManage && equipment.lifecycleStatus === 'Active' && (
         <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>
-          {vi.ast.newAssignment}
+          {tx.ast.newAssignment}
         </Button>
       )}
       <ClientTable<Assignment>
@@ -64,31 +64,31 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
         loading={q.isFetching}
         dataSource={q.data ?? []}
         columns={[
-          { title: vi.ast.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
-          { title: vi.ast.holder, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
-          { title: vi.ast.startAt, dataIndex: 'startAt', width: 140, render: formatDateTime },
-          { title: vi.ast.endAt, dataIndex: 'endAt', width: 140, render: formatDateTime },
-          { title: vi.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} labels={vi.shared.assignmentStatus} /> },
+          { title: tx.ast.department, dataIndex: 'departmentId', render: (id: string) => departments.name(id) },
+          { title: tx.ast.holder, dataIndex: 'employeeId', render: (id: string | null) => <EmployeeName id={id} /> },
+          { title: tx.ast.startAt, dataIndex: 'startAt', width: 140, render: formatDateTime },
+          { title: tx.ast.endAt, dataIndex: 'endAt', width: 140, render: formatDateTime },
+          { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string) => <StatusTag status={s} labels={tx.shared.assignmentStatus} /> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 220,
             render: (_, a) => (
               <Space wrap>
                 {a.status === 'Pending_Acceptance' && (
                   <>
-                    {isReceiver(a) && <ConfirmButton title={vi.ast.accept} onConfirm={() => act.mutate({ a, action: 'Accept' })}>
-                      {vi.ast.accept}
+                    {isReceiver(a) && <ConfirmButton title={tx.ast.accept} onConfirm={() => act.mutate({ a, action: 'Accept' })}>
+                      {tx.ast.accept}
                     </ConfirmButton>}
                     {canManage && (
-                      <ConfirmButton title={vi.shared.cancel} danger onConfirm={() => act.mutate({ a, action: 'Cancel' })}>
-                        {vi.shared.cancel}
+                      <ConfirmButton title={tx.shared.cancel} danger onConfirm={() => act.mutate({ a, action: 'Cancel' })}>
+                        {tx.shared.cancel}
                       </ConfirmButton>
                     )}
                   </>
                 )}
                 {a.status === 'Active' && canManage && (
                   <Button size="small" onClick={() => setReturning(a)}>
-                    {vi.ast.returnBack}
+                    {tx.ast.returnBack}
                   </Button>
                 )}
               </Space>
@@ -98,7 +98,7 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
       />
       <FormModal<{ departmentId: string; employeeId: string | null; range: [Dayjs, Dayjs | null] }>
         open={creating}
-        title={vi.ast.newAssignment}
+        title={tx.ast.newAssignment}
         initialValues={{ range: [dayjs(), null] }}
         onSubmit={(v) =>
           unwrap(
@@ -116,19 +116,19 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
         invalidate={[key]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="departmentId" label={vi.ast.department} rules={range}>
+        <Form.Item name="departmentId" label={tx.ast.department} rules={range}>
           <Select showSearch filterOption={filterOption} options={departments.options} />
         </Form.Item>
-        <Form.Item name="employeeId" label={vi.ast.holder}>
+        <Form.Item name="employeeId" label={tx.ast.holder}>
           <EmployeeSelect />
         </Form.Item>
-        <Form.Item name="range" label={`${vi.ast.startAt} – ${vi.ast.endAt}`} rules={range}>
+        <Form.Item name="range" label={`${tx.ast.startAt} – ${tx.ast.endAt}`} rules={range}>
           <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format={RANGE_FORMAT} allowEmpty={[false, true]} style={{ width: '100%' }} />
         </Form.Item>
       </FormModal>
       <FormModal<{ endAt: Dayjs | null }>
         open={returning !== null}
-        title={vi.ast.returnBack}
+        title={tx.ast.returnBack}
         onSubmit={(v) =>
           unwrap(
             api.POST('/api/v1/Equipment_Assignment/{id}/Return', {
@@ -141,7 +141,7 @@ export function AssignmentsTab({ equipment }: { equipment: Equipment }) {
         invalidate={[key]}
         onClose={() => setReturning(null)}
       >
-        <Form.Item name="endAt" label={vi.ast.endAt} extra={vi.labels.deTrongThoiDiemHienTai}>
+        <Form.Item name="endAt" label={tx.ast.endAt} extra={tx.labels.deTrongThoiDiemHienTai}>
           <DatePicker showTime={{ format: 'HH:mm' }} format={RANGE_FORMAT} style={{ width: '100%' }} />
         </Form.Item>
       </FormModal>
@@ -184,7 +184,7 @@ export function BookingsTab({ equipment }: { equipment: Equipment }) {
     <>
       {can(P.booking.create) && equipment.lifecycleStatus === 'Active' && (
         <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>
-          {vi.ast.newBooking}
+          {tx.ast.newBooking}
         </Button>
       )}
       {blocked && (
@@ -198,28 +198,28 @@ export function BookingsTab({ equipment }: { equipment: Equipment }) {
         loading={q.isFetching}
         dataSource={q.data ?? []}
         columns={[
-          { title: vi.ast.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
-          { title: vi.ast.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },
-          { title: vi.ast.requestedBy, dataIndex: 'requestedByUserId', render: (id: string) => users.name(id) || shortId(id) },
-          { title: vi.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.ast.startAt, dataIndex: 'startAt', width: 150, render: formatDateTime },
+          { title: tx.ast.endAt, dataIndex: 'endAt', width: 150, render: formatDateTime },
+          { title: tx.ast.requestedBy, dataIndex: 'requestedByUserId', render: (id: string) => users.name(id) || shortId(id) },
+          { title: tx.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 260,
             render: (_, b) => (
               <Space wrap>
                 {b.status === 'Booked' && canAct(b) && (
                   <>
-                    <ConfirmButton title={`${vi.shared.start}?`} onConfirm={() => act.mutate({ b, action: 'Start' })}>
-                      {vi.shared.start}
+                    <ConfirmButton title={`${tx.shared.start}?`} onConfirm={() => act.mutate({ b, action: 'Start' })}>
+                      {tx.shared.start}
                     </ConfirmButton>
-                    <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => act.mutate({ b, action: 'Cancel' })}>
-                      {vi.shared.cancel}
+                    <ConfirmButton title={`${tx.shared.cancel}?`} danger onConfirm={() => act.mutate({ b, action: 'Cancel' })}>
+                      {tx.shared.cancel}
                     </ConfirmButton>
                   </>
                 )}
                 {b.status === 'In_Use' && canAct(b) && (
-                  <ConfirmButton title={`${vi.shared.complete}?`} onConfirm={() => act.mutate({ b, action: 'Complete' })}>
-                    {vi.shared.complete}
+                  <ConfirmButton title={`${tx.shared.complete}?`} onConfirm={() => act.mutate({ b, action: 'Complete' })}>
+                    {tx.shared.complete}
                   </ConfirmButton>
                 )}
               </Space>
@@ -229,8 +229,8 @@ export function BookingsTab({ equipment }: { equipment: Equipment }) {
       />
       <FormModal<{ range: [Dayjs, Dayjs] }>
         open={creating}
-        title={vi.ast.newBooking}
-        extra={<Alert type="info" showIcon message={vi.ast.notEligibleHint} style={{ marginBottom: 12 }} />}
+        title={tx.ast.newBooking}
+        extra={<Alert type="info" showIcon message={tx.ast.notEligibleHint} style={{ marginBottom: 12 }} />}
         onSubmit={async (v) => {
           setBlocked(null);
           try {
@@ -247,7 +247,7 @@ export function BookingsTab({ equipment }: { equipment: Equipment }) {
         invalidate={[key, ['equipment', 'eligibilityLogs', equipment.id]]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="range" label={vi.ast.useRange} rules={range}>
+        <Form.Item name="range" label={tx.ast.useRange} rules={range}>
           <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format={RANGE_FORMAT} style={{ width: '100%' }} />
         </Form.Item>
       </FormModal>
@@ -280,7 +280,7 @@ export function MaintenanceTab({ equipment }: { equipment: Equipment }) {
     <>
       {can(P.maintenance.create) && equipment.lifecycleStatus === 'Active' && (
         <Button type="primary" style={{ marginBottom: 12 }} onClick={() => setCreating(true)}>
-          {vi.ast.newMaintenance}
+          {tx.ast.newMaintenance}
         </Button>
       )}
       <ClientTable<Maintenance>
@@ -289,31 +289,31 @@ export function MaintenanceTab({ equipment }: { equipment: Equipment }) {
         loading={q.isFetching}
         dataSource={q.data ?? []}
         columns={[
-          { title: vi.ast.maintenanceType, dataIndex: 'type', render: (t: string) => vi.ast.maintenanceTypes[t] ?? t },
-          { title: vi.shared.dueDate, dataIndex: 'dueDate', width: 110, render: formatDate },
-          { title: vi.shared.result, dataIndex: 'result' },
-          { title: vi.shared.cost, dataIndex: 'cost', width: 120, render: (c: number | null) => formatAmount(c) },
-          { title: vi.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
-          { title: vi.common.createdAt, dataIndex: 'createdAt', width: 140, render: formatDateTime },
+          { title: tx.ast.maintenanceType, dataIndex: 'type', render: (t: string) => tx.ast.maintenanceTypes[t] ?? t },
+          { title: tx.shared.dueDate, dataIndex: 'dueDate', width: 110, render: formatDate },
+          { title: tx.shared.result, dataIndex: 'result' },
+          { title: tx.shared.cost, dataIndex: 'cost', width: 120, render: (c: number | null) => formatAmount(c) },
+          { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.common.createdAt, dataIndex: 'createdAt', width: 140, render: formatDateTime },
           {
-            title: vi.common.actions,
+            title: tx.common.actions,
             width: 240,
             render: (_, m) =>
               canProcess && (
                 <Space wrap>
                   {m.status === 'Open' && (
                     <>
-                      <ConfirmButton title={`${vi.shared.start}?`} onConfirm={() => act.mutate({ m, action: 'Start' })}>
-                        {vi.shared.start}
+                      <ConfirmButton title={`${tx.shared.start}?`} onConfirm={() => act.mutate({ m, action: 'Start' })}>
+                        {tx.shared.start}
                       </ConfirmButton>
-                      <ConfirmButton title={`${vi.shared.cancel}?`} danger onConfirm={() => act.mutate({ m, action: 'Cancel' })}>
-                        {vi.shared.cancel}
+                      <ConfirmButton title={`${tx.shared.cancel}?`} danger onConfirm={() => act.mutate({ m, action: 'Cancel' })}>
+                        {tx.shared.cancel}
                       </ConfirmButton>
                     </>
                   )}
                   {(m.status === 'Open' || m.status === 'In_Progress') && (
                     <Button size="small" type="primary" onClick={() => setCompleting(m)}>
-                      {vi.shared.complete}
+                      {tx.shared.complete}
                     </Button>
                   )}
                 </Space>
@@ -323,9 +323,9 @@ export function MaintenanceTab({ equipment }: { equipment: Equipment }) {
       />
       <FormModal<{ type: 'Preventive' | 'Breakdown'; dueDate: Dayjs | null }>
         open={creating}
-        title={vi.ast.newMaintenance}
+        title={tx.ast.newMaintenance}
         initialValues={{ type: 'Breakdown' }}
-        extra={<Alert type="warning" showIcon message={vi.ast.breakdownHint} style={{ marginBottom: 12 }} />}
+        extra={<Alert type="warning" showIcon message={tx.ast.breakdownHint} style={{ marginBottom: 12 }} />}
         onSubmit={(v) =>
           unwrap(
             api.POST('/api/v1/Equipment/{id}/Maintenance_Requests', {
@@ -337,16 +337,16 @@ export function MaintenanceTab({ equipment }: { equipment: Equipment }) {
         invalidate={[key, ['equipment', 'detail', equipment.id], ['equipment', 'list']]}
         onClose={() => setCreating(false)}
       >
-        <Form.Item name="type" label={vi.ast.maintenanceType} rules={range}>
-          <Select options={Object.entries(vi.ast.maintenanceTypes).map(([value, label]) => ({ value, label }))} />
+        <Form.Item name="type" label={tx.ast.maintenanceType} rules={range}>
+          <Select options={Object.entries(tx.ast.maintenanceTypes).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
-        <Form.Item name="dueDate" label={vi.shared.dueDate}>
+        <Form.Item name="dueDate" label={tx.shared.dueDate}>
           <DatePicker format="DD/MM/YYYY" />
         </Form.Item>
       </FormModal>
       <FormModal<{ result: string; cost: number | null; restored: boolean }>
         open={completing !== null}
-        title={`${vi.shared.complete} · ${completing ? vi.ast.maintenanceTypes[completing.type] : ''}`}
+        title={`${tx.shared.complete} · ${completing ? tx.ast.maintenanceTypes[completing.type] : ''}`}
         initialValues={{ restored: true }}
         onSubmit={(v) =>
           unwrap(
@@ -360,14 +360,14 @@ export function MaintenanceTab({ equipment }: { equipment: Equipment }) {
         invalidate={[key, ['equipment', 'detail', equipment.id], ['equipment', 'list']]}
         onClose={() => setCompleting(null)}
       >
-        <Form.Item name="result" label={vi.shared.result} rules={[{ required: true, whitespace: true, message: vi.common.required }]}>
+        <Form.Item name="result" label={tx.shared.result} rules={[{ required: true, whitespace: true, message: tx.common.required }]}>
           <Input.TextArea rows={3} />
         </Form.Item>
-        <Form.Item name="cost" label={vi.shared.cost}>
+        <Form.Item name="cost" label={tx.shared.cost}>
           <InputNumber min={0} style={{ width: 200 }} />
         </Form.Item>
         <Form.Item name="restored" valuePropName="checked">
-          <Checkbox>{vi.ast.restored}</Checkbox>
+          <Checkbox>{tx.ast.restored}</Checkbox>
         </Form.Item>
       </FormModal>
     </>
@@ -416,11 +416,11 @@ export function EligibilityTab({ equipment }: { equipment: Equipment }) {
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       <Form form={form} layout="inline" initialValues={{ range: [dayjs(), dayjs().add(1, 'hour')] }}
         onFinish={(v) => evaluate.mutate(v)}>
-        <Form.Item name="range" label={vi.ast.useRange} rules={range}>
+        <Form.Item name="range" label={tx.ast.useRange} rules={range}>
           <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format={RANGE_FORMAT} />
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={evaluate.isPending}>
-          {vi.ast.evaluate}
+          {tx.ast.evaluate}
         </Button>
       </Form>
       {result && <EligibilityView result={result} />}
@@ -431,11 +431,11 @@ export function EligibilityTab({ equipment }: { equipment: Equipment }) {
         dataSource={logs.data?.items ?? []}
         pagination={list.pagination(logs.data)}
         columns={list.columns([
-          { title: vi.ast.evaluatedAt, dataIndex: 'evaluatedAt', width: 140, render: formatDateTime },
-          { title: vi.ast.startAt, dataIndex: 'useFrom', width: 140, render: formatDateTime },
-          { title: vi.ast.endAt, dataIndex: 'useTo', width: 140, render: formatDateTime },
-          { title: vi.shared.result, dataIndex: 'result', width: 150, render: (s: string) => <StatusTag status={s} /> },
-          { title: vi.ast.reasons, dataIndex: 'reasons', render: (raw: string) => reasonText(raw) },
+          { title: tx.ast.evaluatedAt, dataIndex: 'evaluatedAt', width: 140, render: formatDateTime },
+          { title: tx.ast.startAt, dataIndex: 'useFrom', width: 140, render: formatDateTime },
+          { title: tx.ast.endAt, dataIndex: 'useTo', width: 140, render: formatDateTime },
+          { title: tx.shared.result, dataIndex: 'result', width: 150, render: (s: string) => <StatusTag status={s} /> },
+          { title: tx.ast.reasons, dataIndex: 'reasons', render: (raw: string) => reasonText(raw) },
         ], logs.data)}
       />
     </Space>
