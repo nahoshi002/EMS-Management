@@ -1,0 +1,5 @@
+# GitHub Pages (Jekyll) settings for the documentation site.
+# The site is built by .github/workflows/jekyll-gh-pages.yml from README.md and the Markdown files in the repository.
+title: EMS NAH Management
+description: Hệ thống quản lý nội bộ cho bệnh viện – tài liệu dự án, sơ đồ và hướng dẫn sử dụng.
+theme: jekyll-theme-primer
