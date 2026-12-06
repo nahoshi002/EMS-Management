@@ -18,6 +18,8 @@ import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { AssignmentsTab, ReadRequirementsTab, RegistryBlock } from './DocumentWork';
 import { ClientTable } from '@/shared/ClientTable';
+import { ResourceLink } from '@/shared/resourceLinks';
+import { resourceTypeLabel } from '@/features/sys/WorkflowsPage';
 import { tx } from '@/i18n';
 
 type DocumentDto = Schemas['DocumentDto'];
@@ -313,8 +315,8 @@ export function DocumentDrawer({ documentId, onClose }: { documentId: string | n
                       loading={links.isFetching}
                       dataSource={links.data ?? []}
                       columns={[
-                        { title: tx.document.sourceType, dataIndex: 'sourceType' },
-                        { title: tx.document.sourceId, dataIndex: 'sourceId', render: (id: string) => <Typography.Text code>{id}</Typography.Text> },
+                        { title: tx.document.sourceType, dataIndex: 'sourceType', render: (t: string) => resourceTypeLabel(t) },
+                        { title: tx.document.sourceId, dataIndex: 'sourceId', render: (id: string, l) => <ResourceLink type={l.sourceType} id={id} /> },
                         { title: tx.document.accessPolicy, dataIndex: 'accessPolicy' },
                         { title: tx.common.createdAt, dataIndex: 'createdAt', width: 150, render: formatDateTime },
                       ]}

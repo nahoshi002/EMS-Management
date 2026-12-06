@@ -7,6 +7,7 @@ import { Button, ButtonRow, Card, colors, ErrorText, Field, InfoLine, Loading, M
 import { locale, tx } from '@/i18n';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { themedStyles } from '@/lib/theme';
+import { enumLabel, toReadableText } from '@/lib/readable';
 
 type Decision = 'Approved' | 'Rejected' | 'Returned';
 type Field = Schemas['WorkflowTaskSummaryFieldDto'];
@@ -23,7 +24,9 @@ export function summaryValue(f: Field): string {
     case 'Decimal':
     case 'Integer': return Number.isFinite(Number(v)) ? Number(v).toLocaleString(locale()) : v;
     case 'Bool': return v === 'true' ? t.yes : t.no;
-    default: return v;
+    case 'Enum': return enumLabel(v);
+    // Cột chữ có thể chứa JSON (công thức lương, lịch SLA…) hoặc HTML (nội dung email) → chữ đọc được.
+    default: return toReadableText(v);
   }
 }
 

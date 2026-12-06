@@ -3,6 +3,7 @@ import { Alert, Button, Descriptions, Skeleton, Tag, Timeline, Typography } from
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
+import { ReadableValue } from '@/shared/readable';
 import { tx } from '@/i18n';
 import { formatDate, formatDateTime } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
@@ -26,7 +27,8 @@ export function formatSummaryValue(field: Field) {
     case 'Integer': return Number.isFinite(Number(v)) ? formatAmount(Number(v)) : v;
     case 'Bool': return v === 'true' ? t.yes : t.no;
     case 'Enum': return <StatusTag status={v} />;
-    default: return <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{v}</span>;
+    // Cột chữ có thể chứa JSON (công thức lương, lịch SLA…) hoặc HTML (nội dung email) → hiện dạng đọc được.
+    default: return <span style={{ wordBreak: 'break-word' }}><ReadableValue value={v} /></span>;
   }
 }
 

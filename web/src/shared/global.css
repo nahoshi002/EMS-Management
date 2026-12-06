@@ -124,7 +124,7 @@ body {
   background: linear-gradient(180deg, #1f4e79 0%, #163a5b 100%);
 }
 [data-theme='dark'] .ems-sider.ant-layout-sider {
-  background: #050608;
+  background: linear-gradient(180deg, #16314d 0%, #0e2034 100%);
   box-shadow: 1px 0 0 #1d2229;
 }
 .ems-sider .ant-layout-sider-trigger {
@@ -1103,4 +1103,18 @@ body {
 }
 [data-theme='dark'] .ems-priority .ems-priority-list button:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.05);
+}
+.ems-readable-list {
+  margin: 0;
+  padding-left: 16px;
+}
+.ems-readable-list li {
+  margin: 1px 0;
+}
+.ems-html-preview {
+  width: 100%;
+  height: 260px;
+  border: 1px solid var(--ems-border);
+  border-radius: 8px;
+  background: #fff;
 }

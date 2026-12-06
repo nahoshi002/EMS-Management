@@ -10,6 +10,15 @@ export const en: Dict = {
   ...enB,
   ...enC,
   ...enD,
+  readable: {
+    previewTitle: 'Email content preview',
+    livePreview: 'Preview',
+    bodyHint: 'The body is sent as HTML: use <br> for line breaks and <p>…</p> for paragraphs. The preview shows it as recipients will see it.',
+    slaEvents: {
+      Started: 'Started', Paused: 'Paused', Resumed: 'Resumed', Responded: 'Responded', Resolved: 'Resolved',
+      Reopened: 'Reopened', Priority_Changed: 'Priority changed', Policy_Changed: 'SLA policy changed',
+    },
+  },
   chartKit: {
     kept: (p: string) => `${p} of the previous step`,
     target: (p: string) => `Threshold ${p}`,

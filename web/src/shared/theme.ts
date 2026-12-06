@@ -30,8 +30,9 @@ const shared: ThemeConfig['token'] = {
 
 const commonComponents = (dark: boolean): ThemeConfig['components'] => ({
   Layout: {
-    siderBg: dark ? '#050608' : BRAND,
-    triggerBg: dark ? '#0b0d10' : BRAND_DEEP,
+    // Nền tối: menu trái navy đậm (không đen tuyền – chủ dự án 2026-12-06), vẫn tách khỏi nền trang #000.
+    siderBg: dark ? '#132b45' : BRAND,
+    triggerBg: dark ? '#0c1d30' : BRAND_DEEP,
     headerHeight: 60,
     headerPadding: '0 24px',
     headerBg: dark ? '#000000' : '#ffffff',

@@ -13,6 +13,7 @@ import { ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/Pag
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { CampaignDrawer } from './CampaignDrawer';
+import { HtmlPreview } from '@/shared/readable';
 import { tx } from '@/i18n';
 
 type Campaign = Schemas['EmailCampaignDto'];
@@ -145,6 +146,13 @@ function CreateFields({ form }: { form: FormInstance }) {
         <>
           <Form.Item name="subject" label={tx.eml.subject} rules={required}><Input /></Form.Item>
           <Form.Item name="body" label={tx.eml.body} rules={required}><Input.TextArea rows={10} /></Form.Item>
+          <Form.Item noStyle shouldUpdate={(a, b) => a.body !== b.body}>
+            {({ getFieldValue }) => (
+              <Form.Item label={tx.readable.livePreview} extra={tx.readable.bodyHint}>
+                <HtmlPreview html={getFieldValue('body')} minHeight={120} />
+              </Form.Item>
+            )}
+          </Form.Item>
         </>
       ) : (
         <>

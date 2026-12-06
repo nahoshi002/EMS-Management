@@ -485,6 +485,16 @@ export const vi = {
     },
   },
   // Khung trang báo cáo (giao diện 2026-12-06): câu mô tả mỗi báo cáo + tên các nhóm nội dung.
+  // Hiển thị giá trị dễ đọc (rà soát 2026-12-06): xem trước email HTML, nhãn sự kiện SLA.
+  readable: {
+    previewTitle: 'Xem trước nội dung email',
+    livePreview: 'Xem trước',
+    bodyHint: 'Nội dung gửi đi dạng HTML: xuống dòng bằng <br>, đoạn văn bằng <p>…</p>. Khung xem trước hiển thị đúng như người nhận thấy.',
+    slaEvents: {
+      Started: 'Bắt đầu tính', Paused: 'Tạm dừng', Resumed: 'Tính tiếp', Responded: 'Đã phản hồi', Resolved: 'Đã giải quyết',
+      Reopened: 'Mở lại', Priority_Changed: 'Đổi mức ưu tiên', Policy_Changed: 'Đổi chính sách SLA',
+    } as Record<string, string>,
+  },
   // Dạng biểu đồ bổ sung (2026-12-06).
   chartKit: {
     kept: (p: string) => `Còn ${p} so với bước trước`,
