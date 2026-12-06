@@ -97,4 +97,22 @@ test.describe('API – hợp đồng dữ liệu', () => {
     expect(csv.status()).toBe(200);
     expect(csv.headers()['content-type']).toContain('text/csv');
   });
+
+  // Tối ưu 2026-12-06: đọc một đơn nghỉ theo id (thay cho tải 200 đơn rồi tìm) – cùng kiểm quyền/phạm vi như danh sách.
+  test('API-TIME-08 đọc một đơn nghỉ theo id: có → 200, id lạ → 404, không quyền → 403', async ({ request }) => {
+    const token = await devToken(request, process.env.E2E_FULL_USER ?? 'toanquyen');
+    const list = await (await request.get(api('Leave_Request?Page_Size=1'), { headers: bearer(token) })).json() as { items: { id: string; employeeId: string }[] };
+    if (list.items.length > 0) {
+      const one = await request.get(api(`Leave_Request/${list.items[0].id}`), { headers: bearer(token) });
+      expect(one.status()).toBe(200);
+      expect((await one.json()).employeeId).toBe(list.items[0].employeeId);
+    }
+    expect((await request.get(api(`Leave_Request/${crypto.randomUUID()}`), { headers: bearer(token) })).status()).toBe(404);
+
+    const admin = bearer(await devToken(request, users.admin));
+    const login = `noleave${Date.now().toString(36)}`;
+    expect((await request.post(api('User'), { headers: admin, data: { loginName: login, type: 'Service' } })).ok()).toBeTruthy();
+    const plain = bearer(await devToken(request, login));
+    expect((await request.get(api(`Leave_Request/${crypto.randomUUID()}`), { headers: plain })).status()).toBe(403);
+  });
 });

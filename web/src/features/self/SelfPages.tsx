@@ -8,7 +8,7 @@ import { useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
 import { useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { ChangeRequestModal, ChangeRequestTable, type ChangeRequestView } from './ChangeRequests';
-import { PhotoEditor } from '@/shared/EmployeePhoto';
+import { PhotoEditor } from '@/shared/EmployeePhotoEditor';
 import { ClientTable } from '@/shared/ClientTable';
 import { tx } from '@/i18n';
 

@@ -5,7 +5,7 @@ import { P } from '@/auth/permissions';
 import { CredentialsPanel } from '@/features/cer/CredentialsPanel';
 import { AssignmentsPanel } from './AssignmentsPanel';
 import { ContractsPanel, DecisionsPanel, OffboardingPanel } from './PersonnelPanels';
-import { PhotoEditor } from '@/shared/EmployeePhoto';
+import { PhotoEditor } from '@/shared/EmployeePhotoEditor';
 import { tx } from '@/i18n';
 
 type Employee = Schemas['EmployeeDto'];

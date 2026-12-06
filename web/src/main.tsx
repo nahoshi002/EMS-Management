@@ -7,6 +7,7 @@ import { initI18n } from '@/i18n';
 async function start() {
   await initI18n();
   await import('@/shared/dates');
+  await (await import('@/shared/antdLocale')).loadAntdLocale();
   const { App } = await import('./App');
   const root = document.getElementById('root');
   if (!root) throw new Error('Thiếu phần tử #root.');

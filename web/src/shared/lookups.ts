@@ -4,7 +4,8 @@ import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { usePersonNames } from './personNames';
-import { fold } from './text';
+import { employeeLabel, useEmployeeLabelsVersion } from './employeeLabels';
+import { fold, UUID_RE } from './text';
 
 /**
  * Danh mục tham chiếu (đơn vị, nhân viên, tài khoản…) giữ 10 phút (tối ưu 2026-11-29; trước đây 30–60 giây → mỗi lần chuyển trang tải lại tới 200 dòng
@@ -69,7 +70,19 @@ export function useEmployeeOptions() {
     staleTime: LOOKUP_STALE,
   });
   const options = useOptions(q.data?.items);
-  return useMemo(() => ({ ...options, loaded: q.isSuccess }), [options, q.isSuccess]);
+  // Danh mục chỉ có 200 người đầu (PageRequest.MaxPageSize): người ngoài danh mục tra theo lô (tối ưu 2026-12-06), vẽ lại khi có kết quả.
+  const labelsVersion = useEmployeeLabelsVersion();
+  const enabled = can(P.employee.read);
+  return useMemo(() => ({
+    ...options,
+    loaded: q.isSuccess,
+    name: (id: string | null | undefined) => {
+      if (!id) return '';
+      const listed = options.byId(id);
+      if (listed || !enabled || !q.isSuccess || !UUID_RE.test(id)) return listed ?? id.slice(0, 8);
+      return employeeLabel(id) ?? id.slice(0, 8);
+    },
+  }), [options, q.isSuccess, enabled, labelsVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export function useRoleOptions() {

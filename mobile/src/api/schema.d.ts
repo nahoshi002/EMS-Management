@@ -14089,7 +14089,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Một đơn nghỉ trong phạm vi quyền (404 nếu không có hoặc ngoài phạm vi) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LeaveRequestListItemDto"];
+                    };
+                };
+            };
+        };
         put?: never;
         post?: never;
         delete?: never;

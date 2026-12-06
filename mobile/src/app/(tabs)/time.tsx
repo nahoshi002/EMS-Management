@@ -54,7 +54,7 @@ export default function TimeScreen() {
               <View key={s.id} style={[styles.shift, i === planned.length - 1 && { borderBottomWidth: 0 }]}>
                 <View style={[styles.dateBox, isToday && styles.dateBoxToday]}>
                   <Text style={[styles.dateDay, isToday && styles.dateToday]}>{s.workDate.slice(8, 10)}</Text>
-                  <Text style={[styles.dateMonth, isToday && styles.dateToday]}>{`Th${Number(s.workDate.slice(5, 7))}`}</Text>
+                  <Text style={[styles.dateMonth, isToday && styles.dateToday]}>{tx.misc.monthShort(Number(s.workDate.slice(5, 7)))}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.shiftTitle}>{isToday ? tx.shifts.today : weekday(s.workDate)}</Text>

@@ -109,6 +109,7 @@ export const en: Vi = {
   },
   misc: {
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    monthShort: (month) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1] ?? String(month),
     money: (amount: string) => `${amount} VND`,
     mapTitle: 'Attendance zone map',
     myPosition: 'Your location',

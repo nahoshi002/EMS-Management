@@ -18,6 +18,8 @@ export const vi = {
   },
   misc: {
     weekdays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+    /** Tháng viết tắt dưới ô ngày (lịch ca) – 1..12. */
+    monthShort: (month: number) => `Th${month}`,
     money: (amount: string) => `${amount} đ`,
     mapTitle: 'Bản đồ vùng chấm công',
     myPosition: 'Vị trí của bạn',

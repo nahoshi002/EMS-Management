@@ -1,5 +1,7 @@
 ﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Errors;
 using Ems.BuildingBlocks.Application.Exports;
+using Ems.BuildingBlocks.Application.Paging;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
@@ -160,6 +162,16 @@ public sealed class TimeAttendanceModule : IModule
         leaves.MapGet("/", async ([AsParameters] LeaveListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListLeaveRequestsQuery(p.ToPageRequest(), p.EmployeeId, p.Status, p.PendingApproval, p.Search, p.OnDate), ct)).ToOk(http))
             .WithSummary("Đơn nghỉ trong phạm vi quyền");
+        leaves.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new ListLeaveRequestsQuery(new PageRequest(1, 1), null, null, Id: id), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                return result.Value.Items.FirstOrDefault() is { } leave
+                    ? Results.Ok(leave)
+                    : ProblemFactory.ToResult(http, CommonErrors.NotFound("Leave_Request"));
+            })
+            .Produces<LeaveRequestListItemDto>()
+            .WithSummary("Một đơn nghỉ trong phạm vi quyền (404 nếu không có hoặc ngoài phạm vi)");
         leaves.MapPost("/", async (SaveLeaveRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateLeaveRequestCommand(b.EmployeeId, b.Type, b.StartAt, b.EndAt, b.Reason), ct))
                 .ToCreated(http, l => $"{Prefix}/Leave_Request/{l.Id}"))

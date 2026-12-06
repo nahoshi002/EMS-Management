@@ -1,21 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp } from 'antd';
-import enUS from 'antd/locale/en_US';
-import viVN from 'antd/locale/vi_VN';
-import { language } from '@/i18n';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Spin } from 'antd';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { ApiError } from '@/api/problem';
 import { ThemeModeProvider } from '@/shared/ThemeMode';
+import { antdLocale } from '@/shared/antdLocale';
 import { AuthProvider } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { AppLayout } from '@/layout/AppLayout';
-import { PortalLayout } from '@/layout/PortalLayout';
 import { NotFound, RequireAuth, RequirePermission } from '@/layout/guards';
 import { HomePage } from '@/pages/HomePage';
-import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
-import { LoginPage } from '@/pages/LoginPage';
 
 // Tách mã theo trang (tối ưu 2026-11-29): mỗi trang tính năng là một gói riêng, nạp khi mở lần đầu – trang đăng nhập / khảo sát
 // công khai không phải tải toàn bộ ứng dụng.
@@ -108,6 +103,10 @@ const LanguageLibraryPage = lazy(() => import('@/features/sys/LanguageLibraryPag
 const SettingsPage = lazy(() => import('@/features/sys/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AdminToolsPage = lazy(() => import('@/features/sys/AdminToolsPage').then((m) => ({ default: m.AdminToolsPage })));
 const WorkflowsPage = lazy(() => import('@/features/sys/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })));
+// Tối ưu 2026-12-06: cổng khách hàng, trang đăng nhập và trang nhận mã OIDC không nằm trong gói khởi động của cán bộ đã đăng nhập.
+const PortalLayout = lazy(() => import('@/layout/PortalLayout').then((m) => ({ default: m.PortalLayout })));
+const LoginPage = lazy(() => import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const AuthCallbackPage = lazy(() => import('@/pages/AuthCallbackPage').then((m) => ({ default: m.AuthCallbackPage })));
 const PortalCaseDetailPage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalCaseDetailPage })));
 const PortalCasesPage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalCasesPage })));
 const PortalNotificationsPage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalNotificationsPage })));
@@ -134,9 +133,9 @@ export function createQueryClient() {
 const guard = (anyOf: readonly string[], page: ReactNode) => <RequirePermission anyOf={anyOf}>{page}</RequirePermission>;
 
 export const routes: RouteObject[] = [
-  { path: '/login', element: <LoginPage /> },
+  { path: '/login', element: <Suspense fallback={<PageFallback />}><LoginPage /></Suspense> },
   // KT-01: máy chủ OIDC chuyển về kèm mã ủy quyền.
-  { path: '/auth/callback', element: <AuthCallbackPage /> },
+  { path: '/auth/callback', element: <Suspense fallback={<PageFallback />}><AuthCallbackPage /></Suspense> },
   // Khảo sát hài lòng công khai (chốt 2026-11-14): không đăng nhập.
   { path: '/survey/:token', element: <Suspense fallback={<PageFallback />}><PublicSurveyPage /></Suspense> },
   {
@@ -144,7 +143,7 @@ export const routes: RouteObject[] = [
     path: '/portal',
     element: (
       <RequireAuth>
-        <PortalLayout />
+        <Suspense fallback={<PageFallback />}><PortalLayout /></Suspense>
       </RequireAuth>
     ),
     children: [
@@ -259,7 +258,7 @@ export const routes: RouteObject[] = [
 
 export function Providers({ client, children }: { client: QueryClient; children: ReactNode }) {
   return (
-    <ThemeModeProvider locale={language === 'en' ? enUS : viVN}>
+    <ThemeModeProvider locale={antdLocale()}>
       <AntApp>
         <QueryClientProvider client={client}>
           <AuthProvider>{children}</AuthProvider>

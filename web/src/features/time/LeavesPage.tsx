@@ -165,8 +165,7 @@ export function LeavesPage() {
         versioned={editing ? {
           rowVersion: editing.rowVersion,
           reload: async () => {
-            const x = (await unwrap(api.GET('/api/v1/Leave_Request', { params: { query: { Employee_ID: editing.employeeId, Page_Size: 200 } } }))).items.find((y) => y.id === editing.id);
-            if (!x) throw new Error(tx.common.notFound);
+            const x = await unwrap(api.GET('/api/v1/Leave_Request/{id}', { params: { path: { id: editing.id } } })); // 404 nếu đơn không còn trong phạm vi
             return { values: { employeeId: x.employeeId, type: x.type, range: [dayjs(x.startAt), dayjs(x.endAt)], reason: x.reason ?? undefined }, rowVersion: x.rowVersion };
           },
           compare: [
