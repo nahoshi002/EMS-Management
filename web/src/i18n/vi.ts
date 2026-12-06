@@ -451,6 +451,15 @@ export const vi = {
     signOut: 'Đăng xuất',
     sessionExpired: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
     failed: 'Đăng nhập không thành công.',
+    // Dải thương hiệu trang đăng nhập (giao diện 2026-12-06).
+    brand: {
+      headline: 'Quản trị nội bộ bệnh viện trên một nền tảng',
+      lead: 'Nhân sự, chấm công, lương, thiết bị, kho, văn bản và quy trình duyệt – cùng một tài khoản, trên web và điện thoại.',
+      feature1: 'Duyệt hồ sơ mọi lúc, trên web và app',
+      feature2: 'Dữ liệu theo quyền, có nhật ký đầy đủ',
+      feature3: 'Báo cáo Excel/PDF, ký số SmartCA',
+      welcome: 'Chào mừng trở lại',
+    },
   },
   nav: {
     home: 'Trang chủ',
@@ -468,6 +477,9 @@ export const vi = {
   },
   home: {
     welcome: (name: string) => `Xin chào, ${name}`,
+    // Giao diện 2026-12-06: lời chào theo buổi + số ô cần xử lý trên băng chào.
+    greeting: (hour: number) => (hour < 11 ? 'Chào buổi sáng' : hour < 14 ? 'Chào buổi trưa' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'),
+    stats: { danger: 'Ô cần xử lý ngay', warning: 'Ô cần chú ý', tiles: 'Ô thống kê theo quyền' },
     // Trang tổng quan (chốt 2026-11-14): ô hiện theo quyền; số trong phạm vi dữ liệu bạn được xem.
     dashboard: {
       scopeHint: 'Các ô hiện theo quyền của bạn; số liệu tính trong phạm vi dữ liệu bạn được xem. Bấm vào ô để mở danh sách.',

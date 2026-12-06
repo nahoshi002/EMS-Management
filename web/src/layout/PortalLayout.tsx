@@ -1,5 +1,5 @@
 import { FileTextOutlined, KeyOutlined, LogoutOutlined, ShopOutlined, UserOutlined } from '@ant-design/icons';
-import { Avatar, Dropdown, Layout, Menu, Spin, Typography, theme } from 'antd';
+import { Avatar, Dropdown, Layout, Menu, Spin, Typography } from 'antd';
 import { Suspense } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
@@ -8,26 +8,25 @@ import { NotificationBell } from '@/features/eml/NotificationCenter';
 import { tx } from '@/i18n';
 import { LanguageSwitch } from '@/shared/LanguageSwitch';
 import { ThemeSwitch } from '@/shared/ThemeMode';
+import { isPortalUser } from './portalUser';
 
 const { Header, Content } = Layout;
 
-/** Tài khoản loại đối tác (cổng EXT – chốt 2026-11-14) chỉ dùng khu /portal, không thấy menu nội bộ. */
-export const isPortalUser = (type: string | null | undefined) => type === 'Partner';
+export { isPortalUser } from './portalUser';
 
 /** Bố cục tối giản cho khách hàng/đối tác: hồ sơ của tổ chức và thông tin tổ chức. */
 export function PortalLayout() {
   const { me, meLoading, logout, isOidcSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { token } = theme.useToken();
 
   if (me && !isPortalUser(me.type)) return <Navigate to="/" replace />;
   const selected = location.pathname.startsWith('/portal/profile') ? '/portal/profile' : '/portal';
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Header style={{ background: token.colorBgContainer, borderBottom: `1px solid ${token.colorBorderSecondary}`, display: 'flex', alignItems: 'center', gap: 24, padding: '0 24px' }}>
-        <Typography.Text strong style={{ fontSize: 18, whiteSpace: 'nowrap' }}>{tx.app.name} · {tx.portal.title}</Typography.Text>
+      <Header className="ems-header" style={{ display: 'flex', alignItems: 'center', gap: 24, padding: '0 24px' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}><span className="ems-logo">{tx.app.shortName}</span><Typography.Text strong style={{ fontSize: 16 }}>{tx.app.brandTitle} · {tx.portal.title}</Typography.Text></span>
         <Menu
           mode="horizontal"
           selectedKeys={[selected]}
@@ -62,7 +61,7 @@ export function PortalLayout() {
       </Header>
       <Content style={{ padding: 24, width: '100%', maxWidth: 1100, margin: '0 auto' }}>
         {meLoading ? <Spin size="large" style={{ display: 'block', marginTop: 120 }} /> : (
-          <Suspense fallback={<Spin size="large" style={{ display: 'block', marginTop: 120 }} />}><Outlet /></Suspense>
+          <Suspense fallback={<Spin size="large" style={{ display: 'block', marginTop: 120 }} />}><div className="ems-page" key={location.pathname}><Outlet /></div></Suspense>
         )}
       </Content>
     </Layout>

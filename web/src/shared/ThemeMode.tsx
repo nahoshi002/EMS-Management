@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { tx } from '@/i18n';
-import { themeFor } from './theme';
+import { accentFor, seriesFor, themeFor } from './theme';
 
 /**
  * Nền tối (chủ dự án 2026-12-06): Sáng / Tối / Theo máy. Lựa chọn nhớ trên máy (đọc trước lần vẽ đầu – không nháy nền trắng) và lưu theo tài khoản
@@ -69,6 +69,11 @@ function CssVariables({ dark }: { dark: boolean }) {
       '--ems-bg-layout': token.colorBgLayout,
       '--ems-bg-container': token.colorBgContainer,
       '--ems-border': token.colorBorderSecondary,
+      '--ems-accent': accentFor(dark),
+      '--ems-series-1': seriesFor(dark)[0],
+      '--ems-series-2': seriesFor(dark)[1],
+      '--ems-shadow': dark ? '0 0 0 1px rgba(255,255,255,0.04)' : '0 1px 2px rgba(16,24,40,0.04), 0 2px 8px rgba(16,24,40,0.05)',
+      '--ems-shadow-hover': dark ? '0 0 0 1px rgba(255,255,255,0.10), 0 8px 24px rgba(0,0,0,0.6)' : '0 4px 12px rgba(16,24,40,0.08), 0 12px 28px rgba(31,78,121,0.10)',
     };
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
     root.dataset.theme = dark ? 'dark' : 'light';

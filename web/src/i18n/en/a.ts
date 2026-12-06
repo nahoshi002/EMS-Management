@@ -396,6 +396,14 @@ export const enA: DictPart<
     signOut: 'Sign out',
     sessionExpired: 'Your session has expired, please sign in again.',
     failed: 'Sign-in failed.',
+    brand: {
+      headline: 'Hospital internal management on one platform',
+      lead: 'HR, attendance, payroll, equipment, warehouse, documents and approvals – one account, on the web and on your phone.',
+      feature1: 'Approve records anytime, on the web and the app',
+      feature2: 'Permission-based data with full audit logs',
+      feature3: 'Excel/PDF reports with SmartCA signing',
+      welcome: 'Welcome back',
+    },
   },
   nav: {
     home: 'Home',
@@ -413,6 +421,8 @@ export const enA: DictPart<
   },
   home: {
     welcome: (name: string) => `Hello, ${name}`,
+    greeting: (hour: number) => (hour < 11 ? 'Good morning' : hour < 14 ? 'Good afternoon' : hour < 18 ? 'Good afternoon' : 'Good evening'),
+    stats: { danger: 'Tiles needing action now', warning: 'Tiles needing attention', tiles: 'Tiles for your permissions' },
     dashboard: {
       scopeHint: 'Tiles are shown based on your permissions; figures are calculated within the data you can view. Click a tile to open the list.',
       updatedAt: (t: string) => `Updated at ${t}`,

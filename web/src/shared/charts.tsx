@@ -7,7 +7,8 @@ import { tx, locale } from '@/i18n';
  * Quy ước (dataviz): một màu cho đại lượng một chuỗi; hai chuỗi dùng màu danh tính cố định theo thứ tự + chú giải; mốc 0 chung; đầu thanh bo
  * 4px; số ghi trực tiếp, chữ dùng màu chữ (không dùng màu chuỗi); rê chuột xem chi tiết; role="img" + aria-label đọc được toàn bộ số liệu.
  */
-export const SERIES = ['#2a78d6', '#eb6834'] as const; // danh tính chuỗi 1–2, đã kiểm CVD/tương phản trên nền trắng
+// Danh tính chuỗi 1–2 theo bộ màu chủ đề (theme.ts seriesFor – đã kiểm CVD/tương phản cho cả nền sáng và nền tối), qua biến CSS.
+export const SERIES = ['var(--ems-series-1)', 'var(--ems-series-2)'] as const;
 const BAR = SERIES[0];
 const num = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 2 });
 
