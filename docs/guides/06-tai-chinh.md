@@ -141,7 +141,7 @@ Lưu ý quan trọng: **được duyệt chưa phải là đã chuyển tiền**
 
 ![Ngân sách so với thực chi](images/fin-budget-report.jpg)
 
-- **Đường dẫn:** Tài chính → Ngân sách – thực chi.
+- **Đường dẫn:** Báo cáo & thống kê → Ngân sách – thực chi.
 - **Quyền:** `FIN.Budget.Report` (Xem báo cáo ngân sách).
 - **Làm gì được:** mỗi khoản mục một thanh "đã chi + đã cam kết / tổng ngân sách", báo khi vượt; bảng chi tiết có cột **Còn khả dụng**
   (số âm tô đỏ); **Tải CSV**.

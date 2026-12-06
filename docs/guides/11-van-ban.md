@@ -149,7 +149,7 @@ Trình đọc PDF (Adobe, Foxit…) kiểm được chữ ký số ở bảng **
 
 ![Báo cáo văn bản](images/doc-report.jpg)
 
-- **Đường dẫn:** Văn bản → Báo cáo văn bản
+- **Đường dẫn:** Báo cáo & thống kê → Văn bản
 - **Quyền:** `DOC.Report.Read` (Xem báo cáo văn bản).
 - **Làm gì được:** chọn khoảng ngày (mặc định từ đầu năm đến hôm nay) và đơn vị. Báo cáo hiện **Tổng văn bản** (kèm số chưa phân loại), số **Đến hạn lưu trữ**, tiến độ **Giao xử lý** (số hoàn thành, số đúng hạn, số quá hạn), **Xác nhận đã đọc** (số người đã đọc/số người phải đọc), và các bảng đếm theo đơn vị, loại, hướng, trạng thái, độ khẩn.
 - Văn bản được tính theo **ngày văn bản** trong kỳ; văn bản chưa có ngày thì tính theo ngày tạo.

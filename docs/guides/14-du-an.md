@@ -97,7 +97,7 @@ Phân hệ Dự án giúp lập và theo dõi các dự án, đề án của b�
 
 ![Báo cáo tiến độ dự án](images/prj-report.jpg)
 
-- **Đường dẫn:** Dự án → Báo cáo tiến độ
+- **Đường dẫn:** Báo cáo & thống kê → Tiến độ dự án
 - **Quyền:** `PRJ.Project.Report` (Xem báo cáo dự án) cho thẻ **Báo cáo tiến độ**; `PRJ.LaborRate.Manage` (Quản lý đơn giá nhân công) cho thẻ **Đơn giá nhân công**.
 - **Báo cáo tiến độ:** mỗi dự án hiện Mã, Tên, Tiến độ (%), Công việc (xong/tổng), **Quá hạn**, Mốc (đã nghiệm thu/tổng), **Vướng mắc đang mở**, Trạng thái; bảng **Tải nguồn lực** (số dự án mỗi nhân viên tham gia); dòng **Cơ sở tính %** ghi cách tính.
 - **Đơn giá nhân công:**

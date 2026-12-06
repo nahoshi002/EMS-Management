@@ -418,6 +418,14 @@ export const enA: DictPart<
     users: 'Accounts',
     roles: 'Roles',
     documents: 'Documents',
+    sectionBusiness: 'Operations',
+    sectionReports: 'Reports',
+    sectionAdmin: 'Administration',
+    reportsGroup: 'Reports & Analytics',
+    reportItems: {
+      hr: 'Human resources', competency: 'Competency by position', training: 'Training', equipment: 'Equipment', budget: 'Budget vs. actual',
+      documents: 'Documents', cases: 'Complaints', crm: 'Customers', risk: 'Risk', project: 'Project progress', workflow: 'Approval workflows',
+    },
   },
   home: {
     welcome: (name: string) => `Hello, ${name}`,

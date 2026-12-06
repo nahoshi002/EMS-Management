@@ -5,7 +5,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { changePasswordUrl } from '@/auth/oidc';
 import { NotificationBell } from '@/features/eml/NotificationCenter';
-import { isGroup, visibleNav } from './nav';
+import { isGroup, SECTION_LABEL, visibleNav, type NavItem, type NavSection } from './nav';
 import { isPortalUser } from './portalUser';
 import { EmployeeAvatar } from '@/shared/EmployeePhoto';
 import { tx } from '@/i18n';
@@ -26,16 +26,28 @@ export function AppLayout() {
 
   const items = useMemo(() => visibleNav(canAny), [canAny]);
 
-  const menuItems: MenuProps['items'] = useMemo(() => items.map((item) =>
-    isGroup(item)
-      ? {
-          key: item.key,
-          icon: item.icon,
-          label: item.label,
-          children: item.children.map((c) => ({ key: c.path, icon: c.icon, label: c.label })),
-        }
-      : { key: item.path, icon: item.icon, label: item.label },
-  ), [items]);
+  // Mục cùng khu (Nghiệp vụ / Báo cáo / Quản trị) gom dưới một tiêu đề nhóm; khu "việc của tôi" trên cùng không có tiêu đề.
+  const menuItems: MenuProps['items'] = useMemo(() => {
+    const toMenu = (item: NavItem) =>
+      isGroup(item)
+        ? { key: item.key, icon: item.icon, label: item.label, children: item.children.map((c) => ({ key: c.path, icon: c.icon, label: c.label })) }
+        : { key: item.path, icon: item.icon, label: item.label };
+    const result: NonNullable<MenuProps['items']> = [];
+    let current = null as { section: NavSection; children: ReturnType<typeof toMenu>[] } | null;
+    for (const item of items) {
+      if (!item.section) {
+        current = null;
+        result.push(toMenu(item));
+        continue;
+      }
+      if (current?.section !== item.section) {
+        current = { section: item.section, children: [] };
+        result.push({ type: 'group', key: `section-${item.section}`, label: SECTION_LABEL[item.section](), children: current.children });
+      }
+      current.children.push(toMenu(item));
+    }
+    return result;
+  }, [items]);
 
   const selected = useMemo(() => {
     const leaves = items.flatMap((i) => (isGroup(i) ? i.children : [i])).map((l) => l.path);

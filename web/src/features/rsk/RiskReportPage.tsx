@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, Col, DatePicker, Descriptions, Row, Space } from 'antd';
+import { AlertOutlined, AuditOutlined, ClockCircleOutlined, DollarOutlined, FireOutlined, ToolOutlined, WarningOutlined } from '@ant-design/icons';
+import { Col, Row } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, unwrap, type Schemas } from '@/api/client';
-import { errorMessage } from '@/api/problem';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { ReportFileButtons } from '@/shared/PageParts';
+import { KpiGrid, PeriodFilter, ReportSection, ReportShell, toneIf } from '@/shared/reportKit';
 import { StatusTag } from '@/shared/StatusTag';
 import { BarList, ChartCard, countItems } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
@@ -36,7 +37,11 @@ function RiskList({ title, rows }: { title: string; rows: Summary[] }) {
   );
 }
 
-/** API-RSK report, FR-RSK-007: tổng hợp rủi ro, sự cố, hành động khắc phục, chi phí theo kỳ. */
+/**
+ * API-RSK report, FR-RSK-007 – báo cáo ĐIỀU HÀNH rủi ro. Thứ tự: chỉ số (hành động quá hạn tô đỏ, chờ xác minh tô vàng) →
+ * "Cần xử lý trước": rủi ro vượt ngưỡng chưa có quyết định + đến hạn rà soát (người có quyền mở thẳng hồ sơ) →
+ * dòng chảy hành động khắc phục (giữ thứ tự bước) + rủi ro theo mức (giữ thứ tự mức) + theo trạng thái.
+ */
 export function RiskReportPage() {
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('month'), dayjs()]);
   const q = useQuery({
@@ -44,51 +49,53 @@ export function RiskReportPage() {
     queryFn: () => unwrap(api.GET('/api/v1/Risk/Report', { params: { query: { From: toDateOnly(range[0])!, To: toDateOnly(range[1])! } } })),
   });
   const r = q.data;
+  const urgent = r ? r.aboveThresholdWithoutDecision.length + r.reviewsDue.length : 0;
   return (
-    <Card title={tx.rsk.report}>
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">
-          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
-            onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
-        </div>
-        <div className="ems-toolbar-actions">
-          <ReportFileButtons path="/api/v1/Risk/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-rui-ro" />
-        </div>
-      </div>
-      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+    <ReportShell icon={<WarningOutlined />} title={tx.rsk.report} description={tx.reportKit.desc.risk} error={q.error}
+      filters={<PeriodFilter value={range} onChange={setRange} />}
+      actions={<ReportFileButtons path="/api/v1/Risk/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-rui-ro" />}
+      footer={r && `${tx.labels.coSoTinh}: ${r.basis} · ${tx.shared.generatedAt(formatDateTime(r.generatedAt))}`}>
       {r && (
-        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-          <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={tx.labels.coSoTinh} span={3}>{r.basis}</Descriptions.Item>
-            <Descriptions.Item label={tx.misc.inPeriod(tx.rsk.incidents)}>{r.incidentsInPeriod}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.hanhDongDangMo}>{r.actionsOpen}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.hanhDongQuaHan}>{r.actionsOverdue}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.choXacMinh}>{r.actionsAwaitingVerification}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.daDong}>{r.actionsClosed}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.chiPhiUocTinhThucTe}>
-              {r.costs.length === 0 ? '—' : r.costs.map((c) => `${formatAmount(c.estimated, c.currencyCode)} / ${formatAmount(c.actual, c.currencyCode)}`).join('; ')}
-            </Descriptions.Item>
-          </Descriptions>
-          <Row gutter={[12, 12]}>
-            <Col xs={24} lg={12}>
-              <ChartCard title={tx.charts.actionPipeline}>
-                <BarList sort={false} items={[
-                  { key: 'open', label: tx.labels.hanhDongDangMo, value: r.actionsOpen },
-                  { key: 'overdue', label: tx.labels.hanhDongQuaHan, value: r.actionsOverdue },
-                  { key: 'verify', label: tx.labels.choXacMinh, value: r.actionsAwaitingVerification },
-                  { key: 'closed', label: tx.labels.daDong, value: r.actionsClosed },
-                ]} />
-              </ChartCard>
-            </Col>
-            <Col xs={24} lg={12}><CountTable title={tx.labels.ruiRoTheoMuc} rows={r.risksByLevel} /></Col>
-            <Col xs={24} lg={12}><CountTable title={tx.labels.ruiRoTheoTrangThai} rows={r.risksByStatus} status /></Col>
-            <Col xs={24} lg={12}><CountTable title={tx.labels.suCoTheoTrangThai} rows={r.incidentsByStatus} status /></Col>
-          </Row>
-          <RiskList title={tx.labels.vuotNguongChuaCoQuyetDinh} rows={r.aboveThresholdWithoutDecision} />
-          <RiskList title={tx.labels.denHanRaSoat} rows={r.reviewsDue} />
-          <div style={{ color: 'var(--ems-text-secondary)' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
-        </Space>
+        <>
+          <KpiGrid items={[
+            { label: tx.misc.inPeriod(tx.rsk.incidents), value: r.incidentsInPeriod, icon: <AlertOutlined /> },
+            { label: tx.labels.vuotNguongChuaCoQuyetDinh, value: r.aboveThresholdWithoutDecision.length, icon: <FireOutlined />, tone: toneIf(r.aboveThresholdWithoutDecision.length, 'danger') },
+            { label: tx.labels.hanhDongDangMo, value: r.actionsOpen, icon: <ToolOutlined /> },
+            { label: tx.labels.hanhDongQuaHan, value: r.actionsOverdue, icon: <ClockCircleOutlined />, tone: toneIf(r.actionsOverdue, 'danger') },
+            { label: tx.labels.choXacMinh, value: r.actionsAwaitingVerification, icon: <AuditOutlined />, tone: toneIf(r.actionsAwaitingVerification, 'warning') },
+            {
+              label: tx.labels.chiPhiUocTinhThucTe, icon: <DollarOutlined />, tone: 'accent',
+              value: r.costs.length === 0 ? '—' : r.costs.map((c) => formatAmount(c.actual, c.currencyCode)).join('; '),
+              hint: r.costs.length === 0 ? undefined : r.costs.map((c) => formatAmount(c.estimated, c.currencyCode)).join('; '),
+            },
+          ]} />
+          {urgent > 0 && (
+            <ReportSection title={tx.reportKit.priority}>
+              <Row gutter={[16, 16]}>
+                {r.aboveThresholdWithoutDecision.length > 0 && <Col xs={24} xl={12}><RiskList title={tx.labels.vuotNguongChuaCoQuyetDinh} rows={r.aboveThresholdWithoutDecision} /></Col>}
+                {r.reviewsDue.length > 0 && <Col xs={24} xl={12}><RiskList title={tx.labels.denHanRaSoat} rows={r.reviewsDue} /></Col>}
+              </Row>
+            </ReportSection>
+          )}
+          <ReportSection title={tx.reportKit.analysis}>
+            <Row gutter={[16, 16]}>
+              <Col xs={24} xl={12}>
+                <ChartCard title={tx.charts.actionPipeline}>
+                  <BarList sort={false} items={[
+                    { key: 'open', label: tx.labels.hanhDongDangMo, value: r.actionsOpen },
+                    { key: 'overdue', label: tx.labels.hanhDongQuaHan, value: r.actionsOverdue },
+                    { key: 'verify', label: tx.labels.choXacMinh, value: r.actionsAwaitingVerification },
+                    { key: 'closed', label: tx.labels.daDong, value: r.actionsClosed },
+                  ]} />
+                </ChartCard>
+              </Col>
+              <Col xs={24} xl={12}><CountTable title={tx.labels.ruiRoTheoMuc} rows={r.risksByLevel} /></Col>
+              <Col xs={24} xl={12}><CountTable title={tx.labels.ruiRoTheoTrangThai} rows={r.risksByStatus} status /></Col>
+              <Col xs={24} xl={12}><CountTable title={tx.labels.suCoTheoTrangThai} rows={r.incidentsByStatus} status /></Col>
+            </Row>
+          </ReportSection>
+        </>
       )}
-    </Card>
+    </ReportShell>
   );
 }

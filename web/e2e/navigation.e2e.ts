@@ -1,29 +1,29 @@
 import { expect, test } from '@playwright/test';
 import { collectErrors, loginAs, openMenu, users } from './helpers';
 
-/** [nhóm menu, mục, đường dẫn] – mỗi trang phải mở được, có tiêu đề, không có thông báo lỗi và không lỗi JS. */
+/** [nhóm menu, mục, đường dẫn] – mỗi trang phải mở được, có tiêu đề, không có thông báo lỗi và không lỗi JS. Báo cáo gom vào nhóm "Báo cáo & thống kê" (2026-12-06). */
 const pages: Record<string, [string, string, string][]> = {
   [users.prjRsk]: [
     ['Dự án', 'Dự án', '/prj/projects'],
-    ['Dự án', 'Báo cáo tiến độ', '/prj/report'],
+    ['Báo cáo & thống kê', 'Tiến độ dự án', '/prj/report'],
     ['Rủi ro', 'Sổ rủi ro', '/rsk/risks'],
     ['Rủi ro', 'Sự cố', '/rsk/incidents'],
     ['Rủi ro', 'Hành động khắc phục', '/rsk/actions'],
-    ['Rủi ro', 'Báo cáo rủi ro', '/rsk/report'],
+    ['Báo cáo & thống kê', 'Rủi ro', '/rsk/report'],
     ['Khiếu nại', 'Hồ sơ khiếu nại', '/case/cases'],
     ['Khiếu nại', 'Chính sách SLA', '/case/sla'],
-    ['Khiếu nại', 'Báo cáo khiếu nại', '/case/report'],
+    ['Báo cáo & thống kê', 'Khiếu nại', '/case/report'],
   ],
   [users.crm]: [
     ['Khách hàng', 'Khách hàng', '/crm/customers'],
     ['Khách hàng', 'Lịch chăm sóc', '/crm/care'],
-    ['Khách hàng', 'Báo cáo khách hàng', '/crm/report'],
+    ['Báo cáo & thống kê', 'Khách hàng', '/crm/report'],
     ['Khiếu nại', 'Hồ sơ khiếu nại', '/case/cases'],
   ],
   [users.admin]: [
     ['Quản trị hệ thống', 'Quy trình duyệt', '/sys/workflows'],
     ['Quản trị hệ thống', 'Hồ sơ đang trình', '/sys/instances'],
-    ['Quản trị hệ thống', 'Báo cáo quy trình', '/sys/report'],
+    ['Báo cáo & thống kê', 'Quy trình duyệt', '/sys/report'],
     ['Quản trị hệ thống', 'Ủy quyền', '/sys/delegations'],
     ['Quản trị hệ thống', 'Nhập dữ liệu', '/sys/imports'],
     ['Quản trị hệ thống', 'Sổ tích hợp', '/sys/integration'],

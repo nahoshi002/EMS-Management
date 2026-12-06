@@ -124,7 +124,7 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
 
 ![Báo cáo nhân sự](images/hr-report.jpg)
 
-- **Đường dẫn:** Nhân sự → Báo cáo nhân sự.
+- **Đường dẫn:** Báo cáo & thống kê → Nhân sự.
 - **Quyền:** `HR.Employee.Report` (Xem báo cáo nhân sự).
 - **Làm gì được:** xem số liệu chính, biểu đồ nhân sự theo đơn vị (phân công chính), vào/ra theo đơn vị và bảng hồ sơ thiếu thông tin;
   **Tải CSV**. Đơn vị hiện kèm mã để phân biệt đơn vị trùng tên.

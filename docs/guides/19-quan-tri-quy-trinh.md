@@ -120,7 +120,7 @@ Không có ảnh chụp riêng.
 
 ![Báo cáo quy trình](images/sys-report.jpg)
 
-- **Đường dẫn:** Quản trị hệ thống → Báo cáo quy trình
+- **Đường dẫn:** Báo cáo & thống kê → Quy trình duyệt
 - **Quyền:** `SYS.WorkflowInstance.Report` (Xem báo cáo duyệt).
 - **Làm gì được:** chọn khoảng ngày (mặc định đầu tháng đến hôm nay); xem **Tổng**, số **Quy trình đang giữ chờ do thiếu người duyệt**; bảng loại hồ sơ × trạng thái; **Thời gian xử lý** (Đã kết thúc, TB (giờ)); **Theo đơn vị người trình** (Tổng, Đang chạy, Đã duyệt, Từ chối/trả lại, Đã hủy); **Hàng chờ hiện tại** (Bước, Người được giao, Đang chờ, Chờ lâu nhất (ngày)). Nút **Tải CSV Summary / Units / Queue** để tải số liệu.
 

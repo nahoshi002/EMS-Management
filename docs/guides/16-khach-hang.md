@@ -170,7 +170,7 @@ Phần đầu hiện trạng thái, người phụ trách, nhóm, mã số thu�
 
 ![Báo cáo khách hàng](images/crm-report.jpg)
 
-- **Đường dẫn:** Khách hàng → Báo cáo khách hàng
+- **Đường dẫn:** Báo cáo & thống kê → Khách hàng
 - **Quyền:** `CRM.Report.Read` (Xem báo cáo khách hàng).
 - **Làm gì được:** chọn kỳ, xem: cơ sở tính, **Khách hàng mới**, **Đang hoạt động**, **Giữ chân**, **Cơ hội mở** (và giá trị), **Giá trị có trọng số**, **Thắng**, **Thua**, số **Tương tác**, **Lịch chăm sóc đến hạn**, **Hoàn thành đúng hạn**, **Quá hạn**, **Đã thu (FIN)**; bảng cơ hội theo giai đoạn, tương tác theo hình thức, và kết quả khảo sát (lời mời, đã trả lời, điểm hài lòng trung bình, phân bố điểm).
 

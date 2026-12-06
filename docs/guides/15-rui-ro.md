@@ -126,7 +126,7 @@ Phân hệ Rủi ro giúp bệnh viện quản lý rủi ro và sự cố theo v
 
 ![Báo cáo rủi ro](images/rsk-report.jpg)
 
-- **Đường dẫn:** Rủi ro → Báo cáo rủi ro
+- **Đường dẫn:** Báo cáo & thống kê → Rủi ro
 - **Quyền:** `RSK.Report.Read` (Xem báo cáo rủi ro).
 - **Làm gì được:** chọn khoảng thời gian; xem Sự cố trong kỳ, Hành động đang mở, Hành động quá hạn, Chờ xác minh, Đã đóng, Chi phí (ước tính / thực tế); các bảng Rủi ro theo trạng thái, Rủi ro theo mức, Sự cố theo trạng thái; danh sách **Vượt ngưỡng chưa có quyết định** và **Đến hạn rà soát** (bấm mã để mở rủi ro). Dòng **Cơ sở tính** ghi cách tính số liệu.
 

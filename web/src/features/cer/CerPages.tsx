@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space, Statistic, Tabs, Tag, Tooltip } from 'antd';
+import { CheckCircleOutlined, CloseCircleOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Checkbox, Col, DatePicker, Form, Input, InputNumber, Row, Select, Space, Tabs, Tag, Tooltip } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -10,6 +11,8 @@ import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { filterOption, useCredentialTypeOptions, useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
 import { ReportFileButtons, useOpenParam } from '@/shared/PageParts';
+import { KpiGrid, ReportSection, ReportShell, toneIf } from '@/shared/reportKit';
+import { ChartCard, RateMeter } from '@/shared/charts';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { StatusTag } from '@/shared/StatusTag';
 import { CredentialsPanel } from './CredentialsPanel';
@@ -200,7 +203,10 @@ export function PositionRequirementsPage() {
   );
 }
 
-/** API-CER-06: ma trận đáp ứng yêu cầu bằng cấp tại một ngày (kiêm nhiệm tính riêng). */
+/**
+ * API-CER-06 – báo cáo MA TRẬN đáp ứng yêu cầu bằng cấp tại một ngày (kiêm nhiệm tính riêng). Thứ tự: chỉ số (chưa đáp ứng tô đỏ) +
+ * thước tỉ lệ đáp ứng → ma trận người × loại chứng chỉ, người CHƯA đáp ứng lên đầu (việc Nhân sự cần xử lý).
+ */
 export function CompetencyPage() {
   const departments = useDepartmentOptions();
   const positions = usePositionOptions();
@@ -215,49 +221,60 @@ export function CompetencyPage() {
   });
   const data = q.data;
   const typeCodes = [...new Set((data?.rows ?? []).flatMap((r) => r.cells.map((c) => c.credentialTypeCode)))];
+  const rows = [...(data?.rows ?? [])].sort((a, b) => Number(a.qualified) - Number(b.qualified));
+  const total = data ? data.qualified + data.notQualified : 0;
   return (
-    <Card title={tx.nav2.competency}>
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">
-          {tx.cer.on}
+    <ReportShell icon={<SafetyCertificateOutlined />} title={tx.nav2.competency} description={tx.reportKit.desc.competency} error={q.error}
+      filters={(
+        <>
+          <span className="ems-filter-label">{tx.cer.on}</span>
           <DatePicker format="DD/MM/YYYY" value={on} onChange={(d) => d && setOn(d)} allowClear={false} />
           <Select allowClear showSearch filterOption={filterOption} placeholder={tx.employee.department} style={{ width: 240 }} options={departments.options}
             value={departmentId} onChange={setDepartmentId} />
-        </div>
-        <div className="ems-toolbar-actions">
-          <ReportFileButtons path="/api/v1/Employee_Credential/Report" params={{ On: toDateOnly(on) ?? undefined, Department_ID: departmentId }} name="ma-tran-dap-ung" />
-        </div>
-      </div>
-      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
-      {data && (
-        <Space size="large" style={{ marginBottom: 12 }}>
-          <Statistic title={tx.cer.qualified} value={data.qualified} valueStyle={{ color: 'var(--ems-success)' }} />
-          <Statistic title={tx.cer.notQualified} value={data.notQualified} valueStyle={{ color: 'var(--ems-danger)' }} />
-          <span style={{ color: 'var(--ems-text-secondary)' }}>{tx.cer.basis}: {data.basis} · {formatDateTime(data.generatedAt)}</span>
-        </Space>
+        </>
       )}
-      <ClientTable
-        rowKey={(r) => `${r.employeeId}-${r.positionId}`}
-        size="small"
-        loading={q.isFetching}
-        dataSource={data?.rows ?? []}
-        pageSize={50}
-        scroll={{ x: 800 + typeCodes.length * 120 }}
-        columns={[
-          { title: tx.common.code, dataIndex: 'employeeCode', width: 100, fixed: 'left' },
-          { title: tx.cer.employee, dataIndex: 'employeeName', width: 180, fixed: 'left' },
-          { title: tx.cer.position, dataIndex: 'positionId', width: 180, render: (id: string, r) => `${positions.name(id)}${r.isPrimary ? '' : tx.shared.concurrent}` },
-          { title: tx.cer.qualified, dataIndex: 'qualified', width: 100, render: (b: boolean) => (b ? <Tag color="green">{tx.common.yes}</Tag> : <Tag color="red">{tx.common.no}</Tag>) },
-          ...typeCodes.map((code) => ({
-            title: code,
-            width: 120,
-            render: (_: unknown, r: Schemas['MatrixRowDto']) => {
-              const cell = r.cells.find((c) => c.credentialTypeCode === code);
-              return cell ? <Tooltip title={formatDate(cell.validTo)}><span><StatusTag status={cell.status} /></span></Tooltip> : null;
-            },
-          })),
-        ]}
-      />
-    </Card>
+      actions={<ReportFileButtons path="/api/v1/Employee_Credential/Report" params={{ On: toDateOnly(on) ?? undefined, Department_ID: departmentId }} name="ma-tran-dap-ung" />}
+      footer={data && `${tx.cer.basis}: ${data.basis} · ${formatDateTime(data.generatedAt)}`}>
+      {data && (
+        <Row gutter={[16, 16]}>
+          <Col xs={24} xl={14}>
+            <KpiGrid items={[
+              { label: tx.cer.qualified, value: data.qualified, icon: <CheckCircleOutlined />, tone: 'good' },
+              { label: tx.cer.notQualified, value: data.notQualified, icon: <CloseCircleOutlined />, tone: toneIf(data.notQualified, 'danger') },
+              { label: tx.reportKit.qualifiedRate, value: total > 0 ? `${Math.round((data.qualified / total) * 100)}%` : '—', icon: <SafetyCertificateOutlined /> },
+            ]} />
+          </Col>
+          <Col xs={24} xl={10}>
+            <ChartCard title={tx.reportKit.qualifiedRate}>
+              <RateMeter label={tx.cer.qualified} part={data.qualified} total={total} warnBelow={0.9} />
+            </ChartCard>
+          </Col>
+        </Row>
+      )}
+      <ReportSection title={tx.reportKit.detail}>
+        <ClientTable
+          rowKey={(r) => `${r.employeeId}-${r.positionId}`}
+          size="small"
+          loading={q.isFetching}
+          dataSource={rows}
+          pageSize={50}
+          scroll={{ x: 800 + typeCodes.length * 120 }}
+          columns={[
+            { title: tx.common.code, dataIndex: 'employeeCode', width: 100, fixed: 'left' },
+            { title: tx.cer.employee, dataIndex: 'employeeName', width: 180, fixed: 'left' },
+            { title: tx.cer.position, dataIndex: 'positionId', width: 180, render: (id: string, r) => `${positions.name(id)}${r.isPrimary ? '' : tx.shared.concurrent}` },
+            { title: tx.cer.qualified, dataIndex: 'qualified', width: 100, render: (b: boolean) => (b ? <Tag color="green">{tx.common.yes}</Tag> : <Tag color="red">{tx.common.no}</Tag>) },
+            ...typeCodes.map((code) => ({
+              title: code,
+              width: 120,
+              render: (_: unknown, r: Schemas['MatrixRowDto']) => {
+                const cell = r.cells.find((c) => c.credentialTypeCode === code);
+                return cell ? <Tooltip title={formatDate(cell.validTo)}><span><StatusTag status={cell.status} /></span></Tooltip> : null;
+              },
+            })),
+          ]}
+        />
+      </ReportSection>
+    </ReportShell>
   );
 }

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Card, Checkbox, Col, DatePicker, Descriptions, Row, Select, Space } from 'antd';
+import { AlertOutlined, ContactsOutlined, HeartOutlined, RiseOutlined, TeamOutlined, TrophyOutlined, UserAddOutlined } from '@ant-design/icons';
+import { Alert, Card, Checkbox, Col, DatePicker, Descriptions, Row, Select } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, unwrap } from '@/api/client';
@@ -11,6 +12,7 @@ import { formatAmount } from '@/shared/format';
 import { filterOption, useCustomerOptions } from '@/shared/lookups';
 import { statusOptions } from '@/shared/StatusTag';
 import { ExportButton, ReportFileButtons } from '@/shared/PageParts';
+import { KpiGrid, PeriodFilter, ReportSection, ReportShell, toneIf } from '@/shared/reportKit';
 import { CareTasksTable } from './CustomerTabs';
 import { BarList, ChartCard, RateMeter } from '@/shared/charts';
 import { tx } from '@/i18n';
@@ -61,7 +63,11 @@ export function CareTasksPage() {
   );
 }
 
-/** API-CRM-11, FR-CRM-005: báo cáo khách hàng theo kỳ. */
+/**
+ * API-CRM-11, FR-CRM-005 – báo cáo KINH DOANH & CHĂM SÓC khách hàng. Thứ tự: chỉ số (chăm sóc quá hạn tô vàng) → các tỉ lệ chính
+ * (chăm sóc đúng hạn, tỉ lệ thắng, phản hồi khảo sát) → cơ hội theo giai đoạn / tương tác theo loại (xếp hạng) → điểm khảo sát (giữ thứ tự 1–5)
+ * → chỉ số phụ cuối trang.
+ */
 export function CrmReportPage() {
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('month'), dayjs()]);
   const q = useQuery({
@@ -70,58 +76,55 @@ export function CrmReportPage() {
   });
   const r = q.data;
   const dict = (o: Record<string, number> | undefined, label?: Record<string, string>) =>
-    Object.entries(o ?? {}).map(([k, v]) => ({ key: k, name: label?.[k] ?? k, value: v }));
+    Object.entries(o ?? {}).map(([key, v]) => ({ key, name: label?.[key] ?? key, value: v }));
   return (
-    <Card title={tx.crm.report}>
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">
-          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
-            onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
-        </div>
-        <div className="ems-toolbar-actions">
-          <ReportFileButtons path="/api/v1/Customer/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-khach-hang" />
-        </div>
-      </div>
-      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+    <ReportShell icon={<ContactsOutlined />} title={tx.crm.report} description={tx.reportKit.desc.crm} error={q.error}
+      filters={<PeriodFilter value={range} onChange={setRange} />}
+      actions={<ReportFileButtons path="/api/v1/Customer/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-khach-hang" />}
+      footer={r && `${tx.labels.coSoTinh}: ${r.customerBasis} (${r.customersInBasis}) · ${tx.shared.generatedAt(formatDateTime(r.generatedAt))}`}>
       {r && (
-        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-          <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={tx.labels.coSoTinh}>{r.customerBasis} ({r.customersInBasis})</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.khachHangMoi}>{r.newCustomers}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.dangHoatDong}>{r.activeCustomers}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.giuChan}>{r.retainedCustomers}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.coHoiMo}>{r.openOpportunities} · {formatAmount(r.openExpectedAmount)}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.giaTriCoTrongSo}>{formatAmount(r.weightedExpectedAmount)}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.thang}>{r.wonOpportunities} · {formatAmount(r.wonExpectedAmount)}</Descriptions.Item>
-            <Descriptions.Item label="Thua">{r.lostOpportunities}</Descriptions.Item>
-            <Descriptions.Item label={tx.crm.interactions}>{r.interactions}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.lichChamSocDenHan}>{r.careTasksDue}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.hoanThanhDungHan}>{r.careTasksDoneOnTime}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.quaHan}>{r.careTasksOverdue}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.daThuFin} span={3}>
-              {r.collectedFromFinance === null ? '—' : r.collectedFromFinance.map((a) => formatAmount(a.amount, a.currencyCode)).join('; ')}
-            </Descriptions.Item>
-          </Descriptions>
+        <>
+          <KpiGrid items={[
+            { label: tx.labels.khachHangMoi, value: r.newCustomers, icon: <UserAddOutlined />, tone: 'accent' },
+            { label: tx.labels.dangHoatDong, value: r.activeCustomers, icon: <TeamOutlined /> },
+            { label: tx.labels.giuChan, value: r.retainedCustomers, icon: <HeartOutlined />, tone: 'good' },
+            { label: tx.labels.coHoiMo, value: r.openOpportunities, icon: <RiseOutlined />, hint: formatAmount(r.openExpectedAmount) },
+            { label: tx.labels.thang, value: r.wonOpportunities, icon: <TrophyOutlined />, hint: formatAmount(r.wonExpectedAmount) },
+            { label: tx.labels.quaHan, value: r.careTasksOverdue, icon: <AlertOutlined />, tone: toneIf(r.careTasksOverdue, 'warning') },
+          ]} />
           {r.amountNote && <Alert type="info" showIcon message={r.amountNote} />}
-          <Row gutter={[12, 12]}>
-            <Col xs={24} lg={12}>
-              <ChartCard title={tx.charts.rates}>
-                <RateMeter label={tx.charts.careOnTime} part={r.careTasksDoneOnTime} total={r.careTasksDue} warnBelow={0.8} />
-                <RateMeter label={tx.charts.winRate} part={r.wonOpportunities} total={r.wonOpportunities + r.lostOpportunities} />
-                <RateMeter label={tx.charts.surveyResponse} part={r.surveys.answered} total={r.surveys.invited} />
-              </ChartCard>
-            </Col>
-            <Col xs={24} lg={12}><ChartCard title={tx.crm.stage}><BarList items={dict(r.opportunitiesByStage).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
-            <Col xs={24} lg={12}><ChartCard title={tx.crm.interactionType}><BarList items={dict(r.interactionsByType, tx.crm.interactionTypes).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
-            <Col xs={24} lg={12}>
-              <ChartCard title={`${tx.crm.programs.survey.score} · ${tx.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}>
-                <BarList sort={false} items={dict(r.surveys.byScore).sort((a, b) => a.key.localeCompare(b.key)).map((x) => ({ key: x.key, label: tx.charts.score(x.key), value: x.value }))} />
-              </ChartCard>
-            </Col>
-          </Row>
-          <div style={{ color: 'var(--ems-text-secondary)' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
-        </Space>
+          <ReportSection title={tx.reportKit.analysis}>
+            <Row gutter={[16, 16]}>
+              <Col xs={24} xl={12}>
+                <ChartCard title={tx.charts.rates}>
+                  <RateMeter label={tx.charts.careOnTime} part={r.careTasksDoneOnTime} total={r.careTasksDue} warnBelow={0.8} />
+                  <RateMeter label={tx.charts.winRate} part={r.wonOpportunities} total={r.wonOpportunities + r.lostOpportunities} />
+                  <RateMeter label={tx.charts.surveyResponse} part={r.surveys.answered} total={r.surveys.invited} />
+                </ChartCard>
+              </Col>
+              <Col xs={24} xl={12}><ChartCard title={tx.crm.stage}><BarList items={dict(r.opportunitiesByStage).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
+              <Col xs={24} xl={12}><ChartCard title={tx.crm.interactionType}><BarList items={dict(r.interactionsByType, tx.crm.interactionTypes).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
+              <Col xs={24} xl={12}>
+                <ChartCard title={`${tx.crm.programs.survey.score} · ${tx.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}>
+                  <BarList sort={false} items={dict(r.surveys.byScore).sort((a, b) => a.key.localeCompare(b.key)).map((x) => ({ key: x.key, label: tx.charts.score(x.key), value: x.value }))} />
+                </ChartCard>
+              </Col>
+            </Row>
+          </ReportSection>
+          <ReportSection title={tx.reportKit.detail}>
+            <Descriptions size="small" bordered column={{ xs: 1, md: 2, xl: 3 }} style={{ background: 'var(--ems-bg-container)', borderRadius: 12 }}>
+              <Descriptions.Item label={tx.labels.giaTriCoTrongSo}>{formatAmount(r.weightedExpectedAmount)}</Descriptions.Item>
+              <Descriptions.Item label={tx.crm.lost}>{r.lostOpportunities}</Descriptions.Item>
+              <Descriptions.Item label={tx.crm.interactions}>{r.interactions}</Descriptions.Item>
+              <Descriptions.Item label={tx.labels.lichChamSocDenHan}>{r.careTasksDue}</Descriptions.Item>
+              <Descriptions.Item label={tx.labels.hoanThanhDungHan}>{r.careTasksDoneOnTime}</Descriptions.Item>
+              <Descriptions.Item label={tx.labels.daThuFin}>
+                {r.collectedFromFinance === null ? '—' : r.collectedFromFinance.map((a) => formatAmount(a.amount, a.currencyCode)).join('; ')}
+              </Descriptions.Item>
+            </Descriptions>
+          </ReportSection>
+        </>
       )}
-    </Card>
+    </ReportShell>
   );
 }

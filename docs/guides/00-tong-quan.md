@@ -35,6 +35,11 @@ Quên mật khẩu: nhờ quản trị **Cấp mật khẩu tạm** (chương [0
 - **Menu bên trái** gồm các nhóm phân hệ; bạn chỉ thấy mục mà vai trò của bạn có quyền. Menu cuộn riêng với phần nội dung. Bấm mũi tên dưới cùng
   để thu gọn menu.
 - **Góc phải trên:** biểu tượng chuông (thông báo, có số chưa đọc) và tên đăng nhập (mở **Hồ sơ của tôi** – khi tài khoản gắn với nhân viên –, **Đổi mật khẩu** và **Đăng xuất**).
+- **Menu trái** (sắp xếp 2026-12-06): trên cùng là **Trang chủ**, **Việc cần duyệt**, **Thông báo**; khu **Nghiệp vụ** theo chức năng
+  (nhân sự → chứng chỉ → đào tạo → chấm công → lương, tài chính – mua sắm – kho – thiết bị, văn bản – dự án – rủi ro, khách hàng – khiếu nại – email);
+  khu **Báo cáo** gom mọi báo cáo vào nhóm **Báo cáo & thống kê**; khu **Quản trị** (tổ chức, phân quyền, quản trị hệ thống) ở cuối. Mỗi mục chỉ hiện khi bạn có quyền.
+- **Trang báo cáo** cùng một bố cục: tên + câu mô tả, nút tải Excel/PDF/ký số; thanh lọc; thẻ chỉ số (chỉ số cần xử lý tô màu và ghi chữ "Cần chú ý" / "Cần xử lý");
+  **Cần xử lý trước** (việc quá hạn, vượt ngưỡng, hàng chờ – chỉ có ở báo cáo có danh sách cần hành động); **Phân tích** (biểu đồ); **Số liệu chi tiết** (bảng).
 - **Giao diện Sáng / Tối / Theo máy** (2026-12-06): nút ở thanh trên cùng (và trên trang đăng nhập). Lựa chọn lưu theo tài khoản nên áp dụng trên mọi máy bạn đăng nhập, kể cả app; **Theo máy** đổi theo cài đặt sáng/tối của máy tính.
 - **Ngôn ngữ Tiếng Việt / English:** lưu theo tài khoản (ADR-0013). Bảng biểu báo cáo, tệp xuất và tệp mẫu nhập luôn giữ tiếng Việt.
 - **Bảng danh sách:** ô tìm kiếm, bộ lọc, phân trang; bấm tiêu đề cột để sắp xếp nếu cột hỗ trợ; nút **Tải lại** lấy dữ liệu mới nhất.

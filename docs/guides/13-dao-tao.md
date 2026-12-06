@@ -125,7 +125,7 @@ Menu gồm 4 mục: **Khóa học**, **Nhu cầu đào tạo**, **Cam kết đà
 
 ![Báo cáo đào tạo](images/trn-report.jpg)
 
-- **Đường dẫn:** Đào tạo → Báo cáo đào tạo
+- **Đường dẫn:** Báo cáo & thống kê → Đào tạo
 - **Quyền:** `TRN.Report.Read` (Xem báo cáo đào tạo).
 - **Làm gì được:** chọn **Khoảng thời gian**, xem các chỉ số **Ghi danh**, **Tham gia**, **Hoàn thành**, **Đạt**, **Chứng chỉ ghi nhận**, **Nhu cầu đang mở**; bảng khóa học theo trạng thái; bảng **Chi phí theo tiền tệ** (Dự toán, Chi phí thực tế).
 - Báo cáo tính các khóa **bắt đầu trong kỳ**, không tính ghi danh đã rút tên. Chi phí tính riêng từng tiền tệ, không quy đổi, không gồm khóa đã hủy. Chứng chỉ ghi nhận vẫn còn phải xác minh ở phân hệ Bằng cấp, chứng chỉ.
