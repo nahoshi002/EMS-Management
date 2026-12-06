@@ -6776,6 +6776,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Workflow_Task/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết một việc duyệt: tóm tắt hồ sơ (che trường nhạy cảm theo quyền người xem) và lịch sử các bước – người được giao/được ủy quyền */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowTaskDetailDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Workflow_Task/{id}/Decide": {
         parameters: {
             query?: never;
@@ -13959,12 +13997,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["AttendanceAdjustmentDto"];
+                    };
                 };
             };
         };
@@ -33414,6 +33454,15 @@ export interface components {
             /** Format: int32 */
             count: number;
         };
+        WorkflowTaskDetailDto: {
+            item: components["schemas"]["WorkflowTaskQueueItemDto"];
+            instanceStatus: string;
+            submittedBy: null | string;
+            /** Format: date-time */
+            submittedAt: string;
+            summary: components["schemas"]["WorkflowTaskSummaryFieldDto"][];
+            history: components["schemas"]["WorkflowTaskHistoryDto"][];
+        };
         WorkflowTaskDto: {
             /** Format: uuid */
             id: string;
@@ -33435,6 +33484,18 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        WorkflowTaskHistoryDto: {
+            stepCode: string;
+            stepName: null | string;
+            /** Format: int32 */
+            order: number;
+            assignedTo: string;
+            status: string;
+            decision: null | string;
+            reason: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+        };
         WorkflowTaskQueueItemDto: {
             task: components["schemas"]["WorkflowTaskDto"];
             resourceType: string;
@@ -33445,6 +33506,14 @@ export interface components {
         };
         /** @enum {unknown} */
         WorkflowTaskStatus: "Waiting" | "Pending" | "Completed" | "Cancelled" | null;
+        WorkflowTaskSummaryFieldDto: {
+            column: string;
+            label: string;
+            kind: string;
+            value: null | string;
+            masked: boolean;
+            reference: null | string;
+        };
         WorkflowUnitRowDto: {
             /** Format: uuid */
             departmentId: null | string;

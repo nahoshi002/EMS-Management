@@ -816,6 +816,18 @@ export const vi = {
     empty: 'Không có việc nào đang chờ bạn.',
     show: 'Hiển thị',
     instance: 'Quy trình',
+    // Chi tiết việc duyệt (2026-12-06): tóm tắt hồ sơ + lịch sử các bước.
+    detail: 'Nội dung hồ sơ',
+    showDetail: 'Xem nội dung hồ sơ và lịch sử duyệt',
+    history: 'Lịch sử duyệt',
+    submittedBy: (name: string, at: string) => `Trình bởi ${name} lúc ${at}`,
+    masked: 'Cần quyền riêng để xem',
+    noSummary: 'Loại hồ sơ này không có bản tóm tắt – mở hồ sơ để xem chi tiết.',
+    showAll: (n: number) => `Xem đủ ${n} trường`,
+    yes: 'Có',
+    no: 'Không',
+    taskStatus: { Pending: 'Đang chờ', Completed: 'Đã quyết', Cancelled: 'Đã hủy', Waiting: 'Chưa tới' } as Record<string, string>,
+    decisions: { Approved: 'Duyệt', Rejected: 'Từ chối', Returned: 'Trả bổ sung' } as Record<string, string>,
     resourceTypes: {
       Employee_Change_Request: 'Đề nghị sửa thông tin',
       Department: 'Đơn vị',

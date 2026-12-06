@@ -28,6 +28,15 @@ function RootNavigator() {
         <Stack.Screen name="payslips" options={{ title: tx.me.payslips }} />
         <Stack.Screen name="swaps" options={{ title: tx.swaps.title }} />
         <Stack.Screen name="profile" options={{ title: tx.me.profile }} />
+        <Stack.Screen name="approval" options={{ title: tx.approval.title }} />
+        <Stack.Screen name="requests" options={{ title: tx.requests.title }} />
+        <Stack.Screen name="attendance" options={{ title: tx.attendance.title }} />
+        <Stack.Screen name="timesheets" options={{ title: tx.timesheet.title }} />
+        <Stack.Screen name="incidents" options={{ title: tx.incident.title }} />
+        <Stack.Screen name="maintenance" options={{ title: tx.maintenance.title }} />
+        <Stack.Screen name="roster" options={{ title: tx.roster.title }} />
+        <Stack.Screen name="delegations" options={{ title: tx.delegation.title }} />
+        <Stack.Screen name="signing" options={{ title: tx.signing.title }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />

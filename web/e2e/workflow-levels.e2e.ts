@@ -73,6 +73,16 @@ test('duyệt theo cấp: mẫu chuỗi cấp, văn bản hiện "Đang chờ" r
     const approverToken = await devToken(request, login);
     const tasks = await (await request.get(`${apiUrl}/api/v1/Workflow_Task?Status=Pending`, { headers: bearer(approverToken) })).json();
     const task = (tasks as { task: { id: string }; resourceId: string }[]).find((t) => t.resourceId === doc.id)!.task;
+
+    // Bước 4 (2026-12-06) – ca P2: chi tiết việc duyệt cho người được giao (tóm tắt hồ sơ + lịch sử); người không được giao → 403; id lạ → 404.
+    const detail = await request.get(`${apiUrl}/api/v1/Workflow_Task/${task.id}`, { headers: bearer(approverToken) });
+    expect(detail.status(), await detail.text()).toBe(200);
+    const body = await detail.json() as { item: { resourceId: string }; summary: { column: string; value: string | null }[]; history: { status: string }[] };
+    expect(body.item.resourceId).toBe(doc.id);
+    expect(body.summary.find((f) => f.column === 'Document_Code')?.value).toBe(`VB-E2E-${run}`);
+    expect(body.history.some((x) => x.status === 'Pending')).toBeTruthy();
+    expect((await request.get(`${apiUrl}/api/v1/Workflow_Task/${task.id}`, { headers: h })).status()).toBe(403);
+    expect((await request.get(`${apiUrl}/api/v1/Workflow_Task/${crypto.randomUUID()}`, { headers: bearer(approverToken) })).status()).toBe(404);
     const decided = await request.post(`${apiUrl}/api/v1/Workflow_Task/${task.id}/Decide`, { headers: bearer(approverToken), data: { decision: 'Approved', reason: null } });
     expect(decided.ok(), await decided.text()).toBeTruthy();
     await expect.poll(async () => (await (await request.get(`${apiUrl}/api/v1/Document/${doc.id}`, { headers: h })).json()).status, { timeout: 60_000 }).toBe('Reviewed');

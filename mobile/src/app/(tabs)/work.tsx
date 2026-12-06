@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { api, unwrap, type Schemas } from '@/api/client';
@@ -138,6 +139,7 @@ function TaskItem({ item, onDone }: { item: Task; onDone: () => void }) {
           {item.viaDelegationId && <Tag text={tx.work.delegated} tone="primary" />}
         </View>
         <InfoLine label={tx.work.received} value={formatDateTime(item.task.createdAt)} />
+        <Button small icon="document-text-outline" title={tx.approval.open} onPress={() => router.push({ pathname: '/approval', params: { id: item.task.id } })} testID={`task-open-${item.task.id}`} />
         {open && <Field label={tx.work.reason} hint={tx.work.reasonRequired} value={reason} onChangeText={setReason} multiline />}
         <ErrorText error={decide.error} />
         <ButtonRow>

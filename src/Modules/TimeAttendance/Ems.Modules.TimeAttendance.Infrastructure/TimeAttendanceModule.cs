@@ -151,6 +151,7 @@ public sealed class TimeAttendanceModule : IModule
                 return (await sender.Send(new CreateAttendanceAdjustmentCommand(id, b.Reason, new AdjustmentValue(b.WorkedMinutes, b.ApprovedOvertimeMinutes, status)), ct))
                     .ToCreated(http, j => $"{Prefix}/Attendance/{id}");
             })
+            .Produces<AttendanceAdjustmentDto>(StatusCodes.Status201Created)
             .WithSummary("FR-TIME-005/006 · Giải trình/đề nghị điều chỉnh công hoặc giờ làm thêm (nháp)");
 
         var adjustments = api.MapResource("Attendance_Adjustment", "TIME");

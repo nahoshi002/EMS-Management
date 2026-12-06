@@ -3,6 +3,138 @@
     "vi": "EMS NAH",
     "en": "EMS NAH"
   },
+  "approval.closed": {
+    "vi": "Việc này đã được quyết hoặc không còn chờ bạn.",
+    "en": "This task has been decided or is no longer waiting for you."
+  },
+  "approval.decisions.Approved": {
+    "vi": "Duyệt",
+    "en": "Approved"
+  },
+  "approval.decisions.Rejected": {
+    "vi": "Từ chối",
+    "en": "Rejected"
+  },
+  "approval.decisions.Returned": {
+    "vi": "Trả bổ sung",
+    "en": "Returned"
+  },
+  "approval.detail": {
+    "vi": "Nội dung hồ sơ",
+    "en": "Record details"
+  },
+  "approval.history": {
+    "vi": "Lịch sử duyệt",
+    "en": "Approval history"
+  },
+  "approval.masked": {
+    "vi": "Cần quyền riêng",
+    "en": "Requires a special permission"
+  },
+  "approval.no": {
+    "vi": "Không",
+    "en": "No"
+  },
+  "approval.noSummary": {
+    "vi": "Loại hồ sơ này không có bản tóm tắt trên app – xem chi tiết trên web.",
+    "en": "No summary for this record type in the app – see details on the web."
+  },
+  "approval.open": {
+    "vi": "Xem chi tiết",
+    "en": "View details"
+  },
+  "approval.taskStatus.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "approval.taskStatus.Completed": {
+    "vi": "Đã quyết",
+    "en": "Decided"
+  },
+  "approval.taskStatus.Pending": {
+    "vi": "Đang chờ",
+    "en": "Waiting"
+  },
+  "approval.taskStatus.Waiting": {
+    "vi": "Chưa tới",
+    "en": "Not reached"
+  },
+  "approval.title": {
+    "vi": "Chi tiết hồ sơ duyệt",
+    "en": "Approval details"
+  },
+  "approval.yes": {
+    "vi": "Có",
+    "en": "Yes"
+  },
+  "attendance.adjust": {
+    "vi": "Giải trình / điều chỉnh",
+    "en": "Explain / adjust"
+  },
+  "attendance.hours": {
+    "vi": "Số giờ công đề nghị (vd 8 hoặc 7.5)",
+    "en": "Proposed worked hours (e.g. 8 or 7.5)"
+  },
+  "attendance.invalidHours": {
+    "vi": "Số giờ không hợp lệ (0–24).",
+    "en": "Invalid hours (0–24)."
+  },
+  "attendance.month": {
+    "vi": "Tháng",
+    "en": "Month"
+  },
+  "attendance.next": {
+    "vi": "Tháng sau",
+    "en": "Next month"
+  },
+  "attendance.none": {
+    "vi": "Chưa có công trong tháng này.",
+    "en": "No attendance this month."
+  },
+  "attendance.pending": {
+    "vi": "Đang chờ duyệt",
+    "en": "Awaiting approval"
+  },
+  "attendance.prev": {
+    "vi": "Tháng trước",
+    "en": "Previous month"
+  },
+  "attendance.reason": {
+    "vi": "Lý do giải trình",
+    "en": "Explanation"
+  },
+  "attendance.send": {
+    "vi": "Gửi giải trình",
+    "en": "Submit explanation"
+  },
+  "attendance.sent": {
+    "vi": "Đã gửi giải trình để duyệt.",
+    "en": "Explanation submitted for approval."
+  },
+  "attendance.statuses.Approved": {
+    "vi": "Đã duyệt",
+    "en": "Approved"
+  },
+  "attendance.statuses.Calculated": {
+    "vi": "Đã tính",
+    "en": "Calculated"
+  },
+  "attendance.statuses.Confirmed": {
+    "vi": "Đã xác nhận",
+    "en": "Confirmed"
+  },
+  "attendance.statuses.Draft": {
+    "vi": "Nháp",
+    "en": "Draft"
+  },
+  "attendance.statuses.Locked": {
+    "vi": "Đã khóa",
+    "en": "Locked"
+  },
+  "attendance.title": {
+    "vi": "Công của tôi",
+    "en": "My attendance"
+  },
   "common.cancel": {
     "vi": "Hủy",
     "en": "Cancel"
@@ -62,6 +194,70 @@
   "common.searchPlaceholder": {
     "vi": "Tìm (gõ không cần dấu)…",
     "en": "Search (accents optional)…"
+  },
+  "delegation.create": {
+    "vi": "Ủy quyền",
+    "en": "Delegate"
+  },
+  "delegation.created": {
+    "vi": "Đã tạo ủy quyền.",
+    "en": "Delegation created."
+  },
+  "delegation.fromDate": {
+    "vi": "Từ ngày (dd/mm/yyyy)",
+    "en": "From (dd/mm/yyyy)"
+  },
+  "delegation.hint": {
+    "vi": "Ủy quyền cho người khác duyệt thay trong thời gian vắng mặt; có thể thu hồi trước hạn.",
+    "en": "Let someone approve on your behalf while you are away; you can revoke it early."
+  },
+  "delegation.invalid": {
+    "vi": "Chọn người nhận và khoảng ngày hợp lệ.",
+    "en": "Choose a delegate and a valid date range."
+  },
+  "delegation.mine": {
+    "vi": "Ủy quyền của tôi",
+    "en": "My delegations"
+  },
+  "delegation.new": {
+    "vi": "Ủy quyền mới",
+    "en": "New delegation"
+  },
+  "delegation.none": {
+    "vi": "Chưa có ủy quyền nào.",
+    "en": "No delegations yet."
+  },
+  "delegation.revoke": {
+    "vi": "Thu hồi",
+    "en": "Revoke"
+  },
+  "delegation.revoked": {
+    "vi": "Đã thu hồi ủy quyền.",
+    "en": "Delegation revoked."
+  },
+  "delegation.search": {
+    "vi": "Tìm người nhận ủy quyền (mã, họ tên)",
+    "en": "Find the delegate (code, name)"
+  },
+  "delegation.statuses.Active": {
+    "vi": "Đang hiệu lực",
+    "en": "Active"
+  },
+  "delegation.statuses.Expired": {
+    "vi": "Hết hạn",
+    "en": "Expired"
+  },
+  "delegation.statuses.Revoked": {
+    "vi": "Đã thu hồi",
+    "en": "Revoked"
+  },
+  "delegation.title": {
+    "vi": "Ủy quyền duyệt",
+    "en": "Approval delegation"
+  },
+  "delegation.toDate": {
+    "vi": "Đến ngày (dd/mm/yyyy)",
+    "en": "To (dd/mm/yyyy)"
   },
   "equipment.book": {
     "vi": "Đặt lịch",
@@ -467,6 +663,78 @@
     "vi": "Nhu cầu đào tạo đang mở",
     "en": "Open training needs"
   },
+  "incident.description": {
+    "vi": "Mô tả sự việc",
+    "en": "What happened"
+  },
+  "incident.hint": {
+    "vi": "Ghi nhận sự cố (an toàn người bệnh, thiết bị, môi trường…) để quản lý rủi ro xử lý.",
+    "en": "Record an incident (patient safety, equipment, environment…) for risk management."
+  },
+  "incident.impact": {
+    "vi": "Ảnh hưởng",
+    "en": "Impact"
+  },
+  "incident.initialResponse": {
+    "vi": "Xử lý ban đầu",
+    "en": "Initial response"
+  },
+  "incident.none": {
+    "vi": "Chưa có sự cố nào.",
+    "en": "No incidents yet."
+  },
+  "incident.occurredAt": {
+    "vi": "Thời điểm xảy ra (dd/mm/yyyy hh:mm)",
+    "en": "Occurred at (dd/mm/yyyy hh:mm)"
+  },
+  "incident.recent": {
+    "vi": "Sự cố gần đây",
+    "en": "Recent incidents"
+  },
+  "incident.required": {
+    "vi": "Nhập đủ thời điểm, mô tả, ảnh hưởng và xử lý ban đầu.",
+    "en": "Enter the time, description, impact and initial response."
+  },
+  "incident.send": {
+    "vi": "Gửi báo cáo",
+    "en": "Send report"
+  },
+  "incident.sent": {
+    "vi": "Đã ghi nhận sự cố.",
+    "en": "Incident recorded."
+  },
+  "incident.statuses.Analysis_Submitted": {
+    "vi": "Đã phân tích",
+    "en": "Analysed"
+  },
+  "incident.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "incident.statuses.Closed": {
+    "vi": "Đã đóng",
+    "en": "Closed"
+  },
+  "incident.statuses.Confirmed": {
+    "vi": "Đã xác nhận",
+    "en": "Confirmed"
+  },
+  "incident.statuses.Investigating": {
+    "vi": "Đang điều tra",
+    "en": "Investigating"
+  },
+  "incident.statuses.Reported": {
+    "vi": "Đã báo",
+    "en": "Reported"
+  },
+  "incident.statuses.Returned": {
+    "vi": "Trả lại",
+    "en": "Returned"
+  },
+  "incident.title": {
+    "vi": "Báo cáo sự cố",
+    "en": "Report an incident"
+  },
   "language.en": {
     "vi": "English",
     "en": "English"
@@ -639,6 +907,58 @@
     "vi": "Đăng nhập EMS",
     "en": "Sign in to EMS"
   },
+  "maintenance.hint": {
+    "vi": "Báo hỏng thiết bị ở mục Thiết bị; tại đây theo dõi các yêu cầu đang mở.",
+    "en": "Report a breakdown under Equipment; follow open requests here."
+  },
+  "maintenance.none": {
+    "vi": "Không có yêu cầu bảo trì đang mở.",
+    "en": "No open maintenance requests."
+  },
+  "maintenance.openEquipment": {
+    "vi": "Báo hỏng thiết bị",
+    "en": "Report a breakdown"
+  },
+  "maintenance.overdue": {
+    "vi": "Quá hạn",
+    "en": "Overdue"
+  },
+  "maintenance.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "maintenance.statuses.Completed": {
+    "vi": "Đã xong",
+    "en": "Completed"
+  },
+  "maintenance.statuses.In_Progress": {
+    "vi": "Đang xử lý",
+    "en": "In progress"
+  },
+  "maintenance.statuses.Open": {
+    "vi": "Đang mở",
+    "en": "Open"
+  },
+  "maintenance.title": {
+    "vi": "Yêu cầu bảo trì",
+    "en": "Maintenance requests"
+  },
+  "maintenance.types.Breakdown": {
+    "vi": "Báo hỏng",
+    "en": "Breakdown"
+  },
+  "maintenance.types.Calibration": {
+    "vi": "Hiệu chuẩn",
+    "en": "Calibration"
+  },
+  "maintenance.types.Preventive": {
+    "vi": "Bảo trì định kỳ",
+    "en": "Preventive maintenance"
+  },
+  "me.attendanceHint": {
+    "vi": "Công từng ngày trong tháng, giải trình công",
+    "en": "Daily attendance this month, explanations"
+  },
   "me.code": {
     "vi": "Mã nhân viên",
     "en": "Employee code"
@@ -646,6 +966,10 @@
   "me.deduction": {
     "vi": "Khấu trừ",
     "en": "Deductions"
+  },
+  "me.delegationHint": {
+    "vi": "Ủy quyền duyệt khi vắng mặt",
+    "en": "Delegate approvals while away"
   },
   "me.email": {
     "vi": "Email",
@@ -655,6 +979,18 @@
     "vi": "Tổng thu nhập",
     "en": "Gross income"
   },
+  "me.groupSelf": {
+    "vi": "Tự phục vụ",
+    "en": "Self-service"
+  },
+  "me.groupWork": {
+    "vi": "Công việc",
+    "en": "Work"
+  },
+  "me.incidentHint": {
+    "vi": "Ghi nhận sự cố để quản lý rủi ro",
+    "en": "Record incidents for risk management"
+  },
   "me.logout": {
     "vi": "Đăng xuất",
     "en": "Sign out"
@@ -662,6 +998,10 @@
   "me.logoutConfirm": {
     "vi": "Đăng xuất khỏi EMS trên máy này? Máy sẽ ngừng nhận thông báo đẩy của tài khoản.",
     "en": "Sign out of EMS on this device? It will stop receiving push notifications for this account."
+  },
+  "me.maintenanceHint": {
+    "vi": "Theo dõi yêu cầu bảo trì đang mở",
+    "en": "Follow open maintenance requests"
   },
   "me.net": {
     "vi": "Thực lĩnh",
@@ -695,9 +1035,21 @@
     "vi": "Thông tin, hợp đồng, bằng cấp – chứng chỉ",
     "en": "Details, contracts, qualifications – credentials"
   },
+  "me.requestsHint": {
+    "vi": "Gửi đề nghị sửa họ tên, ngày sinh, liên hệ, CCCD",
+    "en": "Request changes to name, date of birth, contacts, citizen ID"
+  },
+  "me.rosterHint": {
+    "vi": "Bảng phân ca của khoa/phòng",
+    "en": "Your department roster"
+  },
   "me.serverLabel": {
     "vi": "Máy chủ đang kết nối",
     "en": "Connected server"
+  },
+  "me.signingHint": {
+    "vi": "Các lượt ký số SmartCA của tôi",
+    "en": "My SmartCA signing requests"
   },
   "me.statuses.Active": {
     "vi": "Đang làm việc",
@@ -710,6 +1062,10 @@
   "me.statuses.Inactive": {
     "vi": "Đã nghỉ",
     "en": "Left"
+  },
+  "me.timesheetHint": {
+    "vi": "Giờ làm dự án: gửi duyệt, duyệt cho nhóm",
+    "en": "Project hours: submit, approve for your team"
   },
   "me.title": {
     "vi": "Cá nhân",
@@ -908,8 +1264,8 @@
     "en": "Qualifications – credentials"
   },
   "profile.editHint": {
-    "vi": "Cần sửa thông tin? Gửi đề nghị sửa ở mục Hồ sơ của tôi trên web.",
-    "en": "Need to change something? Send a change request under My profile on the web."
+    "vi": "Cần sửa thông tin? Gửi đề nghị ở mục Cá nhân → Đề nghị sửa thông tin.",
+    "en": "Need to change something? Send a request under Me → Profile change requests."
   },
   "profile.expired": {
     "vi": "Đã hết hạn",
@@ -1075,6 +1431,150 @@
     "vi": "Vị trí và vùng chấm công",
     "en": "Location and attendance zones"
   },
+  "requests.cancel": {
+    "vi": "Hủy đề nghị",
+    "en": "Cancel request"
+  },
+  "requests.cancelled": {
+    "vi": "Đã hủy đề nghị.",
+    "en": "Request cancelled."
+  },
+  "requests.fields.BirthDate": {
+    "vi": "Ngày sinh (dd/mm/yyyy)",
+    "en": "Date of birth (dd/mm/yyyy)"
+  },
+  "requests.fields.Email": {
+    "vi": "Email",
+    "en": "Email"
+  },
+  "requests.fields.IdentityNumber": {
+    "vi": "Số CCCD",
+    "en": "Citizen ID number"
+  },
+  "requests.fields.Name": {
+    "vi": "Họ tên",
+    "en": "Full name"
+  },
+  "requests.fields.Phone": {
+    "vi": "Điện thoại",
+    "en": "Phone"
+  },
+  "requests.hint": {
+    "vi": "Gửi đề nghị sửa thông tin cá nhân; Nhân sự duyệt xong hồ sơ mới thay đổi.",
+    "en": "Request changes to your personal details; your profile changes after HR approves."
+  },
+  "requests.invalidDate": {
+    "vi": "Ngày sinh không hợp lệ (dd/mm/yyyy).",
+    "en": "Invalid date of birth (dd/mm/yyyy)."
+  },
+  "requests.mine": {
+    "vi": "Đề nghị của tôi",
+    "en": "My requests"
+  },
+  "requests.needsEvidence": {
+    "vi": "Đề nghị này cần chứng từ – tải chứng từ ở mục Hồ sơ của tôi trên web rồi trình duyệt.",
+    "en": "This request needs a supporting document – upload it under My profile on the web, then submit."
+  },
+  "requests.new": {
+    "vi": "Lập đề nghị mới",
+    "en": "New request"
+  },
+  "requests.noChange": {
+    "vi": "Chưa có thông tin nào thay đổi.",
+    "en": "Nothing has changed yet."
+  },
+  "requests.none": {
+    "vi": "Chưa có đề nghị nào.",
+    "en": "No requests yet."
+  },
+  "requests.reason": {
+    "vi": "Lý do",
+    "en": "Reason"
+  },
+  "requests.reasonRequired": {
+    "vi": "Nhập lý do.",
+    "en": "Enter a reason."
+  },
+  "requests.send": {
+    "vi": "Gửi duyệt",
+    "en": "Submit for approval"
+  },
+  "requests.sent": {
+    "vi": "Đã gửi đề nghị để Nhân sự duyệt.",
+    "en": "Request sent to HR for approval."
+  },
+  "requests.statuses.Approved": {
+    "vi": "Đã duyệt",
+    "en": "Approved"
+  },
+  "requests.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "requests.statuses.Draft": {
+    "vi": "Nháp",
+    "en": "Draft"
+  },
+  "requests.statuses.Pending_Approval": {
+    "vi": "Chờ duyệt",
+    "en": "Awaiting approval"
+  },
+  "requests.statuses.Rejected": {
+    "vi": "Không duyệt",
+    "en": "Rejected"
+  },
+  "requests.title": {
+    "vi": "Đề nghị sửa thông tin",
+    "en": "Profile change requests"
+  },
+  "roster.day": {
+    "vi": "Ngày",
+    "en": "Day"
+  },
+  "roster.next": {
+    "vi": "Kỳ sau",
+    "en": "Next period"
+  },
+  "roster.noDepartment": {
+    "vi": "Tài khoản chưa gắn khoa/phòng.",
+    "en": "Your account is not linked to a department."
+  },
+  "roster.nobody": {
+    "vi": "Không có người trực.",
+    "en": "Nobody on shift."
+  },
+  "roster.none": {
+    "vi": "Khoa chưa có bảng phân ca trong kỳ này.",
+    "en": "No roster for this period."
+  },
+  "roster.prev": {
+    "vi": "Kỳ trước",
+    "en": "Previous period"
+  },
+  "roster.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "roster.statuses.Draft": {
+    "vi": "Nháp",
+    "en": "Draft"
+  },
+  "roster.statuses.Pending_Approval": {
+    "vi": "Chờ duyệt",
+    "en": "Awaiting approval"
+  },
+  "roster.statuses.Published": {
+    "vi": "Đã công bố",
+    "en": "Published"
+  },
+  "roster.statuses.Superseded": {
+    "vi": "Đã thay",
+    "en": "Superseded"
+  },
+  "roster.title": {
+    "vi": "Lịch trực khoa",
+    "en": "Department roster"
+  },
   "shifts.none": {
     "vi": "Chưa có ca nào được phân.",
     "en": "No shifts assigned yet."
@@ -1090,6 +1590,42 @@
   "shifts.today": {
     "vi": "Hôm nay",
     "en": "Today"
+  },
+  "signing.hint": {
+    "vi": "Các lượt ký số VNPT SmartCA đã yêu cầu; xác nhận ký trên ứng dụng SmartCA.",
+    "en": "VNPT SmartCA signing requests; confirm signing in the SmartCA app."
+  },
+  "signing.none": {
+    "vi": "Chưa có lượt ký số nào.",
+    "en": "No signing requests yet."
+  },
+  "signing.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "signing.statuses.Expired": {
+    "vi": "Hết hạn",
+    "en": "Expired"
+  },
+  "signing.statuses.Failed": {
+    "vi": "Lỗi",
+    "en": "Failed"
+  },
+  "signing.statuses.Pending": {
+    "vi": "Chờ gửi",
+    "en": "Pending"
+  },
+  "signing.statuses.Signed": {
+    "vi": "Đã ký",
+    "en": "Signed"
+  },
+  "signing.statuses.Waiting_Confirm": {
+    "vi": "Chờ xác nhận trên SmartCA",
+    "en": "Waiting for SmartCA confirmation"
+  },
+  "signing.title": {
+    "vi": "Ký số của tôi",
+    "en": "My digital signatures"
   },
   "swaps.accept": {
     "vi": "Đồng ý",
@@ -1262,6 +1798,66 @@
   "time.swapHint": {
     "vi": "Nhờ đồng nghiệp làm thay hoặc đổi ca",
     "en": "Ask a colleague to cover or swap shifts"
+  },
+  "timesheet.approve": {
+    "vi": "Duyệt",
+    "en": "Approve"
+  },
+  "timesheet.done": {
+    "vi": "Đã cập nhật.",
+    "en": "Updated."
+  },
+  "timesheet.mine": {
+    "vi": "Của tôi",
+    "en": "Mine"
+  },
+  "timesheet.none": {
+    "vi": "Không có dòng nào.",
+    "en": "No entries."
+  },
+  "timesheet.reasonRequired": {
+    "vi": "Nhập lý do trả lại.",
+    "en": "Enter a reason for returning."
+  },
+  "timesheet.return": {
+    "vi": "Trả lại",
+    "en": "Return"
+  },
+  "timesheet.returnReason": {
+    "vi": "Lý do trả lại",
+    "en": "Reason for returning"
+  },
+  "timesheet.statuses.Approved": {
+    "vi": "Đã duyệt",
+    "en": "Approved"
+  },
+  "timesheet.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "timesheet.statuses.Draft": {
+    "vi": "Nháp",
+    "en": "Draft"
+  },
+  "timesheet.statuses.Returned": {
+    "vi": "Bị trả lại",
+    "en": "Returned"
+  },
+  "timesheet.statuses.Submitted": {
+    "vi": "Chờ duyệt",
+    "en": "Awaiting approval"
+  },
+  "timesheet.submit": {
+    "vi": "Gửi duyệt",
+    "en": "Submit"
+  },
+  "timesheet.title": {
+    "vi": "Giờ làm dự án",
+    "en": "Project timesheets"
+  },
+  "timesheet.toApprove": {
+    "vi": "Chờ tôi duyệt",
+    "en": "To approve"
   },
   "work.approvals": {
     "vi": "Chờ tôi duyệt",

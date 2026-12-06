@@ -85,6 +85,11 @@ Thanh trên cùng chia ba nhóm **Chờ duyệt / Cần đọc / Được giao**
 
 - **Chờ tôi duyệt** (người có quyền duyệt): mỗi hồ sơ có loại hồ sơ, bước duyệt, thời điểm nhận, nhãn **Ủy quyền** nếu bạn duyệt thay;
   nút **Duyệt**, **Trả bổ sung**, **Từ chối** – hai nút sau yêu cầu nhập lý do.
+  **Xem chi tiết** mở màn **Chi tiết hồ sơ duyệt** (2026-12-06):
+  - **Nội dung hồ sơ**: các trường chính, khóa ngoại hiện dạng mã · tên; trường nhạy cảm (vd lương, số định danh) hiện •••••• nếu bạn không có quyền riêng;
+  - **Lịch sử duyệt**: từng bước, người duyệt, quyết định, lý do, thời điểm;
+  - quyết định ngay trên màn này.
+  Web có cùng nội dung trong hộp quyết định (nút **Xem nội dung hồ sơ và lịch sử duyệt**).
 - **Văn bản cần đọc:** bấm **Mở tệp** để tải và xem văn bản bằng ứng dụng xem tệp của điện thoại, đọc xong bấm **Xác nhận đã đọc**.
 - **Văn bản được giao xử lý:** **Mở tệp** của văn bản, nhập **Kết quả xử lý**, bấm **Báo kết quả**.
 
@@ -109,12 +114,39 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
   chấm xanh. **Chạm** vào thông báo: đánh dấu đã đọc và mở màn liên quan trên app (văn bản → Việc của tôi; phân ca, máy chấm công → Chấm công;
   đổi ca → Đổi ca; đơn nghỉ → Đơn nghỉ; thiết bị → Thiết bị; chứng chỉ → Hồ sơ). Nút **✓** chỉ đánh dấu đã đọc. **Đọc tất cả** (hoặc
   **Đọc cả nhóm** khi đang lọc nhóm).
-- **Cá nhân:** thẻ nhân viên (họ tên, mã, trạng thái, điện thoại, email); lối vào **Hồ sơ của tôi**, **Phiếu lương**, **Đơn nghỉ phép**,
-  **Đổi ca / làm thay**; máy chủ đang kết nối; **Đăng xuất** – app hỏi lại trước khi đăng xuất (điện thoại ngừng nhận thông báo đẩy của tài khoản này).
+- **Cá nhân:** thẻ nhân viên (họ tên, mã, trạng thái, điện thoại, email); hai nhóm lối vào (mục chỉ hiện khi tài khoản có quyền):
+  - **Tự phục vụ:** Hồ sơ của tôi, Đề nghị sửa thông tin, Phiếu lương, Công của tôi, Đơn nghỉ phép, Đổi ca / làm thay, Ký số của tôi;
+  - **Công việc:** Lịch trực khoa, Giờ làm dự án, Báo cáo sự cố, Yêu cầu bảo trì, Ủy quyền duyệt.
+  Bên dưới: chọn ngôn ngữ, giao diện **Sáng / Tối / Theo máy**, máy chủ đang kết nối; **Đăng xuất** – app hỏi lại trước khi đăng xuất (điện thoại ngừng nhận thông báo đẩy của tài khoản này).
 - **Hồ sơ của tôi** (chỉ xem): thông tin cá nhân, **Hợp đồng lao động**, **Bằng cấp – chứng chỉ** (nhãn **Sắp hết hạn** trong 30 ngày / **Đã hết hạn**),
-  thử việc. Muốn sửa thông tin: gửi đề nghị ở **Hồ sơ của tôi** trên web.
+  thử việc. Muốn sửa thông tin: dùng **Đề nghị sửa thông tin**.
 - **Phiếu lương:** mỗi kỳ một thẻ – **Thực lĩnh** nổi bật, tổng thu nhập, khấu trừ, công hưởng lương; **Xem chi tiết các khoản** (thu nhập, khấu trừ).
   Chỉ kỳ lương đã cho phép xem.
+
+## Chức năng thêm (2026-12-06)
+
+- **Đề nghị sửa thông tin:** họ tên, ngày sinh, email, điện thoại, số CCCD.
+  - App chỉ gửi các trường đã đổi, kèm lý do, rồi trình duyệt ngay.
+  - Hồ sơ chỉ đổi khi Nhân sự duyệt.
+  - Đề nghị cần chứng từ (vd đổi họ tên) được giữ ở nháp: tải chứng từ trên web rồi trình. Đề nghị nháp có nút **Hủy đề nghị**.
+- **Công của tôi:** công từng ngày theo tháng (nút tháng trước / tháng sau), tổng ngày công và giờ.
+  - **Giải trình / điều chỉnh** một ngày: nhập số giờ đề nghị và lý do, rồi gửi duyệt.
+  - Công chỉ đổi khi giải trình được duyệt. Kỳ đã khóa thì máy chủ báo lỗi.
+- **Giờ làm dự án:**
+  - **Của tôi:** gửi duyệt dòng nháp hoặc bị trả lại.
+  - **Chờ tôi duyệt** (người phụ trách công việc / chủ dự án): **Duyệt** hoặc **Trả lại** kèm lý do.
+  - Ghi giờ mới làm trên web.
+- **Báo cáo sự cố:** thời điểm (mặc định lúc mở màn), mô tả, ảnh hưởng, xử lý ban đầu; bên dưới là danh sách sự cố gần đây trong phạm vi quyền.
+  Phân tích và hành động khắc phục làm trên web.
+- **Yêu cầu bảo trì:** các yêu cầu đang mở trên thiết bị bạn xem được (loại, hạn, **Quá hạn**). Báo hỏng ở màn **Thiết bị**.
+- **Lịch trực khoa:** bảng phân ca của khoa chính của bạn, theo ngày → ca → người.
+  - Chuyển **Kỳ trước / Kỳ sau**; ngày hôm nay có viền xanh.
+  - Mỗi kỳ hiện bản đã công bố, chưa có thì hiện bản mới nhất. Chỉ xem.
+- **Ủy quyền duyệt** (cần quyền ủy quyền):
+  - Tìm người nhận theo mã/họ tên, chọn **Từ ngày – Đến ngày** (tính trọn ngày Đến) rồi bấm **Ủy quyền**.
+  - Danh sách hiện ủy quyền cho đi và nhận về; **Thu hồi** trước hạn (không xóa).
+- **Ký số của tôi:** các lượt ký VNPT SmartCA (tệp, trạng thái, mã xác nhận khi đang chờ). Màn tự làm mới khi đang chờ xác nhận.
+- Ảnh đại diện và chụp chứng từ sẽ có ở bản app kèm camera (chấm công khuôn mặt, xác thực CCCD).
 
 ![Hồ sơ của tôi](images/mobile-12-ho-so.jpg) ![Phiếu lương](images/mobile-10-phieu-luong.jpg)
 
