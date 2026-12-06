@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode } from './helpers';
+import { apiUrl, bearer, collectErrors, devToken, loginAs, searchList, uniqueCode } from './helpers';
 
 /**
  * Duyệt theo cấp + "Đang chờ ai" (2026-11-28).
@@ -45,6 +45,7 @@ test('duyệt theo cấp: mẫu chuỗi cấp, văn bản hiện "Đang chờ" r
     // Trình soạn: mẫu "2 cấp" tạo hai bước theo cấp quản lý.
     await loginAs(page, fullUser);
     await page.goto('/sys/workflows');
+    await searchList(page, `QT-E2E-${run}`); // dữ liệu thử tích lũy: dòng mới có thể ở trang 2
     await page.getByRole('row').filter({ hasText: `QT-E2E-${run}` }).getByRole('button', { name: 'Phiên bản' }).click();
     await page.getByRole('button', { name: 'Tạo phiên bản nháp' }).click();
     const modal = page.locator('.ant-modal-wrap:visible .ant-modal-content').last();

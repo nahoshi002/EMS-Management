@@ -29,6 +29,7 @@ public static class DependencyInjection
         var texts = Localization.EmsTextProvider.For(configuration.GetConnectionString("Ems"));
         Ems.SharedKernel.Localization.Texts.UseProvider(texts);
         services.TryAddSingleton(texts);
+        services.TryAddSingleton<Application.Localization.ITranslationCatalog>(texts);
         services.TryAddScoped<ICurrentUser, AnonymousCurrentUser>();
         services.TryAddScoped<ICorrelationContext, DefaultCorrelationContext>();
         services.TryAddScoped<EmsDbContextServices>();

@@ -76,6 +76,7 @@ public sealed class PlatformModule : IModule
         MapSigning(api);
         OverrideEndpoints.MapOverride(api);
         WorkflowPolicyEndpoints.Map(api);
+        TranslationEndpoints.Map(api);
     }
 
     /// <summary>Module cấu hình (quyết định 2026-11-23): tham số tích hợp sửa trên màn hình, áp dụng ngay.</summary>

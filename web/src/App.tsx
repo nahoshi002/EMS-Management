@@ -104,6 +104,7 @@ const InstancesPage = lazy(() => import('@/features/sys/InstancesPage').then((m)
 const WorkflowReportPage = lazy(() => import('@/features/sys/InstancesPage').then((m) => ({ default: m.WorkflowReportPage })));
 const DelegationsPage = lazy(() => import('@/features/sys/SysPages').then((m) => ({ default: m.DelegationsPage })));
 const IntegrationPage = lazy(() => import('@/features/sys/SysPages').then((m) => ({ default: m.IntegrationPage })));
+const LanguageLibraryPage = lazy(() => import('@/features/sys/LanguageLibraryPage').then((m) => ({ default: m.LanguageLibraryPage })));
 const SettingsPage = lazy(() => import('@/features/sys/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AdminToolsPage = lazy(() => import('@/features/sys/AdminToolsPage').then((m) => ({ default: m.AdminToolsPage })));
 const WorkflowsPage = lazy(() => import('@/features/sys/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })));
@@ -249,6 +250,7 @@ export const routes: RouteObject[] = [
       { path: 'sys/imports', element: guard([P.importBatch.read], <ImportsPage />) },
       { path: 'sys/integration', element: guard([P.integrationMessage.read], <IntegrationPage />) },
       { path: 'sys/settings', element: guard([P.setting.read], <SettingsPage />) },
+      { path: 'sys/languages', element: guard([P.language.manage], <LanguageLibraryPage />) },
       { path: 'sys/admin-tools', element: guard([P.adminOverride.read, P.adminOverride.workflow, P.adminOverride.edit], <AdminToolsPage />) },
       { path: '*', element: <NotFound /> },
     ],

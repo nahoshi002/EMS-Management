@@ -549,7 +549,6 @@ namespace Ems.Modules.Platform.Infrastructure.Persistence.Migrations
                         .HasColumnName("Translation_Updated_By_User_ID");
 
                     b.Property<string>("Value")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("Translation_Value");
 

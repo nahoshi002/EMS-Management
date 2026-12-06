@@ -10,7 +10,7 @@ namespace Ems.BuildingBlocks.Infrastructure.Localization;
 /// (2) bản gốc đi kèm mã – tệp <c>Localization/&lt;lang&gt;.json</c> nhúng trong từng assembly Ems.* ({ "câu tiếng Việt": "bản dịch" }).
 /// Bản sửa nạp lại mỗi 30 giây và ngay khi lưu (<see cref="ReloadNow"/>) – cùng cách với cấu hình trên màn hình.
 /// </summary>
-public sealed class EmsTextProvider : ITextProvider, IDisposable
+public sealed class EmsTextProvider : ITextProvider, Application.Localization.ITranslationCatalog, IDisposable
 {
     public const string ServerKeyPrefix = "server:";
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
@@ -57,6 +57,17 @@ public sealed class EmsTextProvider : ITextProvider, IDisposable
         _overrides.Where(o => o.Key.Language == language && o.Key.Key.StartsWith(prefix, StringComparison.Ordinal))
             .ToDictionary(o => o.Key.Key[prefix.Length..], o => o.Value);
 
+    /// <summary>Thư viện ngôn ngữ: mọi msgid của máy chủ → bản gốc (tiếng Việt = chính câu đó; danh sách msgid lấy từ bản tiếng Anh).</summary>
+    public IReadOnlyDictionary<string, string> Server(string language)
+    {
+        var english = Catalog(Languages.English);
+        if (language == Languages.English) return english;
+        var own = Catalog(language);
+        return english.Keys.ToDictionary(k => k, k => own.TryGetValue(k, out var text) ? text : k, StringComparer.Ordinal);
+    }
+
+    void Application.Localization.ITranslationCatalog.Reload() => ReloadNow();
+
     /// <summary>Bản gốc của một ngôn ngữ (test phủ bản dịch).</summary>
     public IReadOnlyDictionary<string, string> Catalog(string language) =>
         _catalogs.TryGetValue(language, out var catalog) ? catalog : new Dictionary<string, string>();
@@ -96,7 +107,7 @@ public sealed class EmsTextProvider : ITextProvider, IDisposable
             // Toàn hệ thống cài đặt: cùng khóa ở nhiều công ty → bản sửa sau cùng thắng (như System_Setting).
             command.CommandText = """
                 IF OBJECT_ID(N'[Platform].[Translation]') IS NOT NULL
-                SELECT Translation_Language, Translation_Key, Translation_Value FROM [Platform].[Translation]
+                SELECT Translation_Language, Translation_Key, Translation_Value FROM [Platform].[Translation] WHERE Translation_Value IS NOT NULL
                 ORDER BY COALESCE(Translation_Updated_At, Translation_Created_At)
                 """;
             using var reader = command.ExecuteReader();

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { setLanguage, toLanguage } from '@/i18n';
+import { loadOverrides, setLanguage, toLanguage } from '@/i18n';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, configureApi, onUnauthorized, unwrap, type Schemas } from '@/api/client';
+import { api, configureApi, normalizeServerUrl, onUnauthorized, unwrap, type Schemas } from '@/api/client';
 import { clearDownloadedDocuments } from '@/lib/documents';
 import { registerForPush, unregisterPush } from '@/lib/push';
 import { createTokenSource, signInWithBrowser, signOutOnServer } from './oidc';
@@ -27,6 +27,7 @@ const AuthContext = createContext<AuthState | null>(null);
 
 /** Gắn phiên vào API: OIDC có refresh token thì tự làm mới; Dev-Token dùng token cố định. */
 function attachSession(server: string, session: StoredSession): void {
+  void loadOverrides(normalizeServerUrl(server)); // bản sửa chữ app của Thư viện ngôn ngữ (ADR-0013)
   configureApi(
     server,
     session.refreshToken ? createTokenSource(server, session, (s) => (s ? sessionStore.save(s) : sessionStore.clear())) : session.accessToken,

@@ -13,7 +13,7 @@ public sealed record TranslationDto(
     Guid Id,
     string Language,
     string Key,
-    string Value,
+    string? Value,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     string RowVersion) : IVersionedDto;

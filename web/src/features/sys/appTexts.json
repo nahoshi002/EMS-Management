@@ -1,0 +1,1498 @@
+{
+  "appName": {
+    "vi": "EMS NAH",
+    "en": "EMS NAH"
+  },
+  "common.cancel": {
+    "vi": "Hủy",
+    "en": "Cancel"
+  },
+  "common.clearSearch": {
+    "vi": "Xóa ô tìm",
+    "en": "Clear search"
+  },
+  "common.close": {
+    "vi": "Đóng",
+    "en": "Close"
+  },
+  "common.confirm": {
+    "vi": "Xác nhận",
+    "en": "Confirm"
+  },
+  "common.done": {
+    "vi": "Đã xong.",
+    "en": "Done."
+  },
+  "common.empty": {
+    "vi": "Không có dữ liệu.",
+    "en": "No data."
+  },
+  "common.loading": {
+    "vi": "Đang tải…",
+    "en": "Loading…"
+  },
+  "common.noMatch": {
+    "vi": "Không có mục nào khớp từ khóa.",
+    "en": "No items match your search."
+  },
+  "common.pickDate": {
+    "vi": "Chọn ngày",
+    "en": "Pick a date"
+  },
+  "common.pickTime": {
+    "vi": "Chọn giờ",
+    "en": "Pick a time"
+  },
+  "common.required": {
+    "vi": "Bắt buộc nhập.",
+    "en": "Required."
+  },
+  "common.retry": {
+    "vi": "Thử lại",
+    "en": "Retry"
+  },
+  "common.save": {
+    "vi": "Lưu",
+    "en": "Save"
+  },
+  "common.search": {
+    "vi": "Tìm kiếm",
+    "en": "Search"
+  },
+  "common.searchPlaceholder": {
+    "vi": "Tìm (gõ không cần dấu)…",
+    "en": "Search (accents optional)…"
+  },
+  "equipment.book": {
+    "vi": "Đặt lịch",
+    "en": "Book"
+  },
+  "equipment.booked": {
+    "vi": "Đã đặt lịch.",
+    "en": "Booked."
+  },
+  "equipment.cancelBooking": {
+    "vi": "Hủy lịch",
+    "en": "Cancel booking"
+  },
+  "equipment.cancelled": {
+    "vi": "Đã hủy lịch đặt.",
+    "en": "Booking cancelled."
+  },
+  "equipment.complete": {
+    "vi": "Kết thúc",
+    "en": "Finish"
+  },
+  "equipment.completed": {
+    "vi": "Đã kết thúc sử dụng.",
+    "en": "Use finished."
+  },
+  "equipment.date": {
+    "vi": "Ngày",
+    "en": "Date"
+  },
+  "equipment.faultReported": {
+    "vi": "Đã báo hỏng – thiết bị tạm dừng sử dụng.",
+    "en": "Fault reported – the equipment is out of service."
+  },
+  "equipment.from": {
+    "vi": "Từ giờ",
+    "en": "From"
+  },
+  "equipment.invalidTime": {
+    "vi": "Chọn ngày và giờ; giờ kết thúc phải sau giờ bắt đầu.",
+    "en": "Choose a date and times; the end time must be after the start time."
+  },
+  "equipment.myBookings": {
+    "vi": "Lịch đặt của tôi",
+    "en": "My bookings"
+  },
+  "equipment.noBookings": {
+    "vi": "Bạn chưa có lịch đặt thiết bị.",
+    "en": "You have no equipment bookings."
+  },
+  "equipment.notEligible": {
+    "vi": "Thiết bị chưa đủ điều kiện sử dụng:",
+    "en": "This equipment is not eligible for use:"
+  },
+  "equipment.notFound": {
+    "vi": "Không tìm thấy thiết bị.",
+    "en": "No equipment found."
+  },
+  "equipment.recent": {
+    "vi": "Gần đây",
+    "en": "Recent"
+  },
+  "equipment.reportFault": {
+    "vi": "Báo hỏng",
+    "en": "Report fault"
+  },
+  "equipment.search": {
+    "vi": "Tìm thiết bị theo mã hoặc tên",
+    "en": "Search equipment by code or name"
+  },
+  "equipment.searchPlaceholder": {
+    "vi": "Gõ ít nhất 2 ký tự",
+    "en": "Type at least 2 characters"
+  },
+  "equipment.start": {
+    "vi": "Bắt đầu dùng",
+    "en": "Start using"
+  },
+  "equipment.started": {
+    "vi": "Đã bắt đầu sử dụng.",
+    "en": "Use started."
+  },
+  "equipment.statuses.Booked": {
+    "vi": "Đã đặt",
+    "en": "Booked"
+  },
+  "equipment.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "equipment.statuses.Completed": {
+    "vi": "Đã xong",
+    "en": "Completed"
+  },
+  "equipment.statuses.In_Use": {
+    "vi": "Đang dùng",
+    "en": "In use"
+  },
+  "equipment.technical.Faulty": {
+    "vi": "Hỏng",
+    "en": "Faulty"
+  },
+  "equipment.technical.Operational": {
+    "vi": "Hoạt động tốt",
+    "en": "Operational"
+  },
+  "equipment.technical.Under_Maintenance": {
+    "vi": "Đang bảo trì",
+    "en": "Under maintenance"
+  },
+  "equipment.title": {
+    "vi": "Thiết bị",
+    "en": "Equipment"
+  },
+  "equipment.to": {
+    "vi": "Đến giờ",
+    "en": "To"
+  },
+  "errors.forbidden": {
+    "vi": "Bạn không có quyền thực hiện thao tác này.",
+    "en": "You do not have permission to do this."
+  },
+  "errors.network": {
+    "vi": "Không kết nối được máy chủ. Kiểm tra mạng hoặc địa chỉ máy chủ.",
+    "en": "Cannot reach the server. Check your network or the server address."
+  },
+  "errors.unknown": {
+    "vi": "Có lỗi xảy ra. Vui lòng thử lại.",
+    "en": "Something went wrong. Please try again."
+  },
+  "home.danger": {
+    "vi": "Cần xử lý",
+    "en": "Needs action"
+  },
+  "home.documents": {
+    "vi": "Văn bản",
+    "en": "Documents"
+  },
+  "home.equipment": {
+    "vi": "Thiết bị",
+    "en": "Equipment"
+  },
+  "home.hasShift": {
+    "vi": "Có ca làm",
+    "en": "On shift"
+  },
+  "home.leave": {
+    "vi": "Xin nghỉ",
+    "en": "Leave"
+  },
+  "home.noShiftToday": {
+    "vi": "Hôm nay không có ca",
+    "en": "No shift today"
+  },
+  "home.payslips": {
+    "vi": "Phiếu lương",
+    "en": "Payslips"
+  },
+  "home.profile": {
+    "vi": "Hồ sơ",
+    "en": "Profile"
+  },
+  "home.punch": {
+    "vi": "Chấm công",
+    "en": "Punch"
+  },
+  "home.quick": {
+    "vi": "Thao tác nhanh",
+    "en": "Quick actions"
+  },
+  "home.stats": {
+    "vi": "Số liệu của tôi",
+    "en": "My figures"
+  },
+  "home.swaps": {
+    "vi": "Đổi ca",
+    "en": "Shift swap"
+  },
+  "home.todayShift": {
+    "vi": "Ca hôm nay",
+    "en": "Today's shift"
+  },
+  "home.warning": {
+    "vi": "Cần chú ý",
+    "en": "Needs attention"
+  },
+  "home.widgets.AST.Equipment_Not_Operational": {
+    "vi": "Thiết bị hỏng / đang bảo trì",
+    "en": "Equipment faulty / under maintenance"
+  },
+  "home.widgets.AST.Maintenance_Open": {
+    "vi": "Yêu cầu bảo trì đang mở",
+    "en": "Open maintenance requests"
+  },
+  "home.widgets.CASE.My_Open": {
+    "vi": "Hồ sơ khiếu nại tôi chủ trì",
+    "en": "Cases I own"
+  },
+  "home.widgets.CASE.Open": {
+    "vi": "Hồ sơ khiếu nại đang xử lý",
+    "en": "Cases in progress"
+  },
+  "home.widgets.CASE.Sla_Overdue": {
+    "vi": "Hồ sơ quá hạn SLA (nhận trong 12 tháng)",
+    "en": "Cases past SLA (received in last 12 months)"
+  },
+  "home.widgets.CER.Credentials_Expired": {
+    "vi": "Chứng chỉ hành nghề đã hết hạn",
+    "en": "Expired practising credentials"
+  },
+  "home.widgets.CER.Credentials_Expiring": {
+    "vi": "Chứng chỉ hết hạn trong 30 ngày",
+    "en": "Credentials expiring within 30 days"
+  },
+  "home.widgets.CRM.Care_Tasks_Due": {
+    "vi": "Việc chăm sóc đến hạn và quá hạn",
+    "en": "Care tasks due and overdue"
+  },
+  "home.widgets.CRM.New_Customers_Month": {
+    "vi": "Khách hàng mới tháng này",
+    "en": "New customers this month"
+  },
+  "home.widgets.CRM.Satisfaction_30d": {
+    "vi": "Điểm hài lòng 30 ngày",
+    "en": "Satisfaction score, 30 days"
+  },
+  "home.widgets.DOC.Assignments_Overdue": {
+    "vi": "Việc giao xử lý quá hạn",
+    "en": "Overdue assignments"
+  },
+  "home.widgets.DOC.Documents_Unpublished": {
+    "vi": "Văn bản chờ phát hành",
+    "en": "Documents awaiting publication"
+  },
+  "home.widgets.DOC.My_Assignments": {
+    "vi": "Văn bản được giao xử lý",
+    "en": "Documents assigned to me"
+  },
+  "home.widgets.DOC.My_Reads": {
+    "vi": "Văn bản cần đọc và xác nhận",
+    "en": "Documents to read and confirm"
+  },
+  "home.widgets.DOC.Retention_Due": {
+    "vi": "Văn bản đến hạn lưu trữ",
+    "en": "Documents due for archiving"
+  },
+  "home.widgets.EML.Channel_Failed": {
+    "vi": "Tin SMS / Zalo gửi lỗi",
+    "en": "Failed SMS / Zalo messages"
+  },
+  "home.widgets.EML.My_Unread_Notifications": {
+    "vi": "Thông báo chưa đọc",
+    "en": "Unread notifications"
+  },
+  "home.widgets.EQC.Certificates_Expired": {
+    "vi": "Kiểm định / hiệu chuẩn đã hết hạn",
+    "en": "Expired inspections / calibrations"
+  },
+  "home.widgets.EQC.Certificates_Expiring": {
+    "vi": "Kiểm định / hiệu chuẩn hết hạn trong 30 ngày",
+    "en": "Inspections / calibrations expiring within 30 days"
+  },
+  "home.widgets.FIN.Budget_Used": {
+    "vi": "Ngân sách đang hiệu lực đã dùng",
+    "en": "Active budget used"
+  },
+  "home.widgets.FIN.Debts_Overdue": {
+    "vi": "Công nợ quá hạn",
+    "en": "Overdue debts"
+  },
+  "home.widgets.FIN.Requests_Unpaid": {
+    "vi": "Đề nghị đã duyệt chưa chi xong",
+    "en": "Approved requests not fully paid"
+  },
+  "home.widgets.HR.Change_Requests_Pending": {
+    "vi": "Yêu cầu đổi thông tin chờ duyệt",
+    "en": "Info change requests pending approval"
+  },
+  "home.widgets.HR.Contracts_Expiring": {
+    "vi": "Hợp đồng hết hạn trong 30 ngày",
+    "en": "Contracts expiring within 30 days"
+  },
+  "home.widgets.HR.Headcount": {
+    "vi": "Nhân sự đang làm việc",
+    "en": "Active employees"
+  },
+  "home.widgets.HR.Probation_Ending": {
+    "vi": "Thử việc kết thúc trong 30 ngày",
+    "en": "Probations ending within 30 days"
+  },
+  "home.widgets.IAM.Users_Locked": {
+    "vi": "Tài khoản đang khóa",
+    "en": "Locked accounts"
+  },
+  "home.widgets.INV.Stock_Alerts": {
+    "vi": "Cảnh báo tồn kho",
+    "en": "Stock alerts"
+  },
+  "home.widgets.PAY.Latest_Gross": {
+    "vi": "Tổng thu nhập bảng lương gần nhất",
+    "en": "Gross income, latest payroll"
+  },
+  "home.widgets.PAY.Periods_In_Progress": {
+    "vi": "Bảng lương chưa hoàn tất",
+    "en": "Payrolls in progress"
+  },
+  "home.widgets.PRJ.My_Hours_Week": {
+    "vi": "Giờ công dự án tuần này",
+    "en": "Project hours this week"
+  },
+  "home.widgets.PRJ.Projects_Active": {
+    "vi": "Dự án đang thực hiện",
+    "en": "Active projects"
+  },
+  "home.widgets.PRJ.Tasks_Overdue": {
+    "vi": "Công việc dự án trễ hạn",
+    "en": "Overdue project tasks"
+  },
+  "home.widgets.PUR.Orders_Awaiting_Receipt": {
+    "vi": "Đơn mua chờ nhận hàng",
+    "en": "Purchase orders awaiting receipt"
+  },
+  "home.widgets.PUR.Requests_Awaiting_Order": {
+    "vi": "Đề nghị mua đã duyệt chưa lập đơn",
+    "en": "Approved requisitions without a PO"
+  },
+  "home.widgets.RSK.Actions_Overdue": {
+    "vi": "Hành động khắc phục quá hạn",
+    "en": "Overdue corrective actions"
+  },
+  "home.widgets.RSK.Incidents_Month": {
+    "vi": "Sự cố tháng này",
+    "en": "Incidents this month"
+  },
+  "home.widgets.RSK.Risks_Review_Due": {
+    "vi": "Rủi ro đến hạn xem lại",
+    "en": "Risks due for review"
+  },
+  "home.widgets.SYS.Imports_Waiting": {
+    "vi": "Lô nhập dữ liệu chờ ghi",
+    "en": "Import batches awaiting commit"
+  },
+  "home.widgets.SYS.Integration_Attention": {
+    "vi": "Tin tích hợp cần xử lý",
+    "en": "Integration messages needing attention"
+  },
+  "home.widgets.SYS.My_Pending_Tasks": {
+    "vi": "Việc chờ tôi duyệt",
+    "en": "Awaiting my approval"
+  },
+  "home.widgets.TIME.Clocks_Offline": {
+    "vi": "Máy chấm công mất kết nối",
+    "en": "Time clocks offline"
+  },
+  "home.widgets.TIME.Leave_Today": {
+    "vi": "Nghỉ phép hôm nay",
+    "en": "On leave today"
+  },
+  "home.widgets.TIME.Mobile_Punches_Pending": {
+    "vi": "Chấm công điện thoại chờ duyệt",
+    "en": "Mobile punches pending approval"
+  },
+  "home.widgets.TIME.My_Attendance_Month": {
+    "vi": "Ngày công tháng này",
+    "en": "Workdays this month"
+  },
+  "home.widgets.TIME.My_Shifts_Week": {
+    "vi": "Ca làm của tôi 7 ngày tới",
+    "en": "My shifts, next 7 days"
+  },
+  "home.widgets.TIME.My_Swaps_To_Answer": {
+    "vi": "Đổi ca chờ tôi đồng ý",
+    "en": "Shift swaps awaiting my answer"
+  },
+  "home.widgets.TIME.Periods_Open": {
+    "vi": "Kỳ công đang mở",
+    "en": "Open attendance periods"
+  },
+  "home.widgets.TIME.Rosters_Next_Month": {
+    "vi": "Bảng phân ca tháng sau đã công bố",
+    "en": "Next month's rosters published"
+  },
+  "home.widgets.TIME.Swaps_Pending_Approval": {
+    "vi": "Đổi ca chờ duyệt",
+    "en": "Shift swaps pending approval"
+  },
+  "home.widgets.TIME.Today_Attendance": {
+    "vi": "Có mặt hôm nay",
+    "en": "Present today"
+  },
+  "home.widgets.TIME.Understaffed_Week": {
+    "vi": "Ca thiếu định biên 7 ngày tới",
+    "en": "Understaffed shifts, next 7 days"
+  },
+  "home.widgets.TRN.Commitments": {
+    "vi": "Cam kết đào tạo đang hiệu lực",
+    "en": "Active training commitments"
+  },
+  "home.widgets.TRN.Courses_Upcoming": {
+    "vi": "Khóa học khai giảng trong 30 ngày",
+    "en": "Courses starting within 30 days"
+  },
+  "home.widgets.TRN.Needs_Open": {
+    "vi": "Nhu cầu đào tạo đang mở",
+    "en": "Open training needs"
+  },
+  "language.en": {
+    "vi": "English",
+    "en": "English"
+  },
+  "language.label": {
+    "vi": "Ngôn ngữ",
+    "en": "Language"
+  },
+  "language.vi": {
+    "vi": "Tiếng Việt",
+    "en": "Tiếng Việt"
+  },
+  "leave.cancel": {
+    "vi": "Hủy đơn",
+    "en": "Cancel request"
+  },
+  "leave.cancelSubmitted": {
+    "vi": "Đã gửi đề nghị hủy vào quy trình duyệt.",
+    "en": "Cancellation request submitted for approval."
+  },
+  "leave.cancelled": {
+    "vi": "Đã hủy đơn nghỉ.",
+    "en": "Leave request cancelled."
+  },
+  "leave.created": {
+    "vi": "Đã gửi đơn nghỉ vào quy trình duyệt.",
+    "en": "Leave request submitted for approval."
+  },
+  "leave.from": {
+    "vi": "Từ ngày",
+    "en": "From"
+  },
+  "leave.invalidDate": {
+    "vi": "Chọn ngày bắt đầu và ngày kết thúc; ngày kết thúc không được trước ngày bắt đầu.",
+    "en": "Choose a start and end date; the end date cannot be before the start date."
+  },
+  "leave.mine": {
+    "vi": "Đơn của tôi",
+    "en": "My requests"
+  },
+  "leave.new": {
+    "vi": "Tạo đơn nghỉ",
+    "en": "New leave request"
+  },
+  "leave.none": {
+    "vi": "Chưa có đơn nghỉ nào.",
+    "en": "No leave requests yet."
+  },
+  "leave.quick": {
+    "vi": "Chọn nhanh",
+    "en": "Quick pick"
+  },
+  "leave.reason": {
+    "vi": "Lý do",
+    "en": "Reason"
+  },
+  "leave.requestCancel": {
+    "vi": "Xin hủy",
+    "en": "Request cancellation"
+  },
+  "leave.statuses.Approved": {
+    "vi": "Đã duyệt",
+    "en": "Approved"
+  },
+  "leave.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "leave.statuses.Draft": {
+    "vi": "Nháp",
+    "en": "Draft"
+  },
+  "leave.statuses.Pending_Approval": {
+    "vi": "Chờ duyệt",
+    "en": "Pending approval"
+  },
+  "leave.statuses.Pending_Cancellation": {
+    "vi": "Chờ duyệt hủy",
+    "en": "Cancellation pending"
+  },
+  "leave.statuses.Rejected": {
+    "vi": "Từ chối",
+    "en": "Rejected"
+  },
+  "leave.submitNow": {
+    "vi": "Lưu và trình duyệt",
+    "en": "Save and submit"
+  },
+  "leave.title": {
+    "vi": "Đơn nghỉ phép",
+    "en": "Leave Requests"
+  },
+  "leave.to": {
+    "vi": "Đến ngày",
+    "en": "To"
+  },
+  "leave.today": {
+    "vi": "Hôm nay",
+    "en": "Today"
+  },
+  "leave.tomorrow": {
+    "vi": "Ngày mai",
+    "en": "Tomorrow"
+  },
+  "leave.twoDays": {
+    "vi": "2 ngày từ mai",
+    "en": "2 days from tomorrow"
+  },
+  "leave.type": {
+    "vi": "Loại nghỉ",
+    "en": "Leave type"
+  },
+  "leave.types.Annual": {
+    "vi": "Phép năm",
+    "en": "Annual leave"
+  },
+  "leave.types.Sick": {
+    "vi": "Ốm",
+    "en": "Sick leave"
+  },
+  "leave.types.Unpaid": {
+    "vi": "Không lương",
+    "en": "Unpaid leave"
+  },
+  "login.companyCode": {
+    "vi": "Mã công ty",
+    "en": "Company code"
+  },
+  "login.devSubmit": {
+    "vi": "Đăng nhập nhanh (Dev-Token)",
+    "en": "Quick sign-in (Dev-Token)"
+  },
+  "login.devTitle": {
+    "vi": "Bản phát triển",
+    "en": "Development build"
+  },
+  "login.expired": {
+    "vi": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+    "en": "Your session has expired. Please sign in again."
+  },
+  "login.failed": {
+    "vi": "Không đăng nhập được.",
+    "en": "Could not sign in."
+  },
+  "login.hint": {
+    "vi": "Trang đăng nhập EMS sẽ mở trong trình duyệt: nhập mã công ty, tên đăng nhập và mật khẩu.",
+    "en": "The EMS sign-in page will open in your browser: enter the company code, username and password."
+  },
+  "login.loginName": {
+    "vi": "Tên đăng nhập",
+    "en": "Username"
+  },
+  "login.server": {
+    "vi": "Địa chỉ máy chủ",
+    "en": "Server address"
+  },
+  "login.serverHint": {
+    "vi": "Ví dụ: https://ems.benhvien.vn hoặc 192.168.1.10:5080 (do bộ phận CNTT cung cấp).",
+    "en": "E.g. https://ems.benhvien.vn or 192.168.1.10:5080 (provided by your IT department)."
+  },
+  "login.submit": {
+    "vi": "Đăng nhập",
+    "en": "Sign in"
+  },
+  "login.subtitle": {
+    "vi": "Hệ thống quản trị nội bộ",
+    "en": "Internal management system"
+  },
+  "login.title": {
+    "vi": "Đăng nhập EMS",
+    "en": "Sign in to EMS"
+  },
+  "me.code": {
+    "vi": "Mã nhân viên",
+    "en": "Employee code"
+  },
+  "me.deduction": {
+    "vi": "Khấu trừ",
+    "en": "Deductions"
+  },
+  "me.email": {
+    "vi": "Email",
+    "en": "Email"
+  },
+  "me.gross": {
+    "vi": "Tổng thu nhập",
+    "en": "Gross income"
+  },
+  "me.logout": {
+    "vi": "Đăng xuất",
+    "en": "Sign out"
+  },
+  "me.logoutConfirm": {
+    "vi": "Đăng xuất khỏi EMS trên máy này? Máy sẽ ngừng nhận thông báo đẩy của tài khoản.",
+    "en": "Sign out of EMS on this device? It will stop receiving push notifications for this account."
+  },
+  "me.net": {
+    "vi": "Thực lĩnh",
+    "en": "Net pay"
+  },
+  "me.noEmployee": {
+    "vi": "Tài khoản chưa gắn với hồ sơ nhân viên.",
+    "en": "This account is not linked to an employee record."
+  },
+  "me.noPayslips": {
+    "vi": "Chưa có phiếu lương.",
+    "en": "No payslips yet."
+  },
+  "me.payslips": {
+    "vi": "Phiếu lương",
+    "en": "Payslips"
+  },
+  "me.payslipsHint": {
+    "vi": "Thực lĩnh và chi tiết từng kỳ lương",
+    "en": "Net pay and details for each payroll period"
+  },
+  "me.phone": {
+    "vi": "Điện thoại",
+    "en": "Phone"
+  },
+  "me.profile": {
+    "vi": "Hồ sơ của tôi",
+    "en": "My profile"
+  },
+  "me.profileHint": {
+    "vi": "Thông tin, hợp đồng, bằng cấp – chứng chỉ",
+    "en": "Details, contracts, qualifications – credentials"
+  },
+  "me.serverLabel": {
+    "vi": "Máy chủ đang kết nối",
+    "en": "Connected server"
+  },
+  "me.statuses.Active": {
+    "vi": "Đang làm việc",
+    "en": "Active"
+  },
+  "me.statuses.Draft": {
+    "vi": "Nháp",
+    "en": "Draft"
+  },
+  "me.statuses.Inactive": {
+    "vi": "Đã nghỉ",
+    "en": "Left"
+  },
+  "me.title": {
+    "vi": "Cá nhân",
+    "en": "Me"
+  },
+  "me.version": {
+    "vi": "EMS NAH · app di động",
+    "en": "EMS NAH · mobile app"
+  },
+  "misc.mapKeyRejected": {
+    "vi": "Google Maps từ chối API key (kiểm tra key và tên miền được phép).",
+    "en": "Google Maps rejected the API key (check the key and allowed domains)."
+  },
+  "misc.mapTitle": {
+    "vi": "Bản đồ vùng chấm công",
+    "en": "Attendance zone map"
+  },
+  "misc.myPosition": {
+    "vi": "Vị trí của bạn",
+    "en": "Your location"
+  },
+  "notifications.all": {
+    "vi": "Tất cả",
+    "en": "All"
+  },
+  "notifications.categories.Case": {
+    "vi": "Khiếu nại – Khách hàng",
+    "en": "Cases – Customers"
+  },
+  "notifications.categories.Document": {
+    "vi": "Văn bản",
+    "en": "Documents"
+  },
+  "notifications.categories.Equipment": {
+    "vi": "Thiết bị",
+    "en": "Equipment"
+  },
+  "notifications.categories.Other": {
+    "vi": "Khác",
+    "en": "Other"
+  },
+  "notifications.categories.Personnel": {
+    "vi": "Nhân sự – Đào tạo",
+    "en": "HR – Training"
+  },
+  "notifications.categories.Schedule": {
+    "vi": "Ca trực – Chấm công",
+    "en": "Shifts – Attendance"
+  },
+  "notifications.categoriesShort.Case": {
+    "vi": "Khiếu nại",
+    "en": "Cases"
+  },
+  "notifications.categoriesShort.Document": {
+    "vi": "Văn bản",
+    "en": "Documents"
+  },
+  "notifications.categoriesShort.Equipment": {
+    "vi": "Thiết bị",
+    "en": "Equipment"
+  },
+  "notifications.categoriesShort.Other": {
+    "vi": "Khác",
+    "en": "Other"
+  },
+  "notifications.categoriesShort.Personnel": {
+    "vi": "Nhân sự",
+    "en": "HR"
+  },
+  "notifications.categoriesShort.Schedule": {
+    "vi": "Ca trực",
+    "en": "Shifts"
+  },
+  "notifications.justNow": {
+    "vi": "Vừa xong",
+    "en": "Just now"
+  },
+  "notifications.markAllRead": {
+    "vi": "Đọc tất cả",
+    "en": "Mark all read"
+  },
+  "notifications.markCategoryRead": {
+    "vi": "Đọc cả nhóm",
+    "en": "Mark group read"
+  },
+  "notifications.markRead": {
+    "vi": "Đánh dấu đã đọc",
+    "en": "Mark as read"
+  },
+  "notifications.more": {
+    "vi": "Xem thêm",
+    "en": "Show more"
+  },
+  "notifications.none": {
+    "vi": "Chưa có thông báo.",
+    "en": "No notifications yet."
+  },
+  "notifications.noneUnread": {
+    "vi": "Bạn đã đọc hết thông báo.",
+    "en": "You're all caught up."
+  },
+  "notifications.openHint": {
+    "vi": "Mở màn hình liên quan",
+    "en": "Open related screen"
+  },
+  "notifications.read": {
+    "vi": "Đã đọc",
+    "en": "Read"
+  },
+  "notifications.title": {
+    "vi": "Thông báo",
+    "en": "Notifications"
+  },
+  "notifications.unread": {
+    "vi": "Chưa đọc",
+    "en": "Unread"
+  },
+  "payslip.baseSalary": {
+    "vi": "Lương cơ bản",
+    "en": "Base salary"
+  },
+  "payslip.deductions": {
+    "vi": "Các khoản khấu trừ",
+    "en": "Deductions"
+  },
+  "payslip.earnings": {
+    "vi": "Các khoản thu nhập",
+    "en": "Earnings"
+  },
+  "payslip.hideDetail": {
+    "vi": "Thu gọn",
+    "en": "Collapse"
+  },
+  "payslip.overtime": {
+    "vi": "Làm thêm",
+    "en": "Overtime"
+  },
+  "payslip.paidDays": {
+    "vi": "Công hưởng lương",
+    "en": "Paid days"
+  },
+  "payslip.showDetail": {
+    "vi": "Xem chi tiết các khoản",
+    "en": "Show pay item details"
+  },
+  "payslip.statuses.Approved": {
+    "vi": "Đã duyệt",
+    "en": "Approved"
+  },
+  "payslip.statuses.Closed": {
+    "vi": "Đã khóa",
+    "en": "Closed"
+  },
+  "payslip.statuses.Paid": {
+    "vi": "Đã trả",
+    "en": "Paid"
+  },
+  "payslip.statuses.Partially_Paid": {
+    "vi": "Đã trả một phần",
+    "en": "Partially paid"
+  },
+  "payslip.statuses.Payment_Requested": {
+    "vi": "Đang chi trả",
+    "en": "Being paid"
+  },
+  "profile.birthDate": {
+    "vi": "Ngày sinh",
+    "en": "Date of birth"
+  },
+  "profile.contractStatuses.Active": {
+    "vi": "Đang hiệu lực",
+    "en": "In effect"
+  },
+  "profile.contractStatuses.Draft": {
+    "vi": "Nháp",
+    "en": "Draft"
+  },
+  "profile.contractStatuses.Expired": {
+    "vi": "Hết hạn",
+    "en": "Expired"
+  },
+  "profile.contractStatuses.Pending_Approval": {
+    "vi": "Chờ duyệt",
+    "en": "Pending approval"
+  },
+  "profile.contractStatuses.Terminated": {
+    "vi": "Chấm dứt",
+    "en": "Terminated"
+  },
+  "profile.contracts": {
+    "vi": "Hợp đồng lao động",
+    "en": "Employment contracts"
+  },
+  "profile.credentials": {
+    "vi": "Bằng cấp – chứng chỉ",
+    "en": "Qualifications – credentials"
+  },
+  "profile.editHint": {
+    "vi": "Cần sửa thông tin? Gửi đề nghị sửa ở mục Hồ sơ của tôi trên web.",
+    "en": "Need to change something? Send a change request under My profile on the web."
+  },
+  "profile.expired": {
+    "vi": "Đã hết hạn",
+    "en": "Expired"
+  },
+  "profile.expiringSoon": {
+    "vi": "Sắp hết hạn",
+    "en": "Expiring soon"
+  },
+  "profile.hireDate": {
+    "vi": "Ngày vào làm",
+    "en": "Hire date"
+  },
+  "profile.indefinite": {
+    "vi": "không thời hạn",
+    "en": "indefinite"
+  },
+  "profile.name": {
+    "vi": "Họ tên",
+    "en": "Full name"
+  },
+  "profile.noContracts": {
+    "vi": "Chưa có hợp đồng.",
+    "en": "No contracts yet."
+  },
+  "profile.noCredentials": {
+    "vi": "Chưa có bằng cấp, chứng chỉ.",
+    "en": "No qualifications or credentials yet."
+  },
+  "profile.noExpiry": {
+    "vi": "Không thời hạn",
+    "en": "No expiry"
+  },
+  "profile.personal": {
+    "vi": "Thông tin cá nhân",
+    "en": "Personal details"
+  },
+  "profile.probationStatuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "profile.probationStatuses.Failed": {
+    "vi": "Không đạt",
+    "en": "Failed"
+  },
+  "profile.probationStatuses.Ongoing": {
+    "vi": "Đang thử việc",
+    "en": "On probation"
+  },
+  "profile.probationStatuses.Passed": {
+    "vi": "Đạt",
+    "en": "Passed"
+  },
+  "profile.probations": {
+    "vi": "Thử việc",
+    "en": "Probation"
+  },
+  "profile.valid": {
+    "vi": "Còn hiệu lực",
+    "en": "Valid"
+  },
+  "profile.verification.Draft": {
+    "vi": "Nháp",
+    "en": "Draft"
+  },
+  "profile.verification.Pending": {
+    "vi": "Chờ xác minh",
+    "en": "Pending verification"
+  },
+  "profile.verification.Rejected": {
+    "vi": "Không đạt xác minh",
+    "en": "Verification failed"
+  },
+  "profile.verification.Verified": {
+    "vi": "Đã xác minh",
+    "en": "Verified"
+  },
+  "punch.button": {
+    "vi": "Chấm công ngay",
+    "en": "Punch now"
+  },
+  "punch.hint": {
+    "vi": "Đứng trong khu vực bệnh viện và bật định vị. Ngoài khu vực, vị trí giả lập hoặc không có vị trí thì lượt vẫn được ghi nhưng chờ quản lý duyệt.",
+    "en": "Stand inside the hospital area with location turned on. Outside the area, with a mocked location or no location, the punch is still recorded but needs manager approval."
+  },
+  "punch.history": {
+    "vi": "Lượt chấm 7 ngày gần nhất",
+    "en": "Punches, last 7 days"
+  },
+  "punch.locationDenied": {
+    "vi": "Bạn chưa cho phép dùng vị trí: lượt sẽ chờ quản lý duyệt.",
+    "en": "Location access is not allowed: the punch will need manager approval."
+  },
+  "punch.locationUnavailable": {
+    "vi": "Không lấy được vị trí: lượt sẽ chờ quản lý duyệt.",
+    "en": "Could not get your location: the punch will need manager approval."
+  },
+  "punch.noPermission": {
+    "vi": "Tài khoản chưa được cấp quyền chấm công trên điện thoại.",
+    "en": "Your account is not allowed to punch from a phone."
+  },
+  "punch.offlineSaved": {
+    "vi": "Mất kết nối: lượt chấm đã được giữ lại, bấm \"Gửi lại\" khi có mạng.",
+    "en": "Connection lost: your punch was saved; tap \"Resend\" when you are back online."
+  },
+  "punch.pendingResend": {
+    "vi": "Có một lượt chấm chưa gửi được.",
+    "en": "One punch has not been sent yet."
+  },
+  "punch.reasons.Mocked_Location": {
+    "vi": "vị trí giả lập",
+    "en": "mocked location"
+  },
+  "punch.reasons.No_Location": {
+    "vi": "không có vị trí",
+    "en": "no location"
+  },
+  "punch.reasons.No_Zone": {
+    "vi": "chưa khai báo vùng",
+    "en": "no zone set up"
+  },
+  "punch.reasons.Outside_Zone": {
+    "vi": "ngoài vùng chấm công",
+    "en": "outside attendance zone"
+  },
+  "punch.resend": {
+    "vi": "Gửi lại",
+    "en": "Resend"
+  },
+  "punch.statuses.Accepted": {
+    "vi": "Đã nhận",
+    "en": "Accepted"
+  },
+  "punch.statuses.Pending_Review": {
+    "vi": "Chờ duyệt",
+    "en": "Pending approval"
+  },
+  "punch.statuses.Rejected": {
+    "vi": "Đã loại",
+    "en": "Rejected"
+  },
+  "punch.title": {
+    "vi": "Chấm công bằng điện thoại",
+    "en": "GPS Punch"
+  },
+  "punch.working": {
+    "vi": "Đang lấy vị trí và gửi…",
+    "en": "Getting location and sending…"
+  },
+  "punchMap.locate": {
+    "vi": "Xem vị trí của tôi",
+    "en": "Show my location"
+  },
+  "punchMap.noZones": {
+    "vi": "Chưa có vùng chấm công nào được thiết lập.",
+    "en": "No attendance zones have been set up yet."
+  },
+  "punchMap.refresh": {
+    "vi": "Cập nhật vị trí",
+    "en": "Update location"
+  },
+  "punchMap.title": {
+    "vi": "Vị trí và vùng chấm công",
+    "en": "Location and attendance zones"
+  },
+  "shifts.none": {
+    "vi": "Chưa có ca nào được phân.",
+    "en": "No shifts assigned yet."
+  },
+  "shifts.off": {
+    "vi": "Nghỉ",
+    "en": "Off"
+  },
+  "shifts.title": {
+    "vi": "Lịch ca 14 ngày tới",
+    "en": "Shifts, Next 14 Days"
+  },
+  "shifts.today": {
+    "vi": "Hôm nay",
+    "en": "Today"
+  },
+  "swaps.accept": {
+    "vi": "Đồng ý",
+    "en": "Accept"
+  },
+  "swaps.accepted": {
+    "vi": "Đã đồng ý – đề nghị chuyển trưởng khoa duyệt.",
+    "en": "Accepted – the request goes to the head of department for approval."
+  },
+  "swaps.cancel": {
+    "vi": "Hủy đề nghị",
+    "en": "Cancel request"
+  },
+  "swaps.cancelled": {
+    "vi": "Đã hủy đề nghị.",
+    "en": "Request cancelled."
+  },
+  "swaps.colleague": {
+    "vi": "Đồng nghiệp",
+    "en": "Colleague"
+  },
+  "swaps.created": {
+    "vi": "Đã gửi đề nghị – chờ đồng nghiệp đồng ý.",
+    "en": "Request sent – waiting for your colleague to accept."
+  },
+  "swaps.decline": {
+    "vi": "Từ chối",
+    "en": "Decline"
+  },
+  "swaps.declined": {
+    "vi": "Đã từ chối đề nghị.",
+    "en": "Request declined."
+  },
+  "swaps.history": {
+    "vi": "Đề nghị của tôi",
+    "en": "My requests"
+  },
+  "swaps.myShift": {
+    "vi": "Ca của tôi",
+    "en": "My shift"
+  },
+  "swaps.newRequest": {
+    "vi": "Tạo đề nghị",
+    "en": "New request"
+  },
+  "swaps.noCandidates": {
+    "vi": "Không có đồng nghiệp phù hợp cho ca này.",
+    "en": "No suitable colleagues for this shift."
+  },
+  "swaps.noShifts": {
+    "vi": "Không có ca nào trong 45 ngày tới.",
+    "en": "No shifts in the next 45 days."
+  },
+  "swaps.noTheirShifts": {
+    "vi": "Đồng nghiệp này chưa có ca để đổi.",
+    "en": "This colleague has no shifts to swap."
+  },
+  "swaps.none": {
+    "vi": "Chưa có đề nghị nào.",
+    "en": "No requests yet."
+  },
+  "swaps.pickShift": {
+    "vi": "Chọn ca muốn đổi hoặc nhờ làm thay:",
+    "en": "Choose a shift to swap or get covered:"
+  },
+  "swaps.reason": {
+    "vi": "Lý do",
+    "en": "Reason"
+  },
+  "swaps.request": {
+    "vi": "Đổi ca",
+    "en": "Swap shift"
+  },
+  "swaps.send": {
+    "vi": "Gửi đề nghị",
+    "en": "Send request"
+  },
+  "swaps.statuses.Approved": {
+    "vi": "Đã duyệt",
+    "en": "Approved"
+  },
+  "swaps.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "swaps.statuses.Declined": {
+    "vi": "Đồng nghiệp từ chối",
+    "en": "Colleague declined"
+  },
+  "swaps.statuses.Pending_Approval": {
+    "vi": "Chờ duyệt",
+    "en": "Pending approval"
+  },
+  "swaps.statuses.Pending_Counterpart": {
+    "vi": "Chờ đồng nghiệp",
+    "en": "Awaiting colleague"
+  },
+  "swaps.statuses.Rejected": {
+    "vi": "Không duyệt",
+    "en": "Rejected"
+  },
+  "swaps.theirShift": {
+    "vi": "Ca của đồng nghiệp",
+    "en": "Colleague's shift"
+  },
+  "swaps.title": {
+    "vi": "Đổi ca / làm thay",
+    "en": "Shift Swap / Cover"
+  },
+  "swaps.toAnswer": {
+    "vi": "Chờ tôi trả lời",
+    "en": "Awaiting my answer"
+  },
+  "swaps.type": {
+    "vi": "Hình thức",
+    "en": "Type"
+  },
+  "swaps.types.Cover": {
+    "vi": "Nhờ làm thay",
+    "en": "Cover"
+  },
+  "swaps.types.Swap": {
+    "vi": "Đổi ca",
+    "en": "Shift swap"
+  },
+  "swaps.yourShift": {
+    "vi": "Ca của bạn",
+    "en": "Your shift"
+  },
+  "tabs.home": {
+    "vi": "Trang chủ",
+    "en": "Home"
+  },
+  "tabs.me": {
+    "vi": "Cá nhân",
+    "en": "Me"
+  },
+  "tabs.notifications": {
+    "vi": "Thông báo",
+    "en": "Notifications"
+  },
+  "tabs.time": {
+    "vi": "Chấm công",
+    "en": "Attendance"
+  },
+  "tabs.work": {
+    "vi": "Việc của tôi",
+    "en": "My Work"
+  },
+  "time.leaveHint": {
+    "vi": "Xem quỹ phép, tạo và theo dõi đơn nghỉ",
+    "en": "View leave balance, create and track leave requests"
+  },
+  "time.swapHint": {
+    "vi": "Nhờ đồng nghiệp làm thay hoặc đổi ca",
+    "en": "Ask a colleague to cover or swap shifts"
+  },
+  "work.approvals": {
+    "vi": "Chờ tôi duyệt",
+    "en": "Awaiting my approval"
+  },
+  "work.approve": {
+    "vi": "Duyệt",
+    "en": "Approve"
+  },
+  "work.assignments": {
+    "vi": "Văn bản được giao xử lý",
+    "en": "Documents assigned to me"
+  },
+  "work.cannotOpen": {
+    "vi": "Máy không có ứng dụng mở được loại tệp này.",
+    "en": "No app on this device can open this file type."
+  },
+  "work.confirmRead": {
+    "vi": "Xác nhận đã đọc",
+    "en": "Confirm read"
+  },
+  "work.decided": {
+    "vi": "Đã ghi nhận quyết định.",
+    "en": "Decision recorded."
+  },
+  "work.delegated": {
+    "vi": "Ủy quyền",
+    "en": "Delegated"
+  },
+  "work.fileMissing": {
+    "vi": "Không tìm thấy tệp văn bản trên máy chủ.",
+    "en": "Document file not found on the server."
+  },
+  "work.noFile": {
+    "vi": "Văn bản chưa có tệp đính kèm.",
+    "en": "This document has no attached file."
+  },
+  "work.noneApprovals": {
+    "vi": "Không có việc chờ duyệt.",
+    "en": "Nothing awaiting approval."
+  },
+  "work.noneAssignments": {
+    "vi": "Không có văn bản được giao.",
+    "en": "No documents assigned."
+  },
+  "work.noneReads": {
+    "vi": "Không có văn bản cần đọc.",
+    "en": "No documents to read."
+  },
+  "work.overdue": {
+    "vi": "Quá hạn",
+    "en": "Overdue"
+  },
+  "work.readDone": {
+    "vi": "Đã xác nhận đọc văn bản.",
+    "en": "Read confirmation recorded."
+  },
+  "work.readHint": {
+    "vi": "Mở tệp để đọc rồi bấm \"Xác nhận đã đọc\".",
+    "en": "Open the file to read it, then tap \"Confirm read\"."
+  },
+  "work.reads": {
+    "vi": "Văn bản cần đọc",
+    "en": "Documents to read"
+  },
+  "work.reason": {
+    "vi": "Lý do / ý kiến",
+    "en": "Reason / comment"
+  },
+  "work.reasonRequired": {
+    "vi": "Nêu lý do khi từ chối hoặc trả bổ sung.",
+    "en": "Give a reason when rejecting or returning."
+  },
+  "work.received": {
+    "vi": "Nhận lúc",
+    "en": "Received"
+  },
+  "work.reject": {
+    "vi": "Từ chối",
+    "en": "Reject"
+  },
+  "work.report": {
+    "vi": "Báo kết quả",
+    "en": "Report result"
+  },
+  "work.reported": {
+    "vi": "Đã báo kết quả.",
+    "en": "Result reported."
+  },
+  "work.resourceTypes.Attendance": {
+    "vi": "Công nhập tay",
+    "en": "Manual attendance"
+  },
+  "work.resourceTypes.Attendance_Adjustment": {
+    "vi": "Giải trình công",
+    "en": "Attendance adjustment"
+  },
+  "work.resourceTypes.Budget": {
+    "vi": "Ngân sách",
+    "en": "Budget"
+  },
+  "work.resourceTypes.Case": {
+    "vi": "Hồ sơ khiếu nại",
+    "en": "Case"
+  },
+  "work.resourceTypes.Corrective_Action": {
+    "vi": "Hành động khắc phục",
+    "en": "Corrective action"
+  },
+  "work.resourceTypes.Customer": {
+    "vi": "Khách hàng",
+    "en": "Customer"
+  },
+  "work.resourceTypes.Department": {
+    "vi": "Đơn vị",
+    "en": "Unit"
+  },
+  "work.resourceTypes.Document": {
+    "vi": "Văn bản",
+    "en": "Document"
+  },
+  "work.resourceTypes.Email_Campaign": {
+    "vi": "Đợt gửi email",
+    "en": "Email campaign"
+  },
+  "work.resourceTypes.Employee": {
+    "vi": "Nhân viên",
+    "en": "Employee"
+  },
+  "work.resourceTypes.Employee_Change_Request": {
+    "vi": "Đề nghị sửa thông tin",
+    "en": "Info change request"
+  },
+  "work.resourceTypes.Employee_Contract": {
+    "vi": "Hợp đồng lao động",
+    "en": "Employment contract"
+  },
+  "work.resourceTypes.Employee_Credential": {
+    "vi": "Bằng cấp",
+    "en": "Credential"
+  },
+  "work.resourceTypes.Employee_Decision": {
+    "vi": "Quyết định nhân sự",
+    "en": "HR decision"
+  },
+  "work.resourceTypes.Employee_Evaluation": {
+    "vi": "Đánh giá nhân sự",
+    "en": "Employee evaluation"
+  },
+  "work.resourceTypes.Equipment": {
+    "vi": "Thiết bị",
+    "en": "Equipment"
+  },
+  "work.resourceTypes.Equipment_Certificate": {
+    "vi": "Giấy kiểm định",
+    "en": "Inspection certificate"
+  },
+  "work.resourceTypes.Equipment_Disposal": {
+    "vi": "Thanh lý thiết bị",
+    "en": "Equipment disposal"
+  },
+  "work.resourceTypes.Finance_Request": {
+    "vi": "Đề nghị thu chi",
+    "en": "Payment request"
+  },
+  "work.resourceTypes.Leave_Request": {
+    "vi": "Đơn nghỉ",
+    "en": "Leave request"
+  },
+  "work.resourceTypes.Leave_Request_Cancellation": {
+    "vi": "Hủy đơn nghỉ",
+    "en": "Leave cancellation"
+  },
+  "work.resourceTypes.Payroll_Adjustment": {
+    "vi": "Điều chỉnh lương",
+    "en": "Payroll adjustment"
+  },
+  "work.resourceTypes.Payroll_Period": {
+    "vi": "Bảng lương",
+    "en": "Payroll"
+  },
+  "work.resourceTypes.Project": {
+    "vi": "Dự án",
+    "en": "Project"
+  },
+  "work.resourceTypes.Project_Baseline": {
+    "vi": "Kế hoạch dự án",
+    "en": "Project plan"
+  },
+  "work.resourceTypes.Project_Milestone": {
+    "vi": "Nghiệm thu mốc",
+    "en": "Milestone acceptance"
+  },
+  "work.resourceTypes.Purchase_Order": {
+    "vi": "Đơn mua",
+    "en": "Purchase order"
+  },
+  "work.resourceTypes.Purchase_Request": {
+    "vi": "Nhu cầu mua",
+    "en": "Purchase requisition"
+  },
+  "work.resourceTypes.Risk_Review": {
+    "vi": "Quyết định rủi ro",
+    "en": "Risk decision"
+  },
+  "work.resourceTypes.SLA_Policy": {
+    "vi": "Chính sách SLA",
+    "en": "SLA policy"
+  },
+  "work.resourceTypes.Salary_Policy": {
+    "vi": "Chính sách lương",
+    "en": "Salary policy"
+  },
+  "work.resourceTypes.Stock_Count": {
+    "vi": "Kiểm kê kho",
+    "en": "Stock count"
+  },
+  "work.resourceTypes.Supplier_Invoice": {
+    "vi": "Hóa đơn NCC",
+    "en": "Supplier invoice"
+  },
+  "work.resourceTypes.Training_Course": {
+    "vi": "Khóa học",
+    "en": "Course"
+  },
+  "work.resourceTypes.Training_Enrollment": {
+    "vi": "Cử đi học",
+    "en": "Training enrollment"
+  },
+  "work.result": {
+    "vi": "Kết quả xử lý",
+    "en": "Result"
+  },
+  "work.return": {
+    "vi": "Trả bổ sung",
+    "en": "Return"
+  },
+  "work.tabs.approvals": {
+    "vi": "Chờ duyệt",
+    "en": "Approvals"
+  },
+  "work.tabs.assignments": {
+    "vi": "Được giao",
+    "en": "Assigned"
+  },
+  "work.tabs.reads": {
+    "vi": "Cần đọc",
+    "en": "To read"
+  }
+}

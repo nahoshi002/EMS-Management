@@ -8,6 +8,7 @@
   "Báo giá và điều kiện": "Quotations and terms",
   "Bước giao xử lý và quyết định": "Assignment step and decision",
   "Bản dịch thay thế": "Override translation",
+  "Bản dịch thay thế; trống = đã bỏ bản sửa (dùng lại bản gốc – không xóa dòng)": "Replacement text; empty = override removed (the default text is used again – the row is not deleted)",
   "Bản định nghĩa bước và điều kiện": "Step and condition definitions",
   "Bảng phân ca": "Roster",
   "Bảng phân ca của khoa theo kỳ (tháng) có phiên bản: trưởng khoa lập, duyệt SYS, công bố thành phân ca": "Department roster per period (month), versioned: drafted by the department head, approved via SYS, published as shift assignments",

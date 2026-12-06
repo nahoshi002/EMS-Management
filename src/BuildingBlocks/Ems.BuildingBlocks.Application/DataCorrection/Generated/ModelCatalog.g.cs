@@ -1787,7 +1787,7 @@ public static partial class ModelCatalog
             ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
             ["Translation_Language"] = new("Mã ngôn ngữ: vi | en", null, null, false),
             ["Translation_Key"] = new("Khóa: đường dẫn từ điển web/app (vd web:common.save) hoặc câu tiếng Việt gốc của máy chủ (server:…)", null, null, false),
-            ["Translation_Value"] = new("Bản dịch thay thế", null, null, false),
+            ["Translation_Value"] = new("Bản dịch thay thế; trống = đã bỏ bản sửa (dùng lại bản gốc – không xóa dòng)", null, null, false),
             ["Translation_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
             ["Translation_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
             ["Translation_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),

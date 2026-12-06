@@ -21,7 +21,7 @@ internal sealed partial class TranslationConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.CompanyId).HasColumnName("Company_ID");
         builder.Property(x => x.Language).HasColumnName("Translation_Language").HasMaxLength(10).IsRequired();
         builder.Property(x => x.Key).HasColumnName("Translation_Key").HasMaxLength(400).IsRequired();
-        builder.Property(x => x.Value).HasColumnName("Translation_Value").IsRequired();
+        builder.Property(x => x.Value).HasColumnName("Translation_Value");
         builder.Property(x => x.CreatedAt).HasColumnName("Translation_Created_At");
         builder.Property(x => x.CreatedByUserId).HasColumnName("Translation_Created_By_User_ID");
         builder.Property(x => x.UpdatedAt).HasColumnName("Translation_Updated_At");

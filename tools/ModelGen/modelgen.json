@@ -813,11 +813,11 @@
     {
       "module": "SYS", "schema": "Platform", "name": "Translation",
       "purpose": "Thư viện ngôn ngữ: bản sửa (override) chữ giao diện và thông báo theo ngôn ngữ – thắng bản dịch gốc đi kèm mã nguồn",
-      "decision": "2026-11-29 (chủ dự án): thư viện ngôn ngữ lưu trên CSDL; bản dịch gốc nằm trong mã, CSDL chỉ giữ bản người có quyền sửa (màn hình sửa làm sau); áp dụng cho toàn hệ thống cài đặt",
+      "decision": "2026-11-29 (chủ dự án): thư viện ngôn ngữ lưu trên CSDL; bản dịch gốc nằm trong mã, CSDL chỉ giữ bản người có quyền sửa; áp dụng cho toàn hệ thống cài đặt. 2026-12-06: màn Thư viện ngôn ngữ (SYS.Language.Manage) – bỏ bản sửa = để trống giá trị",
       "fields": [
         { "name": "Translation_Language", "type": "nvarchar(10)", "required": true, "meaning": "Mã ngôn ngữ: vi | en" },
         { "name": "Translation_Key", "type": "nvarchar(400)", "required": true, "meaning": "Khóa: đường dẫn từ điển web/app (vd web:common.save) hoặc câu tiếng Việt gốc của máy chủ (server:…)" },
-        { "name": "Translation_Value", "type": "nvarchar(max)", "required": true, "meaning": "Bản dịch thay thế" }
+        { "name": "Translation_Value", "type": "nvarchar(max)", "required": false, "meaning": "Bản dịch thay thế; trống = đã bỏ bản sửa (dùng lại bản gốc – không xóa dòng)" }
       ]
     },
     {

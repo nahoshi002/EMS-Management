@@ -68,6 +68,13 @@ public static class PlatformPermissions
         public const string Manage = "SYS.Setting.Manage";
     }
 
+    /// <summary>Thư viện ngôn ngữ (ADR-0013; màn hình chốt 2026-11-29, làm 2026-12-06): chỉ người có quyền mới dịch và cấu hình chữ.</summary>
+    public static class Language
+    {
+        [PermissionInfo("Quản lý thư viện ngôn ngữ", "Xem và sửa bản dịch chữ giao diện web, app và thông báo máy chủ; bản sửa áp dụng ngay cho toàn hệ thống.", Sensitive = true)]
+        public const string Manage = "SYS.Language.Manage";
+    }
+
     /// <summary>
     /// Công cụ quản trị vượt quyền 3 mức (chốt 2026-11-28, ADR-0009). Mức trên bao gồm mức dưới. Không gán sẵn cho vai trò nào; chỉ có tác dụng
     /// toàn công ty; mọi thao tác bắt buộc lý do và ghi nhật ký Admin_Override.*. Không xóa cứng, không sửa nhật ký kiểm toán.
@@ -114,6 +121,7 @@ internal sealed class PlatformPermissionProvider : IPermissionDefinitionProvider
             PlatformPermissions.Import.Read, PlatformPermissions.Import.Create,
             PlatformPermissions.Integration.Read, PlatformPermissions.Integration.Receive, PlatformPermissions.Integration.Reconcile,
             PlatformPermissions.Setting.Read, PlatformPermissions.Setting.Manage,
+            PlatformPermissions.Language.Manage,
             PlatformPermissions.Override.Read, PlatformPermissions.Override.Workflow, PlatformPermissions.Override.Edit,
         }.Select(code => PermissionDefinition.FromCode(code));
 }
