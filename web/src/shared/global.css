@@ -676,3 +676,147 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
 }
+
+/* Trang chủ kiểu bảng điều khiển (2026-12-06). */
+.ems-tile-card {
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+.ems-clickable {
+  cursor: pointer;
+}
+.ems-clickable:hover {
+  box-shadow: var(--ems-shadow-hover);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ems-primary) 35%, var(--ems-border));
+}
+.ems-clickable:focus-visible {
+  outline: 2px solid var(--ems-primary);
+  outline-offset: 2px;
+}
+.ems-tile-arrow {
+  font-size: 11px;
+  color: var(--ems-text-secondary);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.ems-clickable:hover .ems-tile-arrow,
+.ems-clickable:focus-visible .ems-tile-arrow {
+  opacity: 1;
+  transform: none;
+}
+.ems-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+.ems-side-sticky {
+  position: sticky;
+  top: 0;
+}
+.ems-priority .ems-priority-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ems-priority .ems-priority-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ems-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.ems-priority .ems-priority-list button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ems-primary) 8%, transparent);
+}
+.ems-priority .ems-priority-list button:disabled {
+  cursor: default;
+}
+.ems-priority-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.ems-priority-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.ems-priority-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 4px;
+  color: var(--ems-text-secondary);
+}
+.ems-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ems-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ems-border);
+  background: var(--ems-bg-container);
+  color: var(--ems-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ems-chip:hover {
+  border-color: var(--ems-primary);
+}
+.ems-chip-active {
+  background: var(--ems-primary);
+  border-color: var(--ems-primary);
+  color: #fff;
+}
+.ems-chip-icon {
+  display: inline-flex;
+  opacity: 0.8;
+}
+.ems-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ems-danger);
+  box-shadow: 0 0 0 2px var(--ems-bg-container);
+}
+.ems-chip-active .ems-chip-dot {
+  box-shadow: 0 0 0 2px var(--ems-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ems-clickable:hover {
+    transform: none;
+  }
+}
+.ems-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}

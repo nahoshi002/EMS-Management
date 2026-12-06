@@ -431,6 +431,8 @@ export const enA: DictPart<
     welcome: (name: string) => `Hello, ${name}`,
     greeting: (hour: number) => (hour < 11 ? 'Good morning' : hour < 14 ? 'Good afternoon' : hour < 18 ? 'Good afternoon' : 'Good evening'),
     stats: { danger: 'Tiles needing action now', warning: 'Tiles needing attention', tiles: 'Tiles for your permissions' },
+    priority: { title: 'Needs action', hint: 'Critical and attention tiles within your permissions', empty: 'Nothing needs urgent action.' },
+    filter: { label: 'Filter by area', all: 'All' },
     dashboard: {
       scopeHint: 'Tiles are shown based on your permissions; figures are calculated within the data you can view. Click a tile to open the list.',
       updatedAt: (t: string) => `Updated at ${t}`,

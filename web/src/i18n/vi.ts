@@ -521,6 +521,9 @@ export const vi = {
     // Giao diện 2026-12-06: lời chào theo buổi + số ô cần xử lý trên băng chào.
     greeting: (hour: number) => (hour < 11 ? 'Chào buổi sáng' : hour < 14 ? 'Chào buổi trưa' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'),
     stats: { danger: 'Ô cần xử lý ngay', warning: 'Ô cần chú ý', tiles: 'Ô thống kê theo quyền' },
+    // Trang chủ kiểu bảng điều khiển (2026-12-06): khung Cần xử lý bên phải, lọc theo lĩnh vực.
+    priority: { title: 'Cần xử lý', hint: 'Ô nguy cấp và cần chú ý trong phạm vi quyền của bạn', empty: 'Không có ô nào cần xử lý gấp.' },
+    filter: { label: 'Lọc theo lĩnh vực', all: 'Tất cả' },
     // Trang tổng quan (chốt 2026-11-14): ô hiện theo quyền; số trong phạm vi dữ liệu bạn được xem.
     dashboard: {
       scopeHint: 'Các ô hiện theo quyền của bạn; số liệu tính trong phạm vi dữ liệu bạn được xem. Bấm vào ô để mở danh sách.',
