@@ -118,6 +118,9 @@ internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelA
         var loaded = await OwnDraftAsync(command.Id, command.RowVersion, cancellationToken);
         if (loaded.IsFailure) return loaded.Error;
         loaded.Value.Cancel();
+        // Xác thực CCCD đi kèm (2026-12-06) hủy theo đề nghị.
+        var check = await db.EmployeeIdentityChecks.FirstOrDefaultAsync(c => c.EmployeeChangeRequestId == loaded.Value.Id, cancellationToken);
+        check?.Cancel();
         await db.SaveChangesAsync(cancellationToken);
         return await ViewAsync(loaded.Value, ownerView: true, cancellationToken);
     }
@@ -196,6 +199,9 @@ internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelA
             .ToDictionaryAsync(e => e.Id, e => (e.Code, e.Name), cancellationToken);
         var versions = await documents.GetVersionsAsync(requests.Where(r => r.EvidenceDocumentVersionId != null)
             .Select(r => r.EvidenceDocumentVersionId!.Value).ToList(), cancellationToken);
+        var requestIds = requests.Select(r => r.Id).ToList();
+        var identityChecks = (await db.EmployeeIdentityChecks.AsNoTracking().Where(c => requestIds.Contains(c.EmployeeChangeRequestId))
+            .Select(c => c.EmployeeChangeRequestId).ToListAsync(cancellationToken)).ToHashSet();
         return requests.Select(r =>
         {
             var (code, name) = employees.GetValueOrDefault(r.EmployeeId, ("", ""));
@@ -203,7 +209,7 @@ internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelA
                     ? new ChangeItemDto(i.Field, Mask(i.OldValue), Mask(i.NewValue))
                     : new ChangeItemDto(i.Field, i.OldValue, i.NewValue)).ToList();
             var evidence = r.EvidenceDocumentVersionId is { } v && versions.TryGetValue(v, out var info) ? info.FileName : null;
-            return new EmployeeChangeRequestViewDto(r.ToDto(), code, name, items, r.NeedsEvidence, evidence);
+            return new EmployeeChangeRequestViewDto(r.ToDto(), code, name, items, r.NeedsEvidence, evidence, identityChecks.Contains(r.Id));
         }).ToList();
     }
 
@@ -214,7 +220,7 @@ internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelA
 /// Đề nghị sửa thông tin là hồ sơ nguồn SYS (Resource_Type "Employee_Change_Request"). Người lập (nhân viên) không tự duyệt (BR-WF-01).
 /// Duyệt → áp vào hồ sơ gốc, chốt giá trị cũ tại lúc áp (UAT-024), ghi Audit_Log; khác → trả về nháp.
 /// </summary>
-internal sealed class ChangeRequestWorkflow(IHumanResourceDbContext db, ILogger<ChangeRequestWorkflow> logger)
+internal sealed class ChangeRequestWorkflow(IHumanResourceDbContext db, ILogger<ChangeRequestWorkflow> logger, TimeProvider clock)
     : IWorkflowResourceProvider, IWorkflowOutcomeHandler
 {
     public const string Type = "Employee_Change_Request";
@@ -249,6 +255,9 @@ internal sealed class ChangeRequestWorkflow(IHumanResourceDbContext db, ILogger<
         var applied = request.GetItems().Select(i => new ChangeItem(i.Field, employee.CurrentValue(i.Field), i.NewValue)).ToList();
         foreach (var item in applied) employee.ApplyChange(item.Field, item.NewValue);
         request.Approve(applied);
+        // Xác thực CCCD đi kèm (2026-12-06): đề nghị được duyệt → thẻ đã xác thực.
+        var check = await db.EmployeeIdentityChecks.FirstOrDefaultAsync(c => c.EmployeeChangeRequestId == request.Id, cancellationToken);
+        if (check is { Status: EmployeeIdentityCheckStatus.Pending }) check.Verify(clock.GetUtcNow());
         // Audit_Log: trường đã đổi (không ghi số CCCD ra nhật ký – trường hạn chế FR-IAM-005).
         db.RecordAccess(nameof(Employee), employee.Id, "Self_Service_Change",
             new { request = request.Id, fields = applied.Select(a => a.Field).ToList() });

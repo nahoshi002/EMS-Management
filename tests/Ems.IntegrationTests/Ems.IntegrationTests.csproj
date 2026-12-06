@@ -21,4 +21,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Ems.Api\Ems.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Ảnh QR CCCD tổng hợp (dữ liệu giả) dùng chung với Ems.UnitTests. -->
+    <None Include="..\Ems.UnitTests\HumanResource\Fixtures\cccd-qr-test.png" Link="Fixtures\cccd-qr-test.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

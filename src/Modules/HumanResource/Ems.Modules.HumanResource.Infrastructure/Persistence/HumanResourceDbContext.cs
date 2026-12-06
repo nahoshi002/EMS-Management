@@ -31,6 +31,7 @@ public sealed class HumanResourceDbContext(DbContextOptions<HumanResourceDbConte
 
     public DbSet<EmployeeChangeRequest> EmployeeChangeRequests => Set<EmployeeChangeRequest>();
     public DbSet<EmployeePhoto> EmployeePhotos => Set<EmployeePhoto>();
+    public DbSet<EmployeeIdentityCheck> EmployeeIdentityChecks => Set<EmployeeIdentityCheck>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HumanResourceDbContext).Assembly);
@@ -83,4 +84,14 @@ internal sealed partial class EmployeePhotoConfiguration
     // Ảnh đại diện: tối đa một ảnh đang dùng mỗi nhân viên – hai lần tải song song thì một bên lỗi ghi (không sinh hai ảnh Active).
     partial void ConfigureCustom(EntityTypeBuilder<EmployeePhoto> builder) =>
         builder.HasIndex(x => new { x.CompanyId, x.EmployeeId }).IsUnique().HasFilter("[Employee_Photo_Status] = N'Active'");
+}
+
+/// <summary>Xác thực CCCD (2026-12-06): một lần xác thực cho mỗi đề nghị đi kèm.</summary>
+internal sealed partial class EmployeeIdentityCheckConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeIdentityCheck> builder)
+    {
+        builder.HasIndex(x => x.EmployeeChangeRequestId).IsUnique();
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.Status });
+    }
 }

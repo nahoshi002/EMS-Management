@@ -163,7 +163,16 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
   - Tìm người nhận theo mã/họ tên, chọn **Từ ngày – Đến ngày** (tính trọn ngày Đến) rồi bấm **Ủy quyền**.
   - Danh sách hiện ủy quyền cho đi và nhận về; **Thu hồi** trước hạn (không xóa).
 - **Ký số của tôi:** các lượt ký VNPT SmartCA (tệp, trạng thái, mã xác nhận khi đang chờ). Màn tự làm mới khi đang chờ xác nhận.
-- Ảnh đại diện và chụp chứng từ sẽ có ở bản app kèm camera (chấm công khuôn mặt, xác thực CCCD).
+- **Xác thực CCCD** (ở màn **Đề nghị sửa thông tin**; Android và iOS):
+  1. Bấm **Chụp CCCD** và cho phép camera nếu được hỏi.
+  2. Đặt thẻ vừa khung. Trong lúc chụp, app tự tìm mã QR trên thẻ và hiện **Đã đọc QR: <họ tên>**. Thẻ gắn chip có QR ở mặt trước; thẻ căn cước mẫu 2024 có QR ở mặt sau.
+  3. Chụp **mặt trước** rồi **mặt sau**, xem lại hai ảnh (**Chụp lại** nếu mờ).
+  4. Giữ chọn **Sửa hồ sơ theo thẻ nếu khác** nếu muốn hồ sơ được sửa theo thẻ.
+  5. Bấm **Gửi xác thực**. App gửi ảnh và trình duyệt ngay; nếu thẻ khác hồ sơ, app liệt kê chỗ khác.
+
+  Không quét được QR vẫn gửi được: máy chủ thử đọc QR từ ảnh, không được thì Nhân sự đối chiếu trên ảnh.
+  Hồ sơ chỉ đổi khi Nhân sự duyệt.
+- Ảnh đại diện vẫn đổi trên web.
 
 ![Hồ sơ của tôi](images/mobile-12-ho-so.jpg) ![Phiếu lương](images/mobile-10-phieu-luong.jpg)
 
@@ -178,4 +187,5 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
 | Tài khoản chưa gắn với hồ sơ nhân viên | Tài khoản kỹ thuật/không gắn nhân viên | Liên hệ quản trị để gắn nhân viên |
 | Lượt chấm "chờ quản lý duyệt (ngoài vùng chấm công)" | Ở xa vùng đã khai báo, GPS sai lệch trong nhà | Ra gần cửa/ngoài trời để GPS chính xác hơn; lượt vẫn được ghi, chờ duyệt |
 | Thiết bị chưa đủ điều kiện sử dụng: … | Giấy kiểm định hết hạn/chưa xác minh | Báo bộ phận thiết bị |
+| Chụp CCCD không hiện "Đã đọc QR" | Thẻ lóa, mờ hoặc mã QR quá nhỏ trong khung | Đưa máy gần hơn, tránh đèn chiếu thẳng; vẫn có thể chụp và gửi – máy chủ thử đọc QR từ ảnh |
 | Không nhận thông báo đẩy | Chưa cho phép thông báo, hoặc bản cài đặt thử nghiệm không hỗ trợ đẩy | Bật quyền thông báo trong cài đặt điện thoại; vẫn xem được trong tab Thông báo |

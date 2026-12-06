@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
-import { Button, Card, colors, Empty, ErrorText, Field, Loading, Muted, Notice, Screen, Tag } from '@/components/ui';
+import { Button, Card, Chip, colors, Empty, ErrorText, Field, Loading, Muted, Notice, Screen, Tag } from '@/components/ui';
+import { IdCardCapture, type IdCardResult } from '@/components/IdCardCapture';
 import { tx } from '@/i18n';
 import { formatDate, formatDateTime, parseVnDate } from '@/lib/dates';
+import { submitIdentityAndSend, type IdentityCheck } from '@/lib/identity';
 import { themedStyles } from '@/lib/theme';
 
 const FIELDS = ['Name', 'BirthDate', 'Email', 'Phone', 'IdentityNumber'] as const;
@@ -32,7 +34,8 @@ export function changedFields(current: Record<FieldName, string>, next: Record<F
 
 /**
  * Đề nghị sửa thông tin cá nhân (FR-HR-008, bước 4 – 2026-12-06): lập đề nghị và trình duyệt ngay; hồ sơ gốc chỉ đổi khi Nhân sự duyệt.
- * Đề nghị cần chứng từ (vd đổi họ tên, CCCD) giữ ở nháp – tải chứng từ trên web (app có chụp chứng từ ở bước CCCD).
+ * Đề nghị cần chứng từ (vd đổi họ tên, CCCD) giữ ở nháp – tải chứng từ trên web.
+ * Xác thực CCCD (bước 6 – 2026-12-06, Android và iOS): quét QR + chụp hai mặt thẻ; ảnh thẻ là chứng từ nên trình duyệt ngay.
  */
 export default function RequestsScreen() {
   const { me } = useAuth();
@@ -51,6 +54,27 @@ export default function RequestsScreen() {
   }, [e?.id, e?.rowVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['myProfile'] });
+  const [capturing, setCapturing] = useState(false);
+  const [card, setCard] = useState<IdCardResult | null>(null);
+  const [updateProfile, setUpdateProfile] = useState(true);
+  const [checked, setChecked] = useState<IdentityCheck | null>(null);
+  const identity = useMutation({
+    mutationFn: (c: IdCardResult) => submitIdentityAndSend({ ...c, updateProfile }),
+    onSuccess: async (result) => {
+      setCard(null);
+      setChecked(result);
+      setMessage(tx.identity.sent);
+      await refresh();
+    },
+    onSettled: () => void refresh(), // lỗi lúc trình duyệt: đề nghị vẫn tạo ở nháp – hiện trong danh sách để trình lại
+  });
+  const resend = useMutation({
+    mutationFn: (r: Request) => unwrap(api.POST('/api/v1/Employee_Change_Request/{id}/Submit', { params: { path: { id: r.request.id } } })),
+    onSuccess: async () => {
+      setMessage(tx.requests.sent);
+      await refresh();
+    },
+  });
   const send = useMutation({
     mutationFn: async (changes: Record<string, string>) => {
       const created = await unwrap(api.POST('/api/v1/Employee_Change_Request', { body: { changes, reason: reason.trim() } }));
@@ -102,13 +126,43 @@ export default function RequestsScreen() {
         <Button title={tx.requests.send} icon="send" variant="primary" onPress={submit} loading={send.isPending} testID="request-send" />
       </Card>
 
+      <Card title={tx.identity.title} icon="card">
+        <Muted>{tx.identity.hint}</Muted>
+        {card ? (
+          <>
+            <View style={styles.photos}>
+              <Image source={{ uri: card.front.uri }} style={styles.photo} accessibilityLabel={tx.identity.front} />
+              <Image source={{ uri: card.back.uri }} style={styles.photo} accessibilityLabel={tx.identity.back} />
+            </View>
+            <Notice tone={card.qr ? 'success' : 'warning'} text={card.qr ? tx.identity.qrOk : tx.identity.qrMissing} />
+            <Chip label={tx.identity.updateProfile} selected={updateProfile} onPress={() => setUpdateProfile((v) => !v)} testID="id-update-profile" />
+            <ErrorText error={identity.error} />
+            <Button title={tx.identity.send} icon="send" variant="primary" onPress={() => identity.mutate(card)} loading={identity.isPending} testID="id-send" />
+            <Button title={tx.identity.retake} icon="camera-reverse" onPress={() => setCapturing(true)} disabled={identity.isPending} />
+          </>
+        ) : (
+          <Button title={tx.identity.start} icon="camera" variant="primary" onPress={() => { setChecked(null); setMessage(null); setCapturing(true); }} testID="id-start" />
+        )}
+        {checked && checked.differences.length > 0 && (
+          <View style={{ gap: 2 }}>
+            <Text style={styles.change}>{tx.identity.differences}</Text>
+            {checked.differences.map((d) => (
+              <Text key={d.field} style={styles.change}>{`${tx.requests.fields[d.field] ?? d.field}: ${shown(d.field as FieldName, d.profileValue) || '—'} → ${shown(d.field as FieldName, d.cardValue) || '—'}`}</Text>
+            ))}
+          </View>
+        )}
+      </Card>
+      <IdCardCapture visible={capturing} onCancel={() => setCapturing(false)} onDone={(c) => { setCapturing(false); setCard(c); }} />
+
       <Card title={tx.requests.mine} icon="list">
         {requests.length === 0 && <Empty text={tx.requests.none} />}
         <ErrorText error={cancel.error} />
+        <ErrorText error={resend.error} />
         {requests.map((r) => (
           <View key={r.request.id} style={styles.item}>
             <View style={styles.head}>
               <Text style={styles.date}>{formatDateTime(r.request.createdAt)}</Text>
+              {r.identityCheck && <Tag text={tx.identity.tag} tone="primary" icon="card" />}
               <Tag text={tx.requests.statuses[r.request.status] ?? r.request.status}
                 tone={r.request.status === 'Approved' ? 'success' : r.request.status === 'Cancelled' ? 'default' : 'warning'} />
             </View>
@@ -117,6 +171,9 @@ export default function RequestsScreen() {
             ))}
             <Muted>{r.request.reason}</Muted>
             {r.request.status === 'Draft' && r.needsEvidence && !r.evidenceFileName && <Notice tone="warning" text={tx.requests.needsEvidence} />}
+            {r.request.status === 'Draft' && r.evidenceFileName && (
+              <Button small icon="send" title={tx.requests.send} variant="primary" onPress={() => resend.mutate(r)} loading={resend.isPending && resend.variables === r} />
+            )}
             {r.request.status === 'Draft' && (
               <Button small icon="close" title={tx.requests.cancel} variant="danger" onPress={() => cancel.mutate(r)} loading={cancel.isPending && cancel.variables === r} />
             )}
@@ -132,4 +189,6 @@ const styles = themedStyles(() => ({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   date: { fontSize: 13, color: colors.muted },
   change: { fontSize: 14.5, color: colors.text },
+  photos: { flexDirection: 'row', gap: 8 },
+  photo: { flex: 1, aspectRatio: 1.585, borderRadius: 8, backgroundColor: colors.border },
 }));

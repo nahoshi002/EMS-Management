@@ -114,7 +114,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261110163713_InitialCreate', N'10.0.14');
+    VALUES (N'20261110163713_InitialCreate', N'10.0.15');
 END;
 
 COMMIT;
@@ -536,7 +536,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261112084203_PersonnelAndCredentials', N'10.0.14');
+    VALUES (N'20261112084203_PersonnelAndCredentials', N'10.0.15');
 END;
 
 COMMIT;
@@ -673,7 +673,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261113134850_EmployeeProbation', N'10.0.14');
+    VALUES (N'20261113134850_EmployeeProbation', N'10.0.15');
 END;
 
 COMMIT;
@@ -725,7 +725,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261113161650_EmployeeChangeRequest', N'10.0.14');
+    VALUES (N'20261113161650_EmployeeChangeRequest', N'10.0.15');
 END;
 
 COMMIT;
@@ -770,7 +770,86 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114085344_EmployeePhotos', N'10.0.14');
+    VALUES (N'20261114085344_EmployeePhotos', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206052440_IdentityCheck'
+)
+BEGIN
+    ALTER TABLE [Human_Resource].[Employee_Change_Request] ADD CONSTRAINT [AK_Employee_Change_Request_Company_ID_Employee_Change_Request_ID] UNIQUE ([Company_ID], [Employee_Change_Request_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206052440_IdentityCheck'
+)
+BEGIN
+    CREATE TABLE [Human_Resource].[Employee_Identity_Check] (
+        [Employee_Identity_Check_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Employee_Change_Request_ID] uniqueidentifier NOT NULL,
+        [Employee_Identity_Check_Source] nvarchar(20) NOT NULL,
+        [Employee_Identity_Check_Qr_Raw] nvarchar(2000) NULL,
+        [Employee_Identity_Check_Number] nvarchar(20) NULL,
+        [Employee_Identity_Check_Old_Number] nvarchar(20) NULL,
+        [Employee_Identity_Check_Name] nvarchar(200) NULL,
+        [Employee_Identity_Check_Birth_Date] date NULL,
+        [Employee_Identity_Check_Sex] nvarchar(20) NULL,
+        [Employee_Identity_Check_Address] nvarchar(500) NULL,
+        [Employee_Identity_Check_Issue_Date] date NULL,
+        [Employee_Identity_Check_Front_Key] nvarchar(400) NOT NULL,
+        [Employee_Identity_Check_Back_Key] nvarchar(400) NOT NULL,
+        [Employee_Identity_Check_Status] nvarchar(30) NOT NULL,
+        [Employee_Identity_Check_Verified_At] datetimeoffset NULL,
+        [Employee_Identity_Check_Created_At] datetimeoffset NOT NULL,
+        [Employee_Identity_Check_Created_By_User_ID] uniqueidentifier NULL,
+        [Employee_Identity_Check_Updated_At] datetimeoffset NULL,
+        [Employee_Identity_Check_Updated_By_User_ID] uniqueidentifier NULL,
+        [Employee_Identity_Check_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Employee_Identity_Check] PRIMARY KEY ([Employee_Identity_Check_ID]),
+        CONSTRAINT [FK_Employee_Identity_Check_Employee_Change_Request_Company_ID_Employee_Change_Request_ID] FOREIGN KEY ([Company_ID], [Employee_Change_Request_ID]) REFERENCES [Human_Resource].[Employee_Change_Request] ([Company_ID], [Employee_Change_Request_ID]),
+        CONSTRAINT [FK_Employee_Identity_Check_Employee_Company_ID_Employee_ID] FOREIGN KEY ([Company_ID], [Employee_ID]) REFERENCES [Human_Resource].[Employee] ([Company_ID], [Employee_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206052440_IdentityCheck'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Identity_Check_Company_ID_Employee_Change_Request_ID] ON [Human_Resource].[Employee_Identity_Check] ([Company_ID], [Employee_Change_Request_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206052440_IdentityCheck'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Identity_Check_Company_ID_Employee_ID_Employee_Identity_Check_Status] ON [Human_Resource].[Employee_Identity_Check] ([Company_ID], [Employee_ID], [Employee_Identity_Check_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206052440_IdentityCheck'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Employee_Identity_Check_Employee_Change_Request_ID] ON [Human_Resource].[Employee_Identity_Check] ([Employee_Change_Request_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206052440_IdentityCheck'
+)
+BEGIN
+    INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206052440_IdentityCheck', N'10.0.15');
 END;
 
 COMMIT;

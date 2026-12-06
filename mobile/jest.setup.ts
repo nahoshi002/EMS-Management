@@ -84,10 +84,14 @@ jest.mock('expo-camera', () => {
   const React = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
   let shot = 0;
-  const CameraView = React.forwardRef((props: { onCameraReady?: () => void }, ref: unknown) => {
+  // Quét mã (xác thực CCCD – 2026-12-06): test gọi __scan(chuỗi) như camera vừa đọc được một mã QR; camera đã tắt quét (prop undefined) thì bỏ qua.
+  let scanner: ((result: { data: string; type: string }) => void) | undefined;
+  const CameraView = React.forwardRef((props: { onCameraReady?: () => void; onBarcodeScanned?: (r: { data: string; type: string }) => void }, ref: unknown) => {
     React.useImperativeHandle(ref, () => ({ takePictureAsync: jest.fn(async () => ({ uri: `file:///photo-${++shot}.jpg`, width: 640, height: 480 })) }));
     React.useEffect(() => props.onCameraReady?.(), []);
+    scanner = props.onBarcodeScanned;
     return React.createElement(View, { testID: 'camera-view' });
   });
-  return { CameraView, useCameraPermissions: () => [{ granted: true, canAskAgain: true, status: 'granted' }, jest.fn(), jest.fn()] };
+  const __scan = (data: string) => scanner?.({ data, type: 'qr' });
+  return { CameraView, __scan, useCameraPermissions: () => [{ granted: true, canAskAgain: true, status: 'granted' }, jest.fn(), jest.fn()] };
 });

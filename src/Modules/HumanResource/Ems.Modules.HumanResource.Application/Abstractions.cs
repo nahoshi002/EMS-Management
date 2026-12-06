@@ -25,6 +25,7 @@ public interface IHumanResourceDbContext : IUnitOfWork
 
     DbSet<EmployeeChangeRequest> EmployeeChangeRequests { get; }
     DbSet<EmployeePhoto> EmployeePhotos { get; }
+    DbSet<EmployeeIdentityCheck> EmployeeIdentityChecks { get; }
 }
 
 /// <summary>Mã quyền của HR (vai trò "Nhân sự" theo sổ 06).</summary>

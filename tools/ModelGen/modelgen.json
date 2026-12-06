@@ -28,7 +28,7 @@
       // HR + CER cùng schema Human_Resource (sổ 06). GĐ 3 (chốt 2026-11-12): hợp đồng, quyết định, đánh giá, bàn giao; CER + 2 bảng mở rộng.
       "entities": [ "Employee", "Employee_Assignment", "Employee_Contract", "Employee_Decision", "Employee_Evaluation", "Offboarding_Task",
         "Credential_Type", "Employee_Credential", "Position_Requirement", "Employee_Credential_Verification", "Employee_Credential_Renewal",
-        "Employee_Probation", "Onboarding_Task", "Employee_Change_Request", "Employee_Photo" ],
+        "Employee_Probation", "Onboarding_Task", "Employee_Change_Request", "Employee_Photo", "Employee_Identity_Check" ],
       // FR-CER-004: mỗi phiên bản yêu cầu của vị trí gồm nhiều loại chứng chỉ.
       "versionScope": { "Position_Requirement": [ "Position_ID", "Credential_Type_ID" ] }
     },
@@ -443,6 +443,28 @@
         { "name": "Employee_Change_Request_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do đề nghị" },
         { "name": "Evidence_Document_Version_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document_Version", "meaning": "Chứng từ đề nghị (bắt buộc khi sửa họ tên, ngày sinh, CCCD)" },
         { "name": "Employee_Change_Request_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái đề nghị" }
+      ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Employee_Identity_Check",
+      "purpose": "Xác thực căn cước công dân của nhân viên: dữ liệu đọc từ QR trên thẻ, ảnh hai mặt, trạng thái xác thực",
+      "decision": "2026-12-06 (chủ dự án): xác thực CCCD bằng QR trên thẻ + ảnh hai mặt; Nhân sự xác nhận qua luồng duyệt đề nghị sửa thông tin (FR-HR-008)",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Employee_Change_Request_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee_Change_Request", "meaning": "Đề nghị sửa thông tin đi kèm (luồng duyệt FR-HR-008)" },
+        { "name": "Employee_Identity_Check_Source", "type": "nvarchar(20)", "required": true, "meaning": "Nguồn dữ liệu QR: quét trên app, đọc từ ảnh, hoặc không đọc được" },
+        { "name": "Employee_Identity_Check_Qr_Raw", "type": "nvarchar(2000)", "required": false, "meaning": "Chuỗi QR gốc trên thẻ (dữ liệu định danh – chỉ người có quyền xem)" },
+        { "name": "Employee_Identity_Check_Number", "type": "nvarchar(20)", "required": false, "meaning": "Số CCCD đọc từ QR" },
+        { "name": "Employee_Identity_Check_Old_Number", "type": "nvarchar(20)", "required": false, "meaning": "Số CMND cũ đọc từ QR" },
+        { "name": "Employee_Identity_Check_Name", "type": "nvarchar(200)", "required": false, "meaning": "Họ tên đọc từ QR" },
+        { "name": "Employee_Identity_Check_Birth_Date", "type": "date", "required": false, "meaning": "Ngày sinh đọc từ QR" },
+        { "name": "Employee_Identity_Check_Sex", "type": "nvarchar(20)", "required": false, "meaning": "Giới tính đọc từ QR" },
+        { "name": "Employee_Identity_Check_Address", "type": "nvarchar(500)", "required": false, "meaning": "Nơi thường trú đọc từ QR" },
+        { "name": "Employee_Identity_Check_Issue_Date", "type": "date", "required": false, "meaning": "Ngày cấp đọc từ QR" },
+        { "name": "Employee_Identity_Check_Front_Key", "type": "nvarchar(400)", "required": true, "meaning": "Khóa ảnh mặt trước trong kho tệp" },
+        { "name": "Employee_Identity_Check_Back_Key", "type": "nvarchar(400)", "required": true, "meaning": "Khóa ảnh mặt sau trong kho tệp" },
+        { "name": "Employee_Identity_Check_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ duyệt, đã xác thực hoặc đã hủy" },
+        { "name": "Employee_Identity_Check_Verified_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm xác thực (đề nghị được duyệt)" }
       ]
     },
     {
@@ -1512,6 +1534,8 @@
     "Biometric_Consent.Biometric_Consent_Action": { "values": [ "Given", "Withdrawn" ], "note": "Chỉ thêm dòng – không sửa (NĐ 13/2023)." },
     "Face_Challenge.Face_Challenge_Purpose": { "values": [ "Enroll", "Punch" ], "note": "Đăng ký mặt hoặc chấm công." },
     "Mobile_Punch_Face.Mobile_Punch_Face_Result": { "values": [ "Matched", "Mismatch", "Not_Enrolled", "Liveness_Failed" ], "note": "Không khớp/chưa đăng ký/không qua thử thách → lượt chờ duyệt (không chặn)." },
+    "Employee_Identity_Check.Employee_Identity_Check_Source": { "values": [ "App_Scan", "Image", "None" ], "note": "App_Scan: quét QR trực tiếp trên app; Image: máy chủ đọc QR từ ảnh; None: không đọc được QR (Nhân sự đối chiếu ảnh)." },
+    "Employee_Identity_Check.Employee_Identity_Check_Status": { "values": [ "Pending", "Verified", "Cancelled" ], "note": "Theo đề nghị đi kèm: duyệt → Verified; hủy đề nghị → Cancelled; trả/từ chối → đề nghị về nháp, vẫn Pending." },
     "Mobile_Device.Mobile_Device_Platform": { "values": [ "Android", "Ios" ], "note": "Nền tảng app." },
     "Mobile_Device.Mobile_Device_Status": { "values": [ "Active", "Revoked" ], "note": "Đăng xuất hoặc Expo báo token hết hiệu lực → Revoked (không xóa)." },
     "Channel_Message.Channel_Message_Channel": {

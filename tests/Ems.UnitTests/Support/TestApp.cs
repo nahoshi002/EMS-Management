@@ -162,6 +162,9 @@ public sealed class TestApp : IDisposable
         services.AddSecurityApplication();
         services.AddSingleton<Ems.Modules.Security.Application.Credentials.IPasswordHasher, TestPasswordHasher>(); // KT-01: băm thật (PBKDF2) kiểm ở IntegrationTests
         services.AddHumanResourceApplication();
+        // Xác thực CCCD (2026-12-06): đọc QR/ghép ảnh bằng OpenCV thật (ảnh QR tổng hợp ở HumanResource/Fixtures).
+        services.AddSingleton<Ems.Modules.HumanResource.Application.Personnel.IIdentityImageTools,
+            Ems.Modules.HumanResource.Infrastructure.Identity.OpenCvIdentityImageTools>();
         services.AddDocumentsApplication();
         services.AddDbContext<PlatformDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<IPlatformDbContext>(sp => sp.GetRequiredService<PlatformDbContext>());

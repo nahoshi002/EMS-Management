@@ -803,6 +803,78 @@
     "vi": "Nhu cầu đào tạo đang mở",
     "en": "Open training needs"
   },
+  "identity.back": {
+    "vi": "Mặt sau",
+    "en": "Back"
+  },
+  "identity.cameraWhy": {
+    "vi": "EMS dùng camera sau để quét mã QR và chụp ảnh thẻ căn cước.",
+    "en": "EMS uses the back camera to scan the QR code and photograph your ID card."
+  },
+  "identity.differences": {
+    "vi": "Thẻ khác hồ sơ ở:",
+    "en": "The card differs from your record in:"
+  },
+  "identity.front": {
+    "vi": "Mặt trước",
+    "en": "Front"
+  },
+  "identity.hint": {
+    "vi": "Quét mã QR và chụp hai mặt thẻ căn cước. Nhân sự đối chiếu rồi duyệt; nếu thẻ khác hồ sơ, hồ sơ được sửa theo thẻ sau khi duyệt.",
+    "en": "Scan the QR code and photograph both sides of your citizen ID card. HR checks and approves it; if the card differs from your record, the record is updated to match after approval."
+  },
+  "identity.qrMissing": {
+    "vi": "Chưa quét được mã QR – máy chủ sẽ thử đọc từ ảnh; không được thì Nhân sự đối chiếu trên ảnh.",
+    "en": "The QR code was not scanned – the server will try to read it from the photos; otherwise HR checks the photos."
+  },
+  "identity.qrOk": {
+    "vi": "Đã đọc mã QR trên thẻ.",
+    "en": "The QR code on the card was read."
+  },
+  "identity.qrScanning": {
+    "vi": "Đang tìm mã QR trên thẻ…",
+    "en": "Looking for the QR code on the card…"
+  },
+  "identity.retake": {
+    "vi": "Chụp lại",
+    "en": "Retake"
+  },
+  "identity.send": {
+    "vi": "Gửi xác thực",
+    "en": "Send verification"
+  },
+  "identity.sent": {
+    "vi": "Đã gửi xác thực CCCD để Nhân sự duyệt.",
+    "en": "ID card verification sent to HR for approval."
+  },
+  "identity.shootBack": {
+    "vi": "Chụp MẶT SAU thẻ",
+    "en": "Photograph the card BACK"
+  },
+  "identity.shootFront": {
+    "vi": "Chụp MẶT TRƯỚC thẻ",
+    "en": "Photograph the card FRONT"
+  },
+  "identity.shootHint": {
+    "vi": "Đặt thẻ vừa khung, đủ sáng, không lóa; giữ yên máy khi chụp.",
+    "en": "Fit the card in the frame, in good light without glare; hold the phone still."
+  },
+  "identity.start": {
+    "vi": "Chụp CCCD",
+    "en": "Photograph ID card"
+  },
+  "identity.tag": {
+    "vi": "CCCD",
+    "en": "ID card"
+  },
+  "identity.title": {
+    "vi": "Xác thực CCCD",
+    "en": "Verify ID card"
+  },
+  "identity.updateProfile": {
+    "vi": "Sửa hồ sơ theo thẻ nếu khác",
+    "en": "Update my record to match the card if different"
+  },
   "incident.description": {
     "vi": "Mô tả sự việc",
     "en": "What happened"

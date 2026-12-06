@@ -27,6 +27,7 @@ public sealed class HumanResourceModule : IModule
         services.AddEmsDbContext<HumanResourceDbContext>(configuration, HumanResourceDbContext.SchemaName);
         services.AddDataCorrection<HumanResourceDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IHumanResourceDbContext>(sp => sp.GetRequiredService<HumanResourceDbContext>());
+        services.AddSingleton<Application.Personnel.IIdentityImageTools, Identity.OpenCvIdentityImageTools>(); // xác thực CCCD (2026-12-06)
         services.AddHumanResourceApplication();
         services.AddOptions<Application.Personnel.PersonnelOptions>().Bind(configuration.GetSection(Application.Personnel.PersonnelOptions.SectionName));
         services.AddOptions<Application.Credentials.CredentialReminderOptions>()

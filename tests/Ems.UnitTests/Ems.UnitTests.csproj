@@ -36,4 +36,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Ảnh QR CCCD tổng hợp (dữ liệu giả) cho kiểm thử xác thực CCCD. -->
+    <None Include="HumanResource\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

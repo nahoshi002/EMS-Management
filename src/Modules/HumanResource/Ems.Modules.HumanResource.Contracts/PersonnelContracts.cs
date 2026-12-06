@@ -116,7 +116,7 @@ public sealed record ChangeItemDto(string Field, string? OldValue, string? NewVa
 
 /// <summary>Đề nghị kèm tên nhân viên, các trường đổi, cần chứng từ hay không, tệp chứng từ (nếu có).</summary>
 public sealed record EmployeeChangeRequestViewDto(EmployeeChangeRequestDto Request, string EmployeeCode, string EmployeeName,
-    IReadOnlyList<ChangeItemDto> Items, bool NeedsEvidence, string? EvidenceFileName) : IVersionedDto
+    IReadOnlyList<ChangeItemDto> Items, bool NeedsEvidence, string? EvidenceFileName, bool IdentityCheck = false) : IVersionedDto
 {
     public string RowVersion => Request.RowVersion;
 }

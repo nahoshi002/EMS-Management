@@ -3645,6 +3645,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Employee_Change_Request/Identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác thực CCCD (multipart: front, back – JPEG/PNG ≤ 6 MB; qr = chuỗi QR quét trên app, tùy chọn; updateProfile; reason) – lập đề nghị sửa thông tin (nháp) kèm ảnh làm chứng từ; không có qr thì máy chủ đọc QR từ ảnh */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IdentityCheckViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xác thực CCCD của đề nghị: dữ liệu QR, chỗ khác với hồ sơ (số CCCD che khi không có HR.Employee.Identity) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IdentityCheckViewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Identity/Front": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh mặt trước CCCD (chính nhân viên, hoặc HR.Employee.Identity) – mỗi lần xem ghi nhật ký */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Identity/Back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh mặt sau CCCD (chính nhân viên, hoặc HR.Employee.Identity) – mỗi lần xem ghi nhật ký */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Onboarding_Task/{id}/Complete": {
         parameters: {
             query?: never;
@@ -28772,6 +28918,8 @@ export interface components {
             items: components["schemas"]["ChangeItemDto"][];
             needsEvidence: boolean;
             evidenceFileName: null | string;
+            /** @default false */
+            identityCheck: boolean;
             rowVersion?: null | string;
         };
         EmployeeContractDto: {
@@ -29421,6 +29569,38 @@ export interface components {
             movements: number;
             /** Format: int32 */
             incompleteProfiles: number;
+        };
+        IdentityCheckViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            changeRequestId: string;
+            /** Format: uuid */
+            employeeId: string;
+            source: string;
+            qrRead: boolean;
+            number: null | string;
+            oldNumber: null | string;
+            name: null | string;
+            /** Format: date */
+            birthDate: null | string;
+            sex: null | string;
+            address: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            verifiedAt: null | string;
+            differences: components["schemas"]["IdentityDifferenceDto"][];
+            canViewImages: boolean;
+            request: components["schemas"]["EmployeeChangeRequestViewDto"];
+        };
+        IdentityDifferenceDto: {
+            field: string;
+            profileValue: null | string;
+            cardValue: null | string;
         };
         /** Format: binary */
         IFormFile: string;
