@@ -101,6 +101,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const en: Vi = {
   appName: 'EMS NAH',
+  themeMode: { label: 'Appearance', light: 'Light', dark: 'Dark', system: 'Device' },
   language: {
     label: 'Language',
     vi: 'Tiếng Việt',

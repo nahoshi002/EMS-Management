@@ -53,6 +53,9 @@ internal static class SecurityEndpoints
         me.MapPut("/Language", async (SetMyLanguageRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new SetMyLanguageCommand(body.Language), ct)).ToOk(http))
             .WithSummary("Đổi ngôn ngữ giao diện của tài khoản hiện tại (vi | en)");
+        me.MapPut("/Theme", async (SetMyThemeRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SetMyThemeCommand(body.Theme), ct)).ToOk(http))
+            .WithSummary("Đổi chế độ giao diện của tài khoản hiện tại (light | dark | system)");
         me.MapGet("/Dashboard", async (ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetMyDashboardQuery(), ct)).ToOk(http))
             .WithSummary("Trang tổng quan: ô thống kê theo quyền và phạm vi của người dùng hiện tại");

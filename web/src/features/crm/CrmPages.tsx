@@ -119,7 +119,7 @@ export function CrmReportPage() {
               </ChartCard>
             </Col>
           </Row>
-          <div style={{ color: '#888' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
+          <div style={{ color: 'var(--ems-text-secondary)' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}
     </Card>

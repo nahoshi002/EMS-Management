@@ -6,6 +6,7 @@ import { Card, colors, Empty, ErrorText, InfoLine, Loading, Notice, Screen, Tag,
 import { addDays, formatDate, todayVn } from '@/lib/dates';
 import { tx } from '@/i18n';
 import { usePullRefresh } from '@/lib/listSearch';
+import { themedStyles } from '@/lib/theme';
 
 const SOON_DAYS = 30;
 
@@ -98,10 +99,10 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   item: { gap: 4, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   itemHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   itemTitle: { fontSize: 15, fontWeight: '600', color: colors.text, flexShrink: 1 },
   sub: { fontSize: 13, color: colors.muted },
   hint: { fontSize: 12, color: colors.muted, marginTop: 4 },
-});
+}));

@@ -11,6 +11,7 @@ import { EmployeeAvatar } from '@/shared/EmployeePhoto';
 import { BRAND } from '@/shared/theme';
 import { tx } from '@/i18n';
 import { LanguageSwitch } from '@/shared/LanguageSwitch';
+import { ThemeSwitch } from '@/shared/ThemeMode';
 
 const { Header, Sider, Content } = Layout;
 
@@ -121,6 +122,7 @@ export function AppLayout() {
             {current && <Typography.Text strong style={{ fontSize: 15 }}>{current.page}</Typography.Text>}
           </div>
           <Space size="middle" style={{ flex: '0 0 auto' }}>
+          <ThemeSwitch account />
           <LanguageSwitch account />
           <NotificationBell />
           <Dropdown

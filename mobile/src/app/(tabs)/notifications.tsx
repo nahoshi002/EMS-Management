@@ -9,6 +9,7 @@ import { Button, Card, Chip, colors, Empty, ErrorText, Loading, Segmented, type 
 import { formatDateTime, formatRelative } from '@/lib/dates';
 import { tx } from '@/i18n';
 import { useDebounced, usePullRefresh } from '@/lib/listSearch';
+import { themedStyles } from '@/lib/theme';
 
 const PAGE = 30;
 type Notification = Schemas['MyNotificationDto'];
@@ -183,7 +184,7 @@ function Item({ n, first, last, onOpen, onMarkRead }: {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   safe: { flex: 1, backgroundColor: colors.background },
   // Cùng khổ với <Screen>: lề 16, tối đa 640 (bản web).
   content: { padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
@@ -205,4 +206,4 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12, color: colors.muted, marginTop: 3 },
   side: { alignItems: 'center', gap: 10, minWidth: 20 },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.primary, marginTop: 6 },
-});
+}));

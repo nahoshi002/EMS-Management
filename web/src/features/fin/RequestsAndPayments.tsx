@@ -308,7 +308,7 @@ function AdvanceBalancePanel() {
           { title: tx.fin.requestTypes.Advance_Settlement, dataIndex: 'settlementsApproved', align: 'right', render: (n: number) => formatAmount(n) },
           { title: tx.fin.balance, dataIndex: 'balance', align: 'right', render: (n: number) => <strong>{formatAmount(n)}</strong> },
           { title: tx.fin.position, dataIndex: 'position', width: 140 },
-          { title: tx.fin.daysOverdue, dataIndex: 'overdueAdvanceIds', width: 120, render: (ids: string[]) => (ids.length ? <span style={{ color: '#cf1322' }}>{ids.length}</span> : '') },
+          { title: tx.fin.daysOverdue, dataIndex: 'overdueAdvanceIds', width: 120, render: (ids: string[]) => (ids.length ? <span style={{ color: 'var(--ems-danger)' }}>{ids.length}</span> : '') },
         ]}
       />
     </>
@@ -475,7 +475,7 @@ export function DebtsPage() {
                     { title: tx.fin.amount, align: 'right', render: (_, r) => formatAmount(r.debt.amount, r.debt.currencyCode) },
                     { title: tx.fin.balance, align: 'right', render: (_, r) => <strong>{formatAmount(r.balance, r.debt.currencyCode)}</strong> },
                     { title: tx.fin.dueDate, width: 110, render: (_, r) => formatDate(r.debt.dueDate) },
-                    { title: tx.fin.daysOverdue, dataIndex: 'daysOverdue', width: 110, render: (n: number) => (n > 0 ? <span style={{ color: '#cf1322' }}>{n}</span> : '') },
+                    { title: tx.fin.daysOverdue, dataIndex: 'daysOverdue', width: 110, render: (n: number) => (n > 0 ? <span style={{ color: 'var(--ems-danger)' }}>{n}</span> : '') },
                     { title: tx.common.status, width: 150, render: (_, r) => <StatusTag status={r.debt.status} /> },
                   ], q.data)}
                 />
@@ -562,7 +562,7 @@ function CashFlowPanel() {
           { title: tx.fin.currency, dataIndex: 'currencyCode', width: 80 },
           { title: tx.fin.inflow, dataIndex: 'inflow', align: 'right', render: m },
           { title: tx.fin.outflow, dataIndex: 'outflow', align: 'right', render: m },
-          { title: tx.fin.net, dataIndex: 'net', align: 'right', render: (n: number) => <strong style={{ color: n < 0 ? '#cf1322' : undefined }}>{m(n)}</strong> },
+          { title: tx.fin.net, dataIndex: 'net', align: 'right', render: (n: number) => <strong style={{ color: n < 0 ? 'var(--ems-danger)' : undefined }}>{m(n)}</strong> },
         ]} />
       <ClientTable rowKey="currencyCode" size="small" title={() => tx.fin.planned} dataSource={q.data?.planned ?? []}
         columns={[

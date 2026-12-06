@@ -28,7 +28,7 @@ export function AuthCallbackPage() {
   }, [location.search, navigate, signIn]);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: '#f0f2f5' }}>
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: 'var(--ems-bg-layout)' }}>
       <Card style={{ width: '100%', maxWidth: 400 }}>
         {error ? (
           <>

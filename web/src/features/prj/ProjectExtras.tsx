@@ -28,7 +28,7 @@ export function ProjectRiskPanel({ projectId }: { projectId: string }) {
         columns={[
           { title: tx.rsk.title, dataIndex: 'title', render: (t: string, a) => <Link to={`/rsk/actions?open=${a.id}`}>{t}</Link> },
           { title: tx.rsk.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
-          { title: tx.rsk.dueDate, dataIndex: 'dueDate', width: 110, render: (d: string, a) => <span style={{ color: a.overdue ? '#cf1322' : undefined }}>{formatDate(d)}</span> },
+          { title: tx.rsk.dueDate, dataIndex: 'dueDate', width: 110, render: (d: string, a) => <span style={{ color: a.overdue ? 'var(--ems-danger)' : undefined }}>{formatDate(d)}</span> },
           { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
         ]} />
     </Space>

@@ -239,7 +239,7 @@ function BudgetDrawer({ budgetId, onClose, onOpen }: { budgetId: string | null; 
               { title: tx.fin.total, dataIndex: 'totalAmount', align: 'right', render: money },
               { title: tx.fin.committed, dataIndex: 'committedAmount', align: 'right', render: money },
               { title: tx.fin.actual, dataIndex: 'actualAmount', align: 'right', render: money },
-              { title: tx.fin.available, dataIndex: 'availableAmount', align: 'right', render: (n: number) => <strong style={{ color: n < 0 ? '#cf1322' : undefined }}>{money(n)}</strong> },
+              { title: tx.fin.available, dataIndex: 'availableAmount', align: 'right', render: (n: number) => <strong style={{ color: n < 0 ? 'var(--ems-danger)' : undefined }}>{money(n)}</strong> },
             ]}
           />
           <BudgetFormModal open={editing} detail={d} onClose={() => setEditing(false)} />

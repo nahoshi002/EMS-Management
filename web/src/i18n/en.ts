@@ -11,6 +11,7 @@ export const en: Dict = {
   ...enC,
   ...enD,
   language: { label: 'Language', vi: 'Tiếng Việt', en: 'English', saving: 'Changing language…' },
+  themeMode: { label: 'Appearance', light: 'Light', dark: 'Dark', system: 'Use device setting' },
   languageLibrary: {
     title: 'Language library',
     hint: 'Edit the texts shown by the server, web and app for each language. An override wins over the default translation shipped with the software; remove it to use the default again. Server texts change immediately; web and app texts change when users reopen the page/app.',

@@ -60,7 +60,7 @@ export function GeofencesPage() {
           dataSource={q.data ?? []}
           columns={[
             { title: t.code, dataIndex: 'code', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
-            { title: t.name, render: (_, z) => <>{z.name}<div style={{ color: '#888', fontSize: 12 }}>{z.departmentId ? departments.name(z.departmentId) : ''}</div></> },
+            { title: t.name, render: (_, z) => <>{z.name}<div style={{ color: 'var(--ems-text-secondary)', fontSize: 12 }}>{z.departmentId ? departments.name(z.departmentId) : ''}</div></> },
             {
               title: `${t.latitude}, ${t.longitude}`,
               render: (_, z) => <a href={mapUrl(z.latitude, z.longitude)} target="_blank" rel="noreferrer">{z.latitude}, {z.longitude}</a>,
@@ -189,7 +189,7 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
             render: (_, r) => (
               <>
                 {r.geofenceName ?? '—'}
-                {r.punch.distanceMeters != null && <div style={{ color: '#888', fontSize: 12 }}>{t.distance}: {t.meters(r.punch.distanceMeters)}</div>}
+                {r.punch.distanceMeters != null && <div style={{ color: 'var(--ems-text-secondary)', fontSize: 12 }}>{t.distance}: {t.meters(r.punch.distanceMeters)}</div>}
               </>
             ),
           },
@@ -261,7 +261,7 @@ function GeofenceMapField({ others }: { others: Zone[] }) {
   return (
     <Form.Item label={tx.maps.title} extra={tx.maps.pickHint}>
       <GoogleMap height={320}
-        circles={others.map((z) => ({ key: z.id, name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters, color: '#8c8c8c' }))}
+        circles={others.map((z) => ({ key: z.id, name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters, color: 'var(--ems-text-secondary)' }))}
         editable={has ? { key: 'edit', name: '', latitude: latitude!, longitude: longitude!, radiusMeters: radius } : null}
         onEdit={(v) => form.setFieldsValue({ latitude: v.latitude, longitude: v.longitude, radiusMeters: Math.min(5000, Math.max(10, v.radiusMeters)) })} />
     </Form.Item>

@@ -9,6 +9,13 @@ export const vi = {
     vi: 'Tiếng Việt',
     en: 'English',
   },
+  // Nền tối (2026-12-06)
+  themeMode: {
+    label: 'Giao diện',
+    light: 'Sáng',
+    dark: 'Tối',
+    system: 'Theo máy',
+  },
   misc: {
     weekdays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
     money: (amount: string) => `${amount} đ`,

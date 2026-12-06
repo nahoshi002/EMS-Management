@@ -17,6 +17,7 @@ internal static partial class UserPreferenceMappings
         x.Id,
         x.UserId,
         x.Language,
+        x.Theme,
         x.CreatedAt,
         x.UpdatedAt,
         Convert.ToBase64String(x.RowVersion));

@@ -8,7 +8,7 @@ using Ems.SharedKernel.Domain;
 
 namespace Ems.Modules.Security.Domain;
 
-/// <summary>[Security].[User_Preference] – Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này (phân hệ IAM). BẢNG MỞ RỘNG ngoài sổ 06 – 2026-11-29 (chủ dự án): thêm tiếng Anh cho toàn hệ thống trừ bảng biểu báo cáo; ngôn ngữ lưu theo tài khoản, mặc định tiếng Việt. Hành vi viết trong partial class cùng tên ngoài thư mục Generated/.</summary>
+/// <summary>[Security].[User_Preference] – Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này; chế độ sáng/tối (phân hệ IAM). BẢNG MỞ RỘNG ngoài sổ 06 – 2026-11-29 (chủ dự án): thêm tiếng Anh cho toàn hệ thống trừ bảng biểu báo cáo; ngôn ngữ lưu theo tài khoản, mặc định tiếng Việt. 2026-12-06 (chủ dự án): thêm nền tối – Sáng/Tối/Theo máy lưu theo tài khoản. Hành vi viết trong partial class cùng tên ngoài thư mục Generated/.</summary>
 public sealed partial class UserPreference : CompanyEntity
 {
     private UserPreference() { }
@@ -18,4 +18,7 @@ public sealed partial class UserPreference : CompanyEntity
 
     /// <summary>User_Preference_Language · nvarchar(10) · bắt buộc. Mã ngôn ngữ giao diện: vi | en</summary>
     public string Language { get; private set; } = null!;
+
+    /// <summary>User_Preference_Theme · nvarchar(10) · không bắt buộc. Chế độ giao diện: light | dark | system; trống = theo máy (2026-12-06)</summary>
+    public string? Theme { get; private set; }
 }

@@ -7,6 +7,7 @@ import { changePasswordUrl } from '@/auth/oidc';
 import { NotificationBell } from '@/features/eml/NotificationCenter';
 import { tx } from '@/i18n';
 import { LanguageSwitch } from '@/shared/LanguageSwitch';
+import { ThemeSwitch } from '@/shared/ThemeMode';
 
 const { Header, Content } = Layout;
 
@@ -38,6 +39,7 @@ export function PortalLayout() {
           onClick={(e) => navigate(e.key)}
         />
         <NotificationBell variant="portal" />
+        <ThemeSwitch />
         <LanguageSwitch account />
         <Dropdown
           menu={{

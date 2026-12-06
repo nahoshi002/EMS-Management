@@ -213,7 +213,7 @@ function TasksTable({ probation }: { probation: View }) {
         { title: tx.crm.owner, dataIndex: 'ownerUserId', render: (u: string) => probation.people[u] ?? users.name(u) },
         {
           title: tx.crm.dueAt, dataIndex: 'dueDate', width: 120,
-          render: (d: string | null, t) => <span style={{ color: t.status === 'Open' && d && d < today ? '#cf1322' : undefined }}>{formatDate(d)}</span>,
+          render: (d: string | null, t) => <span style={{ color: t.status === 'Open' && d && d < today ? 'var(--ems-danger)' : undefined }}>{formatDate(d)}</span>,
         },
         { title: tx.common.status, dataIndex: 'status', width: 110, render: (s: string) => <StatusTag status={s} /> },
         {

@@ -108,7 +108,7 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
                   color: a.visibility === 'Internal' ? 'gray' : 'blue',
                   children: (
                     <>
-                      <div style={{ color: '#888', fontSize: 12 }}>
+                      <div style={{ color: 'var(--ems-text-secondary)', fontSize: 12 }}>
                         {formatDateTime(a.occurredAt)} · {activityLabels[a.type] ?? a.type}
                         {a.visibility === 'Internal' && <Tag style={{ marginLeft: 8 }}>{tx.labels.noiBo}</Tag>}
                         {d.requesterActivityIds.includes(a.id) && <Tag color="green" style={{ marginLeft: 8 }}>{d.portalContactName ?? tx.cs.fromRequester}</Tag>}

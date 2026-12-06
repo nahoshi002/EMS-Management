@@ -193,7 +193,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
                 return {
                   title: (
                     <Tooltip title={shortage.map((s) => `${code(s.workShiftId)}: ${s.assigned}/${s.required}`).join(', ')}>
-                      <div style={{ textAlign: 'center', color: shortage.length ? '#d4380d' : undefined }}>
+                      <div style={{ textAlign: 'center', color: shortage.length ? 'var(--ems-warning)' : undefined }}>
                         {dayjs(date).format('DD/MM')}<br />{WEEKDAYS[dayjs(date).day()]}
                       </div>
                     </Tooltip>
@@ -204,7 +204,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
                     const entry = cell(e.employeeId, date);
                     const other = external(e.employeeId, date);
                     const bad = violation(e.employeeId, date);
-                    const style = { background: bad.length ? '#fff1f0' : undefined, outline: bad.length ? '1px solid #ff4d4f' : undefined };
+                    const style = { background: bad.length ? 'var(--ems-danger-bg)' : undefined, outline: bad.length ? '1px solid var(--ems-danger-border)' : undefined };
                     if (other && !entry) return <Tooltip title={r.external}><Typography.Text type="secondary" italic>{code(other.workShiftId)}</Typography.Text></Tooltip>;
                     const cellKey = lookup.key(e.employeeId, date);
                     const text = <span>{code(entry?.workShiftId)}{entry?.source === 'Auto' ? '*' : ''}</span>;

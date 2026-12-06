@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
@@ -8,6 +8,7 @@ import { formatDate, formatTime, todayVn, weekday } from '@/lib/dates';
 import { pendingPunch, punchNow, sendPunch, type PunchResult } from '@/lib/punch';
 import { tx } from '@/i18n';
 import { Button, Card, colors, Muted, Notice } from './ui';
+import { themedStyles } from '@/lib/theme';
 
 type Outcome = { text: string; tone: 'success' | 'warning' | 'danger' };
 
@@ -87,8 +88,8 @@ export function PunchCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   clockWrap: { alignItems: 'center', paddingVertical: 4 },
   clock: { fontSize: 44, fontWeight: '800', color: colors.navy, letterSpacing: 1 },
   day: { fontSize: 14, color: colors.muted, textTransform: 'capitalize' },
-});
+}));

@@ -1,5 +1,5 @@
 import { LoginOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Divider, Form, Input, Typography } from 'antd';
+import { Alert, Button, Card, Divider, Form, Input, Space, Typography } from 'antd';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '@/api/problem';
@@ -8,6 +8,7 @@ import { startLogin } from '@/auth/oidc';
 import { authMode, type DevTokenCredentials } from '@/auth/providers';
 import { tx } from '@/i18n';
 import { LanguageSwitch } from '@/shared/LanguageSwitch';
+import { ThemeSwitch } from '@/shared/ThemeMode';
 
 const LAST_KEY = 'ems.lastLogin';
 
@@ -69,13 +70,16 @@ export function LoginPage() {
   );
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: '#f0f2f5' }}>
+    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: 'var(--ems-bg-layout)' }}>
       <Card style={{ width: '100%', maxWidth: 400 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           <Typography.Title level={3} style={{ marginTop: 0 }}>
             {tx.app.name}
           </Typography.Title>
-          <LanguageSwitch />
+          <Space size={6} wrap style={{ justifyContent: "flex-end" }}>
+            <ThemeSwitch />
+            <LanguageSwitch />
+          </Space>
         </div>
         <Typography.Paragraph type="secondary">{authMode === 'oidc' ? tx.auth.subtitle : tx.auth.devSubtitle}</Typography.Paragraph>
         {sessionExpired && <Alert type="warning" showIcon message={tx.auth.sessionExpired} style={{ marginBottom: 16 }} />}

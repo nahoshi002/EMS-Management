@@ -19,7 +19,7 @@ type Employee = Schemas['EmployeeDto'];
 const FIELDS = ['Name', 'BirthDate', 'Email', 'Phone', 'IdentityNumber'] as const;
 
 function show(field: string, value: string | null | undefined) {
-  if (value === null || value === undefined || value === '') return <i style={{ color: '#999' }}>{tx.labels.trong}</i>;
+  if (value === null || value === undefined || value === '') return <i style={{ color: 'var(--ems-text-secondary)' }}>{tx.labels.trong}</i>;
   return field === 'BirthDate' ? formatDate(value) : value;
 }
 
@@ -51,7 +51,7 @@ export function ChangeRequestModal({ open, employee, editing, onClose }: {
   };
   return (
     <FormModal<FormValues> open={open} width={620} title={editing ? tx.common.edit : tx.self.newRequest}
-      extra={<div style={{ marginBottom: 12, color: '#666' }}>{tx.self.requestHint}</div>}
+      extra={<div style={{ marginBottom: 12, color: 'var(--ems-text-secondary)' }}>{tx.self.requestHint}</div>}
       initialValues={toValues(editing)}
       versioned={editing ? {
         rowVersion: editing.request.rowVersion,

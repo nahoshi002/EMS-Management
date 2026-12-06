@@ -145,7 +145,7 @@ export function PortalCaseDetailPage() {
             color: a.fromCustomer ? 'green' : 'blue',
             children: (
               <>
-                <div style={{ color: '#888', fontSize: 12 }}>
+                <div style={{ color: 'var(--ems-text-secondary)', fontSize: 12 }}>
                   {formatDateTime(a.occurredAt)} · {a.fromCustomer ? (a.authorName ?? tx.portal.customerSide) : tx.portal.unitSide} · {tx.portal.activityTypes[a.type] ?? a.type}
                 </div>
                 <div style={{ whiteSpace: 'pre-wrap' }}>{a.content}</div>

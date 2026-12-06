@@ -185,7 +185,7 @@ export function TrainingReportPage() {
                 ]} />
             </Col>
           </Row>
-          <span style={{ color: '#888' }}>{tx.cer.basis}: {r.basis} · {formatDateTime(r.generatedAt)}</span>
+          <span style={{ color: 'var(--ems-text-secondary)' }}>{tx.cer.basis}: {r.basis} · {formatDateTime(r.generatedAt)}</span>
         </Space>
       )}
     </Card>

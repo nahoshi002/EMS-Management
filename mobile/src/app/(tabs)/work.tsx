@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
@@ -9,6 +9,7 @@ import { formatDate, formatDateTime, formatRelative } from '@/lib/dates';
 import { DocumentOpenError, formatSize, openDocumentVersion } from '@/lib/documents';
 import { tx } from '@/i18n';
 import { useSearchList, usePullRefresh } from '@/lib/listSearch';
+import { themedStyles } from '@/lib/theme';
 
 type Task = Schemas['WorkflowTaskQueueItemDto'];
 type Decision = 'Approved' | 'Rejected' | 'Returned';
@@ -194,8 +195,8 @@ function OpenFileButton({ versionId, fileName, mimeType, sizeBytes }: { versionI
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 15.5, fontWeight: '700', color: colors.text },
   sub: { fontSize: 13, color: colors.muted, marginTop: 2 },
-});
+}));

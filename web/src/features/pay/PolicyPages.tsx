@@ -161,7 +161,7 @@ function PolicyDrawer({ policyId, policies, onClose }: { policyId: string | null
             <WorkflowProgressButton resourceType="Salary_Policy" resourceId={p.id} />
             <span>{tx.common.effectiveFrom}: {formatDate(p.effectiveFrom)}</span>
             {p.effectiveTo && <span>{tx.common.effectiveTo}: {formatDate(p.effectiveTo)}</span>}
-            <span style={{ color: '#888' }}>{tx.common.updatedAt}: {formatDateTime(p.updatedAt ?? p.createdAt)}</span>
+            <span style={{ color: 'var(--ems-text-secondary)' }}>{tx.common.updatedAt}: {formatDateTime(p.updatedAt ?? p.createdAt)}</span>
           </Space>
           <Space wrap>
             {['Draft', 'Tested'].includes(p.status) && can(P.salaryPolicy.manage) && <Button size="small" onClick={() => setEditing(true)}>{tx.common.edit}</Button>}

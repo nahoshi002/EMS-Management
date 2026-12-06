@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, currentServer, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { Avatar, Button, ButtonRow, Card, colors, ErrorText, Loading, Muted, Notice, Row, Screen, Tag } from '@/components/ui';
 import { tx } from '@/i18n';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { usePullRefresh } from '@/lib/listSearch';
+import { themedStyles } from '@/lib/theme';
 
 /** Cá nhân: thẻ nhân viên, lối vào hồ sơ / phiếu lương / đơn nghỉ / đổi ca, máy chủ đang dùng, đăng xuất (hỏi lại trước khi đăng xuất). */
 export default function MeScreen() {
@@ -60,6 +62,10 @@ export default function MeScreen() {
         <LanguageSwitch account />
       </Card>
 
+      <Card title={tx.themeMode.label} icon="contrast">
+        <ThemeSwitch account />
+      </Card>
+
       {confirming ? (
         <Card>
           <Notice tone="warning" text={tx.me.logoutConfirm} />
@@ -76,8 +82,8 @@ export default function MeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   name: { fontSize: 19, fontWeight: '700', color: colors.text },
   sub: { fontSize: 13, color: colors.muted },
-});
+}));

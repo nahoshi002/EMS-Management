@@ -1137,6 +1137,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Me/Theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đổi chế độ giao diện của tài khoản hiện tại (light | dark | system) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetMyThemeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Me/Dashboard": {
         parameters: {
             query?: never;
@@ -27409,6 +27449,7 @@ export interface components {
             /** Format: uuid */
             employeeId: null | string;
             language: string;
+            theme: string;
         };
         CustomerCareTaskDto: {
             /** Format: uuid */
@@ -31939,6 +31980,9 @@ export interface components {
         };
         SetMyLanguageRequest: {
             language: null | string;
+        };
+        SetMyThemeRequest: {
+            theme: null | string;
         };
         SetPayrollItemsRequest: {
             items: components["schemas"]["PayrollItemRequest"][];

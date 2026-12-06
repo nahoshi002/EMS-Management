@@ -13,6 +13,13 @@ export const vi = {
     en: 'English',
     saving: 'Đang đổi ngôn ngữ…',
   },
+  // Nền tối (chủ dự án 2026-12-06): Sáng / Tối / Theo máy, lưu theo tài khoản.
+  themeMode: {
+    label: 'Giao diện',
+    light: 'Sáng',
+    dark: 'Tối',
+    system: 'Theo máy',
+  },
   // Màn Thư viện ngôn ngữ (ADR-0013, 2026-12-06) – quyền SYS.Language.Manage.
   languageLibrary: {
     title: 'Thư viện ngôn ngữ',

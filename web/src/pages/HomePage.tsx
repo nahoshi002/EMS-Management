@@ -15,7 +15,7 @@ type Point = Schemas['DashboardPointDto'];
 const d = tx.home.dashboard;
 const GROUP_ORDER = ['Me', 'Workforce', 'HR', 'Payroll', 'Training', 'Equipment', 'Supply', 'Finance', 'Customer', 'Risk', 'Project', 'Document', 'Leadership', 'System'];
 // Một màu cho mọi thanh (đại lượng, không phải danh tính) – đã kiểm tra tương phản với nền trắng.
-const BAR = '#1677ff';
+const BAR = 'var(--ems-primary)'; // theo màu chính của theme đang dùng (nền tối 2026-12-06)
 
 function pointLabel(label: string): string {
   if (/^\d{4}-\d{2}$/.test(label)) return `${label.slice(5)}/${label.slice(0, 4)}`;
@@ -177,7 +177,7 @@ export function HomePage() {
       {q.data && widgets.length === 0 && <Empty description={d.empty} />}
       {groups.map((g) => (
         <section key={g.key} aria-label={d.groups[g.key] ?? g.key}>
-          <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 12, color: 'rgba(0,0,0,0.75)' }}>{d.groups[g.key] ?? g.key}</Typography.Title>
+          <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 12, color: 'var(--ems-text-heading)' }}>{d.groups[g.key] ?? g.key}</Typography.Title>
           <Row gutter={[16, 16]}>
             {g.items.map((w) => (
               <Col key={w.key} xs={24} sm={12} lg={8} xxl={6}>

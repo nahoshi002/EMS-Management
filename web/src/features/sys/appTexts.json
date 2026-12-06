@@ -1239,6 +1239,22 @@
     "vi": "Việc của tôi",
     "en": "My Work"
   },
+  "themeMode.dark": {
+    "vi": "Tối",
+    "en": "Dark"
+  },
+  "themeMode.label": {
+    "vi": "Giao diện",
+    "en": "Appearance"
+  },
+  "themeMode.light": {
+    "vi": "Sáng",
+    "en": "Light"
+  },
+  "themeMode.system": {
+    "vi": "Theo máy",
+    "en": "Device"
+  },
   "time.leaveHint": {
     "vi": "Xem quỹ phép, tạo và theo dõi đơn nghỉ",
     "en": "View leave balance, create and track leave requests"

@@ -13,6 +13,7 @@ import { usePullRefresh } from '@/lib/listSearch';
 import { useMyShifts, useShiftNames } from '@/lib/shifts';
 import { punchTone } from '@/lib/tones';
 import { tx } from '@/i18n';
+import { themedStyles } from '@/lib/theme';
 
 /** Tab Chấm công: nút chấm công GPS, lối vào đơn nghỉ / đổi ca, lịch ca 14 ngày tới, lượt chấm 7 ngày. */
 export default function TimeScreen() {
@@ -92,13 +93,13 @@ export default function TimeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   shift: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  dateBox: { width: 48, height: 48, borderRadius: 10, backgroundColor: '#f3f4f6', alignItems: 'center', justifyContent: 'center' },
+  dateBox: { width: 48, height: 48, borderRadius: 10, backgroundColor: colors.neutralSoft, alignItems: 'center', justifyContent: 'center' },
   dateBoxToday: { backgroundColor: colors.primary },
   dateDay: { fontSize: 18, fontWeight: '800', color: colors.text, lineHeight: 20 },
   dateMonth: { fontSize: 11, color: colors.muted, fontWeight: '600' },
-  dateToday: { color: '#fff' },
+  dateToday: { color: colors.onPrimary },
   shiftTitle: { fontSize: 15, fontWeight: '600', color: colors.text, textTransform: 'capitalize' },
   shiftSub: { fontSize: 13, color: colors.muted, marginTop: 2 },
-});
+}));

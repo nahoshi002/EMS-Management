@@ -175,7 +175,7 @@ export function ProjectReportPage() {
                   { title: tx.labels.phutDaTrinh, dataIndex: 'submittedMinutes', align: 'right' },
                   { title: tx.prj.projects, dataIndex: 'projects', align: 'right' },
                 ]} />
-              {r && <span style={{ color: '#888' }}>{tx.prj.progressBasis}: {r.progressBasis} · {formatDateTime(r.generatedAt)}</span>}
+              {r && <span style={{ color: 'var(--ems-text-secondary)' }}>{tx.prj.progressBasis}: {r.progressBasis} · {formatDateTime(r.generatedAt)}</span>}
             </Space>
           ),
         }] : []),

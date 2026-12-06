@@ -129,7 +129,7 @@ export function decorateColumns<T>(
     return {
       ...col,
       filtered: active,
-      filterIcon: active ? <FilterFilled style={{ color: '#1677ff' }} /> : <FilterOutlined />,
+      filterIcon: active ? <FilterFilled style={{ color: 'var(--ems-primary)' }} /> : <FilterOutlined />,
       filterDropdown: ({ close }) => <FilterPanel field={field} filters={filters} onChange={setField} close={close} />,
     };
   });

@@ -128,7 +128,7 @@ export function BudgetReportPage() {
               <ChartCard key={currency} title={r.budgetByCategory(currency)}>
                 <StackedMeter label={r.allCategories} parts={[[r.actual, sum((x) => x.actualAmount)], [r.committed, sum((x) => x.committedAmount)]]}
                   total={sum((x) => x.totalAmount)} format={(n) => formatAmount(n)} />
-                <div style={{ borderTop: '1px solid rgba(5,5,5,0.06)', margin: '8px 0' }} />
+                <div style={{ borderTop: '1px solid var(--ems-border)', margin: '8px 0' }} />
                 <SeriesLegend names={[r.actual, r.committed]} />
                 {top(list, (x) => x.actualAmount + x.committedAmount, 12).map((x) => (
                   <StackedMeter key={`${x.budgetId}-${x.categoryCode}`} label={`${x.budgetCode} · ${x.categoryCode}${x.departmentName ? ` · ${x.departmentName}` : ''}`}
@@ -147,7 +147,7 @@ export function BudgetReportPage() {
               { title: r.committed, dataIndex: 'committedAmount', align: 'right', render: (n: number, x) => formatAmount(n, x.currencyCode) },
               { title: r.actual, dataIndex: 'actualAmount', align: 'right', render: (n: number, x) => formatAmount(n, x.currencyCode) },
               { title: r.available, dataIndex: 'availableAmount', align: 'right',
-                render: (n: number, x) => <span style={{ color: n < 0 ? '#cf1322' : undefined, fontWeight: n < 0 ? 600 : undefined }}>{formatAmount(n, x.currencyCode)}</span> },
+                render: (n: number, x) => <span style={{ color: n < 0 ? 'var(--ems-danger)' : undefined, fontWeight: n < 0 ? 600 : undefined }}>{formatAmount(n, x.currencyCode)}</span> },
             ]} />
         </Space>
       )}

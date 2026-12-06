@@ -699,11 +699,12 @@
     },
     {
       "module": "IAM", "schema": "Security", "name": "User_Preference",
-      "purpose": "Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này",
-      "decision": "2026-11-29 (chủ dự án): thêm tiếng Anh cho toàn hệ thống trừ bảng biểu báo cáo; ngôn ngữ lưu theo tài khoản, mặc định tiếng Việt",
+      "purpose": "Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này; chế độ sáng/tối",
+      "decision": "2026-11-29 (chủ dự án): thêm tiếng Anh cho toàn hệ thống trừ bảng biểu báo cáo; ngôn ngữ lưu theo tài khoản, mặc định tiếng Việt. 2026-12-06 (chủ dự án): thêm nền tối – Sáng/Tối/Theo máy lưu theo tài khoản",
       "fields": [
         { "name": "User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Tài khoản (1–1)" },
-        { "name": "User_Preference_Language", "type": "nvarchar(10)", "required": true, "meaning": "Mã ngôn ngữ giao diện: vi | en" }
+        { "name": "User_Preference_Language", "type": "nvarchar(10)", "required": true, "meaning": "Mã ngôn ngữ giao diện: vi | en" },
+        { "name": "User_Preference_Theme", "type": "nvarchar(10)", "required": false, "meaning": "Chế độ giao diện: light | dark | system; trống = theo máy (2026-12-06)" }
       ]
     },
     {

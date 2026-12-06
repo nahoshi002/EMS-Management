@@ -78,7 +78,7 @@ function DevicesTab() {
         scroll={{ x: 1100 }}
         columns={[
           { title: t.serial, render: (_, r) => <Typography.Text code>{r.device.serialNumber}</Typography.Text> },
-          { title: t.name, render: (_, r) => <>{r.device.name}<div style={{ color: '#888', fontSize: 12 }}>{r.device.departmentId ? departments.name(r.device.departmentId) : ''}</div></> },
+          { title: t.name, render: (_, r) => <>{r.device.name}<div style={{ color: 'var(--ems-text-secondary)', fontSize: 12 }}>{r.device.departmentId ? departments.name(r.device.departmentId) : ''}</div></> },
           {
             title: t.mode,
             render: (_, r) => r.device.connectionMode === 'Pull'
@@ -90,13 +90,13 @@ function DevicesTab() {
             render: (_, r) => r.device.status !== 'Active' ? <Tag>{t.inactive}</Tag>
               : <Badge status={r.online ? 'success' : 'error'} text={r.online ? t.online : t.offline} />,
           },
-          { title: t.lastSeen, render: (_, r) => <>{formatDateTime(r.device.lastSeenAt)}<div style={{ color: '#888', fontSize: 12 }}>{r.device.lastAddress ?? ''}</div></> },
+          { title: t.lastSeen, render: (_, r) => <>{formatDateTime(r.device.lastSeenAt)}<div style={{ color: 'var(--ems-text-secondary)', fontSize: 12 }}>{r.device.lastAddress ?? ''}</div></> },
           {
             title: t.lastSync,
             render: (_, r) => r.device.connectionMode !== 'Pull' ? '—' : (
               <>
                 {formatDateTime(r.device.lastSyncAt)}
-                {r.device.lastSyncError && <div style={{ color: '#cf1322', fontSize: 12, maxWidth: 260 }}>{r.device.lastSyncError}</div>}
+                {r.device.lastSyncError && <div style={{ color: 'var(--ems-danger)', fontSize: 12, maxWidth: 260 }}>{r.device.lastSyncError}</div>}
               </>
             ),
           },

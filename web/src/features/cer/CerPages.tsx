@@ -231,9 +231,9 @@ export function CompetencyPage() {
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} style={{ marginBottom: 12 }} />}
       {data && (
         <Space size="large" style={{ marginBottom: 12 }}>
-          <Statistic title={tx.cer.qualified} value={data.qualified} valueStyle={{ color: '#3f8600' }} />
-          <Statistic title={tx.cer.notQualified} value={data.notQualified} valueStyle={{ color: '#cf1322' }} />
-          <span style={{ color: '#888' }}>{tx.cer.basis}: {data.basis} · {formatDateTime(data.generatedAt)}</span>
+          <Statistic title={tx.cer.qualified} value={data.qualified} valueStyle={{ color: 'var(--ems-success)' }} />
+          <Statistic title={tx.cer.notQualified} value={data.notQualified} valueStyle={{ color: 'var(--ems-danger)' }} />
+          <span style={{ color: 'var(--ems-text-secondary)' }}>{tx.cer.basis}: {data.basis} · {formatDateTime(data.generatedAt)}</span>
         </Space>
       )}
       <ClientTable

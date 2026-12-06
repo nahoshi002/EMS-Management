@@ -86,7 +86,7 @@ export function RiskReportPage() {
           </Row>
           <RiskList title={tx.labels.vuotNguongChuaCoQuyetDinh} rows={r.aboveThresholdWithoutDecision} />
           <RiskList title={tx.labels.denHanRaSoat} rows={r.reviewsDue} />
-          <div style={{ color: '#888' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
+          <div style={{ color: 'var(--ems-text-secondary)' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
         </Space>
       )}
     </Card>

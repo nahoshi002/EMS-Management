@@ -11,6 +11,7 @@ import { useMyShifts, useShiftNames } from '@/lib/shifts';
 import { tx } from '@/i18n';
 import { usePullRefresh, useSearchList } from '@/lib/listSearch';
 import { approvalTone } from '@/lib/tones';
+import { themedStyles } from '@/lib/theme';
 
 type Swap = Schemas['ShiftSwapViewDto'];
 type Shift = Schemas['ShiftAssignmentDto'];
@@ -186,11 +187,11 @@ function SwapForm({ shift, label, onCancel, onDone }: { shift: Shift; label: str
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   item: { gap: 6, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   itemTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   hint: { fontSize: 13, color: colors.muted },
   label: { fontSize: 14, fontWeight: '600', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-});
+}));

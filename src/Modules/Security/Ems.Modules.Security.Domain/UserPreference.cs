@@ -29,4 +29,23 @@ public sealed partial class UserPreference
         Guard.Against(code is null, LanguageNotSupported);
         Language = code!;
     }
+
+    /// <summary>Chế độ giao diện (2026-12-06, chủ dự án: thêm nền tối): sáng, tối hoặc theo cài đặt của máy.</summary>
+    public static readonly IReadOnlyList<string> ThemeModes = ["light", "dark", "system"];
+
+    public static readonly Error ThemeNotSupported =
+        Error.Validation("theme", "Chế độ giao diện không hỗ trợ (light, dark hoặc system).");
+
+    public const string DefaultTheme = "system";
+
+    /// <summary>Mã chế độ hợp lệ (không phân biệt hoa thường) hoặc null.</summary>
+    public static string? MatchTheme(string? theme) =>
+        ThemeModes.FirstOrDefault(m => string.Equals(m, theme?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public void SetTheme(string theme)
+    {
+        var code = MatchTheme(theme);
+        Guard.Against(code is null, ThemeNotSupported);
+        Theme = code;
+    }
 }

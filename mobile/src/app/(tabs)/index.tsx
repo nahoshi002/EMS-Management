@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
@@ -11,6 +11,7 @@ import { useMyShifts, useShiftNames } from '@/lib/shifts';
 import { formatDate, todayVn, weekday } from '@/lib/dates';
 import { tx, locale } from '@/i18n';
 import { severityTone } from '@/lib/tones';
+import { themedStyles } from '@/lib/theme';
 
 /** Ô "Việc của tôi" → màn hình tương ứng trong app (ô không có màn trên app thì chỉ hiện số). */
 const WIDGET_ROUTES: Record<string, Href> = {
@@ -112,7 +113,7 @@ function pairs<T>(items: T[]): T[][] {
   return out;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   hero: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 14, padding: 16 },
   hello: { fontSize: 19, fontWeight: '700', color: colors.text },
   name: { fontSize: 14, color: colors.text, marginTop: 1 },
@@ -123,4 +124,4 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
   stats: { gap: 10 },
   statRow: { flexDirection: 'row', gap: 10 },
-});
+}));

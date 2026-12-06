@@ -41,7 +41,7 @@ export function PublicSurveyPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '48px 16px', background: '#f5f5f5' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '48px 16px', background: 'var(--ems-bg-layout)' }}>
       <Card title={t.title} style={{ width: '100%', maxWidth: 560 }}>
         {q.isLoading && <Spin />}
         {q.error && <Result status="warning" title={t.notFound} />}

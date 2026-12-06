@@ -48,7 +48,7 @@ export function ActionsTable({ rows, onOpen, loading, pagination, decorate }: {
       columns={(decorate ?? ((c: ColumnsType<Summary>) => c))([
         { title: tx.rsk.title, dataIndex: 'title' },
         { title: tx.rsk.owner, dataIndex: 'ownerUserId', render: (id: string) => users.name(id) },
-        { title: tx.rsk.dueDate, dataIndex: 'dueDate', width: 110, render: (d: string, a) => <span style={{ color: a.overdue ? '#cf1322' : undefined }}>{formatDate(d)}</span> },
+        { title: tx.rsk.dueDate, dataIndex: 'dueDate', width: 110, render: (d: string, a) => <span style={{ color: a.overdue ? 'var(--ems-danger)' : undefined }}>{formatDate(d)}</span> },
         { title: tx.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
         ...(onOpen ? [{ title: '', width: 90, render: (_: unknown, a: Summary) => <Button size="small" onClick={() => onOpen(a.id)}>{tx.common.detail}</Button> }] : []),
       ])} />
@@ -186,7 +186,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string | null; onClose:
           <Descriptions size="small" bordered column={2}>
             <Descriptions.Item label={tx.common.status}><StatusTag status={a.status} /></Descriptions.Item>
             <Descriptions.Item label={tx.rsk.owner}>{users.name(a.ownerUserId)}</Descriptions.Item>
-            <Descriptions.Item label={tx.rsk.dueDate}><span style={{ color: v.overdue ? '#cf1322' : undefined }}>{formatDate(a.dueDate)}</span></Descriptions.Item>
+            <Descriptions.Item label={tx.rsk.dueDate}><span style={{ color: v.overdue ? 'var(--ems-danger)' : undefined }}>{formatDate(a.dueDate)}</span></Descriptions.Item>
             <Descriptions.Item label={tx.rsk.estimatedCost}>{formatAmount(v.detail.estimatedCost, v.detail.currencyCode)} / {formatAmount(v.detail.actualCost, v.detail.currencyCode)}</Descriptions.Item>
             <Descriptions.Item label={tx.pur.description} span={2}>{v.detail.description}</Descriptions.Item>
             <Descriptions.Item label={tx.rsk.complete} span={2}>{v.detail.completionNote}</Descriptions.Item>

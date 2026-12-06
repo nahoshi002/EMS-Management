@@ -2393,12 +2393,13 @@ public static partial class ModelCatalog
             ["User_Credential_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["User_Credential_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
-        ["Security.User_Preference"] = new("IAM", "Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        ["Security.User_Preference"] = new("IAM", "Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này; chế độ sáng/tối", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["User_Preference_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
             ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
             ["User_ID"] = new("Tài khoản (1–1)", "User", null, false),
             ["User_Preference_Language"] = new("Mã ngôn ngữ giao diện: vi | en", null, null, false),
+            ["User_Preference_Theme"] = new("Chế độ giao diện: light | dark | system; trống = theo máy (2026-12-06)", null, null, false),
             ["User_Preference_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
             ["User_Preference_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
             ["User_Preference_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { loadOverrides, setLanguage, toLanguage } from '@/i18n';
+import { setThemeMode, toThemeMode } from '@/lib/theme';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, configureApi, normalizeServerUrl, onUnauthorized, unwrap, type Schemas } from '@/api/client';
 import { clearDownloadedDocuments } from '@/lib/documents';
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setMe(user);
         if (user.language) void setLanguage(toLanguage(user.language)); // ngôn ngữ theo tài khoản (ADR-0013)
+        if (user.theme) void setThemeMode(toThemeMode(user.theme)); // Sáng/Tối/Theo máy theo tài khoản (2026-12-06)
         setStatus('signedIn');
         void registerForPush();
       } catch {
@@ -96,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await unwrap(api.GET('/api/v1/Me'));
       setMe(user);
         if (user.language) void setLanguage(toLanguage(user.language)); // ngôn ngữ theo tài khoản (ADR-0013)
+        if (user.theme) void setThemeMode(toThemeMode(user.theme)); // Sáng/Tối/Theo máy theo tài khoản (2026-12-06)
       setSessionExpired(false);
       setStatus('signedIn');
       void registerForPush();

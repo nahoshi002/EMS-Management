@@ -308,7 +308,7 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
               <Space direction="vertical" size={0}>
                 <StatusTag status={e.state} />
                 <WorkflowProgressButton resourceType="Training_Enrollment" resourceId={e.enrollment.id} />
-                {e.withdrawReason && <span style={{ fontSize: 12, color: '#888' }}>{e.withdrawReason}</span>}
+                {e.withdrawReason && <span style={{ fontSize: 12, color: 'var(--ems-text-secondary)' }}>{e.withdrawReason}</span>}
               </Space>
             ),
           },
