@@ -118,6 +118,7 @@ public static class DependencyInjection
         services.AddScoped<Ems.BuildingBlocks.Application.Dashboard.IDashboardContributor, TimeDashboard>();
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<TimeAccess>();
+        services.AddScoped<MobilePunches.FacePunchConfig>(); // chấm công khuôn mặt (2026-12-06): đọc cấu hình mỗi lần dùng
         services.AddScoped<AttendanceEngine>();
         services.AddScoped<LeavePolicy>();
         services.AddScoped<Ems.Modules.Platform.Contracts.IApproverAbsenceProvider, LeaveAbsenceProvider>();

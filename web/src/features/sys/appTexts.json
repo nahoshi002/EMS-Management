@@ -387,6 +387,146 @@
     "vi": "Có lỗi xảy ra. Vui lòng thử lại.",
     "en": "Something went wrong. Please try again."
   },
+  "face.activeNote": {
+    "vi": "Bạn đang có mẫu khuôn mặt được duyệt.",
+    "en": "You have an approved face template."
+  },
+  "face.agree": {
+    "vi": "Tôi đồng ý",
+    "en": "I agree"
+  },
+  "face.allowCamera": {
+    "vi": "Cho phép camera",
+    "en": "Allow camera"
+  },
+  "face.analyzerMissing": {
+    "vi": "Máy chủ chưa cài mô hình nhận diện khuôn mặt – báo quản trị hệ thống.",
+    "en": "Face recognition models are not installed on the server – contact the system administrator."
+  },
+  "face.cameraNeeded": {
+    "vi": "Cần quyền camera",
+    "en": "Camera permission needed"
+  },
+  "face.cameraWhy": {
+    "vi": "EMS dùng camera trước để chụp khuôn mặt khi chấm công và khi đăng ký mẫu.",
+    "en": "EMS uses the front camera to take your face photo when punching and when enrolling."
+  },
+  "face.capture": {
+    "vi": "Chụp",
+    "en": "Take photo"
+  },
+  "face.captureFailed": {
+    "vi": "Không chụp được ảnh – thử lại.",
+    "en": "Could not take the photo – try again."
+  },
+  "face.consentTitle": {
+    "vi": "Đồng ý xử lý dữ liệu khuôn mặt",
+    "en": "Consent to face data processing"
+  },
+  "face.consented": {
+    "vi": "Bạn đã đồng ý xử lý dữ liệu khuôn mặt.",
+    "en": "You have consented to face data processing."
+  },
+  "face.enroll": {
+    "vi": "Đăng ký mẫu khuôn mặt",
+    "en": "Enrol face template"
+  },
+  "face.enrollHint": {
+    "vi": "Chụp 3 ảnh ở nơi đủ sáng, không đeo khẩu trang/kính râm: nhìn thẳng, quay đầu theo hướng dẫn, nhìn thẳng lần nữa.",
+    "en": "Take 3 photos in good light, without a mask or sunglasses: look straight, turn your head as asked, look straight again."
+  },
+  "face.enrolled": {
+    "vi": "Đã gửi mẫu khuôn mặt – chờ người có quyền duyệt.",
+    "en": "Face template sent – awaiting approval."
+  },
+  "face.faceOffline": {
+    "vi": "Mất mạng – lượt chấm kèm ảnh không được lưu lại để gửi sau. Kiểm tra mạng rồi chấm lại.",
+    "en": "No connection – punches with photos are not kept for later. Check your connection and punch again."
+  },
+  "face.hint": {
+    "vi": "Đăng ký mẫu khuôn mặt để chấm công bằng khuôn mặt. Mẫu cần người có quyền duyệt trước khi dùng.",
+    "en": "Enrol your face template to punch with your face. A permission holder must approve it before use."
+  },
+  "face.lookStraight": {
+    "vi": "Nhìn thẳng vào camera",
+    "en": "Look straight at the camera"
+  },
+  "face.meHint": {
+    "vi": "Đăng ký mẫu, đồng ý / rút đồng ý dữ liệu khuôn mặt",
+    "en": "Enrol your template, give or withdraw face data consent"
+  },
+  "face.noProfile": {
+    "vi": "Chưa đăng ký mẫu khuôn mặt.",
+    "en": "No face template yet."
+  },
+  "face.notEnrolledWarn": {
+    "vi": "Bạn chưa có mẫu khuôn mặt được duyệt – lượt chấm sẽ chờ quản lý duyệt. Đăng ký mẫu ở Cá nhân → Khuôn mặt chấm công.",
+    "en": "You have no approved face template – the punch will await manager approval. Enrol under Me → Face attendance."
+  },
+  "face.off": {
+    "vi": "Bệnh viện chưa bật chấm công bằng khuôn mặt – bạn vẫn có thể đăng ký mẫu trước.",
+    "en": "The hospital has not turned on face attendance yet – you can still enrol in advance."
+  },
+  "face.openSettings": {
+    "vi": "Mở cài đặt",
+    "en": "Open settings"
+  },
+  "face.punchNeedsFace": {
+    "vi": "Chấm công bằng khuôn mặt đang bật: app sẽ mở camera để chụp khuôn mặt.",
+    "en": "Face attendance is on: the app will open the camera to take your face photo."
+  },
+  "face.reEnroll": {
+    "vi": "Đăng ký lại mẫu",
+    "en": "Enrol again"
+  },
+  "face.statuses.Active": {
+    "vi": "Đang dùng",
+    "en": "Active"
+  },
+  "face.statuses.Pending": {
+    "vi": "Chờ duyệt",
+    "en": "Awaiting approval"
+  },
+  "face.statuses.Rejected": {
+    "vi": "Bị từ chối",
+    "en": "Rejected"
+  },
+  "face.statuses.Revoked": {
+    "vi": "Đã thu hồi",
+    "en": "Revoked"
+  },
+  "face.straightHint": {
+    "vi": "Giữ khuôn mặt trong khung, đủ sáng.",
+    "en": "Keep your face inside the frame, in good light."
+  },
+  "face.title": {
+    "vi": "Khuôn mặt chấm công",
+    "en": "Face attendance"
+  },
+  "face.turnHint": {
+    "vi": "Quay vừa phải (khoảng 30 độ) rồi chụp.",
+    "en": "Turn moderately (about 30 degrees), then take the photo."
+  },
+  "face.turnLeft": {
+    "vi": "Quay đầu sang TRÁI của bạn",
+    "en": "Turn your head to YOUR LEFT"
+  },
+  "face.turnRight": {
+    "vi": "Quay đầu sang PHẢI của bạn",
+    "en": "Turn your head to YOUR RIGHT"
+  },
+  "face.withdraw": {
+    "vi": "Rút đồng ý",
+    "en": "Withdraw consent"
+  },
+  "face.withdrawConfirm": {
+    "vi": "Rút đồng ý? Mẫu khuôn mặt sẽ bị thu hồi; lượt chấm sau đó chờ quản lý duyệt.",
+    "en": "Withdraw consent? Your face template will be revoked; later punches await manager approval."
+  },
+  "face.withdrawn": {
+    "vi": "Đã rút đồng ý và thu hồi mẫu khuôn mặt.",
+    "en": "Consent withdrawn and face template revoked."
+  },
   "home.danger": {
     "vi": "Cần xử lý",
     "en": "Needs action"
@@ -1374,6 +1514,18 @@
   "punch.pendingResend": {
     "vi": "Có một lượt chấm chưa gửi được.",
     "en": "One punch has not been sent yet."
+  },
+  "punch.reasons.Face_Mismatch": {
+    "vi": "khuôn mặt không khớp",
+    "en": "face mismatch"
+  },
+  "punch.reasons.Face_Not_Enrolled": {
+    "vi": "chưa đăng ký mặt",
+    "en": "face not enrolled"
+  },
+  "punch.reasons.Liveness_Failed": {
+    "vi": "không qua thử thách quay đầu",
+    "en": "head-turn challenge failed"
   },
   "punch.reasons.Mocked_Location": {
     "vi": "vị trí giả lập",

@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Data.SqlClient;
 
 namespace Ems.IntegrationTests;
@@ -81,6 +83,9 @@ public sealed class EmsApiFixture : IAsyncLifetime
             builder.UseSetting("Auth:Jwt:SigningKey", signingKey);
             builder.UseSetting("Database:ApplyMigrationsOnStartup", "true");
             builder.UseSetting("FileStore:RootPath", _fileRoot);
+            // Chấm công khuôn mặt (2026-12-06): ảnh giả thay ảnh người thật – xem FakeFaceAnalyzer.
+            builder.ConfigureTestServices(services =>
+                services.AddSingleton<Ems.Modules.TimeAttendance.Application.MobilePunches.IFaceAnalyzer, FakeFaceAnalyzer>());
         });
         Client = _factory.CreateClient();
     }

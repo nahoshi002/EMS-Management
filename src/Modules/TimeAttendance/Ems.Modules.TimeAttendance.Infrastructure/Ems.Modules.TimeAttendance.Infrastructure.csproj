@@ -10,6 +10,12 @@
     <InternalsVisibleTo Include="Ems.UnitTests" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Nhận diện khuôn mặt (bước 5): runtime gốc theo hệ điều hành build – Windows (máy phát triển, CI Windows) hoặc Linux (Docker, CI Linux). -->
+    <PackageReference Include="OpenCvSharp4" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <PackageReference Include="OpenCvSharp4.official.runtime.linux-x64" Condition="!$([MSBuild]::IsOSPlatform('Windows'))" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Infrastructure\Ems.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Ems.BuildingBlocks.Web\Ems.BuildingBlocks.Web.csproj" />
     <ProjectReference Include="..\Ems.Modules.TimeAttendance.Application\Ems.Modules.TimeAttendance.Application.csproj" />

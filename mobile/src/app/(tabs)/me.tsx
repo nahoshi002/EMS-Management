@@ -25,6 +25,7 @@ export default function MeScreen() {
   const self = [
     { show: !!me?.employeeId, icon: 'id-card' as const, title: tx.me.profile, subtitle: tx.me.profileHint, href: '/profile' as const, tone: 'primary' as const },
     { show: !!me?.employeeId, icon: 'create' as const, title: tx.requests.title, subtitle: tx.me.requestsHint, href: '/requests' as const, tone: 'primary' as const },
+    { show: !!me?.employeeId && can(P.mobilePunch.use), icon: 'scan' as const, title: tx.face.title, subtitle: tx.face.meHint, href: '/face' as const, tone: 'primary' as const },
     { show: can(P.payslip.read), icon: 'wallet' as const, title: tx.me.payslips, subtitle: tx.me.payslipsHint, href: '/payslips' as const, tone: 'success' as const },
     { show: !!me?.employeeId && can(P.attendance.read), icon: 'today' as const, title: tx.attendance.title, subtitle: tx.me.attendanceHint, href: '/attendance' as const, tone: 'success' as const },
     { show: can(P.leave.create) || can(P.leave.read), icon: 'calendar' as const, title: tx.leave.title, subtitle: tx.time.leaveHint, href: '/leave' as const, tone: 'success' as const },

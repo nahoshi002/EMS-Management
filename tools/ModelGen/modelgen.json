@@ -65,7 +65,8 @@
       "schema": "Attendance",
       "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period",
         "Time_Clock_Device", "Time_Clock_Batch", "Time_Clock_Enrollment", "Work_Shift_Setting", "Rotation_Pattern", "Staffing_Requirement", "Roster",
-        "Roster_Entry", "Shift_Swap_Request", "Attendance_Geofence", "Mobile_Punch" ]
+        "Roster_Entry", "Shift_Swap_Request", "Attendance_Geofence", "Mobile_Punch",
+        "Employee_Face_Profile", "Biometric_Consent", "Face_Challenge", "Mobile_Punch_Face" ]
     },
     {
       // PAY – tiền lương (dữ liệu nhạy cảm: mọi quyền PAY cấp riêng, ADMIN không có – BR-IAM-02, UAT-X-019).
@@ -719,6 +720,57 @@
         { "name": "Attendance_Geofence_Radius_Meters", "type": "int", "required": true, "meaning": "Bán kính tính bằng mét" },
         { "name": "Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Khoa/phòng gắn với vùng (thông tin)" },
         { "name": "Attendance_Geofence_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng hoặc ngừng" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Employee_Face_Profile",
+      "purpose": "Mẫu khuôn mặt của nhân viên để chấm công: đặc trưng khuôn mặt (vector), ảnh mẫu, trạng thái duyệt",
+      "decision": "2026-12-06 (chủ dự án): chấm công kèm camera kiểm tra khuôn mặt, so khớp trên máy chủ EMS (không dịch vụ đám mây); không khớp → chờ duyệt, không chặn; nhân viên đồng ý xử lý dữ liệu sinh trắc (NĐ 13/2023), tự đăng ký trên app, người có quyền duyệt/thu hồi; bật theo cấu hình; chỉ lưu ảnh lượt chờ duyệt",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Employee_Face_Profile_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ duyệt, đang dùng, bị từ chối hoặc đã thu hồi" },
+        { "name": "Employee_Face_Profile_Embedding", "type": "nvarchar(max)", "required": true, "meaning": "Đặc trưng khuôn mặt (các vector SFace, base64) – dữ liệu sinh trắc" },
+        { "name": "Employee_Face_Profile_Photo_Key", "type": "nvarchar(400)", "required": true, "meaning": "Khóa ảnh mẫu nhìn thẳng trong kho tệp" },
+        { "name": "Employee_Face_Profile_Quality", "type": "decimal(5,4)", "required": true, "meaning": "Độ giống nhau thấp nhất giữa các ảnh mẫu (0–1)" },
+        { "name": "Decided_By_User_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "User", "meaning": "Người duyệt/từ chối/thu hồi" },
+        { "name": "Employee_Face_Profile_Decided_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm duyệt/từ chối/thu hồi" },
+        { "name": "Employee_Face_Profile_Decision_Note", "type": "nvarchar(500)", "required": false, "meaning": "Lý do từ chối/thu hồi" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Biometric_Consent",
+      "purpose": "Nhật ký đồng ý / rút đồng ý xử lý dữ liệu sinh trắc (khuôn mặt) của nhân viên – chỉ thêm, không sửa",
+      "decision": "2026-12-06 (chủ dự án): chấm công kèm camera kiểm tra khuôn mặt, so khớp trên máy chủ EMS (không dịch vụ đám mây); không khớp → chờ duyệt, không chặn; nhân viên đồng ý xử lý dữ liệu sinh trắc (NĐ 13/2023), tự đăng ký trên app, người có quyền duyệt/thu hồi; bật theo cấu hình; chỉ lưu ảnh lượt chờ duyệt",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Biometric_Consent_Action", "type": "nvarchar(20)", "required": true, "meaning": "Đồng ý hoặc rút đồng ý" },
+        { "name": "Biometric_Consent_Text_Version", "type": "nvarchar(20)", "required": true, "meaning": "Phiên bản văn bản đồng ý đã hiển thị" },
+        { "name": "Biometric_Consent_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm" },
+        { "name": "Biometric_Consent_Device_Info", "type": "nvarchar(200)", "required": false, "meaning": "Thiết bị (hệ điều hành, phiên bản app)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Face_Challenge",
+      "purpose": "Thử thách quay đầu dùng một lần khi đăng ký mặt hoặc chấm công (chống dùng ảnh chụp sẵn)",
+      "decision": "2026-12-06 (chủ dự án): chấm công kèm camera kiểm tra khuôn mặt, so khớp trên máy chủ EMS (không dịch vụ đám mây); không khớp → chờ duyệt, không chặn; nhân viên đồng ý xử lý dữ liệu sinh trắc (NĐ 13/2023), tự đăng ký trên app, người có quyền duyệt/thu hồi; bật theo cấu hình; chỉ lưu ảnh lượt chờ duyệt",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Face_Challenge_Nonce", "type": "nvarchar(64)", "required": true, "meaning": "Mã thử thách ngẫu nhiên (duy nhất)" },
+        { "name": "Face_Challenge_Purpose", "type": "nvarchar(20)", "required": true, "meaning": "Đăng ký mặt hoặc chấm công" },
+        { "name": "Face_Challenge_Direction", "type": "nvarchar(10)", "required": true, "meaning": "Hướng quay đầu yêu cầu: Left | Right" },
+        { "name": "Face_Challenge_Expires_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Hết hạn (60 giây)" },
+        { "name": "Face_Challenge_Used_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Đã dùng lúc (mỗi mã dùng một lần)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Mobile_Punch_Face",
+      "purpose": "Kết quả kiểm tra khuôn mặt của một lượt chấm điện thoại: kết quả, điểm so khớp, ảnh (chỉ khi chờ duyệt)",
+      "decision": "2026-12-06 (chủ dự án): chấm công kèm camera kiểm tra khuôn mặt, so khớp trên máy chủ EMS (không dịch vụ đám mây); không khớp → chờ duyệt, không chặn; nhân viên đồng ý xử lý dữ liệu sinh trắc (NĐ 13/2023), tự đăng ký trên app, người có quyền duyệt/thu hồi; bật theo cấu hình; chỉ lưu ảnh lượt chờ duyệt",
+      "fields": [
+        { "name": "Mobile_Punch_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Mobile_Punch", "meaning": "Lượt chấm (1–1)" },
+        { "name": "Mobile_Punch_Face_Result", "type": "nvarchar(30)", "required": true, "meaning": "Khớp, không khớp, chưa đăng ký, không qua thử thách" },
+        { "name": "Mobile_Punch_Face_Score", "type": "decimal(5,4)", "required": false, "meaning": "Độ giống với mẫu (cosine 0–1)" },
+        { "name": "Mobile_Punch_Face_Selfie_Key", "type": "nvarchar(400)", "required": false, "meaning": "Khóa ảnh chụp lúc chấm – chỉ lưu khi lượt chờ duyệt" }
       ]
     },
     {
@@ -1456,6 +1508,10 @@
       "values": [ "Accepted", "Pending_Review", "Rejected" ],
       "note": "Chốt 2026-11-14: trong vùng → Accepted (tạo lượt gốc); ngoài vùng/vị trí giả/không vị trí → Pending_Review; duyệt → Accepted, loại → Rejected."
     },
+    "Employee_Face_Profile.Employee_Face_Profile_Status": { "values": [ "Pending", "Active", "Rejected", "Revoked" ], "note": "2026-12-06: nhân viên đăng ký → Pending; người có quyền duyệt → Active (bản Active cũ → Revoked) hoặc Rejected; thu hồi/rút đồng ý → Revoked." },
+    "Biometric_Consent.Biometric_Consent_Action": { "values": [ "Given", "Withdrawn" ], "note": "Chỉ thêm dòng – không sửa (NĐ 13/2023)." },
+    "Face_Challenge.Face_Challenge_Purpose": { "values": [ "Enroll", "Punch" ], "note": "Đăng ký mặt hoặc chấm công." },
+    "Mobile_Punch_Face.Mobile_Punch_Face_Result": { "values": [ "Matched", "Mismatch", "Not_Enrolled", "Liveness_Failed" ], "note": "Không khớp/chưa đăng ký/không qua thử thách → lượt chờ duyệt (không chặn)." },
     "Mobile_Device.Mobile_Device_Platform": { "values": [ "Android", "Ios" ], "note": "Nền tảng app." },
     "Mobile_Device.Mobile_Device_Status": { "values": [ "Active", "Revoked" ], "note": "Đăng xuất hoặc Expo báo token hết hiệu lực → Revoked (không xóa)." },
     "Channel_Message.Channel_Message_Channel": {

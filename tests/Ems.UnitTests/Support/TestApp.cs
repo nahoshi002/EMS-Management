@@ -187,6 +187,8 @@ public sealed class TestApp : IDisposable
         services.AddScoped<Ems.Modules.TimeAttendance.Application.ITimeDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>());
         Ems.Modules.TimeAttendance.Application.DependencyInjection.AddTimeAttendanceApplication(services);
+        // Chấm công khuôn mặt (2026-12-06): mặc định tắt; quy tắc kiểm ở FacePunchRulesTests, OpenCV thật ở OpenCvFaceAnalyzerTests, luồng API ở IntegrationTests.
+        services.AddSingleton<Ems.Modules.TimeAttendance.Application.MobilePunches.IFaceAnalyzer, NoFaceAnalyzer>();
         // Kết nối máy chấm công qua IP (chốt 2026-11-23): dùng trình kết nối TCP thật, kiểm thử với máy giả lập trên 127.0.0.1.
         services.AddScoped<Ems.Modules.TimeAttendance.Application.TimeClocks.ITimeClockConnector,
             Ems.Modules.TimeAttendance.Infrastructure.TimeClocks.ZkTcpConnector>();
@@ -487,4 +489,13 @@ internal sealed class TestPasswordHasher : Ems.Modules.Security.Application.Cred
     public string Hash(string password) => "test-hash:" + password;
 
     public bool Verify(string hash, string password) => hash == Hash(password);
+}
+
+/// <summary>Bộ phân tích khuôn mặt "chưa cài mô hình" cho kiểm thử đơn vị (chức năng chấm công khuôn mặt mặc định tắt).</summary>
+internal sealed class NoFaceAnalyzer : Ems.Modules.TimeAttendance.Application.MobilePunches.IFaceAnalyzer
+{
+    public bool Available => false;
+
+    public Ems.Modules.TimeAttendance.Domain.FaceImageResult Analyze(byte[] image) =>
+        Ems.Modules.TimeAttendance.Domain.FaceImageResult.Fail(Ems.Modules.TimeAttendance.Domain.FaceImageStatus.Unreadable);
 }

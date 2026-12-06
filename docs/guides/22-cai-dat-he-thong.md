@@ -429,6 +429,9 @@ Từ một máy trạm trong mạng bệnh viện (Node.js 20+, đã tin CA nộ
 NODE_EXTRA_CA_CERTS=/duong/dan/ca-noi-bo.pem node tools/uat/check-remote.mjs https://<EMS_SERVER_NAME>   # phải 0 lỗi
 ```
 
+`/health/ready` trả **Degraded** khi thiếu mô hình nhận diện khuôn mặt (ADR-0014): image Docker đã có sẵn ở `/app/face-models`; cài không Docker thì chạy
+`tools/face-models/download.sh <thư mục>` (Windows: `download.ps1 -Target`) rồi đặt `Face__ModelPath`. API vẫn chạy; chỉ chấm công khuôn mặt và đăng ký mặt báo lỗi.
+
 Giám sát: theo dõi `/health/ready` mỗi phút bằng công cụ bệnh viện đang dùng (Zabbix, PRTG...), chưa có thì dựng Uptime Kuma (VH-05).
 
 ### 3.11. Máy chấm công ZKTeco
@@ -560,6 +563,7 @@ Lấy mã nguồn đúng tag phát hành (`git checkout vX.Y.Z`). Máy build c�
 | API | `dotnet publish src/Ems.Api/Ems.Api.csproj -c Release -o out\api` | `C:\EMS\api\` (có sẵn `web.config` do publish sinh ra) |
 | Worker | `dotnet publish src/Ems.Worker/Ems.Worker.csproj -c Release -r win-x64 --self-contained false -o out\worker` | `C:\EMS\worker\` (`Ems.Worker.exe`) |
 | Web | `cd web` → `npm ci` → `npm run build` (bản build mặc định đăng nhập OIDC, client `ems-web`) | nội dung `web\dist\` → `C:\EMS\web\` |
+| Mô hình khuôn mặt (ADR-0014) | `powershell -File tools/face-models/download.ps1 -Target out\api\face-models` (kiểm SHA-256) | `C:\EMS\api\face-models\` |
 | Lược đồ CSDL | không build – dùng `deploy/sql/*.sql` của cùng tag | DBA chạy (mục 2.4) |
 | Sao lưu | không build – `deploy/backup/*` | `C:\EMS\backup\` |
 

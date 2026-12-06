@@ -28,6 +28,7 @@ import {
   HomeOutlined,
   IdcardOutlined,
   SafetyOutlined,
+  ScanOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
@@ -95,6 +96,7 @@ export const NAV: NavItem[] = [
       { path: '/time/clocks', label: tx.time.clock.title, icon: <ClockCircleOutlined />, anyOf: [P.timeClock.read] },
       { path: '/time/geofences', label: tx.time.mobile.geofences, icon: <EnvironmentOutlined />, anyOf: [P.geofence.read] },
       { path: '/time/mobile-punches', label: tx.time.mobile.punches, icon: <MobileOutlined />, anyOf: [P.mobilePunch.review] },
+      { path: '/time/face-profiles', label: tx.time.face.title, icon: <ScanOutlined />, anyOf: [P.face.manage] },
     ],
   },
   {

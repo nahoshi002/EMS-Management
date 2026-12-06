@@ -51,6 +51,7 @@ const RawPunchesPage = lazy(() => import('@/features/time/AttendancePages').then
 const LeavesPage = lazy(() => import('@/features/time/LeavesPage').then((m) => ({ default: m.LeavesPage })));
 const TimeClocksPage = lazy(() => import('@/features/time/TimeClocksPage').then((m) => ({ default: m.TimeClocksPage })));
 const GeofencesPage = lazy(() => import('@/features/time/MobilePunchPages').then((m) => ({ default: m.GeofencesPage })));
+const FaceProfilesPage = lazy(() => import('@/features/time/FacePages').then((m) => ({ default: m.FaceProfilesPage })));
 const MobilePunchesPage = lazy(() => import('@/features/time/MobilePunchPages').then((m) => ({ default: m.MobilePunchesPage })));
 const RostersPage = lazy(() => import('@/features/time/RosterPages').then((m) => ({ default: m.RostersPage })));
 const SwapsPage = lazy(() => import('@/features/time/SwapsPage').then((m) => ({ default: m.SwapsPage })));
@@ -208,6 +209,7 @@ export const routes: RouteObject[] = [
       { path: 'time/clocks', element: guard([P.timeClock.read], <TimeClocksPage />) },
       { path: 'time/geofences', element: guard([P.geofence.read], <GeofencesPage />) },
       { path: 'time/mobile-punches', element: guard([P.mobilePunch.review], <MobilePunchesPage />) },
+      { path: 'time/face-profiles', element: guard([P.face.manage], <FaceProfilesPage />) },
       { path: 'time/rosters', element: guard([P.roster.read], <RostersPage />) },
       { path: 'time/swaps', element: guard([P.shiftSwap.create, P.shiftSwap.read], <SwapsPage />) },
       { path: 'pay/periods', element: guard([P.payrollPeriod.read], <PayrollPeriodsPage />) },

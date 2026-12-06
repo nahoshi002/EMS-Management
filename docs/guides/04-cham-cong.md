@@ -119,6 +119,21 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
   4. Đồng nghiệp đồng ý → trưởng khoa duyệt ở **Việc cần duyệt** → lịch làm việc tự cập nhật.
 - **Trạng thái:** **Chờ đồng nghiệp**, **Đồng nghiệp từ chối**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, **Đã hủy**.
 
+### Mẫu khuôn mặt (chấm công khuôn mặt)
+
+- **Đường dẫn:** Chấm công → Mẫu khuôn mặt
+- **Quyền:** `TIME.Face.Manage` (Quản lý mẫu khuôn mặt – quyền nhạy cảm). Xem ảnh lượt chấm chờ duyệt cần thêm `TIME.Face.ViewSelfie`.
+- **Bật chức năng:** Quản trị hệ thống → Cấu hình hệ thống → **Chấm công khuôn mặt**.
+  - **Chấm công bằng khuôn mặt:** mặc định Tắt.
+  - **Ngưỡng giống:** phần nghìn, mặc định 363.
+  - **Bắt buộc thử thách quay đầu:** mặc định Bật.
+- **Đăng ký mẫu:** nhân viên tự làm trên app, sau khi đồng ý xử lý dữ liệu khuôn mặt (Nghị định 13/2023).
+- **Duyệt mẫu:** lọc **Chờ duyệt** → **Ảnh mẫu** để xem (mỗi lần xem ghi nhật ký) → **Duyệt** hoặc **Từ chối** (bắt buộc lý do).
+  - Mẫu mới được duyệt thay mẫu đang dùng.
+  - **Thu hồi** (bắt buộc lý do) khi mẫu không còn đúng người. Lần chấm sau của người đó chờ duyệt với lý do "Chưa đăng ký mặt".
+  - Không tự duyệt mẫu của chính mình.
+- **Chất lượng mẫu:** độ giống thấp nhất giữa các ảnh đăng ký. Nên yêu cầu đăng ký lại nếu thấp hơn khoảng 50%.
+
 ### Máy chấm công
 
 ![Máy chấm công](images/time-clocks.jpg)
@@ -167,6 +182,10 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 - Kỳ công đã khóa giữ nguyên; sửa phải mở khóa có quyền và lý do, tạo phiên bản mới (FR-TIME-007). Tiền lương chỉ dùng kỳ công đã khóa (FR-TIME-008).
 - Bảng phân ca: Nháp → duyệt → công bố; sửa sau công bố bằng đổi ca hoặc phiên bản mới (chốt 2026-11-14). Mỗi khoa chỉ một bảng cho một kỳ.
 - Đổi ca chỉ cho ca của chính mình từ hôm nay trở đi; đồng nghiệp đồng ý trước, trưởng khoa duyệt sau (chốt 2026-11-14).
+- Chấm công khuôn mặt (ADR-0014, 2026-12-06): so khớp trên máy chủ EMS.
+  - **Không chặn:** khuôn mặt không khớp, chưa đăng ký mặt hoặc không qua thử thách quay đầu → lượt chờ duyệt.
+  - **Hai lý do cùng lúc:** lý do vị trí và lý do khuôn mặt được giữ cùng nhau, vd "Ngoài vùng" + "Khuôn mặt không khớp".
+  - **Ảnh:** lượt khớp chỉ lưu điểm; lượt chờ duyệt có nút **Xem ảnh** ở màn Chấm công điện thoại, cột **Khuôn mặt** (cần quyền `TIME.Face.ViewSelfie`, mỗi lần xem ghi nhật ký).
 - Chấm công điện thoại: trong vùng thì nhận ngay; ngoài vùng, vị trí giả hoặc không có vị trí vẫn ghi nhưng chờ duyệt; không tự duyệt lượt của mình (KT-05, BR-WF-01).
 
 ## Lỗi thường gặp

@@ -13290,6 +13290,470 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Face_Profile/Mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chấm công khuôn mặt của tôi: chức năng có bật không, đã đồng ý chưa, trạng thái mẫu khuôn mặt */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyFaceStatusDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/Consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đồng ý xử lý dữ liệu khuôn mặt (NĐ 13/2023) – ghi nhật ký đồng ý, chỉ thêm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GiveConsentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyFaceStatusDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/Consent/Withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rút đồng ý: thu hồi mẫu khuôn mặt đang dùng/chờ duyệt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["WithdrawConsentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyFaceStatusDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/Challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mã thử thách quay đầu dùng một lần (60 giây): hướng Left/Right – app hướng dẫn quay đầu rồi chụp */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FaceChallengeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceChallengeView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/Enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đăng ký mẫu khuôn mặt (multipart: nonce, front, turn, front2 – JPEG/PNG ≤ 4 MB mỗi ảnh) – chờ người có quyền duyệt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyFaceStatusDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu khuôn mặt của nhân viên trong phạm vi (TIME.Face.Manage) */
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["EmployeeFaceProfileStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceProfileListItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/{id}/Approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duyệt mẫu chờ duyệt (If-Match) – mẫu đang dùng trước đó bị thu hồi */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["DecideFaceProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceProfileListItemDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/{id}/Reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Từ chối mẫu chờ duyệt (If-Match, bắt buộc lý do) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["DecideFaceProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceProfileListItemDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/{id}/Revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thu hồi mẫu (If-Match, bắt buộc lý do) – lần chấm sau là 'chưa đăng ký mặt' */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["DecideFaceProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceProfileListItemDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/{id}/Photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh mẫu nhìn thẳng (TIME.Face.Manage) – mỗi lần xem ghi nhật ký */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Mobile_Punch/With_Face": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chấm công kèm ảnh khuôn mặt (multipart: clientEventId, clientTime, latitude, longitude, accuracyMeters, isMocked, deviceInfo, nonce, front, turn) – không khớp/chưa đăng ký/không qua thử thách → chờ duyệt (không chặn); chỉ lưu ảnh của lượt chờ duyệt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobilePunchViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Mobile_Punch/{id}/Selfie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh chụp lúc chấm của lượt chờ duyệt (TIME.Face.ViewSelfie, trong phạm vi duyệt) – mỗi lần xem ghi nhật ký */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Work_Shift": {
         parameters: {
             query?: never;
@@ -27768,6 +28232,9 @@ export interface components {
         DebtStatus: "Open" | "Partially_Settled" | "Settled" | "Cancelled" | null;
         /** @enum {unknown} */
         DebtType: "Receivable" | "Payable" | null;
+        DecideFaceProfileRequest: {
+            note: null | string;
+        };
         DecideWorkflowTaskRequest: {
             decision: string;
             reason: null | string;
@@ -28448,6 +28915,8 @@ export interface components {
             evaluatorName: null | string;
             rowVersion?: null | string;
         };
+        /** @enum {unknown} */
+        EmployeeFaceProfileStatus: "Pending" | "Active" | "Rejected" | "Revoked" | null;
         EmployeePhotoDto: {
             /** Format: uuid */
             employeeId: string;
@@ -28784,6 +29253,32 @@ export interface components {
             filters: string[];
             title?: null | string;
         };
+        FaceChallengeRequest: {
+            purpose: string;
+        };
+        FaceChallengeView: {
+            nonce: string;
+            direction: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        FaceProfileListItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            status: string;
+            /** Format: double */
+            quality: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionNote: null | string;
+            rowVersion: string;
+        };
         FieldChangeDto: {
             field: string;
             from: null | string;
@@ -28824,6 +29319,10 @@ export interface components {
         FinanceRequestStatus: "Draft" | "Approved" | "Rejected" | "Partially_Paid" | "Paid" | "Cancelled" | null;
         /** @enum {unknown} */
         FinanceRequestType: "Payment_Request" | "Receipt_Request" | "Advance" | "Advance_Settlement" | null;
+        GiveConsentRequest: {
+            textVersion: string;
+            deviceInfo: null | string;
+        };
         GoodsReceiptDetailDto: {
             receipt: components["schemas"]["GoodsReceiptDto"];
             lines: components["schemas"]["GoodsReceiptLineDto"][];
@@ -29358,6 +29857,12 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        MobilePunchFaceInfo: {
+            result: string;
+            /** Format: double */
+            score: null | number;
+            hasSelfie: boolean;
+        };
         MobilePunchRequest: {
             clientEventId: string;
             /** Format: date-time */
@@ -29376,6 +29881,7 @@ export interface components {
             employeeCode: string;
             employeeName: string;
             geofenceName: null | string;
+            face?: null | components["schemas"]["MobilePunchFaceInfo"];
             rowVersion?: null | string;
         };
         MyEquipmentBookingDto: {
@@ -29383,6 +29889,16 @@ export interface components {
             equipmentCode: string;
             equipmentName: string;
             rowVersion?: null | string;
+        };
+        MyFaceStatusDto: {
+            enabled: boolean;
+            requireChallenge: boolean;
+            analyzerAvailable: boolean;
+            consented: boolean;
+            consentTextVersion: string;
+            profileStatus: null | string;
+            profileNote: null | string;
+            hasActiveProfile: boolean;
         };
         MyGeofenceDto: {
             /** Format: uuid */
@@ -33320,6 +33836,9 @@ export interface components {
         };
         /** @enum {unknown} */
         WarehouseStatus: "Active" | "Inactive" | null;
+        WithdrawConsentRequest: {
+            deviceInfo: null | string;
+        };
         WorkflowDefinitionDto: {
             /** Format: uuid */
             id: string;

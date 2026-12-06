@@ -39,6 +39,7 @@ public static class SettingCatalog
         ("Zalo OA", "Ứng dụng Zalo (developers.zalo.me): tin Tư vấn, tin mẫu ZBS, webhook người quan tâm OA. Refresh token nhập ở Email → Tin SMS / Zalo OA."),
         ("Thông báo đẩy (app)", "Expo Push gửi thông báo lên app di động."),
         ("Máy chấm công", "Kết nối máy chấm công qua IP và theo dõi máy mất kết nối."),
+        ("Chấm công khuôn mặt", "Chụp khuôn mặt khi chấm công trên app (so khớp trên máy chủ EMS). Không khớp, chưa đăng ký mặt hoặc không qua thử thách quay đầu → lượt chờ duyệt, không chặn (chốt 2026-12-06)."),
         ("Bản đồ (Google Maps)", "Bản đồ vùng chấm công và lượt chấm GPS trên web và app."),
         ("Khảo sát hài lòng", "Đường dẫn khảo sát công khai gửi khách hàng."),
         ("Thông báo trong EMS", "Dọn thông báo đã đọc."),
@@ -105,6 +106,13 @@ public static class SettingCatalog
         new("Attendance:TimeClock:ConnectTimeoutSeconds", "Máy chấm công", "Thời gian chờ kết nối (giây)", SettingKind.Number, null, "5", Min: 1, Max: 60),
         new("Attendance:TimeClock:OfflineAfterMinutes", "Máy chấm công", "Báo mất kết nối sau (phút)", SettingKind.Number, null, "30", Min: 5, Max: 1440),
         new("Attendance:TimeClock:MonitorEnabled", "Máy chấm công", "Theo dõi máy mất kết nối", SettingKind.Boolean, null, "true"),
+
+        new("Attendance:FacePunch:Enabled", "Chấm công khuôn mặt", "Chấm công bằng khuôn mặt", SettingKind.Boolean,
+            "Bật: mọi lượt chấm trên app phải kèm ảnh khuôn mặt; người chưa có mẫu khuôn mặt được duyệt → lượt chờ duyệt (chưa đăng ký mặt).", "false"),
+        new("Attendance:FacePunch:ThresholdPermille", "Chấm công khuôn mặt", "Ngưỡng giống (phần nghìn)", SettingKind.Number,
+            "Độ giống (cosine × 1000) tối thiểu để coi là cùng người. Mặc định 363 theo OpenCV Zoo; tăng → chặt hơn (nhiều lượt chờ duyệt hơn).", "363", Min: 200, Max: 800),
+        new("Attendance:FacePunch:RequireChallenge", "Chấm công khuôn mặt", "Bắt buộc thử thách quay đầu", SettingKind.Boolean,
+            "Chụp thêm một ảnh quay đầu theo hướng máy chủ yêu cầu (chống dùng ảnh chụp sẵn). Tắt chỉ khi thử nghiệm.", "true"),
 
         new("Maps:Google:ApiKey", "Bản đồ (Google Maps)", "Google Maps API key (trình duyệt)", SettingKind.Text,
             "Khóa Maps JavaScript API – giới hạn theo tên miền EMS trên Google Cloud. Khóa này được gửi tới trình duyệt nên không phải bí mật."),

@@ -16,6 +16,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
 import { tx } from '@/i18n';
+import { AuthImageModal } from './FacePages';
 
 type Zone = Schemas['AttendanceGeofenceDto'];
 type Punch = Schemas['MobilePunchViewDto'];
@@ -144,6 +145,7 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
   const [employeeId, setEmployeeId] = useState<string | undefined>();
   const [rejecting, setRejecting] = useState<Punch | null>(null);
   const [viewing, setViewing] = useState<Punch | null>(null);
+  const [selfie, setSelfie] = useState<Punch | null>(null);
   const zones = useQuery({ queryKey: ["geofences", false], enabled: can(P.geofence.read),
     queryFn: () => unwrap(api.GET("/api/v1/Attendance_Geofence", { params: { query: { Include_Inactive: false } } })) });
   const mapKey = useMapConfig().data?.googleApiKey;
@@ -204,7 +206,21 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
               </>
             ),
           },
-          { title: t.reason, render: (_, r) => r.punch.reviewReason ? <Tag color="orange">{t.reasons[r.punch.reviewReason] ?? r.punch.reviewReason}</Tag> : '' },
+          {
+            // Nhiều lý do ghép bằng dấu phẩy (vd ngoài vùng + không khớp mặt – 2026-12-06).
+            title: t.reason,
+            render: (_, r) => (r.punch.reviewReason ?? '').split(',').filter(Boolean).map((x) => <Tag key={x} color="orange">{t.reasons[x] ?? x}</Tag>),
+          },
+          {
+            title: t.face,
+            render: (_, r) => r.face && (
+              <Space direction="vertical" size={2}>
+                <Tag color={r.face.result === 'Matched' ? 'green' : 'red'}>{t.faceResults[r.face.result] ?? r.face.result}</Tag>
+                {r.face.score != null && <span style={{ fontSize: 12, color: 'var(--ems-text-secondary)' }}>{t.score(`${Math.round(r.face.score * 100)}%`)}</span>}
+                {r.face.hasSelfie && can(P.face.viewSelfie) && <a onClick={() => setSelfie(r)}>{t.viewSelfie}</a>}
+              </Space>
+            ),
+          },
           {
             title: t.status,
             render: (_, r) => (
@@ -232,6 +248,8 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
             points={[{ key: viewing.punch.id, latitude: viewing.punch.latitude, longitude: viewing.punch.longitude, title: tx.maps.punchPoint }]} />
         )}
       </Modal>
+      <AuthImageModal path={selfie ? `/api/v1/Mobile_Punch/${selfie.punch.id}/Selfie` : null}
+        title={selfie ? t.selfieTitle(`${selfie.employeeCode} · ${formatDateTime(selfie.punch.occurredAt)}`) : ""} note={t.selfieAudit} onClose={() => setSelfie(null)} />
       <ReasonModal
         open={rejecting !== null}
         title={rejecting ? `${t.reject} · ${rejecting.employeeCode} · ${formatDateTime(rejecting.punch.occurredAt)}` : ''}

@@ -44,6 +44,23 @@ Quyền: `TIME.MobilePunch.Use` (Chấm công trên điện thoại).
      (bạn từ chối quyền vị trí, tắt định vị). Lượt vẫn được ghi; quản lý chấp nhận hoặc loại ở web (chương [04](04-cham-cong.md)).
 3. **Mất mạng:** app giữ lượt và hiện **Gửi lại**; bấm khi có mạng – hệ thống không tạo lượt trùng.
 
+**Chấm công bằng khuôn mặt** (khi bệnh viện bật – ADR-0014, 2026-12-06; Android và iPhone, cả Expo Go):
+
+1. **Cấp quyền camera** khi app hỏi lần đầu.
+   - iPhone: Cài đặt → EMS → Camera.
+   - Android: Cài đặt → Ứng dụng → EMS → Quyền → Camera.
+2. **Đăng ký mẫu:** Cá nhân → **Khuôn mặt chấm công** → đọc nội dung và bấm **Tôi đồng ý** → **Đăng ký mẫu khuôn mặt** → chụp 3 ảnh:
+   - nhìn thẳng;
+   - quay đầu sang **trái / phải của bạn** theo hướng app báo;
+   - nhìn thẳng lần nữa.
+
+   Nên chụp ở nơi đủ sáng, không đeo khẩu trang hay kính râm. Mẫu **chờ người có quyền duyệt** rồi mới dùng.
+3. **Chấm công:** bấm **Chấm công ngay** → app lấy vị trí, mở camera trước → chụp ảnh nhìn thẳng rồi ảnh quay đầu theo hướng dẫn.
+   - **Khớp:** lượt được nhận như chấm GPS; ảnh không được lưu.
+   - **Không khớp, chưa có mẫu được duyệt, hoặc quay sai hướng:** lượt vẫn được ghi nhưng **chờ quản lý duyệt**. Ảnh của lượt này được lưu để người duyệt đối chiếu.
+4. **Mất mạng:** lượt kèm ảnh không được giữ lại để gửi sau (ảnh khuôn mặt không lưu trên điện thoại). Kiểm tra mạng rồi chấm lại.
+5. **Rút đồng ý:** Cá nhân → Khuôn mặt chấm công → **Rút đồng ý**. Mẫu bị thu hồi; các lượt chấm sau chờ duyệt.
+
 **Bản đồ vị trí** (khi quản trị đã bật Google Maps): thẻ **Vị trí và vùng chấm công** dưới nút chấm công hiện bản đồ Google với các vùng chấm công. Bấm
 **Xem vị trí của tôi** để thấy chấm xanh vị trí hiện tại và dòng báo **Bạn đang trong vùng …** hoặc **Bạn ở ngoài vùng, cách … khoảng … m** – để tự kiểm tra trước khi chấm
 (máy chủ vẫn là nơi đối chiếu cuối cùng). Chạy được trên iPhone và Android, cả khi mở bằng Expo Go.

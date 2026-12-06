@@ -32,8 +32,9 @@ public sealed record SetGeofenceActiveCommand(Guid Id, byte[] RowVersion, bool A
 
 /// <summary>Nhân viên chấm công trên app (chính mình, thời điểm = lúc máy chủ nhận).</summary>
 [RequirePermission(TimePermissions.MobilePunchUse)]
+/// <param name="Face">Ảnh khuôn mặt (2026-12-06) – bắt buộc khi chức năng "Chấm công bằng khuôn mặt" đang bật.</param>
 public sealed record RecordMobilePunchCommand(string ClientEventId, DateTimeOffset? ClientTime, decimal? Latitude, decimal? Longitude, int? AccuracyMeters,
-    bool IsMocked, string? DeviceInfo) : ICommand<MobilePunchViewDto>;
+    bool IsMocked, string? DeviceInfo, FacePunchInput? Face = null) : ICommand<MobilePunchViewDto>;
 
 /// <summary>Vùng đang dùng để app vẽ bản đồ khi chấm công (cùng quyền với gửi lượt chấm).</summary>
 [RequirePermission(TimePermissions.MobilePunchUse)]
@@ -129,7 +130,10 @@ internal sealed class MobilePunchHandlers(
     ISecurityModuleApi security,
     IHumanResourceModuleApi humanResource,
     TimeAccess access,
-    TimeProvider clock) :
+    TimeProvider clock,
+    FacePunchConfig faceConfig,
+    IFaceAnalyzer analyzer,
+    Ems.BuildingBlocks.Application.Files.IFileStore files) :
     ICommandHandler<RecordMobilePunchCommand, MobilePunchViewDto>,
     IQueryHandler<ListMyMobilePunchesQuery, IReadOnlyList<MobilePunchViewDto>>,
     IQueryHandler<ListMobilePunchesQuery, IReadOnlyList<MobilePunchViewDto>>,
@@ -145,11 +149,31 @@ internal sealed class MobilePunchHandlers(
         if (prior is not null)
             return prior.SameEmployee(employeeId) ? await ViewAsync(prior, cancellationToken) : MobilePunchErrors.ClientEventReused;
 
+        // Chấm công khuôn mặt (2026-12-06): khi bật, mọi lượt phải kèm ảnh (F6); so khớp chạy cục bộ trên máy chủ TRƯỚC khi ghi.
+        (MobilePunchFaceResult Result, double? Score)? face = null;
+        if (faceConfig.Enabled)
+        {
+            if (command.Face is not { Front.Length: > 0 } input) return FaceErrors.FaceRequired;
+            if (!analyzer.Available) return FaceErrors.AnalyzerUnavailable;
+            face = await EvaluateFaceAsync(employeeId, input, cancellationToken);
+        }
+
         var zones = await db.AttendanceGeofences.AsNoTracking().Where(z => z.Status == AttendanceGeofenceStatus.Active).ToListAsync(cancellationToken);
         var location = new PunchLocation(command.Latitude, command.Longitude, command.AccuracyMeters, command.IsMocked);
         var match = GeofenceMatch.Evaluate(location, zones);
         var punch = MobilePunch.Record(currentUser.CompanyId, employeeId, eventId, clock.GetUtcNow(), command.ClientTime, location, match, command.DeviceInfo);
         db.MobilePunches.Add(punch);
+        if (face is { } f)
+        {
+            // Không khớp / chưa đăng ký / không qua thử thách → chờ duyệt (không chặn), giữ ảnh làm bằng chứng; khớp → chỉ lưu điểm.
+            string? selfie = null;
+            if (FaceReviewReasons.Of(f.Result) is { } reason)
+            {
+                punch.FlagForReview(reason);
+                selfie = (await files.PutAsync(currentUser.CompanyId, new MemoryStream(command.Face!.Front), cancellationToken)).StorageKey;
+            }
+            db.MobilePunchFaces.Add(MobilePunchFace.Record(currentUser.CompanyId, punch.Id, f.Result, f.Score, selfie));
+        }
         if (!punch.IsPending) AddRaw(punch);
         await db.SaveChangesAsync(cancellationToken);
         return await ViewAsync(punch, cancellationToken);
@@ -199,6 +223,26 @@ internal sealed class MobilePunchHandlers(
         return await ViewAsync(punch, cancellationToken);
     }
 
+    /// <summary>
+    /// Kết quả khuôn mặt (Domain/FaceRules.Evaluate): mẫu đang dùng của nhân viên; mã thử thách hợp lệ (dùng một lần, mục đích chấm công) mới có hướng
+    /// quay đầu – mã sai/hết hạn/dùng lại → không qua thử thách (Liveness_Failed), lượt vẫn được ghi để duyệt (F4).
+    /// </summary>
+    private async Task<(MobilePunchFaceResult Result, double? Score)> EvaluateFaceAsync(Guid employeeId, FacePunchInput input, CancellationToken cancellationToken)
+    {
+        string? direction = null;
+        if (!string.IsNullOrWhiteSpace(input.Nonce))
+        {
+            var challenge = await db.FaceChallenges.FirstOrDefaultAsync(c => c.Nonce == input.Nonce, cancellationToken);
+            if (challenge is not null && challenge.Use(employeeId, FaceChallengePurpose.Punch, clock.GetUtcNow()).IsSuccess) direction = challenge.Direction;
+        }
+        var profile = await db.EmployeeFaceProfiles.AsNoTracking()
+            .Where(p => p.EmployeeId == employeeId && p.Status == EmployeeFaceProfileStatus.Active)
+            .OrderByDescending(p => p.DecidedAt).FirstOrDefaultAsync(cancellationToken);
+        var front = analyzer.Analyze(input.Front);
+        var turn = input.Turn is { Length: > 0 } t ? analyzer.Analyze(t) : null;
+        return FaceRules.Evaluate(profile?.Vectors, front, turn, direction, faceConfig.RequireChallenge, faceConfig.Threshold);
+    }
+
     /// <summary>Lượt gốc nguồn "Mobile", mã sự kiện = mã lượt của app; thời điểm = lúc máy chủ nhận lượt ban đầu.</summary>
     private void AddRaw(MobilePunch punch)
     {
@@ -226,7 +270,11 @@ internal sealed class MobilePunchHandlers(
             cancellationToken)).ToDictionary(c => c.EmployeeId);
         var zoneIds = punches.Where(p => p.AttendanceGeofenceId != null).Select(p => p.AttendanceGeofenceId!.Value).Distinct().ToList();
         var zones = await db.AttendanceGeofences.AsNoTracking().Where(z => zoneIds.Contains(z.Id)).ToDictionaryAsync(z => z.Id, z => z.Name, cancellationToken);
+        var punchIds = punches.Select(p => p.Id).ToList();
+        var faces = await db.MobilePunchFaces.AsNoTracking().Where(f => punchIds.Contains(f.MobilePunchId))
+            .ToDictionaryAsync(f => f.MobilePunchId, f => new MobilePunchFaceInfo(f.Result.ToString(), f.Score, f.SelfieKey != null), cancellationToken);
         return punches.Select(p => new MobilePunchViewDto(p.ToDto(), people.GetValueOrDefault(p.EmployeeId)?.Code ?? "",
-            people.GetValueOrDefault(p.EmployeeId)?.Name ?? "", p.AttendanceGeofenceId is { } z ? zones.GetValueOrDefault(z) : null)).ToList();
+            people.GetValueOrDefault(p.EmployeeId)?.Name ?? "", p.AttendanceGeofenceId is { } z ? zones.GetValueOrDefault(z) : null,
+            faces.GetValueOrDefault(p.Id))).ToList();
     }
 }

@@ -42,6 +42,11 @@ public sealed class TimeAttendanceModule : IModule
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockMonitorJob>();
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockPullJob>();
         services.AddScoped<Application.TimeClocks.ITimeClockConnector, TimeClocks.ZkTcpConnector>();
+        // Chấm công khuôn mặt (2026-12-06): OpenCV YuNet + SFace chạy trong tiến trình API – một bản dùng chung (nạp mô hình một lần).
+        services.AddOptions<Faces.FaceModelOptions>().Bind(configuration.GetSection(Faces.FaceModelOptions.SectionName));
+        services.AddSingleton<Application.MobilePunches.IFaceAnalyzer, Faces.OpenCvFaceAnalyzer>();
+        services.AddHealthChecks().AddCheck<Faces.FaceModelsHealthCheck>("face-models",
+            Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Degraded, tags: ["ready"]);
     }
 
     /// <summary>Giao thức đẩy của máy chấm công ZKTeco ở /iclock (chốt 2026-11-14).</summary>
@@ -52,6 +57,7 @@ public sealed class TimeAttendanceModule : IModule
         TimeClockEndpoints.MapAdmin(api);
         RosterEndpoints.Map(api);
         MobilePunchEndpoints.Map(api);
+        FacePunchEndpoints.Map(api); // chấm công khuôn mặt (2026-12-06)
 
         var shifts = api.MapResource("Work_Shift", "TIME");
         shifts.MapGet("/", async ([AsParameters] PageQueryParameters p, ISender sender, HttpContext http, CancellationToken ct) =>

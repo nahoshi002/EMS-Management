@@ -5,7 +5,10 @@ import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { formatDate, formatTime, todayVn, weekday } from '@/lib/dates';
-import { pendingPunch, punchNow, sendPunch, type PunchResult } from '@/lib/punch';
+import * as Crypto from 'expo-crypto';
+import { getFaceStatus, issueChallenge, sendFacePunch, type FaceChallenge } from '@/lib/face';
+import { buildPunchRequest, deviceInfo, pendingPunch, punchNow, readLocation, sendPunch, type LocationReading, type PunchResult } from '@/lib/punch';
+import { FaceCapture, frontStep, turnStep } from './FaceCapture';
 import { tx } from '@/i18n';
 import { Button, Card, colors, Muted, Notice } from './ui';
 import { themedStyles } from '@/lib/theme';
@@ -16,7 +19,8 @@ type Outcome = { text: string; tone: 'success' | 'warning' | 'danger' };
 export function describePunch(result: PunchResult, locationProblem: 'denied' | 'unavailable' | null): Outcome {
   const time = formatTime(result.punch.occurredAt);
   if (result.punch.status === 'Accepted') return { text: tx.punch.accepted(time, result.geofenceName ?? ''), tone: 'success' };
-  const reason = tx.punch.reasons[result.punch.reviewReason ?? ''] ?? result.punch.reviewReason ?? '';
+  // Nhiều lý do ghép bằng dấu phẩy (vd ngoài vùng + không khớp mặt – 2026-12-06).
+  const reason = (result.punch.reviewReason ?? '').split(',').filter(Boolean).map((r) => tx.punch.reasons[r] ?? r).join(', ');
   const prefix = locationProblem === 'denied' ? `${tx.punch.locationDenied} ` : locationProblem === 'unavailable' ? `${tx.punch.locationUnavailable} ` : '';
   return { text: `${prefix}${tx.punch.pending(time, reason)}`, tone: 'warning' };
 }
@@ -38,6 +42,9 @@ export function PunchCard() {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const pending = useQuery({ queryKey: ['pendingPunch'], queryFn: pendingPunch });
+  // Chấm công khuôn mặt (2026-12-06): khi bật, mỗi lượt kèm ảnh camera trước (Android/iOS); trạng thái lấy lại khi mở app/kéo làm mới.
+  const face = useQuery({ queryKey: ['faceStatus'], queryFn: getFaceStatus, enabled: can(P.mobilePunch.use), retry: false });
+  const [capture, setCapture] = useState<{ reading: LocationReading; challenge: FaceChallenge | null } | null>(null);
   const clock = useClock();
   const today = todayVn();
 
@@ -58,6 +65,28 @@ export function PunchCard() {
     }
   };
 
+  const faceOn = face.data?.enabled === true;
+  /** Bật khuôn mặt: lấy vị trí + mã thử thách song song rồi mở camera; tắt: chấm GPS như cũ. */
+  const startPunch = async () => {
+    if (!faceOn) {
+      await finish(async () => {
+        const { result, reading } = await punchNow();
+        return describePunch(result, reading.problem);
+      });
+      return;
+    }
+    setBusy(true);
+    setOutcome(null);
+    try {
+      const [reading, challenge] = await Promise.all([readLocation(), face.data!.requireChallenge ? issueChallenge('Punch') : Promise.resolve(null)]);
+      setCapture({ reading, challenge });
+    } catch (error) {
+      setOutcome({ text: error instanceof TypeError ? tx.face.faceOffline : errorMessage(error), tone: 'danger' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Card>
       <View style={styles.clockWrap}>
@@ -71,12 +100,29 @@ export function PunchCard() {
         variant="primary"
         title={busy ? tx.punch.working : tx.punch.button}
         loading={busy}
-        onPress={() => void finish(async () => {
-          const { result, reading } = await punchNow();
-          return describePunch(result, reading.problem);
-        })}
+        onPress={() => void startPunch()}
       />
       <Muted>{tx.punch.hint}</Muted>
+      {faceOn && <Notice tone="primary" text={tx.face.punchNeedsFace} />}
+      {faceOn && !face.data?.hasActiveProfile && <Notice tone="warning" text={tx.face.notEnrolledWarn} />}
+      <FaceCapture
+        visible={capture !== null}
+        steps={capture?.challenge ? [frontStep(), turnStep(capture.challenge.direction)] : [frontStep()]}
+        onCancel={() => setCapture(null)}
+        onDone={(photos) => {
+          const { reading, challenge } = capture!;
+          setCapture(null);
+          void finish(async () => {
+            const request = buildPunchRequest(reading, Crypto.randomUUID(), new Date(), deviceInfo());
+            try {
+              return describePunch(await sendFacePunch(request, challenge?.nonce ?? null, photos[0], photos[1] ?? null), reading.problem);
+            } catch (error) {
+              if (error instanceof TypeError) return { text: tx.face.faceOffline, tone: 'danger' };
+              throw error;
+            }
+          });
+        }}
+      />
       {pending.data && (
         <>
           <Notice tone="warning" text={tx.punch.pendingResend} />

@@ -39,6 +39,14 @@
         }
       ],
       "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "EMS dùng camera trước để chụp khuôn mặt khi chấm công và đăng ký mẫu khuôn mặt (chỉ khi bạn bấm chụp).",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
       "expo-asset",
       "expo-sharing",
       "expo-web-browser",
