@@ -19,3 +19,5 @@ Trạng thái: Đề xuất → Đã chấp nhận → (Thay thế bởi NNNN). 
 | [0012](0012-performance-caching.md) | Tối ưu hiệu năng: lấy theo lô (bỏ N+1), bộ nhớ tạm quyền 60 giây và trang chủ 30 giây, index, Outbox, sửa lỗi push/kênh/job | Đã chấp nhận |
 | [0013](0013-multilingual.md) | Đa ngôn ngữ: tiếng Việt + tiếng Anh (trừ bảng biểu báo cáo), ngôn ngữ theo tài khoản, bản dịch gốc trong mã + bản sửa trên CSDL | Đã chấp nhận |
 | [0014](0014-face-attendance.md) | Chấm công kèm kiểm tra khuôn mặt: YuNet + SFace trên máy chủ EMS, không khớp → chờ duyệt, đồng ý NĐ 13/2023, chỉ lưu ảnh lượt chờ duyệt | Đã chấp nhận |
+| [0015](0015-citizen-id-verification.md) | Xác thực CCCD: mã QR trên thẻ (app quét hoặc máy chủ đọc từ ảnh) + ảnh hai mặt, Nhân sự duyệt qua đề nghị sửa thông tin | Đã chấp nhận |
+| [0016](0016-bank-salary-payment.md) | Tài khoản nhận lương, tệp chi lương theo mẫu ngân hàng, lệnh chi qua API (chờ duyệt OTP trên cổng ngân hàng, đối soát, không tự gửi lại) | Đã chấp nhận |

@@ -168,7 +168,7 @@ Không có ảnh chụp riêng.
 
 - **Đường dẫn:** Quản trị hệ thống → Cấu hình hệ thống
 - **Quyền:** `SYS.Setting.Read` (Xem cấu hình hệ thống) để xem; `SYS.Setting.Manage` (Sửa cấu hình hệ thống – quyền nhạy cảm) để sửa.
-- **Làm gì được:** sửa tham số kết nối dịch vụ bên ngoài theo nhóm: **Email (SMTP)**, **SMS**, **Zalo OA**, **Thông báo đẩy (app)**, **Máy chấm công**, **Bản đồ (Google Maps)**, **Khảo sát hài lòng**, **Thông báo trong EMS**, **Xuất / nhập tệp**, **Văn bản báo cáo**. Giá trị lưu ở đây **áp dụng ngay** (Worker nhận sau tối đa 30 giây) và **được ưu tiên** hơn biến môi trường trên máy chủ.
+- **Làm gì được:** sửa tham số kết nối dịch vụ bên ngoài theo nhóm: **Email (SMTP)**, **SMS**, **Zalo OA**, **Thông báo đẩy (app)**, **Máy chấm công**, **Chấm công khuôn mặt**, **Ngân hàng (chi lương)**, **Bản đồ (Google Maps)**, **Khảo sát hài lòng**, **Thông báo trong EMS**, **Xuất / nhập tệp**, **Văn bản báo cáo**, **Ký số VNPT SmartCA**, **Trình duyệt & trình ký**. Nhóm **Chấm công khuôn mặt** xem chương [04](04-cham-cong.md) (ADR-0014); nhóm **Ngân hàng (chi lương)** xem chương [05](05-tien-luong.md) (ADR-0016). Giá trị lưu ở đây **áp dụng ngay** (Worker nhận sau tối đa 30 giây) và **được ưu tiên** hơn biến môi trường trên máy chủ.
 - Nhãn cạnh mỗi tham số cho biết giá trị đang lấy từ đâu: **Đặt trên màn hình**, **Biến môi trường**, **Mặc định**, **Chưa đặt**. Dưới ô nhập có tên biến môi trường tương ứng (vd `Email__Smtp__Host`).
 - **Mật khẩu, khóa bí mật** (mật khẩu SMTP, khóa API SMS, khóa bí mật Zalo…): được mã hóa trước khi lưu và **không bao giờ hiện lại** – ô nhập chỉ báo "Đã đặt – để trống để giữ nguyên". Cần quản trị máy chủ đặt khóa chủ `Settings__MasterKey`; chưa đặt thì màn hình báo vàng và chỉ lưu được tham số thường.
 
@@ -206,7 +206,21 @@ Khi đã bật: các báo cáo có thêm nút **Ký số PDF** cạnh **Tải PD
 
 Không có trên màn hình (chỉ đặt ở biến môi trường vì liên quan khởi động và bảo mật lõi): chuỗi kết nối CSDL, khóa ký đăng nhập, cấu hình OIDC, thư mục tệp, khóa chủ.
 
+### Thư viện ngôn ngữ
+
+![Thư viện ngôn ngữ](images/sys-languages.jpg)
+
+- **Đường dẫn:** Quản trị → Thư viện ngôn ngữ.
+- **Quyền:** `SYS.Language.Manage`.
+- **Làm gì được:** xem mọi chữ hiển thị của **Máy chủ**, **Web**, **App** theo ngôn ngữ: **Khóa**, **Tiếng Việt gốc**, **Bản gốc**, **Đang dùng**.
+  - Lọc theo **Nguồn chữ**, tìm theo khóa hoặc nội dung, tích **Chỉ mục đã sửa**.
+  - **Sửa** → nhập **Bản sửa** (giữ nguyên các chỗ trống như {0}, {1} của câu gốc) → OK. Bản sửa thắng bản dịch gốc đi kèm phần mềm.
+  - **Bỏ bản sửa** để dùng lại bản gốc (không xóa lịch sử – có nhật ký).
+- **Áp dụng:** chữ của máy chủ áp dụng ngay; web và app áp dụng khi người dùng mở lại trang/app.
+
 ### Công cụ quản trị (vượt quyền)
+
+![Công cụ quản trị](images/sys-admin-tools.jpg)
 
 - **Đường dẫn:** Quản trị hệ thống → Công cụ quản trị
 - **Quyền** (nhạy cảm, chỉ tác dụng khi phạm vi **toàn công ty**, không vai trò nào có sẵn – một quản trị khác phải cấp):

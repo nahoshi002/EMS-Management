@@ -35,6 +35,8 @@ Quên mật khẩu: nhờ quản trị **Cấp mật khẩu tạm** (chương [0
 - **Menu bên trái** gồm các nhóm phân hệ; bạn chỉ thấy mục mà vai trò của bạn có quyền. Menu cuộn riêng với phần nội dung. Bấm mũi tên dưới cùng
   để thu gọn menu.
 - **Góc phải trên:** biểu tượng chuông (thông báo, có số chưa đọc) và tên đăng nhập (mở **Hồ sơ của tôi** – khi tài khoản gắn với nhân viên –, **Đổi mật khẩu** và **Đăng xuất**).
+- **Giao diện Sáng / Tối / Theo máy** (2026-12-06): nút ở thanh trên cùng (và trên trang đăng nhập). Lựa chọn lưu theo tài khoản nên áp dụng trên mọi máy bạn đăng nhập, kể cả app; **Theo máy** đổi theo cài đặt sáng/tối của máy tính.
+- **Ngôn ngữ Tiếng Việt / English:** lưu theo tài khoản (ADR-0013). Bảng biểu báo cáo, tệp xuất và tệp mẫu nhập luôn giữ tiếng Việt.
 - **Bảng danh sách:** ô tìm kiếm, bộ lọc, phân trang; bấm tiêu đề cột để sắp xếp nếu cột hỗ trợ; nút **Tải lại** lấy dữ liệu mới nhất.
 - **Lọc theo cột** (2026-11-28): cột có biểu tượng phễu ở tiêu đề lọc được. Cột chữ lọc **chứa**; cột trạng thái/loại chọn **một hoặc nhiều** giá trị; cột ngày/số lọc **từ – đến**. Bấm **Lọc** hoặc **Bỏ lọc**. Lọc chạy trên máy chủ nên đúng trên mọi trang.
 - **Tìm nâng cao:** nút trên thanh công cụ mở khung thêm nhiều điều kiện (mọi điều kiện đều phải đúng). Đặt tên rồi bấm **Lưu bộ lọc** để dùng lại; bộ lọc đã lưu nằm ở nút biểu tượng đĩa cạnh **Tìm nâng cao** và chỉ lưu trên trình duyệt của bạn. Nút thùng rác xóa mọi điều kiện đang áp.
@@ -66,7 +68,8 @@ kiểm tra quyền của bạn ở thời điểm mở. Chi tiết: chương [18
 ## Hồ sơ của tôi
 
 Menu tên đăng nhập → **Hồ sơ của tôi**: xem thông tin nhân viên của bạn, hợp đồng, quyết định, bằng cấp, thử việc; **tải ảnh đại diện**
-(áp dụng ngay); gửi **đề nghị sửa thông tin** kèm minh chứng – đề nghị được nhân sự duyệt trước khi áp vào hồ sơ. Chi tiết: chương [03](03-nhan-su.md).
+(áp dụng ngay); gửi **đề nghị sửa thông tin** kèm minh chứng – đề nghị được nhân sự duyệt trước khi áp vào hồ sơ; **Xác thực CCCD** (ảnh hai mặt thẻ, đọc mã QR)
+và khai **Tài khoản nhận lương**. Chi tiết: chương [03](03-nhan-su.md).
 
 ## Quy ước dùng chung
 

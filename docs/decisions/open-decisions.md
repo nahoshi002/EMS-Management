@@ -37,3 +37,14 @@ Rà lại 2026-11-22: các mục GĐ 1–6 đã được chủ dự án quyết 
 | VH-04 | Bản SQL Server | Đã chốt: UAT dùng bản **Developer** (miễn phí, không dùng cho production). Production chọn sau 1–2 tháng UAT theo dung lượng đo được: dự báo 3 năm dưới khoảng 6 GB → **Express** (lịch sao lưu chạy bằng cron + `sqlcmd` vì không có SQL Agent), vượt → mua **Standard**. Thay cho giả định "bản quyền Standard" ngày 2026-11-13. **Còn chờ:** số đo dung lượng trên UAT |
 | NV-11 | Thời gian giữ thông báo trong EMS | Dọn thông báo đã đọc sau 12 tháng | GĐ 7 | Đã chốt 2026-11-23 (chủ dự án): Worker `EML.NotificationRetention` mỗi ngày xóa thông báo **đã đọc** từ hơn `Notifications:RetentionMonths` (mặc định 12) tháng; thông báo **chưa đọc** giữ nguyên. Thông báo chỉ là tin nhắc – hồ sơ nguồn và nhật ký kiểm toán còn nguyên; ngoại lệ có chủ đích của quy tắc "không xóa cứng" (`IHardDeletable`, mỗi lần xóa ghi Audit_Log) |
 | VH-05 | Khung giờ bảo trì và đo khả dụng (UAT-162, NFR-OPS-001) | Đã chốt: bảo trì **tối Chủ nhật 22:00–24:00, mỗi tháng một lần**, cộng bảo trì khẩn cấp khi cần; báo trước bằng thông báo trong EMS. Giám sát `/health/ready` mỗi phút bằng công cụ bệnh viện đang dùng (Zabbix, PRTG…), chưa có thì dựng **Uptime Kuma**. Cam kết **99,5% trong giờ hành chính** |
+
+## Tính năng mở rộng (chốt 2026-12-06, chủ dự án)
+
+| Mã | Quyết định | Trạng thái |
+| --- | --- | --- |
+| TN-01 | Chấm công kèm kiểm tra khuôn mặt (Android và iOS) | Đã chốt: so khớp trên máy chủ EMS (YuNet + SFace, không dịch vụ đám mây); không khớp/chưa đăng ký/không qua thử thách → chờ duyệt, **không chặn**; nhân viên đồng ý xử lý dữ liệu sinh trắc (NĐ 13/2023), tự đăng ký trên app, người có quyền duyệt/thu hồi; bật bằng công tắc Cấu hình hệ thống; chỉ lưu ảnh lượt chờ duyệt, xem ảnh ghi nhật ký – ADR-0014 |
+| TN-02 | Xác thực căn cước công dân | Đã chốt: mã QR trên thẻ (app quét, hoặc máy chủ đọc từ ảnh) + ảnh hai mặt; Nhân sự duyệt qua đề nghị sửa thông tin (FR-HR-008); số CCCD/ảnh thẻ theo quyền `HR.Employee.Identity` – ADR-0015 |
+| TN-03 | Tài khoản nhận lương, tệp chi lương, API ngân hàng | Đã chốt: 4 ngân hàng (Agribank, VietinBank, BIDV, Vietcombank); mẫu tệp cấu hình được (mẫu khởi tạo phải đối chiếu mẫu chính thức); API trực tiếp hoặc qua trung gian: tra tên, đẩy lệnh chờ duyệt OTP/token trên cổng ngân hàng, đối soát; người gửi lệnh khác người lập lô – ADR-0016. **Còn mở:** bộ kết nối thật (xem NV-05) |
+| TN-04 | App đủ chức năng | Đã chốt: tự phục vụ + duyệt đầy đủ + lịch trực khoa trên app; quản trị và nhập liệu lớn vẫn ở web |
+| TN-05 | Giao diện | Đã chốt: làm đẹp + nền tối, nút Sáng/Tối/Theo máy trên web và app, lưu theo tài khoản |
+| TN-06 | Thư viện ngôn ngữ | Đã chốt: màn sửa bản dịch máy chủ/web/app (`SYS.Language.Manage`), bản sửa lưu CSDL, thắng bản gốc – ADR-0013 |

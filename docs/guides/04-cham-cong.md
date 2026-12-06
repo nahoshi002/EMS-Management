@@ -121,6 +121,8 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 
 ### Mẫu khuôn mặt (chấm công khuôn mặt)
 
+![Mẫu khuôn mặt](images/time-face-profiles.jpg)
+
 - **Đường dẫn:** Chấm công → Mẫu khuôn mặt
 - **Quyền:** `TIME.Face.Manage` (Quản lý mẫu khuôn mặt – quyền nhạy cảm). Xem ảnh lượt chấm chờ duyệt cần thêm `TIME.Face.ViewSelfie`.
 - **Bật chức năng:** Quản trị hệ thống → Cấu hình hệ thống → **Chấm công khuôn mặt**.

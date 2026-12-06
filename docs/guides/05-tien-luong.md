@@ -56,6 +56,8 @@ Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **
 
 ### Mẫu tệp ngân hàng
 
+![Mẫu tệp ngân hàng](images/pay-bank-templates.jpg)
+
 - **Đường dẫn:** Tiền lương → Mẫu tệp ngân hàng.
 - **Quyền:** `PAY.BankFile.Manage` (Quản lý mẫu tệp ngân hàng); `PAY.BankFile.Export` (Xuất tệp chi lương – nhạy cảm); `PAY.BankTransfer.Send` (Gửi lệnh chi lương qua ngân hàng – nhạy cảm). Cả ba chỉ phạm vi toàn công ty.
 - **Làm gì được:**
