@@ -59,6 +59,7 @@ const SchedulePage = lazy(() => import('@/features/time/ShiftPages').then((m) =>
 const WorkShiftsPage = lazy(() => import('@/features/time/ShiftPages').then((m) => ({ default: m.WorkShiftsPage })));
 const PayrollPeriodsPage = lazy(() => import('@/features/pay/PayrollPages').then((m) => ({ default: m.PayrollPeriodsPage })));
 const PayslipsPage = lazy(() => import('@/features/pay/PayrollPages').then((m) => ({ default: m.PayslipsPage })));
+const BankFileTemplatesPage = lazy(() => import('@/features/pay/BankPayments').then((m) => ({ default: m.BankFileTemplatesPage })));
 const SalaryPoliciesPage = lazy(() => import('@/features/pay/PolicyPages').then((m) => ({ default: m.SalaryPoliciesPage })));
 const BudgetsPage = lazy(() => import('@/features/fin/BudgetsPage').then((m) => ({ default: m.BudgetsPage })));
 const DebtsPage = lazy(() => import('@/features/fin/RequestsAndPayments').then((m) => ({ default: m.DebtsPage })));
@@ -215,6 +216,7 @@ export const routes: RouteObject[] = [
       { path: 'pay/periods', element: guard([P.payrollPeriod.read], <PayrollPeriodsPage />) },
       { path: 'pay/policies', element: guard([P.salaryPolicy.read], <SalaryPoliciesPage />) },
       { path: 'pay/payslips', element: guard([P.payslip.read], <PayslipsPage />) },
+      { path: 'pay/bank-templates', element: guard([P.bankFile.manage, P.bankFile.export], <BankFileTemplatesPage />) },
       { path: 'fin/requests', element: guard([P.financeRequest.read, P.financeRequest.create], <FinanceRequestsPage />) },
       { path: 'fin/payments', element: guard([P.payment.read], <PaymentsPage />) },
       { path: 'fin/budgets', element: guard([P.budget.read], <BudgetsPage />) },

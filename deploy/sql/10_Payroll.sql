@@ -213,7 +213,204 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Payroll].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111091406_InitialCreate', N'10.0.14');
+    VALUES (N'20261111091406_InitialCreate', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    ALTER TABLE [Payroll].[Payment_Batch] ADD CONSTRAINT [AK_Payment_Batch_Company_ID_Payment_Batch_ID] UNIQUE ([Company_ID], [Payment_Batch_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE TABLE [Payroll].[Bank_File_Template] (
+        [Bank_File_Template_ID] uniqueidentifier NOT NULL,
+        [Bank_File_Template_Bank_Code] nvarchar(20) NOT NULL,
+        [Bank_File_Template_Name] nvarchar(200) NOT NULL,
+        [Bank_File_Template_Format] nvarchar(10) NOT NULL,
+        [Bank_File_Template_Columns] nvarchar(4000) NOT NULL,
+        [Bank_File_Template_Content_Template] nvarchar(200) NOT NULL,
+        [Bank_File_Template_Max_Rows] int NULL,
+        [Bank_File_Template_Is_Active] bit NOT NULL,
+        [Bank_File_Template_Note] nvarchar(1000) NULL,
+        [Bank_File_Template_Created_At] datetimeoffset NOT NULL,
+        [Bank_File_Template_Created_By_User_ID] uniqueidentifier NULL,
+        [Bank_File_Template_Updated_At] datetimeoffset NULL,
+        [Bank_File_Template_Updated_By_User_ID] uniqueidentifier NULL,
+        [Bank_File_Template_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Bank_File_Template] PRIMARY KEY ([Bank_File_Template_ID]),
+        CONSTRAINT [AK_Bank_File_Template_Company_ID_Bank_File_Template_ID] UNIQUE ([Company_ID], [Bank_File_Template_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE TABLE [Payroll].[Bank_Transfer_Order] (
+        [Bank_Transfer_Order_ID] uniqueidentifier NOT NULL,
+        [Payment_Batch_ID] uniqueidentifier NOT NULL,
+        [Bank_Transfer_Order_Bank_Code] nvarchar(20) NOT NULL,
+        [Bank_Transfer_Order_Connector] nvarchar(30) NOT NULL,
+        [Bank_Transfer_Order_Provider] nvarchar(100) NULL,
+        [Bank_Transfer_Order_Client_Reference] nvarchar(50) NOT NULL,
+        [Bank_Transfer_Order_Status] nvarchar(30) NOT NULL,
+        [Bank_Transfer_Order_Line_Count] int NOT NULL,
+        [Bank_Transfer_Order_Total_Amount] decimal(19,4) NOT NULL,
+        [Bank_Transfer_Order_Bank_Reference] nvarchar(100) NULL,
+        [Bank_Transfer_Order_Message] nvarchar(1000) NULL,
+        [Bank_Transfer_Order_Sent_At] datetimeoffset NULL,
+        [Bank_Transfer_Order_Checked_At] datetimeoffset NULL,
+        [Bank_Transfer_Order_Completed_At] datetimeoffset NULL,
+        [Bank_Transfer_Order_Created_At] datetimeoffset NOT NULL,
+        [Bank_Transfer_Order_Created_By_User_ID] uniqueidentifier NULL,
+        [Bank_Transfer_Order_Updated_At] datetimeoffset NULL,
+        [Bank_Transfer_Order_Updated_By_User_ID] uniqueidentifier NULL,
+        [Bank_Transfer_Order_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Bank_Transfer_Order] PRIMARY KEY ([Bank_Transfer_Order_ID]),
+        CONSTRAINT [AK_Bank_Transfer_Order_Company_ID_Bank_Transfer_Order_ID] UNIQUE ([Company_ID], [Bank_Transfer_Order_ID]),
+        CONSTRAINT [FK_Bank_Transfer_Order_Payment_Batch_Company_ID_Payment_Batch_ID] FOREIGN KEY ([Company_ID], [Payment_Batch_ID]) REFERENCES [Payroll].[Payment_Batch] ([Company_ID], [Payment_Batch_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE TABLE [Payroll].[Payment_Batch_File] (
+        [Payment_Batch_File_ID] uniqueidentifier NOT NULL,
+        [Payment_Batch_ID] uniqueidentifier NOT NULL,
+        [Bank_File_Template_ID] uniqueidentifier NOT NULL,
+        [Payment_Batch_File_Part] int NOT NULL,
+        [Payment_Batch_File_Name] nvarchar(200) NOT NULL,
+        [Payment_Batch_File_Storage_Key] nvarchar(400) NOT NULL,
+        [Payment_Batch_File_Sha256] nvarchar(64) NOT NULL,
+        [Payment_Batch_File_Row_Count] int NOT NULL,
+        [Payment_Batch_File_Total_Amount] decimal(19,4) NOT NULL,
+        [Payment_Batch_File_Created_At] datetimeoffset NOT NULL,
+        [Payment_Batch_File_Created_By_User_ID] uniqueidentifier NULL,
+        [Payment_Batch_File_Updated_At] datetimeoffset NULL,
+        [Payment_Batch_File_Updated_By_User_ID] uniqueidentifier NULL,
+        [Payment_Batch_File_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Payment_Batch_File] PRIMARY KEY ([Payment_Batch_File_ID]),
+        CONSTRAINT [FK_Payment_Batch_File_Bank_File_Template_Company_ID_Bank_File_Template_ID] FOREIGN KEY ([Company_ID], [Bank_File_Template_ID]) REFERENCES [Payroll].[Bank_File_Template] ([Company_ID], [Bank_File_Template_ID]),
+        CONSTRAINT [FK_Payment_Batch_File_Payment_Batch_Company_ID_Payment_Batch_ID] FOREIGN KEY ([Company_ID], [Payment_Batch_ID]) REFERENCES [Payroll].[Payment_Batch] ([Company_ID], [Payment_Batch_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE TABLE [Payroll].[Bank_Transfer_Line] (
+        [Bank_Transfer_Line_ID] uniqueidentifier NOT NULL,
+        [Bank_Transfer_Order_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Bank_Transfer_Line_Account_Number] nvarchar(30) NOT NULL,
+        [Bank_Transfer_Line_Holder_Name] nvarchar(200) NOT NULL,
+        [Bank_Transfer_Line_Amount] decimal(19,4) NOT NULL,
+        [Bank_Transfer_Line_Content] nvarchar(200) NOT NULL,
+        [Bank_Transfer_Line_Status] nvarchar(30) NOT NULL,
+        [Bank_Transfer_Line_Bank_Reference] nvarchar(100) NULL,
+        [Bank_Transfer_Line_Failure_Reason] nvarchar(500) NULL,
+        [Bank_Transfer_Line_Created_At] datetimeoffset NOT NULL,
+        [Bank_Transfer_Line_Created_By_User_ID] uniqueidentifier NULL,
+        [Bank_Transfer_Line_Updated_At] datetimeoffset NULL,
+        [Bank_Transfer_Line_Updated_By_User_ID] uniqueidentifier NULL,
+        [Bank_Transfer_Line_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Bank_Transfer_Line] PRIMARY KEY ([Bank_Transfer_Line_ID]),
+        CONSTRAINT [FK_Bank_Transfer_Line_Bank_Transfer_Order_Company_ID_Bank_Transfer_Order_ID] FOREIGN KEY ([Company_ID], [Bank_Transfer_Order_ID]) REFERENCES [Payroll].[Bank_Transfer_Order] ([Company_ID], [Bank_Transfer_Order_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE INDEX [IX_Bank_Transfer_Line_Bank_Transfer_Order_ID_Bank_Transfer_Line_Status] ON [Payroll].[Bank_Transfer_Line] ([Bank_Transfer_Order_ID], [Bank_Transfer_Line_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE INDEX [IX_Bank_Transfer_Line_Company_ID_Bank_Transfer_Order_ID] ON [Payroll].[Bank_Transfer_Line] ([Company_ID], [Bank_Transfer_Order_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE INDEX [IX_Bank_Transfer_Line_Employee_ID] ON [Payroll].[Bank_Transfer_Line] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Bank_Transfer_Order_Bank_Transfer_Order_Client_Reference] ON [Payroll].[Bank_Transfer_Order] ([Bank_Transfer_Order_Client_Reference]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE INDEX [IX_Bank_Transfer_Order_Bank_Transfer_Order_Status_Company_ID] ON [Payroll].[Bank_Transfer_Order] ([Bank_Transfer_Order_Status], [Company_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE INDEX [IX_Bank_Transfer_Order_Company_ID_Payment_Batch_ID_Bank_Transfer_Order_Bank_Code_Bank_Transfer_Order_Status] ON [Payroll].[Bank_Transfer_Order] ([Company_ID], [Payment_Batch_ID], [Bank_Transfer_Order_Bank_Code], [Bank_Transfer_Order_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE INDEX [IX_Payment_Batch_File_Company_ID_Bank_File_Template_ID] ON [Payroll].[Payment_Batch_File] ([Company_ID], [Bank_File_Template_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    CREATE INDEX [IX_Payment_Batch_File_Company_ID_Payment_Batch_ID] ON [Payroll].[Payment_Batch_File] ([Company_ID], [Payment_Batch_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073120_BankPayments'
+)
+BEGIN
+    INSERT INTO [Payroll].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206073120_BankPayments', N'10.0.15');
 END;
 
 COMMIT;

@@ -32,6 +32,7 @@ public sealed class HumanResourceDbContext(DbContextOptions<HumanResourceDbConte
     public DbSet<EmployeeChangeRequest> EmployeeChangeRequests => Set<EmployeeChangeRequest>();
     public DbSet<EmployeePhoto> EmployeePhotos => Set<EmployeePhoto>();
     public DbSet<EmployeeIdentityCheck> EmployeeIdentityChecks => Set<EmployeeIdentityCheck>();
+    public DbSet<EmployeeBankAccount> EmployeeBankAccounts => Set<EmployeeBankAccount>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HumanResourceDbContext).Assembly);
@@ -90,6 +91,16 @@ internal sealed partial class EmployeePhotoConfiguration
 internal sealed partial class EmployeeIdentityCheckConfiguration
 {
     partial void ConfigureCustom(EntityTypeBuilder<EmployeeIdentityCheck> builder)
+    {
+        builder.HasIndex(x => x.EmployeeChangeRequestId).IsUnique();
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.Status });
+    }
+}
+
+/// <summary>Tài khoản nhận lương (bước 7): mỗi đề nghị một tài khoản; tìm tài khoản đang dùng theo nhân viên.</summary>
+internal sealed partial class EmployeeBankAccountConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeBankAccount> builder)
     {
         builder.HasIndex(x => x.EmployeeChangeRequestId).IsUnique();
         builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.Status });

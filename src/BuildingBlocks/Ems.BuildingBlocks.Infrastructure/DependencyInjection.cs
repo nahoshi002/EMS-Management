@@ -57,6 +57,10 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddOptions<Application.Dashboard.DashboardOptions>().Bind(configuration.GetSection(Application.Dashboard.DashboardOptions.SectionName));
 
+        // Kết nối ngân hàng (bước 7 – 2026-12-06): chọn bộ kết nối theo Banking:<mã>:Mode; bộ giả lập luôn có (bị chặn khi Production).
+        services.TryAddScoped<Application.Banking.IBankGateway, Banking.BankGateway>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Application.Banking.IBankConnector, Banking.SimulatorBankConnector>());
+
         // ADR-0005: kho tệp sau IFileStore; Dev dùng thư mục cục bộ, production chọn khi chốt KT-04.
         services.AddOptions<LocalFileStoreOptions>().Bind(configuration.GetSection(LocalFileStoreOptions.SectionName));
         services.TryAddSingleton<IFileStore, LocalFileStore>();

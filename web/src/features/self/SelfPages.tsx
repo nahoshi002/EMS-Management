@@ -9,6 +9,7 @@ import { useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { ChangeRequestModal, ChangeRequestTable, type ChangeRequestView } from './ChangeRequests';
 import { IdentityCheckModal } from './IdentityCheck';
+import { MyBankAccounts } from './BankAccount';
 import { PhotoEditor } from '@/shared/EmployeePhotoEditor';
 import { ClientTable } from '@/shared/ClientTable';
 import { tx } from '@/i18n';
@@ -49,6 +50,9 @@ export function MyProfilePage() {
             {
               key: 'requests', label: `${tx.self.requests} (${p.changeRequests.length})`,
               children: <ChangeRequestTable rows={p.changeRequests} own onEdit={(r) => setEditing(r)} />,
+            },
+            {
+              key: 'bank', label: tx.self.bank.title, children: <MyBankAccounts canDeclare={!open} />,
             },
             {
               key: 'assignments', label: tx.self.assignments, children: (

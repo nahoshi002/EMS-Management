@@ -135,6 +135,90 @@
     "vi": "Công của tôi",
     "en": "My attendance"
   },
+  "bank.add": {
+    "vi": "Khai tài khoản nhận lương",
+    "en": "Declare salary account"
+  },
+  "bank.bank": {
+    "vi": "Ngân hàng",
+    "en": "Bank"
+  },
+  "bank.chooseBank": {
+    "vi": "Chọn ngân hàng.",
+    "en": "Choose a bank."
+  },
+  "bank.declare": {
+    "vi": "Tiếp tục",
+    "en": "Continue"
+  },
+  "bank.holder": {
+    "vi": "Tên chủ tài khoản",
+    "en": "Account holder name"
+  },
+  "bank.holderHint": {
+    "vi": "Ghi đúng như trên thẻ/sao kê.",
+    "en": "Write it as on the card/statement."
+  },
+  "bank.holderRequired": {
+    "vi": "Nhập tên chủ tài khoản.",
+    "en": "Enter the account holder name."
+  },
+  "bank.nameWarning": {
+    "vi": "Tên chủ tài khoản khác họ tên của bạn hoặc ngân hàng báo không khớp – Nhân sự sẽ kiểm tra kỹ trước khi duyệt.",
+    "en": "The account holder name differs from your name or the bank reports a mismatch – HR will check carefully before approving."
+  },
+  "bank.needDocument": {
+    "vi": "Chụp chứng từ có tên chủ tài khoản (thẻ ngân hàng hoặc sao kê) để gửi duyệt.",
+    "en": "Photograph a document showing the account holder name (bank card or statement) to submit it."
+  },
+  "bank.none": {
+    "vi": "Chưa khai tài khoản nhận lương.",
+    "en": "No salary account declared yet."
+  },
+  "bank.number": {
+    "vi": "Số tài khoản",
+    "en": "Account number"
+  },
+  "bank.numberRule": {
+    "vi": "Số tài khoản chỉ gồm chữ số, dài 6–19 số.",
+    "en": "The account number must contain only digits, 6–19 long."
+  },
+  "bank.sent": {
+    "vi": "Đã gửi tài khoản nhận lương để Nhân sự duyệt.",
+    "en": "Salary account sent to HR for approval."
+  },
+  "bank.shootDocument": {
+    "vi": "Chụp chứng từ",
+    "en": "Photograph document"
+  },
+  "bank.shootDocumentHint": {
+    "vi": "Thẻ ngân hàng hoặc trang sao kê có tên chủ tài khoản và số tài khoản, rõ chữ.",
+    "en": "A bank card or statement page showing the holder name and account number, clearly legible."
+  },
+  "bank.statuses.Active": {
+    "vi": "Đang dùng",
+    "en": "Active"
+  },
+  "bank.statuses.Cancelled": {
+    "vi": "Đã hủy",
+    "en": "Cancelled"
+  },
+  "bank.statuses.Inactive": {
+    "vi": "Ngừng dùng",
+    "en": "Inactive"
+  },
+  "bank.statuses.Pending": {
+    "vi": "Chờ duyệt",
+    "en": "Pending approval"
+  },
+  "bank.tag": {
+    "vi": "Tài khoản",
+    "en": "Account"
+  },
+  "bank.title": {
+    "vi": "Tài khoản nhận lương",
+    "en": "Salary account"
+  },
   "common.cancel": {
     "vi": "Hủy",
     "en": "Cancel"

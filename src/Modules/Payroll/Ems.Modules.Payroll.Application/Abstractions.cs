@@ -16,6 +16,10 @@ public interface IPayrollDbContext : IUnitOfWork
     DbSet<PayrollLine> PayrollLines { get; }
     DbSet<PayrollAdjustment> PayrollAdjustments { get; }
     DbSet<PaymentBatch> PaymentBatches { get; }
+    DbSet<BankFileTemplate> BankFileTemplates { get; }
+    DbSet<PaymentBatchFile> PaymentBatchFiles { get; }
+    DbSet<BankTransferOrder> BankTransferOrders { get; }
+    DbSet<BankTransferLine> BankTransferLines { get; }
 }
 
 /// <summary>
@@ -59,6 +63,20 @@ public static class PayrollPermissions
     /// <summary>FR-PAY-007 lập lô, xuất danh sách chi, ghi kết quả.</summary>
     [PermissionInfo("Quản lý lô chi lương", "Lập, xuất tệp ngân hàng, đối soát và hủy lô chi lương.", Sensitive = true, CompanyWideOnly = true)]
     public const string PaymentManage = "PAY.PaymentBatch.Manage";
+
+    /// <summary>Bước 7 (2026-12-06): cấu hình mẫu tệp chi lương của từng ngân hàng (B10).</summary>
+    [PermissionInfo("Quản lý mẫu tệp ngân hàng", "Cấu hình mẫu tệp chi lương (cột, nội dung chuyển khoản, giới hạn dòng) của từng ngân hàng.", CompanyWideOnly = true)]
+    public const string BankFileManage = "PAY.BankFile.Manage";
+
+    /// <summary>Bước 7 (2026-12-06): xuất tệp chi lương từ lô (B4–B9, B7).</summary>
+    [PermissionInfo("Xuất tệp chi lương", "Xuất tệp chi lương theo mẫu ngân hàng từ lô chi của kỳ đã duyệt (chứa số tài khoản và số tiền).", Sensitive = true,
+        CompanyWideOnly = true)]
+    public const string BankFileExport = "PAY.BankFile.Export";
+
+    /// <summary>Bước 7 (2026-12-06): gửi lệnh chi qua API ngân hàng (G1–G12); người gửi khác người lập lô.</summary>
+    [PermissionInfo("Gửi lệnh chi lương qua ngân hàng", "Đẩy lệnh chi lương sang ngân hàng (chờ người có thẩm quyền duyệt trên cổng ngân hàng) và đối soát kết quả.",
+        Sensitive = true, CompanyWideOnly = true)]
+    public const string BankTransferSend = "PAY.BankTransfer.Send";
 
     /// <summary>FR-PAY-006 phiếu lương của chính mình.</summary>
     [PermissionInfo("Xem phiếu lương của tôi", "Nhân viên xem phiếu lương của chính mình.")]

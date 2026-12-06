@@ -199,6 +199,8 @@ public sealed class TestApp : IDisposable
         services.AddScoped<Ems.Modules.Payroll.Application.IPayrollDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext>());
         Ems.Modules.Payroll.Application.DependencyInjection.AddPayrollApplication(services);
+        // Kết nối ngân hàng (bước 7 – 2026-12-06): ngân hàng giả điều khiển được; BankGateway thật kiểm ở BankGatewayTests.
+        services.AddSingleton<Ems.BuildingBlocks.Application.Banking.IBankGateway>(Bank);
         services.AddDbContext<Ems.Modules.Purchase.Infrastructure.Persistence.PurchaseDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.Purchase.Application.IPurchaseDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Purchase.Infrastructure.Persistence.PurchaseDbContext>());
@@ -283,6 +285,8 @@ public sealed class TestApp : IDisposable
     }
 
     public FakeCurrentUser User { get; } = new();
+
+    public FakeBankGateway Bank { get; } = new();
     public FixedClock Clock { get; } = new(new DateTimeOffset(2026, 11, 10, 3, 0, 0, TimeSpan.Zero));
     public FakePermissionService Permissions { get; } = new();
 

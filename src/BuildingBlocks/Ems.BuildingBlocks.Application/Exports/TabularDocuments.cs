@@ -25,6 +25,9 @@ public sealed record TabularDocument(string Title, IReadOnlyList<string> Notes, 
 {
     /// <summary>Có = trình bày theo thể thức văn bản hành chính (NĐ 30/2020); không = bảng dữ liệu đơn giản (vd tệp lỗi nhập).</summary>
     public ReportHeader? Header { get; init; }
+
+    /// <summary>Có = xlsx chỉ gồm dòng tiêu đề cột (dòng 1) và dữ liệu, không tiêu đề/ghi chú – tệp để hệ thống khác nhập (vd tệp chi lương ngân hàng).</summary>
+    public bool DataOnly { get; init; }
 }
 
 /// <summary>Định dạng tệp xuất.</summary>

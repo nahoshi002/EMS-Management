@@ -73,6 +73,20 @@ internal sealed class HumanResourceModuleApi(
         return rows.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.First());
     }
 
+    public async Task<IReadOnlyDictionary<Guid, EmployeeSalaryAccount>> GetSalaryAccountsAsync(IReadOnlyCollection<Guid> employeeIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = employeeIds.Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<Guid, EmployeeSalaryAccount>();
+        var accounts = await db.EmployeeBankAccounts.AsNoTracking()
+            .Where(a => ids.Contains(a.EmployeeId) && a.Status == EmployeeBankAccountStatus.Active).ToListAsync(cancellationToken);
+        return accounts.GroupBy(a => a.EmployeeId).ToDictionary(g => g.Key, g =>
+        {
+            var a = g.OrderByDescending(x => x.ActivatedAt).First();
+            return new EmployeeSalaryAccount(a.EmployeeId, a.BankCode, a.Number, a.HolderName);
+        });
+    }
+
     public async Task<IReadOnlyList<EmployeeContact>> GetEmployeeContactsAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly on,
         CancellationToken cancellationToken = default)
     {

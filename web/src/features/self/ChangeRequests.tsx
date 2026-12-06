@@ -14,6 +14,7 @@ import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable, type ClientToolbarProps } from '@/shared/ClientTable';
 import { tx } from '@/i18n';
 import { IdentityCheckViewModal } from './IdentityCheck';
+import { BankAccountViewModal } from './BankAccount';
 
 export type ChangeRequestView = Schemas['EmployeeChangeRequestViewDto'];
 type Employee = Schemas['EmployeeDto'];
@@ -105,6 +106,7 @@ export function ChangeRequestTable({ rows, own, onEdit, loading, listProps }: {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const [identity, setIdentity] = useState<string | null>(null);
+  const [bank, setBank] = useState<string | null>(null);
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['myProfile'] }), queryClient.invalidateQueries({ queryKey: ['changeRequest'] })]);
   const submit = useApiMutation(
     (r: ChangeRequestView) => unwrap(api.POST('/api/v1/Employee_Change_Request/{id}/Submit', { params: { path: { id: r.request.id } } })),
@@ -128,6 +130,7 @@ export function ChangeRequestTable({ rows, own, onEdit, loading, listProps }: {
   return (
     <>
     <IdentityCheckViewModal requestId={identity} onClose={() => setIdentity(null)} />
+    <BankAccountViewModal requestId={bank} onClose={() => setBank(null)} />
     <ClientTable<ChangeRequestView> {...listProps} rowKey={(r) => r.request.id} size="small" loading={loading} dataSource={rows} columns={[
       ...(own ? [] : [{ title: tx.self.employee, render: (_: unknown, r: ChangeRequestView) => `${r.employeeCode} – ${r.employeeName}` }]),
       {
@@ -135,6 +138,8 @@ export function ChangeRequestTable({ rows, own, onEdit, loading, listProps }: {
           <Space direction="vertical" size={2}>
             {/* Xác thực CCCD (bước 6): dữ liệu QR, chỗ khác hồ sơ, ảnh thẻ theo quyền. */}
             {r.identityCheck && <Button size="small" type="link" style={{ padding: 0 }} onClick={() => setIdentity(r.request.id)}>{tx.self.identity.open}</Button>}
+            {/* Tài khoản nhận lương (bước 7): người duyệt xem tài khoản, cảnh báo tên chủ TK. */}
+            {r.bankAccount && <Button size="small" type="link" style={{ padding: 0 }} onClick={() => setBank(r.request.id)}>{tx.self.bank.open}</Button>}
             <ChangeItems items={r.items} />
           </Space>
         ),
@@ -152,7 +157,7 @@ export function ChangeRequestTable({ rows, own, onEdit, loading, listProps }: {
           <Space wrap>
             {/* Đề nghị xác thực CCCD: trường và chứng từ (ảnh thẻ) do hệ thống lập – không sửa tay; muốn làm lại thì hủy và gửi ảnh mới. */}
             {!r.identityCheck && <>
-              <Button size="small" onClick={() => onEdit?.(r)}>{tx.common.edit}</Button>
+              {!r.bankAccount && <Button size="small" onClick={() => onEdit?.(r)}>{tx.common.edit}</Button>}
               <Upload accept=".pdf,.png,.jpg,.jpeg" showUploadList={false} beforeUpload={(f) => { void upload(r, f); return false; }}>
                 <Button size="small">{tx.self.uploadEvidence}</Button>
               </Upload>

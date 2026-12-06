@@ -855,3 +855,70 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073100_BankAccount'
+)
+BEGIN
+    CREATE TABLE [Human_Resource].[Employee_Bank_Account] (
+        [Employee_Bank_Account_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Employee_Change_Request_ID] uniqueidentifier NOT NULL,
+        [Employee_Bank_Account_Bank_Code] nvarchar(20) NOT NULL,
+        [Employee_Bank_Account_Number] nvarchar(30) NOT NULL,
+        [Employee_Bank_Account_Holder_Name] nvarchar(200) NOT NULL,
+        [Employee_Bank_Account_Name_Matches] bit NOT NULL,
+        [Employee_Bank_Account_Name_Check] nvarchar(30) NOT NULL,
+        [Employee_Bank_Account_Bank_Holder_Name] nvarchar(200) NULL,
+        [Employee_Bank_Account_Status] nvarchar(30) NOT NULL,
+        [Employee_Bank_Account_Activated_At] datetimeoffset NULL,
+        [Employee_Bank_Account_Deactivated_At] datetimeoffset NULL,
+        [Employee_Bank_Account_Created_At] datetimeoffset NOT NULL,
+        [Employee_Bank_Account_Created_By_User_ID] uniqueidentifier NULL,
+        [Employee_Bank_Account_Updated_At] datetimeoffset NULL,
+        [Employee_Bank_Account_Updated_By_User_ID] uniqueidentifier NULL,
+        [Employee_Bank_Account_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Employee_Bank_Account] PRIMARY KEY ([Employee_Bank_Account_ID]),
+        CONSTRAINT [FK_Employee_Bank_Account_Employee_Change_Request_Company_ID_Employee_Change_Request_ID] FOREIGN KEY ([Company_ID], [Employee_Change_Request_ID]) REFERENCES [Human_Resource].[Employee_Change_Request] ([Company_ID], [Employee_Change_Request_ID]),
+        CONSTRAINT [FK_Employee_Bank_Account_Employee_Company_ID_Employee_ID] FOREIGN KEY ([Company_ID], [Employee_ID]) REFERENCES [Human_Resource].[Employee] ([Company_ID], [Employee_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073100_BankAccount'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Bank_Account_Company_ID_Employee_Change_Request_ID] ON [Human_Resource].[Employee_Bank_Account] ([Company_ID], [Employee_Change_Request_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073100_BankAccount'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Bank_Account_Company_ID_Employee_ID_Employee_Bank_Account_Status] ON [Human_Resource].[Employee_Bank_Account] ([Company_ID], [Employee_ID], [Employee_Bank_Account_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073100_BankAccount'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Employee_Bank_Account_Employee_Change_Request_ID] ON [Human_Resource].[Employee_Bank_Account] ([Employee_Change_Request_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206073100_BankAccount'
+)
+BEGIN
+    INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206073100_BankAccount', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

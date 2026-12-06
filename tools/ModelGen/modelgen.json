@@ -28,7 +28,8 @@
       // HR + CER cùng schema Human_Resource (sổ 06). GĐ 3 (chốt 2026-11-12): hợp đồng, quyết định, đánh giá, bàn giao; CER + 2 bảng mở rộng.
       "entities": [ "Employee", "Employee_Assignment", "Employee_Contract", "Employee_Decision", "Employee_Evaluation", "Offboarding_Task",
         "Credential_Type", "Employee_Credential", "Position_Requirement", "Employee_Credential_Verification", "Employee_Credential_Renewal",
-        "Employee_Probation", "Onboarding_Task", "Employee_Change_Request", "Employee_Photo", "Employee_Identity_Check" ],
+        "Employee_Probation", "Onboarding_Task", "Employee_Change_Request", "Employee_Photo", "Employee_Identity_Check",
+        "Employee_Bank_Account" ],
       // FR-CER-004: mỗi phiên bản yêu cầu của vị trí gồm nhiều loại chứng chỉ.
       "versionScope": { "Position_Requirement": [ "Position_ID", "Credential_Type_ID" ] }
     },
@@ -72,7 +73,8 @@
       // PAY – tiền lương (dữ liệu nhạy cảm: mọi quyền PAY cấp riêng, ADMIN không có – BR-IAM-02, UAT-X-019).
       "module": "Payroll",
       "schema": "Payroll",
-      "entities": [ "Salary_Policy", "Payroll_Period", "Payroll_Line", "Payroll_Adjustment", "Payment_Batch" ]
+      "entities": [ "Salary_Policy", "Payroll_Period", "Payroll_Line", "Payroll_Adjustment", "Payment_Batch", "Bank_File_Template", "Payment_Batch_File",
+        "Bank_Transfer_Order", "Bank_Transfer_Line" ]
     },
     {
       // PUR – đối tác dùng chung + mua sắm (chốt 2026-11-11: đủ 11 bảng; Item/Stock_Movement/Project để trống tới khi có INV/PRJ).
@@ -465,6 +467,90 @@
         { "name": "Employee_Identity_Check_Back_Key", "type": "nvarchar(400)", "required": true, "meaning": "Khóa ảnh mặt sau trong kho tệp" },
         { "name": "Employee_Identity_Check_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ duyệt, đã xác thực hoặc đã hủy" },
         { "name": "Employee_Identity_Check_Verified_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm xác thực (đề nghị được duyệt)" }
+      ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Employee_Bank_Account",
+      "purpose": "Tài khoản nhận lương của nhân viên: ngân hàng, số tài khoản, tên chủ tài khoản, kết quả tra tên; đổi tài khoản = bản ghi mới, bản cũ ngừng dùng (không xóa)",
+      "decision": "2026-12-06 (chủ dự án): tài khoản nhận lương + tệp chi lương 4 ngân hàng (Agribank, VietinBank, BIDV, Vietcombank), mẫu tệp cấu hình được; kết nối API ngân hàng (trực tiếp hoặc qua trung gian): tra tên chủ tài khoản, đẩy lệnh chi chờ người có thẩm quyền duyệt OTP/token trên cổng ngân hàng, đối soát; mất phản hồi → Unknown, không tự gửi lại; người gửi lệnh khác người lập lô",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Employee_Change_Request_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee_Change_Request", "meaning": "Đề nghị sửa thông tin đi kèm (luồng duyệt FR-HR-008)" },
+        { "name": "Employee_Bank_Account_Bank_Code", "type": "nvarchar(20)", "required": true, "meaning": "Mã ngân hàng trong danh mục EMS (VCB, CTG, BIDV, VBA)" },
+        { "name": "Employee_Bank_Account_Number", "type": "nvarchar(30)", "required": true, "meaning": "Số tài khoản (dữ liệu hạn chế – chỉ người có quyền xem đủ)" },
+        { "name": "Employee_Bank_Account_Holder_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên chủ tài khoản do nhân viên khai (in hoa, không dấu)" },
+        { "name": "Employee_Bank_Account_Name_Matches", "type": "bit", "required": true, "meaning": "Tên chủ tài khoản trùng họ tên nhân viên (bỏ dấu, không phân biệt hoa thường)" },
+        { "name": "Employee_Bank_Account_Name_Check", "type": "nvarchar(30)", "required": true, "meaning": "Kết quả tra tên chủ tài khoản qua ngân hàng" },
+        { "name": "Employee_Bank_Account_Bank_Holder_Name", "type": "nvarchar(200)", "required": false, "meaning": "Tên chủ tài khoản ngân hàng trả về khi tra" },
+        { "name": "Employee_Bank_Account_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ duyệt, đang dùng, ngừng dùng hoặc đã hủy" },
+        { "name": "Employee_Bank_Account_Activated_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm bắt đầu dùng (đề nghị được duyệt)" },
+        { "name": "Employee_Bank_Account_Deactivated_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm ngừng dùng (có tài khoản mới)" }
+      ]
+    },
+    {
+      "module": "PAY", "schema": "Payroll", "name": "Bank_File_Template",
+      "purpose": "Mẫu tệp chi lương của từng ngân hàng: định dạng, cột, nội dung chuyển khoản, giới hạn dòng",
+      "decision": "2026-12-06 (chủ dự án): tài khoản nhận lương + tệp chi lương 4 ngân hàng (Agribank, VietinBank, BIDV, Vietcombank), mẫu tệp cấu hình được; kết nối API ngân hàng (trực tiếp hoặc qua trung gian): tra tên chủ tài khoản, đẩy lệnh chi chờ người có thẩm quyền duyệt OTP/token trên cổng ngân hàng, đối soát; mất phản hồi → Unknown, không tự gửi lại; người gửi lệnh khác người lập lô",
+      "fields": [
+        { "name": "Bank_File_Template_Bank_Code", "type": "nvarchar(20)", "required": true, "meaning": "Mã ngân hàng" },
+        { "name": "Bank_File_Template_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên mẫu" },
+        { "name": "Bank_File_Template_Format", "type": "nvarchar(10)", "required": true, "meaning": "Định dạng tệp (xlsx, csv)" },
+        { "name": "Bank_File_Template_Columns", "type": "nvarchar(4000)", "required": true, "meaning": "Danh sách cột: tiêu đề và trường dữ liệu (JSON)" },
+        { "name": "Bank_File_Template_Content_Template", "type": "nvarchar(200)", "required": true, "meaning": "Mẫu nội dung chuyển khoản, vd Luong T{MM}/{yyyy} {EmployeeCode}" },
+        { "name": "Bank_File_Template_Max_Rows", "type": "int", "required": false, "meaning": "Số dòng tối đa mỗi tệp (vượt thì tách tệp)" },
+        { "name": "Bank_File_Template_Is_Active", "type": "bit", "required": true, "meaning": "Đang dùng" },
+        { "name": "Bank_File_Template_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Ghi chú (vd đã đối chiếu mẫu chính thức của ngân hàng chưa)" }
+      ]
+    },
+    {
+      "module": "PAY", "schema": "Payroll", "name": "Payment_Batch_File",
+      "purpose": "Tệp chi lương đã xuất từ lô chi trả: mẫu dùng, khóa tệp, SHA-256, số dòng, tổng tiền – chỉ thêm",
+      "decision": "2026-12-06 (chủ dự án): tài khoản nhận lương + tệp chi lương 4 ngân hàng (Agribank, VietinBank, BIDV, Vietcombank), mẫu tệp cấu hình được; kết nối API ngân hàng (trực tiếp hoặc qua trung gian): tra tên chủ tài khoản, đẩy lệnh chi chờ người có thẩm quyền duyệt OTP/token trên cổng ngân hàng, đối soát; mất phản hồi → Unknown, không tự gửi lại; người gửi lệnh khác người lập lô",
+      "fields": [
+        { "name": "Payment_Batch_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Payment_Batch", "meaning": "Lô chi trả" },
+        { "name": "Bank_File_Template_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Bank_File_Template", "meaning": "Mẫu tệp đã dùng" },
+        { "name": "Payment_Batch_File_Part", "type": "int", "required": true, "meaning": "Thứ tự tệp khi tách theo giới hạn dòng" },
+        { "name": "Payment_Batch_File_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên tệp" },
+        { "name": "Payment_Batch_File_Storage_Key", "type": "nvarchar(400)", "required": true, "meaning": "Khóa tệp trong kho tệp" },
+        { "name": "Payment_Batch_File_Sha256", "type": "nvarchar(64)", "required": true, "meaning": "Mã băm SHA-256 của tệp" },
+        { "name": "Payment_Batch_File_Row_Count", "type": "int", "required": true, "meaning": "Số dòng chi" },
+        { "name": "Payment_Batch_File_Total_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Tổng tiền trong tệp" }
+      ]
+    },
+    {
+      "module": "PAY", "schema": "Payroll", "name": "Bank_Transfer_Order",
+      "purpose": "Lệnh chi lương gửi sang ngân hàng qua API: ngân hàng, kênh kết nối, mã tham chiếu chống gửi trùng, trạng thái tại ngân hàng, kết quả",
+      "decision": "2026-12-06 (chủ dự án): tài khoản nhận lương + tệp chi lương 4 ngân hàng (Agribank, VietinBank, BIDV, Vietcombank), mẫu tệp cấu hình được; kết nối API ngân hàng (trực tiếp hoặc qua trung gian): tra tên chủ tài khoản, đẩy lệnh chi chờ người có thẩm quyền duyệt OTP/token trên cổng ngân hàng, đối soát; mất phản hồi → Unknown, không tự gửi lại; người gửi lệnh khác người lập lô",
+      "fields": [
+        { "name": "Payment_Batch_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Payment_Batch", "meaning": "Lô chi trả" },
+        { "name": "Bank_Transfer_Order_Bank_Code", "type": "nvarchar(20)", "required": true, "meaning": "Mã ngân hàng" },
+        { "name": "Bank_Transfer_Order_Connector", "type": "nvarchar(30)", "required": true, "meaning": "Kênh kết nối: API trực tiếp, qua trung gian, giả lập" },
+        { "name": "Bank_Transfer_Order_Provider", "type": "nvarchar(100)", "required": false, "meaning": "Bộ kết nối / nhà cung cấp trung gian" },
+        { "name": "Bank_Transfer_Order_Client_Reference", "type": "nvarchar(50)", "required": true, "meaning": "Mã tham chiếu EMS gửi ngân hàng (chống gửi trùng, dùng để đối soát)" },
+        { "name": "Bank_Transfer_Order_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái lệnh" },
+        { "name": "Bank_Transfer_Order_Line_Count", "type": "int", "required": true, "meaning": "Số dòng chi" },
+        { "name": "Bank_Transfer_Order_Total_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Tổng tiền lệnh" },
+        { "name": "Bank_Transfer_Order_Bank_Reference", "type": "nvarchar(100)", "required": false, "meaning": "Mã lệnh phía ngân hàng" },
+        { "name": "Bank_Transfer_Order_Message", "type": "nvarchar(1000)", "required": false, "meaning": "Thông báo gần nhất từ ngân hàng / lỗi kết nối" },
+        { "name": "Bank_Transfer_Order_Sent_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm gửi sang ngân hàng" },
+        { "name": "Bank_Transfer_Order_Checked_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Lần đối soát trạng thái gần nhất" },
+        { "name": "Bank_Transfer_Order_Completed_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm ngân hàng báo hoàn tất / từ chối" }
+      ]
+    },
+    {
+      "module": "PAY", "schema": "Payroll", "name": "Bank_Transfer_Line",
+      "purpose": "Một dòng chi trong lệnh chi lương qua API: nhân viên, tài khoản (chốt lúc gửi), số tiền, kết quả từng dòng",
+      "decision": "2026-12-06 (chủ dự án): tài khoản nhận lương + tệp chi lương 4 ngân hàng (Agribank, VietinBank, BIDV, Vietcombank), mẫu tệp cấu hình được; kết nối API ngân hàng (trực tiếp hoặc qua trung gian): tra tên chủ tài khoản, đẩy lệnh chi chờ người có thẩm quyền duyệt OTP/token trên cổng ngân hàng, đối soát; mất phản hồi → Unknown, không tự gửi lại; người gửi lệnh khác người lập lô",
+      "fields": [
+        { "name": "Bank_Transfer_Order_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Bank_Transfer_Order", "meaning": "Lệnh chi" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Bank_Transfer_Line_Account_Number", "type": "nvarchar(30)", "required": true, "meaning": "Số tài khoản nhận (chốt lúc lập lệnh)" },
+        { "name": "Bank_Transfer_Line_Holder_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên chủ tài khoản nhận" },
+        { "name": "Bank_Transfer_Line_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Số tiền (thực lĩnh)" },
+        { "name": "Bank_Transfer_Line_Content", "type": "nvarchar(200)", "required": true, "meaning": "Nội dung chuyển khoản" },
+        { "name": "Bank_Transfer_Line_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ kết quả, đã chi, lỗi" },
+        { "name": "Bank_Transfer_Line_Bank_Reference", "type": "nvarchar(100)", "required": false, "meaning": "Mã giao dịch phía ngân hàng" },
+        { "name": "Bank_Transfer_Line_Failure_Reason", "type": "nvarchar(500)", "required": false, "meaning": "Lý do lỗi ngân hàng trả về" }
       ]
     },
     {
@@ -1536,6 +1622,12 @@
     "Mobile_Punch_Face.Mobile_Punch_Face_Result": { "values": [ "Matched", "Mismatch", "Not_Enrolled", "Liveness_Failed" ], "note": "Không khớp/chưa đăng ký/không qua thử thách → lượt chờ duyệt (không chặn)." },
     "Employee_Identity_Check.Employee_Identity_Check_Source": { "values": [ "App_Scan", "Image", "None" ], "note": "App_Scan: quét QR trực tiếp trên app; Image: máy chủ đọc QR từ ảnh; None: không đọc được QR (Nhân sự đối chiếu ảnh)." },
     "Employee_Identity_Check.Employee_Identity_Check_Status": { "values": [ "Pending", "Verified", "Cancelled" ], "note": "Theo đề nghị đi kèm: duyệt → Verified; hủy đề nghị → Cancelled; trả/từ chối → đề nghị về nháp, vẫn Pending." },
+    "Employee_Bank_Account.Employee_Bank_Account_Name_Check": { "values": [ "Not_Checked", "Matched", "Mismatch", "Not_Found", "Unavailable" ], "note": "Tra tên qua ngân hàng (2026-12-06): khác tên chỉ cảnh báo, không chặn; chưa cấu hình kết nối → Not_Checked; lỗi kết nối → Unavailable." },
+    "Employee_Bank_Account.Employee_Bank_Account_Status": { "values": [ "Pending", "Active", "Inactive", "Cancelled" ], "note": "Đề nghị duyệt → Active (tài khoản Active cũ → Inactive, không xóa); hủy đề nghị → Cancelled." },
+    "Bank_File_Template.Bank_File_Template_Format": { "values": [ "Xlsx", "Csv" ], "note": "Tệp xuất giữ tiếng Việt (ADR-0013)." },
+    "Bank_Transfer_Order.Bank_Transfer_Order_Connector": { "values": [ "Direct", "Aggregator", "Simulator" ], "note": "Simulator chỉ dùng khi phát triển/kiểm thử – máy chủ Production từ chối." },
+    "Bank_Transfer_Order.Bank_Transfer_Order_Status": { "values": [ "Prepared", "Sending", "Pending_Bank_Approval", "Completed", "Rejected", "Unknown", "Not_Received" ], "note": "Prepared → (Worker) Sending → Pending_Bank_Approval (chờ duyệt OTP trên cổng ngân hàng) → Completed/Rejected; mất phản hồi → Unknown, chờ đối soát, không tự gửi lại; đối soát thấy ngân hàng không có lệnh → Not_Received (được gửi lệnh mới)." },
+    "Bank_Transfer_Line.Bank_Transfer_Line_Status": { "values": [ "Pending", "Paid", "Failed" ], "note": "Theo kết quả từng dòng ngân hàng trả về khi đối soát." },
     "Mobile_Device.Mobile_Device_Platform": { "values": [ "Android", "Ios" ], "note": "Nền tảng app." },
     "Mobile_Device.Mobile_Device_Status": { "values": [ "Active", "Revoked" ], "note": "Đăng xuất hoặc Expo báo token hết hiệu lực → Revoked (không xóa)." },
     "Channel_Message.Channel_Message_Channel": {

@@ -3197,6 +3197,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/My_Profile/Bank_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tài khoản nhận lương của tôi (đang dùng, chờ duyệt, lịch sử) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeBankAccountViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Person_Name/Search": {
         parameters: {
             query?: never;
@@ -3373,6 +3409,122 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee/{id}/Bank_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tài khoản nhận lương của nhân viên (HR.Employee.Read; số TK che khi không có HR.Employee.BankAccount) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeBankAccountViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/Bank_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khai tài khoản nhận lương – lập đề nghị sửa thông tin (nháp, cần chứng từ có tên chủ tài khoản); tên chủ TK khác họ tên chỉ cảnh báo */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubmitBankAccountRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeBankAccountViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Bank_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tài khoản nhận lương đi kèm đề nghị (số TK che khi không có HR.Employee.BankAccount) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeBankAccountViewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3780,6 +3932,42 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục ngân hàng trả lương + tình trạng kết nối API (không có khóa) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankView"][];
+                    };
                 };
             };
         };
@@ -15752,6 +15940,204 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Payment_Batch/{id}/Bank_File": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xuất tệp chi lương theo mẫu ngân hàng (PAY.BankFile.Export) – người thiếu tài khoản/khác ngân hàng liệt kê riêng, không vào tệp */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExportBankFileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileExportResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch/{id}/Bank_Files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các tệp chi lương đã xuất của lô (SHA-256, số dòng, tổng tiền) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentBatchFileViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch/{id}/Bank_Transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi lệnh chi qua API ngân hàng (PAY.BankTransfer.Send; người gửi khác người lập lô) – ngân hàng nhận ở trạng thái chờ duyệt OTP/token */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SendBankTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankTransferOrderViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch/{id}/Bank_Transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lệnh chi qua ngân hàng của lô và kết quả từng dòng (số TK che) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankTransferOrderViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch/{id}/Reconcile_From_Bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi kết quả lô theo kết quả ngân hàng: đủ hoặc một phần (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentBatchDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Payment_Batch/{id}/Cancel": {
         parameters: {
             query?: never;
@@ -15780,6 +16166,218 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PaymentBatchDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank_Transfer_Order/{id}/Check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đối soát: hỏi ngân hàng trạng thái lệnh (không gửi lại lệnh) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankTransferOrderViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch_File/{id}/Content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải tệp chi lương đã xuất (ghi nhật ký) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank_File_Template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu tệp chi lương của các ngân hàng */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileTemplateViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Thêm mẫu tệp chi lương (PAY.BankFile.Manage) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveBankFileTemplateRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileTemplateViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank_File_Template/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sửa mẫu tệp chi lương (If-Match; bản cũ → 409) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveBankFileTemplateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileTemplateViewDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank_File_Template/Defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo mẫu khởi tạo cho ngân hàng chưa có mẫu (KHÔNG phải mẫu chính thức – đối chiếu cổng ngân hàng trước khi dùng) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileTemplateViewDto"][];
                     };
                 };
             };
@@ -26925,6 +27523,91 @@ export interface components {
         };
         /** @enum {unknown} */
         AttendanceStatus: "Draft" | "Present" | "Late_Or_Early" | "Incomplete" | "Absent" | "Leave" | null;
+        BankFileColumn: {
+            header: string;
+            field: string;
+        };
+        BankFileExportResultDto: {
+            files: components["schemas"]["PaymentBatchFileViewDto"][];
+            excluded: components["schemas"]["PaymentExclusionDto"][];
+            /** Format: double */
+            batchTotal: number;
+            /** Format: double */
+            fileTotal: number;
+            /** Format: double */
+            excludedTotal: number;
+        };
+        /** @enum {unknown} */
+        BankFileTemplateFormat: "Xlsx" | "Csv";
+        BankFileTemplateViewDto: {
+            /** Format: uuid */
+            id: string;
+            bankCode: string;
+            bankName: string;
+            name: string;
+            format: string;
+            columns: components["schemas"]["BankFileColumn"][];
+            contentTemplate: string;
+            /** Format: int32 */
+            maxRows: null | number;
+            isActive: boolean;
+            note: null | string;
+            rowVersion: string;
+        };
+        BankTransferLineViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            accountNumber: string;
+            holderName: string;
+            /** Format: double */
+            amount: number;
+            content: string;
+            status: string;
+            bankReference: null | string;
+            failureReason: null | string;
+        };
+        BankTransferOrderViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            paymentBatchId: string;
+            bankCode: string;
+            bankName: string;
+            connector: string;
+            provider: null | string;
+            clientReference: string;
+            status: string;
+            /** Format: int32 */
+            lineCount: number;
+            /** Format: double */
+            totalAmount: number;
+            bankReference: null | string;
+            message: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            sentAt: null | string;
+            /** Format: date-time */
+            checkedAt: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            lines: components["schemas"]["BankTransferLineViewDto"][];
+            excluded: components["schemas"]["PaymentExclusionDto"][];
+        };
+        BankView: {
+            code: string;
+            name: string;
+            shortName: string;
+            bin: string;
+            connectionMode: string;
+            canInquireName: boolean;
+            canSubmit: boolean;
+            problem: null | string;
+        };
         BaselineComparisonDto: {
             /** Format: uuid */
             projectId: string;
@@ -28893,6 +29576,29 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        EmployeeBankAccountViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            changeRequestId: string;
+            /** Format: uuid */
+            employeeId: string;
+            bankCode: string;
+            bankName: string;
+            number: string;
+            masked: boolean;
+            holderName: string;
+            nameMatches: boolean;
+            nameCheck: string;
+            bankHolderName: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            activatedAt: null | string;
+            /** Format: date-time */
+            deactivatedAt: null | string;
+        };
         EmployeeChangeRequestDto: {
             /** Format: uuid */
             id: string;
@@ -28920,6 +29626,8 @@ export interface components {
             evidenceFileName: null | string;
             /** @default false */
             identityCheck: boolean;
+            /** @default false */
+            bankAccount: boolean;
             rowVersion?: null | string;
         };
         EmployeeContractDto: {
@@ -29394,6 +30102,10 @@ export interface components {
             daysLeft: number;
             renewed: boolean;
             courses: components["schemas"]["ExpiringCourseDto"][];
+        };
+        ExportBankFileRequest: {
+            /** Format: uuid */
+            templateId: string;
         };
         ExportTypeDto: {
             type: string;
@@ -30893,6 +31605,24 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        PaymentBatchFileViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            paymentBatchId: string;
+            /** Format: uuid */
+            templateId: string;
+            /** Format: int32 */
+            part: number;
+            name: string;
+            sha256: string;
+            /** Format: int32 */
+            rowCount: number;
+            /** Format: double */
+            totalAmount: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
         PaymentDetailDto: {
             payment: components["schemas"]["PaymentDto"];
             direction: string;
@@ -30918,6 +31648,15 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        PaymentExclusionDto: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            /** Format: double */
+            amount: number;
+            reason: string;
         };
         /** @enum {unknown} */
         PaymentStatus: "Recorded" | "Reconciled" | "Cancelled" | null;
@@ -32323,6 +33062,17 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        SaveBankFileTemplateRequest: {
+            bankCode: string;
+            name: string;
+            format: components["schemas"]["BankFileTemplateFormat"];
+            columns: components["schemas"]["BankFileColumn"][];
+            contentTemplate: string;
+            /** Format: int32 */
+            maxRows: null | number;
+            isActive: boolean;
+            note: null | string;
+        };
         SaveBranchRequest: {
             code: string;
             name: string;
@@ -32700,6 +33450,9 @@ export interface components {
         };
         SelectQuotationRequest: {
             reason: string;
+        };
+        SendBankTransferRequest: {
+            bankCode: string;
         };
         SendCareMessageRequest: {
             channel: string;
@@ -33223,6 +33976,12 @@ export interface components {
         SubmitAnalysisRequest: {
             rootCause: string;
             conclusion: string;
+        };
+        SubmitBankAccountRequest: {
+            bankCode: string;
+            accountNumber: string;
+            holderName: string;
+            reason: null | string;
         };
         SubmitInvoiceExceptionRequest: {
             reason: string;

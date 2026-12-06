@@ -15,6 +15,8 @@ export const P = {
     submit: 'HR.Employee.Submit',
     /** FR-IAM-005: xem/sửa số định danh – không cấp mặc định cho ADMIN (BR-IAM-02). */
     identity: 'HR.Employee.Identity',
+    /** Bước 7: xem đủ số tài khoản nhận lương (mặc định che). */
+    bankAccount: 'HR.Employee.BankAccount',
     report: 'HR.Employee.Report',
   },
   /** Xem phân công theo HR.Employee.Read; thêm/kết thúc cần HR.EmployeeAssignment.Manage. */
@@ -124,6 +126,9 @@ export const P = {
   payrollLine: { read: 'PAY.PayrollLine.Read' },
   payrollAdjustment: { create: 'PAY.PayrollAdjustment.Create', submit: 'PAY.PayrollAdjustment.Submit' },
   paymentBatch: { manage: 'PAY.PaymentBatch.Manage' },
+  /** Bước 7 (2026-12-06): mẫu tệp + xuất tệp chi lương; gửi lệnh chi qua API ngân hàng. */
+  bankFile: { manage: 'PAY.BankFile.Manage', export: 'PAY.BankFile.Export' },
+  bankTransfer: { send: 'PAY.BankTransfer.Send' },
   payslip: { read: 'PAY.Payslip.Read' },
   budget: { read: 'FIN.Budget.Read', manage: 'FIN.Budget.Manage', submit: 'FIN.Budget.Submit', report: 'FIN.Budget.Report' },
   financeRequest: { read: 'FIN.FinanceRequest.Read', create: 'FIN.FinanceRequest.Create', submit: 'FIN.FinanceRequest.Submit' },

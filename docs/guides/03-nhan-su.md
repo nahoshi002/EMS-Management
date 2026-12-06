@@ -109,6 +109,17 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
   Đề nghị CCCD không có nút Sửa/Tải chứng từ; muốn làm lại thì **Hủy** rồi gửi ảnh mới.
   Trên app điện thoại có thể quét QR trực tiếp (xem hướng dẫn 20).
 
+### Tài khoản nhận lương
+
+- **Nhân viên** (Hồ sơ của tôi → thẻ **Tài khoản nhận lương**):
+  1. Bấm **Khai tài khoản nhận lương**: chọn ngân hàng (Agribank, VietinBank, BIDV, Vietcombank), **Số tài khoản** (6–19 chữ số), **Tên chủ tài khoản** → OK.
+     - Nếu ngân hàng đã kết nối API, hệ thống tra tên chủ tài khoản. Tên khác họ tên nhân viên hoặc ngân hàng báo không khớp **chỉ là cảnh báo**, không chặn.
+  2. Ở bảng đề nghị: **Tải chứng từ** có tên chủ tài khoản (ảnh thẻ ngân hàng/sao kê) → **Trình duyệt**.
+  3. Duyệt xong: tài khoản mới **Đang dùng**, tài khoản cũ **Ngừng dùng** (giữ lịch sử, không xóa).
+- **Nhân sự / người duyệt:** bấm **Xem tài khoản nhận lương** ở bảng đề nghị hoặc trong hộp **Quyết định duyệt** để xem ngân hàng, số tài khoản, kết quả tra tên.
+  Hồ sơ nhân viên có thẻ **Tài khoản nhận lương**.
+- **Quyền:** `HR.Employee.BankAccount` (Xem số tài khoản nhận lương – nhạy cảm) mới thấy đủ số; không có quyền chỉ thấy 4 số cuối. Chủ tài khoản luôn thấy số của mình.
+
 ### Báo cáo nhân sự
 
 ![Báo cáo nhân sự](images/hr-report.jpg)
@@ -148,8 +159,9 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
 | Nhân viên đang có đợt thử việc chưa kết thúc. | Mở đợt thứ hai | Kết luận/hủy đợt cũ |
 | Kết luận đạt cần đánh giá thử việc đã duyệt… | Chưa có đánh giá đã duyệt | Hoàn tất đánh giá trước |
 | Đã có đề nghị sửa thông tin chưa hoàn tất (nháp hoặc chờ duyệt). | Đề nghị cũ chưa xong | Sửa/trình/hủy đề nghị cũ |
-| Sửa họ tên, ngày sinh hoặc số CCCD cần chứng từ đính kèm (UAT-024). | Chưa tải chứng từ | Bấm **Tải chứng từ** rồi trình |
+| Sửa họ tên, ngày sinh, số CCCD hoặc tài khoản nhận lương cần chứng từ đính kèm (UAT-024). | Chưa tải chứng từ | Bấm **Tải chứng từ** rồi trình |
 | Ảnh tối đa 2 MB. / Chỉ nhận ảnh JPEG, PNG hoặc WebP. | Ảnh không hợp lệ | Chọn ảnh khác |
+| Số tài khoản chỉ gồm chữ số, dài 6–19 số. | Nhập sai số tài khoản | Nhập lại đúng số |
 | Cần ảnh cả mặt trước và mặt sau CCCD (ảnh JPEG/PNG ≤ 6 MB). | Thiếu một mặt, ảnh quá lớn hoặc không phải JPEG/PNG | Chọn đủ hai ảnh hợp lệ |
 | Mã QR không đúng định dạng CCCD… / Số CCCD trong mã QR phải gồm 12 chữ số. | App quét nhầm mã khác | Chụp lại, để riêng mã QR của thẻ trong khung |
 | Tài khoản chưa gắn hồ sơ nhân viên. | Tài khoản chưa nối hồ sơ | Báo quản trị gắn nhân viên cho tài khoản |

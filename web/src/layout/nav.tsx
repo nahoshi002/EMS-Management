@@ -107,6 +107,7 @@ export const NAV: NavItem[] = [
       { path: '/pay/periods', label: tx.pay.periods, icon: <DollarOutlined />, anyOf: [P.payrollPeriod.read] },
       { path: '/pay/policies', label: tx.pay.policies, icon: <AuditOutlined />, anyOf: [P.salaryPolicy.read] },
       { path: '/pay/payslips', label: tx.pay.payslips, icon: <IdcardOutlined />, anyOf: [P.payslip.read] },
+      { path: '/pay/bank-templates', label: tx.pay.bank.templates, icon: <BankOutlined />, anyOf: [P.bankFile.manage, P.bankFile.export] },
     ],
   },
   {

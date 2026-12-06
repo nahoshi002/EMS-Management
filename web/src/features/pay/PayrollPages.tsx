@@ -15,6 +15,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ComponentsTable } from './PolicyPages';
+import { BatchBankActions } from './BankPayments';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
@@ -355,10 +356,12 @@ function BatchesTab({ period, lines }: { period: Period; lines: Line[] }) {
             { title: tx.pay.reconciledAt, dataIndex: 'reconciledAt', width: 160, render: formatDateTime },
             {
               title: tx.common.actions,
-              width: 340,
+              width: 420,
               render: (_, b) => (
                 <Space wrap>
                   <Button size="small" icon={<DownloadOutlined />} onClick={() => void download(b)}>{tx.pay.paymentList}</Button>
+                  {/* Bước 7 (2026-12-06): tệp chi lương theo mẫu ngân hàng, lệnh chi qua API ngân hàng, đối soát. */}
+                  <BatchBankActions batch={b} invalidate={[key, ['payrollPeriod']]} />
                   {canManage && b.status === 'Requested' && (
                     <>
                       <Button size="small" type="primary" onClick={() => setReconciling(b)}>{tx.pay.reconcile}</Button>

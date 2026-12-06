@@ -20,8 +20,16 @@ export interface IdCardResult {
  * Chụp CCCD bằng camera sau (expo-camera – Android và iOS, kể cả Expo Go): trong lúc chụp, camera quét mã QR liên tục (thẻ gắn chip: QR mặt trước;
  * thẻ căn cước 2024: QR mặt sau) và chỉ nhận chuỗi trông như CCCD. Hai bước: mặt trước → mặt sau. Ảnh giữ bước xử lý để đúng hướng (EXIF Android).
  */
-export function IdCardCapture({ visible, onDone, onCancel }: { visible: boolean; onDone: (result: IdCardResult) => void; onCancel: () => void }) {
+export function IdCardCapture({ visible, onDone, onCancel, mode = 'idCard', onDocument }: {
+  visible: boolean;
+  onDone?: (result: IdCardResult) => void;
+  onCancel: () => void;
+  /** 'document' (bước 7 – tài khoản nhận lương): chụp MỘT ảnh chứng từ (thẻ ngân hàng/sao kê), không quét QR. */
+  mode?: 'idCard' | 'document';
+  onDocument?: (photo: Photo) => void;
+}) {
   const t = tx.identity;
+  const single = mode === 'document';
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
@@ -35,7 +43,7 @@ export function IdCardCapture({ visible, onDone, onCancel }: { visible: boolean;
     setQr(null);
     setReady(false);
     setError(null);
-    if (result) onDone(result);
+    if (result) onDone?.(result);
     else onCancel();
   };
 
@@ -49,7 +57,10 @@ export function IdCardCapture({ visible, onDone, onCancel }: { visible: boolean;
     setError(null);
     try {
       const picture = await camera.current.takePictureAsync({ quality: 0.7, skipProcessing: false, shutterSound: false });
-      if (!front) setFront({ uri: picture.uri });
+      if (single) {
+        setReady(false);
+        onDocument?.({ uri: picture.uri });
+      } else if (!front) setFront({ uri: picture.uri });
       else close({ front, back: { uri: picture.uri }, qr });
     } catch {
       setError(tx.face.captureFailed);
@@ -75,19 +86,19 @@ export function IdCardCapture({ visible, onDone, onCancel }: { visible: boolean;
           <>
             <View style={styles.cameraWrap}>
               <CameraView ref={camera} style={styles.camera} facing="back" animateShutter={false} onCameraReady={() => setReady(true)}
-                barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={qr ? undefined : scanned} />
+                barcodeScannerSettings={single ? undefined : { barcodeTypes: ['qr'] }} onBarcodeScanned={single || qr ? undefined : scanned} />
               <View pointerEvents="none" style={styles.card} />
             </View>
             <View style={styles.panel}>
-              <Text style={styles.progress}>{tx.face.step(front ? 2 : 1, 2)}</Text>
+              {!single && <Text style={styles.progress}>{tx.face.step(front ? 2 : 1, 2)}</Text>}
               <View style={styles.instruction}>
                 <Ionicons name="card" size={34} color={colors.primary} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.title}>{front ? t.shootBack : t.shootFront}</Text>
-                  <Text style={styles.hint}>{t.shootHint}</Text>
+                  <Text style={styles.title}>{single ? tx.bank.shootDocument : front ? t.shootBack : t.shootFront}</Text>
+                  <Text style={styles.hint}>{single ? tx.bank.shootDocumentHint : t.shootHint}</Text>
                 </View>
               </View>
-              {qr
+              {single ? null : qr
                 ? <Tag tone="success" icon="qr-code" text={t.qrScanned(qrName(qr))} />
                 : <Tag tone="default" icon="scan" text={t.qrScanning} />}
               <Notice tone="danger" text={error} />

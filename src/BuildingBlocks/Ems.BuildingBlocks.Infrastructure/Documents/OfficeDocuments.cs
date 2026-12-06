@@ -72,10 +72,13 @@ public sealed partial class OfficeDocumentWriter(IOptions<PdfFontOptions> fonts)
         {
             var sheet = workbook.Worksheets.Add(SheetName(section.Title, names));
             var row = 1;
-            sheet.Cell(row, 1).SetValue(document.Sections.Count > 1 ? $"{document.Title} – {section.Title}" : document.Title);
-            sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(14);
-            foreach (var note in document.Notes) sheet.Cell(++row, 1).SetValue(note);
-            row += 2;
+            if (!document.DataOnly)
+            {
+                sheet.Cell(row, 1).SetValue(document.Sections.Count > 1 ? $"{document.Title} – {section.Title}" : document.Title);
+                sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(14);
+                foreach (var note in document.Notes) sheet.Cell(++row, 1).SetValue(note);
+                row += 2;
+            }
             var header = row;
             var columns = section.Table.Columns;
             for (var c = 0; c < columns.Count; c++) sheet.Cell(header, c + 1).SetValue(columns[c]);

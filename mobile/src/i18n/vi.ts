@@ -285,6 +285,27 @@ export const vi = {
     cancelled: 'Đã hủy đề nghị.',
     statuses: { Draft: 'Nháp', Pending_Approval: 'Chờ duyệt', Approved: 'Đã duyệt', Rejected: 'Không duyệt', Cancelled: 'Đã hủy' } as Record<string, string>,
   },
+  // Bước 7 (2026-12-06): tài khoản nhận lương.
+  bank: {
+    title: 'Tài khoản nhận lương',
+    none: 'Chưa khai tài khoản nhận lương.',
+    add: 'Khai tài khoản nhận lương',
+    bank: 'Ngân hàng',
+    chooseBank: 'Chọn ngân hàng.',
+    number: 'Số tài khoản',
+    numberRule: 'Số tài khoản chỉ gồm chữ số, dài 6–19 số.',
+    holder: 'Tên chủ tài khoản',
+    holderHint: 'Ghi đúng như trên thẻ/sao kê.',
+    holderRequired: 'Nhập tên chủ tài khoản.',
+    declare: 'Tiếp tục',
+    nameWarning: 'Tên chủ tài khoản khác họ tên của bạn hoặc ngân hàng báo không khớp – Nhân sự sẽ kiểm tra kỹ trước khi duyệt.',
+    needDocument: 'Chụp chứng từ có tên chủ tài khoản (thẻ ngân hàng hoặc sao kê) để gửi duyệt.',
+    shootDocument: 'Chụp chứng từ',
+    shootDocumentHint: 'Thẻ ngân hàng hoặc trang sao kê có tên chủ tài khoản và số tài khoản, rõ chữ.',
+    sent: 'Đã gửi tài khoản nhận lương để Nhân sự duyệt.',
+    statuses: { Pending: 'Chờ duyệt', Active: 'Đang dùng', Inactive: 'Ngừng dùng', Cancelled: 'Đã hủy' } as Record<string, string>,
+    tag: 'Tài khoản',
+  },
   // Bước 6 (2026-12-06): xác thực CCCD – quét QR + chụp hai mặt thẻ.
   identity: {
     title: 'Xác thực CCCD',

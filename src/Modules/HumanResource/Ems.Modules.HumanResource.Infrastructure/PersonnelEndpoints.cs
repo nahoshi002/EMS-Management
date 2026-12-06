@@ -202,6 +202,27 @@ internal static class PersonnelEndpoints
             .WithSummary("Nhân sự gỡ ảnh không phù hợp (bắt buộc lý do)");
 
         var changes = api.MapResource("Employee_Change_Request", "HR");
+        // Tài khoản nhận lương (bước 7 – 2026-12-06): khai qua đề nghị sửa thông tin; tra tên qua ngân hàng nếu đã cấu hình kết nối.
+        changes.MapPost("/Bank_Account", async (SubmitBankAccountRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    var result = await sender.Send(new SubmitBankAccountCommand(b.BankCode, b.AccountNumber, b.HolderName, b.Reason), ct);
+                    return result.IsFailure ? ProblemFactory.ToResult(http, result.Error)
+                        : Results.Created($"{Prefix}/Employee_Change_Request/{result.Value.ChangeRequestId}/Bank_Account", result.Value);
+                })
+            .Produces<EmployeeBankAccountViewDto>(StatusCodes.Status201Created)
+            .WithSummary("Khai tài khoản nhận lương – lập đề nghị sửa thông tin (nháp, cần chứng từ có tên chủ tài khoản); tên chủ TK khác họ tên chỉ cảnh báo");
+        changes.MapGet("/{id:guid}/Bank_Account", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetChangeRequestBankAccountQuery(id), ct)).ToOk(http))
+            .WithSummary("Tài khoản nhận lương đi kèm đề nghị (số TK che khi không có HR.Employee.BankAccount)");
+        var bankList = api.MapResource("Bank", "HR");
+        bankList.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListBanksQuery(), ct)).ToOk(http))
+            .WithSummary("Danh mục ngân hàng trả lương + tình trạng kết nối API (không có khóa)");
+        myProfile.MapGet("/Bank_Account", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetMyBankAccountsQuery(), ct)).ToOk(http))
+            .WithSummary("Tài khoản nhận lương của tôi (đang dùng, chờ duyệt, lịch sử)");
+        employeePhoto.MapGet("/{id:guid}/Bank_Account", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListEmployeeBankAccountsQuery(id), ct)).ToOk(http))
+            .WithSummary("Tài khoản nhận lương của nhân viên (HR.Employee.Read; số TK che khi không có HR.Employee.BankAccount)");
         changes.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Status")] EmployeeChangeRequestStatus? status,
                     ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListChangeRequestsQuery(employeeId, status), ct)).ToOk(http))

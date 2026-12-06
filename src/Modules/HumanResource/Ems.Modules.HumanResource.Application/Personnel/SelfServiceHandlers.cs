@@ -66,6 +66,10 @@ internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelA
     {
         var loaded = await OwnDraftAsync(command.Id, command.RowVersion, cancellationToken);
         if (loaded.IsFailure) return loaded.Error;
+        // Đề nghị do hệ thống lập (xác thực CCCD, tài khoản nhận lương) không sửa thành đề nghị thường – hủy rồi lập lại.
+        if (await db.EmployeeIdentityChecks.AnyAsync(c => c.EmployeeChangeRequestId == command.Id, cancellationToken)
+            || await db.EmployeeBankAccounts.AnyAsync(a => a.EmployeeChangeRequestId == command.Id, cancellationToken))
+            return ChangeRequestErrors.Locked;
         var employee = await db.Employees.AsNoTracking().FirstAsync(e => e.Id == loaded.Value.EmployeeId, cancellationToken);
         var items = Diff(employee, command.Changes);
         if (items.Count == 0) return ChangeRequestErrors.NoChange;
@@ -121,6 +125,9 @@ internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelA
         // Xác thực CCCD đi kèm (2026-12-06) hủy theo đề nghị.
         var check = await db.EmployeeIdentityChecks.FirstOrDefaultAsync(c => c.EmployeeChangeRequestId == loaded.Value.Id, cancellationToken);
         check?.Cancel();
+        // Tài khoản nhận lương đi kèm (2026-12-06) hủy theo đề nghị.
+        var account = await db.EmployeeBankAccounts.FirstOrDefaultAsync(a => a.EmployeeChangeRequestId == loaded.Value.Id, cancellationToken);
+        if (account is { Status: EmployeeBankAccountStatus.Pending }) account.Cancel();
         await db.SaveChangesAsync(cancellationToken);
         return await ViewAsync(loaded.Value, ownerView: true, cancellationToken);
     }
@@ -202,6 +209,8 @@ internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelA
         var requestIds = requests.Select(r => r.Id).ToList();
         var identityChecks = (await db.EmployeeIdentityChecks.AsNoTracking().Where(c => requestIds.Contains(c.EmployeeChangeRequestId))
             .Select(c => c.EmployeeChangeRequestId).ToListAsync(cancellationToken)).ToHashSet();
+        var bankAccounts = (await db.EmployeeBankAccounts.AsNoTracking().Where(a => requestIds.Contains(a.EmployeeChangeRequestId))
+            .Select(a => a.EmployeeChangeRequestId).ToListAsync(cancellationToken)).ToHashSet();
         return requests.Select(r =>
         {
             var (code, name) = employees.GetValueOrDefault(r.EmployeeId, ("", ""));
@@ -209,7 +218,8 @@ internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelA
                     ? new ChangeItemDto(i.Field, Mask(i.OldValue), Mask(i.NewValue))
                     : new ChangeItemDto(i.Field, i.OldValue, i.NewValue)).ToList();
             var evidence = r.EvidenceDocumentVersionId is { } v && versions.TryGetValue(v, out var info) ? info.FileName : null;
-            return new EmployeeChangeRequestViewDto(r.ToDto(), code, name, items, r.NeedsEvidence, evidence, identityChecks.Contains(r.Id));
+            return new EmployeeChangeRequestViewDto(r.ToDto(), code, name, items, r.NeedsEvidence, evidence, identityChecks.Contains(r.Id),
+                bankAccounts.Contains(r.Id));
         }).ToList();
     }
 
@@ -252,9 +262,21 @@ internal sealed class ChangeRequestWorkflow(IHumanResourceDbContext db, ILogger<
             return;
         }
         var employee = await db.Employees.FirstAsync(e => e.Id == request.EmployeeId, cancellationToken);
-        var applied = request.GetItems().Select(i => new ChangeItem(i.Field, employee.CurrentValue(i.Field), i.NewValue)).ToList();
-        foreach (var item in applied) employee.ApplyChange(item.Field, item.NewValue);
+        // Mục "BankAccount" không phải trường hồ sơ: giữ nguyên nội dung (đã che), áp bằng tài khoản nhận lương đi kèm bên dưới.
+        var applied = request.GetItems().Select(i => i.Field == ChangeFields.BankAccount ? i : new ChangeItem(i.Field, employee.CurrentValue(i.Field), i.NewValue))
+            .ToList();
+        foreach (var item in applied.Where(i => i.Field != ChangeFields.BankAccount)) employee.ApplyChange(item.Field, item.NewValue);
         request.Approve(applied);
+        // Tài khoản nhận lương (2026-12-06, B3): tài khoản mới dùng ngay; tài khoản đang dùng trước đó ngừng dùng (không xóa).
+        var account = await db.EmployeeBankAccounts.FirstOrDefaultAsync(a => a.EmployeeChangeRequestId == request.Id, cancellationToken);
+        if (account is { Status: EmployeeBankAccountStatus.Pending })
+        {
+            var now = clock.GetUtcNow();
+            foreach (var old in await db.EmployeeBankAccounts.Where(a => a.EmployeeId == request.EmployeeId && a.Status == EmployeeBankAccountStatus.Active)
+                         .ToListAsync(cancellationToken))
+                old.Deactivate(now);
+            account.Activate(now);
+        }
         // Xác thực CCCD đi kèm (2026-12-06): đề nghị được duyệt → thẻ đã xác thực.
         var check = await db.EmployeeIdentityChecks.FirstOrDefaultAsync(c => c.EmployeeChangeRequestId == request.Id, cancellationToken);
         if (check is { Status: EmployeeIdentityCheckStatus.Pending }) check.Verify(clock.GetUtcNow());

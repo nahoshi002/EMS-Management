@@ -8,6 +8,7 @@ import { formatDate, formatDateTime } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { StatusTag } from '@/shared/StatusTag';
 import { IdentityCheckLink } from '@/features/self/IdentityCheck';
+import { BankAccountLink } from '@/features/self/BankAccount';
 
 type Field = Schemas['WorkflowTaskSummaryFieldDto'];
 
@@ -49,6 +50,7 @@ export function TaskDetailPanel({ taskId }: { taskId: string }) {
       <Typography.Title level={5} style={{ marginTop: 0 }}>{t.detail}</Typography.Title>
       {/* Xác thực CCCD (bước 6): người duyệt đối chiếu dữ liệu QR và ảnh thẻ trước khi quyết định. */}
       {d.item.resourceType === 'Employee_Change_Request' && <IdentityCheckLink requestId={d.item.resourceId} />}
+      {d.item.resourceType === 'Employee_Change_Request' && <BankAccountLink requestId={d.item.resourceId} />}
       {d.summary.length === 0
         ? <Alert type="info" showIcon message={t.noSummary} style={{ marginBottom: 12 }} />
         : (

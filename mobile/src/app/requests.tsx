@@ -5,6 +5,7 @@ import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { Button, Card, Chip, colors, Empty, ErrorText, Field, Loading, Muted, Notice, Screen, Tag } from '@/components/ui';
 import { IdCardCapture, type IdCardResult } from '@/components/IdCardCapture';
+import { BankAccountCard } from '@/components/BankAccountCard';
 import { tx } from '@/i18n';
 import { formatDate, formatDateTime, parseVnDate } from '@/lib/dates';
 import { submitIdentityAndSend, type IdentityCheck } from '@/lib/identity';
@@ -153,6 +154,8 @@ export default function RequestsScreen() {
         )}
       </Card>
       <IdCardCapture visible={capturing} onCancel={() => setCapturing(false)} onDone={(c) => { setCapturing(false); setCard(c); }} />
+      {/* Tài khoản nhận lương (bước 7): khai khi không còn đề nghị mở (máy chủ cũng chặn). */}
+      <BankAccountCard canDeclare={!requests.some((r) => r.request.status === 'Draft' || r.request.status === 'Pending_Approval')} />
 
       <Card title={tx.requests.mine} icon="list">
         {requests.length === 0 && <Empty text={tx.requests.none} />}
@@ -163,6 +166,7 @@ export default function RequestsScreen() {
             <View style={styles.head}>
               <Text style={styles.date}>{formatDateTime(r.request.createdAt)}</Text>
               {r.identityCheck && <Tag text={tx.identity.tag} tone="primary" icon="card" />}
+              {r.bankAccount && <Tag text={tx.bank.tag} tone="primary" icon="card-outline" />}
               <Tag text={tx.requests.statuses[r.request.status] ?? r.request.status}
                 tone={r.request.status === 'Approved' ? 'success' : r.request.status === 'Cancelled' ? 'default' : 'warning'} />
             </View>

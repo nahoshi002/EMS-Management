@@ -36,6 +36,9 @@ public sealed class PayrollModule : IModule
         services.AddDataCorrection<PayrollDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
         services.AddScoped<IPayrollDbContext>(sp => sp.GetRequiredService<PayrollDbContext>());
         services.AddPayrollApplication();
+        // Bước 7 (2026-12-06): Worker gửi lệnh chi qua Outbox và đối soát định kỳ với ngân hàng.
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, BankTransferOrderPreparedHandler>();
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Jobs.IScheduledJob, BankTransferStatusJob>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)
@@ -137,6 +140,46 @@ public sealed class PayrollModule : IModule
         batches.MapPost("/{id:guid}/Reconcile", (Guid id, ReconcilePaymentBatchRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new ReconcilePaymentBatchCommand(id, v, b.UnpaidEmployeeIds ?? [], b.Note), ct))
             .WithSummary("FR-PAY-007 · Ghi kết quả chi: đủ hoặc một phần (người chưa nhận) (If-Match)");
+        // Bước 7 (2026-12-06): tệp chi lương theo mẫu ngân hàng; lệnh chi qua API ngân hàng (chờ duyệt trên cổng ngân hàng) và đối soát.
+        batches.MapPost("/{id:guid}/Bank_File", async (Guid id, ExportBankFileRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ExportBankFileCommand(id, b.TemplateId), ct)).ToOk(http))
+            .WithSummary("Xuất tệp chi lương theo mẫu ngân hàng (PAY.BankFile.Export) – người thiếu tài khoản/khác ngân hàng liệt kê riêng, không vào tệp");
+        batches.MapGet("/{id:guid}/Bank_Files", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListPaymentBatchFilesQuery(id), ct)).ToOk(http))
+            .WithSummary("Các tệp chi lương đã xuất của lô (SHA-256, số dòng, tổng tiền)");
+        batches.MapPost("/{id:guid}/Bank_Transfer", async (Guid id, SendBankTransferRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SendBankTransferCommand(id, b.BankCode), ct)).ToOk(http))
+            .WithSummary("Gửi lệnh chi qua API ngân hàng (PAY.BankTransfer.Send; người gửi khác người lập lô) – ngân hàng nhận ở trạng thái chờ duyệt OTP/token");
+        batches.MapGet("/{id:guid}/Bank_Transfers", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListBankTransferOrdersQuery(id), ct)).ToOk(http))
+            .WithSummary("Lệnh chi qua ngân hàng của lô và kết quả từng dòng (số TK che)");
+        batches.MapPost("/{id:guid}/Reconcile_From_Bank", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new ReconcileBatchFromBankCommand(id, v), ct))
+            .WithSummary("Ghi kết quả lô theo kết quả ngân hàng: đủ hoặc một phần (If-Match)");
+        var orders = api.MapResource("Bank_Transfer_Order", "PAY");
+        orders.MapPost("/{id:guid}/Check", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CheckBankTransferOrderCommand(id), ct)).ToOk(http))
+            .WithSummary("Đối soát: hỏi ngân hàng trạng thái lệnh (không gửi lại lệnh)");
+        var bankFiles = api.MapResource("Payment_Batch_File", "PAY");
+        bankFiles.MapGet("/{id:guid}/Content", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new GetPaymentBatchFileQuery(id), ct);
+                return result.IsSuccess ? Results.File(result.Value.Content, result.Value.ContentType, result.Value.Name) : ProblemFactory.ToResult(http, result.Error);
+            })
+            .WithSummary("Tải tệp chi lương đã xuất (ghi nhật ký)");
+        var templates = api.MapResource("Bank_File_Template", "PAY");
+        templates.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListBankFileTemplatesQuery(), ct)).ToOk(http))
+            .WithSummary("Mẫu tệp chi lương của các ngân hàng");
+        templates.MapPost("/", async (SaveBankFileTemplateRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateBankFileTemplateCommand(b), ct)).ToCreated(http, x => $"{Prefix}/Bank_File_Template/{x.Id}"))
+            .WithSummary("Thêm mẫu tệp chi lương (PAY.BankFile.Manage)");
+        templates.MapPut("/{id:guid}", (Guid id, SaveBankFileTemplateRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new UpdateBankFileTemplateCommand(id, v, b), ct))
+            .WithSummary("Sửa mẫu tệp chi lương (If-Match; bản cũ → 409)");
+        templates.MapPost("/Defaults", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateDefaultBankFileTemplatesCommand(), ct)).ToOk(http))
+            .WithSummary("Tạo mẫu khởi tạo cho ngân hàng chưa có mẫu (KHÔNG phải mẫu chính thức – đối chiếu cổng ngân hàng trước khi dùng)");
         batches.MapPost("/{id:guid}/Cancel", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new CancelPaymentBatchCommand(id, v), ct))
             .WithSummary("Hủy lô chưa có kết quả (If-Match)");

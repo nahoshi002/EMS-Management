@@ -172,6 +172,10 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
 
   Không quét được QR vẫn gửi được: máy chủ thử đọc QR từ ảnh, không được thì Nhân sự đối chiếu trên ảnh.
   Hồ sơ chỉ đổi khi Nhân sự duyệt.
+- **Tài khoản nhận lương** (ở màn **Đề nghị sửa thông tin**; Android và iOS):
+  - Xem tài khoản đang dùng/chờ duyệt (số tài khoản chỉ hiện 4 số cuối).
+  - **Khai tài khoản nhận lương**: chọn ngân hàng, nhập số tài khoản và tên chủ tài khoản → **Tiếp tục** → **Chụp chứng từ** (thẻ ngân hàng hoặc sao kê có tên chủ tài khoản).
+    App tải chứng từ và trình duyệt ngay. Tên khác họ tên chỉ cảnh báo; Nhân sự kiểm tra trước khi duyệt.
 - Ảnh đại diện vẫn đổi trên web.
 
 ![Hồ sơ của tôi](images/mobile-12-ho-so.jpg) ![Phiếu lương](images/mobile-10-phieu-luong.jpg)
