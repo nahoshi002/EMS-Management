@@ -18,6 +18,7 @@
   "Thiếu header If-Match chứa phiên bản hồ sơ (ETag).": "The If-Match header with the record version (ETag) is missing.",
   "Trường '{0}' không được phép.": "Field '{0}' is not allowed.",
   "Trường bắt buộc, không được để trống.": "This field is required and cannot be empty.",
+  "Trường {0} tối đa {1} mục mỗi lần.": "Field {0} allows at most {1} items per request.",
   "Trường {PropertyName} không hợp lệ.": "Field {PropertyName} is invalid.",
   "Trường {PropertyName} là bắt buộc.": "Field {PropertyName} is required.",
   "Trường {PropertyName} tối đa {MaxLength} ký tự.": "Field {PropertyName} can be at most {MaxLength} characters.",

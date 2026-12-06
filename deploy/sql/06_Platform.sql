@@ -486,3 +486,30 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261205235722_TranslationValueOptional'
+)
+BEGIN
+    DECLARE @var nvarchar(max);
+    SELECT @var = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Platform].[Translation]') AND [c].[name] = N'Translation_Value');
+    IF @var IS NOT NULL EXEC(N'ALTER TABLE [Platform].[Translation] DROP CONSTRAINT ' + @var + ';');
+    ALTER TABLE [Platform].[Translation] ALTER COLUMN [Translation_Value] nvarchar(max) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Platform].[__EFMigrationsHistory_Workflow]
+    WHERE [MigrationId] = N'20261205235722_TranslationValueOptional'
+)
+BEGIN
+    INSERT INTO [Platform].[__EFMigrationsHistory_Workflow] ([MigrationId], [ProductVersion])
+    VALUES (N'20261205235722_TranslationValueOptional', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

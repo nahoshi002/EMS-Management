@@ -29,6 +29,7 @@ public static class DependencyInjection
         var texts = Localization.EmsTextProvider.For(configuration.GetConnectionString("Ems"));
         Ems.SharedKernel.Localization.Texts.UseProvider(texts);
         services.TryAddSingleton(texts);
+        services.TryAddSingleton<Application.Localization.ITranslationCatalog>(texts);
         services.TryAddScoped<ICurrentUser, AnonymousCurrentUser>();
         services.TryAddScoped<ICorrelationContext, DefaultCorrelationContext>();
         services.TryAddScoped<EmsDbContextServices>();
@@ -55,6 +56,10 @@ public static class DependencyInjection
         // Bộ nhớ tạm trong tiến trình (tối ưu 2026-11-29): trang tổng quan, quyền đã giải.
         services.AddMemoryCache();
         services.AddOptions<Application.Dashboard.DashboardOptions>().Bind(configuration.GetSection(Application.Dashboard.DashboardOptions.SectionName));
+
+        // Kết nối ngân hàng (bước 7 – 2026-12-06): chọn bộ kết nối theo Banking:<mã>:Mode; bộ giả lập luôn có (bị chặn khi Production).
+        services.TryAddScoped<Application.Banking.IBankGateway, Banking.BankGateway>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Application.Banking.IBankConnector, Banking.SimulatorBankConnector>());
 
         // ADR-0005: kho tệp sau IFileStore; Dev dùng thư mục cục bộ, production chọn khi chốt KT-04.
         services.AddOptions<LocalFileStoreOptions>().Bind(configuration.GetSection(LocalFileStoreOptions.SectionName));

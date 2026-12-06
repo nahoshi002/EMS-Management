@@ -416,3 +416,24 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206003146_UserPreferenceTheme'
+)
+BEGIN
+    ALTER TABLE [Security].[User_Preference] ADD [User_Preference_Theme] nvarchar(10) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Security].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206003146_UserPreferenceTheme'
+)
+BEGIN
+    INSERT INTO [Security].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206003146_UserPreferenceTheme', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

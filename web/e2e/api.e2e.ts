@@ -4,6 +4,8 @@ import { apiUrl, bearer, devToken, users } from './helpers';
 const api = (path: string) => `${apiUrl}/api/v1/${path}`;
 const today = new Date().toISOString().slice(0, 10);
 const monthStart = `${today.slice(0, 8)}01`;
+// Khoảng [From, To) theo quy ước D16: To = ngày mai để ngày 1 của tháng vẫn là khoảng hợp lệ (báo cáo quy trình đòi To > From).
+const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
 test.describe('API – xác thực và lỗi chuẩn (ProblemDetails)', () => {
   test('không có token → 401', async ({ request }) => {
@@ -58,7 +60,7 @@ test.describe('API – phân quyền theo vai trò', () => {
     [users.prjRsk, 'Customer?Page_Size=5', 403],
     [users.admin, 'Workflow_Definition', 200],
     [users.admin, 'Workflow_Instance?Page_Size=5', 200],
-    [users.admin, `Workflow_Instance/Report?From=${monthStart}&To=${today}`, 200],
+    [users.admin, `Workflow_Instance/Report?From=${monthStart}&To=${tomorrow}`, 200],
     [users.admin, 'Delegation', 200],
     [users.admin, 'Import_Batch/Types', 200],
     [users.admin, 'Integration_Message?Page_Size=5', 200],
@@ -87,12 +89,30 @@ test.describe('API – hợp đồng dữ liệu', () => {
 
   test('API-SYS-06 báo cáo quy trình JSON và CSV', async ({ request }) => {
     const token = await devToken(request, users.admin);
-    const json = await request.get(api(`Workflow_Instance/Report?From=${monthStart}&To=${today}`), { headers: bearer(token) });
+    const json = await request.get(api(`Workflow_Instance/Report?From=${monthStart}&To=${tomorrow}`), { headers: bearer(token) });
     expect(json.status()).toBe(200);
     const report = (await json.json()) as { total: number; statuses: unknown[]; queue: unknown[] };
     expect(report.total).toBeGreaterThanOrEqual(0);
-    const csv = await request.get(api(`Workflow_Instance/Report?From=${monthStart}&To=${today}&Format=csv&Section=Queue`), { headers: bearer(token) });
+    const csv = await request.get(api(`Workflow_Instance/Report?From=${monthStart}&To=${tomorrow}&Format=csv&Section=Queue`), { headers: bearer(token) });
     expect(csv.status()).toBe(200);
     expect(csv.headers()['content-type']).toContain('text/csv');
+  });
+
+  // Tối ưu 2026-12-06: đọc một đơn nghỉ theo id (thay cho tải 200 đơn rồi tìm) – cùng kiểm quyền/phạm vi như danh sách.
+  test('API-TIME-08 đọc một đơn nghỉ theo id: có → 200, id lạ → 404, không quyền → 403', async ({ request }) => {
+    const token = await devToken(request, process.env.E2E_FULL_USER ?? 'toanquyen');
+    const list = await (await request.get(api('Leave_Request?Page_Size=1'), { headers: bearer(token) })).json() as { items: { id: string; employeeId: string }[] };
+    if (list.items.length > 0) {
+      const one = await request.get(api(`Leave_Request/${list.items[0].id}`), { headers: bearer(token) });
+      expect(one.status()).toBe(200);
+      expect((await one.json()).employeeId).toBe(list.items[0].employeeId);
+    }
+    expect((await request.get(api(`Leave_Request/${crypto.randomUUID()}`), { headers: bearer(token) })).status()).toBe(404);
+
+    const admin = bearer(await devToken(request, users.admin));
+    const login = `noleave${Date.now().toString(36)}`;
+    expect((await request.post(api('User'), { headers: admin, data: { loginName: login, type: 'Service' } })).ok()).toBeTruthy();
+    const plain = bearer(await devToken(request, login));
+    expect((await request.get(api(`Leave_Request/${crypto.randomUUID()}`), { headers: plain })).status()).toBe(403);
   });
 });

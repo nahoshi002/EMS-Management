@@ -162,6 +162,9 @@ public sealed class TestApp : IDisposable
         services.AddSecurityApplication();
         services.AddSingleton<Ems.Modules.Security.Application.Credentials.IPasswordHasher, TestPasswordHasher>(); // KT-01: băm thật (PBKDF2) kiểm ở IntegrationTests
         services.AddHumanResourceApplication();
+        // Xác thực CCCD (2026-12-06): đọc QR/ghép ảnh bằng OpenCV thật (ảnh QR tổng hợp ở HumanResource/Fixtures).
+        services.AddSingleton<Ems.Modules.HumanResource.Application.Personnel.IIdentityImageTools,
+            Ems.Modules.HumanResource.Infrastructure.Identity.OpenCvIdentityImageTools>();
         services.AddDocumentsApplication();
         services.AddDbContext<PlatformDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<IPlatformDbContext>(sp => sp.GetRequiredService<PlatformDbContext>());
@@ -187,6 +190,8 @@ public sealed class TestApp : IDisposable
         services.AddScoped<Ems.Modules.TimeAttendance.Application.ITimeDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>());
         Ems.Modules.TimeAttendance.Application.DependencyInjection.AddTimeAttendanceApplication(services);
+        // Chấm công khuôn mặt (2026-12-06): mặc định tắt; quy tắc kiểm ở FacePunchRulesTests, OpenCV thật ở OpenCvFaceAnalyzerTests, luồng API ở IntegrationTests.
+        services.AddSingleton<Ems.Modules.TimeAttendance.Application.MobilePunches.IFaceAnalyzer, NoFaceAnalyzer>();
         // Kết nối máy chấm công qua IP (chốt 2026-11-23): dùng trình kết nối TCP thật, kiểm thử với máy giả lập trên 127.0.0.1.
         services.AddScoped<Ems.Modules.TimeAttendance.Application.TimeClocks.ITimeClockConnector,
             Ems.Modules.TimeAttendance.Infrastructure.TimeClocks.ZkTcpConnector>();
@@ -194,6 +199,8 @@ public sealed class TestApp : IDisposable
         services.AddScoped<Ems.Modules.Payroll.Application.IPayrollDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Payroll.Infrastructure.Persistence.PayrollDbContext>());
         Ems.Modules.Payroll.Application.DependencyInjection.AddPayrollApplication(services);
+        // Kết nối ngân hàng (bước 7 – 2026-12-06): ngân hàng giả điều khiển được; BankGateway thật kiểm ở BankGatewayTests.
+        services.AddSingleton<Ems.BuildingBlocks.Application.Banking.IBankGateway>(Bank);
         services.AddDbContext<Ems.Modules.Purchase.Infrastructure.Persistence.PurchaseDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.Purchase.Application.IPurchaseDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Purchase.Infrastructure.Persistence.PurchaseDbContext>());
@@ -278,6 +285,8 @@ public sealed class TestApp : IDisposable
     }
 
     public FakeCurrentUser User { get; } = new();
+
+    public FakeBankGateway Bank { get; } = new();
     public FixedClock Clock { get; } = new(new DateTimeOffset(2026, 11, 10, 3, 0, 0, TimeSpan.Zero));
     public FakePermissionService Permissions { get; } = new();
 
@@ -487,4 +496,13 @@ internal sealed class TestPasswordHasher : Ems.Modules.Security.Application.Cred
     public string Hash(string password) => "test-hash:" + password;
 
     public bool Verify(string hash, string password) => hash == Hash(password);
+}
+
+/// <summary>Bộ phân tích khuôn mặt "chưa cài mô hình" cho kiểm thử đơn vị (chức năng chấm công khuôn mặt mặc định tắt).</summary>
+internal sealed class NoFaceAnalyzer : Ems.Modules.TimeAttendance.Application.MobilePunches.IFaceAnalyzer
+{
+    public bool Available => false;
+
+    public Ems.Modules.TimeAttendance.Domain.FaceImageResult Analyze(byte[] image) =>
+        Ems.Modules.TimeAttendance.Domain.FaceImageResult.Fail(Ems.Modules.TimeAttendance.Domain.FaceImageStatus.Unreadable);
 }

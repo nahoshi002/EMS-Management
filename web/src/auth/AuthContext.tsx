@@ -6,6 +6,7 @@ import { endSessionUrl } from './oidc';
 import { devTokenLogin, type DevTokenCredentials } from './providers';
 import { tokenStore, type StoredToken } from './tokenStore';
 import { resetPersonNames } from '@/shared/personNames';
+import { applyAccountTheme } from '@/shared/ThemeMode';
 
 export type CurrentUser = Schemas['CurrentUserDto'];
 
@@ -51,6 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (accountLanguage && toLanguage(accountLanguage) !== language) switchLanguage(toLanguage(accountLanguage));
   }, [accountLanguage]);
+
+  // Nền tối (2026-12-06): chế độ Sáng/Tối/Theo máy của tài khoản thắng lựa chọn trên máy (không cần tải lại trang).
+  const accountTheme = meQuery.data?.theme;
+  useEffect(() => {
+    if (accountTheme) applyAccountTheme(accountTheme);
+  }, [accountTheme]);
 
   const logout = useCallback(
     (options?: { endSession?: boolean }) => {

@@ -143,7 +143,7 @@ public sealed class TimeClockPullTests : IAsyncDisposable
         await using var other = new ZkDeviceSimulator("ZK-OTHER");
         var created = (await _app.Send(new CreateTimeClockDeviceCommand(null, "Cổng A", null, null, null, TimeClockDeviceConnectionMode.Pull,
             "127.0.0.1", right.Port))).Value;
-        var push = (await _app.Send(new CreateTimeClockDeviceCommand("ZK-PUSH", "Máy tự đẩy", null, null, null))).Value;
+        var push = (await _app.Send(new CreateTimeClockDeviceCommand("ZK-PUSH", "Máy tự đẩy", null, null, "192.168.1.60"))).Value;
         Assert.Equal("Push", push.Device.ConnectionMode); // không ghi cách kết nối, không có IP = máy tự đẩy (lời gọi cũ)
         Assert.Equal("TIME_CLOCK_NOT_PULL", (await _app.Send(new SyncTimeClockCommand(push.Device.Id))).Error.Code);
 

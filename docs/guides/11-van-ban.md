@@ -71,7 +71,8 @@ Khung chi tiết gồm phần thông tin sổ văn bản (số, ngày, loại, �
 **Các bước – Ký số VNPT SmartCA** (khi quản trị đã bật ở Cấu hình hệ thống → Ký số VNPT SmartCA)
 
 1. Văn bản phải **Đã duyệt** (hoặc **Đã ký** ghi nhận tay), chưa phát hành, và phiên bản mới nhất là **tệp PDF**. Tệp Word phải chuyển sang PDF và tải lên khi văn bản còn nháp.
-2. Người có quyền ký bấm **Ký số SmartCA**, nhập **số định danh SmartCA** của mình (số CCCD/CMND/hộ chiếu đã đăng ký VNPT SmartCA) → **Gửi yêu cầu ký**. EMS chỉ dùng số này trong lượt ký, không lưu lại.
+2. Người có quyền ký bấm **Ký số SmartCA**; từ 2026-12-06 **số định danh SmartCA được điền sẵn bằng số CCCD trên hồ sơ nhân viên của chính người ký
+   và không sửa được** (chỉ ký bằng chứng thư của mình; tài khoản không gắn nhân viên có CCCD thì không ký được) – trước đây nhập **số định danh SmartCA** của mình (số CCCD/CMND/hộ chiếu đã đăng ký VNPT SmartCA) → **Gửi yêu cầu ký**. EMS chỉ dùng số này trong lượt ký, không lưu lại.
 3. Màn hình hiện **mã giao dịch** (vd `EMS-7KQ2MD`). Mở app **VNPT SmartCA** trên điện thoại, kiểm tra đúng mã đó rồi **xác nhận**. Giao dịch hết hạn sau khoảng 5 phút.
 4. Ký xong: bản đã ký (có khung "Ký bởi … – Ngày ký …" ở góc dưới bên phải trang cuối) được lưu thành **phiên bản mới** `…-da-ky-so.pdf`; bản gốc vẫn giữ nguyên. Trạng thái quy trình **không đổi** – văn bản có thêm dòng **Ký số** (Chờ xác nhận trên app / Đã ký số / Người ký từ chối / Hết hạn xác nhận / Lỗi ký số).
 5. Tiếp tục **Phát hành** như bình thường; bản phát hành hiện hành là phiên bản đã ký.
@@ -149,7 +150,7 @@ Trình đọc PDF (Adobe, Foxit…) kiểm được chữ ký số ở bảng **
 
 ![Báo cáo văn bản](images/doc-report.jpg)
 
-- **Đường dẫn:** Văn bản → Báo cáo văn bản
+- **Đường dẫn:** Báo cáo & thống kê → Văn bản
 - **Quyền:** `DOC.Report.Read` (Xem báo cáo văn bản).
 - **Làm gì được:** chọn khoảng ngày (mặc định từ đầu năm đến hôm nay) và đơn vị. Báo cáo hiện **Tổng văn bản** (kèm số chưa phân loại), số **Đến hạn lưu trữ**, tiến độ **Giao xử lý** (số hoàn thành, số đúng hạn, số quá hạn), **Xác nhận đã đọc** (số người đã đọc/số người phải đọc), và các bảng đếm theo đơn vị, loại, hướng, trạng thái, độ khẩn.
 - Văn bản được tính theo **ngày văn bản** trong kỳ; văn bản chưa có ngày thì tính theo ngày tạo.

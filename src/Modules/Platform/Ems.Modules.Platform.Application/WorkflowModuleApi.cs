@@ -102,6 +102,8 @@ public static class DependencyInjection
         // Ký số VNPT SmartCA (2026-11-28).
         services.AddOptions<Signing.SmartCaOptions>();
         services.AddScoped<IDigitalSigningService, Signing.DigitalSigningService>();
+        services.AddScoped<Signing.ISignerIdentity, Signing.SignerIdentity>();
+        services.AddSingleton<Settings.IHostAddressResolver, Settings.DnsHostAddressResolver>();
         AddExports(services);
         return services;
     }

@@ -31,6 +31,20 @@ internal static class PersonnelEndpoints
         result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 
     /// <summary>Trả ảnh (không lưu đệm dùng chung – ảnh là dữ liệu cá nhân); ETag = mã ảnh để web làm mới khi đổi ảnh.</summary>
+    private const long IdentityImageMaxBytes = 6L * 1024 * 1024;
+
+    /// <summary>Ảnh CCCD theo tên trường; thiếu/rỗng/quá 6 MB → null.</summary>
+    private static async Task<byte[]?> ImageAsync(IFormCollection form, string name, CancellationToken ct)
+    {
+        var file = form.Files.GetFile(name);
+        if (file is null || file.Length == 0 || file.Length > IdentityImageMaxBytes) return null;
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, ct);
+        return buffer.ToArray();
+    }
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private static IResult PhotoResult(HttpContext http, Result<EmployeePhotoFile> result)
     {
         // Chưa có ảnh là trạng thái bình thường (thanh tiêu đề hỏi ở mọi trang) → 204, không phải lỗi 404.
@@ -188,6 +202,27 @@ internal static class PersonnelEndpoints
             .WithSummary("Nhân sự gỡ ảnh không phù hợp (bắt buộc lý do)");
 
         var changes = api.MapResource("Employee_Change_Request", "HR");
+        // Tài khoản nhận lương (bước 7 – 2026-12-06): khai qua đề nghị sửa thông tin; tra tên qua ngân hàng nếu đã cấu hình kết nối.
+        changes.MapPost("/Bank_Account", async (SubmitBankAccountRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    var result = await sender.Send(new SubmitBankAccountCommand(b.BankCode, b.AccountNumber, b.HolderName, b.Reason), ct);
+                    return result.IsFailure ? ProblemFactory.ToResult(http, result.Error)
+                        : Results.Created($"{Prefix}/Employee_Change_Request/{result.Value.ChangeRequestId}/Bank_Account", result.Value);
+                })
+            .Produces<EmployeeBankAccountViewDto>(StatusCodes.Status201Created)
+            .WithSummary("Khai tài khoản nhận lương – lập đề nghị sửa thông tin (nháp, cần chứng từ có tên chủ tài khoản); tên chủ TK khác họ tên chỉ cảnh báo");
+        changes.MapGet("/{id:guid}/Bank_Account", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetChangeRequestBankAccountQuery(id), ct)).ToOk(http))
+            .WithSummary("Tài khoản nhận lương đi kèm đề nghị (số TK che khi không có HR.Employee.BankAccount)");
+        var bankList = api.MapResource("Bank", "HR");
+        bankList.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListBanksQuery(), ct)).ToOk(http))
+            .WithSummary("Danh mục ngân hàng trả lương + tình trạng kết nối API (không có khóa)");
+        myProfile.MapGet("/Bank_Account", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetMyBankAccountsQuery(), ct)).ToOk(http))
+            .WithSummary("Tài khoản nhận lương của tôi (đang dùng, chờ duyệt, lịch sử)");
+        employeePhoto.MapGet("/{id:guid}/Bank_Account", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListEmployeeBankAccountsQuery(id), ct)).ToOk(http))
+            .WithSummary("Tài khoản nhận lương của nhân viên (HR.Employee.Read; số TK che khi không có HR.Employee.BankAccount)");
         changes.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Status")] EmployeeChangeRequestStatus? status,
                     ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListChangeRequestsQuery(employeeId, status), ct)).ToOk(http))
@@ -223,6 +258,37 @@ internal static class PersonnelEndpoints
         changes.MapPost("/{id:guid}/Cancel", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new CancelMyChangeRequestCommand(id, v), ct))
             .WithSummary("Hủy đề nghị nháp (If-Match)");
+
+        // Xác thực CCCD (bước 6 – chủ dự án chốt 2026-12-06): QR + ảnh hai mặt → đề nghị sửa thông tin, Nhân sự duyệt qua SYS.
+        changes.MapPost("/Identity", async (HttpRequest request, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                if (!request.HasFormContentType) return ProblemFactory.ToResult(http, IdentityCheckErrors.PhotosRequired);
+                var form = await request.ReadFormAsync(ct);
+                var front = await ImageAsync(form, "front", ct);
+                var back = await ImageAsync(form, "back", ct);
+                if (front is null || back is null) return ProblemFactory.ToResult(http, IdentityCheckErrors.PhotosRequired); // C4
+                var update = !bool.TryParse(form["updateProfile"], out var flag) || flag;
+                var result = await sender.Send(new SubmitIdentityCheckCommand(NullIfEmpty(form["qr"]), front, back, update, NullIfEmpty(form["reason"])), ct);
+                return result.IsFailure ? ProblemFactory.ToResult(http, result.Error) : Results.Created($"{Prefix}/Employee_Change_Request/{result.Value.ChangeRequestId}/Identity", result.Value);
+            })
+            .DisableAntiforgery() // API dùng Bearer token, không dùng cookie
+            .WithMetadata(new RequestSizeLimitAttribute(2 * IdentityImageMaxBytes + 64 * 1024))
+            .Produces<IdentityCheckViewDto>(StatusCodes.Status201Created)
+            .WithSummary("Xác thực CCCD (multipart: front, back – JPEG/PNG ≤ 6 MB; qr = chuỗi QR quét trên app, tùy chọn; updateProfile; reason) – lập đề nghị " +
+                         "sửa thông tin (nháp) kèm ảnh làm chứng từ; không có qr thì máy chủ đọc QR từ ảnh");
+        changes.MapGet("/{id:guid}/Identity", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetIdentityCheckQuery(id), ct)).ToOk(http))
+            .Produces<IdentityCheckViewDto>()
+            .WithSummary("Xác thực CCCD của đề nghị: dữ liệu QR, chỗ khác với hồ sơ (số CCCD che khi không có HR.Employee.Identity)");
+        foreach (var (side, back) in new[] { ("Front", false), ("Back", true) })
+            changes.MapGet($"/{{id:guid}}/Identity/{side}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    var result = await sender.Send(new GetIdentityCheckImageQuery(id, back), ct);
+                    if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                    http.Response.Headers.CacheControl = "no-store";
+                    return Results.Stream(result.Value.Content, result.Value.ContentType);
+                })
+                .WithSummary($"Ảnh mặt {(back ? "sau" : "trước")} CCCD (chính nhân viên, hoặc HR.Employee.Identity) – mỗi lần xem ghi nhật ký");
 
         var onboarding = api.MapResource("Onboarding_Task", "HR");
         onboarding.MapPost("/{id:guid}/Complete", (Guid id, CompleteOffboardingTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>

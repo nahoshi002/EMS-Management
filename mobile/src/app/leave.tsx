@@ -10,6 +10,7 @@ import { addDays, formatDate, formatDateTime, parseVnDate, todayVn, vnDateTime }
 import { tx } from '@/i18n';
 import { approvalTone } from '@/lib/tones';
 import { useSearchList, usePullRefresh } from '@/lib/listSearch';
+import { themedStyles } from '@/lib/theme';
 
 const TYPES = ['Annual', 'Sick', 'Unpaid'] as const;
 type Leave = Schemas['LeaveRequestListItemDto'];
@@ -161,7 +162,7 @@ export default function LeaveScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   tiles: { flexDirection: 'row', gap: 10 },
   label: { fontSize: 14, fontWeight: '600', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -170,4 +171,4 @@ const styles = StyleSheet.create({
   itemHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   itemTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
   sub: { fontSize: 13, color: colors.muted },
-});
+}));

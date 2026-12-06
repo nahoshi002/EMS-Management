@@ -8,7 +8,7 @@ using Ems.SharedKernel.Domain;
 
 namespace Ems.Modules.Platform.Domain;
 
-/// <summary>[Platform].[Translation] – Thư viện ngôn ngữ: bản sửa (override) chữ giao diện và thông báo theo ngôn ngữ – thắng bản dịch gốc đi kèm mã nguồn (phân hệ SYS). BẢNG MỞ RỘNG ngoài sổ 06 – 2026-11-29 (chủ dự án): thư viện ngôn ngữ lưu trên CSDL; bản dịch gốc nằm trong mã, CSDL chỉ giữ bản người có quyền sửa (màn hình sửa làm sau); áp dụng cho toàn hệ thống cài đặt. Hành vi viết trong partial class cùng tên ngoài thư mục Generated/.</summary>
+/// <summary>[Platform].[Translation] – Thư viện ngôn ngữ: bản sửa (override) chữ giao diện và thông báo theo ngôn ngữ – thắng bản dịch gốc đi kèm mã nguồn (phân hệ SYS). BẢNG MỞ RỘNG ngoài sổ 06 – 2026-11-29 (chủ dự án): thư viện ngôn ngữ lưu trên CSDL; bản dịch gốc nằm trong mã, CSDL chỉ giữ bản người có quyền sửa; áp dụng cho toàn hệ thống cài đặt. 2026-12-06: màn Thư viện ngôn ngữ (SYS.Language.Manage) – bỏ bản sửa = để trống giá trị. Hành vi viết trong partial class cùng tên ngoài thư mục Generated/.</summary>
 public sealed partial class Translation : CompanyEntity
 {
     private Translation() { }
@@ -19,6 +19,6 @@ public sealed partial class Translation : CompanyEntity
     /// <summary>Translation_Key · nvarchar(400) · bắt buộc. Khóa: đường dẫn từ điển web/app (vd web:common.save) hoặc câu tiếng Việt gốc của máy chủ (server:…)</summary>
     public string Key { get; private set; } = null!;
 
-    /// <summary>Translation_Value · nvarchar(max) · bắt buộc. Bản dịch thay thế</summary>
-    public string Value { get; private set; } = null!;
+    /// <summary>Translation_Value · nvarchar(max) · không bắt buộc. Bản dịch thay thế; trống = đã bỏ bản sửa (dùng lại bản gốc – không xóa dòng)</summary>
+    public string? Value { get; private set; }
 }

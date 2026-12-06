@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Drawer, Form, Input, Select, Space, Table, Tag, Typography } from 'antd';
+import { Button, Card, Drawer, Form, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,6 +12,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { HtmlPreview, textSnippet } from '@/shared/readable';
 import { tx } from '@/i18n';
 
 type Template = Schemas['EmailTemplateDto'];
@@ -138,7 +139,7 @@ function TemplateDrawer({ templateId, onClose }: { templateId: string | null; on
         dataSource={[...(q.data?.versions ?? [])].sort((a, b) => b.versionNumber - a.versionNumber)}
         expandable={{
           expandedRowRender: (v) => (
-            <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{v.body}</Typography.Paragraph>
+            <HtmlPreview html={v.body} />
           ),
         }}
         columns={[
@@ -181,7 +182,7 @@ function TemplateDrawer({ templateId, onClose }: { templateId: string | null; on
             },
             compare: [
               { name: 'subject', label: tx.eml.subject },
-              { name: 'body', label: tx.eml.body, format: (v) => (v ? `${String(v).slice(0, 120)}${String(v).length > 120 ? '…' : ''}` : '—') },
+              { name: 'body', label: tx.eml.body, format: (v) => textSnippet(v) },
               { name: 'allowedVariables', label: tx.eml.allowedVariables, format: (v) => (Array.isArray(v) && v.length ? v.join(', ') : '—') },
             ],
           } : undefined}
@@ -199,6 +200,13 @@ function TemplateDrawer({ templateId, onClose }: { templateId: string | null; on
             <Select mode="tags" tokenSeparators={[',', ' ']} open={false} />
           </Form.Item>
           <Form.Item name="body" label={tx.eml.body} rules={required}><Input.TextArea rows={12} /></Form.Item>
+          <Form.Item noStyle shouldUpdate={(a, b) => a.body !== b.body}>
+            {({ getFieldValue }) => (
+              <Form.Item label={tx.readable.livePreview} extra={tx.readable.bodyHint}>
+                <HtmlPreview html={getFieldValue('body')} minHeight={120} />
+              </Form.Item>
+            )}
+          </Form.Item>
         </FormModal>
       )}
     </Drawer>

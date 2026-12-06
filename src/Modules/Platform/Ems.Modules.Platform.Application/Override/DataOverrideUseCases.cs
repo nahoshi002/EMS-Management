@@ -59,7 +59,8 @@ internal sealed class UpdateOverrideRecordValidator : AbstractValidator<UpdateOv
     }
 }
 
-internal sealed class DataOverrideHandlers(IEnumerable<IDataCorrectionSource> sources, OverrideAccess access) :
+internal sealed class DataOverrideHandlers(IEnumerable<IDataCorrectionSource> sources, OverrideAccess access,
+    IEnumerable<IPermissionDefinitionProvider> permissionProviders) :
     IQueryHandler<ListOverrideTablesQuery, IReadOnlyList<OverrideTableDto>>,
     IQueryHandler<SearchOverrideRecordsQuery, IReadOnlyList<OverrideRowDto>>,
     IQueryHandler<GetOverrideRecordQuery, OverrideRecordDto>,
@@ -152,11 +153,18 @@ internal sealed class DataOverrideHandlers(IEnumerable<IDataCorrectionSource> so
     private async Task<OverrideTableDto> DescribeAsync(CorrectionTable table, CancellationToken cancellationToken)
     {
         var catalog = ModelCatalog.Find(table.Schema, table.Table);
-        var permission = CorrectionPolicy.TablePermission(table.Schema, table.Table);
-        var accessible = permission is null || await access.HasAsync(permission, cancellationToken);
+        // Quyền nhạy cảm khai báo riêng (lương, hồ sơ hạn chế…) trước; còn lại quyền đọc của thực thể (chốt bảo mật 2026-12-06: mọi bảng phải có quyền).
+        var permission = CorrectionPolicy.TablePermission(table.Schema, table.Table)
+            ?? CorrectionPolicy.DerivedTablePermission(catalog?.Module ?? table.Schema, table.Table, KnownCodes(), table.Key);
+        var accessible = permission is not null && await access.HasAsync(permission, cancellationToken);
         return new OverrideTableDto(table.Key, table.Schema, table.Table, catalog?.Module ?? table.Schema, catalog?.Purpose is { } purpose ? Texts.T(purpose) : table.Table, // đa ngôn ngữ: mô tả theo người xem
             table.ReadOnlyReason is { } reason ? Texts.T(reason) : null, permission, accessible);
     }
+
+    private IReadOnlySet<string>? _knownCodes;
+
+    private IReadOnlySet<string> KnownCodes() =>
+        _knownCodes ??= permissionProviders.SelectMany(p => p.GetDefinitions()).Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
 
     private async Task<List<OverrideFieldDto>> FieldsAsync(CorrectionTable table, OverrideTableDto dto, CancellationToken cancellationToken)
     {
@@ -167,7 +175,7 @@ internal sealed class DataOverrideHandlers(IEnumerable<IDataCorrectionSource> so
             var info = catalog?.Fields.GetValueOrDefault(f.Column);
             var masked = info?.SensitivePermission is { } p && !await access.HasAsync(p, cancellationToken);
             result.Add(new OverrideFieldDto(f.Column, info?.Meaning is { } meaning ? Texts.T(meaning) : f.Column, f.Kind, f.Nullable, f.MaxLength, f.Options, info?.Reference,
-                Editable: !f.System && !masked && dto.ReadOnlyReason is null, masked));
+                Editable: !f.System && !masked && dto.ReadOnlyReason is null && !CorrectionPolicy.IsProtectedColumn(f), masked));
         }
         return result;
     }

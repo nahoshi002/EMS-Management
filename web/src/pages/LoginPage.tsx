@@ -1,5 +1,5 @@
-import { LoginOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Divider, Form, Input, Typography } from 'antd';
+import { CheckCircleFilled, LoginOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { Alert, Button, Divider, Form, Input, Space, Typography } from 'antd';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage } from '@/api/problem';
@@ -8,6 +8,7 @@ import { startLogin } from '@/auth/oidc';
 import { authMode, type DevTokenCredentials } from '@/auth/providers';
 import { tx } from '@/i18n';
 import { LanguageSwitch } from '@/shared/LanguageSwitch';
+import { ThemeSwitch } from '@/shared/ThemeMode';
 
 const LAST_KEY = 'ems.lastLogin';
 
@@ -69,15 +70,40 @@ export function LoginPage() {
   );
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: '#f0f2f5' }}>
-      <Card style={{ width: '100%', maxWidth: 400 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-          <Typography.Title level={3} style={{ marginTop: 0 }}>
-            {tx.app.name}
-          </Typography.Title>
-          <LanguageSwitch />
+    // Giao diện 2026-12-06: hai cột – dải thương hiệu navy/đồng bên trái, biểu mẫu bên phải (hẹp thì xếp chồng). Kiểu ở global.css (.ems-login*).
+    <div className="ems-login">
+      <aside className="ems-login-brand">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="ems-logo">{tx.app.shortName}</span>
+          <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
+            <span style={{ fontWeight: 700, fontSize: 16 }}>{tx.app.brandTitle}</span>
+            <span style={{ fontSize: 12, opacity: 0.75 }}>{tx.app.brandSubtitle}</span>
+          </span>
         </div>
-        <Typography.Paragraph type="secondary">{authMode === 'oidc' ? tx.auth.subtitle : tx.auth.devSubtitle}</Typography.Paragraph>
+        <div className="ems-rise">
+          <h2>{tx.auth.brand.headline}</h2>
+          <p>{tx.auth.brand.lead}</p>
+          <div className="ems-login-features">
+            {[tx.auth.brand.feature1, tx.auth.brand.feature2, tx.auth.brand.feature3].map((f) => (
+              <div key={f}><CheckCircleFilled aria-hidden /> {f}</div>
+            ))}
+          </div>
+        </div>
+        <span style={{ fontSize: 12, opacity: 0.6 }}>{tx.app.name}</span>
+      </aside>
+      <main className="ems-login-form">
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 24 }}>
+          <Space size={6} wrap>
+            <ThemeSwitch />
+            <LanguageSwitch />
+          </Space>
+        </div>
+        <div className="ems-login-form-inner ems-rise">
+        <Typography.Text type="secondary">{tx.auth.brand.welcome}</Typography.Text>
+        <Typography.Title level={2} style={{ marginTop: 4, marginBottom: 8, letterSpacing: '-0.02em' }}>
+          {tx.auth.title}
+        </Typography.Title>
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 24 }}>{authMode === 'oidc' ? tx.auth.subtitle : tx.auth.devSubtitle}</Typography.Paragraph>
         {sessionExpired && <Alert type="warning" showIcon message={tx.auth.sessionExpired} style={{ marginBottom: 16 }} />}
         {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
         {authMode === 'oidc' ? (
@@ -89,7 +115,7 @@ export function LoginPage() {
           </>
         ) : (
           <>
-            <Form layout="vertical" initialValues={lastLogin()} onFinish={(v: DevTokenCredentials) => void onDevToken(v)}>
+            <Form layout="vertical" size="large" requiredMark={false} initialValues={lastLogin()} onFinish={(v: DevTokenCredentials) => void onDevToken(v)}>
               <Form.Item name="companyCode" label={tx.auth.companyCode} rules={[{ required: true, message: tx.common.required }]}>
                 <Input autoComplete="organization" />
               </Form.Item>
@@ -105,7 +131,8 @@ export function LoginPage() {
             {oidcButton(false)}
           </>
         )}
-      </Card>
+        </div>
+      </main>
     </div>
   );
 }

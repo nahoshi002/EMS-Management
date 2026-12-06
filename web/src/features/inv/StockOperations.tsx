@@ -564,7 +564,7 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
               { title: tx.pur.lotNumber, dataIndex: 'lotNumber' },
               { title: tx.inv.system, align: 'right', render: (_, l) => formatAmount(l.line.systemQuantity) },
               { title: tx.inv.counted, align: 'right', render: (_, l) => formatAmount(l.line.countedQuantity) },
-              { title: tx.inv.difference, dataIndex: 'difference', align: 'right', render: (n: number | null) => (n ? <strong style={{ color: n < 0 ? '#cf1322' : '#3f8600' }}>{formatAmount(n)}</strong> : formatAmount(n)) },
+              { title: tx.inv.difference, dataIndex: 'difference', align: 'right', render: (n: number | null) => (n ? <strong style={{ color: n < 0 ? 'var(--ems-danger)' : 'var(--ems-success)' }}>{formatAmount(n)}</strong> : formatAmount(n)) },
               { title: tx.shared.reason, render: (_, l) => l.line.reason },
             ]} />
           <FormModal<{ lines: CountLineValues[] }>

@@ -11,6 +11,7 @@ using Ems.BuildingBlocks.Infrastructure.Settings;
 using Ems.Modules.Documents.Application;
 using Ems.Modules.Documents.Application.Documents;
 using Ems.Modules.Documents.Domain;
+using Ems.Modules.HumanResource.Application.Employees;
 using Ems.Modules.Platform.Application.Signing;
 using Ems.Modules.Platform.Contracts;
 using Ems.Modules.Platform.Domain;
@@ -54,11 +55,44 @@ public sealed class DigitalSigningTests : IDisposable
 
     public void Dispose() => _app.Dispose();
 
+    /// <summary>Chốt bảo mật 2026-12-06: người ký phải là nhân viên có số CCCD = số định danh ký → tạo nhân viên + tài khoản gắn, đăng nhập bằng tài khoản đó.</summary>
+    private static async Task UseSignerAsync(TestApp app, string identity = SignerId)
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+        var employee = await app.Send(new CreateEmployeeCommand("KY" + suffix, "Người ký thử", null, null, null, identity, null));
+        Assert.True(employee.IsSuccess, employee.IsFailure ? employee.Error.Message : null);
+        app.User.UserId = await app.Sec(async db =>
+        {
+            var user = Ems.Modules.Security.Domain.Users.User.Create(app.User.CompanyId, "nguoiky" + suffix, Ems.Modules.Security.Domain.UserType.Employee,
+                employee.Value.Id, null);
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+            return user.Id;
+        });
+    }
+
+    [Fact]
+    public async Task Signer_must_be_the_caller_with_their_own_citizen_id()
+    {
+        var (documentId, _) = await ReviewedDocumentAsync();
+        // Tài khoản không gắn nhân viên → không ký được.
+        Assert.Equal("SIGNING_SIGNER_NOT_EMPLOYEE", (await _app.Send(new StartDocumentSigningCommand(documentId, SignerId))).Error.Code);
+        await UseSignerAsync(_app);
+        // Số định danh của người khác → từ chối, không gửi yêu cầu tới CA, không lưu gì.
+        var other = await _app.Send(new StartFileSigningCommand("bc.pdf", new MemoryStream(SamplePdf()), "079200009999", null));
+        Assert.Equal(("SIGNING_SIGNER_NOT_SELF", ErrorType.Forbidden), (other.Error.Code, other.Error.Type));
+        Assert.Equal(0, await _app.Sys(db => db.SigningRequests.CountAsync()));
+        // Số của chính mình → gửi yêu cầu; màn hình nhận sẵn số của người gọi.
+        Assert.True((await _app.Send(new StartFileSigningCommand("bc.pdf", new MemoryStream(SamplePdf()), SignerId, null))).IsSuccess);
+        Assert.Equal(SignerId, (await _app.Send(new GetSigningAvailabilityQuery())).Value.SignerIdNumber);
+    }
+
     // ---- Ca 1: ký thành công ----
 
     [Fact]
     public async Task Signing_a_reviewed_document_adds_a_signed_pdf_version_and_keeps_the_workflow_status()
     {
+        await UseSignerAsync(_app);
         var (documentId, original) = await ReviewedDocumentAsync();
 
         var started = await _app.Send(new StartDocumentSigningCommand(documentId, SignerId));
@@ -100,6 +134,7 @@ public sealed class DigitalSigningTests : IDisposable
     [Fact]
     public async Task Completion_is_idempotent_for_the_same_signed_file()
     {
+        await UseSignerAsync(_app);
         var (documentId, _) = await ReviewedDocumentAsync();
         var started = await _app.Send(new StartDocumentSigningCommand(documentId, SignerId));
         await ExecuteAsync(started.Value.Id);
@@ -121,6 +156,7 @@ public sealed class DigitalSigningTests : IDisposable
     [InlineData(ScriptedSmartCa.Outcome.WrongSignature, SigningRequestStatus.Failed)]
     public async Task Rejected_expired_or_mismatching_signatures_leave_the_document_untouched(ScriptedSmartCa.Outcome outcome, SigningRequestStatus expected)
     {
+        await UseSignerAsync(_app);
         _ca.Next = outcome;
         var (documentId, _) = await ReviewedDocumentAsync();
         var started = await _app.Send(new StartDocumentSigningCommand(documentId, SignerId));
@@ -141,6 +177,7 @@ public sealed class DigitalSigningTests : IDisposable
     [Fact]
     public async Task Missing_certificate_fails_without_sending_a_sign_request()
     {
+        await UseSignerAsync(_app);
         _ca.Next = ScriptedSmartCa.Outcome.NoCertificate;
         var (documentId, _) = await ReviewedDocumentAsync();
         var started = await _app.Send(new StartDocumentSigningCommand(documentId, SignerId));
@@ -158,6 +195,7 @@ public sealed class DigitalSigningTests : IDisposable
     [Fact]
     public async Task Only_reviewed_documents_with_a_pdf_and_the_sign_permission_can_start()
     {
+        await UseSignerAsync(_app);
         var (draftId, _) = await ReviewedDocumentAsync(review: false);
         Assert.Equal("DOC_DIGITAL_SIGN_NOT_ALLOWED", (await _app.Send(new StartDocumentSigningCommand(draftId, SignerId))).Error.Code);
 
@@ -175,6 +213,7 @@ public sealed class DigitalSigningTests : IDisposable
     [Fact]
     public async Task A_document_has_at_most_one_signing_waiting_for_confirmation()
     {
+        await UseSignerAsync(_app);
         var (documentId, _) = await ReviewedDocumentAsync();
         Assert.True((await _app.Send(new StartDocumentSigningCommand(documentId, SignerId))).IsSuccess);
 
@@ -199,6 +238,7 @@ public sealed class DigitalSigningTests : IDisposable
     [Fact]
     public async Task Worker_leaves_the_request_waiting_while_it_does_not_yet_see_signing_enabled()
     {
+        await UseSignerAsync(_app);
         var started = await _app.Send(new StartFileSigningCommand("bc.pdf", new MemoryStream(SamplePdf()), SignerId, null));
         var options = await _app.WithScope(sp => Task.FromResult(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmartCaOptions>>().Value));
         options.Mode = "Disabled"; // Worker chưa đọc lại cấu hình mới (chu kỳ 30 giây)
@@ -218,6 +258,7 @@ public sealed class DigitalSigningTests : IDisposable
     [Fact]
     public async Task Report_pdf_is_signed_and_only_the_requester_can_see_and_download_it()
     {
+        await UseSignerAsync(_app);
         var notPdf = await _app.Send(new StartFileSigningCommand("bc.pdf", new MemoryStream("xin chào"u8.ToArray()), SignerId, null));
         Assert.Equal("SIGNING_NOT_PDF", notPdf.Error.Code);
 
@@ -249,6 +290,7 @@ public sealed class DigitalSigningTests : IDisposable
     [Fact]
     public async Task Signer_id_and_sp_password_never_appear_in_responses_or_audit()
     {
+        await UseSignerAsync(_app);
         var (documentId, _) = await ReviewedDocumentAsync();
         var started = await _app.Send(new StartDocumentSigningCommand(documentId, SignerId));
         var stored = await _app.Sys(db => db.SigningRequests.SingleAsync());
@@ -257,7 +299,8 @@ public sealed class DigitalSigningTests : IDisposable
 
         var everything = System.Text.Json.JsonSerializer.Serialize(started.Value)
             + System.Text.Json.JsonSerializer.Serialize((await _app.Send(new ListMySigningRequestsQuery())).Value)
-            + string.Join('|', await _app.Sys(db => db.AuditLogs.Select(a => a.BeforeAfter ?? "").ToListAsync()));
+            // Nhật ký của phân hệ ký số/văn bản (nhật ký tạo hồ sơ nhân viên của người ký thử ghi số CCCD đúng nghiệp vụ HR – không thuộc ca này).
+            + string.Join('|', await _app.Sys(db => db.AuditLogs.Where(a => a.ResourceType != "Employee").Select(a => a.BeforeAfter ?? "").ToListAsync()));
         Assert.DoesNotContain(SignerId, everything);
         Assert.DoesNotContain("sp-secret", everything);
     }
@@ -274,6 +317,7 @@ public sealed class DigitalSigningTests : IDisposable
             s.AddSingleton<FakeSmartCaClient>();
             s.AddScoped<SigningExecutor>();
         });
+        await UseSignerAsync(fake, "079200001234");
         var started = await fake.Send(new StartFileSigningCommand("bc.pdf", new MemoryStream(SamplePdf()), "079200001234", null));
         await fake.WithScope(async sp => { await sp.GetRequiredService<SigningExecutor>().ExecuteAsync(started.Value.Id, CancellationToken.None); return true; });
 

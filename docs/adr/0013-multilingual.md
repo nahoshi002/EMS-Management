@@ -78,4 +78,18 @@ Chủ dự án yêu cầu thêm tiếng Anh với các điều kiện:
 
 - Sửa câu tiếng Việt ở máy chủ thì phải sửa khóa tương ứng trong `en.json` (test phủ bản dịch bắt lỗi này).
 - Thêm ngôn ngữ thứ ba: thêm `Localization/<lang>.json`, `web/src/i18n/<lang>.ts`, app tương tự, và mã ngôn ngữ trong `Languages.Supported`.
-- **Việc sau:** màn "Thư viện ngôn ngữ" (đọc/ghi bảng `Translation`, quyền riêng `SYS.Language.Manage`, gọi `EmsTextProvider.ReloadNow`).
+## Màn Thư viện ngôn ngữ (2026-12-06)
+
+- **Quyền.** Đường dẫn `/sys/languages`, quyền riêng `SYS.Language.Manage` (nhạy cảm). Quản trị kỹ thuật không mặc nhiên có quyền này.
+- **API.** `GET /api/v1/Translation?Language=` trả bản gốc chữ máy chủ và mọi bản sửa. `PUT /api/v1/Translation` lưu một bản sửa:
+  - khóa đã có dòng thì phải gửi `If-Match`;
+  - giá trị trống = bỏ bản sửa. Cột `Translation_Value` cho phép NULL, dòng không bị xóa.
+- **Hiệu lực.**
+  - Máy chủ áp dụng ngay (`ITranslationCatalog.Reload`).
+  - Web áp dụng khi người dùng mở lại trang.
+  - App áp dụng khi đăng nhập hoặc mở lại phiên, và khi đổi ngôn ngữ (tải `Public/Translation/app/{lang}`).
+- **Bản gốc để đối chiếu.**
+  - Máy chủ: từ `en.json`.
+  - Web: từ từ điển trong mã.
+  - App: từ `web/src/features/sys/appTexts.json`. Tệp này sinh từ từ điển app; Jest `i18n-catalog-test` đỏ khi lệch. Cập nhật bằng `UPDATE_APP_TEXTS=1 npx jest i18n-catalog`.
+- **Phạm vi sửa.** Chỉ sửa được mục chữ. Mục dạng hàm có tham số không sửa qua thư viện.

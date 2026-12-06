@@ -1,9 +1,10 @@
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createElement, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { tx } from '@/i18n';
 import { colors } from './ui';
+import { themedStyles } from '@/lib/theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -51,7 +52,7 @@ function PickerField({ mode, label, value, onChange, testID }: { mode: Mode; lab
           'data-testid': testID,
           value: mode === 'date' ? toIso(value) : value,
           onChange: (e: { target: { value: string } }) => onChange(mode === 'date' ? fromIso(e.target.value) : e.target.value),
-          style: webInput,
+          style: webInput(),
         })}
       </View>
     );
@@ -84,17 +85,17 @@ export function TimeField(props: { label: string; value: string; onChange: (v: s
   return <PickerField mode="time" {...props} />;
 }
 
-const webInput = {
+const webInput = () => ({ // hàm: đọc bảng màu hiện hành (nền tối 2026-12-06)
   border: `1px solid ${colors.border}`, borderRadius: 10, padding: '10px 12px', fontSize: 15, color: colors.text,
-  backgroundColor: '#fafbfc', fontFamily: 'inherit', width: '100%', boxSizing: 'border-box',
-};
+  backgroundColor: colors.input, fontFamily: 'inherit', width: '100%', boxSizing: 'border-box',
+});
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   field: { gap: 6 },
   label: { fontSize: 14, color: colors.text, fontWeight: '600' },
   box: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: 10,
-    paddingHorizontal: 12, paddingVertical: 11, backgroundColor: '#fafbfc',
+    paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.input,
   },
   value: { fontSize: 15, color: colors.text },
-});
+}));

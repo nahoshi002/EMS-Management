@@ -31,6 +31,8 @@ public sealed class HumanResourceDbContext(DbContextOptions<HumanResourceDbConte
 
     public DbSet<EmployeeChangeRequest> EmployeeChangeRequests => Set<EmployeeChangeRequest>();
     public DbSet<EmployeePhoto> EmployeePhotos => Set<EmployeePhoto>();
+    public DbSet<EmployeeIdentityCheck> EmployeeIdentityChecks => Set<EmployeeIdentityCheck>();
+    public DbSet<EmployeeBankAccount> EmployeeBankAccounts => Set<EmployeeBankAccount>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HumanResourceDbContext).Assembly);
@@ -83,4 +85,24 @@ internal sealed partial class EmployeePhotoConfiguration
     // Ảnh đại diện: tối đa một ảnh đang dùng mỗi nhân viên – hai lần tải song song thì một bên lỗi ghi (không sinh hai ảnh Active).
     partial void ConfigureCustom(EntityTypeBuilder<EmployeePhoto> builder) =>
         builder.HasIndex(x => new { x.CompanyId, x.EmployeeId }).IsUnique().HasFilter("[Employee_Photo_Status] = N'Active'");
+}
+
+/// <summary>Xác thực CCCD (2026-12-06): một lần xác thực cho mỗi đề nghị đi kèm.</summary>
+internal sealed partial class EmployeeIdentityCheckConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeIdentityCheck> builder)
+    {
+        builder.HasIndex(x => x.EmployeeChangeRequestId).IsUnique();
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.Status });
+    }
+}
+
+/// <summary>Tài khoản nhận lương (bước 7): mỗi đề nghị một tài khoản; tìm tài khoản đang dùng theo nhân viên.</summary>
+internal sealed partial class EmployeeBankAccountConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeBankAccount> builder)
+    {
+        builder.HasIndex(x => x.EmployeeChangeRequestId).IsUnique();
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.Status });
+    }
 }

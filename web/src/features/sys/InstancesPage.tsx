@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, AutoComplete, Button, Card, Col, DatePicker, Descriptions, Drawer, Row, Select, Space, Table } from 'antd';
+import { ApartmentOutlined, ClockCircleOutlined, DownloadOutlined, FileTextOutlined, InboxOutlined, PauseCircleOutlined, SyncOutlined } from '@ant-design/icons';
+import { Alert, AutoComplete, Button, Card, Col, Descriptions, Drawer, Row, Select, Space, Table } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -10,6 +11,7 @@ import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { ReasonModal } from '@/shared/FormModal';
 import { useDepartmentOptions, useUserOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
+import { KpiGrid, PeriodFilter, ReportSection, ReportShell, toneIf } from '@/shared/reportKit';
 import { ResourceLink } from '@/shared/resourceLinks';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -17,6 +19,7 @@ import { useListState } from '@/shared/useListState';
 import { resourceTypeLabel, resourceTypeOptions } from './WorkflowsPage';
 import { BarList, ChartCard } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
+import { StackedBars } from '@/shared/chartForms';
 import { tx, locale } from '@/i18n';
 
 type Instance = Schemas['WorkflowInstanceListItemDto'];
@@ -120,7 +123,14 @@ function InstanceDrawer({ instanceId, onClose }: { instanceId: string | null; on
   );
 }
 
-/** API-SYS-06, FR-SYS-008: báo cáo quy trình – loại × trạng thái, thời gian xử lý, theo đơn vị người trình, hàng chờ. */
+const STATUS_ORDER = ['Approved', 'Completed', 'In_Progress', 'Running', 'Pending', 'Returned', 'Rejected', 'Cancelled'];
+const statusRank = (s: string) => (STATUS_ORDER.indexOf(s) < 0 ? STATUS_ORDER.length : STATUS_ORDER.indexOf(s));
+
+/**
+ * API-SYS-06, FR-SYS-008 – báo cáo HÀNG CHỜ quy trình duyệt. Thứ tự: chỉ số (việc đang chờ, chờ lâu nhất) →
+ * "Cần xử lý trước": hàng chờ hiện tại theo người duyệt, chờ lâu nhất lên đầu → số hồ sơ theo loại / thời gian xử lý trung bình /
+ * theo đơn vị người trình (xếp hạng) → bảng chi tiết.
+ */
 export function WorkflowReportPage() {
   const users = useUserOptions();
   const departments = useDepartmentOptions();
@@ -132,70 +142,95 @@ export function WorkflowReportPage() {
   });
   const r = q.data;
   const csv = (section: string) => void downloadFile(`/api/v1/Workflow_Instance/Report?From=${query.From}&To=${query.To}&Format=csv&Section=${section}`, `bao-cao-quy-trinh-${section}.csv`);
+  const queue = r ? [...r.queue].sort((a, b) => (b.oldestPendingDays ?? 0) - (a.oldestPendingDays ?? 0)) : [];
+  const pending = queue.reduce((t, x) => t + x.pending, 0);
+  const oldest = queue[0]?.oldestPendingDays ?? 0;
+  const running = r?.units.reduce((t, u) => t + u.running, 0) ?? 0;
+  // Thứ tự trạng thái cố định để cùng một trạng thái mang cùng màu ở mọi biểu đồ (đã duyệt → đang chạy → từ chối/trả lại → hủy).
+  const wfStatuses = [...new Set((r?.statuses ?? []).map((x) => x.status))].sort((a, b) => statusRank(a) - statusRank(b));
   return (
-    <Card title={tx.sys.report} extra={(
-      <Space>
-        {['Summary', 'Units', 'Queue'].map((s) => <Button key={s} size="small" onClick={() => csv(s)}>{tx.sys.downloadCsv} {s}</Button>)}
-        <ReportFileButtons path="/api/v1/Workflow_Instance/Report" params={query} name="bao-cao-quy-trinh" />
-      </Space>
-    )}>
-      <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} style={{ marginBottom: 12 }}
-        onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
-      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+    <ReportShell icon={<ApartmentOutlined />} title={tx.sys.report} description={tx.reportKit.desc.workflow} error={q.error}
+      filters={<PeriodFilter value={range} onChange={setRange} />}
+      actions={(
+        <>
+          {['Summary', 'Units', 'Queue'].map((s) => <Button key={s} icon={<DownloadOutlined />} onClick={() => csv(s)}>{tx.sys.downloadCsv} {s}</Button>)}
+          <ReportFileButtons path="/api/v1/Workflow_Instance/Report" params={query} name="bao-cao-quy-trinh" />
+        </>
+      )}>
       {r && (
-        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-          <Descriptions size="small" bordered column={2}>
-            <Descriptions.Item label={tx.sys.total}>{r.total}</Descriptions.Item>
-            <Descriptions.Item label={tx.sys.heldForApprovers}>{r.heldForApprovers.length}</Descriptions.Item>
-          </Descriptions>
-          <Row gutter={[12, 12]}>
-            <Col xs={24} lg={8}>
-              <ChartCard title={tx.charts.byResourceType}>
-                <BarList items={Object.entries(r.statuses.reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.resourceType]: (acc[x.resourceType] ?? 0) + x.count }), {}))
-                  .map(([k, v]) => ({ key: k, label: resourceTypeLabel(k), value: v }))} />
-              </ChartCard>
-            </Col>
-            <Col xs={24} lg={8}>
-              <ChartCard title={tx.charts.averageHours}>
-                <BarList format={(h) => tx.misc.hours(h.toLocaleString(locale(), { maximumFractionDigits: 1 }))}
-                  items={r.durations.map((x) => ({ key: x.resourceType, label: resourceTypeLabel(x.resourceType), value: x.averageHours }))} />
-              </ChartCard>
-            </Col>
-            <Col xs={24} lg={8}>
-              <ChartCard title={tx.charts.byUnit}>
-                <BarList items={r.units.map((u) => ({ key: u.departmentId ?? 'none', label: u.departmentName ?? (u.departmentId ? departments.name(u.departmentId) : tx.shared.unknown), value: u.total }))} />
-              </ChartCard>
-            </Col>
-          </Row>
-          <Space align="start" wrap>
-            <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.status}`} title={() => `${tx.sys.resourceType} × ${tx.common.status}`} dataSource={r.statuses} columns={[
-              { title: tx.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
-              { title: tx.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
-              { title: tx.sys.total, dataIndex: 'count', width: 80 },
-            ]} />
-            <ClientTable size="small" rowKey="resourceType" title={() => tx.shared.durations} dataSource={r.durations} columns={[
-              { title: tx.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
-              { title: tx.sys.completed, dataIndex: 'completed', width: 100 },
-              { title: tx.sys.averageHours, dataIndex: 'averageHours', width: 100, render: (h: number) => h.toFixed(1) },
-            ]} />
-          </Space>
-          <ClientTable size="small" rowKey={(x) => x.departmentId ?? 'none'} title={() => tx.shared.bySubmitterUnit} dataSource={r.units} columns={[
-            { title: tx.labels.donVi, render: (_, u) => (u.departmentId ? `${u.departmentCode ?? ''} – ${u.departmentName ?? departments.name(u.departmentId)}` : tx.shared.unknown) },
-            { title: tx.sys.total, dataIndex: 'total', width: 80 },
-            { title: tx.sys.running, dataIndex: 'running', width: 90 },
-            { title: tx.labels.daDuyet, dataIndex: 'approved', width: 90 },
-            { title: tx.sys.rejectedOrReturned, dataIndex: 'rejectedOrReturned', width: 120 },
-            { title: tx.labels.daHuy, dataIndex: 'cancelled', width: 80 },
+        <>
+          <KpiGrid items={[
+            { label: tx.sys.total, value: r.total, icon: <FileTextOutlined /> },
+            { label: tx.sys.running, value: running, icon: <SyncOutlined /> },
+            { label: tx.reportKit.queueTotal, value: pending, icon: <InboxOutlined />, tone: toneIf(pending, 'warning') },
+            { label: tx.reportKit.oldestDays, value: oldest, icon: <ClockCircleOutlined />, tone: oldest >= 3 ? 'danger' : 'default' },
+            { label: tx.sys.heldForApprovers, value: r.heldForApprovers.length, icon: <PauseCircleOutlined />, tone: 'accent' },
           ]} />
-          <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.stepCode}-${x.assignedUserId}`} title={() => tx.shared.currentQueue} dataSource={r.queue} columns={[
-            { title: tx.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
-            { title: tx.sys.stepCodeCol, dataIndex: 'stepCode', width: 120 },
-            { title: tx.sys.assignee, dataIndex: 'assignedUserId', render: (id: string) => users.name(id) },
-            { title: tx.sys.pending, dataIndex: 'pending', width: 90 },
-            { title: tx.sys.oldestDays, dataIndex: 'oldestPendingDays', width: 150 },
-          ]} />
-        </Space>
+          {queue.length > 0 && (
+            <ReportSection title={tx.reportKit.priority}>
+              <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.stepCode}-${x.assignedUserId}`} title={() => tx.shared.currentQueue} dataSource={queue} columns={[
+                { title: tx.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
+                { title: tx.sys.stepCodeCol, dataIndex: 'stepCode', width: 120 },
+                { title: tx.sys.assignee, dataIndex: 'assignedUserId', render: (id: string) => users.name(id) },
+                { title: tx.sys.pending, dataIndex: 'pending', width: 90, align: 'right' },
+                { title: tx.sys.oldestDays, dataIndex: 'oldestPendingDays', width: 150, align: 'right' },
+              ]} />
+            </ReportSection>
+          )}
+          <ReportSection title={tx.reportKit.analysis}>
+            <Row gutter={[16, 16]}>
+              <Col xs={24} xl={12}>
+                <ChartCard title={tx.charts.byResourceType}>
+                  <StackedBars series={wfStatuses.map((s) => (tx.status as Record<string, string>)[s] ?? s)}
+                    rows={[...new Set(r.statuses.map((x) => x.resourceType))].map((t) => ({ key: t, label: resourceTypeLabel(t),
+                      values: wfStatuses.map((s) => r.statuses.filter((x) => x.resourceType === t && x.status === s).reduce((n, x) => n + x.count, 0)) }))} />
+                </ChartCard>
+              </Col>
+              <Col xs={24} xl={12}>
+                <ChartCard title={tx.charts.averageHours}>
+                  <BarList format={(h) => tx.misc.hours(h.toLocaleString(locale(), { maximumFractionDigits: 1 }))}
+                    items={r.durations.map((x) => ({ key: x.resourceType, label: resourceTypeLabel(x.resourceType), value: x.averageHours }))} />
+                </ChartCard>
+              </Col>
+              <Col xs={24}>
+                <ChartCard title={tx.charts.byUnit}>
+                  <StackedBars series={[tx.labels.daDuyet, tx.sys.running, tx.sys.rejectedOrReturned, tx.labels.daHuy]}
+                    rows={r.units.map((u) => ({ key: u.departmentId ?? 'none', label: u.departmentName ?? (u.departmentId ? departments.name(u.departmentId) : tx.shared.unknown),
+                      values: [u.approved, u.running, u.rejectedOrReturned, u.cancelled] }))} />
+                </ChartCard>
+              </Col>
+            </Row>
+          </ReportSection>
+          <ReportSection title={tx.reportKit.detail}>
+            <Row gutter={[16, 16]}>
+              <Col xs={24} xl={14}>
+                <ClientTable size="small" rowKey={(x) => `${x.resourceType}-${x.status}`} title={() => `${tx.sys.resourceType} × ${tx.common.status}`} dataSource={r.statuses} columns={[
+                  { title: tx.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
+                  { title: tx.common.status, dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
+                  { title: tx.sys.total, dataIndex: 'count', width: 80, align: 'right' },
+                ]} />
+              </Col>
+              <Col xs={24} xl={10}>
+                <ClientTable size="small" rowKey="resourceType" title={() => tx.shared.durations} dataSource={r.durations} columns={[
+                  { title: tx.sys.resourceType, dataIndex: 'resourceType', render: resourceTypeLabel },
+                  { title: tx.sys.completed, dataIndex: 'completed', width: 100, align: 'right' },
+                  { title: tx.sys.averageHours, dataIndex: 'averageHours', width: 100, align: 'right', render: (h: number) => h.toFixed(1) },
+                ]} />
+              </Col>
+              <Col xs={24}>
+                <ClientTable size="small" rowKey={(x) => x.departmentId ?? 'none'} title={() => tx.shared.bySubmitterUnit} dataSource={r.units} columns={[
+                  { title: tx.labels.donVi, render: (_, u) => (u.departmentId ? `${u.departmentCode ?? ''} – ${u.departmentName ?? departments.name(u.departmentId)}` : tx.shared.unknown) },
+                  { title: tx.sys.total, dataIndex: 'total', width: 80, align: 'right' },
+                  { title: tx.sys.running, dataIndex: 'running', width: 90, align: 'right' },
+                  { title: tx.labels.daDuyet, dataIndex: 'approved', width: 90, align: 'right' },
+                  { title: tx.sys.rejectedOrReturned, dataIndex: 'rejectedOrReturned', width: 120, align: 'right' },
+                  { title: tx.labels.daHuy, dataIndex: 'cancelled', width: 80, align: 'right' },
+                ]} />
+              </Col>
+            </Row>
+          </ReportSection>
+        </>
       )}
-    </Card>
+    </ReportShell>
   );
 }

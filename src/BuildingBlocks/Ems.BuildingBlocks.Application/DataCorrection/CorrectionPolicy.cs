@@ -35,6 +35,71 @@ public static class CorrectionPolicy
         _ => null,
     };
 
+    /// <summary>
+    /// Chốt bảo mật 2026-12-06: công cụ vượt quyền không sửa cột trạng thái (đổi trạng thái chỉ qua máy trạng thái – AGENTS quy tắc 3) và cột số
+    /// (số tiền, số lượng – quy tắc lương/kho/chứng từ); các cột này chỉ xem. Sửa bằng hồ sơ điều chỉnh của phân hệ.
+    /// </summary>
+    public static bool IsProtectedColumn(CorrectionField field) =>
+        field.Kind == CorrectionKinds.Decimal
+        || field.Column.Equals("Status", StringComparison.OrdinalIgnoreCase)
+        || field.Column.EndsWith("_Status", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Quyền phân hệ cần có để XEM một bảng qua công cụ khi bảng không có quyền nhạy cảm riêng (chốt bảo mật 2026-12-06: mọi bảng phải có quyền riêng):
+    /// quyền đọc của chính thực thể (vd HR.Employee_Contract → HR.EmployeeContract.Read), không có thì của thực thể cha theo tiền tố tên bảng
+    /// (Employee_Contract → HR.Employee.Read). Không tìm được quyền nào → null (bảng bị chặn).
+    /// </summary>
+    public static string? DerivedTablePermission(string module, string table, IReadOnlySet<string> knownCodes, string? key = null)
+    {
+        if (key is not null && ReadPermissionOverrides.TryGetValue(key, out var mapped)) return mapped;
+        var parts = table.Split('_', StringSplitOptions.RemoveEmptyEntries);
+        for (var k = parts.Length; k >= 1; k--)
+        {
+            // Quyền đọc trước; danh mục chỉ có quyền quản lý (vd CER.CredentialType.Manage) thì dùng quyền đó.
+            foreach (var action in new[] { "Read", "Manage" })
+            {
+                var code = $"{module}.{string.Concat(parts.Take(k))}.{action}";
+                if (knownCodes.Contains(code)) return code;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Bảng không suy được quyền theo tên (tên bảng khác tên quyền) – khai báo tay, có test phủ mọi bảng.</summary>
+    public static readonly IReadOnlyDictionary<string, string> ReadPermissionOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Human_Resource.Onboarding_Task"] = "HR.Employee.Read",
+        ["Security.Session_Revocation"] = "IAM.User.Read",
+        ["Organization.Company"] = "ORG.Company.Update",
+        ["Platform.Signing_Request"] = "SYS.Setting.Manage",
+        ["Platform.System_Setting"] = "SYS.Setting.Read",
+        ["Platform.Translation"] = "SYS.Language.Manage",
+        ["Platform.Workflow_Policy"] = "SYS.WorkflowDefinition.Read",
+        ["Platform.Workflow_Version"] = "SYS.WorkflowDefinition.Read",
+        ["Platform.Workflow_Task"] = "SYS.WorkflowInstance.Read",
+        ["Asset.Maintenance_Request"] = "AST.Equipment.Read",
+        ["Asset.Equipment_Eligibility_Log"] = "EQC.EquipmentCertificate.Read",
+        ["Customer.Interaction"] = "CRM.Customer.Read",
+        ["Customer.Survey_Invitation"] = "CRM.Customer.Read",
+        ["Communication.Email_Attempt"] = "EML.EmailMessage.Read",
+        ["Communication.Email_Recipient"] = "EML.EmailCampaign.Read",
+        ["Communication.Mobile_Device"] = "IAM.User.Read",
+        ["Communication.Notification"] = "EML.ChannelMessage.Read",
+        ["Communication.Zalo_OA_Connection"] = "EML.ZaloOa.Manage",
+        ["Communication.Zalo_OA_Follower"] = "EML.ZaloOa.Manage",
+        ["Communication.Zalo_Template"] = "EML.ZaloOa.Manage",
+        ["Inventory.Stock_Balance"] = "INV.StockMovement.Read",
+        ["Inventory.Stock_Lot"] = "INV.StockMovement.Read",
+        ["Purchase.Service_Acceptance"] = "PUR.PurchaseOrder.Read",
+        ["Attendance.Biometric_Consent"] = "TIME.Face.Manage",
+        ["Attendance.Employee_Face_Profile"] = "TIME.Face.Manage",
+        ["Attendance.Mobile_Punch_Face"] = "TIME.Face.Manage",
+        ["Attendance.Mobile_Punch"] = "TIME.MobilePunch.Review",
+        ["Attendance.Rotation_Pattern"] = "TIME.Roster.Read",
+        ["Attendance.Staffing_Requirement"] = "TIME.Roster.Read",
+        ["Training.Training_Repayment"] = "TRN.TrainingCommitment.Read",
+    };
+
     public static bool IsSecretColumn(string column, CatalogField? catalog) =>
         catalog?.Internal == true || SecretMarkers.Any(m => column.Contains(m, StringComparison.OrdinalIgnoreCase));
 

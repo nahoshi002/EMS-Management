@@ -976,3 +976,188 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    ALTER TABLE [Attendance].[Mobile_Punch] ADD CONSTRAINT [AK_Mobile_Punch_Company_ID_Mobile_Punch_ID] UNIQUE ([Company_ID], [Mobile_Punch_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Biometric_Consent] (
+        [Biometric_Consent_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Biometric_Consent_Action] nvarchar(20) NOT NULL,
+        [Biometric_Consent_Text_Version] nvarchar(20) NOT NULL,
+        [Biometric_Consent_At] datetimeoffset NOT NULL,
+        [Biometric_Consent_Device_Info] nvarchar(200) NULL,
+        [Biometric_Consent_Created_At] datetimeoffset NOT NULL,
+        [Biometric_Consent_Created_By_User_ID] uniqueidentifier NULL,
+        [Biometric_Consent_Updated_At] datetimeoffset NULL,
+        [Biometric_Consent_Updated_By_User_ID] uniqueidentifier NULL,
+        [Biometric_Consent_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Biometric_Consent] PRIMARY KEY ([Biometric_Consent_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Employee_Face_Profile] (
+        [Employee_Face_Profile_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Employee_Face_Profile_Status] nvarchar(30) NOT NULL,
+        [Employee_Face_Profile_Embedding] nvarchar(max) NOT NULL,
+        [Employee_Face_Profile_Photo_Key] nvarchar(400) NOT NULL,
+        [Employee_Face_Profile_Quality] decimal(5,4) NOT NULL,
+        [Decided_By_User_ID] uniqueidentifier NULL,
+        [Employee_Face_Profile_Decided_At] datetimeoffset NULL,
+        [Employee_Face_Profile_Decision_Note] nvarchar(500) NULL,
+        [Employee_Face_Profile_Created_At] datetimeoffset NOT NULL,
+        [Employee_Face_Profile_Created_By_User_ID] uniqueidentifier NULL,
+        [Employee_Face_Profile_Updated_At] datetimeoffset NULL,
+        [Employee_Face_Profile_Updated_By_User_ID] uniqueidentifier NULL,
+        [Employee_Face_Profile_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Employee_Face_Profile] PRIMARY KEY ([Employee_Face_Profile_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Face_Challenge] (
+        [Face_Challenge_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Face_Challenge_Nonce] nvarchar(64) NOT NULL,
+        [Face_Challenge_Purpose] nvarchar(20) NOT NULL,
+        [Face_Challenge_Direction] nvarchar(10) NOT NULL,
+        [Face_Challenge_Expires_At] datetimeoffset NOT NULL,
+        [Face_Challenge_Used_At] datetimeoffset NULL,
+        [Face_Challenge_Created_At] datetimeoffset NOT NULL,
+        [Face_Challenge_Created_By_User_ID] uniqueidentifier NULL,
+        [Face_Challenge_Updated_At] datetimeoffset NULL,
+        [Face_Challenge_Updated_By_User_ID] uniqueidentifier NULL,
+        [Face_Challenge_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Face_Challenge] PRIMARY KEY ([Face_Challenge_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Mobile_Punch_Face] (
+        [Mobile_Punch_Face_ID] uniqueidentifier NOT NULL,
+        [Mobile_Punch_ID] uniqueidentifier NOT NULL,
+        [Mobile_Punch_Face_Result] nvarchar(30) NOT NULL,
+        [Mobile_Punch_Face_Score] decimal(5,4) NULL,
+        [Mobile_Punch_Face_Selfie_Key] nvarchar(400) NULL,
+        [Mobile_Punch_Face_Created_At] datetimeoffset NOT NULL,
+        [Mobile_Punch_Face_Created_By_User_ID] uniqueidentifier NULL,
+        [Mobile_Punch_Face_Updated_At] datetimeoffset NULL,
+        [Mobile_Punch_Face_Updated_By_User_ID] uniqueidentifier NULL,
+        [Mobile_Punch_Face_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Mobile_Punch_Face] PRIMARY KEY ([Mobile_Punch_Face_ID]),
+        CONSTRAINT [FK_Mobile_Punch_Face_Mobile_Punch_Company_ID_Mobile_Punch_ID] FOREIGN KEY ([Company_ID], [Mobile_Punch_ID]) REFERENCES [Attendance].[Mobile_Punch] ([Company_ID], [Mobile_Punch_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE INDEX [IX_Biometric_Consent_Company_ID_Employee_ID_Biometric_Consent_At] ON [Attendance].[Biometric_Consent] ([Company_ID], [Employee_ID], [Biometric_Consent_At]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE INDEX [IX_Biometric_Consent_Employee_ID] ON [Attendance].[Biometric_Consent] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Face_Profile_Company_ID_Employee_ID_Employee_Face_Profile_Status] ON [Attendance].[Employee_Face_Profile] ([Company_ID], [Employee_ID], [Employee_Face_Profile_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Face_Profile_Decided_By_User_ID] ON [Attendance].[Employee_Face_Profile] ([Decided_By_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Face_Profile_Employee_ID] ON [Attendance].[Employee_Face_Profile] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE INDEX [IX_Face_Challenge_Employee_ID] ON [Attendance].[Face_Challenge] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Face_Challenge_Face_Challenge_Nonce] ON [Attendance].[Face_Challenge] ([Face_Challenge_Nonce]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE INDEX [IX_Mobile_Punch_Face_Company_ID_Mobile_Punch_ID] ON [Attendance].[Mobile_Punch_Face] ([Company_ID], [Mobile_Punch_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Mobile_Punch_Face_Mobile_Punch_ID] ON [Attendance].[Mobile_Punch_Face] ([Mobile_Punch_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206021239_FacePunch'
+)
+BEGIN
+    INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206021239_FacePunch', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

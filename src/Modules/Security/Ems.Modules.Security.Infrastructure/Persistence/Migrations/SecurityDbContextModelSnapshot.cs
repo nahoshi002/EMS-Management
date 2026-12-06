@@ -472,6 +472,11 @@ namespace Ems.Modules.Security.Infrastructure.Persistence.Migrations
                         .HasColumnType("rowversion")
                         .HasColumnName("User_Preference_Row_Version");
 
+                    b.Property<string>("Theme")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("User_Preference_Theme");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("User_Preference_Updated_At");

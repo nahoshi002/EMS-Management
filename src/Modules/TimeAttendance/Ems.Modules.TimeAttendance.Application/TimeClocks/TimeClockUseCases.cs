@@ -319,7 +319,12 @@ public sealed class TimeClockReceiver
             _logger.LogWarning("Máy chấm công chưa đăng ký gửi dữ liệu: SN={Serial}, IP={Address}", serial, remote);
             return null;
         }
-        return new TimeClockIdentity(device.Id, device.CompanyId, device.IsActive, device.Accepts(remote));
+        var allowed = device.Accepts(remote);
+        // Cảnh báo (chốt bảo mật 2026-12-06): serial đã đăng ký nhưng gửi từ địa chỉ không được phép, hoặc máy tự đẩy chưa khai địa chỉ – lượt bị từ chối.
+        if (!allowed)
+            _logger.LogWarning("Máy chấm công SN={Serial} gửi dữ liệu từ địa chỉ không được phép {Address} (được phép: {Allowed}) – đã từ chối.",
+                serial, remote, device.AllowedAddress ?? "(chưa khai)");
+        return new TimeClockIdentity(device.Id, device.CompanyId, device.IsActive, allowed);
     }
 
     /// <summary>Ghi nhận lần liên lạc (gọi trong phiên công ty của máy).</summary>

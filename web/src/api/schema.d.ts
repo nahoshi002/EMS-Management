@@ -1137,6 +1137,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Me/Theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đổi chế độ giao diện của tài khoản hiện tại (light | dark | system) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetMyThemeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Me/Dashboard": {
         parameters: {
             query?: never;
@@ -3157,6 +3197,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/My_Profile/Bank_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tài khoản nhận lương của tôi (đang dùng, chờ duyệt, lịch sử) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeBankAccountViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Person_Name/Search": {
         parameters: {
             query?: never;
@@ -3333,6 +3409,122 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee/{id}/Bank_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tài khoản nhận lương của nhân viên (HR.Employee.Read; số TK che khi không có HR.Employee.BankAccount) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeBankAccountViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/Bank_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khai tài khoản nhận lương – lập đề nghị sửa thông tin (nháp, cần chứng từ có tên chủ tài khoản); tên chủ TK khác họ tên chỉ cảnh báo */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SubmitBankAccountRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeBankAccountViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Bank_Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tài khoản nhận lương đi kèm đề nghị (số TK che khi không có HR.Employee.BankAccount) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeBankAccountViewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3599,6 +3791,188 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/Identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác thực CCCD (multipart: front, back – JPEG/PNG ≤ 6 MB; qr = chuỗi QR quét trên app, tùy chọn; updateProfile; reason) – lập đề nghị sửa thông tin (nháp) kèm ảnh làm chứng từ; không có qr thì máy chủ đọc QR từ ảnh */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IdentityCheckViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Identity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xác thực CCCD của đề nghị: dữ liệu QR, chỗ khác với hồ sơ (số CCCD che khi không có HR.Employee.Identity) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IdentityCheckViewDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Identity/Front": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh mặt trước CCCD (chính nhân viên, hoặc HR.Employee.Identity) – mỗi lần xem ghi nhật ký */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Change_Request/{id}/Identity/Back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh mặt sau CCCD (chính nhân viên, hoặc HR.Employee.Identity) – mỗi lần xem ghi nhật ký */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục ngân hàng trả lương + tình trạng kết nối API (không có khóa) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6736,6 +7110,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Workflow_Task/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết một việc duyệt: tóm tắt hồ sơ (che trường nhạy cảm theo quyền người xem) và lịch sử các bước – người được giao/được ủy quyền */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowTaskDetailDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Workflow_Task/{id}/Decide": {
         parameters: {
             query?: never;
@@ -8043,6 +8455,68 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Translation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thư viện ngôn ngữ: bản gốc chữ máy chủ + mọi bản sửa (server/web/app) của một ngôn ngữ */
+        get: {
+            parameters: {
+                query: {
+                    Language: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TranslationLibraryDto"];
+                    };
+                };
+            };
+        };
+        /** Lưu một bản sửa (giá trị trống = bỏ bản sửa, dùng lại bản gốc); áp dụng ngay */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveTranslationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TranslationOverrideDto"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -13150,6 +13624,470 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Face_Profile/Mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chấm công khuôn mặt của tôi: chức năng có bật không, đã đồng ý chưa, trạng thái mẫu khuôn mặt */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyFaceStatusDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/Consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đồng ý xử lý dữ liệu khuôn mặt (NĐ 13/2023) – ghi nhật ký đồng ý, chỉ thêm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GiveConsentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyFaceStatusDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/Consent/Withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rút đồng ý: thu hồi mẫu khuôn mặt đang dùng/chờ duyệt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["WithdrawConsentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyFaceStatusDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/Challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mã thử thách quay đầu dùng một lần (60 giây): hướng Left/Right – app hướng dẫn quay đầu rồi chụp */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FaceChallengeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceChallengeView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/Enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đăng ký mẫu khuôn mặt (multipart: nonce, front, turn, front2 – JPEG/PNG ≤ 4 MB mỗi ảnh) – chờ người có quyền duyệt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyFaceStatusDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu khuôn mặt của nhân viên trong phạm vi (TIME.Face.Manage) */
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["EmployeeFaceProfileStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceProfileListItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/{id}/Approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duyệt mẫu chờ duyệt (If-Match) – mẫu đang dùng trước đó bị thu hồi */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["DecideFaceProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceProfileListItemDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/{id}/Reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Từ chối mẫu chờ duyệt (If-Match, bắt buộc lý do) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["DecideFaceProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceProfileListItemDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/{id}/Revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thu hồi mẫu (If-Match, bắt buộc lý do) – lần chấm sau là 'chưa đăng ký mặt' */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["DecideFaceProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceProfileListItemDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Face_Profile/{id}/Photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh mẫu nhìn thẳng (TIME.Face.Manage) – mỗi lần xem ghi nhật ký */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Mobile_Punch/With_Face": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chấm công kèm ảnh khuôn mặt (multipart: clientEventId, clientTime, latitude, longitude, accuracyMeters, isMocked, deviceInfo, nonce, front, turn) – không khớp/chưa đăng ký/không qua thử thách → chờ duyệt (không chặn); chỉ lưu ảnh của lượt chờ duyệt */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MobilePunchViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Mobile_Punch/{id}/Selfie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh chụp lúc chấm của lượt chờ duyệt (TIME.Face.ViewSelfie, trong phạm vi duyệt) – mỗi lần xem ghi nhật ký */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Work_Shift": {
         parameters: {
             query?: never;
@@ -13857,12 +14795,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["AttendanceAdjustmentDto"];
+                    };
                 };
             };
         };
@@ -13987,7 +14927,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Một đơn nghỉ trong phạm vi quyền (404 nếu không có hoặc ngoài phạm vi) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LeaveRequestListItemDto"];
+                    };
+                };
+            };
+        };
         put?: never;
         post?: never;
         delete?: never;
@@ -14978,6 +15940,204 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Payment_Batch/{id}/Bank_File": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xuất tệp chi lương theo mẫu ngân hàng (PAY.BankFile.Export) – người thiếu tài khoản/khác ngân hàng liệt kê riêng, không vào tệp */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExportBankFileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileExportResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch/{id}/Bank_Files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các tệp chi lương đã xuất của lô (SHA-256, số dòng, tổng tiền) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentBatchFileViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch/{id}/Bank_Transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi lệnh chi qua API ngân hàng (PAY.BankTransfer.Send; người gửi khác người lập lô) – ngân hàng nhận ở trạng thái chờ duyệt OTP/token */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SendBankTransferRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankTransferOrderViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch/{id}/Bank_Transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lệnh chi qua ngân hàng của lô và kết quả từng dòng (số TK che) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankTransferOrderViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch/{id}/Reconcile_From_Bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi kết quả lô theo kết quả ngân hàng: đủ hoặc một phần (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentBatchDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Payment_Batch/{id}/Cancel": {
         parameters: {
             query?: never;
@@ -15006,6 +16166,218 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PaymentBatchDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank_Transfer_Order/{id}/Check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đối soát: hỏi ngân hàng trạng thái lệnh (không gửi lại lệnh) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankTransferOrderViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch_File/{id}/Content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải tệp chi lương đã xuất (ghi nhật ký) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank_File_Template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu tệp chi lương của các ngân hàng */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileTemplateViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Thêm mẫu tệp chi lương (PAY.BankFile.Manage) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveBankFileTemplateRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileTemplateViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank_File_Template/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sửa mẫu tệp chi lương (If-Match; bản cũ → 409) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveBankFileTemplateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileTemplateViewDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Bank_File_Template/Defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo mẫu khởi tạo cho ngân hàng chưa có mẫu (KHÔNG phải mẫu chính thức – đối chiếu cổng ngân hàng trước khi dùng) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BankFileTemplateViewDto"][];
                     };
                 };
             };
@@ -26151,6 +27523,91 @@ export interface components {
         };
         /** @enum {unknown} */
         AttendanceStatus: "Draft" | "Present" | "Late_Or_Early" | "Incomplete" | "Absent" | "Leave" | null;
+        BankFileColumn: {
+            header: string;
+            field: string;
+        };
+        BankFileExportResultDto: {
+            files: components["schemas"]["PaymentBatchFileViewDto"][];
+            excluded: components["schemas"]["PaymentExclusionDto"][];
+            /** Format: double */
+            batchTotal: number;
+            /** Format: double */
+            fileTotal: number;
+            /** Format: double */
+            excludedTotal: number;
+        };
+        /** @enum {unknown} */
+        BankFileTemplateFormat: "Xlsx" | "Csv";
+        BankFileTemplateViewDto: {
+            /** Format: uuid */
+            id: string;
+            bankCode: string;
+            bankName: string;
+            name: string;
+            format: string;
+            columns: components["schemas"]["BankFileColumn"][];
+            contentTemplate: string;
+            /** Format: int32 */
+            maxRows: null | number;
+            isActive: boolean;
+            note: null | string;
+            rowVersion: string;
+        };
+        BankTransferLineViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            accountNumber: string;
+            holderName: string;
+            /** Format: double */
+            amount: number;
+            content: string;
+            status: string;
+            bankReference: null | string;
+            failureReason: null | string;
+        };
+        BankTransferOrderViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            paymentBatchId: string;
+            bankCode: string;
+            bankName: string;
+            connector: string;
+            provider: null | string;
+            clientReference: string;
+            status: string;
+            /** Format: int32 */
+            lineCount: number;
+            /** Format: double */
+            totalAmount: number;
+            bankReference: null | string;
+            message: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            sentAt: null | string;
+            /** Format: date-time */
+            checkedAt: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            lines: components["schemas"]["BankTransferLineViewDto"][];
+            excluded: components["schemas"]["PaymentExclusionDto"][];
+        };
+        BankView: {
+            code: string;
+            name: string;
+            shortName: string;
+            bin: string;
+            connectionMode: string;
+            canInquireName: boolean;
+            canSubmit: boolean;
+            problem: null | string;
+        };
         BaselineComparisonDto: {
             /** Format: uuid */
             projectId: string;
@@ -27347,6 +28804,7 @@ export interface components {
             /** Format: uuid */
             employeeId: null | string;
             language: string;
+            theme: string;
         };
         CustomerCareTaskDto: {
             /** Format: uuid */
@@ -27603,6 +29061,9 @@ export interface components {
         DebtStatus: "Open" | "Partially_Settled" | "Settled" | "Cancelled" | null;
         /** @enum {unknown} */
         DebtType: "Receivable" | "Payable" | null;
+        DecideFaceProfileRequest: {
+            note: null | string;
+        };
         DecideWorkflowTaskRequest: {
             decision: string;
             reason: null | string;
@@ -28115,6 +29576,29 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        EmployeeBankAccountViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            changeRequestId: string;
+            /** Format: uuid */
+            employeeId: string;
+            bankCode: string;
+            bankName: string;
+            number: string;
+            masked: boolean;
+            holderName: string;
+            nameMatches: boolean;
+            nameCheck: string;
+            bankHolderName: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            activatedAt: null | string;
+            /** Format: date-time */
+            deactivatedAt: null | string;
+        };
         EmployeeChangeRequestDto: {
             /** Format: uuid */
             id: string;
@@ -28140,6 +29624,10 @@ export interface components {
             items: components["schemas"]["ChangeItemDto"][];
             needsEvidence: boolean;
             evidenceFileName: null | string;
+            /** @default false */
+            identityCheck: boolean;
+            /** @default false */
+            bankAccount: boolean;
             rowVersion?: null | string;
         };
         EmployeeContractDto: {
@@ -28283,6 +29771,8 @@ export interface components {
             evaluatorName: null | string;
             rowVersion?: null | string;
         };
+        /** @enum {unknown} */
+        EmployeeFaceProfileStatus: "Pending" | "Active" | "Rejected" | "Revoked" | null;
         EmployeePhotoDto: {
             /** Format: uuid */
             employeeId: string;
@@ -28613,11 +30103,41 @@ export interface components {
             renewed: boolean;
             courses: components["schemas"]["ExpiringCourseDto"][];
         };
+        ExportBankFileRequest: {
+            /** Format: uuid */
+            templateId: string;
+        };
         ExportTypeDto: {
             type: string;
             requiredPermission: string;
             filters: string[];
             title?: null | string;
+        };
+        FaceChallengeRequest: {
+            purpose: string;
+        };
+        FaceChallengeView: {
+            nonce: string;
+            direction: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        FaceProfileListItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            status: string;
+            /** Format: double */
+            quality: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionNote: null | string;
+            rowVersion: string;
         };
         FieldChangeDto: {
             field: string;
@@ -28659,6 +30179,10 @@ export interface components {
         FinanceRequestStatus: "Draft" | "Approved" | "Rejected" | "Partially_Paid" | "Paid" | "Cancelled" | null;
         /** @enum {unknown} */
         FinanceRequestType: "Payment_Request" | "Receipt_Request" | "Advance" | "Advance_Settlement" | null;
+        GiveConsentRequest: {
+            textVersion: string;
+            deviceInfo: null | string;
+        };
         GoodsReceiptDetailDto: {
             receipt: components["schemas"]["GoodsReceiptDto"];
             lines: components["schemas"]["GoodsReceiptLineDto"][];
@@ -28757,6 +30281,38 @@ export interface components {
             movements: number;
             /** Format: int32 */
             incompleteProfiles: number;
+        };
+        IdentityCheckViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            changeRequestId: string;
+            /** Format: uuid */
+            employeeId: string;
+            source: string;
+            qrRead: boolean;
+            number: null | string;
+            oldNumber: null | string;
+            name: null | string;
+            /** Format: date */
+            birthDate: null | string;
+            sex: null | string;
+            address: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            verifiedAt: null | string;
+            differences: components["schemas"]["IdentityDifferenceDto"][];
+            canViewImages: boolean;
+            request: components["schemas"]["EmployeeChangeRequestViewDto"];
+        };
+        IdentityDifferenceDto: {
+            field: string;
+            profileValue: null | string;
+            cardValue: null | string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -29193,6 +30749,12 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        MobilePunchFaceInfo: {
+            result: string;
+            /** Format: double */
+            score: null | number;
+            hasSelfie: boolean;
+        };
         MobilePunchRequest: {
             clientEventId: string;
             /** Format: date-time */
@@ -29211,6 +30773,7 @@ export interface components {
             employeeCode: string;
             employeeName: string;
             geofenceName: null | string;
+            face?: null | components["schemas"]["MobilePunchFaceInfo"];
             rowVersion?: null | string;
         };
         MyEquipmentBookingDto: {
@@ -29218,6 +30781,16 @@ export interface components {
             equipmentCode: string;
             equipmentName: string;
             rowVersion?: null | string;
+        };
+        MyFaceStatusDto: {
+            enabled: boolean;
+            requireChallenge: boolean;
+            analyzerAvailable: boolean;
+            consented: boolean;
+            consentTextVersion: string;
+            profileStatus: null | string;
+            profileNote: null | string;
+            hasActiveProfile: boolean;
         };
         MyGeofenceDto: {
             /** Format: uuid */
@@ -30032,6 +31605,24 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        PaymentBatchFileViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            paymentBatchId: string;
+            /** Format: uuid */
+            templateId: string;
+            /** Format: int32 */
+            part: number;
+            name: string;
+            sha256: string;
+            /** Format: int32 */
+            rowCount: number;
+            /** Format: double */
+            totalAmount: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
         PaymentDetailDto: {
             payment: components["schemas"]["PaymentDto"];
             direction: string;
@@ -30057,6 +31648,15 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        PaymentExclusionDto: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            /** Format: double */
+            amount: number;
+            reason: string;
         };
         /** @enum {unknown} */
         PaymentStatus: "Recorded" | "Reconciled" | "Cancelled" | null;
@@ -31462,6 +33062,17 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        SaveBankFileTemplateRequest: {
+            bankCode: string;
+            name: string;
+            format: components["schemas"]["BankFileTemplateFormat"];
+            columns: components["schemas"]["BankFileColumn"][];
+            contentTemplate: string;
+            /** Format: int32 */
+            maxRows: null | number;
+            isActive: boolean;
+            note: null | string;
+        };
         SaveBranchRequest: {
             code: string;
             name: string;
@@ -31774,6 +33385,11 @@ export interface components {
             /** Format: uuid */
             credentialTypeId: null | string;
         };
+        SaveTranslationRequest: {
+            language: string;
+            key: string;
+            value: null | string;
+        };
         SaveUserRequest: {
             loginName: string;
             type: string;
@@ -31835,12 +33451,19 @@ export interface components {
         SelectQuotationRequest: {
             reason: string;
         };
+        SendBankTransferRequest: {
+            bankCode: string;
+        };
         SendCareMessageRequest: {
             channel: string;
             contactIds: string[];
             body: null | string;
             /** Format: uuid */
             zaloTemplateId?: null | string;
+        };
+        ServerTextDto: {
+            source: string;
+            default: string;
         };
         ServiceAcceptanceDto: {
             /** Format: uuid */
@@ -31868,6 +33491,9 @@ export interface components {
         };
         SetMyLanguageRequest: {
             language: null | string;
+        };
+        SetMyThemeRequest: {
+            theme: null | string;
         };
         SetPayrollItemsRequest: {
             items: components["schemas"]["PayrollItemRequest"][];
@@ -31975,6 +33601,7 @@ export interface components {
         SigningAvailabilityDto: {
             enabled: boolean;
             simulated: boolean;
+            signerIdNumber?: null | string;
         };
         SigningRequestInfo: {
             /** Format: uuid */
@@ -32350,6 +33977,12 @@ export interface components {
         SubmitAnalysisRequest: {
             rootCause: string;
             conclusion: string;
+        };
+        SubmitBankAccountRequest: {
+            bankCode: string;
+            accountNumber: string;
+            holderName: string;
+            reason: null | string;
         };
         SubmitInvoiceExceptionRequest: {
             reason: string;
@@ -32868,6 +34501,19 @@ export interface components {
             /** Format: int32 */
             openNeeds: number;
         };
+        TranslationLibraryDto: {
+            language: string;
+            server: components["schemas"]["ServerTextDto"][];
+            overrides: components["schemas"]["TranslationOverrideDto"][];
+        };
+        TranslationOverrideDto: {
+            language: string;
+            key: string;
+            value: null | string;
+            rowVersion: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+        };
         UnregisterMobileDeviceRequest: {
             pushToken: string;
         };
@@ -33130,6 +34776,9 @@ export interface components {
         };
         /** @enum {unknown} */
         WarehouseStatus: "Active" | "Inactive" | null;
+        WithdrawConsentRequest: {
+            deviceInfo: null | string;
+        };
         WorkflowDefinitionDto: {
             /** Format: uuid */
             id: string;
@@ -33264,6 +34913,15 @@ export interface components {
             /** Format: int32 */
             count: number;
         };
+        WorkflowTaskDetailDto: {
+            item: components["schemas"]["WorkflowTaskQueueItemDto"];
+            instanceStatus: string;
+            submittedBy: null | string;
+            /** Format: date-time */
+            submittedAt: string;
+            summary: components["schemas"]["WorkflowTaskSummaryFieldDto"][];
+            history: components["schemas"]["WorkflowTaskHistoryDto"][];
+        };
         WorkflowTaskDto: {
             /** Format: uuid */
             id: string;
@@ -33285,6 +34943,18 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        WorkflowTaskHistoryDto: {
+            stepCode: string;
+            stepName: null | string;
+            /** Format: int32 */
+            order: number;
+            assignedTo: string;
+            status: string;
+            decision: null | string;
+            reason: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+        };
         WorkflowTaskQueueItemDto: {
             task: components["schemas"]["WorkflowTaskDto"];
             resourceType: string;
@@ -33295,6 +34965,14 @@ export interface components {
         };
         /** @enum {unknown} */
         WorkflowTaskStatus: "Waiting" | "Pending" | "Completed" | "Cancelled" | null;
+        WorkflowTaskSummaryFieldDto: {
+            column: string;
+            label: string;
+            kind: string;
+            value: null | string;
+            masked: boolean;
+            reference: null | string;
+        };
         WorkflowUnitRowDto: {
             /** Format: uuid */
             departmentId: null | string;

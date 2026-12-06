@@ -18,7 +18,7 @@ namespace Ems.Modules.Payroll.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Payroll")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -174,6 +174,290 @@ namespace Ems.Modules.Payroll.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ems.Modules.Payroll.Domain.BankFileTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_File_Template_ID");
+
+                    b.Property<string>("BankCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("Bank_File_Template_Bank_Code");
+
+                    b.Property<string>("Columns")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("Bank_File_Template_Columns");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<string>("ContentTemplate")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Bank_File_Template_Content_Template");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Bank_File_Template_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_File_Template_Created_By_User_ID");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("Bank_File_Template_Format");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("Bank_File_Template_Is_Active");
+
+                    b.Property<int?>("MaxRows")
+                        .HasColumnType("int")
+                        .HasColumnName("Bank_File_Template_Max_Rows");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Bank_File_Template_Name");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("Bank_File_Template_Note");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Bank_File_Template_Row_Version");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Bank_File_Template_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_File_Template_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Bank_File_Template", "Payroll");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Payroll.Domain.BankTransferLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_Transfer_Line_ID");
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Bank_Transfer_Line_Account_Number");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("Bank_Transfer_Line_Amount");
+
+                    b.Property<string>("BankReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Bank_Transfer_Line_Bank_Reference");
+
+                    b.Property<Guid>("BankTransferOrderId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_Transfer_Order_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Bank_Transfer_Line_Content");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Bank_Transfer_Line_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_Transfer_Line_Created_By_User_ID");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_ID");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("Bank_Transfer_Line_Failure_Reason");
+
+                    b.Property<string>("HolderName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Bank_Transfer_Line_Holder_Name");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Bank_Transfer_Line_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Bank_Transfer_Line_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Bank_Transfer_Line_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_Transfer_Line_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("BankTransferOrderId", "Status");
+
+                    b.HasIndex("CompanyId", "BankTransferOrderId");
+
+                    b.ToTable("Bank_Transfer_Line", "Payroll");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Payroll.Domain.BankTransferOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_Transfer_Order_ID");
+
+                    b.Property<string>("BankCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("Bank_Transfer_Order_Bank_Code");
+
+                    b.Property<string>("BankReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Bank_Transfer_Order_Bank_Reference");
+
+                    b.Property<DateTimeOffset?>("CheckedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Bank_Transfer_Order_Checked_At");
+
+                    b.Property<string>("ClientReference")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Bank_Transfer_Order_Client_Reference");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Bank_Transfer_Order_Completed_At");
+
+                    b.Property<string>("Connector")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Bank_Transfer_Order_Connector");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Bank_Transfer_Order_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_Transfer_Order_Created_By_User_ID");
+
+                    b.Property<int>("LineCount")
+                        .HasColumnType("int")
+                        .HasColumnName("Bank_Transfer_Order_Line_Count");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("Bank_Transfer_Order_Message");
+
+                    b.Property<Guid>("PaymentBatchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payment_Batch_ID");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Bank_Transfer_Order_Provider");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Bank_Transfer_Order_Row_Version");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Bank_Transfer_Order_Sent_At");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Bank_Transfer_Order_Status");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("Bank_Transfer_Order_Total_Amount");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Bank_Transfer_Order_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_Transfer_Order_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientReference")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CompanyId");
+
+                    b.HasIndex("CompanyId", "PaymentBatchId", "BankCode", "Status");
+
+                    b.ToTable("Bank_Transfer_Order", "Payroll");
+                });
+
             modelBuilder.Entity("Ems.Modules.Payroll.Domain.PaymentBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -236,6 +520,88 @@ namespace Ems.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId", "PayrollPeriodId");
 
                     b.ToTable("Payment_Batch", "Payroll");
+                });
+
+            modelBuilder.Entity("Ems.Modules.Payroll.Domain.PaymentBatchFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payment_Batch_File_ID");
+
+                    b.Property<Guid>("BankFileTemplateId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Bank_File_Template_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Payment_Batch_File_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payment_Batch_File_Created_By_User_ID");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Payment_Batch_File_Name");
+
+                    b.Property<int>("Part")
+                        .HasColumnType("int")
+                        .HasColumnName("Payment_Batch_File_Part");
+
+                    b.Property<Guid>("PaymentBatchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payment_Batch_ID");
+
+                    b.Property<int>("RowCount")
+                        .HasColumnType("int")
+                        .HasColumnName("Payment_Batch_File_Row_Count");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Payment_Batch_File_Row_Version");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("Payment_Batch_File_Sha256");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .HasColumnName("Payment_Batch_File_Storage_Key");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("Payment_Batch_File_Total_Amount");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Payment_Batch_File_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payment_Batch_File_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "BankFileTemplateId");
+
+                    b.HasIndex("CompanyId", "PaymentBatchId");
+
+                    b.ToTable("Payment_Batch_File", "Payroll");
                 });
 
             modelBuilder.Entity("Ems.Modules.Payroll.Domain.PayrollAdjustment", b =>
@@ -513,11 +879,48 @@ namespace Ems.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.ToTable("Salary_Policy", "Payroll");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Payroll.Domain.BankTransferLine", b =>
+                {
+                    b.HasOne("Ems.Modules.Payroll.Domain.BankTransferOrder", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "BankTransferOrderId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.Payroll.Domain.BankTransferOrder", b =>
+                {
+                    b.HasOne("Ems.Modules.Payroll.Domain.PaymentBatch", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PaymentBatchId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ems.Modules.Payroll.Domain.PaymentBatch", b =>
                 {
                     b.HasOne("Ems.Modules.Payroll.Domain.PayrollPeriod", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "PayrollPeriodId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.Payroll.Domain.PaymentBatchFile", b =>
+                {
+                    b.HasOne("Ems.Modules.Payroll.Domain.BankFileTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "BankFileTemplateId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Ems.Modules.Payroll.Domain.PaymentBatch", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PaymentBatchId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();

@@ -39,6 +39,8 @@ public static class SettingCatalog
         ("Zalo OA", "Ứng dụng Zalo (developers.zalo.me): tin Tư vấn, tin mẫu ZBS, webhook người quan tâm OA. Refresh token nhập ở Email → Tin SMS / Zalo OA."),
         ("Thông báo đẩy (app)", "Expo Push gửi thông báo lên app di động."),
         ("Máy chấm công", "Kết nối máy chấm công qua IP và theo dõi máy mất kết nối."),
+        ("Chấm công khuôn mặt", "Chụp khuôn mặt khi chấm công trên app (so khớp trên máy chủ EMS). Không khớp, chưa đăng ký mặt hoặc không qua thử thách quay đầu → lượt chờ duyệt, không chặn (chốt 2026-12-06)."),
+        ("Ngân hàng (chi lương)", "Kết nối API từng ngân hàng: tra tên chủ tài khoản, đẩy lệnh chi lương chờ người có thẩm quyền duyệt OTP/token trên cổng ngân hàng, đối soát kết quả (chốt 2026-12-06). Off = chỉ dùng tệp chi lương; Direct = API trực tiếp của ngân hàng; Aggregator = qua nhà cung cấp trung gian; Simulator = giả lập để thử quy trình (không chuyển tiền, bị chặn trên máy chủ Production)."),
         ("Bản đồ (Google Maps)", "Bản đồ vùng chấm công và lượt chấm GPS trên web và app."),
         ("Khảo sát hài lòng", "Đường dẫn khảo sát công khai gửi khách hàng."),
         ("Thông báo trong EMS", "Dọn thông báo đã đọc."),
@@ -106,6 +108,15 @@ public static class SettingCatalog
         new("Attendance:TimeClock:OfflineAfterMinutes", "Máy chấm công", "Báo mất kết nối sau (phút)", SettingKind.Number, null, "30", Min: 5, Max: 1440),
         new("Attendance:TimeClock:MonitorEnabled", "Máy chấm công", "Theo dõi máy mất kết nối", SettingKind.Boolean, null, "true"),
 
+        new("Attendance:FacePunch:Enabled", "Chấm công khuôn mặt", "Chấm công bằng khuôn mặt", SettingKind.Boolean,
+            "Bật: mọi lượt chấm trên app phải kèm ảnh khuôn mặt; người chưa có mẫu khuôn mặt được duyệt → lượt chờ duyệt (chưa đăng ký mặt).", "false"),
+        new("Attendance:FacePunch:ThresholdPermille", "Chấm công khuôn mặt", "Ngưỡng giống (phần nghìn)", SettingKind.Number,
+            "Độ giống (cosine × 1000) tối thiểu để coi là cùng người. Mặc định 363 theo OpenCV Zoo; tăng → chặt hơn (nhiều lượt chờ duyệt hơn).", "363", Min: 200, Max: 800),
+        new("Attendance:FacePunch:RequireChallenge", "Chấm công khuôn mặt", "Bắt buộc thử thách quay đầu", SettingKind.Boolean,
+            "Chụp thêm một ảnh quay đầu theo hướng máy chủ yêu cầu (chống dùng ảnh chụp sẵn). Tắt chỉ khi thử nghiệm.", "true"),
+
+        .. Banking(),
+
         new("Maps:Google:ApiKey", "Bản đồ (Google Maps)", "Google Maps API key (trình duyệt)", SettingKind.Text,
             "Khóa Maps JavaScript API – giới hạn theo tên miền EMS trên Google Cloud. Khóa này được gửi tới trình duyệt nên không phải bí mật."),
         new("Maps:Google:MapId", "Bản đồ (Google Maps)", "Map ID (tùy chọn)", SettingKind.Text, "Kiểu bản đồ tạo trên Google Cloud; trống = mặc định."),
@@ -118,6 +129,35 @@ public static class SettingCatalog
         new("Exports:MaxRows", "Xuất / nhập tệp", "Số dòng xuất tối đa", SettingKind.Number, null, "50000", Min: 100, Max: 500000),
         new("Imports:MaxRows", "Xuất / nhập tệp", "Số dòng nhập tối đa mỗi tệp", SettingKind.Number, null, "10000", Min: 10, Max: 200000),
     ];
+
+    /// <summary>Nhãn tham số theo ngân hàng – viết nguyên văn để bộ dịch (ADR-0013) tra được bản tiếng Anh.</summary>
+    private static Dictionary<string, string[]> BankLabels => new() // property: "All" khởi tạo trước theo thứ tự khai báo
+    {
+        ["VBA"] = ["Agribank – kênh kết nối", "Agribank – nhà cung cấp trung gian", "Agribank – địa chỉ API", "Agribank – mã khách hàng / client id", "Agribank – khóa bí mật", "Agribank – tài khoản nguồn chi lương", "Agribank – thời gian chờ (giây)"],
+        ["CTG"] = ["VietinBank – kênh kết nối", "VietinBank – nhà cung cấp trung gian", "VietinBank – địa chỉ API", "VietinBank – mã khách hàng / client id", "VietinBank – khóa bí mật", "VietinBank – tài khoản nguồn chi lương", "VietinBank – thời gian chờ (giây)"],
+        ["BIDV"] = ["BIDV – kênh kết nối", "BIDV – nhà cung cấp trung gian", "BIDV – địa chỉ API", "BIDV – mã khách hàng / client id", "BIDV – khóa bí mật", "BIDV – tài khoản nguồn chi lương", "BIDV – thời gian chờ (giây)"],
+        ["VCB"] = ["Vietcombank – kênh kết nối", "Vietcombank – nhà cung cấp trung gian", "Vietcombank – địa chỉ API", "Vietcombank – mã khách hàng / client id", "Vietcombank – khóa bí mật", "Vietcombank – tài khoản nguồn chi lương", "Vietcombank – thời gian chờ (giây)"],
+    };
+
+    /// <summary>Tham số kết nối của 4 ngân hàng trong danh mục (Banking:&lt;mã&gt;:…) – đọc bởi BankGateway.</summary>
+    private static IEnumerable<SettingDefinition> Banking()
+    {
+        const string group = "Ngân hàng (chi lương)";
+        foreach (var bank in Ems.SharedKernel.Banking.BankCatalog.All)
+        {
+            var key = $"Banking:{bank.Code}:";
+            var l = BankLabels[bank.Code];
+            yield return new(key + "Mode", group, l[0], SettingKind.Select,
+                "Off = tắt (chỉ tệp chi lương); Direct = API trực tiếp; Aggregator = qua trung gian; Simulator = giả lập.", "Off",
+                ["Off", "Direct", "Aggregator", "Simulator"]);
+            yield return new(key + "Provider", group, l[1], SettingKind.Text, "Chỉ dùng với Aggregator: tên bộ kết nối của nhà cung cấp.");
+            yield return new(key + "BaseUrl", group, l[2], SettingKind.Url, "Theo tài liệu kết nối ngân hàng/nhà cung cấp cấp cho bệnh viện.");
+            yield return new(key + "ClientId", group, l[3], SettingKind.Text);
+            yield return new(key + "ClientSecret", group, l[4], SettingKind.Secret);
+            yield return new(key + "DebitAccount", group, l[5], SettingKind.Text, "Tài khoản của bệnh viện dùng để chi lương.");
+            yield return new(key + "TimeoutSeconds", group, l[6], SettingKind.Number, null, "30", Min: 5, Max: 300);
+        }
+    }
 
     public static SettingDefinition? Find(string key) => All.FirstOrDefault(d => d.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 }

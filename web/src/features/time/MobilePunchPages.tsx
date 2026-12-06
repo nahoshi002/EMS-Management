@@ -16,6 +16,7 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
 import { tx } from '@/i18n';
+import { AuthImageModal } from './FacePages';
 
 type Zone = Schemas['AttendanceGeofenceDto'];
 type Punch = Schemas['MobilePunchViewDto'];
@@ -60,7 +61,7 @@ export function GeofencesPage() {
           dataSource={q.data ?? []}
           columns={[
             { title: t.code, dataIndex: 'code', render: (v: string) => <Typography.Text code>{v}</Typography.Text> },
-            { title: t.name, render: (_, z) => <>{z.name}<div style={{ color: '#888', fontSize: 12 }}>{z.departmentId ? departments.name(z.departmentId) : ''}</div></> },
+            { title: t.name, render: (_, z) => <>{z.name}<div style={{ color: 'var(--ems-text-secondary)', fontSize: 12 }}>{z.departmentId ? departments.name(z.departmentId) : ''}</div></> },
             {
               title: `${t.latitude}, ${t.longitude}`,
               render: (_, z) => <a href={mapUrl(z.latitude, z.longitude)} target="_blank" rel="noreferrer">{z.latitude}, {z.longitude}</a>,
@@ -144,6 +145,7 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
   const [employeeId, setEmployeeId] = useState<string | undefined>();
   const [rejecting, setRejecting] = useState<Punch | null>(null);
   const [viewing, setViewing] = useState<Punch | null>(null);
+  const [selfie, setSelfie] = useState<Punch | null>(null);
   const zones = useQuery({ queryKey: ["geofences", false], enabled: can(P.geofence.read),
     queryFn: () => unwrap(api.GET("/api/v1/Attendance_Geofence", { params: { query: { Include_Inactive: false } } })) });
   const mapKey = useMapConfig().data?.googleApiKey;
@@ -189,7 +191,7 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
             render: (_, r) => (
               <>
                 {r.geofenceName ?? '—'}
-                {r.punch.distanceMeters != null && <div style={{ color: '#888', fontSize: 12 }}>{t.distance}: {t.meters(r.punch.distanceMeters)}</div>}
+                {r.punch.distanceMeters != null && <div style={{ color: 'var(--ems-text-secondary)', fontSize: 12 }}>{t.distance}: {t.meters(r.punch.distanceMeters)}</div>}
               </>
             ),
           },
@@ -204,7 +206,21 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
               </>
             ),
           },
-          { title: t.reason, render: (_, r) => r.punch.reviewReason ? <Tag color="orange">{t.reasons[r.punch.reviewReason] ?? r.punch.reviewReason}</Tag> : '' },
+          {
+            // Nhiều lý do ghép bằng dấu phẩy (vd ngoài vùng + không khớp mặt – 2026-12-06).
+            title: t.reason,
+            render: (_, r) => (r.punch.reviewReason ?? '').split(',').filter(Boolean).map((x) => <Tag key={x} color="orange">{t.reasons[x] ?? x}</Tag>),
+          },
+          {
+            title: t.face,
+            render: (_, r) => r.face && (
+              <Space direction="vertical" size={2}>
+                <Tag color={r.face.result === 'Matched' ? 'green' : 'red'}>{t.faceResults[r.face.result] ?? r.face.result}</Tag>
+                {r.face.score != null && <span style={{ fontSize: 12, color: 'var(--ems-text-secondary)' }}>{t.score(`${Math.round(r.face.score * 100)}%`)}</span>}
+                {r.face.hasSelfie && can(P.face.viewSelfie) && <a onClick={() => setSelfie(r)}>{t.viewSelfie}</a>}
+              </Space>
+            ),
+          },
           {
             title: t.status,
             render: (_, r) => (
@@ -232,6 +248,8 @@ function PunchList({ pendingOnly }: { pendingOnly: boolean }) {
             points={[{ key: viewing.punch.id, latitude: viewing.punch.latitude, longitude: viewing.punch.longitude, title: tx.maps.punchPoint }]} />
         )}
       </Modal>
+      <AuthImageModal path={selfie ? `/api/v1/Mobile_Punch/${selfie.punch.id}/Selfie` : null}
+        title={selfie ? t.selfieTitle(`${selfie.employeeCode} · ${formatDateTime(selfie.punch.occurredAt)}`) : ""} note={t.selfieAudit} onClose={() => setSelfie(null)} />
       <ReasonModal
         open={rejecting !== null}
         title={rejecting ? `${t.reject} · ${rejecting.employeeCode} · ${formatDateTime(rejecting.punch.occurredAt)}` : ''}
@@ -261,7 +279,7 @@ function GeofenceMapField({ others }: { others: Zone[] }) {
   return (
     <Form.Item label={tx.maps.title} extra={tx.maps.pickHint}>
       <GoogleMap height={320}
-        circles={others.map((z) => ({ key: z.id, name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters, color: '#8c8c8c' }))}
+        circles={others.map((z) => ({ key: z.id, name: z.name, latitude: z.latitude, longitude: z.longitude, radiusMeters: z.radiusMeters, color: 'var(--ems-text-secondary)' }))}
         editable={has ? { key: 'edit', name: '', latitude: latitude!, longitude: longitude!, radiusMeters: radius } : null}
         onEdit={(v) => form.setFieldsValue({ latitude: v.latitude, longitude: v.longitude, radiusMeters: Math.min(5000, Math.max(10, v.radiusMeters)) })} />
     </Form.Item>

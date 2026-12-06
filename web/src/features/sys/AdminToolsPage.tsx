@@ -11,6 +11,7 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { UserSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { ClientTable } from '@/shared/ClientTable';
+import { ReadableValue } from '@/shared/readable';
 import { tx } from '@/i18n';
 
 const t = tx.adminTools;
@@ -197,7 +198,7 @@ function RecordDrawer({ table, id, reason, level, onClose }: { table: string; id
                     ? <Form.Item name={['values', f.column]} noStyle><ValueInput field={f} /></Form.Item>
                     : f.masked
                       ? <Tag>{t.masked}</Tag>
-                      : <Typography.Text>{r.values[f.column] ?? <Typography.Text type="secondary">{t.empty}</Typography.Text>}</Typography.Text>,
+                      : <ReadableValue value={r.values[f.column]} empty={<Typography.Text type="secondary">{t.empty}</Typography.Text>} />,
                 },
               ]}
             />
@@ -424,7 +425,7 @@ function LogTab() {
           { title: t.actor, dataIndex: 'actor', width: 200 },
           { title: t.logAction, dataIndex: 'action', width: 150, render: (a: string) => t.logActions[a] ?? a },
           { title: t.resource, width: 260, render: (_, e) => <><div>{e.resourceType}</div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{e.resourceId}</Typography.Text></> },
-          { title: t.details, dataIndex: 'details', ellipsis: true, render: (d?: string | null) => d && <Typography.Text style={{ fontSize: 12 }}>{d}</Typography.Text> },
+          { title: t.details, dataIndex: 'details', render: (d?: string | null) => d && <div style={{ fontSize: 12 }}><ReadableValue value={d} /></div> },
         ]}
       />
     </>

@@ -25,7 +25,7 @@ export const NOTIFICATION_CATEGORIES = ['Case', 'Document', 'Personnel', 'Schedu
 
 const CATEGORY_META: Record<string, { icon: ReactNode; color: string }> = {
   Case: { icon: <CustomerServiceOutlined />, color: '#d4380d' },
-  Document: { icon: <FileTextOutlined />, color: '#1765ad' },
+  Document: { icon: <FileTextOutlined />, color: 'var(--ems-primary)' },
   Personnel: { icon: <TeamOutlined />, color: '#722ed1' },
   Schedule: { icon: <ScheduleOutlined />, color: '#08979c' },
   Equipment: { icon: <ToolOutlined />, color: '#ad6800' },

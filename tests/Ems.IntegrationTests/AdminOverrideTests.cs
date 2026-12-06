@@ -58,7 +58,8 @@ public sealed class AdminOverrideTests(EmsApiFixture api)
 
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/v1/Admin_Override/Tables")).StatusCode); // ADMIN không mặc nhiên có
 
-        var tool = await OverrideClientAsync("ovr_it", "SYS.Override.Edit");
+        // Chốt bảo mật 2026-12-06: ngoài quyền vượt quyền, bảng cần quyền đọc riêng (đơn vị → ORG.Department.Read).
+        var tool = await OverrideClientAsync("ovr_it", "SYS.Override.Edit", "ORG.Department.Read");
         var tables = await tool.GetFromJsonAsync<JsonElement>("/api/v1/Admin_Override/Tables");
         var keys = tables.EnumerateArray().Select(t => t.GetProperty("key").GetString()).ToHashSet();
         Assert.Contains("Organization.Department", keys);

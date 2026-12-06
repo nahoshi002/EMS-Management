@@ -21,6 +21,7 @@ internal sealed partial class UserPreferenceConfiguration : IEntityTypeConfigura
         builder.Property(x => x.CompanyId).HasColumnName("Company_ID");
         builder.Property(x => x.UserId).HasColumnName("User_ID");
         builder.Property(x => x.Language).HasColumnName("User_Preference_Language").HasMaxLength(10).IsRequired();
+        builder.Property(x => x.Theme).HasColumnName("User_Preference_Theme").HasMaxLength(10);
         builder.Property(x => x.CreatedAt).HasColumnName("User_Preference_Created_At");
         builder.Property(x => x.CreatedByUserId).HasColumnName("User_Preference_Created_By_User_ID");
         builder.Property(x => x.UpdatedAt).HasColumnName("User_Preference_Updated_At");

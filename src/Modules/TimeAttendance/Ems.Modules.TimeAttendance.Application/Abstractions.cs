@@ -28,6 +28,10 @@ public interface ITimeDbContext : IUnitOfWork
     DbSet<ShiftSwapRequest> ShiftSwapRequests { get; }
     DbSet<AttendanceGeofence> AttendanceGeofences { get; }
     DbSet<MobilePunch> MobilePunches { get; }
+    DbSet<EmployeeFaceProfile> EmployeeFaceProfiles { get; }
+    DbSet<BiometricConsent> BiometricConsents { get; }
+    DbSet<FaceChallenge> FaceChallenges { get; }
+    DbSet<MobilePunchFace> MobilePunchFaces { get; }
 }
 
 /// <summary>
@@ -138,6 +142,14 @@ public static class TimePermissions
     /// <summary>Quản lý xem lượt chấm điện thoại và duyệt lượt ngoài vùng/vị trí giả – phạm vi theo đơn vị.</summary>
     [PermissionInfo("Duyệt chấm công điện thoại", "Xem lượt chấm công bằng điện thoại của nhân viên trong phạm vi; chấp nhận hoặc loại lượt ngoài vùng hay vị trí giả.")]
     public const string MobilePunchReview = "TIME.MobilePunch.Review";
+
+    /// <summary>Chấm công khuôn mặt (2026-12-06): duyệt, từ chối, thu hồi mẫu khuôn mặt nhân viên tự đăng ký; xem ảnh mẫu (có nhật ký).</summary>
+    [PermissionInfo("Quản lý mẫu khuôn mặt", "Duyệt, từ chối, thu hồi mẫu khuôn mặt chấm công của nhân viên trong phạm vi; xem ảnh mẫu (mỗi lần xem ghi nhật ký).", Sensitive = true)]
+    public const string FaceManage = "TIME.Face.Manage";
+
+    /// <summary>Xem ảnh chụp của lượt chấm chờ duyệt do không khớp mặt (2026-12-06: chỉ người duyệt, mỗi lần xem ghi nhật ký).</summary>
+    [PermissionInfo("Xem ảnh chấm công khuôn mặt", "Xem ảnh chụp lúc chấm của lượt chờ duyệt do không khớp mặt, chưa đăng ký hoặc không qua thử thách; mỗi lần xem ghi nhật ký.", Sensitive = true)]
+    public const string FaceViewSelfie = "TIME.Face.ViewSelfie";
 }
 
 internal sealed class TimePermissionProvider() : ConstantsPermissionProvider(typeof(TimePermissions));

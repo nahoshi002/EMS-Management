@@ -8,11 +8,12 @@ using Ems.SharedKernel.Contracts;
 
 namespace Ems.Modules.Security.Contracts;
 
-/// <summary>Bản đọc của [Security].[User_Preference] – Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này.</summary>
+/// <summary>Bản đọc của [Security].[User_Preference] – Tùy chọn cá nhân của tài khoản: ngôn ngữ giao diện (vi/en) – web, app, thông báo, email hệ thống gửi theo ngôn ngữ này; chế độ sáng/tối.</summary>
 public sealed record UserPreferenceDto(
     Guid Id,
     Guid UserId,
     string Language,
+    string? Theme,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     string RowVersion) : IVersionedDto;

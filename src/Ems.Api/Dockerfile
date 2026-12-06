@@ -5,6 +5,9 @@ WORKDIR /repo
 COPY src/ src/
 RUN dotnet restore src/Ems.Api/Ems.Api.csproj
 RUN dotnet publish src/Ems.Api/Ems.Api.csproj -c Release -o /app --no-restore -p:UseAppHost=false
+# Chấm công khuôn mặt (ADR-0014): mô hình OpenCV Zoo (YuNet MIT, SFace Apache-2.0) tải lúc build, kiểm SHA-256 – không đưa vào git.
+COPY tools/face-models/download.sh /tmp/download-face-models.sh
+RUN sh /tmp/download-face-models.sh /app/face-models
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

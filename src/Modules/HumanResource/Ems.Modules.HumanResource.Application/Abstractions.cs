@@ -25,6 +25,8 @@ public interface IHumanResourceDbContext : IUnitOfWork
 
     DbSet<EmployeeChangeRequest> EmployeeChangeRequests { get; }
     DbSet<EmployeePhoto> EmployeePhotos { get; }
+    DbSet<EmployeeIdentityCheck> EmployeeIdentityChecks { get; }
+    DbSet<EmployeeBankAccount> EmployeeBankAccounts { get; }
 }
 
 /// <summary>Mã quyền của HR (vai trò "Nhân sự" theo sổ 06).</summary>
@@ -50,6 +52,10 @@ public static class HumanResourcePermissions
         /// <summary>FR-IAM-005: xem/sửa Employee_Identity_Number. Không cấp mặc định cho ADMIN (BR-IAM-02).</summary>
         [PermissionInfo("Xem số định danh nhân viên", "Hiện số CCCD/định danh trong hồ sơ, danh sách và tệp xuất (mặc định bị che).", Sensitive = true)]
         public const string Identity = "HR.Employee.Identity";
+
+        /// <summary>Bước 7 (2026-12-06, B8): xem đủ số tài khoản nhận lương. Không cấp mặc định cho ADMIN (AC12).</summary>
+        [PermissionInfo("Xem số tài khoản nhận lương", "Hiện đủ số tài khoản ngân hàng nhận lương của nhân viên (mặc định chỉ hiện 4 số cuối).", Sensitive = true)]
+        public const string BankAccount = "HR.Employee.BankAccount";
     }
 
     public static class EmployeeAssignment
@@ -144,6 +150,7 @@ internal sealed class HumanResourcePermissionProvider : IPermissionDefinitionPro
         PermissionDefinition.FromCode(HumanResourcePermissions.Employee.Submit),
         PermissionDefinition.FromCode(HumanResourcePermissions.Employee.Report),
         PermissionDefinition.FromCode(HumanResourcePermissions.Employee.Identity, sensitiveField: "Employee_Identity_Number"),
+        PermissionDefinition.FromCode(HumanResourcePermissions.Employee.BankAccount, sensitiveField: "Employee_Bank_Account_Number"),
         PermissionDefinition.FromCode(HumanResourcePermissions.EmployeeAssignment.Manage),
         .. new[]
         {

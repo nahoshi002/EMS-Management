@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { Card, colors, Empty, ErrorText, InfoLine, Loading, Screen, Tag, SearchBox, Muted, ShowMore } from '@/components/ui';
 import { tx, locale } from '@/i18n';
 import { useSearchList, usePullRefresh } from '@/lib/listSearch';
+import { themedStyles } from '@/lib/theme';
 
 const money = (v: number) => tx.misc.money(Math.round(v).toLocaleString(locale()));
 type Slip = Schemas['PayslipDto'];
@@ -67,15 +68,15 @@ function SlipCard({ slip: s, initiallyOpen }: { slip: Slip; initiallyOpen: boole
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   net: { backgroundColor: colors.primarySoft, borderRadius: 12, padding: 14, alignItems: 'center' },
   netLabel: { fontSize: 13, color: colors.primary, fontWeight: '600' },
   netValue: { fontSize: 28, fontWeight: '800', color: colors.navy, marginTop: 2 },
   split: { flexDirection: 'row', gap: 10 },
-  splitCell: { flex: 1, backgroundColor: '#f8fafc', borderRadius: 10, padding: 10 },
+  splitCell: { flex: 1, backgroundColor: colors.subtle, borderRadius: 10, padding: 10 },
   splitLabel: { fontSize: 12, color: colors.muted },
   splitValue: { fontSize: 16, fontWeight: '700', marginTop: 2 },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6 },
   toggleText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
   group: { fontSize: 12, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', marginTop: 8 },
-});
+}));

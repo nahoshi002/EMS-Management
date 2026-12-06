@@ -56,6 +56,9 @@ export function SmartCaSignModal({
   });
   const info = status.data;
   const finished = !!info && !ACTIVE.includes(info.status);
+  // Chốt bảo mật 2026-12-06: chỉ ký bằng số định danh của chính mình – máy chủ trả số CCCD trên hồ sơ của người dùng, ô nhập điền sẵn và khóa.
+  const ownId = availability.data?.signerIdNumber ?? null;
+  const cannotSign = !!availability.data && !ownId;
 
   const [notified, setNotified] = useState<string | null>(null);
   if (info && finished && notified !== info.id) {
@@ -107,18 +110,19 @@ export function SmartCaSignModal({
             ]
           : [
               <Button key="cancel" onClick={close}>{tx.common.cancel}</Button>,
-              <Button key="ok" type="primary" loading={busy} onClick={() => form.submit()}>{t.start}</Button>,
+              <Button key="ok" type="primary" loading={busy} disabled={cannotSign} onClick={() => form.submit()}>{t.start}</Button>,
             ]
       }
     >
       <Typography.Paragraph strong>{subject}</Typography.Paragraph>
       {availability.data?.simulated && <Alert type="warning" showIcon message={t.simulated} style={{ marginBottom: 12 }} />}
       {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} />}
-      {!requestId && (
-        <Form form={form} layout="vertical" onFinish={(v) => void submit(v)}>
-          <Form.Item name="signerIdNumber" label={t.idNumber} extra={t.idNumberHint}
-            rules={[{ required: true, whitespace: true, message: tx.common.required }, { pattern: /^[0-9A-Za-z-]{6,20}$/, message: t.idNumberHint }]}>
-            <Input autoComplete="off" maxLength={20} inputMode="numeric" autoFocus />
+      {!requestId && cannotSign && <Alert type="warning" showIcon message={t.noOwnId} style={{ marginBottom: 12 }} />}
+      {!requestId && !cannotSign && (
+        <Form form={form} layout="vertical" onFinish={() => void submit({ signerIdNumber: ownId ?? '' })} key={ownId ?? 'none'}
+          initialValues={{ signerIdNumber: ownId ?? '' }}>
+          <Form.Item name="signerIdNumber" label={t.idNumber} extra={t.ownIdHint}>
+            <Input autoComplete="off" maxLength={20} readOnly disabled />
           </Form.Item>
         </Form>
       )}

@@ -15,7 +15,7 @@ namespace Ems.IntegrationTests;
 [Collection(ApiCollection.Name)]
 public sealed class LanguageTests(EmsApiFixture api)
 {
-    private sealed record Me(string LoginName, string Language);
+    private sealed record Me(string LoginName, string Language, string Theme);
 
     [IntegrationFact]
     public async Task Errors_follow_accept_language_and_default_to_vietnamese()
@@ -86,5 +86,24 @@ public sealed class LanguageTests(EmsApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("/api/v1/Public/Translation/web/fr")).StatusCode);
 
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/v1/Me/Language", new { language = "vi" })).StatusCode);
+    }
+
+    /// <summary>Nền tối (2026-12-06): người dùng tự lưu Sáng/Tối/Theo máy vào tài khoản; chưa chọn = system; giá trị lạ → 400; chỉ sửa của chính mình.</summary>
+    [IntegrationFact]
+    public async Task User_saves_theme_on_the_account()
+    {
+        var admin = await api.ClientAsAsync("admin");
+        var created = await admin.PostAsJsonAsync("/api/v1/User", new { loginName = "theme_it", type = "Service" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var client = await api.ClientAsAsync("theme_it");
+        Assert.Equal("system", (await client.GetFromJsonAsync<Me>("/api/v1/Me"))!.Theme);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/v1/Me/Theme", new { theme = "Dark" })).StatusCode);
+        var me = await client.GetFromJsonAsync<Me>("/api/v1/Me");
+        Assert.Equal("dark", me!.Theme);
+        Assert.Equal("vi", me.Language); // tạo dòng tùy chọn mới không đổi ngôn ngữ mặc định
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/v1/Me/Theme", new { theme = "blue" })).StatusCode);
+        Assert.Equal("dark", (await client.GetFromJsonAsync<Me>("/api/v1/Me"))!.Theme);
+        Assert.Equal("system", (await admin.GetFromJsonAsync<Me>("/api/v1/Me"))!.Theme); // người khác không bị đổi
     }
 }

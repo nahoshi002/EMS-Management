@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, currentServer, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { Avatar, Button, ButtonRow, Card, colors, ErrorText, Loading, Muted, Notice, Row, Screen, Tag } from '@/components/ui';
 import { tx } from '@/i18n';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { usePullRefresh } from '@/lib/listSearch';
+import { themedStyles } from '@/lib/theme';
 
 /** Cá nhân: thẻ nhân viên, lối vào hồ sơ / phiếu lương / đơn nghỉ / đổi ca, máy chủ đang dùng, đăng xuất (hỏi lại trước khi đăng xuất). */
 export default function MeScreen() {
@@ -19,11 +21,23 @@ export default function MeScreen() {
   const e = profile.data?.employee;
   const name = e?.name ?? me?.loginName ?? '';
 
-  const links = [
+  // Bước 4 (2026-12-06): đủ chức năng tự phục vụ + công việc trên app; mục chỉ hiện khi có quyền (máy chủ vẫn kiểm mọi API).
+  const self = [
     { show: !!me?.employeeId, icon: 'id-card' as const, title: tx.me.profile, subtitle: tx.me.profileHint, href: '/profile' as const, tone: 'primary' as const },
+    { show: !!me?.employeeId, icon: 'create' as const, title: tx.requests.title, subtitle: tx.me.requestsHint, href: '/requests' as const, tone: 'primary' as const },
+    { show: !!me?.employeeId && can(P.mobilePunch.use), icon: 'scan' as const, title: tx.face.title, subtitle: tx.face.meHint, href: '/face' as const, tone: 'primary' as const },
     { show: can(P.payslip.read), icon: 'wallet' as const, title: tx.me.payslips, subtitle: tx.me.payslipsHint, href: '/payslips' as const, tone: 'success' as const },
+    { show: !!me?.employeeId && can(P.attendance.read), icon: 'today' as const, title: tx.attendance.title, subtitle: tx.me.attendanceHint, href: '/attendance' as const, tone: 'success' as const },
     { show: can(P.leave.create) || can(P.leave.read), icon: 'calendar' as const, title: tx.leave.title, subtitle: tx.time.leaveHint, href: '/leave' as const, tone: 'success' as const },
     { show: can(P.shiftSwap.create), icon: 'swap-horizontal' as const, title: tx.swaps.title, subtitle: tx.time.swapHint, href: '/swaps' as const, tone: 'warning' as const },
+    { show: true, icon: 'finger-print' as const, title: tx.signing.title, subtitle: tx.me.signingHint, href: '/signing' as const, tone: 'default' as const },
+  ].filter((l) => l.show);
+  const work = [
+    { show: !!me?.employeeId && can(P.roster.read), icon: 'people' as const, title: tx.roster.title, subtitle: tx.me.rosterHint, href: '/roster' as const, tone: 'primary' as const },
+    { show: can(P.timesheet.read) || can(P.timesheet.approve), icon: 'timer' as const, title: tx.timesheet.title, subtitle: tx.me.timesheetHint, href: '/timesheets' as const, tone: 'primary' as const },
+    { show: can(P.incident.report) || can(P.incident.read), icon: 'warning' as const, title: tx.incident.title, subtitle: tx.me.incidentHint, href: '/incidents' as const, tone: 'danger' as const },
+    { show: can(P.equipment.read), icon: 'construct' as const, title: tx.maintenance.title, subtitle: tx.me.maintenanceHint, href: '/maintenance' as const, tone: 'warning' as const },
+    { show: can(P.delegation.read) || can(P.delegation.manage), icon: 'person-add' as const, title: tx.delegation.title, subtitle: tx.me.delegationHint, href: '/delegations' as const, tone: 'default' as const },
   ].filter((l) => l.show);
 
   return (
@@ -44,13 +58,14 @@ export default function MeScreen() {
         {e?.email ? <Row icon="mail" title={e.email} subtitle={tx.me.email} last /> : null}
       </Card>
 
-      {links.length > 0 && (
-        <Card>
-          {links.map((l, i) => (
-            <Row key={l.href} icon={l.icon} iconTone={l.tone} title={l.title} subtitle={l.subtitle} onPress={() => router.push(l.href)} last={i === links.length - 1} />
+      {[{ title: tx.me.groupSelf, items: self }, { title: tx.me.groupWork, items: work }].filter((g) => g.items.length > 0).map((g) => (
+        <Card key={g.title} title={g.title}>
+          {g.items.map((l, i) => (
+            <Row key={l.href} icon={l.icon} iconTone={l.tone} title={l.title} subtitle={l.subtitle} onPress={() => router.push(l.href)} last={i === g.items.length - 1}
+              testID={`me-link-${l.href.slice(1)}`} />
           ))}
         </Card>
-      )}
+      ))}
 
       <Card>
         <Row icon="server" iconTone="default" title={tx.me.serverLabel} subtitle={currentServer()} last />
@@ -58,6 +73,10 @@ export default function MeScreen() {
 
       <Card title={tx.language.label} icon="language">
         <LanguageSwitch account />
+      </Card>
+
+      <Card title={tx.themeMode.label} icon="contrast">
+        <ThemeSwitch account />
       </Card>
 
       {confirming ? (
@@ -76,8 +95,8 @@ export default function MeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   name: { fontSize: 19, fontWeight: '700', color: colors.text },
   sub: { fontSize: 13, color: colors.muted },
-});
+}));

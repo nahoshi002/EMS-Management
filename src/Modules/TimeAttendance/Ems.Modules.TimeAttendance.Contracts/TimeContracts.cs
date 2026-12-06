@@ -225,10 +225,15 @@ public sealed record MobilePunchRequest(string ClientEventId, DateTimeOffset? Cl
 public sealed record MyGeofenceDto(Guid Id, string Name, decimal Latitude, decimal Longitude, int RadiusMeters);
 
 /// <summary>Lượt chấm kèm tên nhân viên và tên vùng gần nhất.</summary>
-public sealed record MobilePunchViewDto(MobilePunchDto Punch, string EmployeeCode, string EmployeeName, string? GeofenceName) : IVersionedDto
+/// <param name="Face">Kết quả kiểm tra khuôn mặt (2026-12-06) – null khi lượt chấm không kèm ảnh (chức năng tắt).</param>
+public sealed record MobilePunchViewDto(MobilePunchDto Punch, string EmployeeCode, string EmployeeName, string? GeofenceName,
+    MobilePunchFaceInfo? Face = null) : IVersionedDto
 {
     public string RowVersion => Punch.RowVersion;
 }
+
+/// <summary>Kết quả khuôn mặt của lượt chấm: Matched / Mismatch / Not_Enrolled / Liveness_Failed, điểm giống (0–1), có lưu ảnh không (chỉ lượt chờ duyệt).</summary>
+public sealed record MobilePunchFaceInfo(string Result, decimal? Score, bool HasSelfie);
 
 /// <summary>Duyệt lượt ngoài vùng: chấp nhận (ghi chú tùy chọn) hoặc loại (bắt buộc lý do).</summary>
 public sealed record ReviewMobilePunchRequest(string? Note);

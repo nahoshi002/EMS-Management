@@ -96,7 +96,7 @@ Menu gồm 3 mục: **Hồ sơ khiếu nại**, **Chính sách SLA**, **Báo cá
 
 ![Báo cáo khiếu nại](images/case-report.jpg)
 
-- **Đường dẫn:** Khiếu nại → Báo cáo khiếu nại
+- **Đường dẫn:** Báo cáo & thống kê → Khiếu nại
 - **Quyền:** `CASE.Report.Read` (Xem báo cáo khiếu nại).
 - **Làm gì được:** chọn kỳ, xem **Tiếp nhận**, **Đã đóng**, **Mở lại**, **TB phản hồi**, **TB giải quyết**, **Quá hạn đang mở**, **Vi phạm hạn phản hồi**, **Vi phạm hạn giải quyết**, **Chờ người gửi** (số hồ sơ, số phút), **Mức hài lòng TB**, **Không có SLA**; bảng đếm theo loại, ưu tiên, trạng thái, nhóm nguyên nhân, mức hài lòng.
 

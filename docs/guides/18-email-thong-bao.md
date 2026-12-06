@@ -67,6 +67,8 @@ Menu **Email** gồm: **Đợt gửi email**, **Mẫu email**, **Tin SMS / Zalo 
 
 ### Hàng chờ email
 
+![Hàng chờ email](images/eml-queue.jpg)
+
 - **Đường dẫn:** Email → Hàng chờ email
 - **Quyền:** `EML.EmailMessage.Read` để xem (trong phạm vi đợt gửi được giao); `EML.EmailMessage.Reconcile` để đối soát thư **Chưa rõ – cần đối soát**.
 - **Làm gì được:** xem MỌI thư hệ thống tạo ra – thư của các đợt gửi, thư hệ thống (cổng khách hàng…), thư **Gửi thử** từ Cấu hình hệ thống – trong một danh sách, thư mới nhất lên đầu, tự làm mới mỗi 15 giây.

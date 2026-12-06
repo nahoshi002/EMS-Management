@@ -72,10 +72,13 @@ public sealed partial class OfficeDocumentWriter(IOptions<PdfFontOptions> fonts)
         {
             var sheet = workbook.Worksheets.Add(SheetName(section.Title, names));
             var row = 1;
-            sheet.Cell(row, 1).SetValue(document.Sections.Count > 1 ? $"{document.Title} – {section.Title}" : document.Title);
-            sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(14);
-            foreach (var note in document.Notes) sheet.Cell(++row, 1).SetValue(note);
-            row += 2;
+            if (!document.DataOnly)
+            {
+                sheet.Cell(row, 1).SetValue(document.Sections.Count > 1 ? $"{document.Title} – {section.Title}" : document.Title);
+                sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(14);
+                foreach (var note in document.Notes) sheet.Cell(++row, 1).SetValue(note);
+                row += 2;
+            }
             var header = row;
             var columns = section.Table.Columns;
             for (var c = 0; c < columns.Count; c++) sheet.Cell(header, c + 1).SetValue(columns[c]);
@@ -340,8 +343,16 @@ internal sealed class EmsFontResolver(IReadOnlyDictionary<string, byte[]> faces)
 /// <summary>Đọc xlsx (trang tính đầu) cho nhập dữ liệu theo mẫu; dựng tệp mẫu xlsx.</summary>
 public sealed class ClosedXmlSpreadsheetReader : ISpreadsheetReader
 {
+    /// <summary>Chốt bảo mật 2026-12-06: tổng dung lượng giải nén tối đa (tệp nén 5 MB có thể bung ra hàng GB – "bom nén").</summary>
+    public const long MaxUncompressedBytes = 50L * 1024 * 1024;
+    /// <summary>Tỉ lệ nén tối đa của một phần trong tệp (xlsx thường 5–100 lần; bom nén từ hàng nghìn lần).</summary>
+    public const int MaxCompressionRatio = 1_000;
+    /// <summary>Số cột tối đa của trang tính nhập (mẫu nhập rộng nhất vài chục cột).</summary>
+    public const int MaxColumns = 100;
+
     public IReadOnlyList<(int Line, string[] Fields)> ReadFirstSheet(Stream content)
     {
+        EnsureNotZipBomb(content);
         XLWorkbook workbook;
         try
         {
@@ -357,6 +368,7 @@ public sealed class ClosedXmlSpreadsheetReader : ISpreadsheetReader
             var used = sheet.RangeUsed();
             if (used is null) return [];
             var lastColumn = used.LastColumn().ColumnNumber();
+            if (lastColumn > MaxColumns) throw new InvalidDataException(Texts.F("Trang tính có {0} cột – tối đa {1} cột.", lastColumn, MaxColumns));
             var rows = new List<(int, string[])>();
             HashSet<int>? dateColumns = null;
             foreach (var row in sheet.RowsUsed())
@@ -372,6 +384,38 @@ public sealed class ClosedXmlSpreadsheetReader : ISpreadsheetReader
             }
             return rows;
         }
+    }
+
+    /// <summary>Đọc mục lục zip (không giải nén) trước khi ClosedXML nạp cả tệp vào bộ nhớ: chặn tổng dung lượng giải nén và tỉ lệ nén bất thường.</summary>
+    public static void EnsureNotZipBomb(Stream content)
+    {
+        if (!content.CanSeek) return;
+        var start = content.Position;
+        string? problem = null;
+        try
+        {
+            using var zip = new System.IO.Compression.ZipArchive(content, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
+            long total = 0;
+            foreach (var entry in zip.Entries)
+            {
+                total += entry.Length;
+                if (total > MaxUncompressedBytes) { problem = Texts.T("Tệp xlsx giải nén quá lớn (trên 50 MB) – chia nhỏ tệp nhập."); break; }
+                if (entry.CompressedLength > 0 && entry.Length / entry.CompressedLength > MaxCompressionRatio)
+                {
+                    problem = Texts.T("Tệp xlsx có tỉ lệ nén bất thường – không nhận tệp này.");
+                    break;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            throw new InvalidDataException(Texts.T("Tệp không phải xlsx hợp lệ."), ex);
+        }
+        finally
+        {
+            content.Position = start;
+        }
+        if (problem is not null) throw new InvalidDataException(problem);
     }
 
     /// <summary>Giá trị ô thành chuỗi như trong CSV: ngày → yyyy-MM-dd (có giờ → ISO 8601 giờ Việt Nam), số → dạng InvariantCulture.</summary>

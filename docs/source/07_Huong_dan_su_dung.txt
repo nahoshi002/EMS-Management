@@ -28,7 +28,6 @@ Không có bảng Risk_Incident và Task_Dependency trong 105 thực thể hiệ
 4. Chỉnh sửa
 Mở Mermaid bằng công cụ hỗ trợ cú pháp classDiagram, erDiagram, sequenceDiagram và flowchart.
 Các tệp Mermaid và hình được xuất từ cùng mô hình cấu trúc; bố cục tự động của Mermaid sẽ khác bố cục SVG/PDF.
-Phiên làm việc này kiểm tra cấu trúc mã nguồn nhưng không chạy trình biên dịch Mermaid.
 Chữ trên SVG dùng DejaVu Sans hoặc Arial dự phòng; nhúng font phù hợp nếu xuất lại bằng công cụ khác.
 Sửa mô hình nghiệp vụ và kiểm tra lại bội số, điều kiện nhánh và các điểm chốt trước khi sinh tài liệu triển khai.
 

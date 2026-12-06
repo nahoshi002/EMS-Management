@@ -76,6 +76,7 @@ public sealed class PlatformModule : IModule
         MapSigning(api);
         OverrideEndpoints.MapOverride(api);
         WorkflowPolicyEndpoints.Map(api);
+        TranslationEndpoints.Map(api);
     }
 
     /// <summary>Module cấu hình (quyết định 2026-11-23): tham số tích hợp sửa trên màn hình, áp dụng ngay.</summary>
@@ -363,6 +364,11 @@ public sealed class PlatformModule : IModule
         tasks.MapGet("/", async ([FromQuery(Name = "Status")] WorkflowTaskStatus? status, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListMyWorkflowTasksQuery(status), ct)).ToOk(http))
             .WithSummary("Hàng đợi duyệt của tôi (kể cả việc được ủy quyền)");
+
+        tasks.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetWorkflowTaskDetailQuery(id), ct)).ToOk(http))
+            .Produces<WorkflowTaskDetailDto>()
+            .WithSummary("Chi tiết một việc duyệt: tóm tắt hồ sơ (che trường nhạy cảm theo quyền người xem) và lịch sử các bước – người được giao/được ủy quyền");
 
         tasks.MapPost("/{id:guid}/Decide", async (Guid id, DecideWorkflowTaskRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
             {

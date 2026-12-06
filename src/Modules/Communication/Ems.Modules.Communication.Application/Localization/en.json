@@ -25,6 +25,7 @@
   "Nhóm thông báo '{0}' không hợp lệ ({1}).": "Invalid notification group '{0}' ({1}).",
   "Nhập đủ cả từ ngày và đến ngày.": "Enter both the from date and the to date.",
   "Nền tảng là Android hoặc Ios.": "Platform must be Android or Ios.",
+  "Nội dung email tối đa 200.000 ký tự.": "The email body allows at most 200,000 characters.",
   "Quản lý Zalo OA": "Manage Zalo OA",
   "Quản lý mẫu email": "Manage email templates",
   "Soạn đợt gửi email": "Compose email campaigns",

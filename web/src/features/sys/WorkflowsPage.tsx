@@ -58,7 +58,7 @@ export function WorkflowsPage() {
         rowKey="id" loading={q.isFetching} dataSource={q.data ?? []} columns={[
         { title: tx.common.code, dataIndex: 'code', width: 160 },
         { title: tx.common.name, dataIndex: 'name' },
-        { title: tx.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => <>{t} <span style={{ color: '#888' }}>({resourceTypeLabel(t)})</span></> },
+        { title: tx.sys.resourceType, dataIndex: 'resourceType', render: (t: string) => <>{t} <span style={{ color: 'var(--ems-text-secondary)' }}>({resourceTypeLabel(t)})</span></> },
         { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string) => <StatusTag status={s} /> },
         {
           title: '', width: 210, render: (_, d) => (
@@ -100,7 +100,7 @@ function PlanSummary({ definition }: { definition: string }) {
           {s.minAmount != null && <Tag color="gold" style={{ marginLeft: 6 }}>≥ {s.minAmount.toLocaleString(locale())}</Tag>}
         </span>
       ))}
-      {plan.forbidSelfFinalApproval && <span style={{ color: '#888' }}>{tx.sys.forbidSelf}</span>}
+      {plan.forbidSelfFinalApproval && <span style={{ color: 'var(--ems-text-secondary)' }}>{tx.sys.forbidSelf}</span>}
     </Space>
   );
 }

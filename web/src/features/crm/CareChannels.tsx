@@ -99,7 +99,7 @@ export function CustomerMessagesTab({ customerId, contacts }: { customerId: stri
           { title: c.channel, dataIndex: 'channel', render: (v: string) => c.channels[v] ?? v },
           { title: c.to, render: (_, m) => `${m.contactName ?? ''} (${m.address})` },
           { title: c.body, dataIndex: 'body', ellipsis: true },
-          { title: tx.common.status, render: (_, m) => <><StatusTag status={m.status} />{m.lastError && <div style={{ color: '#cf1322', fontSize: 12 }}>{m.lastError}</div>}</> },
+          { title: tx.common.status, render: (_, m) => <><StatusTag status={m.status} />{m.lastError && <div style={{ color: 'var(--ems-danger)', fontSize: 12 }}>{m.lastError}</div>}</> },
           { title: tx.common.createdAt, dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
         ]} />
       <FormModal<{ channel: string; contactIds: string[]; body?: string; zaloTemplateId?: string }> open={sending} title={c.send} initialValues={{ channel: 'Sms' }}
@@ -161,7 +161,7 @@ export function ChannelMessagesPage() {
             { title: c.to, dataIndex: 'address' },
             { title: c.body, dataIndex: 'body', ellipsis: true },
             { title: c.source, render: (_, m) => m.sourceType },
-            { title: tx.common.status, render: (_, m) => <><StatusTag status={m.status} />{m.lastError && <div style={{ color: '#cf1322', fontSize: 12 }}>{m.lastError}</div>}</> },
+            { title: tx.common.status, render: (_, m) => <><StatusTag status={m.status} />{m.lastError && <div style={{ color: 'var(--ems-danger)', fontSize: 12 }}>{m.lastError}</div>}</> },
             { title: c.attempts, dataIndex: 'attemptCount' },
             { title: tx.common.createdAt, dataIndex: 'createdAt', render: (v: string) => formatDateTime(v) },
             { title: '', render: (_, m) => m.status === 'Failed' && can(P.channelMessage.manage) && <Button size="small" onClick={() => retry.mutate(m)}>{c.retry}</Button> },
@@ -292,7 +292,7 @@ export function ZaloTemplatesCard() {
         {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
         <ClientTable<Schemas['ZaloTemplateViewDto']> rowKey="id" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={10}
           columns={[
-            { title: z.templateName, render: (_, t) => <>{t.name}<div style={{ fontSize: 12, color: '#8c8c8c' }}>ID {t.zaloId}</div></> },
+            { title: z.templateName, render: (_, t) => <>{t.name}<div style={{ fontSize: 12, color: 'var(--ems-text-secondary)' }}>ID {t.zaloId}</div></> },
             { title: z.zaloStatus, render: (_, t) => (t.status === 'Removed' ? <Tag>{z.removed}</Tag> : <Tag color={t.zaloStatus === 'ENABLE' ? 'green' : 'orange'}>{t.zaloStatus ?? '—'}</Tag>) },
             { title: z.tag, dataIndex: 'tag', render: (v: string | null) => (v ? z.tags[v] ?? v : '—') },
             { title: z.price, dataIndex: 'price', render: (v: number | null) => (v != null ? tx.misc.price(v.toLocaleString(locale())) : '—') },
@@ -356,7 +356,7 @@ export function ZaloFollowersPage() {
           onReload={() => void q.refetch()} exportType="Zalo_Follower" exportParams={{ Search: search }}
           rowKey="userId" size="small" loading={q.isFetching} dataSource={q.data ?? []} pageSize={20}
           columns={[
-            { title: z.follower, render: (_, f) => <>{f.sharedName ?? '—'}<div style={{ fontSize: 12, color: '#8c8c8c' }}>ID {f.userId}</div></> },
+            { title: z.follower, render: (_, f) => <>{f.sharedName ?? '—'}<div style={{ fontSize: 12, color: 'var(--ems-text-secondary)' }}>ID {f.userId}</div></> },
             { title: z.sharedPhone, dataIndex: 'sharedPhone', render: (v: string | null) => v ?? '—' },
             { title: tx.common.status, render: (_, f) => <Tag color={f.status === 'Following' ? 'green' : 'default'}>{z.followerStatuses[f.status] ?? f.status}</Tag> },
             { title: z.lastInteraction, render: (_, f) => <InteractionCell at={f.lastInteractionAt} /> },

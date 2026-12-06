@@ -15,6 +15,8 @@ export const P = {
     submit: 'HR.Employee.Submit',
     /** FR-IAM-005: xem/sửa số định danh – không cấp mặc định cho ADMIN (BR-IAM-02). */
     identity: 'HR.Employee.Identity',
+    /** Bước 7: xem đủ số tài khoản nhận lương (mặc định che). */
+    bankAccount: 'HR.Employee.BankAccount',
     report: 'HR.Employee.Report',
   },
   /** Xem phân công theo HR.Employee.Read; thêm/kết thúc cần HR.EmployeeAssignment.Manage. */
@@ -109,6 +111,7 @@ export const P = {
   timeClock: { read: 'TIME.TimeClock.Read', manage: 'TIME.TimeClock.Manage' },
   geofence: { read: 'TIME.Geofence.Read', manage: 'TIME.Geofence.Manage' },
   mobilePunch: { use: 'TIME.MobilePunch.Use', review: 'TIME.MobilePunch.Review' },
+  face: { manage: 'TIME.Face.Manage', viewSelfie: 'TIME.Face.ViewSelfie' },
   roster: { read: 'TIME.Roster.Read', manage: 'TIME.Roster.Manage', submit: 'TIME.Roster.Submit' },
   shiftSwap: { read: 'TIME.ShiftSwap.Read', create: 'TIME.ShiftSwap.Create' },
   leave: { read: 'TIME.LeaveRequest.Read', create: 'TIME.LeaveRequest.Create', submit: 'TIME.LeaveRequest.Submit', cancel: 'TIME.LeaveRequest.Cancel' },
@@ -123,6 +126,9 @@ export const P = {
   payrollLine: { read: 'PAY.PayrollLine.Read' },
   payrollAdjustment: { create: 'PAY.PayrollAdjustment.Create', submit: 'PAY.PayrollAdjustment.Submit' },
   paymentBatch: { manage: 'PAY.PaymentBatch.Manage' },
+  /** Bước 7 (2026-12-06): mẫu tệp + xuất tệp chi lương; gửi lệnh chi qua API ngân hàng. */
+  bankFile: { manage: 'PAY.BankFile.Manage', export: 'PAY.BankFile.Export' },
+  bankTransfer: { send: 'PAY.BankTransfer.Send' },
   payslip: { read: 'PAY.Payslip.Read' },
   budget: { read: 'FIN.Budget.Read', manage: 'FIN.Budget.Manage', submit: 'FIN.Budget.Submit', report: 'FIN.Budget.Report' },
   financeRequest: { read: 'FIN.FinanceRequest.Read', create: 'FIN.FinanceRequest.Create', submit: 'FIN.FinanceRequest.Submit' },
@@ -176,5 +182,6 @@ export const P = {
   importBatch: { read: 'SYS.ImportBatch.Read', create: 'SYS.ImportBatch.Create' },
   integrationMessage: { read: 'SYS.IntegrationMessage.Read', reconcile: 'SYS.IntegrationMessage.Reconcile' },
   setting: { read: 'SYS.Setting.Read', manage: 'SYS.Setting.Manage' },
+  language: { manage: 'SYS.Language.Manage' },
   adminOverride: { read: 'SYS.Override.Read', workflow: 'SYS.Override.Workflow', edit: 'SYS.Override.Edit' },
 } as const;

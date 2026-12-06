@@ -8,7 +8,9 @@ import { useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
 import { useOpenParam } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { ChangeRequestModal, ChangeRequestTable, type ChangeRequestView } from './ChangeRequests';
-import { PhotoEditor } from '@/shared/EmployeePhoto';
+import { IdentityCheckModal } from './IdentityCheck';
+import { MyBankAccounts } from './BankAccount';
+import { PhotoEditor } from '@/shared/EmployeePhotoEditor';
 import { ClientTable } from '@/shared/ClientTable';
 import { tx } from '@/i18n';
 
@@ -17,11 +19,16 @@ export function MyProfilePage() {
   const departments = useDepartmentOptions();
   const positions = usePositionOptions();
   const [editing, setEditing] = useState<ChangeRequestView | 'new' | null>(null);
+  const [identity, setIdentity] = useState(false);
   const q = useQuery({ queryKey: ['myProfile'], queryFn: () => unwrap(api.GET('/api/v1/My_Profile')) });
   const p = q.data;
   const open = p?.changeRequests.some((r) => r.request.status === 'Draft' || r.request.status === 'Pending_Approval');
   return (
-    <Card title={tx.self.myProfile} extra={p && !open && <Button type="primary" onClick={() => setEditing('new')}>{tx.self.newRequest}</Button>}>
+    <Card title={tx.self.myProfile} extra={p && !open && <Space>
+      <Button onClick={() => setIdentity(true)}>{tx.self.identity.title}</Button>
+      <Button type="primary" onClick={() => setEditing('new')}>{tx.self.newRequest}</Button>
+    </Space>}>
+      <IdentityCheckModal open={identity} onClose={() => setIdentity(false)} />
       {q.error && (q.error instanceof ApiError && q.error.problem.errorCode === 'HR_NO_LINKED_EMPLOYEE'
         ? <Alert type="info" showIcon message={tx.self.noEmployee} />
         : <Alert type="error" showIcon message={errorMessage(q.error)} />)}
@@ -43,6 +50,9 @@ export function MyProfilePage() {
             {
               key: 'requests', label: `${tx.self.requests} (${p.changeRequests.length})`,
               children: <ChangeRequestTable rows={p.changeRequests} own onEdit={(r) => setEditing(r)} />,
+            },
+            {
+              key: 'bank', label: tx.self.bank.title, children: <MyBankAccounts canDeclare={!open} />,
             },
             {
               key: 'assignments', label: tx.self.assignments, children: (

@@ -1,5 +1,7 @@
 ﻿using Ems.BuildingBlocks.Infrastructure.DataCorrection;
+using Ems.BuildingBlocks.Application.Errors;
 using Ems.BuildingBlocks.Application.Exports;
+using Ems.BuildingBlocks.Application.Paging;
 using Ems.BuildingBlocks.Application.Messaging;
 using Ems.BuildingBlocks.Infrastructure;
 using Ems.BuildingBlocks.Web.Http;
@@ -40,6 +42,11 @@ public sealed class TimeAttendanceModule : IModule
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockMonitorJob>();
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, TimeClockPullJob>();
         services.AddScoped<Application.TimeClocks.ITimeClockConnector, TimeClocks.ZkTcpConnector>();
+        // Chấm công khuôn mặt (2026-12-06): OpenCV YuNet + SFace chạy trong tiến trình API – một bản dùng chung (nạp mô hình một lần).
+        services.AddOptions<Faces.FaceModelOptions>().Bind(configuration.GetSection(Faces.FaceModelOptions.SectionName));
+        services.AddSingleton<Application.MobilePunches.IFaceAnalyzer, Faces.OpenCvFaceAnalyzer>();
+        services.AddHealthChecks().AddCheck<Faces.FaceModelsHealthCheck>("face-models",
+            Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Degraded, tags: ["ready"]);
     }
 
     /// <summary>Giao thức đẩy của máy chấm công ZKTeco ở /iclock (chốt 2026-11-14).</summary>
@@ -50,6 +57,7 @@ public sealed class TimeAttendanceModule : IModule
         TimeClockEndpoints.MapAdmin(api);
         RosterEndpoints.Map(api);
         MobilePunchEndpoints.Map(api);
+        FacePunchEndpoints.Map(api); // chấm công khuôn mặt (2026-12-06)
 
         var shifts = api.MapResource("Work_Shift", "TIME");
         shifts.MapGet("/", async ([AsParameters] PageQueryParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -149,6 +157,7 @@ public sealed class TimeAttendanceModule : IModule
                 return (await sender.Send(new CreateAttendanceAdjustmentCommand(id, b.Reason, new AdjustmentValue(b.WorkedMinutes, b.ApprovedOvertimeMinutes, status)), ct))
                     .ToCreated(http, j => $"{Prefix}/Attendance/{id}");
             })
+            .Produces<AttendanceAdjustmentDto>(StatusCodes.Status201Created)
             .WithSummary("FR-TIME-005/006 · Giải trình/đề nghị điều chỉnh công hoặc giờ làm thêm (nháp)");
 
         var adjustments = api.MapResource("Attendance_Adjustment", "TIME");
@@ -160,6 +169,16 @@ public sealed class TimeAttendanceModule : IModule
         leaves.MapGet("/", async ([AsParameters] LeaveListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListLeaveRequestsQuery(p.ToPageRequest(), p.EmployeeId, p.Status, p.PendingApproval, p.Search, p.OnDate), ct)).ToOk(http))
             .WithSummary("Đơn nghỉ trong phạm vi quyền");
+        leaves.MapGet("/{id:guid}", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new ListLeaveRequestsQuery(new PageRequest(1, 1), null, null, Id: id), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                return result.Value.Items.FirstOrDefault() is { } leave
+                    ? Results.Ok(leave)
+                    : ProblemFactory.ToResult(http, CommonErrors.NotFound("Leave_Request"));
+            })
+            .Produces<LeaveRequestListItemDto>()
+            .WithSummary("Một đơn nghỉ trong phạm vi quyền (404 nếu không có hoặc ngoài phạm vi)");
         leaves.MapPost("/", async (SaveLeaveRequestRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateLeaveRequestCommand(b.EmployeeId, b.Type, b.StartAt, b.EndAt, b.Reason), ct))
                 .ToCreated(http, l => $"{Prefix}/Leave_Request/{l.Id}"))

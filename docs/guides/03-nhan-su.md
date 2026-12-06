@@ -72,6 +72,13 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
 - **Đường dẫn:** Nhân sự → Đề nghị sửa thông tin
 - **Quyền:** `HR.Employee.Read` (Xem hồ sơ nhân viên) – xem đề nghị của nhân viên trong phạm vi. Việc duyệt làm ở **Việc cần duyệt**.
 - **Làm gì được:** lọc **Trạng thái** (mặc định Chờ duyệt); xem **Nhân viên**, các trường đổi dạng "giá trị cũ → giá trị mới", **Lý do**, **Chứng từ** (bấm tên tệp để tải), **Lập lúc**. Màn hình này chỉ để theo dõi, không sửa.
+- **Đề nghị kèm xác thực CCCD:** bấm **Xem xác thực CCCD** để đối chiếu:
+  - nguồn dữ liệu (**Quét QR trên app**, **Đọc QR từ ảnh**, **Không đọc được QR**) và thông tin đọc từ QR;
+  - bảng **Khác với hồ sơ** (số CCCD, họ tên, ngày sinh);
+  - ảnh mặt trước và mặt sau thẻ.
+
+  Cần quyền `HR.Employee.Identity` mới thấy số CCCD/địa chỉ đầy đủ và ảnh thẻ; mỗi lần xem ảnh được ghi nhật ký.
+  Trong hộp **Quyết định duyệt** cũng có nút này.
 - **Trạng thái:** **Nháp**, **Chờ duyệt**, **Đã duyệt** (đã áp vào hồ sơ gốc), **Đã hủy**.
 
 ### Hồ sơ của tôi
@@ -88,12 +95,36 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
   3. Nếu sửa họ tên, ngày sinh hoặc CCCD (cột Chứng từ hiện **Cần chứng từ**): bấm **Tải chứng từ** (PDF, PNG, JPG).
   4. Bấm **Trình duyệt**. Hồ sơ gốc chỉ thay đổi sau khi được duyệt; nếu bị trả lại, đề nghị quay về Nháp để sửa.
   5. Khi còn Nháp có thể **Sửa** hoặc **Hủy**.
+- **Xác thực CCCD** (2026-12-06):
+  1. Bấm **Xác thực CCCD**.
+  2. Chọn ảnh **Mặt trước** và **Mặt sau** thẻ (JPEG/PNG, tối đa 6 MB mỗi ảnh; chụp rõ, không lóa, đủ 4 góc).
+  3. Giữ tích **Đề nghị sửa hồ sơ theo thẻ nếu khác** nếu muốn hồ sơ được sửa theo thẻ. Bỏ tích thì chỉ xác thực thẻ, không đổi hồ sơ.
+  4. Bấm **Gửi ảnh**. Hệ thống đọc mã QR trên thẻ, so với hồ sơ và lập một đề nghị **Nháp**:
+     - các trường thẻ khác hồ sơ được đưa vào đề nghị;
+     - ảnh ghép hai mặt là chứng từ.
+
+     Không đọc được QR thì đề nghị vẫn được lập để Nhân sự đối chiếu trên ảnh.
+  5. Bấm **Trình duyệt** ở bảng đề nghị. Khi được duyệt, hồ sơ được sửa theo thẻ (nếu có) và lần xác thực chuyển **Đã xác minh**.
+
+  Đề nghị CCCD không có nút Sửa/Tải chứng từ; muốn làm lại thì **Hủy** rồi gửi ảnh mới.
+  Trên app điện thoại có thể quét QR trực tiếp (xem hướng dẫn 20).
+
+### Tài khoản nhận lương
+
+- **Nhân viên** (Hồ sơ của tôi → thẻ **Tài khoản nhận lương**):
+  1. Bấm **Khai tài khoản nhận lương**: chọn ngân hàng (Agribank, VietinBank, BIDV, Vietcombank), **Số tài khoản** (6–19 chữ số), **Tên chủ tài khoản** → OK.
+     - Nếu ngân hàng đã kết nối API, hệ thống tra tên chủ tài khoản. Tên khác họ tên nhân viên hoặc ngân hàng báo không khớp **chỉ là cảnh báo**, không chặn.
+  2. Ở bảng đề nghị: **Tải chứng từ** có tên chủ tài khoản (ảnh thẻ ngân hàng/sao kê) → **Trình duyệt**.
+  3. Duyệt xong: tài khoản mới **Đang dùng**, tài khoản cũ **Ngừng dùng** (giữ lịch sử, không xóa).
+- **Nhân sự / người duyệt:** bấm **Xem tài khoản nhận lương** ở bảng đề nghị hoặc trong hộp **Quyết định duyệt** để xem ngân hàng, số tài khoản, kết quả tra tên.
+  Hồ sơ nhân viên có thẻ **Tài khoản nhận lương**.
+- **Quyền:** `HR.Employee.BankAccount` (Xem số tài khoản nhận lương – nhạy cảm) mới thấy đủ số; không có quyền chỉ thấy 4 số cuối. Chủ tài khoản luôn thấy số của mình.
 
 ### Báo cáo nhân sự
 
 ![Báo cáo nhân sự](images/hr-report.jpg)
 
-- **Đường dẫn:** Nhân sự → Báo cáo nhân sự.
+- **Đường dẫn:** Báo cáo & thống kê → Nhân sự.
 - **Quyền:** `HR.Employee.Report` (Xem báo cáo nhân sự).
 - **Làm gì được:** xem số liệu chính, biểu đồ nhân sự theo đơn vị (phân công chính), vào/ra theo đơn vị và bảng hồ sơ thiếu thông tin;
   **Tải CSV**. Đơn vị hiện kèm mã để phân biệt đơn vị trùng tên.
@@ -110,6 +141,10 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
 - Thử việc: mỗi nhân viên chỉ một đợt đang mở; Đạt cần đánh giá đã duyệt + quyết định chuyển chính thức đã duyệt; trạng thái đổi khi tới ngày hiệu lực (FR-HR-002, UAT-017, chốt 2026-11-13).
 - Đề nghị sửa thông tin: chỉ họ tên, ngày sinh, email, điện thoại, CCCD; sửa giấy tờ cần chứng từ, email/điện thoại chỉ cần lý do; hồ sơ gốc đổi sau duyệt (FR-HR-008, UAT-024).
 - Ảnh đại diện tối đa 2 MB, đổi là hiện ngay (chốt 2026-11-14).
+- Xác thực CCCD (chốt 2026-12-06):
+  - QR đọc trên máy chủ EMS, ảnh không gửi ra ngoài;
+  - hồ sơ chỉ đổi sau khi duyệt (FR-HR-008);
+  - số CCCD, địa chỉ và ảnh thẻ là dữ liệu hạn chế (FR-IAM-005); người khác chủ thẻ xem ảnh đều được ghi nhật ký.
 
 ## Lỗi thường gặp
 
@@ -124,7 +159,10 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
 | Nhân viên đang có đợt thử việc chưa kết thúc. | Mở đợt thứ hai | Kết luận/hủy đợt cũ |
 | Kết luận đạt cần đánh giá thử việc đã duyệt… | Chưa có đánh giá đã duyệt | Hoàn tất đánh giá trước |
 | Đã có đề nghị sửa thông tin chưa hoàn tất (nháp hoặc chờ duyệt). | Đề nghị cũ chưa xong | Sửa/trình/hủy đề nghị cũ |
-| Sửa họ tên, ngày sinh hoặc số CCCD cần chứng từ đính kèm (UAT-024). | Chưa tải chứng từ | Bấm **Tải chứng từ** rồi trình |
+| Sửa họ tên, ngày sinh, số CCCD hoặc tài khoản nhận lương cần chứng từ đính kèm (UAT-024). | Chưa tải chứng từ | Bấm **Tải chứng từ** rồi trình |
 | Ảnh tối đa 2 MB. / Chỉ nhận ảnh JPEG, PNG hoặc WebP. | Ảnh không hợp lệ | Chọn ảnh khác |
+| Số tài khoản chỉ gồm chữ số, dài 6–19 số. | Nhập sai số tài khoản | Nhập lại đúng số |
+| Cần ảnh cả mặt trước và mặt sau CCCD (ảnh JPEG/PNG ≤ 6 MB). | Thiếu một mặt, ảnh quá lớn hoặc không phải JPEG/PNG | Chọn đủ hai ảnh hợp lệ |
+| Mã QR không đúng định dạng CCCD… / Số CCCD trong mã QR phải gồm 12 chữ số. | App quét nhầm mã khác | Chụp lại, để riêng mã QR của thẻ trong khung |
 | Tài khoản chưa gắn hồ sơ nhân viên. | Tài khoản chưa nối hồ sơ | Báo quản trị gắn nhân viên cho tài khoản |
 | Hồ sơ đã được người khác thay đổi | Dữ liệu đã bị người khác sửa – tải lại rồi sửa lại | **Lấy bản mới vào biểu mẫu** rồi nhập lại |

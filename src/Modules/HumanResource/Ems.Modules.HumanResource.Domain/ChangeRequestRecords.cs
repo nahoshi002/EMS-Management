@@ -13,10 +13,13 @@ public static class ChangeFields
     public const string Phone = "Phone";
     public const string IdentityNumber = "IdentityNumber";
 
+    /// <summary>Tài khoản nhận lương (bước 7 – 2026-12-06): chỉ lập qua đề nghị riêng (không tự nhập ở đề nghị thường), luôn cần chứng từ.</summary>
+    public const string BankAccount = "BankAccount";
+
     public static readonly IReadOnlySet<string> All = new HashSet<string> { Name, BirthDate, Email, Phone, IdentityNumber };
 
     /// <summary>Sửa thông tin giấy tờ cần chứng từ DOC; email/điện thoại chỉ cần lý do (chốt 2026-11-13).</summary>
-    public static readonly IReadOnlySet<string> NeedEvidence = new HashSet<string> { Name, BirthDate, IdentityNumber };
+    public static readonly IReadOnlySet<string> NeedEvidence = new HashSet<string> { Name, BirthDate, IdentityNumber, BankAccount };
 }
 
 /// <summary>Một trường đổi: giá trị cũ (chốt lại lúc duyệt) và giá trị mới, dạng chuỗi (ngày: yyyy-MM-dd; trống = xóa).</summary>
@@ -97,7 +100,7 @@ public static class ChangeRequestErrors
         "Chỉ đề nghị sửa họ tên, ngày sinh, email, điện thoại, số CCCD (FR-HR-008).");
 
     public static readonly Error EvidenceRequired = Error.BusinessRule("HR_CHANGE_REQUEST_EVIDENCE_REQUIRED",
-        "Sửa họ tên, ngày sinh hoặc số CCCD cần chứng từ đính kèm (UAT-024).");
+        "Sửa họ tên, ngày sinh, số CCCD hoặc tài khoản nhận lương cần chứng từ đính kèm (UAT-024).");
 
     public static readonly Error NoLinkedEmployee = Error.BusinessRule("HR_NO_LINKED_EMPLOYEE", "Tài khoản chưa gắn hồ sơ nhân viên.");
 

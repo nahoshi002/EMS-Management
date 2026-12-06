@@ -47,7 +47,7 @@ export function CaseSlaTab({ sla, incidents }: { sla: Sla | null; incidents: Sch
           </Descriptions>
           <ClientTable size="small" rowKey="id" dataSource={sla.events} columns={[
             { title: tx.labels.thoiDiem, dataIndex: 'occurredAt', width: 160, render: formatDateTime },
-            { title: tx.labels.suKien, dataIndex: 'type', width: 160 },
+            { title: tx.labels.suKien, dataIndex: 'type', width: 160, render: (t: string) => tx.readable.slaEvents[t] ?? t },
             { title: tx.shared.reason, dataIndex: 'reason' },
           ]} />
         </>

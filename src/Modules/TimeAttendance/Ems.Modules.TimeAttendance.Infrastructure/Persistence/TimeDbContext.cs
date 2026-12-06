@@ -31,6 +31,10 @@ public sealed class TimeDbContext(DbContextOptions<TimeDbContext> options, EmsDb
     public DbSet<ShiftSwapRequest> ShiftSwapRequests => Set<ShiftSwapRequest>();
     public DbSet<AttendanceGeofence> AttendanceGeofences => Set<AttendanceGeofence>();
     public DbSet<MobilePunch> MobilePunches => Set<MobilePunch>();
+    public DbSet<EmployeeFaceProfile> EmployeeFaceProfiles => Set<EmployeeFaceProfile>();
+    public DbSet<BiometricConsent> BiometricConsents => Set<BiometricConsent>();
+    public DbSet<FaceChallenge> FaceChallenges => Set<FaceChallenge>();
+    public DbSet<MobilePunchFace> MobilePunchFaces => Set<MobilePunchFace>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(TimeDbContext).Assembly);
 }
@@ -147,4 +151,28 @@ internal sealed partial class MobilePunchConfiguration
         builder.HasIndex(x => new { x.CompanyId, x.Status, x.OccurredAt });
         builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.OccurredAt });
     }
+}
+
+// Chấm công khuôn mặt (bước 5, 2026-12-06).
+internal sealed partial class EmployeeFaceProfileConfiguration
+{
+    // Mẫu đang dùng / chờ duyệt của một nhân viên.
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeFaceProfile> builder) => builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.Status });
+}
+
+internal sealed partial class BiometricConsentConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<BiometricConsent> builder) => builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.At });
+}
+
+internal sealed partial class FaceChallengeConfiguration
+{
+    // Mỗi mã thử thách dùng một lần.
+    partial void ConfigureCustom(EntityTypeBuilder<FaceChallenge> builder) => builder.HasIndex(x => x.Nonce).IsUnique();
+}
+
+internal sealed partial class MobilePunchFaceConfiguration
+{
+    // 1–1 với lượt chấm.
+    partial void ConfigureCustom(EntityTypeBuilder<MobilePunchFace> builder) => builder.HasIndex(x => x.MobilePunchId).IsUnique();
 }

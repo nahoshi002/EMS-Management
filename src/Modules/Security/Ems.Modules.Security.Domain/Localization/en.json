@@ -1,4 +1,5 @@
 {
+  "Chế độ giao diện không hỗ trợ (light, dark hoặc system).": "Unsupported appearance (light, dark or system).",
   "Không thể ủy quyền cho chính mình.": "You cannot delegate to yourself.",
   "Không tự gán vai trò cho chính mình hoặc sửa quyền của vai trò mình đang giữ (tách nhiệm vụ, BR-IAM-02).": "You cannot assign a role to yourself or edit the permissions of a role you hold (segregation of duties, BR-IAM-02).",
   "Mật khẩu hiện tại không đúng.": "The current password is incorrect.",

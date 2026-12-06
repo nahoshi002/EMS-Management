@@ -202,8 +202,10 @@ internal sealed class GetCurrentUserHandler(ISecurityDbContext db, ICurrentUser 
         if (user is null) return CommonErrors.NotFound(nameof(User));
 
         var codes = await permissions.GetGrantedCodesAsync(cancellationToken);
-        var language = await db.UserPreferences.AsNoTracking().Where(p => p.UserId == user.Id).Select(p => p.Language).FirstOrDefaultAsync(cancellationToken);
-        return new CurrentUserDto(user.Id, user.CompanyId, user.LoginName, user.Type.ToString(), codes, user.EmployeeId, language ?? Languages.Default);
+        var preference = await db.UserPreferences.AsNoTracking().Where(p => p.UserId == user.Id)
+            .Select(p => new { p.Language, p.Theme }).FirstOrDefaultAsync(cancellationToken);
+        return new CurrentUserDto(user.Id, user.CompanyId, user.LoginName, user.Type.ToString(), codes, user.EmployeeId,
+            preference?.Language ?? Languages.Default, preference?.Theme ?? UserPreference.DefaultTheme);
     }
 }
 
@@ -221,5 +223,26 @@ internal sealed class SetMyLanguageHandler(ISecurityDbContext db, ICurrentUser c
         else preference.SetLanguage(language);
         await db.SaveChangesAsync(cancellationToken);
         return language;
+    }
+}
+
+/// <summary>Người dùng tự đổi chế độ giao diện Sáng/Tối/Theo máy (2026-12-06): chỉ tài khoản đang đăng nhập, không cần quyền riêng.</summary>
+[AllowAuthenticated]
+public sealed record SetMyThemeCommand(string? Theme) : ICommand<string>;
+
+internal sealed class SetMyThemeHandler(ISecurityDbContext db, ICurrentUser currentUser) : ICommandHandler<SetMyThemeCommand, string>
+{
+    public async Task<Result<string>> Handle(SetMyThemeCommand command, CancellationToken cancellationToken)
+    {
+        if (UserPreference.MatchTheme(command.Theme) is not { } theme) return UserPreference.ThemeNotSupported;
+        var preference = await db.UserPreferences.FirstOrDefaultAsync(p => p.UserId == currentUser.UserId, cancellationToken);
+        if (preference is null)
+        {
+            preference = UserPreference.Create(currentUser.CompanyId, currentUser.UserId, LanguageContext.Current);
+            db.UserPreferences.Add(preference);
+        }
+        preference.SetTheme(theme);
+        await db.SaveChangesAsync(cancellationToken);
+        return theme;
     }
 }

@@ -78,3 +78,20 @@ jest.mock('react-native-webview', () => {
   const { View } = jest.requireActual('react-native');
   return { WebView: View };
 });
+
+// Camera (chấm công khuôn mặt – 2026-12-06): camera luôn sẵn sàng, đã cấp quyền; mỗi lần chụp trả một tệp ảnh khác nhau.
+jest.mock('expo-camera', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  let shot = 0;
+  // Quét mã (xác thực CCCD – 2026-12-06): test gọi __scan(chuỗi) như camera vừa đọc được một mã QR; camera đã tắt quét (prop undefined) thì bỏ qua.
+  let scanner: ((result: { data: string; type: string }) => void) | undefined;
+  const CameraView = React.forwardRef((props: { onCameraReady?: () => void; onBarcodeScanned?: (r: { data: string; type: string }) => void }, ref: unknown) => {
+    React.useImperativeHandle(ref, () => ({ takePictureAsync: jest.fn(async () => ({ uri: `file:///photo-${++shot}.jpg`, width: 640, height: 480 })) }));
+    React.useEffect(() => props.onCameraReady?.(), []);
+    scanner = props.onBarcodeScanned;
+    return React.createElement(View, { testID: 'camera-view' });
+  });
+  const __scan = (data: string) => scanner?.({ data, type: 'qr' });
+  return { CameraView, __scan, useCameraPermissions: () => [{ granted: true, canAskAgain: true, status: 'granted' }, jest.fn(), jest.fn()] };
+});

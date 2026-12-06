@@ -1,21 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { App as AntApp, ConfigProvider } from 'antd';
-import enUS from 'antd/locale/en_US';
-import viVN from 'antd/locale/vi_VN';
-import { language } from '@/i18n';
+import { App as AntApp } from 'antd';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Spin } from 'antd';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { ApiError } from '@/api/problem';
-import { emsTheme } from '@/shared/theme';
+import { ThemeModeProvider } from '@/shared/ThemeMode';
+import { antdLocale } from '@/shared/antdLocale';
 import { AuthProvider } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { AppLayout } from '@/layout/AppLayout';
-import { PortalLayout } from '@/layout/PortalLayout';
 import { NotFound, RequireAuth, RequirePermission } from '@/layout/guards';
 import { HomePage } from '@/pages/HomePage';
-import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
-import { LoginPage } from '@/pages/LoginPage';
 
 // Tách mã theo trang (tối ưu 2026-11-29): mỗi trang tính năng là một gói riêng, nạp khi mở lần đầu – trang đăng nhập / khảo sát
 // công khai không phải tải toàn bộ ứng dụng.
@@ -56,6 +51,7 @@ const RawPunchesPage = lazy(() => import('@/features/time/AttendancePages').then
 const LeavesPage = lazy(() => import('@/features/time/LeavesPage').then((m) => ({ default: m.LeavesPage })));
 const TimeClocksPage = lazy(() => import('@/features/time/TimeClocksPage').then((m) => ({ default: m.TimeClocksPage })));
 const GeofencesPage = lazy(() => import('@/features/time/MobilePunchPages').then((m) => ({ default: m.GeofencesPage })));
+const FaceProfilesPage = lazy(() => import('@/features/time/FacePages').then((m) => ({ default: m.FaceProfilesPage })));
 const MobilePunchesPage = lazy(() => import('@/features/time/MobilePunchPages').then((m) => ({ default: m.MobilePunchesPage })));
 const RostersPage = lazy(() => import('@/features/time/RosterPages').then((m) => ({ default: m.RostersPage })));
 const SwapsPage = lazy(() => import('@/features/time/SwapsPage').then((m) => ({ default: m.SwapsPage })));
@@ -63,6 +59,7 @@ const SchedulePage = lazy(() => import('@/features/time/ShiftPages').then((m) =>
 const WorkShiftsPage = lazy(() => import('@/features/time/ShiftPages').then((m) => ({ default: m.WorkShiftsPage })));
 const PayrollPeriodsPage = lazy(() => import('@/features/pay/PayrollPages').then((m) => ({ default: m.PayrollPeriodsPage })));
 const PayslipsPage = lazy(() => import('@/features/pay/PayrollPages').then((m) => ({ default: m.PayslipsPage })));
+const BankFileTemplatesPage = lazy(() => import('@/features/pay/BankPayments').then((m) => ({ default: m.BankFileTemplatesPage })));
 const SalaryPoliciesPage = lazy(() => import('@/features/pay/PolicyPages').then((m) => ({ default: m.SalaryPoliciesPage })));
 const BudgetsPage = lazy(() => import('@/features/fin/BudgetsPage').then((m) => ({ default: m.BudgetsPage })));
 const DebtsPage = lazy(() => import('@/features/fin/RequestsAndPayments').then((m) => ({ default: m.DebtsPage })));
@@ -104,9 +101,14 @@ const InstancesPage = lazy(() => import('@/features/sys/InstancesPage').then((m)
 const WorkflowReportPage = lazy(() => import('@/features/sys/InstancesPage').then((m) => ({ default: m.WorkflowReportPage })));
 const DelegationsPage = lazy(() => import('@/features/sys/SysPages').then((m) => ({ default: m.DelegationsPage })));
 const IntegrationPage = lazy(() => import('@/features/sys/SysPages').then((m) => ({ default: m.IntegrationPage })));
+const LanguageLibraryPage = lazy(() => import('@/features/sys/LanguageLibraryPage').then((m) => ({ default: m.LanguageLibraryPage })));
 const SettingsPage = lazy(() => import('@/features/sys/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AdminToolsPage = lazy(() => import('@/features/sys/AdminToolsPage').then((m) => ({ default: m.AdminToolsPage })));
 const WorkflowsPage = lazy(() => import('@/features/sys/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })));
+// Tối ưu 2026-12-06: cổng khách hàng, trang đăng nhập và trang nhận mã OIDC không nằm trong gói khởi động của cán bộ đã đăng nhập.
+const PortalLayout = lazy(() => import('@/layout/PortalLayout').then((m) => ({ default: m.PortalLayout })));
+const LoginPage = lazy(() => import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const AuthCallbackPage = lazy(() => import('@/pages/AuthCallbackPage').then((m) => ({ default: m.AuthCallbackPage })));
 const PortalCaseDetailPage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalCaseDetailPage })));
 const PortalCasesPage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalCasesPage })));
 const PortalNotificationsPage = lazy(() => import('@/features/portal/PortalPages').then((m) => ({ default: m.PortalNotificationsPage })));
@@ -133,9 +135,9 @@ export function createQueryClient() {
 const guard = (anyOf: readonly string[], page: ReactNode) => <RequirePermission anyOf={anyOf}>{page}</RequirePermission>;
 
 export const routes: RouteObject[] = [
-  { path: '/login', element: <LoginPage /> },
+  { path: '/login', element: <Suspense fallback={<PageFallback />}><LoginPage /></Suspense> },
   // KT-01: máy chủ OIDC chuyển về kèm mã ủy quyền.
-  { path: '/auth/callback', element: <AuthCallbackPage /> },
+  { path: '/auth/callback', element: <Suspense fallback={<PageFallback />}><AuthCallbackPage /></Suspense> },
   // Khảo sát hài lòng công khai (chốt 2026-11-14): không đăng nhập.
   { path: '/survey/:token', element: <Suspense fallback={<PageFallback />}><PublicSurveyPage /></Suspense> },
   {
@@ -143,7 +145,7 @@ export const routes: RouteObject[] = [
     path: '/portal',
     element: (
       <RequireAuth>
-        <PortalLayout />
+        <Suspense fallback={<PageFallback />}><PortalLayout /></Suspense>
       </RequireAuth>
     ),
     children: [
@@ -208,11 +210,13 @@ export const routes: RouteObject[] = [
       { path: 'time/clocks', element: guard([P.timeClock.read], <TimeClocksPage />) },
       { path: 'time/geofences', element: guard([P.geofence.read], <GeofencesPage />) },
       { path: 'time/mobile-punches', element: guard([P.mobilePunch.review], <MobilePunchesPage />) },
+      { path: 'time/face-profiles', element: guard([P.face.manage], <FaceProfilesPage />) },
       { path: 'time/rosters', element: guard([P.roster.read], <RostersPage />) },
       { path: 'time/swaps', element: guard([P.shiftSwap.create, P.shiftSwap.read], <SwapsPage />) },
       { path: 'pay/periods', element: guard([P.payrollPeriod.read], <PayrollPeriodsPage />) },
       { path: 'pay/policies', element: guard([P.salaryPolicy.read], <SalaryPoliciesPage />) },
       { path: 'pay/payslips', element: guard([P.payslip.read], <PayslipsPage />) },
+      { path: 'pay/bank-templates', element: guard([P.bankFile.manage, P.bankFile.export], <BankFileTemplatesPage />) },
       { path: 'fin/requests', element: guard([P.financeRequest.read, P.financeRequest.create], <FinanceRequestsPage />) },
       { path: 'fin/payments', element: guard([P.payment.read], <PaymentsPage />) },
       { path: 'fin/budgets', element: guard([P.budget.read], <BudgetsPage />) },
@@ -249,6 +253,7 @@ export const routes: RouteObject[] = [
       { path: 'sys/imports', element: guard([P.importBatch.read], <ImportsPage />) },
       { path: 'sys/integration', element: guard([P.integrationMessage.read], <IntegrationPage />) },
       { path: 'sys/settings', element: guard([P.setting.read], <SettingsPage />) },
+      { path: 'sys/languages', element: guard([P.language.manage], <LanguageLibraryPage />) },
       { path: 'sys/admin-tools', element: guard([P.adminOverride.read, P.adminOverride.workflow, P.adminOverride.edit], <AdminToolsPage />) },
       { path: '*', element: <NotFound /> },
     ],
@@ -257,13 +262,13 @@ export const routes: RouteObject[] = [
 
 export function Providers({ client, children }: { client: QueryClient; children: ReactNode }) {
   return (
-    <ConfigProvider locale={language === 'en' ? enUS : viVN} theme={emsTheme}>
+    <ThemeModeProvider locale={antdLocale()}>
       <AntApp>
         <QueryClientProvider client={client}>
           <AuthProvider>{children}</AuthProvider>
         </QueryClientProvider>
       </AntApp>
-    </ConfigProvider>
+    </ThemeModeProvider>
   );
 }
 

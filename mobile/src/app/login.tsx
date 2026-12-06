@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/AuthContext';
 import { sessionStore } from '@/auth/session';
@@ -8,6 +8,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, colors, ErrorText, Field, Muted, Notice } from '@/components/ui';
 import { tx } from '@/i18n';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
+import { themedStyles } from '@/lib/theme';
 
 // Bản web: cùng địa chỉ với trang (triển khai sau nginx); bản xem thử Expo (cổng 8081) → API dev cổng 5080 cùng máy.
 // Điện thoại/emulator dùng giá trị trong app.json.
@@ -60,11 +62,12 @@ export default function LoginScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <View style={styles.logo}><Ionicons name="medical" size={34} color="#fff" /></View>
+            <View style={styles.logo}><Ionicons name="medical" size={34} color={colors.onPrimary} /></View>
             <Text style={styles.brand}>{tx.appName}</Text>
             <Text style={styles.title}>{tx.login.subtitle}</Text>
           </View>
           <LanguageSwitch />
+          <ThemeSwitch />
           {sessionExpired && <Notice tone="warning" text={tx.login.expired} />}
           <View style={styles.form}>
             <Text style={styles.formTitle}>{tx.login.title}</Text>
@@ -91,16 +94,16 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   safe: { flex: 1, backgroundColor: colors.navy },
   flex: { flex: 1 },
   wrap: { flexGrow: 1, padding: 20, justifyContent: 'center', gap: 16, width: '100%', maxWidth: 480, alignSelf: 'center' },
   header: { alignItems: 'center', gap: 6, marginBottom: 4 },
-  logo: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  logo: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   brand: { fontSize: 28, fontWeight: '800', color: '#fff', textAlign: 'center' },
-  title: { fontSize: 14, color: '#b6c6dc', textAlign: 'center' },
+  title: { fontSize: 14, color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
   form: { gap: 12, backgroundColor: colors.card, borderRadius: 16, padding: 18 },
   formTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
-  dev: { backgroundColor: '#f8fafc' },
+  dev: { backgroundColor: colors.subtle },
   devTitle: { fontSize: 13, fontWeight: '700', color: colors.warning, textTransform: 'uppercase' },
-});
+}));

@@ -1,0 +1,16 @@
+using Ems.BuildingBlocks.Application.Validation;
+using FluentValidation;
+using Ems.Modules.Customers.Application.Care;
+
+namespace Ems.Modules.Customers.Application;
+
+// Chốt bảo mật 2026-12-06 (rà soát kiểm tra đầu vào): giới hạn kích thước dữ liệu gửi lên – một lệnh không được giữ transaction / bộ nhớ vô hạn.
+// Mức giới hạn đặt rộng hơn nhu cầu nghiệp vụ thực tế của bệnh viện; vượt thì báo lỗi theo trường (400), không ghi gì.
+
+internal sealed class SendCareMessageLimitsValidator : AbstractValidator<SendCareMessageCommand>
+{
+    public SendCareMessageLimitsValidator()
+    {
+        RuleFor(x => x.ContactIds).MaxItems(500);
+    }
+}

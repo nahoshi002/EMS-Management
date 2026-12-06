@@ -45,7 +45,7 @@ public sealed class SmartCaOptions
 }
 
 internal sealed partial class DigitalSigningService(IPlatformDbContext db, ICurrentUser currentUser, IFileStore files, ISettingsSecrets secrets,
-    IOptions<SmartCaOptions> options) : IDigitalSigningService
+    IOptions<SmartCaOptions> options, ISignerIdentity signerIdentity) : IDigitalSigningService
 {
     public const long MaxBytes = 20 * 1024 * 1024;
 
@@ -57,6 +57,10 @@ internal sealed partial class DigitalSigningService(IPlatformDbContext db, ICurr
         if (!secrets.Available) return SigningErrors.NeedsMasterKey;
         var signer = request.SignerIdNumber?.Trim() ?? "";
         if (!SignerId().IsMatch(signer)) return SigningErrors.SignerIdInvalid;
+        // Chốt bảo mật 2026-12-06: chỉ ký bằng số định danh của chính mình – không gửi yêu cầu ký tới điện thoại của người khác.
+        var own = await signerIdentity.OwnIdentityNumberAsync(cancellationToken);
+        if (own is null) return SigningErrors.SignerNotEmployee;
+        if (!string.Equals(own, signer, StringComparison.OrdinalIgnoreCase)) return SigningErrors.SignerNotSelf;
         if (request.Pdf.Length > MaxBytes) return SigningErrors.FileTooLarge;
         if (!await IsPdfAsync(request.Pdf, cancellationToken)) return SigningErrors.NotPdf;
         if (request.SourceId is { } sourceId && await db.SigningRequests.AnyAsync(r => r.SourceType == request.SourceType && r.SourceId == sourceId
@@ -97,6 +101,25 @@ internal sealed partial class DigitalSigningService(IPlatformDbContext db, ICurr
 
     [GeneratedRegex("^[0-9A-Za-z-]{6,20}$")]
     private static partial Regex SignerId();
+}
+
+/// <summary>Số CCCD trên hồ sơ nhân viên gắn với tài khoản đang đăng nhập (null nếu không gắn nhân viên hoặc chưa có số).</summary>
+public interface ISignerIdentity
+{
+    Task<string?> OwnIdentityNumberAsync(CancellationToken cancellationToken);
+}
+
+internal sealed class SignerIdentity(ICurrentUser currentUser, Ems.Modules.Security.Contracts.ISecurityModuleApi security,
+    Ems.Modules.HumanResource.Contracts.IHumanResourceModuleApi humanResource) : ISignerIdentity
+{
+    public async Task<string?> OwnIdentityNumberAsync(CancellationToken cancellationToken)
+    {
+        if (!currentUser.IsAuthenticated) return null;
+        var employeeId = await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken);
+        if (employeeId is null) return null;
+        var number = (await humanResource.GetIdentityNumberAsync(employeeId.Value, cancellationToken))?.Trim();
+        return string.IsNullOrEmpty(number) ? null : number;
+    }
 }
 
 internal static class SigningMappings
@@ -163,15 +186,17 @@ internal sealed class SigningHandlers(IPlatformDbContext db, ICurrentUser curren
 
 /// <param name="Enabled">Đã cấu hình ký số (giả lập hoặc thật).</param>
 /// <param name="Simulated">Chế độ giả lập – chữ ký KHÔNG có giá trị pháp lý.</param>
-public sealed record SigningAvailabilityDto(bool Enabled, bool Simulated);
+/// <param name="SignerIdNumber">Số định danh người ký của CHÍNH người gọi (số CCCD trên hồ sơ của họ) – giao diện điền sẵn, không sửa được; null = không ký được.</param>
+public sealed record SigningAvailabilityDto(bool Enabled, bool Simulated, string? SignerIdNumber = null);
 
 /// <summary>Giao diện hiện nút ký số khi đã cấu hình.</summary>
 [AllowAuthenticated]
 public sealed record GetSigningAvailabilityQuery : IQuery<SigningAvailabilityDto>;
 
-internal sealed class SigningAvailabilityHandler(IOptions<SmartCaOptions> options) : IQueryHandler<GetSigningAvailabilityQuery, SigningAvailabilityDto>
+internal sealed class SigningAvailabilityHandler(IOptions<SmartCaOptions> options, ISignerIdentity signerIdentity)
+    : IQueryHandler<GetSigningAvailabilityQuery, SigningAvailabilityDto>
 {
-    public Task<Result<SigningAvailabilityDto>> Handle(GetSigningAvailabilityQuery query, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<SigningAvailabilityDto>>(new SigningAvailabilityDto(options.Value.Enabled,
-            options.Value.Mode.Equals("Fake", StringComparison.OrdinalIgnoreCase)));
+    public async Task<Result<SigningAvailabilityDto>> Handle(GetSigningAvailabilityQuery query, CancellationToken cancellationToken) =>
+        new SigningAvailabilityDto(options.Value.Enabled, options.Value.Mode.Equals("Fake", StringComparison.OrdinalIgnoreCase),
+            options.Value.Enabled ? await signerIdentity.OwnIdentityNumberAsync(cancellationToken) : null);
 }

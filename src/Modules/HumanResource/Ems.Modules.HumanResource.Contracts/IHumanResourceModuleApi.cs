@@ -21,6 +21,9 @@ public interface IHumanResourceModuleApi
     /// <summary>Nhân viên có tồn tại trong công ty của phiên hiện tại (kiểm tra tham chiếu, không theo phạm vi hồ sơ).</summary>
     Task<bool> EmployeeExistsAsync(Guid employeeId, CancellationToken cancellationToken = default);
 
+    /// <summary>Số CCCD trên hồ sơ nhân viên (null nếu chưa có) – chỉ để đối chiếu người ký số là chính chủ (chốt bảo mật 2026-12-06), không trả ra API khác.</summary>
+    Task<string?> GetIdentityNumberAsync(Guid employeeId, CancellationToken cancellationToken = default);
+
     /// <summary>Các mã trong <paramref name="employeeIds"/> là hồ sơ nhân viên có thật (một truy vấn).</summary>
     Task<IReadOnlySet<Guid>> GetExistingEmployeeIdsAsync(IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken = default);
 
@@ -56,6 +59,10 @@ public interface IHumanResourceModuleApi
     /// Không gồm trường nhạy cảm. Nhân viên không có trong công ty bị bỏ qua.
     /// </summary>
     Task<IReadOnlyList<EmployeeContact>> GetEmployeeContactsAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly on,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Tài khoản nhận lương đang dùng (Active) tại thời điểm gọi – bước 7 (2026-12-06). Nhân viên chưa có tài khoản không có trong kết quả.</summary>
+    Task<IReadOnlyDictionary<Guid, EmployeeSalaryAccount>> GetSalaryAccountsAsync(IReadOnlyCollection<Guid> employeeIds,
         CancellationToken cancellationToken = default);
 
     /// <summary>Nhân viên đang hoạt động có phân công chính tại đơn vị vào ngày <paramref name="on"/> (chốt danh sách theo đơn vị – FR-EML-004).</summary>
@@ -114,6 +121,11 @@ public sealed record SaveEmployeeRequest(
 public sealed record CreateAssignmentRequest(Guid PositionId, Guid DepartmentId, bool IsPrimary, DateOnly EffectiveFrom, DateOnly? EffectiveTo);
 
 public sealed record EndAssignmentRequest(DateOnly EffectiveTo);
+
+public sealed record SubmitBankAccountRequest(string BankCode, string AccountNumber, string HolderName, string? Reason);
+
+/// <summary>Tài khoản nhận lương đang dùng của nhân viên (đủ số – chỉ cho phân hệ Lương lập tệp/lệnh chi, không trả thẳng ra API).</summary>
+public sealed record EmployeeSalaryAccount(Guid EmployeeId, string BankCode, string AccountNumber, string HolderName);
 
 /// <summary>Tên hiển thị của một tài khoản và nhân viên gắn (nếu có).</summary>
 public sealed record PersonName(Guid UserId, string Name, Guid? EmployeeId);

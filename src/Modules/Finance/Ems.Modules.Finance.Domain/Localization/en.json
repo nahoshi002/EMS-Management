@@ -30,6 +30,6 @@
   "Đã có phiên bản điều chỉnh nháp của ngân sách này.": "A draft revision of this budget already exists.",
   "Đề nghị chi lập từ hóa đơn đã đối chiếu (BR-PUR-01): không sửa/hủy ở FIN; từ chối qua quy trình duyệt để trả hóa đơn về mua sắm.": "This payment request was created from a matched invoice (BR-PUR-01): it cannot be edited/cancelled in FIN; reject it through the approval workflow to return the invoice to Purchasing.",
   "Đề nghị chưa được duyệt, đã hủy/từ chối hoặc là quyết toán tạm ứng (không nhận thanh toán).": "The request is not approved, has been cancelled/rejected, or is an advance settlement (it does not accept payments).",
-  "Đề nghị thu/chi gắn đúng một đối tượng: đối tác hoặc nhân viên.": "A payment/receipt request must be linked to exactly one payee: a partner or an employee.",
+  "Đề nghị thu/chi gắn đúng một đối tượng: đối tác hoặc nhân viên.": "A payment request must be linked to exactly one payee: a partner or an employee.",
   "Đề nghị đã trình/xử lý: không sửa.": "The request has been submitted/processed and cannot be edited."
 }

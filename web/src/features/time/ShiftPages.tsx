@@ -94,7 +94,7 @@ export function WorkShiftsPage() {
       >
         {() => (
           <>
-            {editing && <p style={{ color: '#888' }}>{tx.time.shiftHint}</p>}
+            {editing && <p style={{ color: 'var(--ems-text-secondary)' }}>{tx.time.shiftHint}</p>}
             <Form.Item name="code" label={tx.common.code} rules={required}><Input /></Form.Item>
             <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
             <Space>

@@ -20,6 +20,7 @@ import { WorkflowProgressLine } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { HtmlPreview, textSnippet } from '@/shared/readable';
 import { tx } from '@/i18n';
 
 type Campaign = Schemas['EmailCampaignDto'];
@@ -142,7 +143,7 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
                 children: (
                   <Space direction="vertical" style={{ width: '100%' }}>
                     <Typography.Text strong>{c.subject}</Typography.Text>
-                    <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>{c.body}</Typography.Paragraph>
+                    <HtmlPreview html={c.body} />
                   </Space>
                 ),
               },
@@ -166,7 +167,7 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
               },
               compare: [
                 { name: 'subject', label: tx.eml.subject },
-                { name: 'body', label: tx.eml.body, format: (v) => (v ? `${String(v).slice(0, 120)}${String(v).length > 120 ? '…' : ''}` : '—') },
+                { name: 'body', label: tx.eml.body, format: (v) => textSnippet(v) },
               ],
             }}
             onSubmit={(v, rv) => unwrap(api.PATCH('/api/v1/Email_Campaign/{id}', { params: { path: { id: c.id } }, body: v, headers: ifMatch(rv ?? c.rowVersion) }))}
@@ -175,6 +176,13 @@ export function CampaignDrawer({ campaignId, onClose }: { campaignId: string | n
           >
             <Form.Item name="subject" label={tx.eml.subject} rules={required}><Input /></Form.Item>
             <Form.Item name="body" label={tx.eml.body} rules={required}><Input.TextArea rows={12} /></Form.Item>
+            <Form.Item noStyle shouldUpdate={(a, b) => a.body !== b.body}>
+            {({ getFieldValue }) => (
+              <Form.Item label={tx.readable.livePreview} extra={tx.readable.bodyHint}>
+                <HtmlPreview html={getFieldValue('body')} minHeight={120} />
+              </Form.Item>
+            )}
+          </Form.Item>
           </FormModal>
           <FormModal<{ scheduledAt: Dayjs | null }>
             open={scheduling}
@@ -368,7 +376,7 @@ function PreviewTab({ campaign }: { campaign: Campaign }) {
                   {p.attachments.map((a) => <Tag key={a}>{a}</Tag>)}
                 </Space>
                 <Typography.Text>{p.subject}</Typography.Text>
-                <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }} type="secondary">{p.body}</Typography.Paragraph>
+                <HtmlPreview html={p.body} />
               </Space>
             </List.Item>
           )}

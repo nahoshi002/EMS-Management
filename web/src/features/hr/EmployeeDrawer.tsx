@@ -5,11 +5,20 @@ import { P } from '@/auth/permissions';
 import { CredentialsPanel } from '@/features/cer/CredentialsPanel';
 import { AssignmentsPanel } from './AssignmentsPanel';
 import { ContractsPanel, DecisionsPanel, OffboardingPanel } from './PersonnelPanels';
-import { PhotoEditor } from '@/shared/EmployeePhoto';
+import { PhotoEditor } from '@/shared/EmployeePhotoEditor';
+import { useQuery } from '@tanstack/react-query';
+import { api, unwrap } from '@/api/client';
+import { BankAccountTable } from '@/features/self/BankAccount';
 import { tx } from '@/i18n';
 
 type Employee = Schemas['EmployeeDto'];
-export type EmployeeTab = 'assignments' | 'contracts' | 'decisions' | 'credentials' | 'offboarding';
+export type EmployeeTab = 'assignments' | 'contracts' | 'decisions' | 'credentials' | 'offboarding' | 'bank';
+
+/** Tài khoản nhận lương của nhân viên (bước 7): số TK che khi không có HR.Employee.BankAccount (B8). */
+function BankAccountsPanel({ employeeId }: { employeeId: string }) {
+  const q = useQuery({ queryKey: ['employee', employeeId, 'bank'], queryFn: () => unwrap(api.GET('/api/v1/Employee/{id}/Bank_Account', { params: { path: { id: employeeId } } })) });
+  return <BankAccountTable rows={q.data ?? []} loading={q.isLoading} />;
+}
 
 /** Hồ sơ nhân viên: phân công, hợp đồng, quyết định, bằng cấp, bàn giao nghỉ việc (HR GĐ 3). Tab hiện theo quyền đọc. */
 export function EmployeeDrawer({ employee, tab, onClose }: { employee: Employee | null; tab?: EmployeeTab; onClose: () => void }) {
@@ -21,6 +30,7 @@ export function EmployeeDrawer({ employee, tab, onClose }: { employee: Employee 
     ...(can(P.decision.read) ? [{ key: 'decisions', label: tx.hr.decisions, children: <DecisionsPanel employeeId={employee.id} /> }] : []),
     ...(can(P.credential.read) ? [{ key: 'credentials', label: tx.hr.credentials, children: <CredentialsPanel employeeId={employee.id} /> }] : []),
     ...(can(P.offboarding.read) ? [{ key: 'offboarding', label: tx.hr.offboarding, children: <OffboardingPanel employeeId={employee.id} /> }] : []),
+    { key: 'bank', label: tx.self.bank.title, children: <BankAccountsPanel employeeId={employee.id} /> },
   ];
   return (
     <Drawer open onClose={onClose} width={1040} destroyOnHidden title={`${tx.hr.detail} · ${employee.code} ${employee.name}`}>

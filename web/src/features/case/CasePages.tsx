@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Col, DatePicker, Descriptions, Form, Input, InputNumber, Row, Select, Space } from 'antd';
+import { AlertOutlined, CheckCircleOutlined, ClockCircleOutlined, CustomerServiceOutlined, FieldTimeOutlined, InboxOutlined, SmileOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Descriptions, Form, Input, InputNumber, Row, Select, Space } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -9,13 +10,15 @@ import { P } from '@/auth/permissions';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { FormModal } from '@/shared/FormModal';
 import { ReportFileButtons } from '@/shared/PageParts';
+import { KpiGrid, PeriodFilter, ReportSection, ReportShell, toneIf } from '@/shared/reportKit';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_SLA_CALENDAR, summarizeSlaCalendar, parseSlaCalendar, PAUSABLE_STATUSES, pauseStatesProps, serializeSlaCalendar, SlaCalendarField, validateSlaCalendar } from './SlaCalendarField';
-import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
+import { BarList, ChartCard, countItems } from '@/shared/charts';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { RatioStat, SegmentedBar } from '@/shared/chartForms';
 import { tx } from '@/i18n';
 
 type PolicyView = Schemas['SlaPolicyViewDto'];
@@ -102,7 +105,11 @@ export function SlaPoliciesPage() {
   );
 }
 
-/** API-CASE report, FR-CASE-008: tổng hợp hồ sơ, SLA, nguyên nhân, mức hài lòng theo kỳ. */
+/**
+ * API-CASE report, FR-CASE-008 – báo cáo TUÂN THỦ SLA khiếu nại. Thứ tự: chỉ số (quá hạn đang mở tô đỏ, vi phạm phản hồi tô vàng)
+ * → tỉ lệ đúng hạn SLA + số vi phạm → nguyên nhân/loại (xếp hạng) → ưu tiên/trạng thái → phân bố mức hài lòng (giữ thứ tự 1–5)
+ * → các chỉ số phụ (bảng mô tả gọn cuối trang).
+ */
 export function CaseReportPage() {
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('month'), dayjs()]);
   const q = useQuery({
@@ -112,59 +119,57 @@ export function CaseReportPage() {
   const r = q.data;
   const minutes = (v: number | null) => (v === null ? '—' : tx.misc.minutes(Math.round(v)));
   return (
-    <Card title={tx.cs.report}>
-      <div className="ems-toolbar">
-        <div className="ems-toolbar-filters">
-          <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false}
-            onChange={(v) => v?.[0] && v[1] && setRange([v[0], v[1]])} />
-        </div>
-        <div className="ems-toolbar-actions">
-          <ReportFileButtons path="/api/v1/Case/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-khieu-nai" />
-        </div>
-      </div>
-      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+    <ReportShell icon={<CustomerServiceOutlined />} title={tx.cs.report} description={tx.reportKit.desc.case} error={q.error}
+      filters={<PeriodFilter value={range} onChange={setRange} />}
+      actions={<ReportFileButtons path="/api/v1/Case/Report" params={{ From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} name="bao-cao-khieu-nai" />}
+      footer={r && `${tx.labels.coSoTinh}: ${r.basis} · ${tx.shared.generatedAt(formatDateTime(r.generatedAt))}`}>
       {r && (
-        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-          <Descriptions size="small" bordered column={3}>
-            <Descriptions.Item label={tx.labels.coSoTinh} span={3}>{r.basis}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.tiepNhan}>{r.received}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.daDong}>{r.closed}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.moLai}>{r.reopened}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.tbPhanHoi}>{minutes(r.averageResponseMinutes)}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.tbGiaiQuyet}>{minutes(r.averageResolutionMinutes)}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.quaHanDangMo}>{r.openOverdueNow}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.viPhamHanPhanHoi}>{r.responseBreached}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.viPhamHanGiaiQuyet}>{r.resolutionBreachedByUnit}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.choNguoiGui}>{tx.misc.casesWaiting(r.casesWithWaiting, r.waitingForRequesterMinutes)}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.mucHaiLongTb}>{r.averageSatisfaction === null ? '—' : r.averageSatisfaction.toFixed(2)}</Descriptions.Item>
-            <Descriptions.Item label={tx.labels.khongCoSla}>{r.withoutSlaPolicy}</Descriptions.Item>
-          </Descriptions>
-          <Row gutter={[12, 12]}>
-            <Col xs={24} lg={12}>
-              <ChartCard title={tx.charts.slaTitle}>
-                {/* Vi phạm phản hồi tính trên hồ sơ tiếp nhận trong kỳ có chính sách SLA (CaseReport: withSla). */}
-                <RateMeter label={tx.charts.responseOnTime} part={r.received - r.withoutSlaPolicy - r.responseBreached} total={r.received - r.withoutSlaPolicy} warnBelow={0.9} />
-                {/* Vi phạm hạn giải quyết tính cả hồ sơ còn mở – không chia cho số đã đóng; hiện số đếm. */}
-                <BarList sort={false} items={[
-                  { key: 'response', label: tx.labels.viPhamHanPhanHoi, value: r.responseBreached },
-                  { key: 'resolution', label: tx.labels.viPhamHanGiaiQuyet, value: r.resolutionBreachedByUnit },
-                  { key: 'overdue', label: tx.labels.quaHanDangMo, value: r.openOverdueNow },
-                ]} />
-              </ChartCard>
-            </Col>
-            <Col xs={24} lg={12}><ChartCard title={tx.cs.causeCategory}><BarList items={countItems(r.byCause)} /></ChartCard></Col>
-            <Col xs={24} lg={12}><ChartCard title={tx.cs.type}><BarList items={countItems(r.byType)} /></ChartCard></Col>
-            <Col xs={24} lg={12}><ChartCard title={tx.cs.priority}><BarList items={countItems(r.byPriority)} /></ChartCard></Col>
-            <Col xs={24} lg={12}><ChartCard title={tx.common.status}><BarList items={countItems(r.byStatus)} /></ChartCard></Col>
-            <Col xs={24} lg={12}>
-              <ChartCard title={tx.cs.satisfaction}>
-                <BarList sort={false} items={countItems([...r.satisfactionDistribution].sort((a, b) => a.key.localeCompare(b.key)), (k) => tx.charts.score(k))} />
-              </ChartCard>
-            </Col>
-          </Row>
-          <div style={{ color: '#888' }}>{tx.shared.generatedAt(formatDateTime(r.generatedAt))}</div>
-        </Space>
+        <>
+          <KpiGrid items={[
+            { label: tx.labels.tiepNhan, value: r.received, icon: <InboxOutlined /> },
+            { label: tx.labels.daDong, value: r.closed, icon: <CheckCircleOutlined />, tone: 'good' },
+            { label: tx.labels.quaHanDangMo, value: r.openOverdueNow, icon: <AlertOutlined />, tone: toneIf(r.openOverdueNow, 'danger') },
+            { label: tx.labels.viPhamHanPhanHoi, value: r.responseBreached, icon: <ClockCircleOutlined />, tone: toneIf(r.responseBreached, 'warning') },
+            { label: tx.labels.tbPhanHoi, value: minutes(r.averageResponseMinutes), icon: <FieldTimeOutlined /> },
+            { label: tx.labels.mucHaiLongTb, value: r.averageSatisfaction === null ? '—' : r.averageSatisfaction.toFixed(2), icon: <SmileOutlined />, tone: 'accent' },
+          ]} />
+          <ReportSection title={tx.reportKit.analysis}>
+            <Row gutter={[16, 16]}>
+              <Col xs={24} xl={12}>
+                <ChartCard title={tx.charts.slaTitle}>
+                  {/* Vi phạm phản hồi tính trên hồ sơ tiếp nhận trong kỳ có chính sách SLA (CaseReport: withSla). */}
+                  <RatioStat label={tx.charts.responseOnTime} part={r.received - r.withoutSlaPolicy - r.responseBreached} total={r.received - r.withoutSlaPolicy} warnBelow={0.9} />
+                  <div style={{ height: 12 }} />
+                  {/* Vi phạm hạn giải quyết tính cả hồ sơ còn mở – không chia cho số đã đóng; hiện số đếm. */}
+                  <BarList sort={false} items={[
+                    { key: 'response', label: tx.labels.viPhamHanPhanHoi, value: r.responseBreached },
+                    { key: 'resolution', label: tx.labels.viPhamHanGiaiQuyet, value: r.resolutionBreachedByUnit },
+                    { key: 'overdue', label: tx.labels.quaHanDangMo, value: r.openOverdueNow },
+                  ]} />
+                </ChartCard>
+              </Col>
+              <Col xs={24} xl={12}><ChartCard title={tx.cs.causeCategory}><BarList items={countItems(r.byCause)} /></ChartCard></Col>
+              <Col xs={24} xl={12}><ChartCard title={tx.cs.type}><BarList items={countItems(r.byType)} /></ChartCard></Col>
+              <Col xs={24} xl={12}><ChartCard title={tx.cs.priority}><SegmentedBar items={countItems(r.byPriority)} /></ChartCard></Col>
+              <Col xs={24} xl={12}><ChartCard title={tx.common.status}><SegmentedBar items={countItems(r.byStatus)} /></ChartCard></Col>
+              <Col xs={24} xl={12}>
+                <ChartCard title={tx.cs.satisfaction}>
+                  <BarList sort={false} items={countItems([...r.satisfactionDistribution].sort((a, b) => a.key.localeCompare(b.key)), (key) => tx.charts.score(key))} />
+                </ChartCard>
+              </Col>
+            </Row>
+          </ReportSection>
+          <ReportSection title={tx.reportKit.detail}>
+            <Descriptions size="small" bordered column={{ xs: 1, md: 2, xl: 3 }} style={{ background: 'var(--ems-bg-container)', borderRadius: 12 }}>
+              <Descriptions.Item label={tx.labels.moLai}>{r.reopened}</Descriptions.Item>
+              <Descriptions.Item label={tx.labels.tbGiaiQuyet}>{minutes(r.averageResolutionMinutes)}</Descriptions.Item>
+              <Descriptions.Item label={tx.labels.viPhamHanGiaiQuyet}>{r.resolutionBreachedByUnit}</Descriptions.Item>
+              <Descriptions.Item label={tx.labels.choNguoiGui}>{tx.misc.casesWaiting(r.casesWithWaiting, r.waitingForRequesterMinutes)}</Descriptions.Item>
+              <Descriptions.Item label={tx.labels.khongCoSla}>{r.withoutSlaPolicy}</Descriptions.Item>
+            </Descriptions>
+          </ReportSection>
+        </>
       )}
-    </Card>
+    </ReportShell>
   );
 }

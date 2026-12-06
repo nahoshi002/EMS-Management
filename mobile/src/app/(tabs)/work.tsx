@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
@@ -9,6 +10,7 @@ import { formatDate, formatDateTime, formatRelative } from '@/lib/dates';
 import { DocumentOpenError, formatSize, openDocumentVersion } from '@/lib/documents';
 import { tx } from '@/i18n';
 import { useSearchList, usePullRefresh } from '@/lib/listSearch';
+import { themedStyles } from '@/lib/theme';
 
 type Task = Schemas['WorkflowTaskQueueItemDto'];
 type Decision = 'Approved' | 'Rejected' | 'Returned';
@@ -137,6 +139,7 @@ function TaskItem({ item, onDone }: { item: Task; onDone: () => void }) {
           {item.viaDelegationId && <Tag text={tx.work.delegated} tone="primary" />}
         </View>
         <InfoLine label={tx.work.received} value={formatDateTime(item.task.createdAt)} />
+        <Button small icon="document-text-outline" title={tx.approval.open} onPress={() => router.push({ pathname: '/approval', params: { id: item.task.id } })} testID={`task-open-${item.task.id}`} />
         {open && <Field label={tx.work.reason} hint={tx.work.reasonRequired} value={reason} onChangeText={setReason} multiline />}
         <ErrorText error={decide.error} />
         <ButtonRow>
@@ -194,8 +197,8 @@ function OpenFileButton({ versionId, fileName, mimeType, sizeBytes }: { versionI
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 15.5, fontWeight: '700', color: colors.text },
   sub: { fontSize: 13, color: colors.muted, marginTop: 2 },
-});
+}));

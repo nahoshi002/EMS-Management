@@ -11,6 +11,7 @@ import { addDays, formatDate, formatDateTime, formatTime, isTime, parseVnDate, t
 import { tx } from '@/i18n';
 import { usePullRefresh } from '@/lib/listSearch';
 import { bookingTone, technicalTone } from '@/lib/tones';
+import { themedStyles } from '@/lib/theme';
 
 type Booking = Schemas['MyEquipmentBookingDto'];
 type Equipment = Schemas['EquipmentDto'];
@@ -189,12 +190,12 @@ function BookingForm({ equipment, onCancel, onDone, onError }: { equipment: Equi
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => ({
   item: { gap: 10, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 15.5, fontWeight: '700', color: colors.text },
   sub: { fontSize: 13, color: colors.muted, marginTop: 2 },
   group: { fontSize: 12, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', marginTop: 8 },
-  form: { gap: 10, backgroundColor: '#f8fafc', borderRadius: 12, padding: 12 },
+  form: { gap: 10, backgroundColor: colors.subtle, borderRadius: 12, padding: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-});
+}));

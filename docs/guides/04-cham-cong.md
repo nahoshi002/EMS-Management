@@ -119,6 +119,23 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
   4. Đồng nghiệp đồng ý → trưởng khoa duyệt ở **Việc cần duyệt** → lịch làm việc tự cập nhật.
 - **Trạng thái:** **Chờ đồng nghiệp**, **Đồng nghiệp từ chối**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, **Đã hủy**.
 
+### Mẫu khuôn mặt (chấm công khuôn mặt)
+
+![Mẫu khuôn mặt](images/time-face-profiles.jpg)
+
+- **Đường dẫn:** Chấm công → Mẫu khuôn mặt
+- **Quyền:** `TIME.Face.Manage` (Quản lý mẫu khuôn mặt – quyền nhạy cảm). Xem ảnh lượt chấm chờ duyệt cần thêm `TIME.Face.ViewSelfie`.
+- **Bật chức năng:** Quản trị hệ thống → Cấu hình hệ thống → **Chấm công khuôn mặt**.
+  - **Chấm công bằng khuôn mặt:** mặc định Tắt.
+  - **Ngưỡng giống:** phần nghìn, mặc định 363.
+  - **Bắt buộc thử thách quay đầu:** mặc định Bật.
+- **Đăng ký mẫu:** nhân viên tự làm trên app, sau khi đồng ý xử lý dữ liệu khuôn mặt (Nghị định 13/2023).
+- **Duyệt mẫu:** lọc **Chờ duyệt** → **Ảnh mẫu** để xem (mỗi lần xem ghi nhật ký) → **Duyệt** hoặc **Từ chối** (bắt buộc lý do).
+  - Mẫu mới được duyệt thay mẫu đang dùng.
+  - **Thu hồi** (bắt buộc lý do) khi mẫu không còn đúng người. Lần chấm sau của người đó chờ duyệt với lý do "Chưa đăng ký mặt".
+  - Không tự duyệt mẫu của chính mình.
+- **Chất lượng mẫu:** độ giống thấp nhất giữa các ảnh đăng ký. Nên yêu cầu đăng ký lại nếu thấp hơn khoảng 50%.
+
 ### Máy chấm công
 
 ![Máy chấm công](images/time-clocks.jpg)
@@ -134,7 +151,9 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
   3. EMS tự tải lượt mới định kỳ (mặc định 5 phút; lần đầu lấy 62 ngày gần nhất); bấm **Đồng bộ ngay** để tải ngay. EMS chỉ đọc – không xóa dữ liệu, không
      đổi giờ hay người dùng trên máy. Máy đổi IP mà IP mới trỏ vào máy khác → EMS báo "số serial khác" và không nhận lượt.
   4. Máy đã cấu hình tự đẩy: chọn **Máy tự đẩy (ADMS)**, nhập đúng **Số serial (SN)** (Menu → Thông tin hệ thống → Thông tin thiết bị) và
-     **IP / dải IP được phép gửi**; trên máy: Menu → Truyền thông → Cài đặt máy chủ đám mây (ADMS), nhập địa chỉ máy chủ EMS.
+     **IP / dải IP được phép gửi** (**bắt buộc** từ 2026-12-06 – chống lượt chấm công giả; máy tự đẩy chưa khai địa chỉ sẽ không lưu/bật được và
+     không nhận lượt; serial gửi từ địa chỉ khác bị từ chối và ghi cảnh báo trong nhật ký máy chủ); trên máy: Menu → Truyền thông → Cài đặt máy chủ đám
+     mây (ADMS), nhập địa chỉ máy chủ EMS.
   5. **Nhật ký đồng bộ**: xem từng lô (**Nhận lúc**, **Số dòng**, **Lượt mới**, **Trùng (bỏ qua)**, **Lỗi**); lọc **Chỉ lô có lỗi**; bấm **Xử lý lại** sau khi đã sửa nguyên nhân.
 - **Thẻ Mã chấm công:** **Gán mã chấm công** (chọn nhân viên, nhập **Mã chấm công (PIN)** đúng User ID trên máy); **Thu hồi** khi không dùng. Nhân viên không có mã ở đây thì PIN trên máy được hiểu là mã nhân viên. Trạng thái: **Đang dùng** / **Đã thu hồi**.
 
@@ -167,6 +186,10 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 - Kỳ công đã khóa giữ nguyên; sửa phải mở khóa có quyền và lý do, tạo phiên bản mới (FR-TIME-007). Tiền lương chỉ dùng kỳ công đã khóa (FR-TIME-008).
 - Bảng phân ca: Nháp → duyệt → công bố; sửa sau công bố bằng đổi ca hoặc phiên bản mới (chốt 2026-11-14). Mỗi khoa chỉ một bảng cho một kỳ.
 - Đổi ca chỉ cho ca của chính mình từ hôm nay trở đi; đồng nghiệp đồng ý trước, trưởng khoa duyệt sau (chốt 2026-11-14).
+- Chấm công khuôn mặt (ADR-0014, 2026-12-06): so khớp trên máy chủ EMS.
+  - **Không chặn:** khuôn mặt không khớp, chưa đăng ký mặt hoặc không qua thử thách quay đầu → lượt chờ duyệt.
+  - **Hai lý do cùng lúc:** lý do vị trí và lý do khuôn mặt được giữ cùng nhau, vd "Ngoài vùng" + "Khuôn mặt không khớp".
+  - **Ảnh:** lượt khớp chỉ lưu điểm; lượt chờ duyệt có nút **Xem ảnh** ở màn Chấm công điện thoại, cột **Khuôn mặt** (cần quyền `TIME.Face.ViewSelfie`, mỗi lần xem ghi nhật ký).
 - Chấm công điện thoại: trong vùng thì nhận ngay; ngoài vùng, vị trí giả hoặc không có vị trí vẫn ghi nhưng chờ duyệt; không tự duyệt lượt của mình (KT-05, BR-WF-01).
 
 ## Lỗi thường gặp

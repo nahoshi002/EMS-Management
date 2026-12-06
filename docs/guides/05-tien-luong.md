@@ -24,8 +24,20 @@ Phân hệ Tiền lương tính lương hằng tháng từ **kỳ công đã kh�
   6. Bấm **Trình duyệt** → **Xác nhận**. Người lập không được tự duyệt cuối; người duyệt xử lý ở **Việc cần duyệt**.
 - **Các bước chi trả (sau khi Đã duyệt):**
   1. Thẻ **Lô chi** → **Lập lô đề nghị chi**, nhập **Số lô** → OK.
-  2. Bấm **Danh sách chi (CSV)** để tải tệp gửi ngân hàng.
+  2. Chọn **một trong ba cách chi**:
+     - **Danh sách chi (CSV)**: tải danh sách chung (mã, họ tên, thực lĩnh).
+     - **Tệp ngân hàng**: chọn mẫu tệp của ngân hàng rồi bấm OK.
+       - Hệ thống xuất tệp theo mẫu (xlsx/csv, tự tách nhiều tệp nếu vượt **Số dòng tối đa**) và lưu SHA-256.
+       - Người **chưa có tài khoản nhận lương** hoặc có tài khoản **ở ngân hàng khác** được liệt kê riêng, không vào tệp. Tổng lô = tổng trong tệp + tổng không đưa vào.
+       - Tải tệp lên cổng ngân hàng doanh nghiệp như thường lệ.
+     - **Gửi lệnh ngân hàng** (khi ngân hàng đã bật kết nối API – xem mục Mẫu tệp ngân hàng): chọn ngân hàng → OK.
+       - Người gửi phải **khác người lập lô**.
+       - EMS gửi lệnh sang ngân hàng ở trạng thái chờ duyệt. Người có thẩm quyền của bệnh viện **duyệt bằng OTP/token trên cổng ngân hàng** – EMS không tự chuyển tiền.
+       - Theo dõi ở **Lệnh ngân hàng**: trạng thái lệnh, từng dòng **Đã chi**/**Lỗi** (số tài khoản chỉ hiện 4 số cuối). EMS tự đối soát mỗi 5 phút; bấm **Đối soát** để hỏi ngay.
+       - **Không rõ**: mất phản hồi khi gửi – EMS **không tự gửi lại**, chỉ đối soát. Ngân hàng báo không có lệnh → **Ngân hàng không nhận**, khi đó mới gửi lệnh mới.
+       - Người đã được chi ở lệnh trước của kỳ không được đưa vào lệnh sau (chống chi trùng).
   3. Khi có kết quả: **Ghi kết quả chi** → chọn **Người chưa nhận được tiền** (để trống = chi đủ cho tất cả), **Ghi chú** → OK. Lô chưa có kết quả có thể **Hủy**.
+     Nếu đã chi qua **Gửi lệnh ngân hàng**: bấm **Ghi kết quả theo ngân hàng** (khi mọi lệnh đã có kết quả cuối) – người chưa nhận = dòng lỗi + người không có trong lệnh nào.
   4. Khi kỳ ở **Đã chi đủ**: bấm **Khóa bảng lương** → **Xác nhận**.
 - **Điều chỉnh sau duyệt:** thẻ **Điều chỉnh sau duyệt** → **Lập điều chỉnh**: chọn nhân viên, **Số tiền** (dương = truy lĩnh, âm = khấu trừ), **Lý do** → OK → **Trình duyệt**. Duyệt xong khoản này được tính vào kỳ lương kế tiếp.
 - **Trạng thái bảng lương:**
@@ -41,6 +53,20 @@ Phân hệ Tiền lương tính lương hằng tháng từ **kỳ công đã kh�
 | Đã đóng | Bảng lương đã khóa |
 
 Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **Đã hủy**. Điều chỉnh: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, **Đã tính vào kỳ**.
+
+### Mẫu tệp ngân hàng
+
+![Mẫu tệp ngân hàng](images/pay-bank-templates.jpg)
+
+- **Đường dẫn:** Tiền lương → Mẫu tệp ngân hàng.
+- **Quyền:** `PAY.BankFile.Manage` (Quản lý mẫu tệp ngân hàng); `PAY.BankFile.Export` (Xuất tệp chi lương – nhạy cảm); `PAY.BankTransfer.Send` (Gửi lệnh chi lương qua ngân hàng – nhạy cảm). Cả ba chỉ phạm vi toàn công ty.
+- **Làm gì được:**
+  - **Tạo mẫu khởi tạo** cho Agribank, VietinBank, BIDV, Vietcombank. **Mẫu khởi tạo KHÔNG phải mẫu chính thức của ngân hàng**: kế toán phải đối chiếu mẫu tải từ cổng ngân hàng doanh nghiệp và sửa cột trước khi chi thật.
+  - **Thêm mới / Sửa**: ngân hàng, định dạng (xlsx/csv), các cột (tiêu đề + trường: số thứ tự, số tài khoản, tên chủ tài khoản, số tiền, nội dung, mã/tên ngân hàng, mã BIN, mã/họ tên nhân viên), **Nội dung chuyển khoản** (dùng {MM}, {yyyy}, {EmployeeCode}, {EmployeeName}, {BatchNumber}; tự bỏ dấu, in hoa), **Số dòng tối đa**, **Đang dùng**, **Ghi chú**.
+  - Xem tình trạng **kết nối API** của từng ngân hàng (Chỉ tệp / API trực tiếp / Qua trung gian / Giả lập).
+- **Kết nối API ngân hàng** đặt ở **Cấu hình hệ thống → Ngân hàng (chi lương)**: kênh kết nối, nhà cung cấp trung gian, địa chỉ API, mã khách hàng, khóa bí mật (mã hóa), tài khoản nguồn chi lương, thời gian chờ.
+  - Bộ kết nối thật của từng ngân hàng cần hợp đồng, tài liệu và môi trường thử do ngân hàng cấp (NV-05 còn mở phần này); khi chưa có, chỉ dùng tệp chi lương.
+  - **Giả lập** chỉ để thử quy trình (không chuyển tiền) và bị chặn trên máy chủ Production.
 
 ### Chính sách lương
 
@@ -85,6 +111,11 @@ Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **
 - Tính lương và lô chi gồm thu nhập toàn công ty nên cần quyền phạm vi toàn công ty.
 - Chỉ lập lô mới khi các lô trước đã có kết quả; chỉ khóa kỳ khi đã chi đủ và không còn điều chỉnh chờ duyệt (FR-PAY-007, API-PAY-07).
 - Giờ ngoài ca không tự thành làm thêm được trả lương (AC02).
+- Chi lương qua ngân hàng (chốt 2026-12-06):
+  - tệp/lệnh chỉ lập từ lô chưa có kết quả của kỳ đã duyệt; không sửa kỳ lương hay lô chi;
+  - người gửi lệnh khác người lập lô; người có thẩm quyền duyệt OTP/token trên cổng ngân hàng;
+  - mất phản hồi → **Không rõ**, đối soát trước, không tự gửi lại;
+  - tệp xuất giữ tiếng Việt (ADR-0013).
 
 ## Lỗi thường gặp
 
@@ -100,6 +131,10 @@ Lô chi: **Đã đề nghị chi**, **Chi một phần**, **Đã chi đủ**, **
 | Chính sách đã kích hoạt: không sửa – tạo phiên bản mới… | Sửa bản đang hoạt động | Bấm **Phiên bản mới** |
 | Phiên bản mới phải hiệu lực sau ngày bắt đầu của phiên bản đang dùng… | Ngày hiệu lực lùi về trước | Chọn ngày sau |
 | Còn lô chi chưa có kết quả: ghi kết quả trước khi lập lô mới. | Lô cũ chưa xong | **Ghi kết quả chi** hoặc **Hủy** lô cũ |
+| Người gửi lệnh chi phải khác người lập lô chi lương. | Người lập lô tự gửi | Nhờ người khác có quyền gửi lệnh |
+| Lô đã có lệnh chi đang chờ ở ngân hàng này – đối soát xong mới gửi lệnh mới. | Lệnh trước chưa có kết quả | Mở **Lệnh ngân hàng** → **Đối soát** |
+| Chưa bật kết nối API cho ngân hàng này… / Chưa có bộ kết nối API trực tiếp… | Ngân hàng chưa kết nối | Dùng **Tệp ngân hàng**; quản trị cấu hình kết nối khi có hợp đồng API |
+| Còn lệnh chi chưa có kết quả cuối – đối soát với ngân hàng trước khi ghi kết quả lô. | Lệnh còn chờ/không rõ | **Đối soát** đến khi lệnh hoàn tất/bị từ chối |
 | Chỉ khóa kỳ khi đã chi đủ và không còn điều chỉnh chờ duyệt (API-PAY-07). | Khóa sớm | Hoàn tất chi trả, xử lý điều chỉnh |
 | Số tiền điều chỉnh khác 0… | Nhập 0 | Nhập số dương hoặc âm |
 | Hồ sơ đã được người khác thay đổi | Dữ liệu đã bị người khác sửa – tải lại rồi sửa lại | Đóng, mở lại Chi tiết và làm lại |

@@ -278,7 +278,7 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
           <Space size={4} wrap>
             {(d.punches as unknown[]).length === 0 && <Typography.Text type="secondary">{tx.common.empty}</Typography.Text>}
             {(d.punches as unknown[]).map((p, i) => (
-              <Tag key={i}>{typeof p === 'string' ? formatDateTime(p) : JSON.stringify(p)}</Tag>
+              <Tag key={i}>{typeof p === 'string' ? formatDateTime(p) : '—'}</Tag>
             ))}
           </Space>
           <ClientTable

@@ -15,6 +15,7 @@ import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { ComponentsTable } from './PolicyPages';
+import { BatchBankActions } from './BankPayments';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useUrlFilters, ViewFilterTag } from '@/shared/urlFilters';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
@@ -145,7 +146,7 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
             <Statistic title={tx.pay.gross} value={money(totals.gross)} />
             <Statistic title={tx.pay.deductions} value={money(totals.ded)} />
             <Statistic title={tx.pay.net} value={money(totals.net)} />
-            {withErrors > 0 && <Statistic title={tx.pay.errors} value={withErrors} valueStyle={{ color: '#cf1322' }} />}
+            {withErrors > 0 && <Statistic title={tx.pay.errors} value={withErrors} valueStyle={{ color: 'var(--ems-danger)' }} />}
           </Space>
           <Space wrap>
             {p.status === 'Draft' && can(P.payrollPeriod.manage) && (
@@ -253,7 +254,7 @@ function ReviewTab({ periodId }: { periodId: string }) {
           { title: tx.common.code, dataIndex: 'employeeCode', width: 120 },
           { title: tx.pay.net, dataIndex: 'net', align: 'right', render: money },
           { title: tx.pay.previous, dataIndex: 'previousNet', align: 'right', render: money },
-          { title: tx.pay.change, dataIndex: 'change', align: 'right', render: (n: number | null) => (n === null ? '' : <span style={{ color: n < 0 ? '#cf1322' : undefined }}>{money(n)}</span>) },
+          { title: tx.pay.change, dataIndex: 'change', align: 'right', render: (n: number | null) => (n === null ? '' : <span style={{ color: n < 0 ? 'var(--ems-danger)' : undefined }}>{money(n)}</span>) },
           { title: tx.pay.flags, dataIndex: 'flags', render: (f: string[]) => f.map((x) => <Tag key={x} color="orange">{x}</Tag>) },
         ]}
       />
@@ -355,10 +356,12 @@ function BatchesTab({ period, lines }: { period: Period; lines: Line[] }) {
             { title: tx.pay.reconciledAt, dataIndex: 'reconciledAt', width: 160, render: formatDateTime },
             {
               title: tx.common.actions,
-              width: 340,
+              width: 420,
               render: (_, b) => (
                 <Space wrap>
                   <Button size="small" icon={<DownloadOutlined />} onClick={() => void download(b)}>{tx.pay.paymentList}</Button>
+                  {/* Bước 7 (2026-12-06): tệp chi lương theo mẫu ngân hàng, lệnh chi qua API ngân hàng, đối soát. */}
+                  <BatchBankActions batch={b} invalidate={[key, ['payrollPeriod']]} />
                   {canManage && b.status === 'Requested' && (
                     <>
                       <Button size="small" type="primary" onClick={() => setReconciling(b)}>{tx.pay.reconcile}</Button>
@@ -434,7 +437,7 @@ function AdjustmentsTab({ period, lines }: { period: Period; lines: Line[] }) {
         dataSource={q.data ?? []}
         columns={[
           { title: tx.cer.employee, dataIndex: 'payrollLineId', render: lineLabel },
-          { title: tx.pay.amount, dataIndex: 'amount', align: 'right', render: (n: number) => <span style={{ color: n < 0 ? '#cf1322' : undefined }}>{money(n)}</span> },
+          { title: tx.pay.amount, dataIndex: 'amount', align: 'right', render: (n: number) => <span style={{ color: n < 0 ? 'var(--ems-danger)' : undefined }}>{money(n)}</span> },
           { title: tx.shared.reason, dataIndex: 'reason' },
           { title: tx.common.status, dataIndex: 'status', width: 140, render: (s: string, a) => <><StatusTag status={s} pending={a.pendingApproval} />{a.pendingApproval && <WorkflowProgressButton resourceType="Payroll_Adjustment" resourceId={a.id} />}</> },
           {
@@ -476,7 +479,7 @@ export function PayslipsPage() {
             <Space size="large" wrap style={{ marginBottom: 12 }}>
               <Statistic title={tx.pay.gross} value={money(s.line.grossAmount)} />
               <Statistic title={tx.pay.deductions} value={money(s.line.deductionAmount)} />
-              <Statistic title={tx.pay.net} value={money(s.line.netAmount)} valueStyle={{ color: '#3f8600' }} />
+              <Statistic title={tx.pay.net} value={money(s.line.netAmount)} valueStyle={{ color: 'var(--ems-success)' }} />
               <Statistic title={tx.pay.paidDays} value={s.line.paidDays} />
             </Space>
             <ComponentsTable rows={s.line.components} />

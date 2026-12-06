@@ -1,7 +1,7 @@
 import { CheckOutlined, CloseOutlined, RollbackOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Form, Input, Modal, Segmented, Space, Tag, Typography } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { formatDateTime } from '@/shared/dates';
@@ -11,6 +11,7 @@ import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ClientTable } from '@/shared/ClientTable';
 import { tx } from '@/i18n';
+import { TaskDetailPanel } from './TaskDetailPanel';
 
 type QueueItem = Schemas['WorkflowTaskQueueItemDto'];
 export type Decision = 'Approved' | 'Rejected' | 'Returned';
@@ -104,6 +105,9 @@ export function ApprovalInboxPage() {
 
 export function DecideModal({ target, onClose }: { target: { item: QueueItem; decision: Decision } | null; onClose: () => void }) {
   const [form] = Form.useForm<{ reason?: string }>();
+  // Chi tiết hồ sơ (2026-12-06) chỉ tải khi người duyệt mở – hộp quyết định không gọi API nào trước khi bấm quyết.
+  const [showDetail, setShowDetail] = useState(false);
+  useEffect(() => setShowDetail(false), [target?.item.task.id]);
   const decide = useApiMutation(
     (v: { id: string; decision: Decision; reason: string | null }) =>
       unwrap(
@@ -124,6 +128,7 @@ export function DecideModal({ target, onClose }: { target: { item: QueueItem; de
       okText={target ? DECISION_LABEL[target.decision] : tx.common.confirm}
       okButtonProps={{ danger: target?.decision === 'Rejected', loading: decide.isPending }}
       onCancel={onClose}
+      width={720}
       destroyOnHidden
       onOk={onValid(form, ({ reason }) => {
         if (target) decide.mutate({ id: target.item.task.id, decision: target.decision, reason: reason?.trim() || null });
@@ -135,6 +140,9 @@ export function DecideModal({ target, onClose }: { target: { item: QueueItem; de
           {resourceLink(target.item.resourceType, target.item.resourceId)} · {tx.approval.step}: {target.item.task.stepCode}
         </Typography.Paragraph>
       )}
+      {target && (showDetail
+        ? <TaskDetailPanel taskId={target.item.task.id} />
+        : <Button type="link" style={{ paddingInline: 0, marginBottom: 8 }} onClick={() => setShowDetail(true)}>{tx.approval.showDetail}</Button>)}
       <Form form={form} layout="vertical" preserve={false}>
         <Form.Item
           name="reason"

@@ -203,7 +203,7 @@ export function CareTasksTable({ rows, loading, createFor, customerName }: { row
         { title: tx.crm.owner, render: (_, r) => r.ownerName ?? users.name(r.task.ownerUserId) },
         {
           title: tx.crm.dueAt, width: 150,
-          render: (_, r) => <span style={{ color: r.task.status === 'Open' && dayjs(r.task.dueAt).isBefore(now) ? '#cf1322' : undefined }}>{formatDateTime(r.task.dueAt)}</span>,
+          render: (_, r) => <span style={{ color: r.task.status === 'Open' && dayjs(r.task.dueAt).isBefore(now) ? 'var(--ems-danger)' : undefined }}>{formatDateTime(r.task.dueAt)}</span>,
         },
         { title: tx.common.status, width: 110, render: (_, r) => <StatusTag status={r.task.status} /> },
         {

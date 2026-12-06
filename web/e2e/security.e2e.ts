@@ -18,6 +18,8 @@ const SELF_SERVICE = new Set([
   'GET /api/v1/Map_Config',
   // Ký số VNPT SmartCA (2026-11-28): lượt ký do chính người gọi yêu cầu; cờ ký số đã bật (không lộ cấu hình).
   'GET /api/v1/Signing_Request', 'GET /api/v1/Signing_Request/Availability',
+  // Chi lương qua ngân hàng (bước 7 – 2026-12-06): danh mục 4 ngân hàng (tên, mã BIN, chế độ kết nối – không có khóa) để mọi nhân viên khai tài khoản nhận lương.
+  'GET /api/v1/Bank',
 ]);
 const FAKE_ID = '00000000-0000-4000-8000-000000000001';
 

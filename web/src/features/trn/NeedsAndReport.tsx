@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Col, DatePicker, Form, Input, Row, Select, Space, Statistic } from 'antd';
+import { BookOutlined, BulbOutlined, CheckCircleOutlined, SafetyCertificateOutlined, ScheduleOutlined, TeamOutlined, TrophyOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Form, Input, Row, Select, Space } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -12,11 +13,13 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useCourseOptions, useCredentialTypeOptions, useEmployeeOptions, usePositionOptions } from '@/shared/lookups';
 import { EmployeeSelect } from '@/shared/pickers';
 import { ReportFileButtons } from '@/shared/PageParts';
+import { KpiGrid, PeriodFilter, ReportSection, ReportShell } from '@/shared/reportKit';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useUrlFilters } from '@/shared/urlFilters';
-import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
+import { ChartCard, countItems, RateMeter } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { FunnelChart, SegmentedBar } from '@/shared/chartForms';
 import { tx } from '@/i18n';
 
 type Need = Schemas['TrainingNeedDto'];
@@ -128,7 +131,10 @@ export function NeedsPage() {
   );
 }
 
-/** API-TRN-06: khóa học, tham gia/hoàn thành/đạt/chứng chỉ, dự toán và thực chi theo tiền tệ. */
+/**
+ * API-TRN-06 – báo cáo PHỄU đào tạo. Thứ tự: chỉ số (nhu cầu mở mang màu nhấn) → phễu đăng ký → tham dự → hoàn thành → đạt
+ * (thanh giữ thứ tự bước để thấy hao hụt) + khóa học theo trạng thái → dự toán/thực chi theo tiền tệ (thước tỉ lệ + bảng).
+ */
 export function TrainingReportPage() {
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('year'), dayjs().endOf('year')]);
   const q = useQuery({
@@ -136,58 +142,63 @@ export function TrainingReportPage() {
     queryFn: () => unwrap(api.GET('/api/v1/Training_Course/Report', { params: { query: { From: toDateOnly(range[0]) ?? '', To: toDateOnly(range[1]) ?? '' } } })),
   });
   const r = q.data;
+  const passRate = r && r.enrolled > 0 ? `${Math.round((r.passed / r.enrolled) * 100)}%` : '—';
   return (
-    <Card title={tx.trn.report}>
-      <Space style={{ marginBottom: 16 }}>
-        {tx.shared.period}
-        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
-        <ReportFileButtons path="/api/v1/Training_Course/Report" params={{ From: toDateOnly(range[0]) ?? '', To: toDateOnly(range[1]) ?? '' }} name="bao-cao-dao-tao" />
-      </Space>
-      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+    <ReportShell icon={<BookOutlined />} title={tx.trn.report} description={tx.reportKit.desc.training} error={q.error}
+      filters={<PeriodFilter value={range} onChange={setRange} />}
+      actions={<ReportFileButtons path="/api/v1/Training_Course/Report" params={{ From: toDateOnly(range[0]) ?? '', To: toDateOnly(range[1]) ?? '' }} name="bao-cao-dao-tao" />}
+      footer={r && `${tx.cer.basis}: ${r.basis} · ${formatDateTime(r.generatedAt)}`}>
       {r && (
-        <Space direction="vertical" size="large" style={{ width: '100%' }}>
-          <Row gutter={16}>
-            {([
-              [tx.trn.enrolled, r.enrolled],
-              [tx.trn.attended, r.attended],
-              [tx.trn.completed, r.completed],
-              [tx.trn.passed, r.passed],
-              [tx.trn.credentialsRecorded, r.credentialsRecorded],
-              [tx.trn.openNeeds, r.openNeeds],
-            ] as const).map(([title, value]) => (
-              <Col key={title} xs={12} md={4}><Statistic title={title} value={value} /></Col>
-            ))}
-          </Row>
-          <Row gutter={16}>
-            <Col xs={24} md={12}>
-              {/* Phễu đào tạo: thứ tự cố định (không sắp xếp) để thấy hao hụt từng bước. */}
-              <ChartCard title={tx.charts.trainingFunnel}>
-                <BarList sort={false} items={[
-                  { key: 'enrolled', label: tx.trn.enrolled, value: r.enrolled },
-                  { key: 'attended', label: tx.trn.attended, value: r.attended },
-                  { key: 'completed', label: tx.trn.completed, value: r.completed },
-                  { key: 'passed', label: tx.trn.passed, value: r.passed },
-                ]} />
-              </ChartCard>
-            </Col>
-            <Col xs={24} md={12}>
-              <ChartCard title={tx.nav2.courses}><BarList items={countItems(r.coursesByStatus)} /></ChartCard>
-            </Col>
-            <Col xs={24}>
-              {r.costs.map((c) => (
-                <RateMeter key={c.currencyCode} label={tx.charts.budgetUsed(c.currencyCode)} part={c.actual} total={c.budget} format={(n) => formatAmount(n)} />
-              ))}
-              <ClientTable rowKey="currencyCode" size="small" title={() => tx.trn.costs} dataSource={r.costs}
-                columns={[
-                  { title: tx.trn.currency, dataIndex: 'currencyCode', width: 90 },
-                  { title: tx.trn.budget, dataIndex: 'budget', render: (n: number) => formatAmount(n) },
-                  { title: tx.trn.actualCost, dataIndex: 'actual', render: (n: number) => formatAmount(n) },
-                ]} />
-            </Col>
-          </Row>
-          <span style={{ color: '#888' }}>{tx.cer.basis}: {r.basis} · {formatDateTime(r.generatedAt)}</span>
-        </Space>
+        <>
+          <KpiGrid items={[
+            { label: tx.trn.enrolled, value: r.enrolled, icon: <TeamOutlined /> },
+            { label: tx.trn.attended, value: r.attended, icon: <ScheduleOutlined /> },
+            { label: tx.trn.completed, value: r.completed, icon: <CheckCircleOutlined /> },
+            { label: tx.trn.passed, value: r.passed, icon: <TrophyOutlined />, tone: 'good', hint: passRate },
+            { label: tx.trn.credentialsRecorded, value: r.credentialsRecorded, icon: <SafetyCertificateOutlined /> },
+            { label: tx.trn.openNeeds, value: r.openNeeds, icon: <BulbOutlined />, tone: 'accent' },
+          ]} />
+          <ReportSection title={tx.reportKit.analysis}>
+            <Row gutter={[16, 16]}>
+              <Col xs={24} xl={12}>
+                {/* Phễu đào tạo: thứ tự cố định (không sắp xếp) để thấy hao hụt từng bước. */}
+                <ChartCard title={tx.charts.trainingFunnel}>
+                  <FunnelChart steps={[
+                    { key: 'enrolled', label: tx.trn.enrolled, value: r.enrolled },
+                    { key: 'attended', label: tx.trn.attended, value: r.attended },
+                    { key: 'completed', label: tx.trn.completed, value: r.completed },
+                    { key: 'passed', label: tx.trn.passed, value: r.passed },
+                  ]} />
+                </ChartCard>
+              </Col>
+              <Col xs={24} xl={12}>
+                <ChartCard title={tx.nav2.courses}><SegmentedBar items={countItems(r.coursesByStatus)} /></ChartCard>
+              </Col>
+            </Row>
+          </ReportSection>
+          {r.costs.length > 0 && (
+            <ReportSection title={tx.trn.costs}>
+              <Row gutter={[16, 16]}>
+                <Col xs={24} xl={12}>
+                  <ChartCard title={tx.trn.costs}>
+                    {r.costs.map((c) => (
+                      <RateMeter key={c.currencyCode} label={tx.charts.budgetUsed(c.currencyCode)} part={c.actual} total={c.budget} format={(n) => formatAmount(n)} />
+                    ))}
+                  </ChartCard>
+                </Col>
+                <Col xs={24} xl={12}>
+                  <ClientTable rowKey="currencyCode" size="small" dataSource={r.costs}
+                    columns={[
+                      { title: tx.trn.currency, dataIndex: 'currencyCode', width: 90 },
+                      { title: tx.trn.budget, dataIndex: 'budget', align: 'right', render: (n: number) => formatAmount(n) },
+                      { title: tx.trn.actualCost, dataIndex: 'actual', align: 'right', render: (n: number) => formatAmount(n) },
+                    ]} />
+                </Col>
+              </Row>
+            </ReportSection>
+          )}
+        </>
       )}
-    </Card>
+    </ReportShell>
   );
 }

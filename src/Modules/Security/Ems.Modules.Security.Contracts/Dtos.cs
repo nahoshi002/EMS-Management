@@ -31,12 +31,16 @@ public sealed record UserRoleDto(
 /// <summary>
 /// <paramref name="EmployeeId"/>: nhân viên gắn với tài khoản (null nếu không gắn) – để giao diện mặc định "người phụ trách là tôi" khi chọn theo nhân viên.
 /// <paramref name="Language"/>: ngôn ngữ giao diện lưu theo tài khoản (vi | en, 2026-11-29).
+/// <paramref name="Theme"/>: chế độ giao diện light | dark | system (2026-12-06; chưa chọn = system).
 /// </summary>
 public sealed record CurrentUserDto(Guid UserId, Guid CompanyId, string LoginName, string Type, IReadOnlyCollection<string> Permissions, Guid? EmployeeId,
-    string Language);
+    string Language, string Theme);
 
 /// <summary>Đổi ngôn ngữ giao diện của chính mình.</summary>
 public sealed record SetMyLanguageRequest(string? Language);
+
+/// <summary>Đổi chế độ giao diện của chính mình: light | dark | system.</summary>
+public sealed record SetMyThemeRequest(string? Theme);
 
 // Thân yêu cầu HTTP.
 

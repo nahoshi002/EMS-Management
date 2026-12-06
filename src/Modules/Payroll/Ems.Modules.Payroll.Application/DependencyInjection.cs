@@ -114,6 +114,8 @@ public static class DependencyInjection
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<PayAccess>();
         services.AddScoped<PayrollEngine>();
+        services.AddScoped<PaymentRowBuilder>(); // bước 7: tệp chi lương + lệnh chi qua ngân hàng
+        services.AddScoped<BankTransferService>();
         services.AddScoped<IImportHandler, PayrollItemImportHandler>();
 
         services.AddScoped<PolicyWorkflow>();

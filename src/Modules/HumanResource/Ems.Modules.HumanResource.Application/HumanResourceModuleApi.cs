@@ -48,6 +48,9 @@ internal sealed class HumanResourceModuleApi(
     public Task<bool> EmployeeExistsAsync(Guid employeeId, CancellationToken cancellationToken = default) =>
         db.Employees.AnyAsync(e => e.Id == employeeId, cancellationToken);
 
+    public Task<string?> GetIdentityNumberAsync(Guid employeeId, CancellationToken cancellationToken = default) =>
+        db.Employees.AsNoTracking().Where(e => e.Id == employeeId).Select(e => e.IdentityNumber).FirstOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlySet<Guid>> GetExistingEmployeeIdsAsync(IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken = default)
     {
         if (employeeIds.Count == 0) return new HashSet<Guid>();
@@ -71,6 +74,20 @@ internal sealed class HumanResourceModuleApi(
             .Select(a => new EmployeePlacement(a.EmployeeId, a.DepartmentId, a.PositionId, a.EffectiveFrom, a.EffectiveTo))
             .ToListAsync(cancellationToken);
         return rows.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.First());
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, EmployeeSalaryAccount>> GetSalaryAccountsAsync(IReadOnlyCollection<Guid> employeeIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = employeeIds.Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<Guid, EmployeeSalaryAccount>();
+        var accounts = await db.EmployeeBankAccounts.AsNoTracking()
+            .Where(a => ids.Contains(a.EmployeeId) && a.Status == EmployeeBankAccountStatus.Active).ToListAsync(cancellationToken);
+        return accounts.GroupBy(a => a.EmployeeId).ToDictionary(g => g.Key, g =>
+        {
+            var a = g.OrderByDescending(x => x.ActivatedAt).First();
+            return new EmployeeSalaryAccount(a.EmployeeId, a.BankCode, a.Number, a.HolderName);
+        });
     }
 
     public async Task<IReadOnlyList<EmployeeContact>> GetEmployeeContactsAsync(IReadOnlyCollection<Guid> employeeIds, DateOnly on,

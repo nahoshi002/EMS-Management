@@ -44,6 +44,23 @@ Quyền: `TIME.MobilePunch.Use` (Chấm công trên điện thoại).
      (bạn từ chối quyền vị trí, tắt định vị). Lượt vẫn được ghi; quản lý chấp nhận hoặc loại ở web (chương [04](04-cham-cong.md)).
 3. **Mất mạng:** app giữ lượt và hiện **Gửi lại**; bấm khi có mạng – hệ thống không tạo lượt trùng.
 
+**Chấm công bằng khuôn mặt** (khi bệnh viện bật – ADR-0014, 2026-12-06; Android và iPhone, cả Expo Go):
+
+1. **Cấp quyền camera** khi app hỏi lần đầu.
+   - iPhone: Cài đặt → EMS → Camera.
+   - Android: Cài đặt → Ứng dụng → EMS → Quyền → Camera.
+2. **Đăng ký mẫu:** Cá nhân → **Khuôn mặt chấm công** → đọc nội dung và bấm **Tôi đồng ý** → **Đăng ký mẫu khuôn mặt** → chụp 3 ảnh:
+   - nhìn thẳng;
+   - quay đầu sang **trái / phải của bạn** theo hướng app báo;
+   - nhìn thẳng lần nữa.
+
+   Nên chụp ở nơi đủ sáng, không đeo khẩu trang hay kính râm. Mẫu **chờ người có quyền duyệt** rồi mới dùng.
+3. **Chấm công:** bấm **Chấm công ngay** → app lấy vị trí, mở camera trước → chụp ảnh nhìn thẳng rồi ảnh quay đầu theo hướng dẫn.
+   - **Khớp:** lượt được nhận như chấm GPS; ảnh không được lưu.
+   - **Không khớp, chưa có mẫu được duyệt, hoặc quay sai hướng:** lượt vẫn được ghi nhưng **chờ quản lý duyệt**. Ảnh của lượt này được lưu để người duyệt đối chiếu.
+4. **Mất mạng:** lượt kèm ảnh không được giữ lại để gửi sau (ảnh khuôn mặt không lưu trên điện thoại). Kiểm tra mạng rồi chấm lại.
+5. **Rút đồng ý:** Cá nhân → Khuôn mặt chấm công → **Rút đồng ý**. Mẫu bị thu hồi; các lượt chấm sau chờ duyệt.
+
 **Bản đồ vị trí** (khi quản trị đã bật Google Maps): thẻ **Vị trí và vùng chấm công** dưới nút chấm công hiện bản đồ Google với các vùng chấm công. Bấm
 **Xem vị trí của tôi** để thấy chấm xanh vị trí hiện tại và dòng báo **Bạn đang trong vùng …** hoặc **Bạn ở ngoài vùng, cách … khoảng … m** – để tự kiểm tra trước khi chấm
 (máy chủ vẫn là nơi đối chiếu cuối cùng). Chạy được trên iPhone và Android, cả khi mở bằng Expo Go.
@@ -85,6 +102,11 @@ Thanh trên cùng chia ba nhóm **Chờ duyệt / Cần đọc / Được giao**
 
 - **Chờ tôi duyệt** (người có quyền duyệt): mỗi hồ sơ có loại hồ sơ, bước duyệt, thời điểm nhận, nhãn **Ủy quyền** nếu bạn duyệt thay;
   nút **Duyệt**, **Trả bổ sung**, **Từ chối** – hai nút sau yêu cầu nhập lý do.
+  **Xem chi tiết** mở màn **Chi tiết hồ sơ duyệt** (2026-12-06):
+  - **Nội dung hồ sơ**: các trường chính, khóa ngoại hiện dạng mã · tên; trường nhạy cảm (vd lương, số định danh) hiện •••••• nếu bạn không có quyền riêng;
+  - **Lịch sử duyệt**: từng bước, người duyệt, quyết định, lý do, thời điểm;
+  - quyết định ngay trên màn này.
+  Web có cùng nội dung trong hộp quyết định (nút **Xem nội dung hồ sơ và lịch sử duyệt**).
 - **Văn bản cần đọc:** bấm **Mở tệp** để tải và xem văn bản bằng ứng dụng xem tệp của điện thoại, đọc xong bấm **Xác nhận đã đọc**.
 - **Văn bản được giao xử lý:** **Mở tệp** của văn bản, nhập **Kết quả xử lý**, bấm **Báo kết quả**.
 
@@ -109,12 +131,52 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
   chấm xanh. **Chạm** vào thông báo: đánh dấu đã đọc và mở màn liên quan trên app (văn bản → Việc của tôi; phân ca, máy chấm công → Chấm công;
   đổi ca → Đổi ca; đơn nghỉ → Đơn nghỉ; thiết bị → Thiết bị; chứng chỉ → Hồ sơ). Nút **✓** chỉ đánh dấu đã đọc. **Đọc tất cả** (hoặc
   **Đọc cả nhóm** khi đang lọc nhóm).
-- **Cá nhân:** thẻ nhân viên (họ tên, mã, trạng thái, điện thoại, email); lối vào **Hồ sơ của tôi**, **Phiếu lương**, **Đơn nghỉ phép**,
-  **Đổi ca / làm thay**; máy chủ đang kết nối; **Đăng xuất** – app hỏi lại trước khi đăng xuất (điện thoại ngừng nhận thông báo đẩy của tài khoản này).
+- **Cá nhân:** thẻ nhân viên (họ tên, mã, trạng thái, điện thoại, email); hai nhóm lối vào (mục chỉ hiện khi tài khoản có quyền):
+  - **Tự phục vụ:** Hồ sơ của tôi, Đề nghị sửa thông tin, Phiếu lương, Công của tôi, Đơn nghỉ phép, Đổi ca / làm thay, Ký số của tôi;
+  - **Công việc:** Lịch trực khoa, Giờ làm dự án, Báo cáo sự cố, Yêu cầu bảo trì, Ủy quyền duyệt.
+  Bên dưới: chọn ngôn ngữ, giao diện **Sáng / Tối / Theo máy**, máy chủ đang kết nối; **Đăng xuất** – app hỏi lại trước khi đăng xuất (điện thoại ngừng nhận thông báo đẩy của tài khoản này).
 - **Hồ sơ của tôi** (chỉ xem): thông tin cá nhân, **Hợp đồng lao động**, **Bằng cấp – chứng chỉ** (nhãn **Sắp hết hạn** trong 30 ngày / **Đã hết hạn**),
-  thử việc. Muốn sửa thông tin: gửi đề nghị ở **Hồ sơ của tôi** trên web.
+  thử việc. Muốn sửa thông tin: dùng **Đề nghị sửa thông tin**.
 - **Phiếu lương:** mỗi kỳ một thẻ – **Thực lĩnh** nổi bật, tổng thu nhập, khấu trừ, công hưởng lương; **Xem chi tiết các khoản** (thu nhập, khấu trừ).
   Chỉ kỳ lương đã cho phép xem.
+
+## Chức năng thêm (2026-12-06)
+
+- **Đề nghị sửa thông tin:** họ tên, ngày sinh, email, điện thoại, số CCCD.
+  - App chỉ gửi các trường đã đổi, kèm lý do, rồi trình duyệt ngay.
+  - Hồ sơ chỉ đổi khi Nhân sự duyệt.
+  - Đề nghị cần chứng từ (vd đổi họ tên) được giữ ở nháp: tải chứng từ trên web rồi trình. Đề nghị nháp có nút **Hủy đề nghị**.
+- **Công của tôi:** công từng ngày theo tháng (nút tháng trước / tháng sau), tổng ngày công và giờ.
+  - **Giải trình / điều chỉnh** một ngày: nhập số giờ đề nghị và lý do, rồi gửi duyệt.
+  - Công chỉ đổi khi giải trình được duyệt. Kỳ đã khóa thì máy chủ báo lỗi.
+- **Giờ làm dự án:**
+  - **Của tôi:** gửi duyệt dòng nháp hoặc bị trả lại.
+  - **Chờ tôi duyệt** (người phụ trách công việc / chủ dự án): **Duyệt** hoặc **Trả lại** kèm lý do.
+  - Ghi giờ mới làm trên web.
+- **Báo cáo sự cố:** thời điểm (mặc định lúc mở màn), mô tả, ảnh hưởng, xử lý ban đầu; bên dưới là danh sách sự cố gần đây trong phạm vi quyền.
+  Phân tích và hành động khắc phục làm trên web.
+- **Yêu cầu bảo trì:** các yêu cầu đang mở trên thiết bị bạn xem được (loại, hạn, **Quá hạn**). Báo hỏng ở màn **Thiết bị**.
+- **Lịch trực khoa:** bảng phân ca của khoa chính của bạn, theo ngày → ca → người.
+  - Chuyển **Kỳ trước / Kỳ sau**; ngày hôm nay có viền xanh.
+  - Mỗi kỳ hiện bản đã công bố, chưa có thì hiện bản mới nhất. Chỉ xem.
+- **Ủy quyền duyệt** (cần quyền ủy quyền):
+  - Tìm người nhận theo mã/họ tên, chọn **Từ ngày – Đến ngày** (tính trọn ngày Đến) rồi bấm **Ủy quyền**.
+  - Danh sách hiện ủy quyền cho đi và nhận về; **Thu hồi** trước hạn (không xóa).
+- **Ký số của tôi:** các lượt ký VNPT SmartCA (tệp, trạng thái, mã xác nhận khi đang chờ). Màn tự làm mới khi đang chờ xác nhận.
+- **Xác thực CCCD** (ở màn **Đề nghị sửa thông tin**; Android và iOS):
+  1. Bấm **Chụp CCCD** và cho phép camera nếu được hỏi.
+  2. Đặt thẻ vừa khung. Trong lúc chụp, app tự tìm mã QR trên thẻ và hiện **Đã đọc QR: <họ tên>**. Thẻ gắn chip có QR ở mặt trước; thẻ căn cước mẫu 2024 có QR ở mặt sau.
+  3. Chụp **mặt trước** rồi **mặt sau**, xem lại hai ảnh (**Chụp lại** nếu mờ).
+  4. Giữ chọn **Sửa hồ sơ theo thẻ nếu khác** nếu muốn hồ sơ được sửa theo thẻ.
+  5. Bấm **Gửi xác thực**. App gửi ảnh và trình duyệt ngay; nếu thẻ khác hồ sơ, app liệt kê chỗ khác.
+
+  Không quét được QR vẫn gửi được: máy chủ thử đọc QR từ ảnh, không được thì Nhân sự đối chiếu trên ảnh.
+  Hồ sơ chỉ đổi khi Nhân sự duyệt.
+- **Tài khoản nhận lương** (ở màn **Đề nghị sửa thông tin**; Android và iOS):
+  - Xem tài khoản đang dùng/chờ duyệt (số tài khoản chỉ hiện 4 số cuối).
+  - **Khai tài khoản nhận lương**: chọn ngân hàng, nhập số tài khoản và tên chủ tài khoản → **Tiếp tục** → **Chụp chứng từ** (thẻ ngân hàng hoặc sao kê có tên chủ tài khoản).
+    App tải chứng từ và trình duyệt ngay. Tên khác họ tên chỉ cảnh báo; Nhân sự kiểm tra trước khi duyệt.
+- Ảnh đại diện vẫn đổi trên web.
 
 ![Hồ sơ của tôi](images/mobile-12-ho-so.jpg) ![Phiếu lương](images/mobile-10-phieu-luong.jpg)
 
@@ -129,4 +191,5 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
 | Tài khoản chưa gắn với hồ sơ nhân viên | Tài khoản kỹ thuật/không gắn nhân viên | Liên hệ quản trị để gắn nhân viên |
 | Lượt chấm "chờ quản lý duyệt (ngoài vùng chấm công)" | Ở xa vùng đã khai báo, GPS sai lệch trong nhà | Ra gần cửa/ngoài trời để GPS chính xác hơn; lượt vẫn được ghi, chờ duyệt |
 | Thiết bị chưa đủ điều kiện sử dụng: … | Giấy kiểm định hết hạn/chưa xác minh | Báo bộ phận thiết bị |
+| Chụp CCCD không hiện "Đã đọc QR" | Thẻ lóa, mờ hoặc mã QR quá nhỏ trong khung | Đưa máy gần hơn, tránh đèn chiếu thẳng; vẫn có thể chụp và gửi – máy chủ thử đọc QR từ ảnh |
 | Không nhận thông báo đẩy | Chưa cho phép thông báo, hoặc bản cài đặt thử nghiệm không hỗ trợ đẩy | Bật quyền thông báo trong cài đặt điện thoại; vẫn xem được trong tab Thông báo |

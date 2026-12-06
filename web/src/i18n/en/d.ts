@@ -279,6 +279,7 @@ export const enD: DictPart<'prj' | 'rsk' | 'crm' | 'cs' | 'portal' | 'sys' | 'la
     customers: 'Customers',
     careTasks: 'Care Schedule',
     report: 'Customer Report',
+    lost: 'Lost',
     owner: 'Account owner',
     segment: 'Customer segment',
     partner: 'Partner',

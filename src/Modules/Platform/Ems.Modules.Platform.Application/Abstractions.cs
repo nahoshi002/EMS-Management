@@ -66,6 +66,19 @@ public static class PlatformPermissions
         public const string Read = "SYS.Setting.Read";
         [PermissionInfo("Sửa cấu hình hệ thống", "Sửa tham số tích hợp, áp dụng ngay cho toàn hệ thống; nhập khóa bí mật.", Sensitive = true)]
         public const string Manage = "SYS.Setting.Manage";
+        /// <summary>
+        /// Chốt bảo mật 2026-12-06: cấu hình áp dụng cho TOÀN hệ thống nhưng quyền gán theo công ty → khóa bí mật và địa chỉ dịch vụ ngoài (nơi gửi mật khẩu,
+        /// lệnh chi) cần thêm quyền riêng này, chỉ gán cho vai trò toàn quyền.
+        /// </summary>
+        [PermissionInfo("Sửa cấu hình tích hợp và khóa bí mật", "Đổi khóa bí mật và địa chỉ dịch vụ ngoài (SmartCA, ngân hàng, SMS, máy chủ thư…) – áp dụng cho toàn hệ thống. Cần kèm quyền Sửa cấu hình hệ thống.", Sensitive = true)]
+        public const string ManageIntegration = "SYS.Setting.ManageIntegration";
+    }
+
+    /// <summary>Thư viện ngôn ngữ (ADR-0013; màn hình chốt 2026-11-29, làm 2026-12-06): chỉ người có quyền mới dịch và cấu hình chữ.</summary>
+    public static class Language
+    {
+        [PermissionInfo("Quản lý thư viện ngôn ngữ", "Xem và sửa bản dịch chữ giao diện web, app và thông báo máy chủ; bản sửa áp dụng ngay cho toàn hệ thống.", Sensitive = true)]
+        public const string Manage = "SYS.Language.Manage";
     }
 
     /// <summary>
@@ -113,7 +126,8 @@ internal sealed class PlatformPermissionProvider : IPermissionDefinitionProvider
             PlatformPermissions.Task.Decide,
             PlatformPermissions.Import.Read, PlatformPermissions.Import.Create,
             PlatformPermissions.Integration.Read, PlatformPermissions.Integration.Receive, PlatformPermissions.Integration.Reconcile,
-            PlatformPermissions.Setting.Read, PlatformPermissions.Setting.Manage,
+            PlatformPermissions.Setting.Read, PlatformPermissions.Setting.Manage, PlatformPermissions.Setting.ManageIntegration,
+            PlatformPermissions.Language.Manage,
             PlatformPermissions.Override.Read, PlatformPermissions.Override.Workflow, PlatformPermissions.Override.Edit,
         }.Select(code => PermissionDefinition.FromCode(code));
 }
