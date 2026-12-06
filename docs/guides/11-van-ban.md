@@ -71,7 +71,8 @@ Khung chi tiết gồm phần thông tin sổ văn bản (số, ngày, loại, �
 **Các bước – Ký số VNPT SmartCA** (khi quản trị đã bật ở Cấu hình hệ thống → Ký số VNPT SmartCA)
 
 1. Văn bản phải **Đã duyệt** (hoặc **Đã ký** ghi nhận tay), chưa phát hành, và phiên bản mới nhất là **tệp PDF**. Tệp Word phải chuyển sang PDF và tải lên khi văn bản còn nháp.
-2. Người có quyền ký bấm **Ký số SmartCA**, nhập **số định danh SmartCA** của mình (số CCCD/CMND/hộ chiếu đã đăng ký VNPT SmartCA) → **Gửi yêu cầu ký**. EMS chỉ dùng số này trong lượt ký, không lưu lại.
+2. Người có quyền ký bấm **Ký số SmartCA**; từ 2026-12-06 **số định danh SmartCA được điền sẵn bằng số CCCD trên hồ sơ nhân viên của chính người ký
+   và không sửa được** (chỉ ký bằng chứng thư của mình; tài khoản không gắn nhân viên có CCCD thì không ký được) – trước đây nhập **số định danh SmartCA** của mình (số CCCD/CMND/hộ chiếu đã đăng ký VNPT SmartCA) → **Gửi yêu cầu ký**. EMS chỉ dùng số này trong lượt ký, không lưu lại.
 3. Màn hình hiện **mã giao dịch** (vd `EMS-7KQ2MD`). Mở app **VNPT SmartCA** trên điện thoại, kiểm tra đúng mã đó rồi **xác nhận**. Giao dịch hết hạn sau khoảng 5 phút.
 4. Ký xong: bản đã ký (có khung "Ký bởi … – Ngày ký …" ở góc dưới bên phải trang cuối) được lưu thành **phiên bản mới** `…-da-ky-so.pdf`; bản gốc vẫn giữ nguyên. Trạng thái quy trình **không đổi** – văn bản có thêm dòng **Ký số** (Chờ xác nhận trên app / Đã ký số / Người ký từ chối / Hết hạn xác nhận / Lỗi ký số).
 5. Tiếp tục **Phát hành** như bình thường; bản phát hành hiện hành là phiên bản đã ký.

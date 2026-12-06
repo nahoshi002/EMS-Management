@@ -50,7 +50,15 @@ public sealed partial class TimeClockDevice
         NetworkAddress = ip;
         Port = port;
         CommKey = commKey;
+        EnsurePushRestricted();
     }
+
+    /// <summary>
+    /// Chốt bảo mật 2026-12-06: máy tự đẩy (ADMS) gửi lượt qua địa chỉ không đăng nhập, chỉ nhận diện bằng số serial in trên máy → bắt buộc khai
+    /// IP/dải được phép, không thì ai biết serial cũng đẩy được lượt chấm giả vào công/lương. Máy EMS kết nối qua IP (Pull) không nhận dữ liệu đẩy.
+    /// </summary>
+    private void EnsurePushRestricted() =>
+        Guard.Against(ConnectionMode == TimeClockDeviceConnectionMode.Push && IsActive && AllowedAddress is null, TimeClockErrors.AllowedAddressRequired);
 
     /// <summary>Tải lượt thành công: máy đang liên lạc được (dùng chung ngưỡng "mất kết nối" với máy tự đẩy).</summary>
     public void SyncSucceeded(DateTimeOffset at, string? info)
@@ -72,11 +80,15 @@ public sealed partial class TimeClockDevice
         AllowedAddress = Guard.Optional(allowedAddress, "allowedAddress", 100)?.Trim();
     }
 
-    public void SetActive(bool active) => Status = active ? TimeClockDeviceStatus.Active : TimeClockDeviceStatus.Inactive;
+    public void SetActive(bool active)
+    {
+        Status = active ? TimeClockDeviceStatus.Active : TimeClockDeviceStatus.Inactive;
+        EnsurePushRestricted();
+    }
 
-    /// <summary>Địa chỉ nguồn có được phép gửi không (không cấu hình = mọi địa chỉ).</summary>
+    /// <summary>Địa chỉ nguồn có được phép gửi không. Chưa khai địa chỉ được phép = từ chối (chốt bảo mật 2026-12-06; trước đây là nhận mọi địa chỉ).</summary>
     public bool Accepts(IPAddress? remote) =>
-        AllowedAddress is null || (remote is not null && AddressRule.TryParse(AllowedAddress, out var rule) && rule.Contains(remote));
+        AllowedAddress is not null && remote is not null && AddressRule.TryParse(AllowedAddress, out var rule) && rule.Contains(remote);
 
     public void Seen(DateTimeOffset at, string? address, string? info)
     {
@@ -207,6 +219,8 @@ public static class TimeClockErrors
     public static readonly Error TimeZoneInvalid = Error.Validation("timeZoneOffsetMinutes", "Múi giờ trong khoảng −720 đến +840 phút (VN = 420).");
 
     public static readonly Error AddressInvalid = Error.Validation("allowedAddress", "Địa chỉ được phép là một IP hoặc dải CIDR, vd 192.168.1.0/24.");
+    public static readonly Error AllowedAddressRequired = Error.Validation("allowedAddress",
+        "Máy tự đẩy (ADMS) phải khai IP hoặc dải IP được phép gửi dữ liệu – chống lượt chấm công giả.");
 
     public static readonly Error IpAddressRequired = Error.Validation("ipAddress", "Kết nối qua IP cần địa chỉ IP tĩnh đã cài trên máy chấm công.");
 

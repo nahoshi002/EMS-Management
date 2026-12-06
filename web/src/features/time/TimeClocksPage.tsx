@@ -244,7 +244,7 @@ function DeviceFields({ editing, departments }: { editing: Device | null; depart
       <Form.Item name="departmentId" label={t.department}><Select allowClear showSearch optionFilterProp="label" options={departments} /></Form.Item>
       <Form.Item name="timeZoneOffsetMinutes" label={t.timeZone} extra={t.timeZoneHint}><InputNumber min={-720} max={840} /></Form.Item>
       {!pull && (
-        <Form.Item name="allowedAddress" label={t.allowedAddress} extra={t.allowedAddressHint}><Input placeholder="192.168.1.0/24" /></Form.Item>
+        <Form.Item name="allowedAddress" label={t.allowedAddress} extra={t.allowedAddressHint} rules={required}><Input placeholder="192.168.1.0/24" /></Form.Item>
       )}
     </>
   );

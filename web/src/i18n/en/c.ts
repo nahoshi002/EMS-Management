@@ -241,7 +241,7 @@ export const enC: DictPart<'trn' | 'time' | 'pay' | 'fin' | 'pur' | 'inv'> = {
       timeZone: 'Device clock time zone (minutes)',
       timeZoneHint: 'Vietnam = 420 (UTC+7).',
       allowedAddress: 'Allowed sender IP / IP range',
-      allowedAddressHint: 'Empty = no restriction. E.g. 192.168.1.50 or 192.168.1.0/24.',
+      allowedAddressHint: 'Required (prevents forged punches): data is accepted only from this address. E.g. 192.168.1.50 or 192.168.1.0/24.',
       connection: 'Connection',
       online: 'Connected',
       offline: 'Disconnected',

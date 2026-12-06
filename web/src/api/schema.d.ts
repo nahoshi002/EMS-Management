@@ -33601,6 +33601,7 @@ export interface components {
         SigningAvailabilityDto: {
             enabled: boolean;
             simulated: boolean;
+            signerIdNumber?: null | string;
         };
         SigningRequestInfo: {
             /** Format: uuid */

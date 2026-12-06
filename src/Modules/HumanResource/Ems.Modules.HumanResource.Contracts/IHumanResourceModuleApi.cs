@@ -21,6 +21,9 @@ public interface IHumanResourceModuleApi
     /// <summary>Nhân viên có tồn tại trong công ty của phiên hiện tại (kiểm tra tham chiếu, không theo phạm vi hồ sơ).</summary>
     Task<bool> EmployeeExistsAsync(Guid employeeId, CancellationToken cancellationToken = default);
 
+    /// <summary>Số CCCD trên hồ sơ nhân viên (null nếu chưa có) – chỉ để đối chiếu người ký số là chính chủ (chốt bảo mật 2026-12-06), không trả ra API khác.</summary>
+    Task<string?> GetIdentityNumberAsync(Guid employeeId, CancellationToken cancellationToken = default);
+
     /// <summary>Các mã trong <paramref name="employeeIds"/> là hồ sơ nhân viên có thật (một truy vấn).</summary>
     Task<IReadOnlySet<Guid>> GetExistingEmployeeIdsAsync(IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken = default);
 

@@ -76,8 +76,18 @@ public static class Csv
 
     public static string Escape(string? value)
     {
-        value ??= string.Empty;
+        value = NeutralizeFormula(value ?? string.Empty);
         return value.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? $"\"{value.Replace("\"", "\"\"")}\"" : value;
+    }
+
+    /// <summary>
+    /// Chốt bảo mật 2026-12-06 (chèn công thức CSV): ô bắt đầu bằng = + - @ tab hoặc xuống dòng bị Excel hiểu là công thức (vd =HYPERLINK(...) do người dùng
+    /// nhập vào tên, nội dung khiếu nại) → thêm dấu ' phía trước để Excel hiện như chữ. Số thật (vd -5000, +84912345678) giữ nguyên.
+    /// </summary>
+    public static string NeutralizeFormula(string value)
+    {
+        if (value.Length == 0 || value[0] is not ('=' or '+' or '-' or '@' or '\t' or '\r')) return value;
+        return decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out _) ? value : "'" + value;
     }
 
     /// <summary>Ghi CSV UTF-8 có BOM để Excel mở đúng tiếng Việt.</summary>

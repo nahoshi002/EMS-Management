@@ -39,6 +39,7 @@
   "Lượt chấm này không lưu ảnh (chỉ lưu ảnh của lượt chờ duyệt).": "No photo is stored for this punch (photos are kept only for punches awaiting review).",
   "Máy chủ chưa cài mô hình nhận diện khuôn mặt (Face__ModelPath) – báo quản trị hệ thống.": "The face recognition models are not installed on the server (Face__ModelPath) – contact the system administrator.",
   "Máy này tự đẩy dữ liệu (ADMS) – EMS không chủ động tải lượt.": "This device pushes its own data (ADMS) – EMS does not pull punches from it.",
+  "Máy tự đẩy (ADMS) phải khai IP hoặc dải IP được phép gửi dữ liệu – chống lượt chấm công giả.": "A push (ADMS) device must have an allowed IP or IP range for sending data – this prevents forged punches.",
   "Máy đang ngừng dùng.": "The device is deactivated.",
   "Máy ở địa chỉ IP này có số serial khác với máy đã đăng ký – kiểm tra IP cài trên máy.": "The device at this IP address has a different serial number from the registered one – check the IP configured on the device.",
   "Mã chấm công này đang gắn với nhân viên khác.": "This time clock ID is assigned to another employee.",

@@ -155,6 +155,8 @@ export const enA: DictPart<
     signPdf: 'Sign PDF digitally',
     title: 'Sign digitally with VNPT SmartCA',
     idNumber: 'Signer’s SmartCA ID number',
+    ownIdHint: 'The citizen ID on your employee profile – you can only sign with your own certificate.',
+    noOwnId: 'This account is not linked to an employee profile with a citizen ID, so it cannot sign. Ask HR to complete the profile.',
     idNumberHint: 'The citizen ID/ID card/passport number (or tax code for an organization certificate) registered with VNPT SmartCA. EMS uses it only for this signing and does not store it.',
     start: 'Send signing request',
     waiting: 'Open the VNPT SmartCA app on your phone and confirm the transaction with code',

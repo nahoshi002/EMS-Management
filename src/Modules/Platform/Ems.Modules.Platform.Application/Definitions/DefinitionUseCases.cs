@@ -125,6 +125,7 @@ internal sealed class DefinitionHandlers(
         var next = (await db.WorkflowVersions.Where(v => v.WorkflowDefinitionId == definition.Id)
             .MaxAsync(v => (int?)v.VersionNumber, cancellationToken) ?? 0) + 1;
         var version = WorkflowVersion.CreateDraft(currentUser.CompanyId, definition.Id, next, command.Definition, command.EffectiveFrom);
+        if (await ApproverProblemAsync(version, cancellationToken) is { } problem) return problem;
         db.LockForUpdate(definition); // hai phiên bản tạo song song không lấy trùng số
         db.WorkflowVersions.Add(version);
         await db.SaveChangesAsync(cancellationToken);
@@ -139,8 +140,26 @@ internal sealed class DefinitionHandlers(
         if (check.IsFailure) return check.Error;
 
         version.UpdateDraft(command.Definition, command.EffectiveFrom);
+        if (await ApproverProblemAsync(version, cancellationToken) is { } problem) return problem;
         await db.SaveChangesAsync(cancellationToken);
         return version.ToDto();
+    }
+
+    /// <summary>
+    /// Vai trò / tài khoản nêu trong các bước phải tồn tại, đang hoạt động và thuộc CÔNG TY hiện tại (truy vấn phân hệ IAM lọc theo công ty).
+    /// Chốt bảo mật 2026-12-06: kiểm ngay khi lưu bản nháp (trước đây chỉ kiểm lúc kích hoạt).
+    /// </summary>
+    private async Task<Error?> ApproverProblemAsync(WorkflowVersion version, CancellationToken cancellationToken)
+    {
+        foreach (var step in version.GetPlan().Steps)
+        {
+            if (step.Approver.Type == ApproverTypes.Role && !await security.RoleExistsAsync(step.Approver.RoleCode!, cancellationToken))
+                return PlatformErrors.ApproverReferenceInvalid(Texts.F("Bước '{0}': vai trò '{1}' không tồn tại hoặc đã ngừng.", step.Code, step.Approver.RoleCode));
+            if (step.Approver.Type == ApproverTypes.Users
+                && (await security.GetActiveUserIdsAsync(step.Approver.UserIds.ToList(), cancellationToken)).Count != step.Approver.UserIds.Distinct().Count())
+                return PlatformErrors.ApproverReferenceInvalid(Texts.F("Bước '{0}': có tài khoản không tồn tại hoặc đang bị khóa.", step.Code));
+        }
+        return null;
     }
 
     /// <summary>Kích hoạt: kiểm tra vai trò và tài khoản được nêu trong bước còn tồn tại/hoạt động; từ đây phiên bản bất biến.</summary>
@@ -151,14 +170,8 @@ internal sealed class DefinitionHandlers(
         var check = db.CheckAndTrackVersion(version, command.RowVersion);
         if (check.IsFailure) return check.Error;
 
-        foreach (var step in version.GetPlan().Steps)
-        {
-            if (step.Approver.Type == ApproverTypes.Role && !await security.RoleExistsAsync(step.Approver.RoleCode!, cancellationToken))
-                return PlatformErrors.ApproverReferenceInvalid(Texts.F("Bước '{0}': vai trò '{1}' không tồn tại hoặc đã ngừng.", step.Code, step.Approver.RoleCode));
-            if (step.Approver.Type == ApproverTypes.Users
-                && (await security.GetActiveUserIdsAsync(step.Approver.UserIds.ToList(), cancellationToken)).Count != step.Approver.UserIds.Count)
-                return PlatformErrors.ApproverReferenceInvalid(Texts.F("Bước '{0}': có tài khoản không tồn tại hoặc đang bị khóa.", step.Code));
-        }
+        // Kiểm lại lúc kích hoạt: tài khoản có thể bị khóa / vai trò ngừng sau khi lưu nháp.
+        if (await ApproverProblemAsync(version, cancellationToken) is { } problem) return problem;
 
         version.Activate();
         await db.SaveChangesAsync(cancellationToken);

@@ -54,7 +54,7 @@ test('công cụ quản trị: không quyền bị chặn, mức 1 chỉ xem, m�
   expect((await request.get(`${apiUrl}/api/v1/Admin_Override/Tables`, { headers: bearer(await devToken(request, nobody)) })).status()).toBe(403);
 
   // Mức 1: tra cứu, có lý do, không có nút sửa.
-  const reader = await userWith(request, token, run, 'r', ['SYS.Override.Read']);
+  const reader = await userWith(request, token, run, 'r', ['SYS.Override.Read', 'ORG.Department.Read']);
   await loginAs(page, reader);
   let drawer = await openDepartment(page, code, 'Kiểm tra phiếu hỗ trợ');
   await expect(drawer).toContainText('Khoa nhập sai tên');
@@ -62,7 +62,7 @@ test('công cụ quản trị: không quyền bị chặn, mức 1 chỉ xem, m�
   await expect(drawer.getByRole('button', { name: 'Sửa dữ liệu' })).toHaveCount(0);
 
   // Mức 3: sửa tên kèm lý do → thấy cảnh báo, lưu, nhật ký có dòng sửa.
-  const editor = await userWith(request, token, run, 'e', ['SYS.Override.Edit']);
+  const editor = await userWith(request, token, run, 'e', ['SYS.Override.Edit', 'ORG.Department.Read']);
   // Phiên riêng cho người sửa (token nằm trong localStorage của phiên đầu).
   const context = await browser.newContext();
   page = await context.newPage();

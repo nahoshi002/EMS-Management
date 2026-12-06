@@ -20,4 +20,12 @@ public static class RuleBuilderExtensions
 
     public static IRuleBuilderOptions<T, string> Reason<T>(this IRuleBuilder<T, string> rule, int maxLength = 500) =>
         rule.RequiredText(maxLength);
+
+    /// <summary>
+    /// Chốt bảo mật 2026-12-06: danh sách gửi lên giới hạn số phần tử – một lệnh không được kéo dài transaction / bộ nhớ vô hạn (DoS bởi người có quyền).
+    /// </summary>
+    public static IRuleBuilderOptions<T, TCollection> MaxItems<T, TCollection>(this IRuleBuilder<T, TCollection> rule, int max)
+        where TCollection : System.Collections.IEnumerable? =>
+        rule.Must(c => c is null || c.Cast<object?>().Take(max + 1).Count() <= max)
+            .WithMessage(_ => Texts.F("Trường {0} tối đa {1} mục mỗi lần.", "{PropertyName}", max.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))));
 }

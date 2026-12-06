@@ -26,8 +26,12 @@ test('máy chấm công: đăng ký, nhận dữ liệu máy đẩy, gán mã ch
   await m.getByText('Máy tự đẩy (ADMS)').click();
   await m.getByLabel('Số serial (SN)').fill(serial);
   await m.getByLabel('Tên / vị trí đặt').fill(`Máy E2E ${run}`);
+  // Chốt bảo mật 2026-12-06: máy tự đẩy bắt buộc khai địa chỉ được phép (Playwright gửi từ chính máy này).
+  await m.getByLabel('IP / dải IP được phép gửi').fill('127.0.0.1');
   await m.getByRole('button', { name: 'Lưu' }).click();
   const row = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: serial });
+  // Dữ liệu thử tích lũy nhiều máy qua các lần chạy → tìm theo serial (máy mới có thể nằm ở trang sau).
+  await searchList(page.locator('.ant-tabs-tabpane-active'), serial);
   await expect(row).toContainText('Mất kết nối'); // chưa liên lạc
 
   // Giả lập máy ZKTeco: bắt tay rồi đẩy ATTLOG với PIN chưa gán.
@@ -39,6 +43,7 @@ test('máy chấm công: đăng ký, nhận dữ liệu máy đẩy, gán mã ch
   expect(await push.text()).toBe('OK: 1');
 
   await page.reload();
+  await searchList(page.locator('.ant-tabs-tabpane-active'), serial);
   await expect(row).toContainText('Đang kết nối');
   await row.getByRole('button', { name: 'Nhật ký đồng bộ' }).click();
   const d = drawer(page);

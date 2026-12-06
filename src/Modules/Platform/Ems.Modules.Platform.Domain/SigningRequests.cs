@@ -89,6 +89,10 @@ public static class SigningErrors
     public static readonly Error FileTooLarge = Error.Validation("SIGNING_FILE_TOO_LARGE", "Tệp PDF tối đa 20 MB.", null);
     public static readonly Error SignerIdInvalid = Error.Validation("signerIdNumber",
         "Số định danh SmartCA là số CCCD/CMND/hộ chiếu/mã số thuế (6–20 ký tự chữ số, chữ cái hoặc gạch ngang).");
+    public static readonly Error SignerNotEmployee = Error.Forbidden("SIGNING_SIGNER_NOT_EMPLOYEE",
+        "Tài khoản chưa gắn hồ sơ nhân viên có số CCCD – không ký số được. Liên hệ Nhân sự bổ sung hồ sơ.");
+    public static readonly Error SignerNotSelf = Error.Forbidden("SIGNING_SIGNER_NOT_SELF",
+        "Chỉ ký số được bằng số định danh của chính bạn (số CCCD trên hồ sơ nhân viên).");
     public static readonly Error AlreadyActive = Error.Conflict("SIGNING_ALREADY_ACTIVE",
         "Đang có một lượt ký số chờ xác nhận cho hồ sơ này – xác nhận hoặc đợi lượt đó kết thúc.");
 }

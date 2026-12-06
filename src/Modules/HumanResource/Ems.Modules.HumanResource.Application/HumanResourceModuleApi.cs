@@ -48,6 +48,9 @@ internal sealed class HumanResourceModuleApi(
     public Task<bool> EmployeeExistsAsync(Guid employeeId, CancellationToken cancellationToken = default) =>
         db.Employees.AnyAsync(e => e.Id == employeeId, cancellationToken);
 
+    public Task<string?> GetIdentityNumberAsync(Guid employeeId, CancellationToken cancellationToken = default) =>
+        db.Employees.AsNoTracking().Where(e => e.Id == employeeId).Select(e => e.IdentityNumber).FirstOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlySet<Guid>> GetExistingEmployeeIdsAsync(IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken = default)
     {
         if (employeeIds.Count == 0) return new HashSet<Guid>();

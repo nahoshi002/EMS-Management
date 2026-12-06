@@ -94,6 +94,51 @@ public sealed class SystemSettingsTests : IDisposable
         Assert.True((await _app.Send(new GetSystemSettingsQuery())).IsFailure);
     }
 
+    [Fact]
+    public async Task Integration_keys_need_the_extra_permission_but_plain_parameters_do_not()
+    {
+        // Chốt bảo mật 2026-12-06: cấu hình áp dụng toàn hệ thống → khóa bí mật, địa chỉ dịch vụ ngoài, máy chủ thư cần quyền riêng.
+        _app.Permissions.Denied.Add(PlatformPermissions.Setting.ManageIntegration);
+        foreach (var change in new SettingChange[] { new("Email:Smtp:Password", "x"), new("Channels:Sms:Url", "https://8.8.8.8/sms"), new("Email:Smtp:Host", "smtp.vn") })
+            Assert.Equal("SETTINGS_INTEGRATION_FORBIDDEN", (await _app.Send(new SaveSystemSettingsCommand([change]))).Error.Code);
+        Assert.Equal(0, await _app.Sys(db => db.SystemSettings.CountAsync()));
+        Assert.True((await _app.Send(new SaveSystemSettingsCommand([new("Email:Smtp:Port", "587")]))).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Outbound_service_urls_must_be_https_and_not_point_inside_the_network()
+    {
+        var urls = new[]
+        {
+            "http://8.8.8.8/api", "https://127.0.0.1/api", "https://localhost/api", "https://10.0.0.5/api", "https://192.168.1.10/api",
+            "https://172.20.0.1/api", "https://169.254.169.254/latest/meta-data", "https://[::1]/api", "https://user:pass@8.8.8.8/api",
+        };
+        foreach (var url in urls)
+        {
+            var result = await _app.Send(new SaveSystemSettingsCommand([new("Signing:SmartCa:BaseUrl", url)]));
+            Assert.True(result.IsFailure, url);
+            Assert.True(result.Error.FieldErrors!.ContainsKey("Signing:SmartCa:BaseUrl"), url);
+        }
+        Assert.Equal(0, await _app.Sys(db => db.SystemSettings.CountAsync()));
+        // https tới địa chỉ công khai → lưu được; khóa ngân hàng cũng áp quy tắc này; máy chủ thư nội bộ vẫn được.
+        Assert.True((await _app.Send(new SaveSystemSettingsCommand([new("Signing:SmartCa:BaseUrl", "https://8.8.8.8/sp769")]))).IsSuccess);
+        Assert.True((await _app.Send(new SaveSystemSettingsCommand([new("Banking:VCB:BaseUrl", "https://10.1.1.1/api")]))).IsFailure);
+        Assert.True((await _app.Send(new SaveSystemSettingsCommand([new("Email:Smtp:Host", "192.168.1.25")]))).IsSuccess);
+    }
+
+    [Theory]
+    [InlineData("10.0.0.1", true)]
+    [InlineData("100.64.0.1", true)]
+    [InlineData("0.0.0.0", true)]
+    [InlineData("224.0.0.1", true)]
+    [InlineData("fd00::1", true)]
+    [InlineData("fe80::1", true)]
+    [InlineData("::ffff:192.168.1.1", true)]
+    [InlineData("8.8.8.8", false)]
+    [InlineData("2001:4860:4860::8888", false)]
+    public void Blocked_address_ranges(string ip, bool blocked) =>
+        Assert.Equal(blocked, OutboundUrlGuard.IsBlocked(System.Net.IPAddress.Parse(ip)));
+
     public void Dispose() => _app.Dispose();
 
     private sealed class FakeSettings : ISettingsSecrets, ISettingsReloader

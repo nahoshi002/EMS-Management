@@ -141,14 +141,16 @@ public sealed class WorkflowTests : IDisposable
     public async Task FR_SYS_002_activation_checks_roles_and_users_then_version_is_immutable()
     {
         var definition = (await _app.Send(new CreateWorkflowDefinitionCommand("QT", "Q", "Document"))).Value;
-        var draft = (await _app.Send(new CreateWorkflowVersionCommand(definition.Id, Steps(true, RoleStep("A", 1, "KHONG_CO")), _app.Clock.Now))).Value;
-        var activate = await _app.Send(new ActivateWorkflowVersionCommand(draft.Id, Convert.FromBase64String(draft.RowVersion)));
-        Assert.Equal("WORKFLOW_DEFINITION_INVALID", activate.Error.Code);
+        // Chốt bảo mật 2026-12-06: vai trò / tài khoản không tồn tại trong công ty bị báo ngay khi lưu bản nháp (trước đây đến lúc kích hoạt mới báo);
+        // lúc kích hoạt vẫn kiểm lại (ApproverProblemAsync dùng chung).
+        var invalid = await _app.Send(new CreateWorkflowVersionCommand(definition.Id, Steps(true, RoleStep("A", 1, "KHONG_CO")), _app.Clock.Now));
+        Assert.Equal("WORKFLOW_DEFINITION_INVALID", invalid.Error.Code);
 
         await RoleWith("KT", await NewUser("kt1"));
-        var fixedDraft = await _app.Send(new UpdateWorkflowVersionCommand(draft.Id, Convert.FromBase64String(draft.RowVersion),
-            Steps(true, RoleStep("A", 1, "KT")), _app.Clock.Now));
-        var active = (await _app.Send(new ActivateWorkflowVersionCommand(draft.Id, Convert.FromBase64String(fixedDraft.Value.RowVersion)))).Value;
+        var draft = (await _app.Send(new CreateWorkflowVersionCommand(definition.Id, Steps(true, RoleStep("A", 1, "KT")), _app.Clock.Now))).Value;
+        Assert.Equal("WORKFLOW_DEFINITION_INVALID", (await _app.Send(new UpdateWorkflowVersionCommand(draft.Id, Convert.FromBase64String(draft.RowVersion),
+            Steps(true, RoleStep("A", 1, "KHONG_CO")), _app.Clock.Now))).Error.Code);
+        var active = (await _app.Send(new ActivateWorkflowVersionCommand(draft.Id, Convert.FromBase64String(draft.RowVersion)))).Value;
 
         var edit = await _app.Send(new UpdateWorkflowVersionCommand(active.Id, Convert.FromBase64String(active.RowVersion),
             Steps(false, RoleStep("A", 1, "KT")), _app.Clock.Now));

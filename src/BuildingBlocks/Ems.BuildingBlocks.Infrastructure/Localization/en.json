@@ -20,8 +20,11 @@
   "Không tra được tên chủ tài khoản: {0}": "Could not look up the account holder name: {0}",
   "Mất phản hồi khi gửi lệnh: {0}": "No response while sending the order: {0}",
   "Ngân hàng không có trong danh mục EMS.": "The bank is not in the EMS list.",
+  "Trang tính có {0} cột – tối đa {1} cột.": "The sheet has {0} columns – the maximum is {1}.",
   "Trường hệ thống.": "System field.",
   "Tệp không phải xlsx hợp lệ.": "The file is not a valid xlsx file.",
+  "Tệp xlsx có tỉ lệ nén bất thường – không nhận tệp này.": "The xlsx file has an abnormal compression ratio – it was rejected.",
+  "Tệp xlsx giải nén quá lớn (trên 50 MB) – chia nhỏ tệp nhập.": "The xlsx file is too large when uncompressed (over 50 MB) – split the import file.",
   "Tệp xlsx không có trang tính.": "The xlsx file has no worksheet.",
   "{0} là trường hệ thống, không sửa được.": "{0} is a system field and cannot be edited."
 }

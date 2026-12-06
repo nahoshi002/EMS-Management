@@ -26,6 +26,7 @@
   "Mã ca '{0}' của mẫu không còn trong danh mục.": "Shift code '{0}' of the pattern is no longer in the catalog.",
   "Mã ca không có trong danh mục: {0}.": "Shift codes not in the catalog: {0}.",
   "Mã mẫu xoay ca đã tồn tại.": "The rotation pattern code already exists.",
+  "Một lần phân ca tối đa 50.000 lượt (số nhân viên × số ngày) – chia nhỏ theo đơn vị hoặc khoảng ngày.": "One shift assignment allows at most 50,000 entries (employees × days) – split it by unit or date range.",
   "Mở khóa kỳ công": "Unlock attendance periods",
   "Mở lại kỳ công đã khóa (có lý do).": "Reopen locked attendance periods (with a reason).",
   "Ngày kết thúc kỳ không được trước ngày bắt đầu.": "The period end date cannot be before the start date.",

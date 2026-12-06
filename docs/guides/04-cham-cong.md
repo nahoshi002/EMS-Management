@@ -151,7 +151,9 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
   3. EMS tự tải lượt mới định kỳ (mặc định 5 phút; lần đầu lấy 62 ngày gần nhất); bấm **Đồng bộ ngay** để tải ngay. EMS chỉ đọc – không xóa dữ liệu, không
      đổi giờ hay người dùng trên máy. Máy đổi IP mà IP mới trỏ vào máy khác → EMS báo "số serial khác" và không nhận lượt.
   4. Máy đã cấu hình tự đẩy: chọn **Máy tự đẩy (ADMS)**, nhập đúng **Số serial (SN)** (Menu → Thông tin hệ thống → Thông tin thiết bị) và
-     **IP / dải IP được phép gửi**; trên máy: Menu → Truyền thông → Cài đặt máy chủ đám mây (ADMS), nhập địa chỉ máy chủ EMS.
+     **IP / dải IP được phép gửi** (**bắt buộc** từ 2026-12-06 – chống lượt chấm công giả; máy tự đẩy chưa khai địa chỉ sẽ không lưu/bật được và
+     không nhận lượt; serial gửi từ địa chỉ khác bị từ chối và ghi cảnh báo trong nhật ký máy chủ); trên máy: Menu → Truyền thông → Cài đặt máy chủ đám
+     mây (ADMS), nhập địa chỉ máy chủ EMS.
   5. **Nhật ký đồng bộ**: xem từng lô (**Nhận lúc**, **Số dòng**, **Lượt mới**, **Trùng (bỏ qua)**, **Lỗi**); lọc **Chỉ lô có lỗi**; bấm **Xử lý lại** sau khi đã sửa nguyên nhân.
 - **Thẻ Mã chấm công:** **Gán mã chấm công** (chọn nhân viên, nhập **Mã chấm công (PIN)** đúng User ID trên máy); **Thu hồi** khi không dùng. Nhân viên không có mã ở đây thì PIN trên máy được hiểu là mã nhân viên. Trạng thái: **Đang dùng** / **Đã thu hồi**.
 

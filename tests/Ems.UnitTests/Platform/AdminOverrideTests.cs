@@ -122,7 +122,7 @@ public sealed class AdminOverrideTests : IDisposable
     public async Task Level_1_reads_with_a_logged_reason_but_cannot_edit()
     {
         var department = await Department("KCC");
-        Level(PlatformPermissions.Override.Read);
+        Level(PlatformPermissions.Override.Read, "ORG.Department.Read"); // Chốt bảo mật 2026-12-06: mọi bảng cần quyền đọc riêng của bảng ngoài quyền vượt quyền.
 
         var tables = (await _app.Send(new ListOverrideTablesQuery())).Value;
         Assert.Contains(tables, t => t.Key == "Organization.Department" && t.Accessible && t.Module == "ORG");
@@ -151,17 +151,18 @@ public sealed class AdminOverrideTests : IDisposable
     public async Task Level_3_edits_fields_and_status_with_reason_audit_and_concurrency_check()
     {
         var department = await Department("KN");
-        Level(PlatformPermissions.Override.Edit);
+        Level(PlatformPermissions.Override.Edit, "ORG.Department.Read"); // Chốt bảo mật 2026-12-06: mọi bảng cần quyền đọc riêng của bảng ngoài quyền vượt quyền.
         var record = await Open("Organization.Department", department);
         Assert.Null(record.ProtectedReason);
-        Assert.Contains(record.Fields, f => f.Column == "Department_Status" && f.Kind == CorrectionKinds.Enum && f.Editable && f.Options!.Contains("Active"));
+        // Chốt bảo mật 2026-12-06 (đổi quy tắc cũ "sửa được trạng thái"): cột trạng thái chỉ xem – đổi trạng thái qua máy trạng thái của phân hệ.
+        Assert.Contains(record.Fields, f => f.Column == "Department_Status" && f.Kind == CorrectionKinds.Enum && !f.Editable && f.Options!.Contains("Active"));
         Assert.Contains(record.Fields, f => f.Column == "Department_ID" && !f.Editable);
 
         var edited = await _app.Send(new UpdateOverrideRecordCommand("Organization.Department", department, Convert.FromBase64String(record.RowVersion),
-            new Dictionary<string, string?> { ["Department_Name"] = "Khoa Nội tổng hợp", ["Department_Status"] = "Active" }, "Sai tên khi nhập"));
+            new Dictionary<string, string?> { ["Department_Name"] = "Khoa Nội tổng hợp" }, "Sai tên khi nhập"));
         Assert.True(edited.IsSuccess, edited.IsFailure ? edited.Error.Message : null);
         Assert.Equal("Khoa Nội tổng hợp", edited.Value.Values["Department_Name"]);
-        Assert.Equal("Active", (await _app.Org(db => db.Departments.SingleAsync(d => d.Id == department))).Status.ToString());
+        Assert.Equal(record.Values["Department_Status"], (await _app.Org(db => db.Departments.SingleAsync(d => d.Id == department))).Status.ToString()); // trạng thái không đổi
         Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.Action == "Admin_Override.Edit" && a.ResourceId == department
                                                                     && a.BeforeAfter!.Contains("Sai tên khi nhập") && a.BeforeAfter.Contains("Khoa KN"))));
         Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.Action == "Update" && a.ResourceId == department))); // trước/sau tự động
@@ -177,13 +178,14 @@ public sealed class AdminOverrideTests : IDisposable
     public async Task Level_3_rejects_bad_values_system_columns_and_missing_references()
     {
         var department = await Department();
-        Level(PlatformPermissions.Override.Edit);
+        Level(PlatformPermissions.Override.Edit, "ORG.Department.Read"); // Chốt bảo mật 2026-12-06: mọi bảng cần quyền đọc riêng của bảng ngoài quyền vượt quyền.
         var record = await Open("Organization.Department", department);
         var version = Convert.FromBase64String(record.RowVersion);
         Task<Result<OverrideRecordDto>> Edit(string column, string? value) => _app.Send(new UpdateOverrideRecordCommand("Organization.Department",
             department, version, new Dictionary<string, string?> { [column] = value }, "Thử"));
 
-        Assert.Equal("OVERRIDE_VALUE_INVALID", (await Edit("Department_Status", "Dang_Chay")).Error.Code);
+        Assert.Equal("OVERRIDE_FIELD_NOT_EDITABLE", (await Edit("Department_Status", "Inactive")).Error.Code); // cột trạng thái chỉ xem (2026-12-06)
+        Assert.Equal("OVERRIDE_VALUE_INVALID", (await Edit("Parent_Department_ID", "khong-phai-guid")).Error.Code);
         Assert.Equal("OVERRIDE_FIELD_NOT_EDITABLE", (await Edit("Company_ID", Guid.NewGuid().ToString())).Error.Code);
         Assert.Equal("OVERRIDE_FIELD_NOT_EDITABLE", (await Edit("Khong_Co", "x")).Error.Code);
         Assert.Equal(CommonErrors.ReferenceNotFound("Department", "Parent_Department_ID").Code,
@@ -196,7 +198,7 @@ public sealed class AdminOverrideTests : IDisposable
     public async Task Sensitive_fields_are_masked_and_append_only_tables_are_read_only()
     {
         var employee = (await _app.Send(new CreateEmployeeCommand("NV-1", "Nguyễn A", null, null, null, "079200001234", null))).Value;
-        Level(PlatformPermissions.Override.Edit);
+        Level(PlatformPermissions.Override.Edit, "HR.Employee.Read"); // Chốt bảo mật 2026-12-06: mọi bảng cần quyền đọc riêng của bảng ngoài quyền vượt quyền.
         var record = await Open("Human_Resource.Employee", employee.Id);
         Assert.Equal("••••••", record.Values["Employee_Identity_Number"]);
         Assert.Contains(record.Fields, f => f.Column == "Employee_Identity_Number" && f.Masked && !f.Editable);
@@ -225,7 +227,7 @@ public sealed class AdminOverrideTests : IDisposable
             return (user.Id, role.Id);
         });
         _app.User.UserId = me.Item1;
-        Level(PlatformPermissions.Override.Edit);
+        Level(PlatformPermissions.Override.Edit, "IAM.User.Read", "IAM.Role.Read"); // Chốt bảo mật 2026-12-06: mọi bảng cần quyền đọc riêng của bảng ngoài quyền vượt quyền.
 
         var own = await Open("Security.User", me.Item1);
         Assert.NotNull(own.ProtectedReason);
@@ -234,6 +236,50 @@ public sealed class AdminOverrideTests : IDisposable
         Assert.Equal("OVERRIDE_SELF_FORBIDDEN", edit.Error.Code);
         Assert.NotNull((await Open("Security.Role", me.Item2)).ProtectedReason);
         Assert.Equal("OVERRIDE_SELF_FORBIDDEN", (await _app.Send(new OverrideGrantRoleCommand(me.Item1, me.Item2, _app.Clock.Now.AddDays(1), "x"))).Error.Code);
+    }
+
+    [Fact]
+    public async Task Every_table_needs_its_own_read_permission_and_amounts_are_read_only()
+    {
+        // Phủ mọi phân hệ có công cụ quản trị dữ liệu (không chỉ 5 phân hệ của các ca khác).
+        using var all = new TestApp(configure: s =>
+        {
+            s.AddDataCorrection<OrganizationDbContext>();
+            s.AddDataCorrection<SecurityDbContext>();
+            s.AddDataCorrection<HumanResourceDbContext>();
+            s.AddDataCorrection<PlatformDbContext>();
+            s.AddDataCorrection<PayrollDbContext>();
+            s.AddDataCorrection<Ems.Modules.TimeAttendance.Infrastructure.Persistence.TimeDbContext>();
+            s.AddDataCorrection<Ems.Modules.Asset.Infrastructure.Persistence.AssetDbContext>();
+            s.AddDataCorrection<Ems.Modules.Communication.Infrastructure.Persistence.CommunicationDbContext>();
+            s.AddDataCorrection<Ems.Modules.Documents.Infrastructure.Persistence.DocumentsDbContext>();
+            s.AddDataCorrection<Ems.Modules.Training.Infrastructure.Persistence.TrainingDbContext>();
+            s.AddDataCorrection<Ems.Modules.Finance.Infrastructure.Persistence.FinanceDbContext>();
+            s.AddDataCorrection<Ems.Modules.Purchase.Infrastructure.Persistence.PurchaseDbContext>();
+            s.AddDataCorrection<Ems.Modules.Risks.Infrastructure.Persistence.RisksDbContext>();
+            s.AddDataCorrection<Ems.Modules.Cases.Infrastructure.Persistence.CasesDbContext>();
+            s.AddDataCorrection<Ems.Modules.Customers.Infrastructure.Persistence.CustomersDbContext>();
+            s.AddDataCorrection<Ems.Modules.Inventory.Infrastructure.Persistence.InventoryDbContext>();
+            s.AddDataCorrection<Ems.Modules.Projects.Infrastructure.Persistence.ProjectsDbContext>();
+        });
+        all.Permissions.AllowAll = false;
+        all.Permissions.Granted.Add(PlatformPermissions.Override.Edit);
+        var tables = (await all.Send(new ListOverrideTablesQuery())).Value;
+        var department = await Department("KX");
+        Level(PlatformPermissions.Override.Edit);
+        // Mọi bảng đều xác định được quyền đọc riêng; chỉ có quyền vượt quyền thì không bảng nào mở được.
+        var unresolved = tables.Where(t => t.RequiredPermission is null).Select(t => t.Key).ToList();
+        Assert.True(unresolved.Count == 0, string.Join(", ", unresolved));
+        Assert.DoesNotContain(tables, t => t.Accessible);
+        Assert.Equal("OVERRIDE_TABLE_FORBIDDEN", (await _app.Send(new GetOverrideRecordQuery("Organization.Department", department, "x"))).Error.Code);
+        // Bảng con theo tiền tố: quyền đọc của thực thể cha.
+        Assert.Equal("ORG.Department.Read", CorrectionPolicy.DerivedTablePermission("ORG", "Department", new HashSet<string> { "ORG.Department.Read" }));
+        Assert.Equal("HR.Employee.Read", CorrectionPolicy.DerivedTablePermission("HR", "Employee_Bank_Account", new HashSet<string> { "HR.Employee.Read" }));
+        Assert.Null(CorrectionPolicy.DerivedTablePermission("HR", "Khong_Co", new HashSet<string>()));
+        // Cột số (tiền, số lượng) và cột trạng thái chỉ xem.
+        Assert.True(CorrectionPolicy.IsProtectedColumn(new CorrectionField("Payroll_Line_Net_Amount", "NetAmount", CorrectionKinds.Decimal, false, null, null, false)));
+        Assert.True(CorrectionPolicy.IsProtectedColumn(new CorrectionField("User_Status", "Status", CorrectionKinds.Enum, false, null, ["Active"], false)));
+        Assert.False(CorrectionPolicy.IsProtectedColumn(new CorrectionField("Department_Name", "Name", CorrectionKinds.Text, false, 200, null, false)));
     }
 
     // ---------- mức 2: gỡ kẹt quy trình ----------

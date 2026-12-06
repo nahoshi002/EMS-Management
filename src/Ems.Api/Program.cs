@@ -33,6 +33,7 @@ builder.Services.AddEmsAuthentication(builder.Configuration, builder.Environment
 builder.Services.AddEmsOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<SharedDbContext>("sql", tags: ["ready"]);
 builder.Services.AddScoped<SystemBootstrapper>();
+builder.Services.AddEmsRateLimiting(builder.Configuration); // chốt bảo mật 2026-12-06: giới hạn tần suất địa chỉ không cần đăng nhập
 // Nén phản hồi JSON của API (tối ưu 2026-11-29): cấu hình triển khai hiện chưa bật gzip ở nginx. Chỉ áp cho /api (không áp cho /connect, /account).
 builder.Services.AddResponseCompression(o =>
 {
@@ -54,6 +55,7 @@ if (corsOrigins.Length > 0)
 var app = builder.Build();
 
 app.UseEmsWebCore();
+app.UseRateLimiter();
 app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/api"), branch => branch.UseResponseCompression());
 if (corsOrigins.Length > 0) app.UseCors();
 app.UseAuthentication();

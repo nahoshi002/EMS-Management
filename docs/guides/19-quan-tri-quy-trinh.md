@@ -168,6 +168,10 @@ Không có ảnh chụp riêng.
 
 - **Đường dẫn:** Quản trị hệ thống → Cấu hình hệ thống
 - **Quyền:** `SYS.Setting.Read` (Xem cấu hình hệ thống) để xem; `SYS.Setting.Manage` (Sửa cấu hình hệ thống – quyền nhạy cảm) để sửa.
+  Từ 2026-12-06: đổi **khóa bí mật**, **địa chỉ dịch vụ ngoài** (http/https) và **máy chủ SMTP** cần thêm `SYS.Setting.ManageIntegration`
+  (Sửa cấu hình tích hợp và khóa bí mật – nhạy cảm, chỉ vai trò toàn quyền) vì cấu hình áp dụng cho toàn hệ thống.
+  Địa chỉ dịch vụ ngoài mà máy chủ gửi kèm khóa bí mật (**SmartCA**, **API ngân hàng**, **SMS**) phải là **https** và không trỏ vào mạng nội bộ / chính máy chủ
+  (máy chủ SMTP vẫn được dùng IP nội bộ).
 - **Làm gì được:** sửa tham số kết nối dịch vụ bên ngoài theo nhóm: **Email (SMTP)**, **SMS**, **Zalo OA**, **Thông báo đẩy (app)**, **Máy chấm công**, **Chấm công khuôn mặt**, **Ngân hàng (chi lương)**, **Bản đồ (Google Maps)**, **Khảo sát hài lòng**, **Thông báo trong EMS**, **Xuất / nhập tệp**, **Văn bản báo cáo**, **Ký số VNPT SmartCA**, **Trình duyệt & trình ký**. Nhóm **Chấm công khuôn mặt** xem chương [04](04-cham-cong.md) (ADR-0014); nhóm **Ngân hàng (chi lương)** xem chương [05](05-tien-luong.md) (ADR-0016). Giá trị lưu ở đây **áp dụng ngay** (Worker nhận sau tối đa 30 giây) và **được ưu tiên** hơn biến môi trường trên máy chủ.
 - Nhãn cạnh mỗi tham số cho biết giá trị đang lấy từ đâu: **Đặt trên màn hình**, **Biến môi trường**, **Mặc định**, **Chưa đặt**. Dưới ô nhập có tên biến môi trường tương ứng (vd `Email__Smtp__Host`).
 - **Mật khẩu, khóa bí mật** (mật khẩu SMTP, khóa API SMS, khóa bí mật Zalo…): được mã hóa trước khi lưu và **không bao giờ hiện lại** – ô nhập chỉ báo "Đã đặt – để trống để giữ nguyên". Cần quản trị máy chủ đặt khóa chủ `Settings__MasterKey`; chưa đặt thì màn hình báo vàng và chỉ lưu được tham số thường.

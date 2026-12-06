@@ -23,8 +23,17 @@ internal static class ZaloWebhookEndpoint
 {
     private const int MaxBodyBytes = 64 * 1024;
 
+    /// <summary>Chốt bảo mật 2026-12-06: sự kiện có dấu thời gian lệch quá 5 phút bị bỏ qua (chống phát lại một sự kiện cũ đã ký hợp lệ).</summary>
+    internal static readonly TimeSpan MaxEventAge = TimeSpan.FromMinutes(5);
+
+    /// <summary>Dấu thời gian Zalo (mili giây Unix) còn trong cửa sổ cho phép so với giờ máy chủ.</summary>
+    internal static bool IsFresh(string timestamp, DateTimeOffset now) =>
+        long.TryParse(timestamp, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var ms)
+        && ms is > 0 and < 253_402_300_799_999
+        && (now - DateTimeOffset.FromUnixTimeMilliseconds(ms)).Duration() <= MaxEventAge;
+
     public static async Task<IResult> HandleAsync(HttpContext http, IOptions<ChannelOptions> options, CommunicationDbContext db,
-        ILogger<ZaloWebhookProcessor> logger, CancellationToken cancellationToken)
+        ILogger<ZaloWebhookProcessor> logger, TimeProvider clock, CancellationToken cancellationToken)
     {
         var settings = options.Value.Zalo;
         if (string.IsNullOrWhiteSpace(settings.WebhookSecretKey) || string.IsNullOrWhiteSpace(settings.AppId)) return Results.Unauthorized();
@@ -53,6 +62,12 @@ internal static class ZaloWebhookEndpoint
             {
                 logger.LogWarning("Webhook Zalo: chữ ký hoặc app_id không hợp lệ.");
                 return Results.Unauthorized();
+            }
+            if (!IsFresh(timestamp, clock.GetUtcNow()))
+            {
+                // Trả 200 để Zalo không gửi lại; không ghi gì (xử lý vốn idempotent nhưng sự kiện cũ có thể đè trạng thái mới hơn).
+                logger.LogWarning("Webhook Zalo: sự kiện có dấu thời gian {Timestamp} lệch quá {Minutes} phút – bỏ qua.", timestamp, MaxEventAge.TotalMinutes);
+                return Results.Ok();
             }
 
             var oaId = Str(root, "oa_id") ?? Nested(root, "recipient", "id");

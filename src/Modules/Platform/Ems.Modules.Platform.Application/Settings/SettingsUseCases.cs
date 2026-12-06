@@ -32,7 +32,7 @@ public sealed record GetSystemSettingsQuery : IQuery<SystemSettingsDto>;
 public sealed record SaveSystemSettingsCommand(IReadOnlyList<SettingChange> Changes) : ICommand<SystemSettingsDto>;
 
 internal sealed class SettingsHandlers(IPlatformDbContext db, ICurrentUser currentUser, ISettingsSecrets secrets,
-    ISettingsReloader reloader) :
+    ISettingsReloader reloader, IHostAddressResolver resolver, IPermissionService permissions) :
     IQueryHandler<GetSystemSettingsQuery, SystemSettingsDto>,
     ICommandHandler<SaveSystemSettingsCommand, SystemSettingsDto>
 {
@@ -42,6 +42,10 @@ internal sealed class SettingsHandlers(IPlatformDbContext db, ICurrentUser curre
     public async Task<Result<SystemSettingsDto>> Handle(SaveSystemSettingsCommand command, CancellationToken cancellationToken)
     {
         if (command.Changes.Count == 0) return await ViewAsync(cancellationToken);
+        // Chốt bảo mật 2026-12-06: khóa bí mật / địa chỉ dịch vụ ngoài / máy chủ thư cần thêm quyền riêng (cấu hình áp dụng toàn hệ thống).
+        if (command.Changes.Any(c => SettingCatalog.Find(c.Key) is { } d && IsIntegrationKey(d))
+            && !await permissions.HasPermissionAsync(PlatformPermissions.Setting.ManageIntegration, cancellationToken))
+            return Error.Forbidden("SETTINGS_INTEGRATION_FORBIDDEN", Texts.T("Đổi khóa bí mật hoặc địa chỉ dịch vụ ngoài cần quyền \"Sửa cấu hình tích hợp và khóa bí mật\"."));
         var errors = new Dictionary<string, string[]>();
         var normalized = new List<(SettingDefinition Definition, string? Value, bool Reset)>();
         foreach (var change in command.Changes)
@@ -67,6 +71,12 @@ internal sealed class SettingsHandlers(IPlatformDbContext db, ICurrentUser curre
             if (Validate(definition, value) is { } error)
             {
                 errors[definition.Key] = [error];
+                continue;
+            }
+            // Địa chỉ máy chủ EMS gọi ra ngoài kèm khóa bí mật: https, không trỏ vào mạng nội bộ (kiểm trước khi ghi, ngoài transaction).
+            if (OutboundUrlGuard.IsOutbound(definition.Key) && await OutboundUrlGuard.CheckAsync(value, resolver, cancellationToken) is { } urlError)
+            {
+                errors[definition.Key] = [urlError];
                 continue;
             }
             if (definition.Kind == SettingKind.Secret && !secrets.Available)
@@ -104,6 +114,10 @@ internal sealed class SettingsHandlers(IPlatformDbContext db, ICurrentUser curre
         reloader.Reload();
         return await ViewAsync(cancellationToken);
     }
+
+    /// <summary>Khóa bí mật, địa chỉ http(s) và máy chủ thư (nơi gửi mật khẩu SMTP).</summary>
+    internal static bool IsIntegrationKey(SettingDefinition definition) =>
+        definition.Kind is SettingKind.Secret or SettingKind.Url || definition.Key.Equals("Email:Smtp:Host", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Kiểm giá trị theo kiểu – để cấu hình sai không làm hỏng dịch vụ khi áp dụng ngay.</summary>
     internal static string? Validate(SettingDefinition definition, string value)

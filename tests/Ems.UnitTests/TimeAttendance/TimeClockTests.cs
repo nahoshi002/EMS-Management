@@ -34,7 +34,8 @@ public sealed class TimeClockTests : IDisposable
         Assert.True(device.Accepts(IPAddress.Parse("::ffff:192.168.1.5")));
         Assert.False(device.Accepts(IPAddress.Parse("192.168.2.1")));
         Assert.False(device.Accepts(null));
-        Assert.True(TimeClockDevice.Create(Guid.NewGuid(), "ZK2", "x", null, 420, null).Accepts(IPAddress.Parse("10.0.0.1"))); // không giới hạn
+        // Chốt bảo mật 2026-12-06 (đổi quy tắc cũ "bỏ trống = không giới hạn"): chưa khai địa chỉ được phép → từ chối mọi nguồn.
+        Assert.False(TimeClockDevice.Create(Guid.NewGuid(), "ZK2", "x", null, 420, null).Accepts(IPAddress.Parse("10.0.0.1")));
         Assert.Equal(ErrorType.Validation, Assert.Throws<Ems.SharedKernel.Domain.DomainException>(() =>
             TimeClockDevice.Create(Guid.NewGuid(), "ZK3", "x", null, 420, "192.168.1.0/40")).Error.Type);
         // Giờ máy (không múi giờ) quy theo múi giờ khai báo của máy, không theo giờ máy chủ (NFR-TIME-001).
@@ -104,4 +105,29 @@ public sealed class TimeClockTests : IDisposable
         _app.WithScope(sp => sp.GetRequiredService<TimeClockReceiver>().ReceiveAttendanceAsync(deviceId, payload, IPAddress.Parse("192.168.10.20"), default));
 
     public void Dispose() => _app.Dispose();
+    [Fact]
+    public async Task Push_devices_require_an_allowed_address_but_pull_devices_do_not()
+    {
+        // Chốt bảo mật 2026-12-06: máy tự đẩy chưa khai địa chỉ được phép thì không lưu / không bật được; máy EMS kết nối qua IP không bị ảnh hưởng.
+        var noAddress = await _app.Send(new CreateTimeClockDeviceCommand("ZK-PUSH-1", "Cổng phụ", null, null, null));
+        Assert.Equal(ErrorType.Validation, noAddress.Error.Type);
+        Assert.True(noAddress.Error.FieldErrors!.ContainsKey("allowedAddress"));
+        var push = (await _app.Send(new CreateTimeClockDeviceCommand("ZK-PUSH-2", "Cổng chính", null, null, "192.168.1.50"))).Value;
+        Assert.True(push.Device.Id != Guid.Empty);
+    }
+
+    [Fact]
+    public void Push_device_without_address_cannot_be_activated_and_refuses_every_source()
+    {
+        var device = TimeClockDevice.Create(Guid.NewGuid(), "ZK-OLD", "Máy cũ", null, 420, null); // dữ liệu cũ chưa khai địa chỉ
+        Assert.False(device.Accepts(IPAddress.Parse("192.168.1.9")));
+        Assert.Equal(ErrorType.Validation, Assert.Throws<Ems.SharedKernel.Domain.DomainException>(() => device.SetActive(true)).Error.Type);
+        device.SetActive(false); // ngừng dùng thì vẫn được
+        Assert.False(device.IsActive);
+        // Chuyển sang EMS kết nối qua IP (Pull) không cần địa chỉ được phép – máy không gửi dữ liệu đẩy.
+        device.SetConnection(TimeClockDeviceConnectionMode.Pull, "192.168.1.201", null, null);
+        device.SetActive(true);
+        Assert.True(device.IsActive);
+    }
+
 }

@@ -7,6 +7,8 @@
   "Ghi nhận (báo) sự cố mới.": "Record (report) a new incident.",
   "Ghi nhận, đánh giá, theo dõi, liên kết, đóng rủi ro.": "Record, assess, monitor, link and close risks.",
   "Kiểm tra và kết luận hiệu quả hành động khắc phục.": "Check and conclude on the effectiveness of corrective actions.",
+  "Kết luận tối đa 4.000 ký tự.": "The conclusion allows at most 4,000 characters.",
+  "Nguyên nhân gốc tối đa 4.000 ký tự.": "The root cause allows at most 4,000 characters.",
   "Nhập nội dung biện pháp.": "Enter the measure details.",
   "Quản lý hành động khắc phục": "Manage corrective actions",
   "Quản lý rủi ro": "Manage risks",
