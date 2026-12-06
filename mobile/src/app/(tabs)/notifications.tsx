@@ -19,13 +19,13 @@ type NotificationPage = { items: Notification[]; pageNumber: number; pageSize: n
 const CATEGORIES = ['Case', 'Document', 'Personnel', 'Schedule', 'Equipment', 'Other'] as const;
 const CATEGORY_META: Record<string, { color: string; icon: IconName }> = {
   Case: { color: '#d4380d', icon: 'headset' },
-  Document: { color: '#1765ad', icon: 'document-text' },
+  Document: { color: '', icon: 'document-text' }, // màu chính của bảng màu hiện hành (metaOf)
   Personnel: { color: '#722ed1', icon: 'people' },
   Schedule: { color: '#08979c', icon: 'calendar' },
   Equipment: { color: '#ad6800', icon: 'construct' },
   Other: { color: '#6b7280', icon: 'notifications' },
 };
-const metaOf = (c: string) => CATEGORY_META[c] ?? CATEGORY_META.Other;
+const metaOf = (c: string) => (c === 'Document' ? { ...CATEGORY_META.Document, color: colors.primary } : CATEGORY_META[c] ?? CATEGORY_META.Other);
 const labelOf = (c: string) => tx.notifications.categories[c] ?? tx.notifications.categories.Other;
 
 /** Loại hồ sơ nguồn → màn hình trên app (loại không có màn trên app thì chỉ đánh dấu đã đọc; xem chi tiết trên web). */

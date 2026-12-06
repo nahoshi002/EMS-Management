@@ -62,7 +62,7 @@ export default function LoginScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <View style={styles.logo}><Ionicons name="medical" size={34} color="#fff" /></View>
+            <View style={styles.logo}><Ionicons name="medical" size={34} color={colors.onPrimary} /></View>
             <Text style={styles.brand}>{tx.appName}</Text>
             <Text style={styles.title}>{tx.login.subtitle}</Text>
           </View>
@@ -99,9 +99,9 @@ const styles = themedStyles(() => ({
   flex: { flex: 1 },
   wrap: { flexGrow: 1, padding: 20, justifyContent: 'center', gap: 16, width: '100%', maxWidth: 480, alignSelf: 'center' },
   header: { alignItems: 'center', gap: 6, marginBottom: 4 },
-  logo: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  logo: { width: 64, height: 64, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   brand: { fontSize: 28, fontWeight: '800', color: '#fff', textAlign: 'center' },
-  title: { fontSize: 14, color: '#b6c6dc', textAlign: 'center' },
+  title: { fontSize: 14, color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
   form: { gap: 12, backgroundColor: colors.card, borderRadius: 16, padding: 18 },
   formTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
   dev: { backgroundColor: colors.subtle },

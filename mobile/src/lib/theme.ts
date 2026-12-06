@@ -9,11 +9,18 @@ import { secureStorage } from './secureStorage';
  */
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-/** Bảng màu cùng tông với bản web (web/src/shared/theme.ts): xanh bệnh viện, nền xám xanh nhạt, menu xanh đậm. */
+/**
+ * Bảng màu cùng bản web (web/src/shared/theme.ts – chủ dự án 2026-12-06): xanh navy #1F4E79 (màu chính), đồng #BC6E45 (màu nhấn),
+ * nền #FFFFFF (sáng) / #000000 (tối). Nền tối: chữ/nút màu chính dùng sắc navy sáng hơn (#1F4E79 trên nền đen không đọc được);
+ * `brand` luôn là #1F4E79 cho khối nền thương hiệu (băng chào trang chủ).
+ */
 export const lightPalette = {
-  primary: '#1765ad',
-  primarySoft: '#e8f1fb',
-  navy: '#0f2744',
+  primary: '#1F4E79',
+  primarySoft: '#e7eef6',
+  brand: '#1F4E79',
+  navy: '#1F4E79', // thanh tiêu đề, nền trang đăng nhập
+  accent: '#BC6E45',
+  accentSoft: '#f8ede6',
   danger: '#cf1322',
   dangerSoft: '#fff1f0',
   dangerBorder: '#ffccc7',
@@ -21,26 +28,29 @@ export const lightPalette = {
   warningSoft: '#fff7e6',
   success: '#237804',
   successSoft: '#f0f9eb',
-  text: '#1f2937',
-  muted: '#6b7280',
+  text: '#0f1720',
+  muted: '#5f6b7a',
   faint: '#9ca3af',
-  border: '#e5e7eb',
-  background: '#f3f5f9',
+  border: '#e6eaf0',
+  background: '#f4f6f9',
   card: '#ffffff',
-  subtle: '#f8fafc', // khối phụ trong thẻ (ô chia, biểu mẫu nhỏ)
-  neutralSoft: '#f3f4f6', // nền nhãn trung tính, ô ngày
+  subtle: '#f7f9fc', // khối phụ trong thẻ (ô chia, biểu mẫu nhỏ)
+  neutralSoft: '#f1f3f6', // nền nhãn trung tính, ô ngày
   segment: '#eceff4', // nền nút chọn nhiều mục
-  input: '#fafbfc',
-  onPrimary: '#ffffff', // chữ/biểu tượng trên nền màu chính, nền xanh đậm
-  shadow: '#0f2744',
+  input: '#ffffff',
+  onPrimary: '#ffffff', // chữ/biểu tượng trên nền màu chính, nền navy
+  shadow: '#1F4E79',
 };
 
 export type Palette = typeof lightPalette;
 
 export const darkPalette: Palette = {
-  primary: '#4c9be0',
-  primarySoft: '#16314d',
-  navy: '#0b1626',
+  primary: '#4F8CC9',
+  primarySoft: '#0f2238',
+  brand: '#1F4E79',
+  navy: '#000000',
+  accent: '#D08A60',
+  accentSoft: '#2a1a10',
   danger: '#ff6b6b',
   dangerSoft: '#3a1618',
   dangerBorder: '#7a2a2e',
@@ -48,16 +58,16 @@ export const darkPalette: Palette = {
   warningSoft: '#3a2c10',
   success: '#5cc46a',
   successSoft: '#163020',
-  text: '#e6eaf0',
+  text: '#f2f4f7',
   muted: '#9aa4b2',
   faint: '#6b7584',
-  border: '#2a3442',
-  background: '#0d131c',
-  card: '#151c27',
-  subtle: '#1b2331',
-  neutralSoft: '#222b38',
-  segment: '#1f2835',
-  input: '#111823',
+  border: '#1d2229',
+  background: '#000000',
+  card: '#0c0e11',
+  subtle: '#15181d',
+  neutralSoft: '#1a1e24',
+  segment: '#15181d',
+  input: '#0c0e11',
   onPrimary: '#ffffff',
   shadow: '#000000',
 };

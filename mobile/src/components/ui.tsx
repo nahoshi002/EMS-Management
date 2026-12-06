@@ -200,7 +200,8 @@ export function Avatar({ name, size = 56 }: { name: string; size?: number }) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const initials = (parts.length > 1 ? `${parts[0][0]}${parts[parts.length - 1][0]}` : (parts[0] ?? '?').slice(0, 2)).toUpperCase();
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+    // Màu nhấn đồng #BC6E45 (giao diện 2026-12-06) – nổi trên cả nền thẻ và băng chào navy.
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: colors.onPrimary, fontWeight: '700', fontSize: size * 0.36 }}>{initials}</Text>
     </View>
   );
