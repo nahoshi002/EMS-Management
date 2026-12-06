@@ -14,7 +14,8 @@ import { statusOptions } from '@/shared/StatusTag';
 import { ExportButton, ReportFileButtons } from '@/shared/PageParts';
 import { KpiGrid, PeriodFilter, ReportSection, ReportShell, toneIf } from '@/shared/reportKit';
 import { CareTasksTable } from './CustomerTabs';
-import { BarList, ChartCard, RateMeter } from '@/shared/charts';
+import { BarList, ChartCard } from '@/shared/charts';
+import { RatioStat, SegmentedBar } from '@/shared/chartForms';
 import { tx } from '@/i18n';
 
 type CareStatus = 'Open' | 'Done' | 'Cancelled';
@@ -97,13 +98,15 @@ export function CrmReportPage() {
             <Row gutter={[16, 16]}>
               <Col xs={24} xl={12}>
                 <ChartCard title={tx.charts.rates}>
-                  <RateMeter label={tx.charts.careOnTime} part={r.careTasksDoneOnTime} total={r.careTasksDue} warnBelow={0.8} />
-                  <RateMeter label={tx.charts.winRate} part={r.wonOpportunities} total={r.wonOpportunities + r.lostOpportunities} />
-                  <RateMeter label={tx.charts.surveyResponse} part={r.surveys.answered} total={r.surveys.invited} />
+                  <div className="ems-ratio-grid">
+                    <RatioStat label={tx.charts.careOnTime} part={r.careTasksDoneOnTime} total={r.careTasksDue} warnBelow={0.8} />
+                    <RatioStat label={tx.charts.winRate} part={r.wonOpportunities} total={r.wonOpportunities + r.lostOpportunities} />
+                    <RatioStat label={tx.charts.surveyResponse} part={r.surveys.answered} total={r.surveys.invited} />
+                  </div>
                 </ChartCard>
               </Col>
               <Col xs={24} xl={12}><ChartCard title={tx.crm.stage}><BarList items={dict(r.opportunitiesByStage).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
-              <Col xs={24} xl={12}><ChartCard title={tx.crm.interactionType}><BarList items={dict(r.interactionsByType, tx.crm.interactionTypes).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
+              <Col xs={24} xl={12}><ChartCard title={tx.crm.interactionType}><SegmentedBar items={dict(r.interactionsByType, tx.crm.interactionTypes).map((x) => ({ key: x.key, label: x.name, value: x.value }))} /></ChartCard></Col>
               <Col xs={24} xl={12}>
                 <ChartCard title={`${tx.crm.programs.survey.score} · ${tx.crm.programs.survey.average}: ${r.surveys.averageScore ?? '—'}`}>
                   <BarList sort={false} items={dict(r.surveys.byScore).sort((a, b) => a.key.localeCompare(b.key)).map((x) => ({ key: x.key, label: tx.charts.score(x.key), value: x.value }))} />

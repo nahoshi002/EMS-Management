@@ -820,3 +820,287 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 12px;
 }
+
+/* ───── Dạng biểu đồ bổ sung (shared/chartForms.tsx, 2026-12-06) ───── */
+.ems-seg {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  margin-top: 4px;
+}
+.ems-seg-part {
+  min-width: 3px;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: filter 0.15s ease;
+}
+.ems-seg-part:hover {
+  filter: brightness(1.08);
+}
+.ems-legend {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px 16px;
+}
+.ems-legend-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 10px;
+}
+.ems-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+.ems-swatch {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+.ems-legend-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ems-text-secondary);
+}
+.ems-legend-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ems-text);
+}
+
+.ems-stack-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 2.4fr minmax(44px, auto);
+  gap: 10px;
+  align-items: center;
+  padding: 4px 0;
+}
+.ems-stack-label {
+  font-size: 13px;
+}
+.ems-stack-track {
+  height: 12px;
+}
+.ems-stack-fill {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  min-width: 3px;
+}
+.ems-stack-fill > div {
+  min-width: 2px;
+  border-radius: 3px;
+}
+.ems-stack-total {
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ems-trend-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--ems-text-secondary);
+}
+.ems-trend-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--ems-bg-container);
+  pointer-events: none;
+}
+.ems-trend-tip {
+  position: absolute;
+  top: -6px;
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  background: var(--ems-text-heading);
+  color: var(--ems-bg-container);
+  pointer-events: none;
+}
+.ems-trend-tip span {
+  opacity: 0.75;
+}
+
+.ems-div-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--ems-text-secondary);
+}
+.ems-div-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(70px, 120px) 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 0;
+}
+.ems-div-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 12px;
+}
+.ems-div-left {
+  justify-content: flex-end;
+}
+.ems-div-bar {
+  height: 12px;
+  min-width: 0;
+  border-radius: 3px;
+}
+.ems-div-num {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ems-text);
+}
+.ems-div-label {
+  text-align: center;
+  font-size: 12px;
+}
+
+.ems-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ems-funnel-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+.ems-funnel-name {
+  flex: 1;
+  color: var(--ems-text-secondary);
+}
+.ems-funnel-value {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ems-funnel-rate {
+  font-size: 12px;
+  color: var(--ems-text-secondary);
+}
+.ems-funnel-track {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+  height: 18px;
+}
+.ems-funnel-bar {
+  height: 18px;
+  border-radius: 4px;
+  background: var(--ems-cat-1);
+}
+
+.ems-ratio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px 24px;
+}
+.ems-ratio-label {
+  font-size: 13px;
+  color: var(--ems-text-secondary);
+}
+.ems-ratio-value {
+  margin: 2px 0 8px;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ems-text-heading);
+}
+.ems-ratio-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ems-text-secondary) 16%, transparent);
+}
+.ems-ratio-fill {
+  height: 8px;
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+.ems-ratio-target {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ems-text-heading);
+  opacity: 0.55;
+}
+.ems-ratio-caption {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ems-text-secondary);
+}
+
+/* ───── Nền tối bớt sắc xanh (2026-12-06): biểu tượng, nhãn đếm, ô chọn dùng xám trung tính / màu đồng; xanh giữ cho nút hành động và đường dẫn. ───── */
+[data-theme='dark'] .ems-icon-chip {
+  color: var(--ems-text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+}
+[data-theme='dark'] .ems-icon-chip.ems-accent,
+[data-theme='dark'] .ems-report-icon {
+  color: var(--ems-accent);
+  background: color-mix(in srgb, var(--ems-accent) 16%, transparent);
+}
+[data-theme='dark'] .ems-section-count {
+  background: rgba(255, 255, 255, 0.08);
+}
+[data-theme='dark'] .ems-chip-active {
+  background: color-mix(in srgb, var(--ems-accent) 22%, transparent);
+  border-color: var(--ems-accent);
+  color: #f4d8c6;
+}
+[data-theme='dark'] .ems-chip-active .ems-chip-dot {
+  box-shadow: 0 0 0 2px #2a1d16;
+}
+[data-theme='dark'] .ems-chip:hover {
+  border-color: var(--ems-accent);
+}
+[data-theme='dark'] .ems-clickable:hover {
+  border-color: color-mix(in srgb, var(--ems-accent) 45%, var(--ems-border));
+}
+[data-theme='dark'] .ems-hero {
+  background:
+    radial-gradient(90% 140% at 100% 0%, rgba(208, 138, 96, 0.55) 0%, rgba(208, 138, 96, 0) 60%),
+    linear-gradient(135deg, #183b5c 0%, #232a3a 55%, #3a2a22 100%);
+}
+[data-theme='dark'] .ems-user-chip:hover {
+  border-color: var(--ems-accent);
+}
+[data-theme='dark'] .ems-priority .ems-priority-list button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+}

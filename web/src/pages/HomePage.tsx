@@ -12,6 +12,7 @@ import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { formatDateTime } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
+import { SegmentedBar, TrendArea } from '@/shared/chartForms';
 import { tx, locale } from '@/i18n';
 
 type Widget = Schemas['DashboardWidgetDto'];
@@ -90,31 +91,6 @@ function MeterList({ points }: { points: Point[] }) {
   );
 }
 
-/** Cột theo tháng (một màu, mốc 0 chung, đầu cột bo 4px, khe 2px giữa cột); rê chuột xem số. */
-function MonthColumns({ points, title }: { points: Point[]; title: string }) {
-  const { token } = theme.useToken();
-  const max = Math.max(1, ...points.map((p) => p.value));
-  return (
-    <div style={{ marginTop: 12 }} role="img" aria-label={`${title}: ${points.map((p) => `${pointLabel(p.label)} ${p.value}`).join(', ')}`}>
-      <Typography.Text type="secondary" style={{ fontSize: 12 }}>{title}</Typography.Text>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 88, borderBottom: `1px solid ${token.colorBorderSecondary}`, marginTop: 6 }}>
-        {points.map((p) => (
-          <Tooltip key={p.label} title={`${pointLabel(p.label)}: ${p.value.toLocaleString(locale())}`}>
-            <div style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-              <div style={{ width: '100%', maxWidth: 28, height: `${(p.value / max) * 100}%`, minHeight: p.value > 0 ? 2 : 0, background: BAR, borderRadius: '4px 4px 0 0' }} />
-            </div>
-          </Tooltip>
-        ))}
-      </div>
-      <div style={{ display: 'flex', gap: 2 }}>
-        {points.map((p) => (
-          <Typography.Text key={p.label} type="secondary" style={{ flex: 1, textAlign: 'center', fontSize: 11 }}>{pointLabel(p.label).slice(0, 2)}</Typography.Text>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Thước tỉ lệ (đã dùng / tổng): phần đã dùng mang mức độ. */
 function Meter({ value, total, severity }: { value: number; total: number; severity: string }) {
   const { token } = theme.useToken();
@@ -164,9 +140,17 @@ function WidgetTile({ w, icon }: { w: Widget; icon: ReactNode }) {
       </Space>
       <div style={{ minHeight: 4, marginTop: 4 }}><SeverityTag severity={w.severity} /></div>
       {isMeter && <Meter value={w.value ?? 0} total={w.total!} severity={w.severity} />}
-      {monthly && <MonthColumns points={series} title={d.hiresTitle} />}
+      {/* Theo tháng → đường xu hướng; phân bố trạng thái → thanh phân đoạn (một tổng); thang điểm 1–5 → thanh ngang giữ thứ tự. */}
+      {monthly && (
+        <div style={{ marginTop: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{d.hiresTitle}</Typography.Text>
+          <TrendArea height={96} points={series.map((p) => ({ label: pointLabel(p.label).slice(0, 2), value: p.value }))} />
+        </div>
+      )}
       {/* Chuỗi toàn 0 thì không vẽ thanh rỗng (ô hiện như thẻ chỉ số gọn). */}
-      {chart && !monthly && !monthlyEmpty && series.length > 0 && <MeterList points={series} />}
+      {chart && !monthly && !monthlyEmpty && series.length > 0 && (series.every((p) => /^[1-5]$/.test(p.label))
+        ? <MeterList points={series} />
+        : <div style={{ marginTop: 12 }}><SegmentedBar items={series.map((p) => ({ key: p.label, label: pointLabel(p.label), value: p.value }))} /></div>)}
     </div>
   );
 }

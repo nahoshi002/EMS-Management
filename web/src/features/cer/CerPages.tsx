@@ -12,12 +12,13 @@ import { FormModal } from '@/shared/FormModal';
 import { filterOption, useCredentialTypeOptions, useDepartmentOptions, usePositionOptions } from '@/shared/lookups';
 import { ReportFileButtons, useOpenParam } from '@/shared/PageParts';
 import { KpiGrid, ReportSection, ReportShell, toneIf } from '@/shared/reportKit';
-import { ChartCard, RateMeter } from '@/shared/charts';
+import { ChartCard } from '@/shared/charts';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { StatusTag } from '@/shared/StatusTag';
 import { CredentialsPanel } from './CredentialsPanel';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { RatioStat } from '@/shared/chartForms';
 import { tx } from '@/i18n';
 
 
@@ -246,7 +247,7 @@ export function CompetencyPage() {
           </Col>
           <Col xs={24} xl={10}>
             <ChartCard title={tx.reportKit.qualifiedRate}>
-              <RateMeter label={tx.cer.qualified} part={data.qualified} total={total} warnBelow={0.9} />
+              <RatioStat label={tx.cer.qualified} part={data.qualified} total={total} warnBelow={0.9} />
             </ChartCard>
           </Col>
         </Row>

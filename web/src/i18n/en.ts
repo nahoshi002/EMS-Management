@@ -10,6 +10,10 @@ export const en: Dict = {
   ...enB,
   ...enC,
   ...enD,
+  chartKit: {
+    kept: (p: string) => `${p} of the previous step`,
+    target: (p: string) => `Threshold ${p}`,
+  },
   reportKit: {
     priority: 'Act on first',
     analysis: 'Analysis',

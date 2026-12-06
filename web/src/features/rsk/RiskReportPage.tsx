@@ -12,6 +12,7 @@ import { KpiGrid, PeriodFilter, ReportSection, ReportShell, toneIf } from '@/sha
 import { StatusTag } from '@/shared/StatusTag';
 import { BarList, ChartCard, countItems } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
+import { SegmentedBar } from '@/shared/chartForms';
 import { tx } from '@/i18n';
 
 type Count = Schemas['RiskCountDto'];
@@ -21,7 +22,7 @@ type Summary = Schemas['RiskSummary'];
 function CountTable({ title, rows, status }: { title: string; rows: Count[]; status?: boolean }) {
   return (
     <ChartCard title={title}>
-      <BarList sort={status} items={status ? countItems(rows) : countItems([...rows].sort((a, b) => a.key.localeCompare(b.key)), (k) => k)} />
+      {status ? <SegmentedBar items={countItems(rows)} /> : <BarList sort={false} items={countItems([...rows].sort((a, b) => a.key.localeCompare(b.key)), (k) => k)} />}
     </ChartCard>
   );
 }

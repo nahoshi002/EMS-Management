@@ -19,6 +19,7 @@ import { useListState } from '@/shared/useListState';
 import { resourceTypeLabel, resourceTypeOptions } from './WorkflowsPage';
 import { BarList, ChartCard } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
+import { StackedBars } from '@/shared/chartForms';
 import { tx, locale } from '@/i18n';
 
 type Instance = Schemas['WorkflowInstanceListItemDto'];
@@ -122,6 +123,9 @@ function InstanceDrawer({ instanceId, onClose }: { instanceId: string | null; on
   );
 }
 
+const STATUS_ORDER = ['Approved', 'Completed', 'In_Progress', 'Running', 'Pending', 'Returned', 'Rejected', 'Cancelled'];
+const statusRank = (s: string) => (STATUS_ORDER.indexOf(s) < 0 ? STATUS_ORDER.length : STATUS_ORDER.indexOf(s));
+
 /**
  * API-SYS-06, FR-SYS-008 – báo cáo HÀNG CHỜ quy trình duyệt. Thứ tự: chỉ số (việc đang chờ, chờ lâu nhất) →
  * "Cần xử lý trước": hàng chờ hiện tại theo người duyệt, chờ lâu nhất lên đầu → số hồ sơ theo loại / thời gian xử lý trung bình /
@@ -142,6 +146,8 @@ export function WorkflowReportPage() {
   const pending = queue.reduce((t, x) => t + x.pending, 0);
   const oldest = queue[0]?.oldestPendingDays ?? 0;
   const running = r?.units.reduce((t, u) => t + u.running, 0) ?? 0;
+  // Thứ tự trạng thái cố định để cùng một trạng thái mang cùng màu ở mọi biểu đồ (đã duyệt → đang chạy → từ chối/trả lại → hủy).
+  const wfStatuses = [...new Set((r?.statuses ?? []).map((x) => x.status))].sort((a, b) => statusRank(a) - statusRank(b));
   return (
     <ReportShell icon={<ApartmentOutlined />} title={tx.sys.report} description={tx.reportKit.desc.workflow} error={q.error}
       filters={<PeriodFilter value={range} onChange={setRange} />}
@@ -173,21 +179,24 @@ export function WorkflowReportPage() {
           )}
           <ReportSection title={tx.reportKit.analysis}>
             <Row gutter={[16, 16]}>
-              <Col xs={24} xl={8}>
+              <Col xs={24} xl={12}>
                 <ChartCard title={tx.charts.byResourceType}>
-                  <BarList items={Object.entries(r.statuses.reduce<Record<string, number>>((acc, x) => ({ ...acc, [x.resourceType]: (acc[x.resourceType] ?? 0) + x.count }), {}))
-                    .map(([key, v]) => ({ key, label: resourceTypeLabel(key), value: v }))} />
+                  <StackedBars series={wfStatuses.map((s) => (tx.status as Record<string, string>)[s] ?? s)}
+                    rows={[...new Set(r.statuses.map((x) => x.resourceType))].map((t) => ({ key: t, label: resourceTypeLabel(t),
+                      values: wfStatuses.map((s) => r.statuses.filter((x) => x.resourceType === t && x.status === s).reduce((n, x) => n + x.count, 0)) }))} />
                 </ChartCard>
               </Col>
-              <Col xs={24} xl={8}>
+              <Col xs={24} xl={12}>
                 <ChartCard title={tx.charts.averageHours}>
                   <BarList format={(h) => tx.misc.hours(h.toLocaleString(locale(), { maximumFractionDigits: 1 }))}
                     items={r.durations.map((x) => ({ key: x.resourceType, label: resourceTypeLabel(x.resourceType), value: x.averageHours }))} />
                 </ChartCard>
               </Col>
-              <Col xs={24} xl={8}>
+              <Col xs={24}>
                 <ChartCard title={tx.charts.byUnit}>
-                  <BarList items={r.units.map((u) => ({ key: u.departmentId ?? 'none', label: u.departmentName ?? (u.departmentId ? departments.name(u.departmentId) : tx.shared.unknown), value: u.total }))} />
+                  <StackedBars series={[tx.labels.daDuyet, tx.sys.running, tx.sys.rejectedOrReturned, tx.labels.daHuy]}
+                    rows={r.units.map((u) => ({ key: u.departmentId ?? 'none', label: u.departmentName ?? (u.departmentId ? departments.name(u.departmentId) : tx.shared.unknown),
+                      values: [u.approved, u.running, u.rejectedOrReturned, u.cancelled] }))} />
                 </ChartCard>
               </Col>
             </Row>

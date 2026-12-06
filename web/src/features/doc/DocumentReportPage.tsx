@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { dayjs, formatDateTime, toDateOnly } from '@/shared/dates';
 import { DepartmentSelect } from '@/shared/pickers';
-import { BarList, ChartCard, RateMeter } from '@/shared/charts';
+import { BarList, ChartCard } from '@/shared/charts';
+import { RatioStat, SegmentedBar } from '@/shared/chartForms';
 import { ReportFileButtons } from '@/shared/PageParts';
 import { KpiGrid, PeriodFilter, ReportSection, ReportShell, toneIf } from '@/shared/reportKit';
 import { tx } from '@/i18n';
@@ -16,10 +17,12 @@ const k = tx.reportKit;
 type Count = Schemas['DocumentReportCountDto'];
 
 /** Phân bố theo nhóm: thanh ngang xếp hạng, số ghi trực tiếp (ui-gaps 2026-11-22: báo cáo dạng biểu đồ). */
-function CountTable({ title, rows, label, sort = true }: { title: string; rows: Count[]; label?: (name: string) => string; sort?: boolean }) {
+function CountTable({ title, rows, label, sort = true, share = false }: { title: string; rows: Count[]; label?: (name: string) => string; sort?: boolean; share?: boolean }) {
+  const items = rows.map((r) => ({ key: r.name, label: label?.(r.name) ?? r.name, value: r.count }));
+  // share: danh mục ít mục, đọc như cơ cấu một tổng → thanh phân đoạn; còn lại xếp hạng → thanh ngang.
   return (
     <ChartCard title={title}>
-      <BarList sort={sort} items={rows.map((r) => ({ key: r.name, label: label?.(r.name) ?? r.name, value: r.count }))} />
+      {share ? <SegmentedBar sort={sort} items={items} /> : <BarList sort={sort} items={items} />}
     </ChartCard>
   );
 }
@@ -66,9 +69,11 @@ export function DocumentReportPage() {
             <Row gutter={[16, 16]}>
               <Col xs={24} xl={10}>
                 <ChartCard title={tx.charts.completion}>
-                  <RateMeter label={tx.charts.assignmentsDone} part={r.assignmentsDone} total={r.assignments} />
-                  <RateMeter label={tx.charts.assignmentsOnTime} part={r.assignmentsDoneOnTime} total={r.assignmentsDone} warnBelow={0.9} />
-                  <RateMeter label={tx.charts.readsConfirmed} part={r.readersConfirmed} total={r.readersRequired} />
+                  <div className="ems-ratio-grid">
+                    <RatioStat label={tx.charts.assignmentsDone} part={r.assignmentsDone} total={r.assignments} />
+                    <RatioStat label={tx.charts.assignmentsOnTime} part={r.assignmentsDoneOnTime} total={r.assignmentsDone} warnBelow={0.9} />
+                    <RatioStat label={tx.charts.readsConfirmed} part={r.readersConfirmed} total={r.readersRequired} />
+                  </div>
                   <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', color: 'var(--ems-text-secondary)', fontSize: 12 }}>
                     <CheckCircleOutlined aria-hidden /> {t.autoArchiveHint}
                   </div>
@@ -76,9 +81,9 @@ export function DocumentReportPage() {
               </Col>
               <Col xs={24} xl={14}><CountTable title={t.department} rows={r.byDepartment} /></Col>
               <Col xs={24} xl={12}><CountTable title={t.type} rows={r.byType} /></Col>
-              <Col xs={24} xl={12}><CountTable title={t.urgency} rows={r.byUrgency} label={(v) => t.urgencies[v] ?? v} /></Col>
-              <Col xs={24} xl={12}><CountTable title={t.direction} rows={r.byDirection} label={(v) => t.directions[v] ?? v} /></Col>
-              <Col xs={24} xl={12}><CountTable title={t.statusLabel} rows={r.byStatus} label={(v) => (tx.status as Record<string, string>)[v] ?? v} /></Col>
+              <Col xs={24} xl={12}><CountTable share sort={false} title={t.urgency} rows={r.byUrgency} label={(v) => t.urgencies[v] ?? v} /></Col>
+              <Col xs={24} xl={12}><CountTable share title={t.direction} rows={r.byDirection} label={(v) => t.directions[v] ?? v} /></Col>
+              <Col xs={24} xl={12}><CountTable share title={t.statusLabel} rows={r.byStatus} label={(v) => (tx.status as Record<string, string>)[v] ?? v} /></Col>
             </Row>
           </ReportSection>
         </>

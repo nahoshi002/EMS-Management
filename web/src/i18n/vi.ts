@@ -485,6 +485,11 @@ export const vi = {
     },
   },
   // Khung trang báo cáo (giao diện 2026-12-06): câu mô tả mỗi báo cáo + tên các nhóm nội dung.
+  // Dạng biểu đồ bổ sung (2026-12-06).
+  chartKit: {
+    kept: (p: string) => `Còn ${p} so với bước trước`,
+    target: (p: string) => `Ngưỡng ${p}`,
+  },
   reportKit: {
     priority: 'Cần xử lý trước',
     analysis: 'Phân tích',

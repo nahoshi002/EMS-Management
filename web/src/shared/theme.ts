@@ -40,7 +40,8 @@ const commonComponents = (dark: boolean): ThemeConfig['components'] => ({
   Menu: {
     darkItemBg: 'transparent',
     darkSubMenuItemBg: 'rgba(0,0,0,0.14)',
-    darkItemSelectedBg: dark ? 'rgba(79,140,201,0.22)' : 'rgba(255,255,255,0.16)',
+    // Nền tối: mục đang chọn nền xám trung tính + vạch đồng (bớt sắc xanh – chủ dự án 2026-12-06).
+    darkItemSelectedBg: dark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.16)',
     darkItemSelectedColor: '#ffffff',
     darkItemHoverBg: 'rgba(255,255,255,0.08)',
     darkItemColor: 'rgba(255,255,255,0.74)',
@@ -89,7 +90,7 @@ export const emsDarkTheme: ThemeConfig = {
   token: {
     ...shared,
     colorPrimary: BRAND_ON_DARK,
-    colorInfo: BRAND_ON_DARK,
+    colorInfo: '#7E8FA3', // hộp thông tin nền tối: xám xanh trung tính, bớt sắc xanh (2026-12-06)
     colorLink: LINK_ON_DARK,
     colorBgBase: '#000000',
     colorBgLayout: '#000000',
@@ -111,4 +112,14 @@ export const accentFor = (dark: boolean) => (dark ? ACCENT_ON_DARK : ACCENT);
  * Màu danh tính chuỗi biểu đồ (đã chạy kiểm tra bảng màu dataviz: dải sáng, độ bão hòa, phân biệt khi mù màu, tương phản nền).
  * #1F4E79 quá tối/xám cho vạch biểu đồ trên nền trắng → dùng bậc sáng hơn cùng sắc #2668A8.
  */
-export const seriesFor = (dark: boolean): readonly [string, string] => (dark ? ['#5B9BD5', '#D08A60'] : ['#2668A8', '#BC6E45']);
+export const seriesFor = (dark: boolean): readonly [string, string] => [categoricalFor(dark)[0], categoricalFor(dark)[1]];
+
+/**
+ * Bảng màu danh tính 6 sắc (2026-12-06 – đa dạng biểu đồ, pha màu thương hiệu): đồng, xanh navy sáng, hồng, vàng, xanh ngọc, tím – CÙNG thứ tự
+ * cho hai nền, bậc tối chọn riêng cho nền đen. Đã chạy validate_palette (dataviz) theo thứ tự này: sáng và tối đều qua dải sáng, độ bão hòa,
+ * phân biệt khi mù màu (ΔE kề nhau ≥ 8), phân biệt mắt thường (≥ 15). Vàng nền sáng tương phản 2,98:1 → biểu đồ luôn in số/chú giải kèm.
+ * Màu đồng đứng đầu (chuỗi đơn dùng màu đồng) để nền tối bớt sắc xanh.
+ */
+export const categoricalFor = (dark: boolean): readonly string[] =>
+  dark ? ['#D08A60', '#5B9BD5', '#D86A8E', '#B88A1E', '#2FB3A0', '#A985D4'] : ['#BC6E45', '#2668A8', '#C2577A', '#B8901A', '#1E9C8C', '#8C5BB0'];
+export const otherFor = (dark: boolean) => (dark ? '#5F6874' : '#A3ABB5');

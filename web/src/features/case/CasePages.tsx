@@ -14,10 +14,11 @@ import { KpiGrid, PeriodFilter, ReportSection, ReportShell, toneIf } from '@/sha
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DEFAULT_SLA_CALENDAR, summarizeSlaCalendar, parseSlaCalendar, PAUSABLE_STATUSES, pauseStatesProps, serializeSlaCalendar, SlaCalendarField, validateSlaCalendar } from './SlaCalendarField';
-import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
+import { BarList, ChartCard, countItems } from '@/shared/charts';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { RatioStat, SegmentedBar } from '@/shared/chartForms';
 import { tx } from '@/i18n';
 
 type PolicyView = Schemas['SlaPolicyViewDto'];
@@ -137,7 +138,8 @@ export function CaseReportPage() {
               <Col xs={24} xl={12}>
                 <ChartCard title={tx.charts.slaTitle}>
                   {/* Vi phạm phản hồi tính trên hồ sơ tiếp nhận trong kỳ có chính sách SLA (CaseReport: withSla). */}
-                  <RateMeter label={tx.charts.responseOnTime} part={r.received - r.withoutSlaPolicy - r.responseBreached} total={r.received - r.withoutSlaPolicy} warnBelow={0.9} />
+                  <RatioStat label={tx.charts.responseOnTime} part={r.received - r.withoutSlaPolicy - r.responseBreached} total={r.received - r.withoutSlaPolicy} warnBelow={0.9} />
+                  <div style={{ height: 12 }} />
                   {/* Vi phạm hạn giải quyết tính cả hồ sơ còn mở – không chia cho số đã đóng; hiện số đếm. */}
                   <BarList sort={false} items={[
                     { key: 'response', label: tx.labels.viPhamHanPhanHoi, value: r.responseBreached },
@@ -148,8 +150,8 @@ export function CaseReportPage() {
               </Col>
               <Col xs={24} xl={12}><ChartCard title={tx.cs.causeCategory}><BarList items={countItems(r.byCause)} /></ChartCard></Col>
               <Col xs={24} xl={12}><ChartCard title={tx.cs.type}><BarList items={countItems(r.byType)} /></ChartCard></Col>
-              <Col xs={24} xl={12}><ChartCard title={tx.cs.priority}><BarList items={countItems(r.byPriority)} /></ChartCard></Col>
-              <Col xs={24} xl={12}><ChartCard title={tx.common.status}><BarList items={countItems(r.byStatus)} /></ChartCard></Col>
+              <Col xs={24} xl={12}><ChartCard title={tx.cs.priority}><SegmentedBar items={countItems(r.byPriority)} /></ChartCard></Col>
+              <Col xs={24} xl={12}><ChartCard title={tx.common.status}><SegmentedBar items={countItems(r.byStatus)} /></ChartCard></Col>
               <Col xs={24} xl={12}>
                 <ChartCard title={tx.cs.satisfaction}>
                   <BarList sort={false} items={countItems([...r.satisfactionDistribution].sort((a, b) => a.key.localeCompare(b.key)), (key) => tx.charts.score(key))} />

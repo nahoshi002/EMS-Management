@@ -16,9 +16,10 @@ import { ReportFileButtons } from '@/shared/PageParts';
 import { KpiGrid, PeriodFilter, ReportSection, ReportShell } from '@/shared/reportKit';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useUrlFilters } from '@/shared/urlFilters';
-import { BarList, ChartCard, countItems, RateMeter } from '@/shared/charts';
+import { ChartCard, countItems, RateMeter } from '@/shared/charts';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
+import { FunnelChart, SegmentedBar } from '@/shared/chartForms';
 import { tx } from '@/i18n';
 
 type Need = Schemas['TrainingNeedDto'];
@@ -162,7 +163,7 @@ export function TrainingReportPage() {
               <Col xs={24} xl={12}>
                 {/* Phễu đào tạo: thứ tự cố định (không sắp xếp) để thấy hao hụt từng bước. */}
                 <ChartCard title={tx.charts.trainingFunnel}>
-                  <BarList sort={false} items={[
+                  <FunnelChart steps={[
                     { key: 'enrolled', label: tx.trn.enrolled, value: r.enrolled },
                     { key: 'attended', label: tx.trn.attended, value: r.attended },
                     { key: 'completed', label: tx.trn.completed, value: r.completed },
@@ -171,7 +172,7 @@ export function TrainingReportPage() {
                 </ChartCard>
               </Col>
               <Col xs={24} xl={12}>
-                <ChartCard title={tx.nav2.courses}><BarList items={countItems(r.coursesByStatus)} /></ChartCard>
+                <ChartCard title={tx.nav2.courses}><SegmentedBar items={countItems(r.coursesByStatus)} /></ChartCard>
               </Col>
             </Row>
           </ReportSection>

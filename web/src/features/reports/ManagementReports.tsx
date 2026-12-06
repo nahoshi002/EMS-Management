@@ -8,6 +8,7 @@ import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, downloadFile, unwrap } from '@/api/client';
 import { BarList, ChartCard, GroupedColumns, SeriesLegend, StackedMeter } from '@/shared/charts';
+import { DivergingBars, SegmentedBar, StackedBars } from '@/shared/chartForms';
 import { dayjs, formatDate, formatDateTime, toDateOnly } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { DepartmentSelect } from '@/shared/pickers';
@@ -85,11 +86,10 @@ export function HrReportPage() {
                 </ChartCard>
               </Col>
               <Col xs={24} xl={12}>
+                {/* Đối chiếu vào ↔ ra theo đơn vị: thanh hai chiều quanh tên đơn vị. */}
                 <ChartCard title={r.movementByUnit}>
-                  {moving.every((x) => x.newPrimary + x.transfersIn + x.primaryEnded + x.transfersOut === 0)
-                    ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tx.charts.noData} />
-                    : <GroupedColumns categories={moving.map(short)}
-                        series={[{ name: r.joined, values: moving.map((x) => x.newPrimary + x.transfersIn) }, { name: r.left, values: moving.map((x) => x.primaryEnded + x.transfersOut) }]} />}
+                  <DivergingBars leftName={r.left} rightName={r.joined}
+                    rows={moving.map((x) => ({ key: x.departmentId, label: short(x), left: x.primaryEnded + x.transfersOut, right: x.newPrimary + x.transfersIn }))} />
                 </ChartCard>
               </Col>
             </Row>
@@ -141,9 +141,13 @@ export function BudgetReportPage() {
               { label: k.overspent, value: over, icon: <AlertOutlined />, tone: toneIf(over, 'danger') },
             ]} />
             <ChartCard title={r.budgetByCategory(currency)}>
-              <StackedMeter label={r.allCategories} parts={[[r.actual, sum((x) => x.actualAmount)], [r.committed, sum((x) => x.committedAmount)]]}
-                total={total} format={(n) => formatAmount(n)} />
-              <div style={{ borderTop: '1px solid var(--ems-border)', margin: '8px 0' }} />
+              {/* Cơ cấu một tổng ngân sách: đã chi / đã cam kết / còn lại (thanh phân đoạn, giữ thứ tự). */}
+              <SegmentedBar sort={false} format={(n) => formatAmount(n)} items={[
+                { key: 'actual', label: r.actual, value: sum((x) => x.actualAmount) },
+                { key: 'committed', label: r.committed, value: sum((x) => x.committedAmount) },
+                { key: 'remaining', label: k.remaining, value: Math.max(remaining, 0) },
+              ]} />
+              <div style={{ borderTop: '1px solid var(--ems-border)', margin: '12px 0 8px' }} />
               <SeriesLegend names={[r.actual, r.committed]} />
               {top(list, (x) => x.actualAmount + x.committedAmount, 12).map((x) => (
                 <StackedMeter key={`${x.budgetId}-${x.categoryCode}`} label={`${x.budgetCode} · ${x.categoryCode}${x.departmentName ? ` · ${x.departmentName}` : ''}`}
@@ -191,6 +195,7 @@ export function EquipmentReportPage() {
       .map(([key2, v]) => ({ key: key2, label: label(key2), value: v }));
   const unitNames = new Map((d?.statuses ?? []).map((x) => [x.departmentId ?? '', x.departmentName ?? x.departmentCode ?? tx.shared.unknown]));
   const costly = d ? top(d.costs, (x) => x.totalCost) : [];
+  const techStatuses = [...new Set((d?.statuses ?? []).map((x) => x.technicalStatus))];
   const overdue = d?.maintenanceDue.filter((x) => x.overdue).length ?? 0;
   const due = d ? [...d.maintenanceDue].sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.dueDate.localeCompare(b.dueDate)) : [];
   return (
@@ -224,8 +229,15 @@ export function EquipmentReportPage() {
           )}
           <ReportSection title={k.analysis}>
             <Row gutter={[16, 16]}>
-              <Col xs={24} xl={12}><ChartCard title={r.byTechnical}><BarList items={sumBy((x) => x.technicalStatus, (s) => tx.status[s as keyof typeof tx.status] ?? s)} /></ChartCard></Col>
-              <Col xs={24} xl={12}><ChartCard title={r.byUnit}><BarList items={sumBy((x) => x.departmentId ?? '', (s) => unitNames.get(s) ?? tx.shared.unknown)} /></ChartCard></Col>
+              {/* Cơ cấu tình trạng (một tổng) và so sánh các đơn vị theo tình trạng (nhiều tổng, thanh chồng). */}
+              <Col xs={24} xl={10}><ChartCard title={r.byTechnical}><SegmentedBar items={sumBy((x) => x.technicalStatus, (s) => tx.status[s as keyof typeof tx.status] ?? s)} /></ChartCard></Col>
+              <Col xs={24} xl={14}>
+                <ChartCard title={r.byUnit}>
+                  <StackedBars series={techStatuses.map((s) => tx.status[s as keyof typeof tx.status] ?? s)}
+                    rows={[...unitNames.keys()].map((u) => ({ key: u || 'none', label: unitNames.get(u) ?? tx.shared.unknown,
+                      values: techStatuses.map((s) => (d.statuses ?? []).filter((x) => (x.departmentId ?? '') === u && x.technicalStatus === s).reduce((t, x) => t + x.count, 0)) }))} />
+                </ChartCard>
+              </Col>
               <Col xs={24}>
                 <ChartCard title={r.costTop}>
                   {costly.length === 0
