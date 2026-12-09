@@ -17,7 +17,7 @@ Phân hệ IAM quản lý **tài khoản đăng nhập** và **ai được làm 
 - **Làm gì được:** tìm, lọc theo **Trạng thái** và **Loại tài khoản** (Nhân viên, Đối tác, Dịch vụ); cột **Tên đăng nhập**, **Loại tài khoản**, **Nhân viên**, **Trạng thái**.
 - **Các bước tạo tài khoản nhân viên** (chốt 2026-12-10, cần cả `IAM.User.Create` và `IAM.User.ResetPassword`):
   1. Bấm **Thêm mới** → hộp **Tạo tài khoản nhân viên**.
-  2. Chọn **Nhân viên** (bắt buộc). Mỗi nhân viên chỉ có một tài khoản đang hoạt động; chọn người đã có tài khoản sẽ báo "Nhân viên đã có một tài khoản đang hoạt động".
+  2. Chọn **Nhân viên** (bắt buộc): gõ ít nhất 2 ký tự của mã hoặc họ tên. Ô này chỉ cần quyền tạo tài khoản, không cần quyền xem hồ sơ nhân viên – kết quả chỉ có mã và họ tên (Quản trị kỹ thuật vẫn không xem được hồ sơ, lương – AC12); nhân viên đã nghỉ không hiện. Mỗi nhân viên chỉ có một tài khoản đang hoạt động: người đã có tài khoản hiện mờ kèm "(đã có tài khoản)", không chọn được.
   3. Nhập **Tên đăng nhập** (không trùng trong công ty).
   4. Chọn **Mật khẩu ban đầu**:
      - **Hệ thống tạo mật khẩu tạm** – mật khẩu ngẫu nhiên 12 ký tự, đạt chính sách;

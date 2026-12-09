@@ -81,3 +81,30 @@ internal sealed class CreateUserAccountHandler(
         return new CreatedAccountDto(user.ToDto(), command.PasswordMode == AccountPasswordModes.Generate ? password : null);
     }
 }
+
+/// <summary>
+/// Tra cứu nhân viên gọn cho người tạo tài khoản (chủ dự án chốt 2026-12-10): người có IAM.User.Create tìm theo mã/họ tên mà KHÔNG cần
+/// HR.Employee.Read – chỉ trả mã, họ tên và việc đã có tài khoản đang hoạt động hay chưa (không lương, liên hệ, hồ sơ hạn chế – AC12).
+/// Gõ ít nhất 2 ký tự, tối đa 20 kết quả; nhân viên đã nghỉ (Inactive) không hiện.
+/// </summary>
+[RequirePermission(SecurityPermissions.User.Create)]
+public sealed record LookupAccountEmployeesQuery(string? Search) : IQuery<IReadOnlyList<AccountEmployeeOptionDto>>;
+
+internal sealed class LookupAccountEmployeesHandler(ISecurityDbContext db, Ems.Modules.HumanResource.Contracts.IHumanResourceModuleApi humanResource)
+    : IQueryHandler<LookupAccountEmployeesQuery, IReadOnlyList<AccountEmployeeOptionDto>>
+{
+    public const int MinSearchLength = 2;
+    public const int MaxResults = 20;
+
+    public async Task<Result<IReadOnlyList<AccountEmployeeOptionDto>>> Handle(LookupAccountEmployeesQuery query, CancellationToken cancellationToken)
+    {
+        var search = (query.Search ?? "").Trim();
+        if (search.Length < MinSearchLength) return Result.Success<IReadOnlyList<AccountEmployeeOptionDto>>([]);
+        if (search.Length > 100) return Error.Validation("search", Texts.T("Từ khóa tìm tối đa 100 ký tự."));
+        var found = await humanResource.SearchEmployeeNamesAsync(search, MaxResults, cancellationToken);
+        var ids = found.Select(e => e.EmployeeId).ToList();
+        var withAccount = await db.Users.AsNoTracking().Where(u => u.EmployeeId != null && ids.Contains(u.EmployeeId.Value) && u.Status == UserStatus.Active)
+            .Select(u => u.EmployeeId!.Value).Distinct().ToListAsync(cancellationToken);
+        return found.Select(e => new AccountEmployeeOptionDto(e.EmployeeId, e.Code, e.Name, withAccount.Contains(e.EmployeeId))).ToList();
+    }
+}

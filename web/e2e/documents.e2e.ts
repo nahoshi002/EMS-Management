@@ -95,3 +95,35 @@ test('sổ văn bản: thêm kèm tệp, lọc theo loại, giao xử lý và b�
   expect(type.id).toBeTruthy();
   expect(errors).toEqual([]);
 });
+
+test('ô chọn văn bản: chọn văn bản có sẵn hoặc tải tệp mới ngay tại chỗ (chứng chỉ – chốt 2026-12-10)', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const run = uniqueCode('');
+  const token = await devToken(request, fullUser);
+  await request.post(`${apiUrl}/api/v1/Document_Type`, { headers: bearer(token), data: { code: `U${run}`, name: `Loại tải E2E ${run}`, symbol: `U${run}`.slice(0, 20), retentionYears: 5 } });
+
+  await loginAs(page, fullUser);
+  await page.goto('/cer/credentials');
+  await page.getByRole('button', { name: 'Thêm mới' }).click();
+  const form = modal(page);
+  const field = form.locator('.ant-form-item').filter({ hasText: 'Văn bản' }).last();
+  await field.locator('[data-testid="document-upload"]').click();
+
+  // Hộp tải tệp: tên văn bản tự gợi ý theo tên tệp, hướng mặc định "Nội bộ".
+  const upload = modal(page);
+  await expect(upload).toContainText('Tải tệp lên thành văn bản mới');
+  await upload.locator('input[type=file]').setInputFiles({ name: `chung_chi-hanh-nghe-${run}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.7\nE2E ${run}`) });
+  await expect(upload.getByLabel('Tên / tiêu đề')).toHaveAttribute('placeholder', `chung chi hanh nghe ${run}`); // để trống → lấy theo tên tệp
+  await pick(page, upload, 'Loại văn bản', `Loại tải E2E ${run}`);
+  const dept = upload.locator('.ant-form-item').filter({ hasText: 'Đơn vị quản lý' }).first();
+  await dept.locator('.ant-select-selector').click();
+  await dept.locator('input').press('ArrowDown');
+  await dept.locator('input').press('Enter');
+  await upload.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Đã thêm văn bản kèm tệp.')).toBeVisible();
+
+  // Quay lại biểu mẫu chứng chỉ: ô Văn bản đã chọn sẵn văn bản vừa tạo (hiện mã · tên, không hiện ID).
+  await expect(page.locator('.ant-modal-wrap:visible')).toHaveCount(1);
+  await expect(field.locator('.ant-select-selection-item')).toContainText(`chung chi hanh nghe ${run}`);
+  expect(errors).toEqual([]);
+});

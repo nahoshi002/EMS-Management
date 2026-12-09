@@ -1,10 +1,11 @@
+import { UploadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Input, Select, Space } from 'antd';
-import { useEffect, useState } from 'react';
+import { Button, Input, Select, Space, Tooltip } from 'antd';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
-import { filterOption, useUserOptions } from './lookups';
+import { filterOption, useDocumentTitles, useUserOptions } from './lookups';
 import { rememberPersonNames, usePersonNames } from './personNames';
 import { tx } from '@/i18n';
 
@@ -212,21 +213,33 @@ function useDocumentSearch(search: string, enabled: boolean) {
   });
 }
 
-/** Chọn văn bản DOC (tìm theo mã/tên). Không có DOC.Document.Read thì nhập ID. */
-export function DocumentSelect(props: ValueProps) {
+// Nạp lười: hộp thoại tạo văn bản thuộc phân hệ DOC, chỉ tải khi người dùng bấm "Tải tệp mới".
+const CreateDocumentModal = lazy(() => import('@/features/doc/CreateDocumentModal').then((m) => ({ default: m.CreateDocumentModal })));
+
+/**
+ * Chọn văn bản DOC (tìm theo mã/tên) hoặc tải tệp mới ngay tại chỗ (tạo văn bản kèm tệp một bước, cần DOC.Document.Create – máy chủ kiểm tra lại).
+ * Không có DOC.Document.Read thì nhập ID. <paramref name="allowUpload"/> = false để chỉ cho chọn văn bản có sẵn.
+ */
+export function DocumentSelect(props: ValueProps & { allowUpload?: boolean }) {
   const { can } = useAuth();
   const [search, setSearch] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [created, setCreated] = useState<{ value: string; label: string } | null>(null);
+  const title = useDocumentTitles();
   const q = useDocumentSearch(search, can(P.document.read));
+  const canUpload = (props.allowUpload ?? true) && can(P.document.create) && !props.disabled;
   if (!can(P.document.read)) return <UuidInput {...props} />;
   const options = (q.data?.items ?? []).map((d) => ({ value: d.id, label: `${d.code} · ${d.name} (${tx.status[d.status] ?? d.status})` }));
-  if (props.value && !options.some((o) => o.value === props.value)) options.unshift({ value: props.value, label: props.value });
-  return (
+  if (props.value && !options.some((o) => o.value === props.value)) {
+    options.unshift({ value: props.value, label: created?.value === props.value ? created.label : title(props.value) });
+  }
+  const select = (
     <Select
       style={{ width: '100%' }}
       showSearch
       allowClear
       filterOption={false}
-      placeholder={tx.shared.pickDocument}
+      placeholder={canUpload ? tx.shared.pickOrUploadDocument : tx.shared.pickDocument}
       onSearch={setSearch}
       loading={q.isFetching}
       options={options}
@@ -234,6 +247,32 @@ export function DocumentSelect(props: ValueProps) {
       disabled={props.disabled}
       onChange={(v) => props.onChange?.(v ?? null)}
     />
+  );
+  if (!canUpload) return select;
+  return (
+    <>
+      <Space.Compact style={{ width: '100%' }}>
+        {select}
+        <Tooltip title={tx.shared.uploadDocumentHint}>
+          <Button icon={<UploadOutlined />} onClick={() => setUploading(true)} data-testid="document-upload">{tx.shared.uploadDocument}</Button>
+        </Tooltip>
+      </Space.Compact>
+      {uploading && (
+        <Suspense fallback={null}>
+          <CreateDocumentModal
+            open
+            title={tx.shared.uploadDocumentTitle}
+            defaultDirection="Internal"
+            onClose={() => setUploading(false)}
+            onCreated={(id, label) => {
+              setCreated({ value: id, label });
+              setUploading(false);
+              props.onChange?.(id);
+            }}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }
 

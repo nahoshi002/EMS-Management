@@ -87,5 +87,39 @@ public sealed class AccountCreationTests : IDisposable
         Assert.Equal(0, await _app.Sec(db => db.Users.CountAsync(u => u.LoginName == "nv.tk7")));
     }
 
+    [Fact]
+    public async Task Account_creator_finds_employees_by_code_or_name_without_HR_read_permission_AC12()
+    {
+        var withAccount = await Employee("NV-TC1");
+        var without = await Employee("NV-TC2");
+        var left = await Employee("NV-TC3");
+        Assert.True((await _app.Send(new CreateUserAccountCommand("nv.tc1", withAccount, AccountPasswordModes.Generate, null))).IsSuccess);
+        await _app.Hr(async db =>
+        {
+            var e = await db.Employees.SingleAsync(x => x.Id == left);
+            db.Entry(e).Property(x => x.Status).CurrentValue = Ems.Modules.HumanResource.Domain.EmployeeStatus.Inactive; // đã nghỉ
+            return await db.SaveChangesAsync();
+        });
+        // Người tạo tài khoản KHÔNG có quyền xem hồ sơ nhân viên (vd Quản trị kỹ thuật – AC12) vẫn tra cứu được mã + họ tên.
+        _app.Permissions.Denied.Add(Ems.Modules.HumanResource.Application.HumanResourcePermissions.Employee.Read);
+        var found = await _app.Send(new LookupAccountEmployeesQuery("NV-TC"));
+        Assert.True(found.IsSuccess, found.IsFailure ? found.Error.Message : null);
+        Assert.Equal(new[] { ("NV-TC1", true), ("NV-TC2", false) }, found.Value.Select(x => (x.Code, x.HasActiveAccount)).ToArray());
+        Assert.Equal("Nhân viên NV-TC2", found.Value.Single(x => x.EmployeeId == without).Name);
+        // Tìm theo họ tên; gõ dưới 2 ký tự → không trả gì.
+        Assert.Single((await _app.Send(new LookupAccountEmployeesQuery("viên NV-TC2"))).Value);
+        Assert.Empty((await _app.Send(new LookupAccountEmployeesQuery("N"))).Value);
+        Assert.Empty((await _app.Send(new LookupAccountEmployeesQuery(null))).Value);
+        // Công ty khác không thấy.
+        var company = _app.User.CompanyId;
+        _app.User.CompanyId = Guid.NewGuid();
+        Assert.Empty((await _app.Send(new LookupAccountEmployeesQuery("NV-TC"))).Value);
+        _app.User.CompanyId = company;
+        // Không có quyền tạo tài khoản → 403.
+        _app.Permissions.Denied.Add(SecurityPermissions.User.Create);
+        Assert.Equal(ErrorType.Forbidden, (await _app.Send(new LookupAccountEmployeesQuery("NV-TC"))).Error.Type);
+    }
+
+
     private static Error? UserCredential_CheckStrength(string password) => UserCredential.CheckStrength(password);
 }

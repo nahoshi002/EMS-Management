@@ -1,10 +1,10 @@
-import { InboxOutlined, ReloadOutlined, PlusOutlined } from '@ant-design/icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Badge, Button, Card, Col, DatePicker, Form, Input, Menu, Modal, Row, Select, Space, Table, Tabs, Typography, Upload } from 'antd';
+import { ReloadOutlined, PlusOutlined } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Badge, Button, Card, Col, DatePicker, Input, Menu, Row, Select, Space, Table, Tabs, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useMemo, useState } from 'react';
-import { api, rawFetch, unwrap, type Schemas } from '@/api/client';
-import { errorMessage, toFormFieldErrors } from '@/api/problem';
+import { api, unwrap, type Schemas } from '@/api/client';
+import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { formatDate, toDateOnly } from '@/shared/dates';
@@ -12,7 +12,8 @@ import { ExportButton, useOpenParamEffect } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useListState } from '@/shared/useListState';
 import { DocumentDrawer } from './DocumentDrawer';
-import { DetailFields, DIRECTIONS, DirectionTag, toDetailRequest, URGENCIES, UrgencyTag, useDocumentTypes, type DetailValues } from './RegistryParts';
+import { CreateDocumentModal } from './CreateDocumentModal';
+import { DIRECTIONS, DirectionTag, URGENCIES, UrgencyTag, useDocumentTypes } from './RegistryParts';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { AdvancedSearch } from '@/shared/columnFilters';
 import { tx, language } from '@/i18n';
@@ -166,90 +167,5 @@ export function DocumentsPage() {
       <CreateDocumentModal open={creating} onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); setViewingId(id); }} />
       <DocumentDrawer documentId={viewingId} onClose={() => setViewingId(null)} />
     </Row>
-  );
-}
-
-interface CreateValues extends DetailValues {
-  code?: string;
-  name: string;
-  classification: string;
-  effectiveFrom?: Dayjs | null;
-  effectiveTo?: Dayjs | null;
-}
-
-/** Thêm văn bản kèm tệp một bước (chốt 2026-11-14): thông tin đến/đi + tệp; máy chủ kiểm tra tệp trước khi tạo. */
-function CreateDocumentModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
-  const [form] = Form.useForm<CreateValues>();
-  const [file, setFile] = useState<File | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const queryClient = useQueryClient();
-  const { message } = App.useApp();
-  const types = useDocumentTypes();
-  const initial = useMemo(() => ({ direction: 'Outgoing', urgency: 'Normal', classification: 'Thường' }), []);
-
-  const submit = async () => {
-    let v: CreateValues;
-    try {
-      v = await form.validateFields();
-    } catch {
-      return;
-    }
-    if (!file) {
-      setError(t.fileHint);
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      const detail = toDetailRequest(v);
-      const body = new FormData();
-      body.append('file', file);
-      body.append('name', v.name);
-      body.append('classification', v.classification);
-      if (v.code?.trim()) body.append('code', v.code.trim());
-      Object.entries(detail).forEach(([k, value]) => { if (value !== null && value !== undefined) body.append(k, String(value)); });
-      if (v.effectiveFrom) body.append('effectiveFrom', toDateOnly(v.effectiveFrom)!);
-      if (v.effectiveTo) body.append('effectiveTo', toDateOnly(v.effectiveTo)!);
-      const created = (await (await rawFetch('/api/v1/Document_Registry', { method: 'POST', body })).json()) as Entry;
-      await queryClient.invalidateQueries({ queryKey: ['document'] });
-      message.success(t.created);
-      form.resetFields();
-      setFile(null);
-      onCreated(created.document.id);
-    } catch (e) {
-      const fields = toFormFieldErrors(e);
-      if (fields.length > 0) form.setFields(fields as Parameters<typeof form.setFields>[0]);
-      setError(errorMessage(e));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Modal open={open} title={t.create} width={820} okText={tx.common.save} confirmLoading={saving} onOk={() => void submit()} onCancel={onClose} destroyOnHidden>
-      {types.data && types.data.length === 0 && <Alert type="warning" showIcon message={t.noTypes} style={{ marginBottom: 12 }} />}
-      {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} />}
-      <Form form={form} layout="vertical" initialValues={initial} preserve={false}>
-        <Upload.Dragger maxCount={1} multiple={false} accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg" fileList={file ? [{ uid: '1', name: file.name, status: 'done' }] : []}
-          beforeUpload={(f) => { setFile(f); setError(null); return false; }} onRemove={() => setFile(null)} style={{ marginBottom: 16 }}>
-          <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-          <p>{t.file}</p>
-          <Typography.Text type="secondary">{t.fileHint}</Typography.Text>
-        </Upload.Dragger>
-        <Space wrap align="start">
-          <Form.Item name="name" label={t.name} rules={[{ required: true, message: tx.common.required }]} style={{ width: 460 }}>
-            <Input maxLength={255} />
-          </Form.Item>
-          <Form.Item name="code" label={tx.common.code} extra={t.codeHint} style={{ width: 200 }}>
-            <Input maxLength={50} />
-          </Form.Item>
-          <Form.Item name="classification" label={t.classification} rules={[{ required: true, message: tx.common.required }]} style={{ width: 100 }}>
-            <Input maxLength={100} />
-          </Form.Item>
-        </Space>
-        <DetailFields />
-      </Form>
-    </Modal>
   );
 }

@@ -109,6 +109,16 @@ internal sealed class HumanResourceModuleApi(
             .OrderBy(e => e.Code).Select(e => e.Id).Take(take).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<EmployeeNameOption>> SearchEmployeeNamesAsync(string search, int take = 20, CancellationToken cancellationToken = default)
+    {
+        var s = search.Trim();
+        if (s.Length == 0) return [];
+        take = Math.Clamp(take, 1, 50);
+        return await db.Employees.AsNoTracking()
+            .Where(e => e.Status != Domain.EmployeeStatus.Inactive && (e.Code.Contains(s) || e.Name.Contains(s)))
+            .OrderBy(e => e.Code).Take(take).Select(e => new EmployeeNameOption(e.Id, e.Code, e.Name)).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<string, Guid>> FindEmployeeIdsByCodesAsync(IReadOnlyCollection<string> codes,
         CancellationToken cancellationToken = default)
     {

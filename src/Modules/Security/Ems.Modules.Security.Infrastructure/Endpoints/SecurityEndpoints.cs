@@ -78,6 +78,10 @@ internal static class SecurityEndpoints
                 .ToCreated(http, u => $"{ModuleExtensions.ApiPrefix}/User/{u.Id}"))
             .WithSummary("API-IAM-02 · Tạo tài khoản");
 
+        group.MapGet("/Account/Employee_Lookup", async ([FromQuery(Name = "Search")] string? search, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new LookupAccountEmployeesQuery(search), ct)).ToOk(http))
+            .WithSummary("Tra cứu nhân viên (mã + họ tên) cho người tạo tài khoản – cần IAM.User.Create, không cần quyền xem hồ sơ nhân viên");
+
         group.MapPost("/Account", async (CreateUserAccountRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
             {
                 http.Response.Headers.CacheControl = "no-store"; // mật khẩu sinh tự động chỉ hiện một lần

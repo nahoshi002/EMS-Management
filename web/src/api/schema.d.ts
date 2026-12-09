@@ -1345,6 +1345,44 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/User/Account/Employee_Lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tra cứu nhân viên (mã + họ tên) cho người tạo tài khoản – cần IAM.User.Create, không cần quyền xem hồ sơ nhân viên */
+        get: {
+            parameters: {
+                query?: {
+                    Search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountEmployeeOptionDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/User/Account": {
         parameters: {
             query?: never;
@@ -27313,6 +27351,13 @@ export interface components {
             acceptedAmount: number;
             /** Format: uuid */
             documentId: string;
+        };
+        AccountEmployeeOptionDto: {
+            /** Format: uuid */
+            employeeId: string;
+            code: string;
+            name: string;
+            hasActiveAccount: boolean;
         };
         AddAttachmentRequest: {
             /** Format: uuid */

@@ -57,6 +57,9 @@ public sealed record CreateUserAccountRequest(string LoginName, Guid EmployeeId,
 /// <param name="TemporaryPassword">Mật khẩu hệ thống sinh – chỉ trả về một lần; null khi người tạo tự nhập.</param>
 public sealed record CreatedAccountDto(UserDto User, string? TemporaryPassword);
 
+/// <summary>Nhân viên tìm được khi tạo tài khoản: chỉ mã + họ tên; <paramref name="HasActiveAccount"/> = đã có tài khoản đang hoạt động.</summary>
+public sealed record AccountEmployeeOptionDto(Guid EmployeeId, string Code, string Name, bool HasActiveAccount);
+
 public sealed record SaveRoleRequest(string Code, string Name);
 
 public sealed record RolePermissionItem(Guid PermissionId, string ScopePolicy);

@@ -108,8 +108,12 @@ test('Tạo tài khoản nhân viên (chốt 2026-12-10): chọn nhân viên, m�
   await page.getByRole('button', { name: 'Thêm mới' }).click();
   const m = modal(page);
   await expect(m).toContainText('Tạo tài khoản nhân viên');
-  // Quản trị kỹ thuật không có quyền xem nhân viên (AC12) nên ô Nhân viên nhận mã (UUID) thay cho danh sách tra cứu.
-  await m.locator('.ant-form-item').filter({ hasText: 'Nhân viên' }).locator('input').first().fill(employee.id);
+  // Quản trị kỹ thuật không có quyền xem hồ sơ nhân viên (AC12) nhưng vẫn tra cứu được mã + họ tên qua tra cứu gọn của IAM (chốt 2026-12-10).
+  const employeeBox = m.locator('[data-testid="account-employee"]');
+  await employeeBox.click();
+  await page.keyboard.type(code);
+  await page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: code }).click();
+  await expect(employeeBox).toContainText(`Tài khoản E2E ${code}`);
   await m.getByLabel('Tên đăng nhập').fill(login);
 
   // Tự nhập: mật khẩu yếu và không khớp bị chặn ngay trên form.
@@ -128,5 +132,15 @@ test('Tạo tài khoản nhân viên (chốt 2026-12-10): chọn nhân viên, m�
   expect(password).toMatch(/^(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{12}$/);
   await modal(page).getByRole('button', { name: 'Đóng' }).click();
   await expect(page.locator('.ant-table-tbody tr').filter({ hasText: login })).toHaveCount(1);
+  expect(employee.id).toBeTruthy();
+
+  // Nhân viên vừa có tài khoản: tra cứu lại thấy "đã có tài khoản", không chọn được.
+  await page.getByRole('button', { name: 'Thêm mới' }).click();
+  await modal(page).locator('[data-testid="account-employee"]').click();
+  await page.keyboard.type(code);
+  const again = page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({ hasText: code });
+  await expect(again).toContainText('đã có tài khoản');
+  await expect(again).toHaveClass(/ant-select-item-option-disabled/);
+  await page.keyboard.press('Escape');
   expect(errors).toEqual([]);
 });

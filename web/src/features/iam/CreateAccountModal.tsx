@@ -1,7 +1,7 @@
-import { Alert, Form, Input, Modal, Radio, Typography } from 'antd';
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Form, Input, Modal, Radio, Select, Typography } from 'antd';
 import { useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
-import { EmployeeSelect } from '@/shared/pickers';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { tx } from '@/i18n';
 
@@ -19,6 +19,48 @@ export function passwordProblem(password: string, login: string): string | null 
   if (password.length < 8 || !/[A-ZÀ-Ỹ]/.test(password) || /^[\p{L}\p{N}]+$/u.test(password)) return tx.user.create.weak;
   if (login && password.toLowerCase().includes(login.trim().toLowerCase())) return tx.user.create.weak;
   return null;
+}
+
+/**
+ * Chọn nhân viên cho tài khoản mới qua tra cứu gọn của IAM (chủ dự án chốt 2026-12-10): chỉ cần quyền tạo tài khoản, không cần quyền xem hồ sơ
+ * nhân viên (AC12) – máy chủ chỉ trả mã + họ tên. Nhân viên đã có tài khoản đang hoạt động hiện mờ, không chọn được.
+ */
+export function AccountEmployeeSelect({ value, onChange }: { value?: string; onChange?: (value: string | undefined) => void }) {
+  const [search, setSearch] = useState('');
+  const [picked, setPicked] = useState<{ value: string; label: string } | null>(null);
+  const term = search.trim();
+  const q = useQuery({
+    queryKey: ['user', 'accountEmployees', term],
+    queryFn: () => unwrap(api.GET('/api/v1/User/Account/Employee_Lookup', { params: { query: { Search: term } } })),
+    enabled: term.length >= 2,
+    staleTime: 15_000,
+  });
+  const options = (term.length >= 2 ? q.data ?? [] : []).map((e) => ({
+    value: e.employeeId,
+    label: e.hasActiveAccount ? `${e.code} · ${e.name} (${tx.user.create.hasAccount})` : `${e.code} · ${e.name}`,
+    disabled: e.hasActiveAccount,
+  }));
+  if (value && picked?.value === value && !options.some((o) => o.value === value)) options.unshift({ ...picked, disabled: false });
+  return (
+    <Select
+      showSearch
+      allowClear
+      filterOption={false}
+      onSearch={setSearch}
+      loading={q.isFetching}
+      options={options}
+      placeholder={tx.shared.searchEmployee}
+      notFoundContent={term.length < 2 ? tx.shared.searchPersonHint : undefined}
+      value={value}
+      data-testid="account-employee"
+      onChange={(v: string | undefined, option) => {
+        const o = Array.isArray(option) ? undefined : option;
+        setPicked(v && o ? { value: v, label: String(o.label) } : null);
+        onChange?.(v);
+        setSearch('');
+      }}
+    />
+  );
 }
 
 /**
@@ -71,7 +113,7 @@ export function CreateAccountModal({ open, onClose, onCreated }: { open: boolean
       onOk={() => void form.validateFields().then((v) => create.mutate(v), () => undefined /* lỗi đã hiện dưới từng ô */)}>
       <Form form={form} layout="vertical" preserve={false} initialValues={{ passwordMode: 'Generate' }} autoComplete="off">
         <Form.Item name="employeeId" label={tx.user.employee} extra={tx.user.create.employeeHint} rules={[{ required: true, message: tx.common.required }]}>
-          <EmployeeSelect />
+          <AccountEmployeeSelect />
         </Form.Item>
         <Form.Item name="loginName" label={tx.user.loginName} rules={[{ required: true, whitespace: true, message: tx.common.required }, { max: 100 }]}>
           <Input autoComplete="off" />
