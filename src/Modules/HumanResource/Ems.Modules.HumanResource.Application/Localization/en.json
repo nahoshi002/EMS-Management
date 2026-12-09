@@ -35,6 +35,7 @@
   "Quản lý yêu cầu chứng chỉ theo vị trí": "Manage certificate requirements by position",
   "Quản lý đợt đánh giá": "Manage evaluation rounds",
   "Số CCCD tối đa 50 ký tự.": "ID number can be at most 50 characters.",
+  "Số điện thoại không hợp lệ: dùng dạng 0xxxxxxxxx hoặc +84xxxxxxxxx (10–11 chữ số).": "Invalid phone number: use 0xxxxxxxxx or +84xxxxxxxxx (10–11 digits).",
   "Sửa hồ sơ nhân viên": "Edit employee records",
   "Sửa thông tin và đổi trạng thái hồ sơ nhân viên.": "Edit information and change the status of employee records.",
   "Tham số Contract_Expiring_Days phải là số ngày không âm.": "Parameter Contract_Expiring_Days must be a non-negative number of days.",

@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { api, unwrap } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { usePersonNames } from './personNames';
 import { employeeLabel, useEmployeeLabelsVersion } from './employeeLabels';
+import { tx } from '@/i18n';
 import { fold, UUID_RE } from './text';
 
 /**
@@ -268,4 +269,25 @@ function useOptions<T = LookupRow>(rows: readonly T[] | undefined, map?: (row: T
 export function filterOption(input: string, option?: { label?: unknown }): boolean {
   // fold bỏ dấu cả "đ" (sửa lỗi 2026-11-29: gõ "dong" trước đây không ra "Đông").
   return fold(String(option?.label ?? '')).includes(fold(input));
+}
+
+/**
+ * Tên văn bản theo mã (rà soát hiển thị 2026-12-10): màn so sánh khi trùng sửa hiện "số hiệu – tên" thay cho 8 ký tự GUID. Tải từng văn bản khi cần
+ * (không quyền xem → "Văn bản không xem được"); trả "…" trong lúc tải rồi vẽ lại.
+ */
+export function useDocumentTitles(): (id: unknown) => string {
+  const cache = useRef(new Map<string, string>());
+  const [, setVersion] = useState(0);
+  return useCallback((value: unknown) => {
+    if (!value) return '—';
+    const id = String(value);
+    const hit = cache.current.get(id);
+    if (hit) return hit;
+    cache.current.set(id, '…');
+    unwrap(api.GET('/api/v1/Document/{id}', { params: { path: { id } } }))
+      .then((d) => cache.current.set(id, `${d.code} – ${d.name}`))
+      .catch(() => cache.current.set(id, tx.shared.documentUnavailable))
+      .finally(() => setVersion((v) => v + 1));
+    return '…';
+  }, []);
 }

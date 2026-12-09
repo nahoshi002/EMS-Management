@@ -1345,6 +1345,46 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/User/Account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo tài khoản nhân viên kèm mật khẩu ban đầu (sinh tự động hoặc tự nhập; buộc đổi ở lần đăng nhập đầu) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateUserAccountRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CreatedAccountDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/User/{id}/Lock": {
         parameters: {
             query?: never;
@@ -1887,6 +1927,42 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Role_Template/Create_Standard_Roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo bộ vai trò chuẩn theo ma trận sổ 06 (bỏ qua mã đã có; không gồm quyền nhạy cảm) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StandardRolesResultDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -28439,6 +28515,10 @@ export interface components {
             /** @default false */
             confirmDuplicate: boolean;
         };
+        CreatedAccountDto: {
+            user: components["schemas"]["UserDto"];
+            temporaryPassword: null | string;
+        };
         CreateDecisionRequest: {
             /** Format: uuid */
             employeeId: string;
@@ -28764,6 +28844,13 @@ export interface components {
             credentialTypeId: null | string;
             objective: string;
             reason: string;
+        };
+        CreateUserAccountRequest: {
+            loginName: string;
+            /** Format: uuid */
+            employeeId: string;
+            passwordMode: string;
+            password: null | string;
         };
         CreateWorkflowDefinitionRequest: {
             code: string;
@@ -33681,6 +33768,10 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        StandardRolesResultDto: {
+            created: string[];
+            skipped: string[];
         };
         StockAlertDto: {
             kind: string;

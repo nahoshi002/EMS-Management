@@ -15,12 +15,16 @@ Phân hệ IAM quản lý **tài khoản đăng nhập** và **ai được làm 
 - **Đường dẫn:** Phân quyền → Tài khoản
 - **Quyền:** `IAM.User.Read` (Xem tài khoản) để xem; `IAM.User.Create` (Tạo tài khoản); `IAM.User.Update` (Sửa tài khoản); `IAM.User.Lock` (Khóa / mở khóa tài khoản – quyền nhạy cảm); `IAM.User.ResetPassword` (Cấp mật khẩu tạm – nhạy cảm); `IAM.UserRole.Read` (Xem phân quyền người dùng) để mở **Vai trò được gán**; `IAM.UserRole.Assign` (Gán vai trò cho người dùng – nhạy cảm) để gán/kết thúc vai trò.
 - **Làm gì được:** tìm, lọc theo **Trạng thái** và **Loại tài khoản** (Nhân viên, Đối tác, Dịch vụ); cột **Tên đăng nhập**, **Loại tài khoản**, **Nhân viên**, **Trạng thái**.
-- **Các bước tạo tài khoản:**
-  1. Bấm **Thêm mới**.
-  2. Nhập **Tên đăng nhập** (không trùng trong công ty), chọn **Loại tài khoản**.
-  3. Chọn **Nhân viên** gắn với tài khoản (cần quyền xem nhân viên). Tài khoản có gắn nhân viên mới dùng được phạm vi "Bản thân", "Hồ sơ của tôi", phiếu lương, đơn nghỉ của mình.
-  4. **Định danh SSO (subject)** để trống – dùng khi nối đăng nhập AD của bệnh viện (KT-01 phần 2, làm sau).
-  5. Bấm **Lưu**, gán vai trò (xem dưới), rồi **Cấp mật khẩu tạm** để người dùng đăng nhập lần đầu.
+- **Các bước tạo tài khoản nhân viên** (chốt 2026-12-10, cần cả `IAM.User.Create` và `IAM.User.ResetPassword`):
+  1. Bấm **Thêm mới** → hộp **Tạo tài khoản nhân viên**.
+  2. Chọn **Nhân viên** (bắt buộc). Mỗi nhân viên chỉ có một tài khoản đang hoạt động; chọn người đã có tài khoản sẽ báo "Nhân viên đã có một tài khoản đang hoạt động".
+  3. Nhập **Tên đăng nhập** (không trùng trong công ty).
+  4. Chọn **Mật khẩu ban đầu**:
+     - **Hệ thống tạo mật khẩu tạm** – mật khẩu ngẫu nhiên 12 ký tự, đạt chính sách;
+     - **Tự nhập mật khẩu** – nhập hai lần; phải đạt chính sách: tối thiểu 8 ký tự, có chữ hoa, có ký tự đặc biệt, **không chứa tên đăng nhập**. Máy chủ kiểm lại.
+  5. Bấm **Lưu**. Mật khẩu tạm **chỉ hiện một lần** (có nút chép) – trao trực tiếp cho người dùng. Danh sách tự lọc tới tài khoản vừa tạo.
+  6. Gán vai trò (xem dưới). Người dùng **buộc đổi mật khẩu** ở lần đăng nhập đầu. Nhật ký ghi việc tạo và cách đặt mật khẩu, không ghi mật khẩu.
+- **Tài khoản dịch vụ / đối tác:** bấm nút **Tài khoản dịch vụ / đối tác** ở thanh công cụ, nhập **Tên đăng nhập**, **Loại tài khoản**, **Định danh SSO (subject)** (để trống nếu chưa nối AD – KT-01 phần 2), rồi **Cấp mật khẩu tạm** nếu cần.
 - **Các bước khóa tài khoản:** bấm **Khóa** → nhập **Lý do khóa** (bắt buộc) → **Khóa**. Người dùng bị đăng xuất ngay. Mở lại bằng **Mở khóa** → **Xác nhận**. Mở khóa cũng xóa trạng thái khóa do nhập sai mật khẩu (kể cả khóa vĩnh viễn sau cảnh báo), người dùng thử lại từ đầu.
 - **Cấp mật khẩu tạm** (KT-01, chốt 2026-11-22): bấm **Cấp mật khẩu tạm** → **Xác nhận**. Hệ thống sinh mật khẩu ngẫu nhiên đạt chính sách và
   **chỉ hiện một lần** (có nút chép) – trao trực tiếp cho người dùng, không gửi qua chat/email công khai. Mật khẩu cũ hết hiệu lực, trạng thái
@@ -56,8 +60,15 @@ Trong cửa sổ **Vai trò được gán**, bấm **Quyền hiệu lực** đ�
 - **Đường dẫn:** Phân quyền → Vai trò
 - **Quyền:** `IAM.Role.Read` (Xem vai trò) để xem; `IAM.Role.Create` (Tạo vai trò – nhạy cảm); `IAM.Role.Update` (Sửa vai trò và tập quyền – nhạy cảm); `IAM.Permission.Read` (Xem danh mục quyền) để nạp danh sách quyền khi cấu hình.
 - **Làm gì được:** lọc theo **Trạng thái**; thêm, **Sửa** (Mã, Tên), **Ngừng sử dụng** / **Kích hoạt**, và **Quyền của vai trò**.
+- **Tạo vai trò chuẩn** (chốt 2026-12-10, cần `IAM.Role.Create` + `IAM.Role.Update`): bấm **Tạo vai trò chuẩn** → **Xác nhận**. Hệ thống tạo 20 vai trò theo ma trận
+  sổ 06 (Nhân viên, Quản lý đơn vị, Nhân sự, Chuyên viên tiền lương, Tài chính, Mua sắm, Thủ kho, Quản lý thiết bị, Người duyệt thiết bị, Văn thư, Đào tạo,
+  Quản lý dự án, Chăm sóc khách hàng, Xử lý yêu cầu, Quản lý rủi ro, Người phê duyệt, Ban lãnh đạo, Quản trị kỹ thuật, Kiểm tra nội bộ, Khách hàng/đối tác).
+  Mã đã có thì bỏ qua (không sửa vai trò đang dùng); bấm lại nhiều lần không tạo trùng. Vai trò mới **không có quyền nhạy cảm** – Quản trị kỹ thuật không xem lương
+  hay hồ sơ hạn chế (AC12). Ma trận còn ghi "Cần xác nhận chủ nghiệp vụ": xem lại quyền từng vai trò trước khi gán.
 - **Các bước cấu hình quyền của vai trò:**
-  1. Bấm **Quyền của vai trò** ở dòng vai trò. Quyền được nhóm theo phân hệ (Tổ chức, Nhân sự, Chấm công & phân ca…), mỗi nhóm có ô **Chọn cả phân hệ** và đếm "x/y quyền".
+  1. Bấm **Quyền của vai trò** ở dòng vai trò. Quyền được nhóm theo phân hệ (Tổ chức, Nhân sự, Chấm công & phân ca…), mỗi phân hệ có ô **Chọn cả phân hệ** và đếm "x/y quyền".
+     Trong mỗi phân hệ, quyền chia tiếp theo chức năng: **Xem** · **Thêm, sửa, trình** · **Xử lý, duyệt** · **Báo cáo, xuất nhập** · **Nhạy cảm**; mỗi nhóm có ô **Chọn cả nhóm**.
+     Quyền nhạy cảm luôn nằm ở nhóm **Nhạy cảm** để người cấp thấy rõ.
   2. Tích chọn từng quyền cần cấp. Dùng công tắc **Chỉ quyền đã chọn** / **Chỉ quyền nhạy cảm** và ô tìm để lọc.
   3. (Tùy chọn) Ở cột **Giới hạn phạm vi**, chọn cho từng quyền:
      - **Theo phân công** – dùng đúng phạm vi đặt khi gán vai trò;

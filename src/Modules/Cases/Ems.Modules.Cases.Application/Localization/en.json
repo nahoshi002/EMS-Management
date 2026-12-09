@@ -1,4 +1,5 @@
 {
+  "(tài khoản không xác định)": "(unknown account)",
   "<p>Kính gửi {0},</p><p>{1} – hồ sơ <b>{2}</b>:</p>": "<p>Dear {0},</p><p>{1} – case <b>{2}</b>:</p>",
   "<p>Quý khách xem chi tiết và trả lời trên cổng khách hàng.</p>": "<p>Please view the details and reply on the customer portal.</p>",
   "Báo cáo tiếp nhận, đóng, mở lại, vi phạm SLA, nguyên nhân và mức hài lòng trong phạm vi.": "Report on cases received, closed and reopened, SLA breaches, causes and satisfaction within your access scope.",

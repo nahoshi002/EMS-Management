@@ -46,7 +46,7 @@ public sealed partial class Employee
         Name = Guard.Required(name, "name", 200);
         BirthDate = birthDate;
         Email = Guard.Optional(email, "email", 320);
-        Phone = Guard.Optional(phone, "phone", 30);
+        Phone = PhoneNumbers.Assign(Phone, phone); // chuẩn hóa số mới/sửa (2026-12-10); số cũ không đổi thì giữ nguyên
         HireDate = hireDate;
     }
 
@@ -72,7 +72,7 @@ public sealed partial class Employee
             case ChangeFields.Name: Name = Guard.Required(value, "name", 200); break;
             case ChangeFields.BirthDate: BirthDate = string.IsNullOrWhiteSpace(value) ? null : DateOnly.Parse(value); break;
             case ChangeFields.Email: Email = Guard.Optional(value, "email", 320); break;
-            case ChangeFields.Phone: Phone = Guard.Optional(value, "phone", 30); break;
+            case ChangeFields.Phone: Phone = PhoneNumbers.Assign(Phone, value); break;
             case ChangeFields.IdentityNumber: SetIdentityNumber(value); break;
             default: throw new ArgumentOutOfRangeException(nameof(field), field, null);
         }

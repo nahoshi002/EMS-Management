@@ -10,7 +10,7 @@ import { P } from '@/auth/permissions';
 import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { filterOption, useItemOptions, useSupplierOptions, useWarehouseOptions } from '@/shared/lookups';
+import { filterOption, useDocumentTitles, useItemOptions, useSupplierOptions, useWarehouseOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -108,6 +108,7 @@ export function OrderFormModal({
 }) {
   const items = useItemOptions();
   const suppliers = useSupplierOptions();
+  const docTitle = useDocumentTitles(); // tên văn bản thay cho GUID ở màn so sánh (2026-12-10)
   const o = detail?.order;
   const initial: Partial<OrderValues> = o && detail
     ? orderValues(detail)
@@ -130,7 +131,7 @@ export function OrderFormModal({
           return { values: orderValues(x), rowVersion: x.order.rowVersion };
         },
         compare: [
-          { name: 'contractDocumentId', label: tx.pur.contract, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+          { name: 'contractDocumentId', label: tx.pur.contract, format: docTitle },
           { name: 'lines', label: tx.pur.lines },
         ],
       } : undefined}

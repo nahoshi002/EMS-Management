@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode, users } from './helpers';
 
+const fullUser = process.env.E2E_FULL_USER ?? 'toanquyen';
+
 /**
  * Phân quyền dễ hiểu (chốt 2026-11-14): quyền có tên/mô tả tiếng Việt theo phân hệ, nhãn nhạy cảm, bước xem lại trước khi lưu (cảnh báo quyền nhạy cảm),
  * mẫu vai trò theo sổ 06, quyền hiệu lực của người dùng.
@@ -90,5 +92,41 @@ test('KT-01: cấp mật khẩu tạm hiện một lần; phạm vi "Hồ sơ đ
   await modal(page).locator('.ant-form-item').filter({ hasText: 'Phạm vi' }).locator('.ant-select-selector').click();
   const options = page.locator('.ant-select-dropdown:visible .ant-select-item-option');
   await expect(options).toHaveText(['Toàn công ty', 'Theo đơn vị', 'Bản thân']);
+  expect(errors).toEqual([]);
+});
+
+test('Tạo tài khoản nhân viên (chốt 2026-12-10): chọn nhân viên, mật khẩu tạm hiện một lần, danh sách lọc tới tài khoản mới; mật khẩu tự nhập yếu bị chặn', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const token = await devToken(request, users.admin);
+  const code = uniqueCode('TKE');
+  // Dữ liệu thử: nhân viên do tài khoản toàn quyền tạo (Quản trị kỹ thuật không có quyền nhân sự – AC12).
+  const employee = await (await request.post(`${apiUrl}/api/v1/Employee`, { headers: bearer(await devToken(request, fullUser)), data: { code, name: `Tài khoản E2E ${code}` } })).json();
+  const login = code.toLowerCase();
+
+  await loginAs(page, users.admin);
+  await page.goto('/iam/users');
+  await page.getByRole('button', { name: 'Thêm mới' }).click();
+  const m = modal(page);
+  await expect(m).toContainText('Tạo tài khoản nhân viên');
+  // Quản trị kỹ thuật không có quyền xem nhân viên (AC12) nên ô Nhân viên nhận mã (UUID) thay cho danh sách tra cứu.
+  await m.locator('.ant-form-item').filter({ hasText: 'Nhân viên' }).locator('input').first().fill(employee.id);
+  await m.getByLabel('Tên đăng nhập').fill(login);
+
+  // Tự nhập: mật khẩu yếu và không khớp bị chặn ngay trên form.
+  await m.getByText('Tự nhập mật khẩu').click();
+  await m.getByLabel('Mật khẩu', { exact: true }).fill('abc12345');
+  await m.getByLabel('Nhập lại mật khẩu').fill('abc');
+  await m.getByRole('button', { name: 'Lưu' }).click();
+  await expect(m).toContainText('Mật khẩu chưa đạt chính sách.');
+  await expect(m).toContainText('Hai mật khẩu không khớp.');
+
+  // Hệ thống sinh: hiện một lần, đạt chính sách.
+  await m.getByText('Hệ thống tạo mật khẩu tạm').click();
+  await m.getByRole('button', { name: 'Lưu' }).click();
+  await expect(modal(page)).toContainText(`Đã tạo tài khoản ${login}`);
+  const password = (await modal(page).locator('[data-testid="created-password"] code').innerText()).trim();
+  expect(password).toMatch(/^(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{12}$/);
+  await modal(page).getByRole('button', { name: 'Đóng' }).click();
+  await expect(page.locator('.ant-table-tbody tr').filter({ hasText: login })).toHaveCount(1);
   expect(errors).toEqual([]);
 });

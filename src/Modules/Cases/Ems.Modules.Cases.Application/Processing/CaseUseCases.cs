@@ -387,7 +387,7 @@ internal sealed class CaseHandlers(
         // FR-CASE-003: đổi chủ trì lưu lý do.
         if (item.OwnerUserId is { } previous && previous != owner && string.IsNullOrWhiteSpace(command.Reason)) return CaseErrors.ReasonRequired;
         var names = await access.NamesAsync([owner, item.OwnerUserId ?? Guid.Empty], cancellationToken);
-        string Name(Guid id) => names.GetValueOrDefault(id)?.Name ?? id.ToString();
+        string Name(Guid id) => names.GetValueOrDefault(id)?.Name ?? Texts.T("(tài khoản không xác định)");
         var text = item.OwnerUserId is not { } old ? LocalizedText.Encode("Giao chủ trì {0}", Name(owner))
             : LocalizedText.Encode("Đổi chủ trì {0} → {1}. Lý do: {2}", Name(old), Name(owner), command.Reason?.Trim());
         item.Assign(owner);
@@ -408,7 +408,7 @@ internal sealed class CaseHandlers(
                 cancellationToken))
             return CaseErrors.ParticipantExists;
         db.CaseParticipants.Add(CaseParticipant.Create(item.CompanyId, item.Id, userId));
-        var participantName = (await access.NamesAsync([userId], cancellationToken)).GetValueOrDefault(userId)?.Name ?? userId.ToString();
+        var participantName = (await access.NamesAsync([userId], cancellationToken)).GetValueOrDefault(userId)?.Name ?? Texts.T("(tài khoản không xác định)");
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Assignment, CaseActivityVisibility.Internal,
             LocalizedText.Encode("Thêm người phối hợp {0}", participantName), Now));
         await db.SaveChangesAsync(cancellationToken);
@@ -421,8 +421,11 @@ internal sealed class CaseHandlers(
         var item = participant is null ? null : await access.FindAsync(db, CasePermissions.CaseProcess, participant.CaseId, false, cancellationToken);
         if (participant is null || item is null) return CommonErrors.NotFound(nameof(CaseParticipant));
         participant.Remove();
+        // Rà soát hiển thị 2026-12-10: ghi tên người (trước đây ghi mã tài khoản).
+        var removedName = (await access.NamesAsync([participant.UserId], cancellationToken)).GetValueOrDefault(participant.UserId)?.Name
+                          ?? Texts.T("(tài khoản không xác định)");
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Assignment, CaseActivityVisibility.Internal,
-            LocalizedText.Encode("Gỡ người phối hợp {0}", participant.UserId), Now));
+            LocalizedText.Encode("Gỡ người phối hợp {0}", removedName), Now));
         await db.SaveChangesAsync(cancellationToken);
         return await DetailAsync(item, cancellationToken);
     }

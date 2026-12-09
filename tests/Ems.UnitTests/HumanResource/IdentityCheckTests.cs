@@ -162,7 +162,7 @@ public sealed class IdentityCheckTests : IDisposable
         var unit = (await _app.Send(new CreateDepartmentCommand("KKB", "Khoa Khám bệnh", null, null, new DateOnly(2020, 1, 1), null, null))).Value.Id;
         await _app.ApproveAsync("Department", unit);
         var position = (await _app.Send(new CreatePositionCommand(unit, "DD", "Điều dưỡng", 5, null))).Value.Id;
-        _employee = (await _app.Send(new CreateEmployeeCommand("NV01", "Nguyễn Văn A", new DateOnly(1990, 1, 2), "a@nah.vn", "0901", "001090000001",
+        _employee = (await _app.Send(new CreateEmployeeCommand("NV01", "Nguyễn Văn A", new DateOnly(1990, 1, 2), "a@nah.vn", "0901234567", "001090000001",
             null))).Value.Id;
         await _app.Send(new CreateAssignmentCommand(_employee, position, unit, true, new DateOnly(2025, 1, 1), null));
         await _app.ApproveAsync("Employee", _employee);

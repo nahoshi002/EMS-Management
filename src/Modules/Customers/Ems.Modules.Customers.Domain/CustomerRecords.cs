@@ -73,7 +73,7 @@ public sealed partial class Contact
     {
         Name = Guard.Required(name, "name", 200);
         Email = Guard.Optional(email, "email", 320);
-        Phone = Guard.Optional(phone, "phone", 30);
+        Phone = PhoneNumbers.Assign(Phone, phone); // chuẩn hóa số mới/sửa (2026-12-10); số cũ không đổi thì giữ nguyên
     }
 
     /// <summary>Hợp nhất khách hàng: người liên hệ chuyển sang đối tác của hồ sơ được giữ lại.</summary>

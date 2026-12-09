@@ -9,7 +9,7 @@ import { P } from '@/auth/permissions';
 import { formatDate, formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { useUserOptions } from '@/shared/lookups';
+import { useDocumentTitles, useUserOptions } from '@/shared/lookups';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -39,6 +39,7 @@ interface ContractValues {
 
 /** FR-HR-003, API-HR-07, SQ01: hợp đồng, phụ lục/gia hạn – nháp, trình duyệt (cần văn bản ký), chấm dứt có lý do. */
 export function ContractsPanel({ employeeId }: { employeeId: string }) {
+  const docTitle = useDocumentTitles(); // tên văn bản thay cho GUID ở màn so sánh (2026-12-10)
   const { can } = useAuth();
   const canManage = can(P.contract.manage);
   const [editing, setEditing] = useState<Contract | null | undefined>(undefined);
@@ -116,7 +117,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
             { name: 'type', label: tx.hr.contractType },
             { name: 'effectiveFrom', label: tx.common.effectiveFrom },
             { name: 'effectiveTo', label: tx.common.effectiveTo },
-            { name: 'documentId', label: tx.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+            { name: 'documentId', label: tx.shared.document, format: docTitle },
           ],
         } : undefined}
         onSubmit={(v, rv) =>
@@ -166,6 +167,7 @@ interface DecisionValues {
 
 /** FR-HR-002/006, SQ02: quyết định (khen thưởng/kỷ luật là hồ sơ hạn chế); nghỉ việc được duyệt sinh checklist bàn giao. */
 export function DecisionsPanel({ employeeId }: { employeeId: string }) {
+  const docTitle = useDocumentTitles(); // tên văn bản thay cho GUID ở màn so sánh (2026-12-10)
   const { can } = useAuth();
   const canManage = can(P.decision.manage);
   const [editing, setEditing] = useState<DecisionView | null | undefined>(undefined);
@@ -246,7 +248,7 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
             { name: 'type', label: tx.hr.decisionType },
             { name: 'number', label: tx.shared.number },
             { name: 'effectiveDate', label: tx.hr.effectiveDate },
-            { name: 'documentId', label: tx.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+            { name: 'documentId', label: tx.shared.document, format: docTitle },
           ],
         } : undefined}
         onSubmit={(v, rv) =>

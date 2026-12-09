@@ -13,6 +13,7 @@ import { onValid } from '@/shared/forms';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
 import { UserRolesDrawer } from './UserRolesDrawer';
+import { CreateAccountModal } from './CreateAccountModal';
 import { EmployeeSelect } from '@/shared/pickers';
 import { useUrlFilters } from '@/shared/urlFilters';
 import { tx } from '@/i18n';
@@ -35,6 +36,8 @@ export function UsersPage() {
   const [locking, setLocking] = useState<User | null>(null);
   const [rolesOf, setRolesOf] = useState<User | null>(null);
   const [issued, setIssued] = useState<Schemas['TemporaryPasswordDto'] | null>(null);
+  // Tạo tài khoản nhân viên kèm mật khẩu ban đầu (chốt 2026-12-10); tài khoản dịch vụ / đối tác vẫn tạo bằng form cũ.
+  const [creating, setCreating] = useState(false);
   const [lockForm] = Form.useForm<{ reason: string }>();
   const employees = useEmployeeOptions();
 
@@ -72,11 +75,12 @@ export function UsersPage() {
       <ListToolbar list={list} fields={q.data?.fields}
         onSearch={list.setSearch}
         onReload={() => void q.refetch()}
-        onCreate={can(P.user.create) ? () => setEditing(null) : undefined}
+        onCreate={can(P.user.create) ? () => setCreating(true) : undefined}
         exportType="User"
         exportParams={{ ...list.query, Status: status, Type: type }}
         filters={
           <>
+            {can(P.user.create) && <Button onClick={() => setEditing(null)}>{tx.user.create.otherTypes}</Button>}
             <Select
               allowClear
               placeholder={tx.common.status}
@@ -224,6 +228,8 @@ export function UsersPage() {
       </Modal>
 
       <UserRolesDrawer user={rolesOf} onClose={() => setRolesOf(null)} />
+      {/* Tạo xong: lọc danh sách theo tên đăng nhập mới để thấy ngay tài khoản vừa tạo. */}
+      <CreateAccountModal open={creating} onClose={() => setCreating(false)} onCreated={(login) => list.setSearch(login)} />
     </Card>
   );
 }

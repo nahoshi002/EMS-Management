@@ -1,3 +1,4 @@
+using Ems.SharedKernel.Localization;
 using System.Security.Cryptography;
 using System.Text;
 using Ems.BuildingBlocks.Application.Errors;
@@ -234,7 +235,7 @@ internal sealed class ProgramHandlers(
         var contactIds = runs.Select(r => r.ContactId).Distinct().ToList();
         var contacts = await db.Contacts.AsNoTracking().Where(c => contactIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, cancellationToken);
         var names = await partners.GetPartnerProfilesAsync(contacts.Values.Select(c => c.PartnerId).Distinct().ToList(), cancellationToken);
-        return runs.Select(r => new CareProgramRunViewDto(r.ToDto(), contacts.GetValueOrDefault(r.ContactId)?.Name ?? "",
+        return runs.Select(r => new CareProgramRunViewDto(r.ToDto() with { Detail = LocalizedText.Render(r.Detail) }, contacts.GetValueOrDefault(r.ContactId)?.Name ?? "",
             contacts.TryGetValue(r.ContactId, out var c) ? names.GetValueOrDefault(c.PartnerId)?.Name ?? "" : "")).ToList();
     }
 
@@ -372,7 +373,7 @@ public sealed class CareProgramEngine(ICustomersDbContext db, ICurrentUser curre
             var program = programs[run.CareProgramId];
             if (!contacts.TryGetValue(run.ContactId, out var contact) || !contact.IsActive || !customers.TryGetValue(contact.PartnerId, out var customer))
             {
-                run.Complete(CareProgramRunOutcome.Failed, "Người liên hệ hoặc khách hàng không còn hoạt động.");
+                run.Complete(CareProgramRunOutcome.Failed, LocalizedText.Encode("Người liên hệ hoặc khách hàng không còn hoạt động."));
                 continue;
             }
             var customerName = names.GetValueOrDefault(contact.PartnerId)?.Name ?? "";
@@ -385,7 +386,7 @@ public sealed class CareProgramEngine(ICustomersDbContext db, ICurrentUser curre
                         CareMessaging.Fill(program.Subject ?? program.Name, contact.Name, customerName), customer.OwnerUserId,
                         EmsTime.StartOfLocalDayUtc(today).AddHours(17));
                     db.CustomerCareTasks.Add(task);
-                    run.Complete(CareProgramRunOutcome.Task_Created, $"Việc chăm sóc {task.Id}");
+                    run.Complete(CareProgramRunOutcome.Task_Created, LocalizedText.Encode("Đã tạo việc chăm sóc \"{0}\".", task.Title));
                     continue;
                 }
                 // Khảo sát hài lòng: mỗi người nhận một đường dẫn riêng; chỉ lưu lời mời khi tin đã xếp hàng gửi.
@@ -394,7 +395,7 @@ public sealed class CareProgramEngine(ICustomersDbContext db, ICurrentUser curre
                 {
                     if (!surveys.Configured)
                     {
-                        run.Complete(CareProgramRunOutcome.Failed, "Chưa cấu hình Crm:Survey:PublicBaseUrl cho biến {{Survey_Link}}.");
+                        run.Complete(CareProgramRunOutcome.Failed, LocalizedText.Encode("Chưa cấu hình địa chỉ trang khảo sát (Cấu hình hệ thống → Khảo sát hài lòng) cho biến {0}.", "{{Survey_Link}}"));
                         continue;
                     }
                     (invitation, var url) = surveys.Create(currentUser.CompanyId, customer.Id, contact.Id, run.Id);
@@ -413,15 +414,27 @@ public sealed class CareProgramEngine(ICustomersDbContext db, ICurrentUser curre
                     "No_Address" => CareProgramRunOutcome.No_Address,
                     "Channel_Disabled" => CareProgramRunOutcome.Channel_Disabled,
                     _ => CareProgramRunOutcome.Failed,
-                }, messageId is { } m ? $"Tin {m}" : outcome);
+                }, RunDetail(outcome, messageId is not null));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogWarning(ex, "Chương trình chăm sóc {Program} lỗi với người liên hệ {Contact}.", program.Code, contact.Id);
-                run.Complete(CareProgramRunOutcome.Failed, ex.Message);
+                // Không đưa thông báo lỗi kỹ thuật ra màn hình (đã ghi nhật ký máy chủ ở trên).
+                run.Complete(CareProgramRunOutcome.Failed, LocalizedText.Encode("Lỗi hệ thống khi xử lý người liên hệ này – xem nhật ký máy chủ."));
             }
         }
         await db.SaveChangesAsync(cancellationToken);
         return due.Count;
     }
+
+    /// <summary>
+    /// Chi tiết lượt chạy cho người đọc (rà soát hiển thị 2026-12-10): không ghi mã tin/GUID hay mã lỗi kỹ thuật; câu lưu dạng đa ngôn ngữ (LocalizedText),
+    /// dịch theo người xem khi đọc. Trạng thái (Đã gửi, Không có đồng ý…) đã hiện ở cột kết quả.
+    /// </summary>
+    internal static string? RunDetail(string outcome, bool queued) => outcome switch
+    {
+        "Queued" when queued => LocalizedText.Encode("Đã xếp hàng gửi – theo dõi ở Email → Theo dõi tin SMS / Zalo."),
+        "Queued" or "No_Consent" or "No_Address" or "Channel_Disabled" => null,
+        _ => LocalizedText.Encode("Không gửi được ({0}) – xem Email → Theo dõi tin SMS / Zalo.", outcome),
+    };
 }

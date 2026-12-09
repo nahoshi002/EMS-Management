@@ -21,6 +21,24 @@ const ACTION_ORDER = ['Read', 'Create', 'Update', 'Manage', 'Submit', 'Report'];
 /** "Company" là giá trị cũ của "theo phân công". */
 const normalizePolicy = (p: string | undefined) => (p === 'Department' || p === 'Self' ? p : 'Assignment');
 
+/**
+ * Nhóm chức năng trong mỗi phân hệ (chốt 2026-12-10 "gom theo chức năng"): chỉ là cách trình bày, mã quyền giữ nguyên.
+ * Quyền đánh dấu nhạy cảm luôn vào nhóm "Nhạy cảm" để người gán thấy rõ.
+ */
+const FUNCTION_ORDER = ['view', 'edit', 'process', 'report', 'sensitive'] as const;
+const VIEW_ACTIONS = new Set(['Read', 'ReadInternal', 'Download', 'Use']);
+const EDIT_ACTIONS = new Set(['Create', 'Update', 'Manage', 'Edit', 'Record', 'Submit']);
+const REPORT_ACTIONS = new Set(['Report', 'Export', 'Import']);
+const SENSITIVE_ACTIONS = new Set(['ReadRestricted', 'Identity', 'BankAccount', 'ViewSelfie', 'ManageIntegration', 'Override', 'ShareExternal',
+  'ResetPassword', 'TechnicalStatus']);
+export function permissionFunction(p: { action: string; sensitive: boolean }): (typeof FUNCTION_ORDER)[number] {
+  if (p.sensitive || SENSITIVE_ACTIONS.has(p.action)) return 'sensitive';
+  if (VIEW_ACTIONS.has(p.action)) return 'view';
+  if (EDIT_ACTIONS.has(p.action)) return 'edit';
+  if (REPORT_ACTIONS.has(p.action)) return 'report';
+  return 'process';
+}
+
 function PermissionTags({ p }: { p: Pick<Permission, 'sensitive' | 'companyWideOnly' | 'obsolete'> }) {
   return (
     <>
@@ -210,10 +228,22 @@ export function RolePermissionsDrawer({ role, onClose }: { role: Role | null; on
                 </Checkbox>
               </span>
             ),
-            children: (
+            children: FUNCTION_ORDER.map((fn) => ({ fn, items: g.items.filter((p) => permissionFunction(p) === fn) })).filter((x) => x.items.length > 0).map(({ fn, items }) => {
+              const fnIds = items.map((p) => p.id);
+              const fnAll = fnIds.every((id) => selected.has(id));
+              return (
+              <div key={fn} data-function-group={fn} style={{ marginBottom: 8 }}>
+                <Space style={{ padding: '4px 0', borderBottom: '1px solid rgba(128,128,128,0.2)', width: '100%', justifyContent: 'space-between' }}>
+                  <Typography.Text strong type={fn === 'sensitive' ? 'warning' : undefined}>{r.functions[fn]} <Typography.Text type="secondary">({items.filter((p) => selected.has(p.id)).length}/{items.length})</Typography.Text></Typography.Text>
+                  {canEdit && (
+                    <Checkbox checked={fnAll} indeterminate={!fnAll && fnIds.some((id) => selected.has(id))} onChange={(e) => toggle(fnIds, e.target.checked)}>
+                      {r.selectGroup}
+                    </Checkbox>
+                  )}
+                </Space>
               <List<Permission>
                 size="small"
-                dataSource={g.items}
+                dataSource={items}
                 renderItem={(p) => {
                   const on = selected.has(p.id);
                   return (
@@ -248,7 +278,9 @@ export function RolePermissionsDrawer({ role, onClose }: { role: Role | null; on
                   );
                 }}
               />
-            ),
+              </div>
+              );
+            }),
           };
         })}
       />

@@ -1,6 +1,7 @@
 {
   "Báo cáo khách hàng mới, duy trì, cơ hội, chất lượng chăm sóc và kết quả khảo sát hài lòng.": "Report on new and retained customers, opportunities, care quality and satisfaction survey results.",
   "Call, Meeting, Email hoặc Survey.": "Call, Meeting, Email or Survey.",
+  "Chưa cấu hình địa chỉ trang khảo sát (Cấu hình hệ thống → Khảo sát hài lòng) cho biến {0}.": "The survey page address is not configured (System settings → Satisfaction survey) for variable {0}.",
   "Chương trình đang chờ duyệt: chưa sửa được.": "The programme is pending approval and cannot be edited.",
   "Chọn mẫu tin ZBS.": "Choose a ZBS template.",
   "Chọn người nhận.": "Choose recipients.",
@@ -16,11 +17,14 @@
   "Gửi tin cho người liên hệ của khách hàng (chỉ người đã đồng ý kênh).": "Send messages to customer contacts (only those who consented to the channel).",
   "Gửi tin chăm sóc SMS/Zalo": "Send SMS/Zalo care messages",
   "Hợp nhất khách hàng trùng": "Merge duplicate customers",
+  "Không gửi được ({0}) – xem Email → Theo dõi tin SMS / Zalo.": "Could not send ({0}) – see Email → SMS / Zalo tracking.",
   "Kênh Sms, Zalo hoặc Zalo_Template (email dùng đợt email).": "Channel must be Sms, Zalo or Zalo_Template (use email campaigns for email).",
+  "Lỗi hệ thống khi xử lý người liên hệ này – xem nhật ký máy chủ.": "System error while processing this contact – see the server log.",
   "Mã chương trình đã tồn tại.": "The programme code already exists.",
   "Mã nhóm đã tồn tại.": "The segment code already exists.",
   "Mở danh sách, chi tiết khách hàng, người liên hệ, cơ hội, tương tác, lịch chăm sóc, tin nhắn và chương trình chăm sóc trong phạm vi.": "Open lists and details of customers, contacts, opportunities, interactions, care schedules, messages and care programmes within your access scope.",
   "Ngày sinh không hợp lệ.": "Invalid date of birth.",
+  "Người liên hệ hoặc khách hàng không còn hoạt động.": "The contact or customer is no longer active.",
   "Nhân viên được chọn chưa có tài khoản đang hoạt động.": "The selected employee has no active account.",
   "Quản lý chương trình chăm sóc": "Manage care programmes",
   "Quản lý cơ hội": "Manage opportunities",
@@ -42,5 +46,7 @@
   "Won, Lost hoặc Cancelled.": "Won, Lost or Cancelled.",
   "Xem báo cáo khách hàng": "View customer report",
   "Xem khách hàng": "View customers",
+  "Đã tạo việc chăm sóc \"{0}\".": "Created care task \"{0}\".",
+  "Đã xếp hàng gửi – theo dõi ở Email → Theo dõi tin SMS / Zalo.": "Queued for sending – track it in Email → SMS / Zalo tracking.",
   "Đổi người phụ trách, nhóm khách hàng, ngừng/kích hoạt lại hồ sơ khách hàng.": "Change the person in charge and customer segment, deactivate/reactivate customer records."
 }

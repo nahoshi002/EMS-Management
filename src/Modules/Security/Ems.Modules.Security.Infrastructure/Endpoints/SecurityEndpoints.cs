@@ -78,6 +78,13 @@ internal static class SecurityEndpoints
                 .ToCreated(http, u => $"{ModuleExtensions.ApiPrefix}/User/{u.Id}"))
             .WithSummary("API-IAM-02 · Tạo tài khoản");
 
+        group.MapPost("/Account", async (CreateUserAccountRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "no-store"; // mật khẩu sinh tự động chỉ hiện một lần
+                return (await sender.Send(new CreateUserAccountCommand(body.LoginName, body.EmployeeId, body.PasswordMode, body.Password), ct)).ToOk(http);
+            })
+            .WithSummary("Tạo tài khoản nhân viên kèm mật khẩu ban đầu (sinh tự động hoặc tự nhập; buộc đổi ở lần đăng nhập đầu)");
+
         group.MapPatch("/{id:guid}", (Guid id, SaveUserRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new UpdateUserCommand(id, v, body.LoginName, body.Type, body.EmployeeId,
                     body.IdentitySubject), ct))
@@ -158,7 +165,11 @@ internal static class SecurityEndpoints
             .MapGet("/", async ([FromQuery(Name = "Resource")] string? resource, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new ListPermissionsQuery(resource), ct)).ToOk(http))
             .WithSummary("Danh mục quyền: tên, mô tả tiếng Việt, nhãn nhạy cảm / chỉ toàn công ty / không còn dùng");
-        api.MapResource("Role_Template", "IAM")
+        var templates = api.MapResource("Role_Template", "IAM");
+        templates.MapPost("/Create_Standard_Roles", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateStandardRolesCommand(), ct)).ToOk(http))
+            .WithSummary("Tạo bộ vai trò chuẩn theo ma trận sổ 06 (bỏ qua mã đã có; không gồm quyền nhạy cảm)");
+        templates
             .MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) => (await sender.Send(new ListRoleTemplatesQuery(), ct)).ToOk(http))
             .WithSummary("Mẫu vai trò theo ma trận sổ 06 (gợi ý – cần chủ nghiệp vụ xác nhận)");
     }

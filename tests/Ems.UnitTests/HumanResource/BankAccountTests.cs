@@ -112,7 +112,7 @@ public sealed class BankAccountTests : IDisposable
         Assert.Equal("HR_CHANGE_REQUEST_EVIDENCE_REQUIRED", (await _app.Send(new SubmitMyChangeRequestCommand(mismatch.ChangeRequestId))).Error.Code);
         // Không sửa đề nghị do hệ thống lập thành đề nghị thường.
         Assert.Equal("HR_CHANGE_REQUEST_LOCKED", (await _app.Send(new UpdateMyChangeRequestCommand(mismatch.ChangeRequestId, V(request.RowVersion),
-            new Dictionary<string, string?> { ["Phone"] = "0909" }, "x"))).Error.Code);
+            new Dictionary<string, string?> { ["Phone"] = "0909000111" }, "x"))).Error.Code);
         Assert.Equal("Cancelled", (await _app.Send(new CancelMyChangeRequestCommand(mismatch.ChangeRequestId, V(request.RowVersion)))).Value.Request.Status);
         Assert.Equal(EmployeeBankAccountStatus.Cancelled, (await _app.Hr(db => db.EmployeeBankAccounts.SingleAsync())).Status);
 

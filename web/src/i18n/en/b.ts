@@ -19,6 +19,22 @@ export const enB: DictPart<
   | 'cer'
 > = {
   user: {
+    create: {
+      title: 'Create employee account',
+      employeeHint: 'The account is linked to an employee profile – one active account per employee.',
+      passwordMode: 'Initial password',
+      generate: 'System generates a temporary password',
+      manual: 'Type a password',
+      password: 'Password',
+      confirm: 'Repeat password',
+      mismatch: 'The two passwords do not match.',
+      policy: 'At least 8 characters, an uppercase letter, a special character, not containing the login name. The user must change it at first sign-in.',
+      weak: 'The password does not meet the policy.',
+      otherTypes: 'Service / partner account',
+      doneTitle: (login: string) => `Account ${login} created`,
+      doneManual: 'The password you typed has been set. Give it to the user privately – they must change it at first sign-in.',
+      nextRoles: 'Next step: assign roles to the account (Assigned roles button).',
+    },
     title: 'Accounts',
     loginName: 'Username',
     type: 'Account type',
@@ -49,6 +65,10 @@ export const enB: DictPart<
     includeEnded: 'Include ended roles',
   },
   role: {
+    standard: 'Create standard roles',
+    standardConfirm:
+      'Create the 20 standard roles from the workbook 06 matrix (Employee, Unit manager, HR, Payroll…)? Existing role codes are kept. New roles carry no sensitive permission; the matrix still awaits business-owner confirmation, so review each role before assigning it.',
+    standardDone: (created: number, skipped: number) => `Created ${created} standard roles, skipped ${skipped} existing codes.`,
     title: 'Roles',
     permissions: 'Role permissions',
     scopePolicy: 'Data scope',
@@ -63,6 +83,14 @@ export const enB: DictPart<
     onlySensitive: 'Sensitive permissions only',
     moduleCount: (selected: number, total: number) => `${selected}/${total} permissions`,
     selectModule: 'Select whole module',
+    selectGroup: 'Select whole group',
+    functions: {
+      view: 'View',
+      edit: 'Create, edit, submit',
+      process: 'Process, approve',
+      report: 'Reports, export/import',
+      sensitive: 'Sensitive',
+    } as Record<string, string>,
     permission: 'Permission',
     policy: 'Scope limit',
     policyHint: 'Effective scope = the narrower of the scope set when assigning the role to a user and this limit.',
@@ -382,6 +410,7 @@ export const enB: DictPart<
     reason: 'Reason',
     note: 'Note',
     document: 'Attached document',
+    documentUnavailable: 'Document not available',
     documentVersion: 'File version',
     pickDocument: 'Search documents by code or name…',
     searchPerson: 'Search people by employee code, full name or username…',
