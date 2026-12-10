@@ -144,7 +144,12 @@ Trình đọc PDF (Adobe, Foxit…) kiểm được chữ ký số ở bảng **
 3. Nhập **Thời hạn lưu (năm)** từ 1 đến 100; để trống nếu lưu vĩnh viễn. Hạn lưu = ngày văn bản + số năm.
 4. Chọn **Cách đánh số**:
    - **Nhập tay** (mặc định): người soạn nhập số như trước.
-   - **Tự động theo mẫu**: nhập **Mẫu số** ghép từ `{so}` (số thứ tự, bắt buộc), `{nam}`, `{thang}`, `{ky_hieu}` (ký hiệu loại), `{don_vi}` (mã đơn vị quản lý). Ví dụ `{so}/{ky_hieu}-{don_vi}` → `12/QĐ-KCC`; ô **Ví dụ** hiện ngay bên dưới. Số tăng dần theo sổ (loại × hướng × năm), về 1 mỗi năm và **chỉ cấp lúc phát hành**, nên văn bản nháp bị bỏ không làm hở số. Văn bản đến vẫn nhập số gốc tay.
+   - **Tự động theo mẫu**: chọn **Đơn vị ban hành** rồi nhập **Mẫu số**.
+     - Đơn vị ban hành: **Bệnh viện** (quyết định, công văn của viện), **Một phòng/khoa cố định** (vd thông báo chỉ Phòng TCCB ban hành) hoặc **Theo đơn vị của văn bản** (biên bản do từng khoa tự ban hành).
+     - Mẫu ghép từ `{so}` (số thứ tự, bắt buộc), `{nam}`, `{thang}`, `{ky_hieu}` (ký hiệu loại), `{co_quan}` (ký hiệu đơn vị ban hành), `{don_vi_soan}` (mã đơn vị quản lý văn bản – tùy chọn). Ví dụ `{so}/{ky_hieu}-{co_quan}` → `12/QĐ-BVHN`; ô **Ví dụ** hiện ngay bên dưới.
+     - Với Bệnh viện, `{co_quan}` lấy từ **Cấu hình hệ thống → Văn bản báo cáo → Chữ viết tắt trong ký hiệu** (vd BVHN) – khai trước khi phát hành. Với phòng/khoa, `{co_quan}` là mã đơn vị ở Tổ chức.
+     - Quyết định cho nhân viên Khoa Cấp cứu do bệnh viện ban hành vẫn mang `-BVHN`; khoa của nhân viên chỉ để xếp văn bản và giới hạn người xem.
+     - Số tăng dần theo **sổ của đơn vị ban hành trong năm, dùng chung mọi loại** (vd QĐ số 1, CV số 2), văn bản đi và nội bộ chung một dãy, về 1 mỗi năm và **chỉ cấp lúc phát hành**, nên văn bản nháp bị bỏ không làm hở số. Văn bản đến vẫn nhập số gốc tay.
    - **Không đánh số**: dùng cho biểu mẫu, bằng chứng không cần số.
 5. Chọn **Duyệt**: **Theo cấu hình chung** (như cấu hình duyệt văn bản ở Quản trị), **Luôn duyệt**, hoặc **Không duyệt** (trình là được duyệt và phát hành ngay). Nếu quản trị đã tắt duyệt toàn hệ thống thì không loại nào phải duyệt.
 6. Bấm **Lưu**. Muốn ngừng dùng một loại, gạt công tắc ở cuối dòng (không xóa loại). Đổi mẫu số không làm đổi số của văn bản đã phát hành.
@@ -203,7 +208,8 @@ Bạn chỉ cần quyền `DOC.Document.Create` (Tạo văn bản); việc trìn
 | Số văn bản đã có trong sổ của loại này năm nay. | Trùng số trong cùng loại, cùng hướng, cùng năm. | Kiểm tra lại số, ký hiệu. |
 | Văn bản đến cần số, ngày văn bản và nơi gửi. | Thiếu thông tin bắt buộc của văn bản đến. | Bổ sung đủ ba trường. |
 | Văn bản đi cần số và ngày văn bản trước khi phát hành. | Phát hành văn bản đi chưa có số/ngày (loại Nhập tay). | Bấm **Sửa thông tin văn bản**, nhập số và ngày, rồi phát hành; hoặc đổi loại sang đánh số tự động. |
-| Mẫu số phải có {so} và chỉ dùng {so}, {nam}, {thang}, {ky_hieu}, {don_vi}. | Mẫu số thiếu `{so}` hoặc có ký hiệu lạ. | Sửa mẫu, vd `{so}/{ky_hieu}`. |
+| Mẫu số phải có {so} và chỉ dùng {so}, {nam}, {thang}, {ky_hieu}, {co_quan}, {don_vi_soan}. | Mẫu số thiếu `{so}` hoặc có ký hiệu lạ (kể cả `{don_vi}` cũ). | Sửa mẫu, vd `{so}/{ky_hieu}-{co_quan}`. |
+| Chưa khai ký hiệu cơ quan… | Loại do bệnh viện ban hành, mẫu có `{co_quan}` nhưng chưa khai "Chữ viết tắt trong ký hiệu". | Quản trị khai ở Cấu hình hệ thống → Văn bản báo cáo, rồi phát hành lại. |
 | Nơi đính kèm này đã có cấu hình. | Thêm lần hai cùng một nơi đính kèm. | Sửa dòng đã có ở bảng Nơi đính kèm. |
 | Có số văn bản thì cần ngày văn bản (để xác định năm của sổ). | Nhập số nhưng bỏ trống ngày. | Nhập ngày văn bản. |
 | Chỉ ký số văn bản đã duyệt và chưa phát hành. | Bấm Ký số SmartCA khi văn bản còn nháp hoặc đã phát hành. | Trình duyệt xong rồi ký; văn bản đã phát hành muốn ký phải làm văn bản thay thế. |

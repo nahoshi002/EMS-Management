@@ -35,4 +35,4 @@ Các điểm đã chốt:
 
 - Mỗi loại văn bản có **Duyệt**: Theo cấu hình chung / Luôn duyệt / Không duyệt. `IWorkflowModuleApi.SubmitAsync(type, id, approvalOverride)` nhận giá trị ghi đè của hồ sơ; công tắc tắt duyệt toàn hệ thống vẫn thắng.
 - Văn bản tạo từ nơi đính kèm được hệ thống tự trình; không cần duyệt → Đã duyệt rồi phát hành ngay (nhật ký `Auto_Approve` + `Auto_Publish`), trình ký bắt buộc → dừng ở Đã duyệt; cần duyệt → bộ áp kết quả quy trình tự phát hành sau khi duyệt.
-- Số văn bản loại **Tự động theo mẫu** cấp lúc phát hành dưới khóa `sp_getapplock` theo sổ (công ty × loại × hướng × năm), cùng transaction với việc phát hành.
+- Số văn bản loại **Tự động theo mẫu** cấp lúc phát hành dưới khóa `sp_getapplock` theo sổ (công ty × đơn vị ban hành × năm, chung mọi loại và hướng; đơn vị ban hành trống = bệnh viện), cùng transaction với việc phát hành. Chỉ mục duy nhất `(Company_ID, Issuer_Department_ID, Book_Year, Sequence)` là lưới an toàn. Ký hiệu cơ quan của bệnh viện dùng lại cấu hình `Reports:OrganizationAbbreviation`.

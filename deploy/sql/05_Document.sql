@@ -521,3 +521,80 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210030824_DocumentNumberingIssuer'
+)
+BEGIN
+    DROP INDEX [IX_Document_Detail_Company_ID_Document_Type_ID_Document_Detail_Direction_Document_Detail_Book_Year_Document_Detail_Sequence] ON [Document].[Document_Detail];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210030824_DocumentNumberingIssuer'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Type] ADD [Document_Type_Issuer_Mode] nvarchar(30) NOT NULL DEFAULT N'Company';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210030824_DocumentNumberingIssuer'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Type] ADD [Issuer_Department_ID] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210030824_DocumentNumberingIssuer'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Detail] ADD [Issuer_Department_ID] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210030824_DocumentNumberingIssuer'
+)
+BEGIN
+    CREATE INDEX [IX_Document_Type_Issuer_Department_ID] ON [Document].[Document_Type] ([Issuer_Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210030824_DocumentNumberingIssuer'
+)
+BEGIN
+    UPDATE [Document].[Document_Detail] SET [Document_Detail_Sequence] = NULL WHERE [Document_Detail_Sequence] IS NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210030824_DocumentNumberingIssuer'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Document_Detail_Company_ID_Issuer_Department_ID_Document_Detail_Book_Year_Document_Detail_Sequence] ON [Document].[Document_Detail] ([Company_ID], [Issuer_Department_ID], [Document_Detail_Book_Year], [Document_Detail_Sequence]) WHERE [Document_Detail_Sequence] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210030824_DocumentNumberingIssuer'
+)
+BEGIN
+    CREATE INDEX [IX_Document_Detail_Issuer_Department_ID] ON [Document].[Document_Detail] ([Issuer_Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210030824_DocumentNumberingIssuer'
+)
+BEGIN
+    INSERT INTO [Document].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210030824_DocumentNumberingIssuer', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

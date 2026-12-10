@@ -9,6 +9,7 @@ import { FormModal } from '@/shared/FormModal';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { DIRECTIONS, useDocumentTypes } from './RegistryParts';
+import { DepartmentSelect } from '@/shared/pickers';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
 import { tx } from '@/i18n';
@@ -20,12 +21,16 @@ type ProfileForm = Schemas['SaveAttachmentProfileRequest'];
 const t = tx.document;
 
 const NUMBER_MODES = ['Manual', 'Auto', 'None'] as const;
+const ISSUER_MODES = ['Company', 'Department', 'Document'] as const;
 const APPROVAL_MODES = ['Inherit', 'Always', 'Never'] as const;
 /** Mã nơi đính kèm – trùng AttachmentContexts.All ở máy chủ (TN-12). */
 export const ATTACHMENT_CONTEXTS = Object.keys(t.attachmentContexts);
 
-/** Xem trước số theo mẫu (cùng quy tắc DocumentNumberPattern.Render ở máy chủ). */
-export function previewNumber(pattern: string | null | undefined, symbol: string | null | undefined): string {
+/**
+ * Xem trước số theo mẫu (cùng quy tắc DocumentNumberPattern.Render ở máy chủ). Giá trị mẫu: {co_quan} = BVHN (bệnh viện) hoặc mã phòng/khoa minh họa,
+ * {don_vi_soan} = TCCB.
+ */
+export function previewNumber(pattern: string | null | undefined, symbol: string | null | undefined, issuerMode: string = 'Company'): string {
   if (!pattern?.includes('{so}')) return '';
   const now = dayjs();
   return pattern
@@ -33,13 +38,15 @@ export function previewNumber(pattern: string | null | undefined, symbol: string
     .replaceAll('{nam}', now.format('YYYY'))
     .replaceAll('{thang}', now.format('MM'))
     .replaceAll('{ky_hieu}', symbol?.trim() || 'QĐ')
-    .replaceAll('{don_vi}', 'KCC');
+    .replaceAll('{co_quan}', issuerMode === 'Company' ? 'BVHN' : 'KCC')
+    .replaceAll('{don_vi_soan}', 'TCCB');
 }
 
 function typeValues(x: DocType): TypeForm {
   return {
     code: x.code, name: x.name, symbol: x.symbol, retentionYears: x.retentionYears,
     numberMode: x.numberMode, numberPattern: x.numberPattern ?? null, approvalMode: x.approvalMode,
+    issuerMode: x.issuerMode, issuerDepartmentId: x.issuerDepartmentId ?? null,
   };
 }
 
@@ -48,15 +55,26 @@ function NumberPatternField() {
   const mode = Form.useWatch<string | undefined>('numberMode');
   const pattern = Form.useWatch<string | undefined>('numberPattern');
   const symbol = Form.useWatch<string | undefined>('symbol');
+  const issuerMode = Form.useWatch<string | undefined>('issuerMode') ?? 'Company';
   if (mode !== 'Auto') return null;
-  const example = previewNumber(pattern, symbol);
+  const example = previewNumber(pattern, symbol, issuerMode);
   return (
+    <>
+    <Form.Item name="issuerMode" label={t.issuerMode} rules={required} extra={t.issuerHint}>
+      <Radio.Group optionType="button" options={ISSUER_MODES.map((m) => ({ value: m, label: t.issuerModes[m] }))} />
+    </Form.Item>
+    {issuerMode === 'Department' && (
+      <Form.Item name="issuerDepartmentId" label={t.issuerDepartment} rules={required}>
+        <DepartmentSelect allowClear={false} />
+      </Form.Item>
+    )}
     <Form.Item name="numberPattern" label={t.numberPattern} rules={[
       ...required,
       { validator: (_, v?: string) => (!v || /\{so\}/.test(v) ? Promise.resolve() : Promise.reject(new Error(t.numberPatternHint))) },
     ]} extra={<>{t.numberPatternHint}{example && <><br />{t.numberPreview}: <Typography.Text strong>{example}</Typography.Text></>}</>}>
-      <Input maxLength={100} placeholder="{so}/{ky_hieu}-{don_vi}" />
+      <Input maxLength={100} placeholder="{so}/{ky_hieu}-{co_quan}" />
     </Form.Item>
+    </>
   );
 }
 
@@ -106,7 +124,8 @@ export function DocumentTypesPage() {
               render: (v: string, x) => (
                 <Space direction="vertical" size={0}>
                   <span>{t.numberModes[v] ?? v}</span>
-                  {v === 'Auto' && x.numberPattern && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{x.numberPattern} → {previewNumber(x.numberPattern, x.symbol)}</Typography.Text>}
+                  {v === 'Auto' && x.numberPattern && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{x.numberPattern} → {previewNumber(x.numberPattern, x.symbol, x.issuerMode)}</Typography.Text>}
+                  {v === 'Auto' && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t.issuerMode}: {t.issuerModes[x.issuerMode] ?? x.issuerMode}</Typography.Text>}
                 </Space>
               ),
             },
@@ -152,7 +171,7 @@ export function DocumentTypesPage() {
       </Card>
 
       <FormModal<TypeForm> open={editing !== null} title={current ? t.editType : t.addType} width={640}
-        initialValues={current ? typeValues(current) : { numberMode: 'Manual', approvalMode: 'Inherit' }}
+        initialValues={current ? typeValues(current) : { numberMode: 'Manual', approvalMode: 'Inherit', issuerMode: 'Company' }}
         versioned={current ? {
           rowVersion: current.rowVersion,
           reload: async () => {
@@ -166,11 +185,17 @@ export function DocumentTypesPage() {
             { name: 'retentionYears', label: t.retentionYears },
             { name: 'numberMode', label: t.numberMode },
             { name: 'numberPattern', label: t.numberPattern },
+            { name: 'issuerMode', label: t.issuerMode },
             { name: 'approvalMode', label: t.approvalMode },
           ],
         } : undefined}
         onSubmit={(v, rv) => {
-          const body = { ...v, retentionYears: v.retentionYears ?? null, numberPattern: v.numberMode === 'Auto' ? v.numberPattern ?? null : null };
+          const auto = v.numberMode === 'Auto';
+          const issuerMode = auto ? v.issuerMode ?? 'Company' : current?.issuerMode ?? 'Company';
+          const body = {
+            ...v, retentionYears: v.retentionYears ?? null, numberPattern: auto ? v.numberPattern ?? null : null,
+            issuerMode, issuerDepartmentId: issuerMode === 'Department' ? (auto ? v.issuerDepartmentId : current?.issuerDepartmentId) ?? null : null,
+          };
           return current
             ? unwrap(api.PATCH('/api/v1/Document_Type/{id}', { params: { path: { id: current.id } }, body: { ...body, code: current.code }, headers: ifMatch(rv ?? current.rowVersion) }))
             : unwrap(api.POST('/api/v1/Document_Type', { body }));

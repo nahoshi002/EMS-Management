@@ -28,6 +28,7 @@ internal static partial class DocumentDetailMappings
         x.Summary,
         x.RetentionUntil,
         x.Sequence,
+        x.IssuerDepartmentId,
         x.AttachmentContext,
         x.CreatedAt,
         x.UpdatedAt,

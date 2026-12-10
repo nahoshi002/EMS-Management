@@ -67,7 +67,9 @@ internal sealed partial class DocumentDetailConfiguration
             .HasFilter("[Document_Detail_Number] IS NOT NULL");
         builder.HasIndex(x => new { x.CompanyId, x.DepartmentId });
         builder.HasIndex(x => new { x.CompanyId, x.RetentionUntil });
-        builder.HasIndex(x => new { x.CompanyId, x.DocumentTypeId, x.Direction, x.BookYear, x.Sequence }).HasFilter("[Document_Detail_Sequence] IS NOT NULL");
+        // TN-12 (sửa 2026-12-10): số thứ tự tự động không trùng trong sổ của đơn vị ban hành × năm (trống = bệnh viện; SQL Server coi NULL bằng nhau
+        // trong chỉ mục duy nhất) – lưới an toàn nếu khóa cấp số bị vượt.
+        builder.HasIndex(x => new { x.CompanyId, x.IssuerDepartmentId, x.BookYear, x.Sequence }).IsUnique().HasFilter("[Document_Detail_Sequence] IS NOT NULL");
     }
 }
 

@@ -152,8 +152,11 @@
         { "name": "Document_Type_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / ngừng" },
         // TN-12 (chốt 2026-12-10): đánh số theo mẫu cho từng loại, cấp lúc phát hành; chế độ duyệt riêng của loại.
         { "name": "Document_Type_Number_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Cách đánh số: tự động theo mẫu / nhập tay / không đánh số" },
-        { "name": "Document_Type_Number_Pattern", "type": "nvarchar(100)", "required": false, "meaning": "Mẫu số tự động, vd {so}/{ky_hieu}-{don_vi}" },
-        { "name": "Document_Type_Approval_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Duyệt: theo cấu hình chung / luôn duyệt / không duyệt" }
+        { "name": "Document_Type_Number_Pattern", "type": "nvarchar(100)", "required": false, "meaning": "Mẫu số tự động, vd {so}/{ky_hieu}-{co_quan}" },
+        { "name": "Document_Type_Approval_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Duyệt: theo cấu hình chung / luôn duyệt / không duyệt" },
+        // TN-12 sửa 2026-12-10: ký hiệu cơ quan trong số lấy theo đơn vị ban hành của loại, không theo đơn vị quản lý/đơn vị của nhân viên.
+        { "name": "Document_Type_Issuer_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Đơn vị ban hành: bệnh viện / một phòng-khoa cố định / theo đơn vị của văn bản" },
+        { "name": "Issuer_Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Phòng/khoa ban hành cố định (khi đơn vị ban hành = một phòng-khoa)" }
       ]
     },
     {
@@ -173,7 +176,8 @@
         { "name": "Document_Detail_Counterparty", "type": "nvarchar(255)", "required": false, "meaning": "Nơi gửi (đến) hoặc nơi nhận (đi)" },
         { "name": "Document_Detail_Summary", "type": "nvarchar(2000)", "required": false, "meaning": "Trích yếu nội dung" },
         { "name": "Document_Detail_Retention_Until", "type": "date", "required": false, "meaning": "Hạn lưu (trống = vĩnh viễn)" },
-        { "name": "Document_Detail_Sequence", "type": "int", "required": false, "meaning": "Số thứ tự tự động trong sổ (TN-12) – cấp lúc phát hành" },
+        { "name": "Document_Detail_Sequence", "type": "int", "required": false, "meaning": "Số thứ tự tự động trong sổ của đơn vị ban hành (TN-12) – cấp lúc phát hành" },
+        { "name": "Issuer_Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Đơn vị ban hành của số tự động (TN-12); trống = bệnh viện" },
         { "name": "Document_Detail_Attachment_Context", "type": "nvarchar(50)", "required": false, "meaning": "Nơi đính kèm đã tạo văn bản (TN-12) – trống nếu tạo ở Sổ văn bản" }
       ]
     },
@@ -1556,6 +1560,7 @@
     },
     "Employee_Photo.Employee_Photo_Status": { "values": [ "Active", "Replaced", "Removed" ], "note": "Mỗi nhân viên tối đa một ảnh Active; ảnh cũ giữ lại làm lịch sử." },
     "Document_Type.Document_Type_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Document_Type.Document_Type_Issuer_Mode": { "values": [ "Company", "Department", "Document" ], "note": "TN-12: bệnh viện (ký hiệu cơ quan trong Cấu hình) / một phòng-khoa cố định / đơn vị quản lý của văn bản." },
     "Document_Type.Document_Type_Number_Mode": { "values": [ "Manual", "Auto", "None" ], "note": "TN-12: nhập tay (mặc định, như trước) / tự động theo mẫu lúc phát hành / không đánh số." },
     "Document_Type.Document_Type_Approval_Mode": { "values": [ "Inherit", "Always", "Never" ], "note": "TN-12: theo cấu hình duyệt văn bản chung / luôn trình duyệt / không cần duyệt." },
     "Document_Attachment_Profile.Document_Attachment_Profile_Direction": { "values": [ "Incoming", "Outgoing", "Internal" ], "note": "Như Document_Detail_Direction." },

@@ -8,7 +8,7 @@ namespace Ems.IntegrationTests;
 
 /// <summary>
 /// TN-12 (chốt 2026-12-10) trên SQL Server thật: nhiều người cùng tải tệp đính kèm của loại đánh số tự động, không cần duyệt → mỗi văn bản được phát hành
-/// ngay và nhận số liên tiếp trong sổ, không trùng, không lỗi (khóa cấp số sp_getapplock + chỉ mục số trong sổ). EF InMemory không kiểm được điều này.
+/// ngay và nhận số liên tiếp trong sổ của đơn vị ban hành, không trùng, không lỗi (khóa cấp số sp_getapplock + chỉ mục số trong sổ). EF InMemory không kiểm được điều này.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public sealed class DocumentNumberingApiTests(EmsApiFixture api)
@@ -68,7 +68,8 @@ public sealed class DocumentNumberingApiTests(EmsApiFixture api)
 
         var type = await (await clerk.PostAsJsonAsync("/api/v1/Document_Type", new
         {
-            code = $"CC{run}", name = "Chứng chỉ", symbol = "CC", numberMode = "Auto", numberPattern = "{so}/{ky_hieu}-{don_vi}", approvalMode = "Never",
+            code = $"CC{run}", name = "Chứng chỉ", symbol = "CC", numberMode = "Auto", numberPattern = "{so}/{ky_hieu}-{co_quan}", approvalMode = "Never",
+            issuerMode = "Document", // sổ riêng của đơn vị văn thư → số bắt đầu từ 1, không lẫn với bài khác trên cùng CSDL
         })).Content.ReadFromJsonAsync<JsonElement>(Json);
         var context = "CER.Credential";
         var existing = await clerk.GetAsync($"/api/v1/Document_Attachment_Profile/By_Context/{context}");

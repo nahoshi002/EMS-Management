@@ -463,6 +463,10 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Document_Type_ID");
 
+                    b.Property<Guid?>("IssuerDepartmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Issuer_Department_ID");
+
                     b.Property<string>("Number")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
@@ -510,6 +514,8 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DepartmentId");
 
+                    b.HasIndex("IssuerDepartmentId");
+
                     b.HasIndex("CompanyId", "DepartmentId");
 
                     b.HasIndex("CompanyId", "DocumentId")
@@ -517,12 +523,13 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CompanyId", "RetentionUntil");
 
+                    b.HasIndex("CompanyId", "IssuerDepartmentId", "BookYear", "Sequence")
+                        .IsUnique()
+                        .HasFilter("[Document_Detail_Sequence] IS NOT NULL");
+
                     b.HasIndex("CompanyId", "DocumentTypeId", "Direction", "BookYear", "Number")
                         .IsUnique()
                         .HasFilter("[Document_Detail_Number] IS NOT NULL");
-
-                    b.HasIndex("CompanyId", "DocumentTypeId", "Direction", "BookYear", "Sequence")
-                        .HasFilter("[Document_Detail_Sequence] IS NOT NULL");
 
                     b.ToTable("Document_Detail", "Document");
                 });
@@ -739,6 +746,16 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Document_Type_Created_By_User_ID");
 
+                    b.Property<Guid?>("IssuerDepartmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Issuer_Department_ID");
+
+                    b.Property<string>("IssuerMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Document_Type_Issuer_Mode");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -788,6 +805,8 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasColumnName("Document_Type_Updated_By_User_ID");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IssuerDepartmentId");
 
                     b.HasIndex("CompanyId", "Code")
                         .IsUnique();

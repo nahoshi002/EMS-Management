@@ -26,7 +26,8 @@ public sealed record ListDocumentTypesQuery(bool IncludeInactive) : IQuery<IRead
 
 [RequirePermission(DocumentPermissions.TypeManage)]
 public sealed record SaveDocumentTypeCommand(Guid? Id, byte[]? RowVersion, string Code, string Name, string Symbol, int? RetentionYears,
-    string? NumberMode = null, string? NumberPattern = null, string? ApprovalMode = null) : ICommand<DocumentTypeDto>;
+    string? NumberMode = null, string? NumberPattern = null, string? ApprovalMode = null, string? IssuerMode = null, Guid? IssuerDepartmentId = null)
+    : ICommand<DocumentTypeDto>;
 
 [RequirePermission(DocumentPermissions.TypeManage)]
 public sealed record SetDocumentTypeActiveCommand(Guid Id, byte[] RowVersion, bool Active) : ICommand<DocumentTypeDto>;
@@ -41,10 +42,11 @@ internal sealed class SaveDocumentTypeValidator : AbstractValidator<SaveDocument
         RuleFor(x => x.NumberMode).IsEnumName(typeof(DocumentTypeNumberMode), caseSensitive: true).When(x => x.NumberMode is not null);
         RuleFor(x => x.ApprovalMode).IsEnumName(typeof(DocumentTypeApprovalMode), caseSensitive: true).When(x => x.ApprovalMode is not null);
         RuleFor(x => x.NumberPattern).MaximumLength(100);
+        RuleFor(x => x.IssuerMode).IsEnumName(typeof(DocumentTypeIssuerMode), caseSensitive: true).When(x => x.IssuerMode is not null);
     }
 }
 
-internal sealed class DocumentTypeHandlers(IDocumentsDbContext db, ICurrentUser currentUser) :
+internal sealed class DocumentTypeHandlers(IDocumentsDbContext db, ICurrentUser currentUser, DocumentPeople people) :
     IQueryHandler<ListDocumentTypesQuery, IReadOnlyList<DocumentTypeDto>>, ICommandHandler<SaveDocumentTypeCommand, DocumentTypeDto>,
     ICommandHandler<SetDocumentTypeActiveCommand, DocumentTypeDto>
 {
@@ -61,6 +63,8 @@ internal sealed class DocumentTypeHandlers(IDocumentsDbContext db, ICurrentUser 
         DocumentType type;
         var numberMode = command.NumberMode is { } nm ? Enum.Parse<DocumentTypeNumberMode>(nm) : DocumentTypeNumberMode.Manual;
         var approvalMode = command.ApprovalMode is { } am ? Enum.Parse<DocumentTypeApprovalMode>(am) : DocumentTypeApprovalMode.Inherit;
+        var issuerMode = command.IssuerMode is { } im ? Enum.Parse<DocumentTypeIssuerMode>(im) : DocumentTypeIssuerMode.Company;
+        var issuerDepartment = command.IssuerDepartmentId;
         if (command.Id is { } id)
         {
             type = (await db.DocumentTypes.FirstOrDefaultAsync(t => t.Id == id, cancellationToken))!;
@@ -70,14 +74,26 @@ internal sealed class DocumentTypeHandlers(IDocumentsDbContext db, ICurrentUser 
             if (command.NumberMode is null) numberMode = type.NumberMode;
             var pattern = command.NumberMode is null ? type.NumberPattern : command.NumberPattern;
             if (command.ApprovalMode is null) approvalMode = type.ApprovalMode;
+            if (command.IssuerMode is null) (issuerMode, issuerDepartment) = (type.IssuerMode, type.IssuerDepartmentId);
+            if (await CheckIssuerAsync(issuerMode, issuerDepartment, cancellationToken) is { } invalid) return invalid;
             command = command with { NumberPattern = pattern };
-            type.Update(command.Name, command.Symbol, command.RetentionYears, numberMode, command.NumberPattern, approvalMode); // mã loại không đổi
+            type.Update(command.Name, command.Symbol, command.RetentionYears, numberMode, command.NumberPattern, approvalMode, issuerMode, issuerDepartment); // mã loại không đổi
         }
-        else db.DocumentTypes.Add(type = DocumentType.Create(currentUser.CompanyId, code, command.Name, command.Symbol, command.RetentionYears, numberMode,
-            command.NumberPattern, approvalMode));
+        else
+        {
+            if (await CheckIssuerAsync(issuerMode, issuerDepartment, cancellationToken) is { } invalid) return invalid;
+            db.DocumentTypes.Add(type = DocumentType.Create(currentUser.CompanyId, code, command.Name, command.Symbol, command.RetentionYears, numberMode,
+                command.NumberPattern, approvalMode, issuerMode, issuerDepartment));
+        }
         await db.SaveChangesAsync(cancellationToken);
         return type.ToDto();
     }
+
+    /// <summary>Phòng/khoa ban hành cố định phải là đơn vị đã duyệt (liên kết chéo ORG – kiểm ở ứng dụng).</summary>
+    private async Task<Error?> CheckIssuerAsync(DocumentTypeIssuerMode mode, Guid? department, CancellationToken cancellationToken) =>
+        mode == DocumentTypeIssuerMode.Department && department is { } d && d != Guid.Empty && !await people.DepartmentExistsAsync(d, cancellationToken)
+            ? CommonErrors.ReferenceNotFound("Department", "issuerDepartmentId")
+            : null;
 
     public async Task<Result<DocumentTypeDto>> Handle(SetDocumentTypeActiveCommand command, CancellationToken cancellationToken)
     {

@@ -181,7 +181,8 @@ test('tải tệp đính kèm theo nơi đính kèm: loại đánh số tự đ�
     const registry = await (await request.get(`${apiUrl}/api/v1/Document_Registry?Search=${encodeURIComponent(`Chứng chỉ E2E ${run}`)}`, { headers: h })).json();
     const entry = registry.items[0];
     expect(entry.document.status).toBe('Published');
-    expect(entry.detail.number).toBe(`1/${symbol}`);
+    // Sổ bệnh viện × năm dùng chung mọi loại và tích lũy trên LocalDB qua các lần chạy → kiểm định dạng, không kiểm số 1.
+    expect(entry.detail.number).toMatch(new RegExp(`^\\d+/${symbol}$`));
     expect(errors).toEqual([]);
   } finally {
     // Trả nơi đính kèm về "chưa cấu hình" để bài ô chọn văn bản ở trên vẫn thấy hộp thêm văn bản đầy đủ.

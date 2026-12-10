@@ -22,7 +22,9 @@ describe('renderNameTemplate', () => {
 
 describe('previewNumber', () => {
   it('renders the pattern like the server', () => {
-    expect(previewNumber('{so}/{ky_hieu}-{don_vi}', 'QĐ')).toBe('12/QĐ-KCC');
+    expect(previewNumber('{so}/{ky_hieu}-{co_quan}', 'QĐ')).toBe('12/QĐ-BVHN'); // bệnh viện ban hành
+    expect(previewNumber('{so}/{ky_hieu}-{co_quan}', 'BB', 'Document')).toBe('12/BB-KCC'); // khoa tự ban hành
+    expect(previewNumber('{so}/{ky_hieu}-{co_quan}-{don_vi_soan}', 'QĐ')).toBe('12/QĐ-BVHN-TCCB');
     expect(previewNumber('{so}/{nam}', 'CV')).toBe(`12/${dayjs().format('YYYY')}`);
   });
 

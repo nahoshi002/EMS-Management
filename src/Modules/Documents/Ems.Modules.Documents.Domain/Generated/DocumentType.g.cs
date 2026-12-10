@@ -31,11 +31,17 @@ public sealed partial class DocumentType : CompanyEntity
     /// <summary>Document_Type_Number_Mode · nvarchar(30) · bắt buộc. Cách đánh số: tự động theo mẫu / nhập tay / không đánh số</summary>
     public DocumentTypeNumberMode NumberMode { get; private set; }
 
-    /// <summary>Document_Type_Number_Pattern · nvarchar(100) · không bắt buộc. Mẫu số tự động, vd {so}/{ky_hieu}-{don_vi}</summary>
+    /// <summary>Document_Type_Number_Pattern · nvarchar(100) · không bắt buộc. Mẫu số tự động, vd {so}/{ky_hieu}-{co_quan}</summary>
     public string? NumberPattern { get; private set; }
 
     /// <summary>Document_Type_Approval_Mode · nvarchar(30) · bắt buộc. Duyệt: theo cấu hình chung / luôn duyệt / không duyệt</summary>
     public DocumentTypeApprovalMode ApprovalMode { get; private set; }
+
+    /// <summary>Document_Type_Issuer_Mode · nvarchar(30) · bắt buộc. Đơn vị ban hành: bệnh viện / một phòng-khoa cố định / theo đơn vị của văn bản</summary>
+    public DocumentTypeIssuerMode IssuerMode { get; private set; }
+
+    /// <summary>Issuer_Department_ID · uniqueidentifier · không bắt buộc · FK · → Department. Phòng/khoa ban hành cố định (khi đơn vị ban hành = một phòng-khoa)</summary>
+    public Guid? IssuerDepartmentId { get; private set; }
 }
 
 /// <summary>Document_Type_Status. Ngừng thay cho xóa.</summary>
@@ -59,4 +65,12 @@ public enum DocumentTypeApprovalMode
     Inherit,
     Always,
     Never,
+}
+
+/// <summary>Document_Type_Issuer_Mode. TN-12: bệnh viện (ký hiệu cơ quan trong Cấu hình) / một phòng-khoa cố định / đơn vị quản lý của văn bản.</summary>
+public enum DocumentTypeIssuerMode
+{
+    Company,
+    Department,
+    Document,
 }

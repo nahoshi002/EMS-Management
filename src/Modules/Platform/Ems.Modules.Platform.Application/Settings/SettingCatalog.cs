@@ -58,7 +58,8 @@ public static class SettingCatalog
 
         new("Reports:ParentOrganization", "Văn bản báo cáo", "Cơ quan chủ quản", SettingKind.Text, "Dòng trên tên bệnh viện, vd SỞ Y TẾ … (trống = không in)."),
         new("Reports:OrganizationName", "Văn bản báo cáo", "Tên cơ quan ban hành", SettingKind.Text, "Trống = tên công ty trong EMS."),
-        new("Reports:OrganizationAbbreviation", "Văn bản báo cáo", "Chữ viết tắt trong ký hiệu", SettingKind.Text, "Vd BV → Số: …/BC-BV."),
+        new("Reports:OrganizationAbbreviation", "Văn bản báo cáo", "Chữ viết tắt trong ký hiệu", SettingKind.Text,
+            "Vd BVHN → Số: …/BC-BVHN. Cũng là {co_quan} trong số văn bản tự động của loại văn bản do bệnh viện ban hành (vd 12/QĐ-BVHN)."),
         new("Reports:Place", "Văn bản báo cáo", "Địa danh", SettingKind.Text, "Ghi trước ngày tháng, vd Hà Nội."),
         new("Reports:SignerAuthority", "Văn bản báo cáo", "Thẩm quyền ký", SettingKind.Text, "Vd KT. GIÁM ĐỐC, TL. GIÁM ĐỐC; trống = thủ trưởng ký trực tiếp."),
         new("Reports:SignerTitle", "Văn bản báo cáo", "Chức vụ người ký", SettingKind.Text, null, "GIÁM ĐỐC"),

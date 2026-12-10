@@ -37,6 +37,9 @@ public static class AttachmentOutcomes
 /// </summary>
 public sealed class DocumentIssuing(IDocumentsDbContext db, ISerialNumberLock serial, IServiceProvider services, TimeProvider clock, ISettingsReloader settings)
 {
+    /// <summary>"Chữ viết tắt trong ký hiệu" (Cấu hình hệ thống → Văn bản báo cáo) – ký hiệu cơ quan khi đơn vị ban hành là bệnh viện.</summary>
+    public const string OrganizationAbbreviationKey = "Reports:OrganizationAbbreviation";
+
     public string SigningMode => WorkflowSettingKeys.SigningMode(settings.Current(WorkflowSettingKeys.DocumentSigningMode));
 
     public async Task<(DocumentDetail? Detail, DocumentType? Type)> LoadAsync(Guid documentId, CancellationToken cancellationToken)
@@ -78,19 +81,28 @@ public sealed class DocumentIssuing(IDocumentsDbContext db, ISerialNumberLock se
 
         var issuedOn = clock.GetLocalToday();
         var date = detail.DocumentDate ?? issuedOn;
-        var departments = await services.GetRequiredService<IOrganizationModuleApi>().GetDepartmentsAsync([detail.DepartmentId], cancellationToken);
-        var departmentCode = departments.GetValueOrDefault(detail.DepartmentId)?.Code;
+        // Đơn vị ban hành quyết định {co_quan} và sổ số (sửa 2026-12-10): bệnh viện → "Chữ viết tắt trong ký hiệu"; phòng-khoa → mã đơn vị.
+        // Đơn vị quản lý của văn bản (vd khoa của nhân viên trong hồ sơ) chỉ vào {don_vi_soan} nếu mẫu có.
+        var issuer = type.IssuerFor(detail.DepartmentId);
+        var departments = await services.GetRequiredService<IOrganizationModuleApi>()
+            .GetDepartmentsAsync(issuer is { } i ? [detail.DepartmentId, i] : [detail.DepartmentId], cancellationToken);
+        var issuerSymbol = issuer is { } dept ? departments.GetValueOrDefault(dept)?.Code : settings.Current(OrganizationAbbreviationKey)?.Trim();
+        if (DocumentNumberPattern.Uses(type.NumberPattern!, "{co_quan}") && string.IsNullOrWhiteSpace(issuerSymbol)) return RegistryErrors.IssuerSymbolMissing;
+        var draftingCode = departments.GetValueOrDefault(detail.DepartmentId)?.Code;
         var direction = detail.Direction;
-        return await serial.RunExclusiveAsync(db, $"DOC-NO:{document.CompanyId:N}:{type.Id:N}:{direction}:{date.Year}", async () =>
+        var typeId = type.Id;
+        return await serial.RunExclusiveAsync(db, $"DOC-NO:{document.CompanyId:N}:{issuer?.ToString("N") ?? "CO"}:{date.Year}", async () =>
         {
-            var book = db.DocumentDetails.Where(x => x.DocumentTypeId == type.Id && x.Direction == direction && x.BookYear == date.Year);
-            var sequence = (await book.Where(x => x.Sequence != null).MaxAsync(x => x.Sequence, cancellationToken) ?? 0) + 1;
-            var number = DocumentNumberPattern.Render(type.NumberPattern!, sequence, date, type.Symbol, departmentCode);
-            // Số nhập tay cũ trong cùng sổ có thể trùng chuỗi sinh ra → lấy số kế tiếp.
-            while (await book.AnyAsync(x => x.Number == number, cancellationToken))
-                number = DocumentNumberPattern.Render(type.NumberPattern!, ++sequence, date, type.Symbol, departmentCode);
+            // Sổ số = đơn vị ban hành × năm, chung mọi loại và hướng (đi + nội bộ); văn bản đến không vào sổ này.
+            var book = db.DocumentDetails.Where(x => x.IssuerDepartmentId == issuer && x.BookYear == date.Year && x.Sequence != null);
+            var sequence = (await book.MaxAsync(x => x.Sequence, cancellationToken) ?? 0) + 1;
+            var number = DocumentNumberPattern.Render(type.NumberPattern!, sequence, date, type.Symbol, issuerSymbol, draftingCode);
+            // Chỉ mục số không trùng theo loại × hướng × năm: số nhập tay cũ có thể trùng chuỗi sinh ra → lấy số kế tiếp.
+            var taken = db.DocumentDetails.Where(x => x.DocumentTypeId == typeId && x.Direction == direction && x.BookYear == date.Year);
+            while (await taken.AnyAsync(x => x.Number == number, cancellationToken))
+                number = DocumentNumberPattern.Render(type.NumberPattern!, ++sequence, date, type.Symbol, issuerSymbol, draftingCode);
             transition(document);
-            detail.AssignNumber(sequence, number, issuedOn);
+            detail.AssignNumber(issuer, sequence, number, issuedOn);
             await db.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }, cancellationToken);

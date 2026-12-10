@@ -29623,6 +29623,8 @@ export interface components {
             retentionUntil: null | string;
             /** Format: int32 */
             sequence: null | number;
+            /** Format: uuid */
+            issuerDepartmentId: null | string;
             attachmentContext: null | string;
             /** Format: date-time */
             createdAt: string;
@@ -29749,6 +29751,9 @@ export interface components {
             numberMode: string;
             numberPattern: null | string;
             approvalMode: string;
+            issuerMode: string;
+            /** Format: uuid */
+            issuerDepartmentId: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -33613,6 +33618,9 @@ export interface components {
             numberMode?: null | string;
             numberPattern?: null | string;
             approvalMode?: null | string;
+            issuerMode?: null | string;
+            /** Format: uuid */
+            issuerDepartmentId?: null | string;
         };
         SaveEmployeeRequest: {
             code: string;

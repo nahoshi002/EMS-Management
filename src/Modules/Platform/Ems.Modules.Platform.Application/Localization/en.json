@@ -212,6 +212,7 @@
   "Tự tải lượt chấm từ máy (IP)": "Automatically download punches from devices (IP)",
   "Vai trò": "Roles",
   "Vd BV → Số: …/BC-BV.": "E.g. BV → No.: …/BC-BV.",
+  "Vd BVHN → Số: …/BC-BVHN. Cũng là {co_quan} trong số văn bản tự động của loại văn bản do bệnh viện ban hành (vd 12/QĐ-BVHN).": "E.g. BVHN → No.: …/BC-BVHN. Also used as {co_quan} in automatic numbers of document types issued by the hospital (e.g. 12/QĐ-BVHN).",
   "Vd KT. GIÁM ĐỐC, TL. GIÁM ĐỐC; trống = thủ trưởng ký trực tiếp.": "E.g. KT. GIÁM ĐỐC, TL. GIÁM ĐỐC (on behalf of the Director); empty = the head signs directly.",
   "Vietcombank – khóa bí mật": "Vietcombank – secret key",
   "Vietcombank – kênh kết nối": "Vietcombank – connection channel",

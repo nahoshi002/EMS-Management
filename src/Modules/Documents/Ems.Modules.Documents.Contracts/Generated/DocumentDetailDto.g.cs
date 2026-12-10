@@ -24,6 +24,7 @@ public sealed record DocumentDetailDto(
     string? Summary,
     DateOnly? RetentionUntil,
     int? Sequence,
+    Guid? IssuerDepartmentId,
     string? AttachmentContext,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,

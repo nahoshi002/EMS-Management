@@ -6,10 +6,11 @@ namespace Ems.Modules.Documents.Contracts;
 
 /// <summary>
 /// <paramref name="RetentionYears"/>: trống = lưu vĩnh viễn. TN-12: <paramref name="NumberMode"/> Manual (mặc định) / Auto / None,
-/// <paramref name="NumberPattern"/> bắt buộc khi Auto (vd {so}/{ky_hieu}-{don_vi}); <paramref name="ApprovalMode"/> Inherit (mặc định) / Always / Never.
+/// <paramref name="NumberPattern"/> bắt buộc khi Auto (vd {so}/{ky_hieu}-{co_quan}); <paramref name="ApprovalMode"/> Inherit (mặc định) / Always / Never;
+/// <paramref name="IssuerMode"/> Company (mặc định – bệnh viện) / Department (cần <paramref name="IssuerDepartmentId"/>) / Document (đơn vị của văn bản).
 /// </summary>
 public sealed record SaveDocumentTypeRequest(string Code, string Name, string Symbol, int? RetentionYears, string? NumberMode = null,
-    string? NumberPattern = null, string? ApprovalMode = null);
+    string? NumberPattern = null, string? ApprovalMode = null, string? IssuerMode = null, Guid? IssuerDepartmentId = null);
 
 /// <summary>TN-12: mặc định tải tệp đính kèm theo nơi đính kèm. <paramref name="Direction"/>: Incoming / Outgoing / Internal.
 /// <paramref name="NameTemplate"/>: chữ tự do + {loai} {ma_nv} {ten_nv} {ma} {ten}.</summary>

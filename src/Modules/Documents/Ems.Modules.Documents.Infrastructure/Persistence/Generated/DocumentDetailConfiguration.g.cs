@@ -32,6 +32,7 @@ internal sealed partial class DocumentDetailConfiguration : IEntityTypeConfigura
         builder.Property(x => x.Summary).HasColumnName("Document_Detail_Summary").HasMaxLength(2000);
         builder.Property(x => x.RetentionUntil).HasColumnName("Document_Detail_Retention_Until");
         builder.Property(x => x.Sequence).HasColumnName("Document_Detail_Sequence");
+        builder.Property(x => x.IssuerDepartmentId).HasColumnName("Issuer_Department_ID");
         builder.Property(x => x.AttachmentContext).HasColumnName("Document_Detail_Attachment_Context").HasMaxLength(50);
         builder.Property(x => x.CreatedAt).HasColumnName("Document_Detail_Created_At");
         builder.Property(x => x.CreatedByUserId).HasColumnName("Document_Detail_Created_By_User_ID");
@@ -48,6 +49,8 @@ internal sealed partial class DocumentDetailConfiguration : IEntityTypeConfigura
         //   Company_ID → [Organization].[Company] (ORG)
         //   Department_ID → [Organization].[Department] (ORG)
         builder.HasIndex(x => x.DepartmentId);
+        //   Issuer_Department_ID → [Organization].[Department] (ORG)
+        builder.HasIndex(x => x.IssuerDepartmentId);
 
         ConfigureCustom(builder);
     }

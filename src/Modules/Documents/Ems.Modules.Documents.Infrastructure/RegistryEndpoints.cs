@@ -25,11 +25,11 @@ internal static class RegistryEndpoints
                 (await sender.Send(new ListDocumentTypesQuery(includeInactive ?? false), ct)).ToOk(http))
             .WithSummary("Danh mục loại văn bản (mặc định chỉ loại đang dùng)");
         types.MapPost("/", async (SaveDocumentTypeRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new SaveDocumentTypeCommand(null, null, b.Code, b.Name, b.Symbol, b.RetentionYears, b.NumberMode, b.NumberPattern, b.ApprovalMode), ct))
+                (await sender.Send(new SaveDocumentTypeCommand(null, null, b.Code, b.Name, b.Symbol, b.RetentionYears, b.NumberMode, b.NumberPattern, b.ApprovalMode, b.IssuerMode, b.IssuerDepartmentId), ct))
                 .ToCreated(http, x => $"{ModuleExtensions.ApiPrefix}/Document_Type/{x.Id}"))
             .WithSummary("Thêm loại văn bản");
         types.MapPatch("/{id:guid}", (Guid id, SaveDocumentTypeRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                sender.SendVersionedAsync(http, v => new SaveDocumentTypeCommand(id, v, b.Code, b.Name, b.Symbol, b.RetentionYears, b.NumberMode, b.NumberPattern, b.ApprovalMode), ct))
+                sender.SendVersionedAsync(http, v => new SaveDocumentTypeCommand(id, v, b.Code, b.Name, b.Symbol, b.RetentionYears, b.NumberMode, b.NumberPattern, b.ApprovalMode, b.IssuerMode, b.IssuerDepartmentId), ct))
             .WithSummary("Sửa loại (If-Match) – mã không đổi");
         types.MapPost("/{id:guid}/Activate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new SetDocumentTypeActiveCommand(id, v, true), ct))

@@ -49,8 +49,11 @@ public sealed partial class DocumentDetail : CompanyEntity
     /// <summary>Document_Detail_Retention_Until · date · không bắt buộc. Hạn lưu (trống = vĩnh viễn)</summary>
     public DateOnly? RetentionUntil { get; private set; }
 
-    /// <summary>Document_Detail_Sequence · int · không bắt buộc. Số thứ tự tự động trong sổ (TN-12) – cấp lúc phát hành</summary>
+    /// <summary>Document_Detail_Sequence · int · không bắt buộc. Số thứ tự tự động trong sổ của đơn vị ban hành (TN-12) – cấp lúc phát hành</summary>
     public int? Sequence { get; private set; }
+
+    /// <summary>Issuer_Department_ID · uniqueidentifier · không bắt buộc · FK · → Department. Đơn vị ban hành của số tự động (TN-12); trống = bệnh viện</summary>
+    public Guid? IssuerDepartmentId { get; private set; }
 
     /// <summary>Document_Detail_Attachment_Context · nvarchar(50) · không bắt buộc. Nơi đính kèm đã tạo văn bản (TN-12) – trống nếu tạo ở Sổ văn bản</summary>
     public string? AttachmentContext { get; private set; }
