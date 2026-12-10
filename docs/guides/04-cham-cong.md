@@ -14,7 +14,19 @@ Phân hệ Chấm công ghi nhận ai làm ca nào và thực tế có mặt bao
 
 - **Đường dẫn:** Chấm công → Bảng công
 - **Quyền:** `TIME.Attendance.Read` (Xem bảng công) để xem; `TIME.Attendance.Create` (Ghi công thủ công); `TIME.Attendance.Update` (Sửa công thủ công); `TIME.Attendance.Submit` (Trình duyệt công thủ công); `TIME.AttendanceAdjustment.Create` (Đề nghị điều chỉnh công); `TIME.AttendanceAdjustment.Submit` (Trình điều chỉnh công).
-- **Làm gì được:** lọc theo **Kỳ công**, nhân viên, khoảng ngày, **Trạng thái**; cột **Ngày công**, **Nhân viên**, **Giờ công**, **Làm thêm đã duyệt**, **Kỳ công**, **Trạng thái**. Bấm **Chi tiết** để xem **Bộ quy tắc**, **Ngoài ca (phút)**, **Đi muộn (phút)**, **Về sớm (phút)**, **Lượt đã ghép** và danh sách **Giải trình**.
+- **Làm gì được:** lọc theo **Kỳ công**, nhân viên, khoảng ngày, **Trạng thái**; cột **Ngày công**, **Nhân viên**, **Giờ công**, **Làm thêm đã duyệt**, **Kỳ công**, **Nguồn số liệu**, **Trạng thái**. Bấm **Chi tiết** để xem **Bộ quy tắc**, **Ngoài ca (phút)**, **Đi muộn (phút)**, **Về sớm (phút)**, lượt chấm và danh sách **Giải trình**.
+- **Số liệu lấy từ đâu** (2026-12-10). Lượt chấm có thể đến từ nhiều nguồn; màn hình ghi rõ từng nguồn:
+
+| Nguồn số liệu (cột trong danh sách) | Ý nghĩa |
+| --- | --- |
+| Tính từ lượt chấm | Hệ thống tự tính từ các lượt chấm gốc ghép vào ca |
+| Nhập tay | Công nhập tay, không có lượt chấm, cần trình xác nhận |
+| Lượt chấm + giải trình | Tính từ lượt chấm, rồi áp giải trình đã duyệt |
+
+  Trong **Chi tiết**:
+  - **Ca làm**: mã, tên ca, giờ vào – ra theo ca, phút nghỉ và **khoảng nhận lượt chấm** (lượt ngoài khoảng này không được xét cho ngày đó).
+  - **Lượt chấm của ngày công**: mọi lượt gốc trong khoảng nhận lượt, mỗi lượt ghi **Loại nguồn** – **Máy chấm công** (tên máy và số serial), **App điện thoại**, **Nhập tệp / tích hợp** (mã nguồn khi nhập) – và **Được tính** hoặc **Không tính (thuộc ca khác)** khi lượt đó gần một ca khác hơn. Cột **Vai trò** chỉ lượt dùng làm **Giờ vào** (lượt được tính sớm nhất) và **Giờ ra** (muộn nhất); lượt giữa ca chỉ để đối chiếu.
+  - **Lượt chấm trên app chưa được tính** (khung vàng): lượt chấm bằng điện thoại đang **chờ duyệt** (ngoài vùng, không khớp khuôn mặt…) hoặc **đã loại**. Lượt chờ duyệt chỉ được tính sau khi được chấp nhận ở **Chấm công điện thoại**, rồi tính lại kỳ công.
 - **Các bước ghi công nhập tay** (ngày không có lượt máy, vd đi công tác):
   1. Bấm **Công nhập tay**, chọn nhân viên, **Ngày công**, nhập **Phút công** (0–1440) → OK. Bản ghi ở trạng thái **Nháp**.
   2. Mở **Chi tiết** → **Trình duyệt**. Duyệt ở **Việc cần duyệt**.
@@ -87,7 +99,7 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 
 - **Đường dẫn:** Chấm công → Lượt chấm công gốc
 - **Quyền:** `TIME.AttendanceRaw.Read` (Xem dữ liệu chấm công gốc). Nhập tệp CSV lượt chấm làm ở menu nhập dữ liệu của SYS với quyền `TIME.AttendanceRaw.Import` (Nhập dữ liệu chấm công).
-- **Làm gì được:** chọn nhân viên và khoảng thời gian (mặc định 7 ngày) để xem **Thời điểm**, **Nguồn**, ID sự kiện, **Tạo lúc**. Dữ liệu chỉ xem, không sửa, không xóa.
+- **Làm gì được:** chọn nhân viên và khoảng thời gian (mặc định 7 ngày) để xem **Thời điểm**, **Loại nguồn** (Máy chấm công / App điện thoại / Nhập tệp – tích hợp), **Nguồn** (số serial máy hoặc mã nguồn nhập), ID sự kiện, **Tạo lúc**; lọc theo **Loại nguồn**. Dữ liệu chỉ xem, không sửa, không xóa.
 
 ### Phân ca
 

@@ -1,6 +1,6 @@
-import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, ClockCircleOutlined, CloudUploadOutlined, DownloadOutlined, MinusCircleOutlined, MobileOutlined, ReloadOutlined, ScanOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'antd';
+import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tag, Tooltip, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -22,6 +22,36 @@ import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
 import { tx } from '@/i18n';
+
+/** Nguồn dữ liệu chấm công (2026-12-10): biểu tượng + màu theo loại nguồn, dùng chung cho chi tiết công ngày và trang lượt gốc. */
+const SOURCE_KIND: Record<string, { icon: React.ReactNode; color: string }> = {
+  Time_Clock: { icon: <ScanOutlined />, color: 'blue' },
+  Mobile: { icon: <MobileOutlined />, color: 'purple' },
+  Import: { icon: <CloudUploadOutlined />, color: 'default' },
+};
+const ORIGIN_COLOR: Record<string, string> = { Calculated: 'blue', Manual: 'gold', Adjusted: 'purple' };
+
+/** Loại nguồn theo mã nguồn lượt gốc: "ZK:&lt;serial&gt;" = máy chấm công, "Mobile" = app, còn lại = nhập tệp / tích hợp (khớp PunchSourceKind ở máy chủ). */
+export function sourceKindOf(source: string): string {
+  return source.startsWith('ZK:') ? 'Time_Clock' : source === 'Mobile' ? 'Mobile' : 'Import';
+}
+
+function SourceTag({ kind }: { kind: string }) {
+  const k = SOURCE_KIND[kind] ?? SOURCE_KIND.Import;
+  return <Tag icon={k.icon} color={k.color}>{tx.time.sources.kinds[kind] ?? kind}</Tag>;
+}
+
+/** Tên nguồn dễ đọc: máy chấm công → tên máy (nếu có) + số serial; app → "App điện thoại"; nguồn khác giữ mã nguồn. */
+function sourceLabel(kind: string, source: string, name?: string | null): string {
+  if (kind === 'Time_Clock') {
+    const serial = tx.time.sources.clockSerial(source.slice(3));
+    return name ? `${name} · ${serial}` : serial;
+  }
+  return kind === 'Mobile' ? '' : source;
+}
+
+const hhmm = (iso: string) => dayjs(iso).format('HH:mm');
+const ddhhmm = (iso: string) => dayjs(iso).format('HH:mm DD/MM');
 
 type Period = Schemas['AttendancePeriodDto'];
 type Attendance = Schemas['AttendanceListItemDto'];
@@ -198,6 +228,10 @@ export function AttendancePage() {
           { title: tx.time.workedTime, dataIndex: 'workedMinutes', width: 100, render: minutes },
           { title: tx.time.overtimeTime, dataIndex: 'approvedOvertimeMinutes', width: 150, render: minutes },
           { title: tx.time.period, dataIndex: 'periodId', width: 130, render: (id: string) => periods.name(id) },
+          {
+            title: tx.time.sources.origin, dataIndex: 'origin', width: 170,
+            render: (o: string) => <Tooltip title={tx.time.sources.originHints[o]}><Tag color={ORIGIN_COLOR[o]}>{tx.time.sources.origins[o] ?? o}</Tag></Tooltip>,
+          },
           { title: tx.common.status, dataIndex: 'status', width: 130, render: (s: string, r) => <><StatusTag status={s} pending={r.pendingApproval} />{r.pendingApproval && <WorkflowProgressButton resourceType="Attendance_Adjustment" resourceId={r.id} />}</> },
           { title: '', width: 90, render: (_, a) => <Button size="small" onClick={() => setViewing(a.id)}>{tx.common.detail}</Button> },
         ], q.data)}
@@ -261,6 +295,18 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
             <Descriptions.Item label={tx.common.status}><StatusTag status={a.status} pending={d?.pendingApproval} /><WorkflowProgressButton resourceType="Attendance" resourceId={a.id} /></Descriptions.Item>
             <Descriptions.Item label={tx.time.period}>{periods.name(a.periodId)}</Descriptions.Item>
             <Descriptions.Item label={tx.time.ruleVersion}>{a.ruleVersion}</Descriptions.Item>
+            <Descriptions.Item label={tx.time.sources.origin} span={3}>
+              <Tag color={ORIGIN_COLOR[d.origin ?? 'Calculated']}>{tx.time.sources.origins[d.origin ?? 'Calculated']}</Tag>
+              <Typography.Text type="secondary">{tx.time.sources.originHints[d.origin ?? 'Calculated']}</Typography.Text>
+            </Descriptions.Item>
+            {d.shift && (
+              <Descriptions.Item label={tx.time.sources.shift} span={3}>
+                <Typography.Text strong>{d.shift.code} · {d.shift.name}</Typography.Text>{' '}
+                {tx.time.sources.shiftTime(hhmm(d.shift.start), hhmm(d.shift.end), d.shift.breakMinutes)}
+                <br />
+                <Typography.Text type="secondary">{tx.time.sources.acceptWindow(ddhhmm(d.shift.acceptFrom), ddhhmm(d.shift.acceptTo))}</Typography.Text>
+              </Descriptions.Item>
+            )}
             <Descriptions.Item label={tx.time.workedTime}>{minutes(a.workedMinutes)}</Descriptions.Item>
             <Descriptions.Item label={tx.time.overtimeTime}>{minutes(a.approvedOvertimeMinutes)}</Descriptions.Item>
             <Descriptions.Item label={tx.time.outside}>{d.outsideShiftMinutes}</Descriptions.Item>
@@ -274,13 +320,59 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
             )}
             {can(P.attendanceAdjustment.create) && <Button size="small" type="primary" onClick={() => setAdjusting(true)}>{tx.time.newAdjustment}</Button>}
           </Space>
-          <Typography.Title level={5}>{tx.time.punches}</Typography.Title>
-          <Space size={4} wrap>
-            {(d.punches as unknown[]).length === 0 && <Typography.Text type="secondary">{tx.common.empty}</Typography.Text>}
-            {(d.punches as unknown[]).map((p, i) => (
-              <Tag key={i}>{typeof p === 'string' ? formatDateTime(p) : '—'}</Tag>
-            ))}
-          </Space>
+          {!isManual && (
+            <>
+              <Typography.Title level={5} style={{ marginBottom: 0 }}>{tx.time.sources.punchTitle}</Typography.Title>
+              <Typography.Text type="secondary">{tx.time.sources.punchHint}</Typography.Text>
+              <ClientTable
+                rowKey={(p) => `${p.occurredAt}|${p.source}`}
+                size="small"
+                dataSource={d.punchDetails ?? []}
+                locale={{ emptyText: tx.time.sources.noPunch }}
+                columns={[
+                  { title: tx.time.occurredAt, dataIndex: 'occurredAt', width: 170, render: formatDateTime },
+                  { title: tx.time.sources.kindFilter, dataIndex: 'kind', width: 190, render: (k: string) => <SourceTag kind={k} /> },
+                  { title: tx.time.source, render: (_, p) => sourceLabel(p.kind, p.source, p.sourceName) },
+                  {
+                    // Lượt đầu / cuối trong các lượt được tính là mốc vào / ra của ca (FR-TIME-003); lượt giữa chỉ để đối chiếu.
+                    title: tx.time.sources.role, width: 130,
+                    render: (_, p) => {
+                      const counted = (d.punchDetails ?? []).filter((x) => x.counted);
+                      if (!p.counted || counted.length < 2) return null; // 1 lượt = thiếu lượt (Incomplete), không có mốc vào/ra
+                      const role = p === counted[0] ? 'In' : p === counted[counted.length - 1] ? 'Out' : 'Middle';
+                      return <Typography.Text strong={role !== 'Middle'} type={role === 'Middle' ? 'secondary' : undefined}>{tx.time.sources.roles[role]}</Typography.Text>;
+                    },
+                  },
+                  {
+                    title: '', dataIndex: 'counted', width: 210,
+                    render: (c: boolean) => c
+                      ? <Tag icon={<CheckCircleFilled />} color="success">{tx.time.sources.counted}</Tag>
+                      : <Tag icon={<MinusCircleOutlined />}>{tx.time.sources.notCounted}</Tag>,
+                  },
+                ]}
+              />
+              {(d.uncountedMobilePunches ?? []).length > 0 && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  icon={<ClockCircleOutlined />}
+                  message={tx.time.sources.uncountedTitle}
+                  description={
+                    <Space direction="vertical" size={4}>
+                      <Typography.Text type="secondary">{tx.time.sources.uncountedHint}</Typography.Text>
+                      {(d.uncountedMobilePunches ?? []).map((m) => (
+                        <Space key={m.id} size={4} wrap>
+                          <Tag>{formatDateTime(m.occurredAt)}</Tag>
+                          <Tag color={m.status === 'Rejected' ? 'red' : 'orange'}>{tx.time.mobile.punchStatuses[m.status] ?? m.status}</Tag>
+                          {(m.reviewReason ?? '').split(',').filter(Boolean).map((x) => <Tag key={x}>{tx.time.mobile.reasons[x] ?? x}</Tag>)}
+                        </Space>
+                      ))}
+                    </Space>
+                  }
+                />
+              )}
+            </>
+          )}
           <ClientTable
             rowKey="id"
             size="small"
@@ -349,6 +441,7 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
 /** FR-TIME-002: lượt chấm công gốc (chỉ thêm, không sửa). */
 export function RawPunchesPage() {
   const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const [kind, setKind] = useState<string>();
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().subtract(7, 'day').startOf('day'), dayjs().endOf('day')]);
   const q = useQuery({
     queryKey: ['attendanceRaw', employeeId, range[0].valueOf(), range[1].valueOf()],
@@ -365,6 +458,8 @@ export function RawPunchesPage() {
           <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
           <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format="DD/MM/YYYY HH:mm" value={range} allowClear={false}
             onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+          <Select allowClear placeholder={tx.time.sources.kindFilter} style={{ width: 200 }} value={kind} onChange={setKind}
+            options={Object.keys(SOURCE_KIND).map((k) => ({ value: k, label: tx.time.sources.kinds[k] }))} />
         </div>
         <div className="ems-toolbar-actions">
           {employeeId && <ExportButton type="Attendance_Raw" params={{ Employee_ID: employeeId, From: toIsoOffset(range[0]), To: toIsoOffset(range[1]) }} />}
@@ -375,11 +470,12 @@ export function RawPunchesPage() {
         rowKey="id"
         size="small"
         loading={q.isFetching}
-        dataSource={q.data ?? []}
+        dataSource={(q.data ?? []).filter((r) => !kind || sourceKindOf(r.source) === kind)}
         pageSize={50}
         columns={[
           { title: tx.time.occurredAt, dataIndex: 'occurredAt', width: 170, render: formatDateTime },
-          { title: tx.time.source, dataIndex: 'source', width: 140 },
+          { title: tx.time.sources.kindFilter, dataIndex: 'source', width: 190, render: (src: string) => <SourceTag kind={sourceKindOf(src)} /> },
+          { title: tx.time.source, dataIndex: 'source', width: 200, render: (src: string) => sourceLabel(sourceKindOf(src), src) || '—' },
           { title: tx.labels.idSuKien, dataIndex: 'sourceEventId' },
           { title: tx.common.createdAt, dataIndex: 'createdAt', width: 170, render: formatDateTime },
         ]}

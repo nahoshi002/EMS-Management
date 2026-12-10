@@ -129,6 +129,48 @@ public sealed class TimeAttendanceTests : IDisposable
         Assert.Equal((20, 2), (detail.LateMinutes, detail.Punches.Count));
     }
 
+    /// <summary>
+    /// Chi tiết công ngày cho thấy rõ nguồn số liệu (yêu cầu 2026-12-10, chỉ hiển thị – không đổi cách tính FR-TIME-003): ca và khoảng nhận lượt, từng lượt gốc
+    /// kèm nguồn (máy chấm công theo tên, app, nhập tệp) và có được tính hay không, lượt app chờ duyệt chưa tính; danh sách ghi nguồn số liệu của ngày công.
+    /// </summary>
+    [Fact]
+    public async Task Attendance_detail_shows_each_punch_source_and_what_was_counted()
+    {
+        var e = await Employee("NV01");
+        await _app.Send(new AssignShiftsCommand([e], await Shift(), D(5), D(5)));
+        await _app.Send(new AssignShiftsCommand([e], await Shift("DEM", 22, 6, overnight: true, breakMinutes: 30), D(4), D(4)));
+        var period = await Period();
+        await _app.Time(async db =>
+        {
+            db.TimeClockDevices.Add(TimeClockDevice.Create(_app.User.CompanyId, "SN123", "Máy cổng chính", null, 420, "10.0.0.5"));
+            db.MobilePunches.Add(MobilePunch.Record(_app.User.CompanyId, e, "app-1", T(5, 12), null,
+                new PunchLocation(21m, 105m, 30, false), new GeofenceMatch(null, 900, false, "Outside_Geofence"), null));
+            await db.SaveChangesAsync();
+            return 0;
+        });
+        await _app.Send(new ImportAttendanceRawCommand("ZK:SN123", [new RawPunchRequest("NV01", "z1", T(5, 7, 55), null)]));
+        await _app.Send(new ImportAttendanceRawCommand("Mobile", [new RawPunchRequest("NV01", "m1", T(5, 17, 2), null)]));
+        // 06:10 nằm trong khoảng nhận lượt của cả ca đêm 04/11 lẫn ca HC 05/11 nhưng gần cuối ca đêm hơn → ghép vào ca đêm, không tính cho ngày 05.
+        await _app.Send(new ImportAttendanceRawCommand("TEP-HR", [new RawPunchRequest("NV01", "f1", T(5, 6, 10), null)]));
+
+        await Calculate(period.Id);
+        var day = await Day(e, 5);
+        var detail = (await _app.Send(new GetAttendanceQuery(day.Id))).Value;
+
+        Assert.Equal(AttendanceOrigin.Calculated, detail.Origin);
+        Assert.Equal(("HC", T(5, 8), T(5, 17)), (detail.Shift!.Code, detail.Shift.Start, detail.Shift.End));
+        Assert.Equal(T(5, 4), detail.Shift.AcceptFrom); // mặc định nhận lượt 240 phút trước / sau ca
+        Assert.Collection(detail.PunchDetails,
+            p => Assert.Equal((PunchSourceKind.Import, "TEP-HR", false), (p.Kind, p.Source, p.Counted)),
+            p => Assert.Equal((PunchSourceKind.TimeClock, "Máy cổng chính", true), (p.Kind, p.SourceName, p.Counted)),
+            p => Assert.Equal((PunchSourceKind.Mobile, (string?)null, true), (p.Kind, p.SourceName, p.Counted)));
+        var pending = Assert.Single(detail.UncountedMobilePunches);
+        Assert.Equal(("Pending_Review", "Outside_Geofence"), (pending.Status, pending.ReviewReason));
+
+        var list = (await _app.Send(new ListAttendancesQuery(new PageRequest(), null, e, D(5), D(5), null))).Value;
+        Assert.Equal(AttendanceOrigin.Calculated, Assert.Single(list.Items).Origin);
+    }
+
     // ---- Hồi quy sau rà soát 2026-11-12 ----
 
     [Fact]

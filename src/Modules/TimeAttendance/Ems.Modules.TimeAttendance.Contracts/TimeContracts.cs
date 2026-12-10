@@ -31,6 +31,18 @@ public sealed record AttendanceDetailDto(AttendanceDto Attendance, int LateMinut
     IReadOnlyList<DateTimeOffset> Punches, IReadOnlyList<AttendanceAdjustmentDto> Adjustments, bool PendingApproval = false,
     IReadOnlyList<Guid>? PendingAdjustmentIds = null) : Ems.SharedKernel.Contracts.IVersionedDto
 {
+    /// <summary>Nguồn số liệu: <c>Calculated</c> (tính từ lượt chấm) / <c>Manual</c> (nhập tay) / <c>Adjusted</c> (tính từ lượt chấm + giải trình đã duyệt).</summary>
+    public string Origin { get; init; } = AttendanceOrigin.Calculated;
+
+    /// <summary>Ca của ngày công (công tính từ lượt chấm): tên ca, giờ vào–ra theo ca và khoảng nhận lượt [đầu ca − trước, cuối ca + sau).</summary>
+    public AttendanceShiftInfoDto? Shift { get; init; }
+
+    /// <summary>Mọi lượt gốc trong khoảng nhận lượt của ca, kèm nguồn và có được tính hay không (lượt ghép vào ca khác thì không tính).</summary>
+    public IReadOnlyList<AttendancePunchDto> PunchDetails { get; init; } = [];
+
+    /// <summary>Lượt chấm trên app trong khoảng nhận lượt nhưng CHƯA thành lượt gốc (chờ duyệt / bị từ chối) – chưa được tính.</summary>
+    public IReadOnlyList<AttendanceUncountedPunchDto> UncountedMobilePunches { get; init; } = [];
+
     public string RowVersion => Attendance.RowVersion;
 }
 
@@ -45,11 +57,46 @@ public sealed record LeaveRequestListItemDto(Guid Id, Guid EmployeeId, string Ty
         new(d.Id, d.EmployeeId, d.Type, d.StartAt, d.EndAt, d.Reason, d.Status, d.CreatedAt, d.UpdatedAt, d.RowVersion, pendingApproval, pendingCancellation);
 }
 
+/// <summary>Nguồn số liệu của công ngày (chỉ để hiển thị).</summary>
+public static class AttendanceOrigin
+{
+    public const string Calculated = "Calculated";
+    public const string Manual = "Manual";
+    public const string Adjusted = "Adjusted";
+}
+
+/// <summary>Loại nguồn lượt chấm: máy chấm công (nguồn <c>ZK:&lt;số serial&gt;</c>), app (<c>Mobile</c>), nhập tệp / tích hợp (mọi nguồn khác).</summary>
+public static class PunchSourceKind
+{
+    public const string TimeClock = "Time_Clock";
+    public const string Mobile = "Mobile";
+    public const string Import = "Import";
+
+    public const string TimeClockPrefix = "ZK:";
+
+    public static string Of(string source) =>
+        source.StartsWith(TimeClockPrefix, StringComparison.Ordinal) ? TimeClock : source == Mobile ? Mobile : Import;
+}
+
+public sealed record AttendanceShiftInfoDto(string Code, string Name, DateTimeOffset Start, DateTimeOffset End, int BreakMinutes,
+    DateTimeOffset AcceptFrom, DateTimeOffset AcceptTo);
+
+/// <param name="Kind">Xem <see cref="PunchSourceKind"/>.</param>
+/// <param name="SourceName">Tên máy chấm công (nếu tìm được theo số serial).</param>
+/// <param name="Counted">Lượt được ghép vào ca này để tính công.</param>
+public sealed record AttendancePunchDto(DateTimeOffset OccurredAt, string Kind, string Source, string? SourceName, bool Counted);
+
+/// <param name="Status">Pending_Review / Rejected.</param>
+public sealed record AttendanceUncountedPunchDto(Guid Id, DateTimeOffset OccurredAt, string Status, string? ReviewReason);
+
 /// <summary>Dòng danh sách công ngày = các trường của AttendanceDto + <see cref="PendingApproval"/> (công nhập tay đang chờ xác nhận).</summary>
 public sealed record AttendanceListItemDto(Guid Id, Guid EmployeeId, Guid? ShiftAssignmentId, Guid PeriodId, DateOnly WorkDate, int WorkedMinutes,
     int ApprovedOvertimeMinutes, string RuleVersion, string Status, DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion,
     bool PendingApproval) : IVersionedDto
 {
+    /// <summary>Xem <see cref="AttendanceOrigin"/>.</summary>
+    public string Origin { get; init; } = AttendanceOrigin.Calculated;
+
     public static AttendanceListItemDto From(AttendanceDto d, bool pendingApproval) =>
         new(d.Id, d.EmployeeId, d.ShiftAssignmentId, d.PeriodId, d.WorkDate, d.WorkedMinutes, d.ApprovedOvertimeMinutes, d.RuleVersion, d.Status,
             d.CreatedAt, d.UpdatedAt, d.RowVersion, pendingApproval);

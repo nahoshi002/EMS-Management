@@ -93,7 +93,12 @@ internal sealed class AttendanceHandlers(
         if (page.IsFailure) return page.Error;
         var drafts = page.Value.Items.Where(a => a.Status == nameof(AttendanceStatus.Draft)).Select(a => a.Id).ToList();
         var pending = await workflow.GetPendingResourceIdsAsync(ManualAttendanceWorkflow.Type, drafts, cancellationToken);
-        return new PagedResult<AttendanceListItemDto>(page.Value.Items.Select(a => AttendanceListItemDto.From(a, pending.Contains(a.Id))).ToList(),
+        var ids = page.Value.Items.Select(a => a.Id).ToList();
+        var adjusted = (await db.AttendanceAdjustments.AsNoTracking()
+            .Where(j => ids.Contains(j.AttendanceId) && j.Status == AttendanceAdjustmentStatus.Approved)
+            .Select(j => j.AttendanceId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
+        return new PagedResult<AttendanceListItemDto>(page.Value.Items
+                .Select(a => AttendanceListItemDto.From(a, pending.Contains(a.Id)) with { Origin = OriginOf(a.RuleVersion, adjusted.Contains(a.Id)) }).ToList(),
             page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
     }
 
@@ -105,12 +110,67 @@ internal sealed class AttendanceHandlers(
             .Select(AttendanceAdjustmentMappings.Projection).ToListAsync(cancellationToken);
         var pending = await workflow.GetPendingResourceIdsAsync(ManualAttendanceWorkflow.Type, [attendance.Id], cancellationToken);
         var pendingAdjustments = (await workflow.GetPendingResourceIdsAsync(AdjustmentWorkflow.Type, adjustments.Select(j => j.Id).ToList(), cancellationToken)).ToList();
-        if (attendance.IsManual) return new AttendanceDetailDto(attendance.ToDto(), 0, 0, 0, [], adjustments, pending.Count > 0, pendingAdjustments);
+        var origin = OriginOf(attendance.RuleVersion, adjustments.Any(j => j.Status == nameof(AttendanceAdjustmentStatus.Approved)));
+        if (attendance.IsManual)
+            return new AttendanceDetailDto(attendance.ToDto(), 0, 0, 0, [], adjustments, pending.Count > 0, pendingAdjustments) { Origin = origin };
 
         var period = await db.AttendancePeriods.AsNoTracking().FirstAsync(p => p.Id == attendance.PeriodId, cancellationToken);
-        var detail = (await engine.EvaluateAsync(period, [attendance.EmployeeId], [attendance.WorkDate], cancellationToken)).FirstOrDefault()?.Result;
-        return new AttendanceDetailDto(attendance.ToDto(), detail?.LateMinutes ?? 0, detail?.EarlyMinutes ?? 0, detail?.OutsideShiftMinutes ?? 0,
-            detail?.Punches ?? [], adjustments, pending.Count > 0, pendingAdjustments);
+        var evaluation = (await engine.EvaluateAsync(period, [attendance.EmployeeId], [attendance.WorkDate], cancellationToken)).FirstOrDefault();
+        var detail = evaluation?.Result;
+        var result = new AttendanceDetailDto(attendance.ToDto(), detail?.LateMinutes ?? 0, detail?.EarlyMinutes ?? 0, detail?.OutsideShiftMinutes ?? 0,
+            detail?.Punches ?? [], adjustments, pending.Count > 0, pendingAdjustments) { Origin = origin };
+        if (evaluation is null) return result;
+        return result with
+        {
+            Shift = await ShiftInfoAsync(evaluation, cancellationToken),
+            PunchDetails = await PunchDetailsAsync(attendance.EmployeeId, evaluation, cancellationToken),
+            UncountedMobilePunches = await UncountedMobileAsync(attendance.EmployeeId, evaluation, cancellationToken),
+        };
+    }
+
+    private static string OriginOf(string ruleVersion, bool adjusted) =>
+        ruleVersion == AttendanceRuleSet.Manual ? AttendanceOrigin.Manual : adjusted ? AttendanceOrigin.Adjusted : AttendanceOrigin.Calculated;
+
+    private static (DateTimeOffset From, DateTimeOffset To) AcceptRange(ShiftEvaluation e) =>
+        (e.Window.Start.AddMinutes(-e.Rules.MatchBeforeMinutes), e.Window.End.AddMinutes(e.Rules.MatchAfterMinutes));
+
+    private async Task<AttendanceShiftInfoDto?> ShiftInfoAsync(ShiftEvaluation e, CancellationToken cancellationToken)
+    {
+        var shift = await db.WorkShifts.AsNoTracking().Where(s => s.Id == e.Assignment.WorkShiftId)
+            .Select(s => new { s.Code, s.Name }).FirstOrDefaultAsync(cancellationToken);
+        var (from, to) = AcceptRange(e);
+        return shift is null ? null : new AttendanceShiftInfoDto(shift.Code, shift.Name, e.Window.Start, e.Window.End, e.Window.BreakMinutes, from, to);
+    }
+
+    /// <summary>Lượt gốc trong khoảng nhận lượt của ca, kèm nguồn (tên máy chấm công theo số serial) và lượt nào đã được ghép vào ca này.</summary>
+    private async Task<IReadOnlyList<AttendancePunchDto>> PunchDetailsAsync(Guid employeeId, ShiftEvaluation e, CancellationToken cancellationToken)
+    {
+        var (from, to) = AcceptRange(e);
+        var raws = await db.AttendanceRaws.AsNoTracking()
+            .Where(r => r.EmployeeId == employeeId && r.OccurredAt >= from && r.OccurredAt < to)
+            .OrderBy(r => r.OccurredAt).Select(r => new { r.OccurredAt, r.Source }).ToListAsync(cancellationToken);
+        var serials = raws.Where(r => PunchSourceKind.Of(r.Source) == PunchSourceKind.TimeClock)
+            .Select(r => r.Source[PunchSourceKind.TimeClockPrefix.Length..]).Distinct().ToList();
+        var clocks = serials.Count == 0 ? new Dictionary<string, string>()
+            : await db.TimeClockDevices.AsNoTracking().Where(d => serials.Contains(d.SerialNumber))
+                .ToDictionaryAsync(d => d.SerialNumber, d => d.Name, cancellationToken);
+        var counted = e.Result.Punches.ToHashSet();
+        return raws.Select(r =>
+        {
+            var kind = PunchSourceKind.Of(r.Source);
+            var name = kind == PunchSourceKind.TimeClock ? clocks.GetValueOrDefault(r.Source[PunchSourceKind.TimeClockPrefix.Length..]) : null;
+            return new AttendancePunchDto(r.OccurredAt, kind, r.Source, name, counted.Contains(r.OccurredAt));
+        }).ToList();
+    }
+
+    private async Task<IReadOnlyList<AttendanceUncountedPunchDto>> UncountedMobileAsync(Guid employeeId, ShiftEvaluation e, CancellationToken cancellationToken)
+    {
+        var (from, to) = AcceptRange(e);
+        return await db.MobilePunches.AsNoTracking()
+            .Where(p => p.EmployeeId == employeeId && p.OccurredAt >= from && p.OccurredAt < to && p.Status != MobilePunchStatus.Accepted)
+            .OrderBy(p => p.OccurredAt)
+            .Select(p => new AttendanceUncountedPunchDto(p.Id, p.OccurredAt, p.Status.ToString(), p.ReviewReason))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Result<AttendanceDto>> Handle(CreateManualAttendanceCommand command, CancellationToken cancellationToken)

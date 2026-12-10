@@ -27928,6 +27928,10 @@ export interface components {
             /** @default false */
             pendingApproval: boolean;
             pendingAdjustmentIds?: null | string[];
+            origin?: string;
+            shift?: null | components["schemas"]["AttendanceShiftInfoDto"];
+            punchDetails?: components["schemas"]["AttendancePunchDto"][];
+            uncountedMobilePunches?: components["schemas"]["AttendanceUncountedPunchDto"][];
             rowVersion?: null | string;
         };
         AttendanceDto: {
@@ -27996,6 +28000,7 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
             pendingApproval: boolean;
+            origin?: string;
         };
         AttendancePeriodDto: {
             /** Format: uuid */
@@ -28014,6 +28019,14 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        AttendancePunchDto: {
+            /** Format: date-time */
+            occurredAt: string;
+            kind: string;
+            source: string;
+            sourceName: null | string;
+            counted: boolean;
+        };
         AttendanceRawDto: {
             /** Format: uuid */
             id: string;
@@ -28027,8 +28040,30 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        AttendanceShiftInfoDto: {
+            code: string;
+            name: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** Format: int32 */
+            breakMinutes: number;
+            /** Format: date-time */
+            acceptFrom: string;
+            /** Format: date-time */
+            acceptTo: string;
+        };
         /** @enum {unknown} */
         AttendanceStatus: "Draft" | "Present" | "Late_Or_Early" | "Incomplete" | "Absent" | "Leave" | null;
+        AttendanceUncountedPunchDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            status: string;
+            reviewReason: null | string;
+        };
         BankFileColumn: {
             header: string;
             field: string;
