@@ -108,6 +108,11 @@ public static class DependencyInjection
         services.AddScoped<IDigitalSigningService, Signing.DigitalSigningService>();
         services.AddScoped<Signing.ISignerIdentity, Signing.SignerIdentity>();
         services.AddSingleton<Settings.IHostAddressResolver, Settings.DnsHostAddressResolver>();
+        // Trợ lý AI (2026-12-10): cấu hình + 3 công cụ chỉ đọc.
+        services.AddScoped<Assistant.AssistantConfig>();
+        services.AddScoped<Assistant.IAssistantTool, Assistant.SearchUserGuideTool>();
+        services.AddScoped<Assistant.IAssistantTool, Assistant.MyOverviewTool>();
+        services.AddScoped<Assistant.IAssistantTool, Assistant.MyPendingApprovalsTool>();
         AddExports(services);
         return services;
     }

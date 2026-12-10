@@ -23,6 +23,8 @@ public static class ProblemFactory
         ErrorType.PreconditionFailed => StatusCodes.Status412PreconditionFailed,
         ErrorType.BusinessRule => StatusCodes.Status422UnprocessableEntity,
         ErrorType.PreconditionRequired => StatusCodes.Status428PreconditionRequired,
+        ErrorType.TooManyRequests => StatusCodes.Status429TooManyRequests,
+        ErrorType.ServiceUnavailable => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status500InternalServerError,
     };
 

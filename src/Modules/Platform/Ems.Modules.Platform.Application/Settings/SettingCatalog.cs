@@ -45,6 +45,7 @@ public static class SettingCatalog
         ("Khảo sát hài lòng", "Đường dẫn khảo sát công khai gửi khách hàng."),
         ("Thông báo trong EMS", "Dọn thông báo đã đọc."),
         ("Xuất / nhập tệp", "Giới hạn xuất danh sách, nhập dữ liệu hàng loạt."),
+        ("Trợ lý AI", "Khung chat hỏi đáp cho mọi nhân viên, dùng Claude API của Anthropic (chốt 2026-12-10): trả lời cách dùng EMS theo tài liệu hướng dẫn và tra việc của chính người hỏi bằng công cụ CHỈ ĐỌC, theo đúng quyền của người đó. Không gửi lương, CCCD, tài khoản ngân hàng, dữ liệu sinh trắc. Câu hỏi được gửi tới máy chủ Anthropic (nước ngoài)."),
     ];
 
     public static readonly IReadOnlyList<SettingDefinition> All =
@@ -129,6 +130,14 @@ public static class SettingCatalog
 
         new("Exports:MaxRows", "Xuất / nhập tệp", "Số dòng xuất tối đa", SettingKind.Number, null, "50000", Min: 100, Max: 500000),
         new("Imports:MaxRows", "Xuất / nhập tệp", "Số dòng nhập tối đa mỗi tệp", SettingKind.Number, null, "10000", Min: 10, Max: 200000),
+
+        new(Assistant.AssistantSettings.Enabled, "Trợ lý AI", "Bật trợ lý AI", SettingKind.Boolean, "Tắt hoặc chưa có khóa API thì nút trợ lý bị ẩn với mọi người.", "false"),
+        new(Assistant.AssistantSettings.ApiKey, "Trợ lý AI", "Khóa API Claude (Anthropic)", SettingKind.Secret,
+            "Tạo ở console.anthropic.com (tài khoản của bệnh viện). Có thể đặt bằng biến môi trường Assistant__ApiKey thay cho màn hình."),
+        new(Assistant.AssistantSettings.Model, "Trợ lý AI", "Mô hình", SettingKind.Select,
+            "claude-opus-5-5 = mạnh nhất (mặc định); claude-sonnet-5-5 = nhanh, rẻ hơn khoảng một nửa; claude-haiku-5-5 = rẻ nhất.", Assistant.AssistantSettings.DefaultModel,
+            [.. Assistant.AssistantSettings.Models]),
+        new(Assistant.AssistantSettings.DailyLimit, "Trợ lý AI", "Số câu hỏi mỗi người mỗi ngày", SettingKind.Number, "Tính theo ngày giờ Việt Nam.", "50", Min: 1, Max: 1000),
     ];
 
     /// <summary>Nhãn tham số theo ngân hàng – viết nguyên văn để bộ dịch (ADR-0013) tra được bản tiếng Anh.</summary>

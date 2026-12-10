@@ -23,3 +23,5 @@ deploy/
 **/*.ldf
 # Chấm công khuôn mặt (ADR-0014): image API cần script tải mô hình (kiểm SHA-256) dù thư mục tools/ bị loại.
 !tools/face-models/download.sh
+# Trợ lý AI (2026-12-10): image API cần các tệp hướng dẫn .md (không ảnh) để trả lời "làm thế nào".
+!docs/guides/*.md

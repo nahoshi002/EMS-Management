@@ -67,6 +67,62 @@
     "vi": "Có",
     "en": "Yes"
   },
+  "assistant.disabled": {
+    "vi": "Trợ lý AI đang tắt hoặc tài khoản của bạn không dùng được trợ lý.",
+    "en": "The AI assistant is turned off or not available for your account."
+  },
+  "assistant.newChat": {
+    "vi": "Cuộc trò chuyện mới",
+    "en": "New conversation"
+  },
+  "assistant.placeholder": {
+    "vi": "Nhập câu hỏi…",
+    "en": "Type a question…"
+  },
+  "assistant.privacy": {
+    "vi": "Câu hỏi được gửi tới Claude (Anthropic, máy chủ ở nước ngoài). Đừng nhập mật khẩu, số CCCD hay thông tin bệnh nhân.",
+    "en": "Questions are sent to Claude (Anthropic, servers abroad). Do not type passwords, citizen ID numbers or patient information."
+  },
+  "assistant.send": {
+    "vi": "Gửi",
+    "en": "Send"
+  },
+  "assistant.suggestions.q1": {
+    "vi": "Tôi có hồ sơ nào đang chờ duyệt?",
+    "en": "Do I have anything waiting for approval?"
+  },
+  "assistant.suggestions.q2": {
+    "vi": "Làm thế nào để tạo đơn nghỉ phép?",
+    "en": "How do I create a leave request?"
+  },
+  "assistant.suggestions.q3": {
+    "vi": "Hôm nay tôi cần chú ý việc gì?",
+    "en": "What should I pay attention to today?"
+  },
+  "assistant.thinking": {
+    "vi": "Đang tra cứu và trả lời…",
+    "en": "Looking things up and answering…"
+  },
+  "assistant.title": {
+    "vi": "Trợ lý EMS",
+    "en": "EMS assistant"
+  },
+  "assistant.tools.get_my_overview": {
+    "vi": "tổng quan của bạn",
+    "en": "your overview"
+  },
+  "assistant.tools.list_my_pending_approvals": {
+    "vi": "việc chờ duyệt",
+    "en": "approvals waiting"
+  },
+  "assistant.tools.search_user_guide": {
+    "vi": "hướng dẫn sử dụng",
+    "en": "user guide"
+  },
+  "assistant.welcome": {
+    "vi": "Xin chào! Tôi có thể hướng dẫn cách dùng EMS và tra việc của bạn: hồ sơ chờ duyệt, văn bản cần đọc, chứng chỉ sắp hết hạn… Tôi chỉ xem, không sửa hay duyệt được gì.",
+    "en": "Hello! I can explain how to use EMS and look up your work: approvals waiting for you, documents to read, certificates about to expire… I can only look, not change or approve anything."
+  },
   "attachments.another": {
     "vi": "Tải tệp khác",
     "en": "Upload another"
@@ -1410,6 +1466,10 @@
   "maintenance.types.Preventive": {
     "vi": "Bảo trì định kỳ",
     "en": "Preventive maintenance"
+  },
+  "me.assistantHint": {
+    "vi": "Hỏi cách dùng EMS hoặc việc của bạn",
+    "en": "Ask how to use EMS or about your work"
   },
   "me.attachmentsHint": {
     "vi": "Chụp giấy tờ, lưu vào sổ văn bản",

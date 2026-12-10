@@ -11,6 +11,7 @@ import { EmployeeAvatar } from '@/shared/EmployeePhoto';
 import { tx } from '@/i18n';
 import { LanguageSwitch } from '@/shared/LanguageSwitch';
 import { ThemeSwitch } from '@/shared/ThemeMode';
+import { AssistantChat } from '@/features/assistant/AssistantChat';
 
 const { Header, Sider, Content } = Layout;
 
@@ -170,6 +171,8 @@ export function AppLayout() {
             </Suspense>
           )}
         </Content>
+        {/* Trợ lý AI (2026-12-10): nút nổi – chỉ hiện khi máy chủ báo bật cho tài khoản này. */}
+        {!meLoading && <AssistantChat />}
       </Layout>
     </Layout>
   );

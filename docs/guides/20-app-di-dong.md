@@ -198,6 +198,11 @@ Kết quả giống tải tệp trên web: loại không cần duyệt thì văn
 
 Ảnh các màn sau đăng nhập chụp từ bản xem thử trên Chrome với dữ liệu thử (`tools/guide-screenshots/shoot-mobile-dev.cjs`); giao diện trên điện thoại giống hệt.
 
+## Trợ lý EMS (2026-12-10)
+
+Khi quản trị đã bật trợ lý AI, tab **Cá nhân** có mục **Trợ lý EMS**. Gõ câu hỏi hoặc chọn một câu gợi ý → **Gửi**; câu trả lời hiện kèm "Đã tra: …".
+Cách dùng, giới hạn và lưu ý dữ liệu giống trên web (chương [00](00-tong-quan.md#trợ-lý-ems-ai)): chỉ xem, không sửa; 50 câu/ngày; câu hỏi gửi tới Claude (Anthropic, nước ngoài) – không nhập mật khẩu, CCCD, thông tin bệnh nhân. Rời màn hình là cuộc trò chuyện bị xóa.
+
 ## Lỗi thường gặp
 
 | Thông báo | Nguyên nhân | Cách xử lý |

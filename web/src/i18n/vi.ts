@@ -7,6 +7,26 @@ const LEAVE_TYPES: Record<string, string> = { Annual: 'Phép năm', Sick: 'Ngh�
 
 export const vi = {
   // Đa ngôn ngữ (ADR-0013, 2026-11-29): nút đổi ngôn ngữ (tên ngôn ngữ luôn viết bằng chính ngôn ngữ đó).
+  /** Trợ lý AI (chốt 2026-12-10): khung chat Claude, chỉ đọc, chạy bằng quyền của người hỏi. */
+  assistant: {
+    open: "Trợ lý EMS",
+    title: "Trợ lý EMS",
+    subtitle: "Hỏi cách dùng EMS hoặc việc của bạn",
+    placeholder: "Nhập câu hỏi… (Enter để gửi, Shift+Enter xuống dòng)",
+    send: "Gửi",
+    newChat: "Cuộc trò chuyện mới",
+    thinking: "Đang tra cứu và trả lời…",
+    welcome: "Xin chào! Tôi có thể hướng dẫn cách dùng EMS và tra việc của bạn: hồ sơ chờ duyệt, văn bản cần đọc, chứng chỉ sắp hết hạn… Tôi chỉ xem, không sửa hay duyệt được gì.",
+    suggestions: { q1: "Tôi có hồ sơ nào đang chờ duyệt?", q2: "Làm thế nào để tạo đơn nghỉ phép?", q3: "Hôm nay tôi cần chú ý việc gì?" },
+    privacy: "Câu hỏi được gửi tới Claude (Anthropic, máy chủ ở nước ngoài). Đừng nhập mật khẩu, số CCCD hay thông tin bệnh nhân.",
+    remaining: (used: number, limit: number) => `Đã hỏi ${used}/${limit} câu hôm nay`,
+    looked: (tools: string) => `Đã tra: ${tools}`,
+    tools: { search_user_guide: "hướng dẫn sử dụng", get_my_overview: "tổng quan của bạn", list_my_pending_approvals: "việc chờ duyệt" } as Record<string, string>,
+    you: "Bạn",
+    bot: "Trợ lý",
+    copy: "Chép câu trả lời",
+    copied: "Đã chép",
+  },
   language: {
     label: 'Ngôn ngữ',
     vi: 'Tiếng Việt',

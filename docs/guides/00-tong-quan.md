@@ -76,6 +76,19 @@ Menu tên đăng nhập → **Hồ sơ của tôi**: xem thông tin nhân viên 
 (áp dụng ngay); gửi **đề nghị sửa thông tin** kèm minh chứng – đề nghị được nhân sự duyệt trước khi áp vào hồ sơ; **Xác thực CCCD** (ảnh hai mặt thẻ, đọc mã QR)
 và khai **Tài khoản nhận lương**. Chi tiết: chương [03](03-nhan-su.md).
 
+## Trợ lý EMS (AI)
+
+Khi quản trị đã bật (Cấu hình hệ thống → **Trợ lý AI**), góc phải dưới mọi trang có nút tròn **Trợ lý EMS**. Bấm để mở khung chat:
+
+- **Hỏi cách dùng:** "Làm thế nào để tạo đơn nghỉ phép?" – trợ lý tìm trong tài liệu hướng dẫn này và trả lời kèm đường dẫn màn hình (bấm được, ví dụ `/approvals`).
+- **Hỏi việc của bạn:** "Tôi có hồ sơ nào chờ duyệt?", "Hôm nay cần chú ý gì?" – trợ lý chỉ thấy những gì **bạn** được xem (như trang chủ, Việc cần duyệt), không thấy lương.
+- Trợ lý **chỉ xem**, không tạo, sửa, duyệt hay gửi được gì.
+- Dưới câu trả lời ghi "Đã tra: …" để biết trợ lý đã lấy thông tin từ đâu. Câu trả lời có thể sai: kiểm lại trên màn hình trước khi làm theo.
+- Mỗi người hỏi tối đa **50 câu/ngày** (quản trị đổi được); số câu đã hỏi hiện dưới ô nhập.
+- **Cuộc trò chuyện mới** xóa khung chat. Nội dung trò chuyện không lưu trên máy chủ; đóng tab là mất.
+- Câu hỏi được gửi tới **Claude (Anthropic, máy chủ ở nước ngoài)**: **không** nhập mật khẩu, số CCCD, thông tin bệnh nhân.
+- Chỉ tài khoản gắn nhân viên dùng được. Trên app: tab **Cá nhân** → **Trợ lý EMS** (chương [20](20-app-di-dong.md)).
+
 ## Quy ước dùng chung
 
 | Tình huống | Ý nghĩa và cách xử lý |

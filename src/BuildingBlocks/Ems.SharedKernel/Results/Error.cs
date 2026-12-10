@@ -20,6 +20,10 @@ public enum ErrorType
     BusinessRule,
     /// <summary>428 thiếu If-Match.</summary>
     PreconditionRequired,
+    /// <summary>429 vượt hạn mức sử dụng (vd số câu hỏi trợ lý AI mỗi ngày).</summary>
+    TooManyRequests,
+    /// <summary>503 dịch vụ ngoài tạm thời không dùng được (vd Claude API lỗi).</summary>
+    ServiceUnavailable,
 }
 
 /// <summary>Lỗi có mã nghiệp vụ ổn định (vd <c>ORG_DEPARTMENT_CYCLE</c>).</summary>

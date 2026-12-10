@@ -30,6 +30,7 @@ function RootNavigator() {
         <Stack.Screen name="profile" options={{ title: tx.me.profile }} />
         <Stack.Screen name="face" options={{ title: tx.face.title }} />
         <Stack.Screen name="attachments" options={{ title: tx.attachments.title }} />
+        <Stack.Screen name="assistant" options={{ title: tx.assistant.title }} />
         <Stack.Screen name="approval" options={{ title: tx.approval.title }} />
         <Stack.Screen name="requests" options={{ title: tx.requests.title }} />
         <Stack.Screen name="attendance" options={{ title: tx.attendance.title }} />

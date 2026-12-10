@@ -3,6 +3,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /repo
 COPY src/ src/
+# Trợ lý AI (2026-12-10): chỉ các tệp hướng dẫn .md (không ảnh) – Ems.Api.csproj chép vào thư mục guides của bản build.
+COPY docs/guides/*.md docs/guides/
 RUN dotnet restore src/Ems.Api/Ems.Api.csproj
 RUN dotnet publish src/Ems.Api/Ems.Api.csproj -c Release -o /app --no-restore -p:UseAppHost=false
 # Chấm công khuôn mặt (ADR-0014): mô hình OpenCV Zoo (YuNet MIT, SFace Apache-2.0) tải lúc build, kiểm SHA-256 – không đưa vào git.

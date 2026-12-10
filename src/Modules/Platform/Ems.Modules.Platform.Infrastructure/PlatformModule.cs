@@ -46,6 +46,10 @@ public sealed class PlatformModule : IModule
         services.AddSingleton<Signing.FakeSmartCaClient>();
         services.AddScoped<Signing.SigningExecutor>();
         services.AddScoped<Application.Override.IOverrideLogReader, OverrideLogReader>();
+        // Trợ lý AI (2026-12-10, ADR-0017): Claude Messages API + công cụ chỉ đọc; hạn mức đếm từ Audit_Log; chỉ mục hướng dẫn nạp một lần.
+        services.AddSingleton<Application.Assistant.IAssistantModel, Assistant.ClaudeAssistantModel>();
+        services.AddScoped<Application.Assistant.IAssistantUsageCounter, Assistant.AuditAssistantUsageCounter>();
+        services.AddSingleton<Application.Assistant.IUserGuideIndex, Assistant.FileUserGuideIndex>();
     }
 
     /// <summary>
@@ -77,6 +81,7 @@ public sealed class PlatformModule : IModule
         OverrideEndpoints.MapOverride(api);
         WorkflowPolicyEndpoints.Map(api);
         TranslationEndpoints.Map(api);
+        Assistant.AssistantEndpoints.Map(api);
     }
 
     /// <summary>Module cấu hình (quyết định 2026-11-23): tham số tích hợp sửa trên màn hình, áp dụng ngay.</summary>
