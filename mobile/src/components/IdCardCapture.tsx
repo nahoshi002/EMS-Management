@@ -20,13 +20,18 @@ export interface IdCardResult {
  * Chụp CCCD bằng camera sau (expo-camera – Android và iOS, kể cả Expo Go): trong lúc chụp, camera quét mã QR liên tục (thẻ gắn chip: QR mặt trước;
  * thẻ căn cước 2024: QR mặt sau) và chỉ nhận chuỗi trông như CCCD. Hai bước: mặt trước → mặt sau. Ảnh giữ bước xử lý để đúng hướng (EXIF Android).
  */
-export function IdCardCapture({ visible, onDone, onCancel, mode = 'idCard', onDocument }: {
+export function IdCardCapture({ visible, onDone, onCancel, mode = 'idCard', onDocument, documentTitle, documentHint, frame = 'card' }: {
   visible: boolean;
   onDone?: (result: IdCardResult) => void;
   onCancel: () => void;
   /** 'document' (bước 7 – tài khoản nhận lương): chụp MỘT ảnh chứng từ (thẻ ngân hàng/sao kê), không quét QR. */
   mode?: 'idCard' | 'document';
   onDocument?: (photo: Photo) => void;
+  /** Chữ hướng dẫn của chế độ một chứng từ (mặc định: chứng từ tài khoản nhận lương). */
+  documentTitle?: string;
+  documentHint?: string;
+  /** Khung căn: 'card' = thẻ ID-1 nằm ngang; 'page' = trang giấy A4 đứng (chứng chỉ, quyết định, biên bản). */
+  frame?: 'card' | 'page';
 }) {
   const t = tx.identity;
   const single = mode === 'document';
@@ -87,15 +92,15 @@ export function IdCardCapture({ visible, onDone, onCancel, mode = 'idCard', onDo
             <View style={styles.cameraWrap}>
               <CameraView ref={camera} style={styles.camera} facing="back" animateShutter={false} onCameraReady={() => setReady(true)}
                 barcodeScannerSettings={single ? undefined : { barcodeTypes: ['qr'] }} onBarcodeScanned={single || qr ? undefined : scanned} />
-              <View pointerEvents="none" style={styles.card} />
+              <View pointerEvents="none" style={frame === 'page' ? styles.page : styles.card} />
             </View>
             <View style={styles.panel}>
               {!single && <Text style={styles.progress}>{tx.face.step(front ? 2 : 1, 2)}</Text>}
               <View style={styles.instruction}>
                 <Ionicons name="card" size={34} color={colors.primary} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.title}>{single ? tx.bank.shootDocument : front ? t.shootBack : t.shootFront}</Text>
-                  <Text style={styles.hint}>{single ? tx.bank.shootDocumentHint : t.shootHint}</Text>
+                  <Text style={styles.title}>{single ? documentTitle ?? tx.bank.shootDocument : front ? t.shootBack : t.shootFront}</Text>
+                  <Text style={styles.hint}>{single ? documentHint ?? tx.bank.shootDocumentHint : t.shootHint}</Text>
                 </View>
               </View>
               {single ? null : qr
@@ -124,6 +129,11 @@ const styles = themedStyles(() => ({
   // Khung tỉ lệ thẻ ID-1 (85,6 × 54 mm ≈ 1,585) để người dùng đặt thẻ vừa khung.
   card: {
     position: 'absolute', alignSelf: 'center', top: '30%', width: '86%', aspectRatio: 1.585, borderRadius: 14,
+    borderWidth: 3, borderColor: 'rgba(255,255,255,0.85)', borderStyle: 'dashed',
+  },
+  // Khung trang A4 đứng (210 × 297 mm ≈ 0,707).
+  page: {
+    position: 'absolute', alignSelf: 'center', top: '6%', height: '88%', aspectRatio: 0.707, borderRadius: 8,
     borderWidth: 3, borderColor: 'rgba(255,255,255,0.85)', borderStyle: 'dashed',
   },
   panel: { padding: 16, gap: 12, backgroundColor: colors.card, borderTopLeftRadius: 18, borderTopRightRadius: 18 },

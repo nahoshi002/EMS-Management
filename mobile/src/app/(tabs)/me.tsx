@@ -37,6 +37,7 @@ export default function MeScreen() {
     { show: can(P.timesheet.read) || can(P.timesheet.approve), icon: 'timer' as const, title: tx.timesheet.title, subtitle: tx.me.timesheetHint, href: '/timesheets' as const, tone: 'primary' as const },
     { show: can(P.incident.report) || can(P.incident.read), icon: 'warning' as const, title: tx.incident.title, subtitle: tx.me.incidentHint, href: '/incidents' as const, tone: 'danger' as const },
     { show: can(P.equipment.read), icon: 'construct' as const, title: tx.maintenance.title, subtitle: tx.me.maintenanceHint, href: '/maintenance' as const, tone: 'warning' as const },
+    { show: can(P.document.create), icon: 'attach' as const, title: tx.attachments.title, subtitle: tx.me.attachmentsHint, href: '/attachments' as const, tone: 'primary' as const },
     { show: can(P.delegation.read) || can(P.delegation.manage), icon: 'person-add' as const, title: tx.delegation.title, subtitle: tx.me.delegationHint, href: '/delegations' as const, tone: 'default' as const },
   ].filter((l) => l.show);
 

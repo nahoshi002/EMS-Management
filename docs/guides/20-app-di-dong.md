@@ -178,6 +178,22 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
     App tải chứng từ và trình duyệt ngay. Tên khác họ tên chỉ cảnh báo; Nhân sự kiểm tra trước khi duyệt.
 - Ảnh đại diện vẫn đổi trên web.
 
+## Tải tệp đính kèm (2026-12-10)
+
+Dành cho người có quyền tạo văn bản (văn thư, Nhân sự, mua sắm…). Mục **Tải tệp đính kèm** nằm trong nhóm **Công việc** ở tab **Cá nhân**.
+
+1. Chọn **Nơi đính kèm**, vd **Bằng cấp, chứng chỉ**. App hiện văn bản sẽ được lưu thành loại nào và cách đánh số (theo cấu hình ở Văn bản → Loại văn bản → Nơi đính kèm).
+   Nơi chưa được cấu hình thì app báo dùng web.
+2. Với hợp đồng, quyết định, chứng chỉ, đào tạo: tìm **Nhân viên của hồ sơ** theo mã hoặc tên (cần quyền xem nhân sự).
+   Tên văn bản tự điền theo mẫu tên, vd `Chứng chỉ – DD01 Nguyễn Thị A`; đơn vị quản lý lấy theo đơn vị chính của nhân viên. Không chọn nhân viên thì đơn vị quản lý là đơn vị của bạn.
+3. Bấm **Chụp giấy tờ**, đặt cả trang vào khung đứng, chụp. Xem lại ảnh, **Chụp lại** nếu mờ.
+4. Sửa **Tên văn bản** nếu cần, bấm **Lưu văn bản**.
+
+![Tải tệp đính kèm](images/mobile-13-tai-tep-dinh-kem.jpg)
+
+Kết quả giống tải tệp trên web: loại không cần duyệt thì văn bản được phát hành ngay và hiện số đã cấp (vd `7/CC-BVHN`); loại cần duyệt thì vào hàng chờ duyệt.
+Để gắn văn bản vào hồ sơ (hợp đồng, chứng chỉ…), mở hồ sơ trên web và chọn văn bản vừa lưu ở ô **Văn bản** → **Chọn văn bản có sẵn**.
+
 ![Hồ sơ của tôi](images/mobile-12-ho-so.jpg) ![Phiếu lương](images/mobile-10-phieu-luong.jpg)
 
 Ảnh các màn sau đăng nhập chụp từ bản xem thử trên Chrome với dữ liệu thử (`tools/guide-screenshots/shoot-mobile-dev.cjs`); giao diện trên điện thoại giống hệt.

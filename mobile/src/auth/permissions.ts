@@ -13,7 +13,8 @@ export const P = {
   booking: { create: 'AST.EquipmentBooking.Create' },
   equipment: { read: 'AST.Equipment.Read' },
   maintenance: { create: 'AST.MaintenanceRequest.Create', process: 'AST.MaintenanceRequest.Process' },
-  document: { read: 'DOC.Document.Read' },
+  document: { read: 'DOC.Document.Read', create: 'DOC.Document.Create' },
+  employee: { read: 'HR.Employee.Read' },
   workflowTask: { decide: 'SYS.WorkflowTask.Decide' },
   payslip: { read: 'PAY.Payslip.Read' },
 } as const;

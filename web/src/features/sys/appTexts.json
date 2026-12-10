@@ -67,6 +67,166 @@
     "vi": "Có",
     "en": "Yes"
   },
+  "attachments.another": {
+    "vi": "Tải tệp khác",
+    "en": "Upload another"
+  },
+  "attachments.clear": {
+    "vi": "Bỏ chọn",
+    "en": "Clear"
+  },
+  "attachments.context": {
+    "vi": "Nơi đính kèm",
+    "en": "Attachment location"
+  },
+  "attachments.contexts.CER.Credential": {
+    "vi": "Bằng cấp, chứng chỉ",
+    "en": "Qualification, certificate"
+  },
+  "attachments.contexts.HR.Contract": {
+    "vi": "Hợp đồng lao động",
+    "en": "Employment contract"
+  },
+  "attachments.contexts.HR.Decision": {
+    "vi": "Quyết định nhân sự",
+    "en": "HR decision"
+  },
+  "attachments.contexts.HR.OffboardingTask": {
+    "vi": "Bằng chứng thôi việc",
+    "en": "Offboarding evidence"
+  },
+  "attachments.contexts.HR.OnboardingTask": {
+    "vi": "Bằng chứng tiếp nhận / thử việc",
+    "en": "Onboarding / probation evidence"
+  },
+  "attachments.contexts.INV.StockCount": {
+    "vi": "Biên bản kiểm kê",
+    "en": "Stock count record"
+  },
+  "attachments.contexts.PRJ.MilestoneAcceptance": {
+    "vi": "Nghiệm thu mốc dự án",
+    "en": "Project milestone acceptance"
+  },
+  "attachments.contexts.PUR.OrderAcceptance": {
+    "vi": "Nghiệm thu đơn mua",
+    "en": "Purchase order acceptance"
+  },
+  "attachments.contexts.PUR.OrderContract": {
+    "vi": "Hợp đồng mua sắm",
+    "en": "Purchase contract"
+  },
+  "attachments.contexts.PUR.Quotation": {
+    "vi": "Báo giá",
+    "en": "Quotation"
+  },
+  "attachments.contexts.PUR.SupplierRating": {
+    "vi": "Đánh giá nhà cung cấp",
+    "en": "Supplier rating"
+  },
+  "attachments.contexts.TRN.CommitmentCollection": {
+    "vi": "Thu hồi chi phí đào tạo",
+    "en": "Training cost recovery"
+  },
+  "attachments.contexts.TRN.CommitmentSigned": {
+    "vi": "Cam kết đào tạo đã ký",
+    "en": "Signed training commitment"
+  },
+  "attachments.contexts.TRN.CourseResult": {
+    "vi": "Kết quả khóa đào tạo",
+    "en": "Training course result"
+  },
+  "attachments.employee": {
+    "vi": "Nhân viên của hồ sơ",
+    "en": "Employee of the record"
+  },
+  "attachments.employeeNone": {
+    "vi": "Không tìm thấy nhân viên.",
+    "en": "No employee found."
+  },
+  "attachments.employeeOptional": {
+    "vi": "Không chọn → đơn vị quản lý là đơn vị của bạn.",
+    "en": "None chosen → the managing department is your own."
+  },
+  "attachments.employeeSearch": {
+    "vi": "Gõ mã hoặc tên (ít nhất 2 ký tự)",
+    "en": "Type a code or name (at least 2 characters)"
+  },
+  "attachments.hint": {
+    "vi": "Chụp giấy tờ (chứng chỉ, hợp đồng, quyết định, biên bản…) và lưu thẳng vào sổ văn bản theo cấu hình của nơi đính kèm. Gắn văn bản vào hồ sơ trên web bằng ô \"Chọn văn bản có sẵn\".",
+    "en": "Photograph a paper (certificate, contract, decision, minutes…) and save it straight to the document register using the setup of the attachment location. Link it to a record on the web with \"Choose an existing document\"."
+  },
+  "attachments.name": {
+    "vi": "Tên văn bản",
+    "en": "Document name"
+  },
+  "attachments.notConfigured": {
+    "vi": "Nơi này chưa được cấu hình tải tệp (Văn bản → Loại văn bản → Nơi đính kèm). Hãy thêm văn bản trên web.",
+    "en": "This location is not set up for uploads (Documents → Document types → Attachment locations). Add the document on the web instead."
+  },
+  "attachments.numberModes.Auto": {
+    "vi": "Số tự động khi phát hành",
+    "en": "Number assigned at publish"
+  },
+  "attachments.numberModes.Manual": {
+    "vi": "Số nhập tay",
+    "en": "Number typed by hand"
+  },
+  "attachments.numberModes.None": {
+    "vi": "Không đánh số",
+    "en": "No number"
+  },
+  "attachments.photoReady": {
+    "vi": "Đã có ảnh giấy tờ.",
+    "en": "Photo of the paper is ready."
+  },
+  "attachments.required": {
+    "vi": "Chọn nơi đính kèm, nhập tên và chụp giấy tờ.",
+    "en": "Choose a location, enter a name and photograph the paper."
+  },
+  "attachments.reshoot": {
+    "vi": "Chụp lại",
+    "en": "Retake"
+  },
+  "attachments.save": {
+    "vi": "Lưu văn bản",
+    "en": "Save document"
+  },
+  "attachments.saved.Approved": {
+    "vi": "Đã lưu, văn bản đã duyệt nhưng chưa phát hành được.",
+    "en": "Saved; the document is approved but could not be published yet."
+  },
+  "attachments.saved.Awaiting_Signature": {
+    "vi": "Đã lưu, văn bản đã duyệt và đang chờ ký số.",
+    "en": "Saved; the document is approved and awaiting digital signature."
+  },
+  "attachments.saved.Draft": {
+    "vi": "Đã lưu văn bản ở trạng thái Nháp, chưa trình duyệt được.",
+    "en": "Saved as Draft; it could not be submitted for approval."
+  },
+  "attachments.saved.Pending_Approval": {
+    "vi": "Đã lưu và trình duyệt văn bản. Văn bản được phát hành sau khi duyệt.",
+    "en": "Saved and submitted for approval. The document is published once approved."
+  },
+  "attachments.saved.Published": {
+    "vi": "Đã lưu và phát hành văn bản{n}.",
+    "en": "Saved and published the document{n}."
+  },
+  "attachments.shoot": {
+    "vi": "Chụp giấy tờ",
+    "en": "Photograph the paper"
+  },
+  "attachments.shootHint": {
+    "vi": "Đặt cả trang vào khung, đủ sáng, không lóa; giữ yên máy khi chụp.",
+    "en": "Fit the whole page in the frame, with good light and no glare; hold still."
+  },
+  "attachments.shootTitle": {
+    "vi": "Chụp trang giấy tờ",
+    "en": "Photograph the page"
+  },
+  "attachments.title": {
+    "vi": "Tải tệp đính kèm",
+    "en": "Upload attachment"
+  },
   "attendance.adjust": {
     "vi": "Giải trình / điều chỉnh",
     "en": "Explain / adjust"
@@ -1250,6 +1410,10 @@
   "maintenance.types.Preventive": {
     "vi": "Bảo trì định kỳ",
     "en": "Preventive maintenance"
+  },
+  "me.attachmentsHint": {
+    "vi": "Chụp giấy tờ, lưu vào sổ văn bản",
+    "en": "Photograph papers into the document register"
   },
   "me.attendanceHint": {
     "vi": "Công từng ngày trong tháng, giải trình công",

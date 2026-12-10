@@ -176,6 +176,11 @@ Bạn chỉ cần quyền `DOC.Document.Create` (Tạo văn bản); việc trìn
 
 - **Trạng thái:** **Đang hoạt động**, **Ngừng sử dụng** (không chọn được khi thêm văn bản mới).
 
+### Tải tệp đính kèm trên app
+
+Người có quyền tạo văn bản chụp giấy tờ bằng app điện thoại (Cá nhân → **Tải tệp đính kèm**): chọn nơi đính kèm, nhân viên của hồ sơ, chụp trang giấy rồi lưu.
+Văn bản được tạo, trình duyệt và đánh số y như khi tải trên web; xem chương 20.
+
 ### Báo cáo văn bản
 
 ![Báo cáo văn bản](images/doc-report.jpg)
