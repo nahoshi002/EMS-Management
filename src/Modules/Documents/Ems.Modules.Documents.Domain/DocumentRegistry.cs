@@ -8,20 +8,51 @@ namespace Ems.Modules.Documents.Domain;
 
 public sealed partial class DocumentType
 {
-    public static DocumentType Create(Guid companyId, string code, string name, string symbol, int? retentionYears)
+    public static DocumentType Create(Guid companyId, string code, string name, string symbol, int? retentionYears,
+        DocumentTypeNumberMode numberMode = DocumentTypeNumberMode.Manual, string? numberPattern = null,
+        DocumentTypeApprovalMode approvalMode = DocumentTypeApprovalMode.Inherit)
     {
         var type = new DocumentType { CompanyId = Guard.Required(companyId, "companyId"), Code = Guard.Required(code, "code", 30).Trim(), Status = DocumentTypeStatus.Active };
-        type.Update(name, symbol, retentionYears);
+        type.Update(name, symbol, retentionYears, numberMode, numberPattern, approvalMode);
         return type;
     }
 
-    public void Update(string name, string symbol, int? retentionYears)
+    /// <summary>
+    /// TN-12 (chốt 2026-12-10): cách đánh số + mẫu số + chế độ duyệt của loại. Đổi mẫu không đánh lại số đã cấp (số lưu sẵn trong Document_Detail_Number).
+    /// </summary>
+    public void Update(string name, string symbol, int? retentionYears,
+        DocumentTypeNumberMode numberMode = DocumentTypeNumberMode.Manual, string? numberPattern = null,
+        DocumentTypeApprovalMode approvalMode = DocumentTypeApprovalMode.Inherit)
     {
         Guard.Against(retentionYears is < 1 or > 100, RegistryErrors.RetentionInvalid);
+        var pattern = string.IsNullOrWhiteSpace(numberPattern) ? null : numberPattern.Trim();
+        if (numberMode == DocumentTypeNumberMode.Auto)
+        {
+            Guard.Against(pattern is null, RegistryErrors.PatternRequired);
+            Guard.Against(!DocumentNumberPattern.IsValid(pattern!), RegistryErrors.PatternInvalid);
+        }
         Name = Guard.Required(name, "name", 200).Trim();
         Symbol = Guard.Required(symbol, "symbol", 20).Trim();
         RetentionYears = retentionYears;
+        NumberMode = numberMode;
+        NumberPattern = numberMode == DocumentTypeNumberMode.Auto ? Guard.Optional(pattern, "numberPattern", 100) : null;
+        ApprovalMode = approvalMode;
     }
+
+    /// <summary>Đánh số tự động chỉ cho văn bản đi/nội bộ; văn bản đến luôn ghi số gốc của nơi gửi (nhập tay).</summary>
+    public bool AutoNumbers(DocumentDetailDirection direction) => NumberMode == DocumentTypeNumberMode.Auto && direction != DocumentDetailDirection.Incoming;
+
+    /// <summary>Văn bản đi phải có số trước khi phát hành chỉ khi loại đánh số nhập tay.</summary>
+    public bool NeedsManualNumber(DocumentDetailDirection direction) =>
+        NumberMode == DocumentTypeNumberMode.Manual && direction == DocumentDetailDirection.Outgoing;
+
+    /// <summary>Ghi đè chế độ duyệt chung: null = theo cấu hình chung, true = luôn duyệt, false = không duyệt.</summary>
+    public bool? ApprovalOverride => ApprovalMode switch
+    {
+        DocumentTypeApprovalMode.Always => true,
+        DocumentTypeApprovalMode.Never => false,
+        _ => null,
+    };
 
     public void SetActive(bool active) => Status = active ? DocumentTypeStatus.Active : DocumentTypeStatus.Inactive;
 
@@ -41,6 +72,9 @@ public sealed partial class DocumentDetail
         DocumentDetailUrgency urgency, string? counterparty, string? summary, DateOnly today)
     {
         number = string.IsNullOrWhiteSpace(number) ? null : number.Trim();
+        // TN-12: loại đánh số tự động / không đánh số → số do hệ thống cấp lúc phát hành hoặc để trống; bỏ số nhập tay (trừ văn bản đến – số gốc).
+        if (direction != DocumentDetailDirection.Incoming && type.NumberMode != DocumentTypeNumberMode.Manual) number = null;
+        Sequence = null;
         Guard.Against(direction == DocumentDetailDirection.Incoming && (number is null || documentDate is null || string.IsNullOrWhiteSpace(counterparty)),
             RegistryErrors.IncomingIncomplete);
         Guard.Against(number is not null && documentDate is null, RegistryErrors.NumberNeedsDate);
@@ -57,6 +91,82 @@ public sealed partial class DocumentDetail
         Summary = Guard.Optional(summary?.Trim(), "summary", 2000);
         RetentionUntil = type.RetentionYears is { } years ? (documentDate ?? today).AddYears(years) : null;
     }
+
+    /// <summary>Ghi nơi đính kèm đã tạo văn bản (TN-12) – văn bản tạo từ biểu mẫu nghiệp vụ được tự phát hành sau khi duyệt.</summary>
+    public void MarkAttachment(string context) => AttachmentContext = Guard.Required(context, "context", 50);
+
+    /// <summary>
+    /// Cấp số tự động lúc phát hành (TN-12): số thứ tự trong sổ (loại × hướng × năm), năm sổ = năm của ngày văn bản (trống → ngày phát hành).
+    /// Gọi trong khóa cấp số theo sổ; chỉ mục duy nhất của sổ chặn trùng nếu khóa bị vượt.
+    /// </summary>
+    public void AssignNumber(int sequence, string number, DateOnly issuedOn)
+    {
+        Guard.Against(Number is not null, RegistryErrors.NumberAlreadyAssigned);
+        Guard.Against(sequence < 1, RegistryErrors.NumberAlreadyAssigned);
+        DocumentDate ??= issuedOn;
+        Sequence = sequence;
+        Number = Guard.Required(number, "number", 50);
+        BookYear = DocumentDate.Value.Year;
+    }
+}
+
+/// <summary>
+/// Mẫu số văn bản (TN-12): {so} số thứ tự (bắt buộc), {nam} năm 4 chữ số, {thang} tháng 2 chữ số, {ky_hieu} ký hiệu loại, {don_vi} mã đơn vị quản lý.
+/// Ví dụ "{so}/{ky_hieu}-{don_vi}" → "12/QĐ-KHTH". Chữ ngoài dấu ngoặc giữ nguyên; token lạ → mẫu không hợp lệ.
+/// </summary>
+public static class DocumentNumberPattern
+{
+    private static readonly string[] Tokens = ["{so}", "{nam}", "{thang}", "{ky_hieu}", "{don_vi}"];
+
+    public static bool IsValid(string pattern)
+    {
+        if (pattern.Length > 100 || !pattern.Contains("{so}", StringComparison.Ordinal)) return false;
+        var rest = pattern;
+        foreach (var token in Tokens) rest = rest.Replace(token, "", StringComparison.Ordinal);
+        return !rest.Contains('{') && !rest.Contains('}');
+    }
+
+    public static string Render(string pattern, int sequence, DateOnly date, string symbol, string? departmentCode) =>
+        pattern.Replace("{so}", sequence.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace("{nam}", date.Year.ToString("0000", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace("{thang}", date.Month.ToString("00", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace("{ky_hieu}", symbol, StringComparison.Ordinal)
+            .Replace("{don_vi}", departmentCode ?? "", StringComparison.Ordinal);
+}
+
+/// <summary>Mặc định tải tệp đính kèm theo nơi đính kèm (TN-12). Mã nơi đính kèm thuộc danh mục cố định <see cref="AttachmentContexts"/>.</summary>
+public sealed partial class DocumentAttachmentProfile
+{
+    public static DocumentAttachmentProfile Create(Guid companyId, string context, DocumentType type, DocumentAttachmentProfileDirection direction, string nameTemplate)
+    {
+        Guard.Against(!AttachmentContexts.All.Contains(context), RegistryErrors.ContextUnknown);
+        var profile = new DocumentAttachmentProfile { CompanyId = Guard.Required(companyId, "companyId"), Context = context, Status = DocumentAttachmentProfileStatus.Active };
+        profile.Update(type, direction, nameTemplate);
+        return profile;
+    }
+
+    public void Update(DocumentType type, DocumentAttachmentProfileDirection direction, string nameTemplate)
+    {
+        Guard.Against(!type.IsActive, RegistryErrors.TypeInactive);
+        DocumentTypeId = type.Id;
+        Direction = direction;
+        NameTemplate = Guard.Required(nameTemplate, "nameTemplate", 200).Trim();
+    }
+
+    public void SetActive(bool active) => Status = active ? DocumentAttachmentProfileStatus.Active : DocumentAttachmentProfileStatus.Inactive;
+
+    public bool IsActive => Status == DocumentAttachmentProfileStatus.Active;
+}
+
+/// <summary>Các nơi trong biểu mẫu nghiệp vụ có ô chọn văn bản (web: DocumentSelect context=…).</summary>
+public static class AttachmentContexts
+{
+    public static readonly IReadOnlyList<string> All =
+    [
+        "HR.Contract", "HR.Decision", "HR.OnboardingTask", "HR.OffboardingTask", "CER.Credential", "TRN.CourseResult", "TRN.CommitmentSigned",
+        "TRN.CommitmentCollection", "PUR.SupplierRating", "PUR.OrderContract", "PUR.OrderAcceptance", "PUR.Quotation", "INV.StockCount",
+        "PRJ.MilestoneAcceptance",
+    ];
 }
 
 public sealed partial class DocumentAssignment
@@ -120,6 +230,12 @@ public static class RegistryErrors
     public static readonly Error TypeInactive = Error.Validation("documentTypeId", "Loại văn bản đã ngừng sử dụng.");
     public static readonly Error OneTarget = Error.Validation("employeeId", "Chọn một nhân viên hoặc một đơn vị.");
     public static readonly Error DueInPast = Error.Validation("dueDate", "Hạn không được trước hôm nay.");
+    public static readonly Error PatternRequired = Error.Validation("numberPattern", "Đánh số tự động cần mẫu số, vd {so}/{ky_hieu}.");
+    public static readonly Error PatternInvalid = Error.Validation("numberPattern", "Mẫu số phải có {so} và chỉ dùng {so}, {nam}, {thang}, {ky_hieu}, {don_vi}.");
+    public static readonly Error NumberAlreadyAssigned = Error.Conflict("DOC_NUMBER_ASSIGNED", "Văn bản đã có số.");
+    public static readonly Error ContextUnknown = Error.Validation("context", "Nơi đính kèm không có trong danh mục.");
+    public static readonly Error ProfileMissing = Error.NotFound("DOC_ATTACHMENT_PROFILE_MISSING", "Nơi đính kèm này chưa được cấu hình.");
+    public static readonly Error ProfileExists = Error.Conflict("DOC_ATTACHMENT_PROFILE_EXISTS", "Nơi đính kèm này đã có cấu hình.");
     public static readonly Error AssignmentClosed = Error.Conflict("DOC_ASSIGNMENT_CLOSED", "Việc giao xử lý đã hoàn thành hoặc đã hủy.");
     public static readonly Error NotAssignee = Error.Forbidden("DOC_NOT_ASSIGNEE", "Chỉ người hoặc đơn vị được giao mới báo kết quả.");
     public static readonly Error NoPublishedVersion = Error.BusinessRule("DOC_NO_VERSION_TO_READ", "Văn bản chưa có phiên bản tệp để yêu cầu đọc.");

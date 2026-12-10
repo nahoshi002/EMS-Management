@@ -39,7 +39,8 @@ internal sealed class DocumentWorkflowResource(IDocumentsDbContext db) : IWorkfl
 /// đúng phiên bản đã duyệt (BR-WF-01). Từ chối/trả bổ sung/hủy: văn bản vẫn nháp để sửa và trình lại.
 /// Idempotent: Outbox giao lại thì văn bản đã Reviewed được bỏ qua.
 /// </summary>
-internal sealed class DocumentWorkflowOutcome(IDocumentsDbContext db, ILogger<DocumentWorkflowOutcome> logger) : IWorkflowOutcomeHandler
+internal sealed class DocumentWorkflowOutcome(IDocumentsDbContext db, ILogger<DocumentWorkflowOutcome> logger, Documents.DocumentIssuing issuing)
+    : IWorkflowOutcomeHandler
 {
     public string ResourceType => DocumentWorkflowResource.Type;
 
@@ -57,6 +58,12 @@ internal sealed class DocumentWorkflowOutcome(IDocumentsDbContext db, ILogger<Do
         }
 
         document.Review(hasVersion: true);
+        // TN-12: văn bản tạo từ nơi đính kèm được phát hành ngay sau khi duyệt (cấp số nếu loại tự đánh số; trình ký bắt buộc → chờ ký).
+        if (await db.DocumentDetails.AnyAsync(x => x.DocumentId == document.Id && x.AttachmentContext != null, cancellationToken))
+        {
+            await issuing.IssueApprovedAttachmentAsync(document, cancellationToken);
+            return;
+        }
         await db.SaveChangesAsync(cancellationToken);
     }
 }

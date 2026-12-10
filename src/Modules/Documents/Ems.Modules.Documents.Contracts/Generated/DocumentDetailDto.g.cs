@@ -23,6 +23,8 @@ public sealed record DocumentDetailDto(
     string? Counterparty,
     string? Summary,
     DateOnly? RetentionUntil,
+    int? Sequence,
+    string? AttachmentContext,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     string RowVersion) : IVersionedDto;

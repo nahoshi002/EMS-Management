@@ -37,7 +37,7 @@
       // Thư mục/namespace "Documents" (số nhiều) vì namespace Ems.Modules.Document trùng tên class Document; schema SQL vẫn là Document.
       "module": "Documents",
       "schema": "Document",
-      "entities": [ "Document", "Document_Version", "Document_Link", "Document_Read", "Document_Type", "Document_Detail", "Document_Assignment", "Document_Read_Requirement" ]
+      "entities": [ "Document", "Document_Version", "Document_Link", "Document_Read", "Document_Type", "Document_Detail", "Document_Assignment", "Document_Read_Requirement", "Document_Attachment_Profile" ]
     },
     {
       // SYS – quy trình duyệt dùng chung. Audit_Log (cũng ở schema Platform) do SharedDbContext sở hữu.
@@ -149,7 +149,11 @@
         { "name": "Document_Type_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên loại" },
         { "name": "Document_Type_Symbol", "type": "nvarchar(20)", "required": true, "meaning": "Ký hiệu trong số văn bản (vd QĐ, CV)" },
         { "name": "Document_Type_Retention_Years", "type": "int", "required": false, "meaning": "Thời hạn lưu mặc định (năm); trống = lưu vĩnh viễn" },
-        { "name": "Document_Type_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / ngừng" }
+        { "name": "Document_Type_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / ngừng" },
+        // TN-12 (chốt 2026-12-10): đánh số theo mẫu cho từng loại, cấp lúc phát hành; chế độ duyệt riêng của loại.
+        { "name": "Document_Type_Number_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Cách đánh số: tự động theo mẫu / nhập tay / không đánh số" },
+        { "name": "Document_Type_Number_Pattern", "type": "nvarchar(100)", "required": false, "meaning": "Mẫu số tự động, vd {so}/{ky_hieu}-{don_vi}" },
+        { "name": "Document_Type_Approval_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Duyệt: theo cấu hình chung / luôn duyệt / không duyệt" }
       ]
     },
     {
@@ -168,7 +172,21 @@
         { "name": "Document_Detail_Urgency", "type": "nvarchar(30)", "required": true, "meaning": "Độ khẩn" },
         { "name": "Document_Detail_Counterparty", "type": "nvarchar(255)", "required": false, "meaning": "Nơi gửi (đến) hoặc nơi nhận (đi)" },
         { "name": "Document_Detail_Summary", "type": "nvarchar(2000)", "required": false, "meaning": "Trích yếu nội dung" },
-        { "name": "Document_Detail_Retention_Until", "type": "date", "required": false, "meaning": "Hạn lưu (trống = vĩnh viễn)" }
+        { "name": "Document_Detail_Retention_Until", "type": "date", "required": false, "meaning": "Hạn lưu (trống = vĩnh viễn)" },
+        { "name": "Document_Detail_Sequence", "type": "int", "required": false, "meaning": "Số thứ tự tự động trong sổ (TN-12) – cấp lúc phát hành" },
+        { "name": "Document_Detail_Attachment_Context", "type": "nvarchar(50)", "required": false, "meaning": "Nơi đính kèm đã tạo văn bản (TN-12) – trống nếu tạo ở Sổ văn bản" }
+      ]
+    },
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Attachment_Profile",
+      "purpose": "Mặc định khi tải tệp đính kèm từ một nơi trong biểu mẫu nghiệp vụ (chứng chỉ, hợp đồng, quyết định…): loại văn bản, hướng, mẫu tên",
+      "decision": "TN-12 – chốt 2026-12-10: cấu hình theo nơi đính kèm, quản trị sửa ở màn Loại văn bản; nơi chưa cấu hình dùng hộp tạo văn bản đầy đủ",
+      "fields": [
+        { "name": "Document_Attachment_Profile_Context", "type": "nvarchar(50)", "required": true, "meaning": "Mã nơi đính kèm (vd CER.Credential)" },
+        { "name": "Document_Type_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document_Type", "meaning": "Loại văn bản mặc định" },
+        { "name": "Document_Attachment_Profile_Direction", "type": "nvarchar(30)", "required": true, "meaning": "Hướng mặc định (đến / đi / nội bộ)" },
+        { "name": "Document_Attachment_Profile_Name_Template", "type": "nvarchar(200)", "required": true, "meaning": "Mẫu tên văn bản, vd Chứng chỉ – {ma_nv} {ten_nv}" },
+        { "name": "Document_Attachment_Profile_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / ngừng" }
       ]
     },
     {
@@ -1538,6 +1556,10 @@
     },
     "Employee_Photo.Employee_Photo_Status": { "values": [ "Active", "Replaced", "Removed" ], "note": "Mỗi nhân viên tối đa một ảnh Active; ảnh cũ giữ lại làm lịch sử." },
     "Document_Type.Document_Type_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Document_Type.Document_Type_Number_Mode": { "values": [ "Manual", "Auto", "None" ], "note": "TN-12: nhập tay (mặc định, như trước) / tự động theo mẫu lúc phát hành / không đánh số." },
+    "Document_Type.Document_Type_Approval_Mode": { "values": [ "Inherit", "Always", "Never" ], "note": "TN-12: theo cấu hình duyệt văn bản chung / luôn trình duyệt / không cần duyệt." },
+    "Document_Attachment_Profile.Document_Attachment_Profile_Direction": { "values": [ "Incoming", "Outgoing", "Internal" ], "note": "Như Document_Detail_Direction." },
+    "Document_Attachment_Profile.Document_Attachment_Profile_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
     "Document_Detail.Document_Detail_Direction": { "values": [ "Incoming", "Outgoing", "Internal" ], "note": "Văn bản đến / đi / nội bộ." },
     "Document_Detail.Document_Detail_Urgency": { "values": [ "Normal", "Urgent", "Flash" ], "note": "Thường / Khẩn / Hỏa tốc." },
     "Document_Assignment.Document_Assignment_Status": { "values": [ "Open", "Done", "Cancelled" ], "note": "Hủy thay cho xóa." },

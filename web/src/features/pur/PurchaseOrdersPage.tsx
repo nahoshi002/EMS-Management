@@ -152,7 +152,7 @@ export function OrderFormModal({
       <Space wrap>
         <Form.Item name="number" label={tx.pur.number} rules={required}><Input disabled={!!o} /></Form.Item>
         <Form.Item name="currencyCode" label={tx.fin.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} disabled={!!o} /></Form.Item>
-        <Form.Item name="contractDocumentId" label={tx.pur.contract} style={{ width: 420 }}><DocumentSelect /></Form.Item>
+        <Form.Item name="contractDocumentId" label={tx.pur.contract} style={{ width: 420 }}><DocumentSelect context="PUR.OrderContract" /></Form.Item>
       </Space>
       <Typography.Text strong>{tx.pur.lines}</Typography.Text>
       <Form.List name="lines">
@@ -436,7 +436,7 @@ function AcceptancesTab({ order, lines, canPost }: { order: Order; lines: LineSt
           <Select options={lines.filter((l) => !l.complete).map((l) => ({ value: l.line.id, label: `${l.line.description} · ${formatAmount(l.value - l.acceptedServiceAmount)}` }))} />
         </Form.Item>
         <Form.Item name="acceptedAmount" label={tx.pur.acceptedAmount} rules={required}><InputNumber min={0} style={{ width: 220 }} /></Form.Item>
-        <Form.Item name="documentId" label={tx.shared.document} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document} rules={required}><DocumentSelect context="PUR.OrderAcceptance" /></Form.Item>
       </FormModal>
     </>
   );

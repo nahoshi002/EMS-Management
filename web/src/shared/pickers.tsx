@@ -215,12 +215,25 @@ function useDocumentSearch(search: string, enabled: boolean) {
 
 // Nạp lười: hộp thoại tạo văn bản thuộc phân hệ DOC, chỉ tải khi người dùng bấm "Tải tệp mới".
 const CreateDocumentModal = lazy(() => import('@/features/doc/CreateDocumentModal').then((m) => ({ default: m.CreateDocumentModal })));
+const AttachmentUploadModal = lazy(() => import('@/features/doc/AttachmentUploadModal').then((m) => ({ default: m.AttachmentUploadModal })));
+
+/** Hồ sơ đang đính kèm (TN-12): điền mẫu tên và lấy đơn vị quản lý theo nhân viên. */
+export interface DocumentSubject {
+  employeeId?: string | null;
+  employeeCode?: string | null;
+  employeeName?: string | null;
+  recordCode?: string | null;
+}
 
 /**
  * Chọn văn bản DOC (tìm theo mã/tên) hoặc tải tệp mới ngay tại chỗ (tạo văn bản kèm tệp một bước, cần DOC.Document.Create – máy chủ kiểm tra lại).
  * Không có DOC.Document.Read thì nhập ID. <paramref name="allowUpload"/> = false để chỉ cho chọn văn bản có sẵn.
  */
-export function DocumentSelect(props: ValueProps & { allowUpload?: boolean }) {
+/**
+ * Chọn văn bản có sẵn hoặc tải tệp mới. <c>context</c> = mã nơi đính kèm (vd CER.Credential, TN-12): có cấu hình thì hộp tải chỉ cần tệp + tên,
+ * loại/hướng lấy theo cấu hình và hệ thống tự trình duyệt/phát hành; chưa cấu hình → hộp thêm văn bản đầy đủ.
+ */
+export function DocumentSelect(props: ValueProps & { allowUpload?: boolean; context?: string; subject?: DocumentSubject }) {
   const { can } = useAuth();
   const [search, setSearch] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -249,6 +262,11 @@ export function DocumentSelect(props: ValueProps & { allowUpload?: boolean }) {
     />
   );
   if (!canUpload) return select;
+  const onCreated = (id: string, label: string) => {
+    setCreated({ value: id, label });
+    setUploading(false);
+    props.onChange?.(id);
+  };
   return (
     <>
       <Space.Compact style={{ width: '100%' }}>
@@ -259,17 +277,11 @@ export function DocumentSelect(props: ValueProps & { allowUpload?: boolean }) {
       </Space.Compact>
       {uploading && (
         <Suspense fallback={null}>
-          <CreateDocumentModal
-            open
-            title={tx.shared.uploadDocumentTitle}
-            defaultDirection="Internal"
-            onClose={() => setUploading(false)}
-            onCreated={(id, label) => {
-              setCreated({ value: id, label });
-              setUploading(false);
-              props.onChange?.(id);
-            }}
-          />
+          {props.context ? (
+            <AttachmentUploadModal context={props.context} subject={props.subject} onClose={() => setUploading(false)} onCreated={onCreated} />
+          ) : (
+            <CreateDocumentModal open title={tx.shared.uploadDocumentTitle} defaultDirection="Internal" onClose={() => setUploading(false)} onCreated={onCreated} />
+          )}
         </Suspense>
       )}
     </>

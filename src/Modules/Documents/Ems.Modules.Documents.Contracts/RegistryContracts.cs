@@ -4,8 +4,33 @@ namespace Ems.Modules.Documents.Contracts;
 
 // Hoàn thiện DOC (chốt 2026-11-14): danh mục loại, sổ văn bản đến/đi theo đơn vị + loại, giao xử lý, yêu cầu xác nhận đã đọc, tìm kiếm + hạn lưu.
 
-/// <summary><paramref name="RetentionYears"/>: trống = lưu vĩnh viễn.</summary>
-public sealed record SaveDocumentTypeRequest(string Code, string Name, string Symbol, int? RetentionYears);
+/// <summary>
+/// <paramref name="RetentionYears"/>: trống = lưu vĩnh viễn. TN-12: <paramref name="NumberMode"/> Manual (mặc định) / Auto / None,
+/// <paramref name="NumberPattern"/> bắt buộc khi Auto (vd {so}/{ky_hieu}-{don_vi}); <paramref name="ApprovalMode"/> Inherit (mặc định) / Always / Never.
+/// </summary>
+public sealed record SaveDocumentTypeRequest(string Code, string Name, string Symbol, int? RetentionYears, string? NumberMode = null,
+    string? NumberPattern = null, string? ApprovalMode = null);
+
+/// <summary>TN-12: mặc định tải tệp đính kèm theo nơi đính kèm. <paramref name="Direction"/>: Incoming / Outgoing / Internal.
+/// <paramref name="NameTemplate"/>: chữ tự do + {loai} {ma_nv} {ten_nv} {ma} {ten}.</summary>
+public sealed record SaveAttachmentProfileRequest(string Context, Guid DocumentTypeId, string Direction, string NameTemplate);
+
+/// <summary>Cấu hình nơi đính kèm kèm thông tin loại (để hộp tải tệp biết cách đánh số / duyệt).</summary>
+public sealed record AttachmentProfileViewDto(DocumentAttachmentProfileDto Profile, string TypeName, string TypeSymbol, string NumberMode,
+    string ApprovalMode) : IVersionedDto
+{
+    public string RowVersion => Profile.RowVersion;
+}
+
+/// <summary>
+/// Kết quả tải tệp đính kèm (TN-12). <paramref name="Outcome"/>: Published (đã phát hành, có số nếu loại tự đánh số) / Pending_Approval (đang chờ duyệt) /
+/// Awaiting_Signature (đã duyệt, chờ ký số bắt buộc) / Approved (đã duyệt, chưa phát hành được – vd thiếu số nhập tay) / Draft (chưa trình được);
+/// <paramref name="Message"/> nêu lý do.
+/// </summary>
+public sealed record AttachmentUploadResultDto(RegistryEntryDto Entry, string Outcome, string? Message) : IVersionedDto
+{
+    public string RowVersion => Entry.RowVersion;
+}
 
 /// <summary>
 /// <paramref name="Direction"/>: Incoming / Outgoing / Internal; <paramref name="Urgency"/>: Normal / Urgent / Flash. Số nhập tay – không trùng trong sổ

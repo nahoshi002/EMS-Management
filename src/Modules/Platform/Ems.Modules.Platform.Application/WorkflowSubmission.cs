@@ -75,7 +75,7 @@ internal sealed class WorkflowSubmission(
     private (WorkflowInstance Instance, WorkflowResourceSnapshot Snapshot, WorkflowVersion Version)? _prepared;
 
     /// <summary>Draft → Submitted → (đủ người duyệt) In_Review. Người trình = người tạo quy trình.</summary>
-    public async Task<Result> SubmitAsync(WorkflowInstance instance, CancellationToken cancellationToken)
+    public async Task<Result> SubmitAsync(WorkflowInstance instance, CancellationToken cancellationToken, bool? approvalOverride = null)
     {
         var provider = Resource(instance.ResourceType);
         if (provider is null) return PlatformErrors.ResourceTypeNotSupported(instance.ResourceType);
@@ -95,13 +95,17 @@ internal sealed class WorkflowSubmission(
         if (version is null) return PlatformErrors.NoActiveVersion;
         // Chế độ trình duyệt (chốt 2026-11-28, ADR-0010): tắt duyệt → duyệt ngay; "tối đa N cấp" → chỉ N nhóm bước đầu.
         var policy = await policies.GetAsync(instance.ResourceType, cancellationToken);
+        // TN-12: phân hệ nguồn ghi đè theo hồ sơ (vd loại văn bản "Luôn duyệt" / "Không duyệt"); công tắc chung Tắt vẫn thắng.
+        var overridden = approvalOverride is { } o && !policy.GlobalOff && o != policy.ApprovalEnabled;
+        if (overridden) policy = policy with { ApprovalEnabled = approvalOverride!.Value };
         var steps = Policies.WorkflowPolicyResolver.Limit(version.GetPlan().ApplicableSteps(snapshot.Value.Amount, snapshot.Value.Category), policy.MaxLevels);
         if (policy.ApprovalEnabled && steps.Count == 0) return PlatformErrors.NoApplicableStep;
 
         instance.Submit(version.Id, snapshot.Value.Version);
         if (!policy.ApprovalEnabled)
         {
-            AutoApprove(instance, policy.GlobalOff ? "Tắt trình duyệt toàn hệ thống" : "Tắt trình duyệt cho loại hồ sơ này");
+            AutoApprove(instance, policy.GlobalOff ? "Tắt trình duyệt toàn hệ thống"
+                : overridden ? "Không cần duyệt theo cấu hình của hồ sơ (loại văn bản)" : "Tắt trình duyệt cho loại hồ sơ này");
             return Result.Success();
         }
         return await AssignApproversAsync(instance, version.GetPlan(), steps, snapshot.Value, cancellationToken);

@@ -276,7 +276,7 @@ function RequestDrawer({ requestId, onClose }: { requestId: string | null; onClo
               <Form.Item name="currencyCode" label={tx.fin.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} /></Form.Item>
               <Form.Item name="validTo" label={tx.pur.validTo}><DatePicker format="DD/MM/YYYY" /></Form.Item>
             </Space>
-            <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect /></Form.Item>
+            <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect context="PUR.Quotation" /></Form.Item>
           </FormModal>
           <ReasonModal
             open={selecting !== null}

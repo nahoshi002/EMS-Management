@@ -6111,6 +6111,262 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Document_Registry/Attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** TN-12 · Tải tệp đính kèm theo nơi đính kèm: tạo văn bản, tự trình duyệt; không cần duyệt → phát hành và cấp số ngay */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": components["schemas"]["AttachmentUploadForm"] & {
+                        file: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttachmentUploadResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Attachment_Profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cấu hình các nơi đính kèm (loại văn bản, hướng, mẫu tên) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttachmentProfileViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Thêm cấu hình nơi đính kèm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveAttachmentProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttachmentProfileViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Attachment_Profile/By_Context/{context}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cấu hình đang dùng của một nơi đính kèm; 204 = chưa cấu hình (dùng hộp tạo văn bản đầy đủ) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    context: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Attachment_Profile/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa cấu hình nơi đính kèm (If-Match) – nơi đính kèm không đổi */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveAttachmentProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttachmentProfileViewDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/Document_Attachment_Profile/{id}/Activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dùng lại cấu hình (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttachmentProfileViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Document_Attachment_Profile/{id}/Deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngừng cấu hình (If-Match) – nơi đính kèm quay về hộp tạo văn bản đầy đủ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttachmentProfileViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Document/Report": {
         parameters: {
             query?: never;
@@ -27516,6 +27772,35 @@ export interface components {
             /** Format: date-time */
             effectiveTo: null | string;
         };
+        AttachmentProfileViewDto: {
+            profile: components["schemas"]["DocumentAttachmentProfileDto"];
+            typeName: string;
+            typeSymbol: string;
+            numberMode: string;
+            approvalMode: string;
+            rowVersion?: null | string;
+        };
+        AttachmentUploadForm: {
+            context?: null | string;
+            name?: null | string;
+            /** Format: uuid */
+            subjectEmployeeId?: null | string;
+            /** Format: uuid */
+            departmentId?: null | string;
+            /** Format: uuid */
+            documentTypeId?: null | string;
+            direction?: null | string;
+            number?: null | string;
+            /** Format: date */
+            documentDate?: null | string;
+            summary?: null | string;
+        };
+        AttachmentUploadResultDto: {
+            entry: components["schemas"]["RegistryEntryDto"];
+            outcome: string;
+            message: null | string;
+            rowVersion?: null | string;
+        };
         AttendanceAdjustmentDto: {
             /** Format: uuid */
             id: string;
@@ -29297,6 +29582,21 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        DocumentAttachmentProfileDto: {
+            /** Format: uuid */
+            id: string;
+            context: string;
+            /** Format: uuid */
+            documentTypeId: string;
+            direction: string;
+            nameTemplate: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
         /** @enum {unknown} */
         DocumentDetailDirection: "Incoming" | "Outgoing" | "Internal" | null;
         DocumentDetailDto: {
@@ -29321,6 +29621,9 @@ export interface components {
             summary: null | string;
             /** Format: date */
             retentionUntil: null | string;
+            /** Format: int32 */
+            sequence: null | number;
+            attachmentContext: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -29443,6 +29746,9 @@ export interface components {
             /** Format: int32 */
             retentionYears: null | number;
             status: string;
+            numberMode: string;
+            numberPattern: null | string;
+            approvalMode: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -33194,6 +33500,13 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        SaveAttachmentProfileRequest: {
+            context: string;
+            /** Format: uuid */
+            documentTypeId: string;
+            direction: string;
+            nameTemplate: string;
+        };
         SaveBankFileTemplateRequest: {
             bankCode: string;
             name: string;
@@ -33297,6 +33610,9 @@ export interface components {
             symbol: string;
             /** Format: int32 */
             retentionYears: null | number;
+            numberMode?: null | string;
+            numberPattern?: null | string;
+            approvalMode?: null | string;
         };
         SaveEmployeeRequest: {
             code: string;

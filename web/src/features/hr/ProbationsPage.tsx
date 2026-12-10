@@ -230,7 +230,10 @@ function TasksTable({ probation }: { probation: View }) {
           params: { path: { id: completing!.id } }, body: x, headers: ifMatch(completing!.rowVersion),
         }))}
         invalidate={[['probation']]} onClose={() => setCompleting(null)}>
-        <Form.Item name="evidenceDocumentId" label={tx.hr.evidence} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="evidenceDocumentId" label={tx.hr.evidence} rules={required}>
+          <DocumentSelect context="HR.OnboardingTask"
+            subject={{ employeeId: probation.probation.employeeId, employeeCode: probation.employeeCode, employeeName: probation.employeeName }} />
+        </Form.Item>
       </FormModal>
       <ReasonModal open={waiving !== null} title={tx.hr.waive}
         onSubmit={(reason) => unwrap(api.POST('/api/v1/Onboarding_Task/{id}/Waive', {

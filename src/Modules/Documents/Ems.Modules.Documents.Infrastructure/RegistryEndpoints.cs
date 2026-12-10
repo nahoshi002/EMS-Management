@@ -25,11 +25,11 @@ internal static class RegistryEndpoints
                 (await sender.Send(new ListDocumentTypesQuery(includeInactive ?? false), ct)).ToOk(http))
             .WithSummary("Danh mục loại văn bản (mặc định chỉ loại đang dùng)");
         types.MapPost("/", async (SaveDocumentTypeRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new SaveDocumentTypeCommand(null, null, b.Code, b.Name, b.Symbol, b.RetentionYears), ct))
+                (await sender.Send(new SaveDocumentTypeCommand(null, null, b.Code, b.Name, b.Symbol, b.RetentionYears, b.NumberMode, b.NumberPattern, b.ApprovalMode), ct))
                 .ToCreated(http, x => $"{ModuleExtensions.ApiPrefix}/Document_Type/{x.Id}"))
             .WithSummary("Thêm loại văn bản");
         types.MapPatch("/{id:guid}", (Guid id, SaveDocumentTypeRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                sender.SendVersionedAsync(http, v => new SaveDocumentTypeCommand(id, v, b.Code, b.Name, b.Symbol, b.RetentionYears), ct))
+                sender.SendVersionedAsync(http, v => new SaveDocumentTypeCommand(id, v, b.Code, b.Name, b.Symbol, b.RetentionYears, b.NumberMode, b.NumberPattern, b.ApprovalMode), ct))
             .WithSummary("Sửa loại (If-Match) – mã không đổi");
         types.MapPost("/{id:guid}/Activate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new SetDocumentTypeActiveCommand(id, v, true), ct))
@@ -61,6 +61,44 @@ internal static class RegistryEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(maxUpload + 1024 * 1024))
             .RequirePermissionOf<CreateRegisteredDocumentCommand>() // 403 trước kiểm định dạng/tệp (rà soát bảo mật)
             .WithSummary("Tạo văn bản kèm tệp một bước (multipart: file + thông tin); mã trống → tự sinh VB-yyyyMMdd-NNN");
+
+        // TN-12 (chốt 2026-12-10): cấu hình nơi đính kèm + tải tệp đính kèm từ biểu mẫu nghiệp vụ (tự trình / tự phát hành theo chế độ duyệt của loại).
+        var profiles = api.MapResource("Document_Attachment_Profile", "DOC");
+        profiles.MapGet("/", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListAttachmentProfilesQuery(), ct)).ToOk(http))
+            .WithSummary("Cấu hình các nơi đính kèm (loại văn bản, hướng, mẫu tên)");
+        profiles.MapGet("/By_Context/{context}", async (string context, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await sender.Send(new GetAttachmentProfileQuery(context), ct);
+                // Chưa cấu hình là tình huống bình thường (web dùng hộp tạo văn bản đầy đủ) → 204, không báo lỗi trên trình duyệt.
+                return result.IsFailure && result.Error.Code == RegistryErrors.ProfileMissing.Code ? Results.NoContent() : result.ToOk(http);
+            })
+            .WithSummary("Cấu hình đang dùng của một nơi đính kèm; 204 = chưa cấu hình (dùng hộp tạo văn bản đầy đủ)");
+        profiles.MapPost("/", async (SaveAttachmentProfileRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SaveAttachmentProfileCommand(null, null, b), ct))
+                .ToCreated(http, x => $"{ModuleExtensions.ApiPrefix}/Document_Attachment_Profile/{x.Profile.Id}"))
+            .WithSummary("Thêm cấu hình nơi đính kèm");
+        profiles.MapPatch("/{id:guid}", (Guid id, SaveAttachmentProfileRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new SaveAttachmentProfileCommand(id, v, b), ct))
+            .WithSummary("Sửa cấu hình nơi đính kèm (If-Match) – nơi đính kèm không đổi");
+        profiles.MapPost("/{id:guid}/Activate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new SetAttachmentProfileActiveCommand(id, v, true), ct))
+            .WithSummary("Dùng lại cấu hình (If-Match)");
+        profiles.MapPost("/{id:guid}/Deactivate", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new SetAttachmentProfileActiveCommand(id, v, false), ct))
+            .WithSummary("Ngừng cấu hình (If-Match) – nơi đính kèm quay về hộp tạo văn bản đầy đủ");
+
+        registry.MapPost("/Attachment", async ([FromForm] AttachmentUploadForm f, IFormFile file, ISender sender, HttpContext http, CancellationToken ct) =>
+                {
+                    await using var content = file.OpenReadStream();
+                    return (await sender.Send(new UploadAttachmentCommand(f.Context ?? "", f.Name, f.SubjectEmployeeId, f.DepartmentId, f.DocumentTypeId,
+                        f.Direction, f.Number, f.DocumentDate, f.Summary, file.FileName, content), ct))
+                        .ToCreated(http, x => $"{ModuleExtensions.ApiPrefix}/Document_Registry/{x.Entry.Document.Id}");
+                })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(maxUpload + 1024 * 1024))
+            .RequirePermissionOf<UploadAttachmentCommand>()
+            .WithSummary("TN-12 · Tải tệp đính kèm theo nơi đính kèm: tạo văn bản, tự trình duyệt; không cần duyệt → phát hành và cấp số ngay");
 
         var documents = api.MapResource("Document", "DOC");
         documents.MapGet("/Report", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
@@ -133,6 +171,19 @@ internal sealed class RegistryParameters : PageQueryParameters
 }
 
 /// <summary>Trường biểu mẫu của lệnh tạo văn bản kèm tệp.</summary>
+internal sealed class AttachmentUploadForm
+{
+    [FromForm(Name = "context")] public string? Context { get; init; }
+    [FromForm(Name = "name")] public string? Name { get; init; }
+    [FromForm(Name = "subjectEmployeeId")] public Guid? SubjectEmployeeId { get; init; }
+    [FromForm(Name = "departmentId")] public Guid? DepartmentId { get; init; }
+    [FromForm(Name = "documentTypeId")] public Guid? DocumentTypeId { get; init; }
+    [FromForm(Name = "direction")] public string? Direction { get; init; }
+    [FromForm(Name = "number")] public string? Number { get; init; }
+    [FromForm(Name = "documentDate")] public DateOnly? DocumentDate { get; init; }
+    [FromForm(Name = "summary")] public string? Summary { get; init; }
+}
+
 internal sealed class RegistryCreateForm
 {
     [FromForm(Name = "code")] public string? Code { get; init; }

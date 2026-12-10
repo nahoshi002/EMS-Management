@@ -160,7 +160,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Document].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111000751_InitialCreate', N'10.0.14');
+    VALUES (N'20261111000751_InitialCreate', N'10.0.15');
 END;
 
 COMMIT;
@@ -415,7 +415,107 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Document].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261114100653_DocumentRegistry', N'10.0.14');
+    VALUES (N'20261114100653_DocumentRegistry', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Type] ADD [Document_Type_Approval_Mode] nvarchar(30) NOT NULL DEFAULT N'Inherit';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Type] ADD [Document_Type_Number_Mode] nvarchar(30) NOT NULL DEFAULT N'Manual';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Type] ADD [Document_Type_Number_Pattern] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Detail] ADD [Document_Detail_Attachment_Context] nvarchar(50) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Detail] ADD [Document_Detail_Sequence] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    CREATE TABLE [Document].[Document_Attachment_Profile] (
+        [Document_Attachment_Profile_ID] uniqueidentifier NOT NULL,
+        [Document_Attachment_Profile_Context] nvarchar(50) NOT NULL,
+        [Document_Type_ID] uniqueidentifier NOT NULL,
+        [Document_Attachment_Profile_Direction] nvarchar(30) NOT NULL,
+        [Document_Attachment_Profile_Name_Template] nvarchar(200) NOT NULL,
+        [Document_Attachment_Profile_Status] nvarchar(30) NOT NULL,
+        [Document_Attachment_Profile_Created_At] datetimeoffset NOT NULL,
+        [Document_Attachment_Profile_Created_By_User_ID] uniqueidentifier NULL,
+        [Document_Attachment_Profile_Updated_At] datetimeoffset NULL,
+        [Document_Attachment_Profile_Updated_By_User_ID] uniqueidentifier NULL,
+        [Document_Attachment_Profile_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Document_Attachment_Profile] PRIMARY KEY ([Document_Attachment_Profile_ID]),
+        CONSTRAINT [FK_Document_Attachment_Profile_Document_Type_Company_ID_Document_Type_ID] FOREIGN KEY ([Company_ID], [Document_Type_ID]) REFERENCES [Document].[Document_Type] ([Company_ID], [Document_Type_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    EXEC(N'CREATE INDEX [IX_Document_Detail_Company_ID_Document_Type_ID_Document_Detail_Direction_Document_Detail_Book_Year_Document_Detail_Sequence] ON [Document].[Document_Detail] ([Company_ID], [Document_Type_ID], [Document_Detail_Direction], [Document_Detail_Book_Year], [Document_Detail_Sequence]) WHERE [Document_Detail_Sequence] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Document_Attachment_Profile_Company_ID_Document_Attachment_Profile_Context] ON [Document].[Document_Attachment_Profile] ([Company_ID], [Document_Attachment_Profile_Context]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    CREATE INDEX [IX_Document_Attachment_Profile_Company_ID_Document_Type_ID] ON [Document].[Document_Attachment_Profile] ([Company_ID], [Document_Type_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210021453_DocumentNumberingAttachments'
+)
+BEGIN
+    INSERT INTO [Document].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210021453_DocumentNumberingAttachments', N'10.0.15');
 END;
 
 COMMIT;

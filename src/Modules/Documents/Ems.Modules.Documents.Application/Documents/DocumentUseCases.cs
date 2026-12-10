@@ -92,7 +92,7 @@ internal sealed class UpdateDocumentValidator : AbstractValidator<UpdateDocument
 [RequirePermission(DocumentPermissions.Submit)]
 public sealed record SubmitDocumentCommand(Guid Id) : ICommand<WorkflowInstanceDto>;
 
-internal sealed class SubmitDocumentHandler(IDocumentsDbContext db, DocumentAccess access, IWorkflowModuleApi workflow)
+internal sealed class SubmitDocumentHandler(IDocumentsDbContext db, DocumentAccess access, IWorkflowModuleApi workflow, DocumentIssuing issuing)
     : ICommandHandler<SubmitDocumentCommand, WorkflowInstanceDto>
 {
     public async Task<Result<WorkflowInstanceDto>> Handle(SubmitDocumentCommand command, CancellationToken cancellationToken)
@@ -100,7 +100,9 @@ internal sealed class SubmitDocumentHandler(IDocumentsDbContext db, DocumentAcce
         var document = await access.FindAsync(DocumentPermissions.Submit, command.Id, cancellationToken);
         if (document is null) return CommonErrors.NotFound(nameof(Document));
         // Kiểm tra trạng thái nháp, có tệp và chụp phiên bản hồ sơ do DocumentWorkflowResource cung cấp cho SYS.
-        var submitted = await workflow.SubmitAsync(DocumentWorkflowResource.Type, command.Id, cancellationToken);
+        // TN-12: chế độ duyệt của loại văn bản (Luôn duyệt / Không duyệt) ghi đè cấu hình chung của loại hồ sơ Văn bản.
+        var submitted = await workflow.SubmitAsync(DocumentWorkflowResource.Type, command.Id, await issuing.ApprovalOverrideAsync(command.Id, cancellationToken),
+            cancellationToken);
         if (submitted.IsFailure) return submitted.Error;
         // Tắt trình duyệt (ADR-0010): quy trình đã duyệt ngay → văn bản Đã duyệt trong cùng thao tác (bộ áp kết quả qua Outbox bỏ qua vì không còn Nháp).
         if (submitted.Value.Status == "Approved" && document.IsDraft)
@@ -124,7 +126,8 @@ public sealed record SupersedeDocumentCommand(Guid Id, byte[] RowVersion) : ICom
 [RequirePermission(DocumentPermissions.Archive)]
 public sealed record ArchiveDocumentCommand(Guid Id, byte[] RowVersion) : ICommand<DocumentDto>;
 
-internal sealed class DocumentCommandHandlers(IDocumentsDbContext db, ICurrentUser currentUser, DocumentAccess access, ISettingsReloader settings) :
+internal sealed class DocumentCommandHandlers(IDocumentsDbContext db, ICurrentUser currentUser, DocumentAccess access, ISettingsReloader settings,
+    DocumentIssuing issuing) :
     ICommandHandler<CreateDocumentCommand, DocumentDto>,
     ICommandHandler<UpdateDocumentCommand, DocumentDto>,
     ICommandHandler<SignDocumentCommand, DocumentDto>,
@@ -170,15 +173,18 @@ internal sealed class DocumentCommandHandlers(IDocumentsDbContext db, ICurrentUs
 
     public async Task<Result<DocumentDto>> Handle(PublishDocumentCommand command, CancellationToken cancellationToken)
     {
-        // Chốt 2026-11-14: văn bản đi phải có số và ngày văn bản (nhập tay, không trùng trong sổ) trước khi phát hành.
-        var detail = await db.DocumentDetails.AsNoTracking().FirstOrDefaultAsync(x => x.DocumentId == command.Id, cancellationToken);
-        if (detail is { Direction: DocumentDetailDirection.Outgoing, Number: null }) return RegistryErrors.OutgoingNeedsNumber;
+        // Chốt 2026-11-14: văn bản đi của loại nhập tay phải có số trước khi phát hành; TN-12: loại tự động được cấp số ngay lúc này.
+        var document = await access.FindAsync(DocumentPermissions.Publish, command.Id, cancellationToken);
+        if (document is null) return CommonErrors.NotFound(nameof(Document));
+        var version = db.CheckAndTrackVersion(document, command.RowVersion);
+        if (version.IsFailure) return version.Error;
         var requireSigned = SigningMode == "Required";
-        return await TransitionAsync(DocumentPermissions.Publish, command.Id, command.RowVersion, d =>
+        var published = await issuing.PublishAsync(document, d =>
         {
             Guard.Against(requireSigned && d.Status != DocumentStatus.Signed, DocumentErrors.SignatureRequired);
             d.Publish();
         }, cancellationToken);
+        return published.IsSuccess ? document.ToDto() : published.Error;
     }
 
     public Task<Result<DocumentDto>> Handle(SupersedeDocumentCommand command, CancellationToken cancellationToken) =>
@@ -210,7 +216,7 @@ internal sealed class DocumentCommandHandlers(IDocumentsDbContext db, ICurrentUs
 public sealed record PublishDirectDocumentCommand(Guid Id, byte[] RowVersion) : ICommand<DocumentDto>;
 
 internal sealed class PublishDirectDocumentHandler(IDocumentsDbContext db, DocumentAccess access, IWorkflowModuleApi workflow,
-    IPermissionService permissions, ISettingsReloader settings) : ICommandHandler<PublishDirectDocumentCommand, DocumentDto>
+    IPermissionService permissions, ISettingsReloader settings, DocumentIssuing issuing) : ICommandHandler<PublishDirectDocumentCommand, DocumentDto>
 {
     public async Task<Result<DocumentDto>> Handle(PublishDirectDocumentCommand command, CancellationToken cancellationToken)
     {
@@ -221,18 +227,20 @@ internal sealed class PublishDirectDocumentHandler(IDocumentsDbContext db, Docum
         if (version.IsFailure) return version.Error;
         if (!document.IsDraft) return DocumentErrors.NotEditable;
 
-        var policy = await workflow.GetPolicyAsync(DocumentWorkflowResource.Type, cancellationToken);
-        if (policy.ApprovalEnabled) return DocumentErrors.ApprovalRequired;
+        // TN-12: cần duyệt hay không tính cả chế độ duyệt của loại văn bản.
+        if (await issuing.ApprovalRequiredAsync(document.Id, cancellationToken)) return DocumentErrors.ApprovalRequired;
         if (WorkflowSettingKeys.SigningMode(settings.Current(WorkflowSettingKeys.DocumentSigningMode)) == "Required") return DocumentErrors.SignatureRequired;
-        // Chốt 2026-11-14: văn bản đi phải có số trước khi phát hành – kiểm TRƯỚC khi ghi quy trình tự duyệt.
-        var detail = await db.DocumentDetails.AsNoTracking().FirstOrDefaultAsync(x => x.DocumentId == command.Id, cancellationToken);
-        if (detail is { Direction: DocumentDetailDirection.Outgoing, Number: null }) return RegistryErrors.OutgoingNeedsNumber;
+        // Chốt 2026-11-14: văn bản đi (loại nhập tay) phải có số trước khi phát hành – kiểm TRƯỚC khi ghi quy trình tự duyệt.
+        var (detail, type) = await issuing.LoadAsync(command.Id, cancellationToken);
+        if (DocumentIssuing.CheckNumber(detail, type) is { } missing) return missing;
 
-        var submitted = await workflow.SubmitAsync(DocumentWorkflowResource.Type, command.Id, cancellationToken);
+        var submitted = await workflow.SubmitAsync(DocumentWorkflowResource.Type, command.Id, false, cancellationToken);
         if (submitted.IsFailure) return submitted.Error;
-        document.Review(hasVersion: true);
-        document.Publish();
-        await db.SaveChangesAsync(cancellationToken);
-        return document.ToDto();
+        var published = await issuing.PublishAsync(document, d =>
+        {
+            d.Review(hasVersion: true);
+            d.Publish();
+        }, cancellationToken);
+        return published.IsSuccess ? document.ToDto() : published.Error;
     }
 }

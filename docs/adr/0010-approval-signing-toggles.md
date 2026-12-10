@@ -30,3 +30,9 @@ Các điểm đã chốt:
 - Trạng thái và quy tắc phiên bản văn bản không đổi; chỉ bỏ bớt bước theo cấu hình. 11 ca kiểm thử trong kế hoạch có test (`WorkflowPolicyTests`).
 - Tắt duyệt **không tắt kiểm tra nghiệp vụ** và không xóa dấu vết: vẫn có quy trình Approved và nhật ký `Auto_Approve`.
 - Mọi màn có nút trình dùng chung `SubmitButton` / `useSubmitLabel` (web/src/shared/SubmitButton.tsx): loại hồ sơ tắt duyệt thì nhãn là **Xác nhận** (bổ sung 2026-11-28).
+
+## Bổ sung 2026-12-10 (TN-12): chế độ duyệt theo loại văn bản
+
+- Mỗi loại văn bản có **Duyệt**: Theo cấu hình chung / Luôn duyệt / Không duyệt. `IWorkflowModuleApi.SubmitAsync(type, id, approvalOverride)` nhận giá trị ghi đè của hồ sơ; công tắc tắt duyệt toàn hệ thống vẫn thắng.
+- Văn bản tạo từ nơi đính kèm được hệ thống tự trình; không cần duyệt → Đã duyệt rồi phát hành ngay (nhật ký `Auto_Approve` + `Auto_Publish`), trình ký bắt buộc → dừng ở Đã duyệt; cần duyệt → bộ áp kết quả quy trình tự phát hành sau khi duyệt.
+- Số văn bản loại **Tự động theo mẫu** cấp lúc phát hành dưới khóa `sp_getapplock` theo sổ (công ty × loại × hướng × năm), cùng transaction với việc phát hành.

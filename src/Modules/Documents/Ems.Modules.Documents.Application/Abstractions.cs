@@ -15,6 +15,7 @@ public interface IDocumentsDbContext : IUnitOfWork
     DbSet<DocumentDetail> DocumentDetails { get; }
     DbSet<DocumentAssignment> DocumentAssignments { get; }
     DbSet<DocumentReadRequirement> DocumentReadRequirements { get; }
+    DbSet<DocumentAttachmentProfile> DocumentAttachmentProfiles { get; }
 }
 
 /// <summary>

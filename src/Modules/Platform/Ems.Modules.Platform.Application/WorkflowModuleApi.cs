@@ -16,12 +16,16 @@ internal sealed class WorkflowModuleApi(IPlatformDbContext db, WorkflowSubmissio
     public Task<WorkflowPolicyInfo> GetPolicyAsync(string resourceType, CancellationToken cancellationToken = default) =>
         policies.GetAsync(resourceType, cancellationToken);
 
-    public async Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, CancellationToken cancellationToken = default)
+    public Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, CancellationToken cancellationToken = default) =>
+        SubmitAsync(resourceType, resourceId, null, cancellationToken);
+
+    public async Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, bool? approvalOverride,
+        CancellationToken cancellationToken = default)
     {
         var created = await submission.CreateDraftAsync(resourceType, resourceId, cancellationToken);
         if (created.IsFailure) return created.Error;
 
-        var submitted = await submission.SubmitAsync(created.Value, cancellationToken);
+        var submitted = await submission.SubmitAsync(created.Value, cancellationToken, approvalOverride);
         if (submitted.IsFailure) return submitted.Error;
         await db.SaveChangesAsync(cancellationToken);
         return created.Value.ToDto();

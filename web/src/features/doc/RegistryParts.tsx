@@ -65,6 +65,10 @@ export function DetailFields({ locked = false }: { locked?: boolean }) {
   const direction = Form.useWatch<string | undefined>('direction');
   const incoming = direction === 'Incoming';
   const number = Form.useWatch<string | undefined>('number');
+  const typeId = Form.useWatch<string | undefined>('documentTypeId');
+  // TN-12: loại đánh số tự động / không đánh số → không nhập số (trừ văn bản đến giữ số gốc).
+  const numberMode = (types.data ?? []).find((x) => x.id === typeId)?.numberMode ?? 'Manual';
+  const typed = incoming || numberMode === 'Manual';
   return (
     <>
       <Space wrap align="start">
@@ -85,10 +89,16 @@ export function DetailFields({ locked = false }: { locked?: boolean }) {
         </Form.Item>
       </Space>
       <Space wrap align="start">
-        <Form.Item name="number" label={t.number} extra={t.numberHint} rules={incoming ? required : []} style={{ width: 260 }}>
-          <Input maxLength={50} placeholder={tx.labels.t12QdBv} />
-        </Form.Item>
-        <Form.Item name="documentDate" label={t.documentDate} rules={incoming || number?.trim() ? required : []}>
+        {typed ? (
+          <Form.Item name="number" label={t.number} extra={t.numberHint} rules={incoming ? required : []} style={{ width: 260 }}>
+            <Input maxLength={50} placeholder={tx.labels.t12QdBv} />
+          </Form.Item>
+        ) : (
+          <Form.Item label={t.number} extra={numberMode === 'Auto' ? t.numberAutoHint : t.numberNoneHint} style={{ width: 260 }}>
+            <Input disabled placeholder={numberMode === 'Auto' ? t.numberAuto : t.numberNone} />
+          </Form.Item>
+        )}
+        <Form.Item name="documentDate" label={t.documentDate} rules={incoming || (typed && number?.trim()) ? required : []}>
           <DatePicker format="DD/MM/YYYY" />
         </Form.Item>
         {incoming && (

@@ -181,7 +181,7 @@ function SuppliersTab() {
       >
         <Form.Item name="rating" label={tx.pur.rating} rules={required}><Input /></Form.Item>
         <Form.Item name="period" label={tx.pur.period} rules={required} extra={tx.labels.viDu2026}><Input /></Form.Item>
-        <Form.Item name="evidenceDocumentId" label={tx.pur.evidence} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="evidenceDocumentId" label={tx.pur.evidence} rules={required}><DocumentSelect context="PUR.SupplierRating" /></Form.Item>
       </FormModal>
     </>
   );

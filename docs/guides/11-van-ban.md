@@ -29,7 +29,7 @@ Menu gồm 4 mục: **Sổ văn bản**, **Việc văn bản của tôi**, **Lo�
 3. Nhập **Tên / tiêu đề**. Ô **Mã** có thể để trống – hệ thống tự cấp dạng VB-ngày-số thứ tự. Ô **Độ mật** mặc định "Thường".
 4. Chọn **Hướng**: Văn bản đi / Văn bản đến / Nội bộ, và **Độ khẩn**.
 5. Chọn **Loại văn bản** và **Đơn vị quản lý** (đơn vị phải thuộc phạm vi của bạn).
-6. Nhập **Số, ký hiệu** (vd `12/QĐ-BV`) và **Ngày văn bản**:
+6. Nhập **Số, ký hiệu** (vd `12/QĐ-BV`) và **Ngày văn bản** – chỉ với loại **Nhập tay** (hoặc văn bản đến). Loại **Tự động theo mẫu** hiện ô số mờ "Cấp tự động khi phát hành"; loại **Không đánh số** không có số:
    - Văn bản đến: bắt buộc số, ngày văn bản và **Nơi gửi**; có thể nhập thêm **Ngày đến** (không được trước ngày văn bản).
    - Văn bản đi: có thể ghi số sau, nhưng phải có số và ngày **trước khi phát hành**. Có số thì phải có ngày.
 7. Nhập **Trích yếu** (nếu có) rồi bấm **Lưu**. Hệ thống báo "Đã thêm văn bản kèm tệp." và mở ngay chi tiết văn bản.
@@ -135,14 +135,39 @@ Trình đọc PDF (Adobe, Foxit…) kiểm được chữ ký số ở bảng **
 
 - **Đường dẫn:** Văn bản → Loại văn bản
 - **Quyền:** `DOC.Document.Read` (Xem văn bản) để xem; `DOC.DocumentType.Manage` (Quản lý loại văn bản) để thêm, sửa, ngừng.
-- **Làm gì được:** khai báo danh mục loại với các cột **Mã loại**, **Ký hiệu**, **Tên loại**, **Thời hạn lưu (năm)**, **Trạng thái**.
+- **Làm gì được:** khai báo danh mục loại với các cột **Mã loại**, **Ký hiệu**, **Tên loại**, **Cách đánh số**, **Duyệt**, **Thời hạn lưu (năm)**, **Trạng thái**; cấu hình **Nơi đính kèm** ở bảng thứ hai.
 
 **Các bước – Thêm loại văn bản**
 
 1. Bấm **Thêm loại**.
 2. Nhập **Mã loại** (không đổi được sau khi tạo), **Tên loại**, **Ký hiệu** (dùng trong số văn bản, vd QĐ, CV, TTr).
 3. Nhập **Thời hạn lưu (năm)** từ 1 đến 100; để trống nếu lưu vĩnh viễn. Hạn lưu = ngày văn bản + số năm.
-4. Bấm **Lưu**. Muốn ngừng dùng một loại, gạt công tắc ở cuối dòng (không xóa loại).
+4. Chọn **Cách đánh số**:
+   - **Nhập tay** (mặc định): người soạn nhập số như trước.
+   - **Tự động theo mẫu**: nhập **Mẫu số** ghép từ `{so}` (số thứ tự, bắt buộc), `{nam}`, `{thang}`, `{ky_hieu}` (ký hiệu loại), `{don_vi}` (mã đơn vị quản lý). Ví dụ `{so}/{ky_hieu}-{don_vi}` → `12/QĐ-KCC`; ô **Ví dụ** hiện ngay bên dưới. Số tăng dần theo sổ (loại × hướng × năm), về 1 mỗi năm và **chỉ cấp lúc phát hành**, nên văn bản nháp bị bỏ không làm hở số. Văn bản đến vẫn nhập số gốc tay.
+   - **Không đánh số**: dùng cho biểu mẫu, bằng chứng không cần số.
+5. Chọn **Duyệt**: **Theo cấu hình chung** (như cấu hình duyệt văn bản ở Quản trị), **Luôn duyệt**, hoặc **Không duyệt** (trình là được duyệt và phát hành ngay). Nếu quản trị đã tắt duyệt toàn hệ thống thì không loại nào phải duyệt.
+6. Bấm **Lưu**. Muốn ngừng dùng một loại, gạt công tắc ở cuối dòng (không xóa loại). Đổi mẫu số không làm đổi số của văn bản đã phát hành.
+
+**Các bước – Cấu hình nơi đính kèm**
+
+Nơi đính kèm là ô **Văn bản** trong các biểu mẫu nghiệp vụ (hợp đồng, quyết định nhân sự, bằng cấp chứng chỉ, bằng chứng thử việc/thôi việc, đào tạo, báo giá, hợp đồng mua sắm, nghiệm thu, kiểm kê, mốc dự án).
+
+1. Ở bảng **Nơi đính kèm**, bấm **Thêm nơi đính kèm**.
+2. Chọn **Nơi đính kèm**, **Loại văn bản mặc định**, **Hướng** và nhập **Mẫu tên**, vd `Chứng chỉ – {ma_nv} {ten_nv}` (dùng được `{ma_nv}`, `{ten_nv}`, `{ma_ho_so}`, `{ngay}`).
+3. Bấm **Lưu**. Từ giờ, bấm **Tải tệp mới** ở nơi đó chỉ cần chọn tệp – xem mục *Tải tệp đính kèm* bên dưới. Gạt công tắc để ngừng; nơi ngừng hoặc chưa cấu hình dùng lại hộp thêm văn bản đầy đủ.
+
+### Tải tệp đính kèm từ biểu mẫu nghiệp vụ
+
+1. Trong biểu mẫu (vd thêm chứng chỉ), bấm **Tải tệp mới** cạnh ô **Văn bản**.
+2. Hộp **Tải tệp đính kèm** cho biết loại văn bản, hướng và cách đánh số sẽ dùng. Chọn tệp; **Tên / tiêu đề** gợi ý sẵn theo mẫu tên (để trống là dùng gợi ý). Mục **Thông tin khác** (thu gọn) cho nhập ngày văn bản, trích yếu, và số nếu loại là Nhập tay.
+3. Bấm **Lưu**. Hệ thống lưu văn bản vào Sổ văn bản (đơn vị quản lý = đơn vị chính của nhân viên của hồ sơ, không có thì đơn vị của bạn), tự trình duyệt và chọn luôn vào ô:
+   - **Không cần duyệt** → "Đã lưu và phát hành văn bản 12/CC-KCC." (có số nếu loại tự động).
+   - **Cần duyệt** → "Đã lưu và trình duyệt văn bản…"; duyệt xong văn bản tự phát hành và được cấp số.
+   - **Trình ký bắt buộc** → văn bản dừng ở Đã duyệt chờ ký số.
+   - Loại Nhập tay mà văn bản đi chưa có số → văn bản dừng ở Đã duyệt; nhập số ở Sổ văn bản rồi phát hành.
+
+Bạn chỉ cần quyền `DOC.Document.Create` (Tạo văn bản); việc trình và phát hành do hệ thống làm theo cấu hình.
 
 - **Trạng thái:** **Đang hoạt động**, **Ngừng sử dụng** (không chọn được khi thêm văn bản mới).
 
@@ -161,7 +186,7 @@ Trình đọc PDF (Adobe, Foxit…) kiểm được chữ ký số ở bảng **
 - Phải có ít nhất **một phiên bản tệp** mới trình duyệt được (AC08).
 - Nếu văn bản bị sửa sau khi đã duyệt, hệ thống không chuyển sang **Đã duyệt** – cần **trình lại**.
 - Duyệt, ký và phát hành là **các bước riêng**; ký là tùy chọn (AC08, BR-WF-02).
-- **Số, ký hiệu** nhập tay, không trùng trong sổ (loại × hướng) của cùng năm (năm lấy theo ngày văn bản) (FR-DOC-001).
+- **Số, ký hiệu** không trùng trong sổ (loại × hướng) của cùng năm (năm lấy theo ngày văn bản) (FR-DOC-001). Loại **Nhập tay** do người soạn nhập; loại **Tự động theo mẫu** do hệ thống cấp lúc phát hành, liên tiếp và không trùng kể cả khi nhiều người phát hành cùng lúc (TN-12).
 - Văn bản đến cần số, ngày văn bản và nơi gửi; văn bản đi cần số và ngày văn bản trước khi phát hành.
 - Tại một thời điểm chỉ có **một phiên bản hiện hành** – phiên bản số lớn nhất đang trong khoảng hiệu lực (FR-DOC-004).
 - Hệ thống kiểm tra mã toàn vẹn SHA-256 khi tải tệp; nếu tệp trong kho bị lệch, việc tải bị chặn (FR-DOC-005).
@@ -177,7 +202,9 @@ Trình đọc PDF (Adobe, Foxit…) kiểm được chữ ký số ở bảng **
 | Văn bản chưa có phiên bản tệp nào để trình duyệt (AC08). | Trình duyệt khi chưa có tệp. | Tải lên phiên bản tệp rồi trình lại. |
 | Số văn bản đã có trong sổ của loại này năm nay. | Trùng số trong cùng loại, cùng hướng, cùng năm. | Kiểm tra lại số, ký hiệu. |
 | Văn bản đến cần số, ngày văn bản và nơi gửi. | Thiếu thông tin bắt buộc của văn bản đến. | Bổ sung đủ ba trường. |
-| Văn bản đi cần số và ngày văn bản trước khi phát hành. | Phát hành văn bản đi chưa có số/ngày. | Bấm **Sửa thông tin văn bản**, nhập số và ngày, rồi phát hành. |
+| Văn bản đi cần số và ngày văn bản trước khi phát hành. | Phát hành văn bản đi chưa có số/ngày (loại Nhập tay). | Bấm **Sửa thông tin văn bản**, nhập số và ngày, rồi phát hành; hoặc đổi loại sang đánh số tự động. |
+| Mẫu số phải có {so} và chỉ dùng {so}, {nam}, {thang}, {ky_hieu}, {don_vi}. | Mẫu số thiếu `{so}` hoặc có ký hiệu lạ. | Sửa mẫu, vd `{so}/{ky_hieu}`. |
+| Nơi đính kèm này đã có cấu hình. | Thêm lần hai cùng một nơi đính kèm. | Sửa dòng đã có ở bảng Nơi đính kèm. |
 | Có số văn bản thì cần ngày văn bản (để xác định năm của sổ). | Nhập số nhưng bỏ trống ngày. | Nhập ngày văn bản. |
 | Chỉ ký số văn bản đã duyệt và chưa phát hành. | Bấm Ký số SmartCA khi văn bản còn nháp hoặc đã phát hành. | Trình duyệt xong rồi ký; văn bản đã phát hành muốn ký phải làm văn bản thay thế. |
 | Phiên bản mới nhất không phải PDF… | Tệp văn bản là Word/ảnh. | Chuyển sang PDF, tải lên khi văn bản còn nháp. |

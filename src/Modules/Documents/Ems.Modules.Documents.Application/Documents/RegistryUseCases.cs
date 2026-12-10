@@ -25,8 +25,8 @@ namespace Ems.Modules.Documents.Application.Documents;
 public sealed record ListDocumentTypesQuery(bool IncludeInactive) : IQuery<IReadOnlyList<DocumentTypeDto>>;
 
 [RequirePermission(DocumentPermissions.TypeManage)]
-public sealed record SaveDocumentTypeCommand(Guid? Id, byte[]? RowVersion, string Code, string Name, string Symbol, int? RetentionYears)
-    : ICommand<DocumentTypeDto>;
+public sealed record SaveDocumentTypeCommand(Guid? Id, byte[]? RowVersion, string Code, string Name, string Symbol, int? RetentionYears,
+    string? NumberMode = null, string? NumberPattern = null, string? ApprovalMode = null) : ICommand<DocumentTypeDto>;
 
 [RequirePermission(DocumentPermissions.TypeManage)]
 public sealed record SetDocumentTypeActiveCommand(Guid Id, byte[] RowVersion, bool Active) : ICommand<DocumentTypeDto>;
@@ -38,6 +38,9 @@ internal sealed class SaveDocumentTypeValidator : AbstractValidator<SaveDocument
         RuleFor(x => x.Code).RequiredText(30);
         RuleFor(x => x.Name).RequiredText(200);
         RuleFor(x => x.Symbol).RequiredText(20);
+        RuleFor(x => x.NumberMode).IsEnumName(typeof(DocumentTypeNumberMode), caseSensitive: true).When(x => x.NumberMode is not null);
+        RuleFor(x => x.ApprovalMode).IsEnumName(typeof(DocumentTypeApprovalMode), caseSensitive: true).When(x => x.ApprovalMode is not null);
+        RuleFor(x => x.NumberPattern).MaximumLength(100);
     }
 }
 
@@ -54,16 +57,24 @@ internal sealed class DocumentTypeHandlers(IDocumentsDbContext db, ICurrentUser 
         var code = command.Code.Trim();
         if (await db.DocumentTypes.AnyAsync(t => t.Code == code && t.Id != command.Id, cancellationToken))
             return Error.Conflict("DOC_TYPE_EXISTS", "Mã loại văn bản đã tồn tại.");
+        // TN-12: thiếu chế độ (client cũ) → giữ giá trị hiện có; loại mới mặc định nhập tay + theo cấu hình duyệt chung.
         DocumentType type;
+        var numberMode = command.NumberMode is { } nm ? Enum.Parse<DocumentTypeNumberMode>(nm) : DocumentTypeNumberMode.Manual;
+        var approvalMode = command.ApprovalMode is { } am ? Enum.Parse<DocumentTypeApprovalMode>(am) : DocumentTypeApprovalMode.Inherit;
         if (command.Id is { } id)
         {
             type = (await db.DocumentTypes.FirstOrDefaultAsync(t => t.Id == id, cancellationToken))!;
             if (type is null) return CommonErrors.NotFound(nameof(DocumentType));
             var version = db.CheckAndTrackVersion(type, command.RowVersion ?? []);
             if (version.IsFailure) return version.Error;
-            type.Update(command.Name, command.Symbol, command.RetentionYears); // mã loại không đổi (đã dùng trong văn bản)
+            if (command.NumberMode is null) numberMode = type.NumberMode;
+            var pattern = command.NumberMode is null ? type.NumberPattern : command.NumberPattern;
+            if (command.ApprovalMode is null) approvalMode = type.ApprovalMode;
+            command = command with { NumberPattern = pattern };
+            type.Update(command.Name, command.Symbol, command.RetentionYears, numberMode, command.NumberPattern, approvalMode); // mã loại không đổi
         }
-        else db.DocumentTypes.Add(type = DocumentType.Create(currentUser.CompanyId, code, command.Name, command.Symbol, command.RetentionYears));
+        else db.DocumentTypes.Add(type = DocumentType.Create(currentUser.CompanyId, code, command.Name, command.Symbol, command.RetentionYears, numberMode,
+            command.NumberPattern, approvalMode));
         await db.SaveChangesAsync(cancellationToken);
         return type.ToDto();
     }

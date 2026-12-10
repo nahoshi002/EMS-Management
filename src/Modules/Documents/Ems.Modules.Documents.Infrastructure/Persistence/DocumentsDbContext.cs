@@ -21,6 +21,7 @@ public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> opti
     public DbSet<DocumentDetail> DocumentDetails => Set<DocumentDetail>();
     public DbSet<DocumentAssignment> DocumentAssignments => Set<DocumentAssignment>();
     public DbSet<DocumentReadRequirement> DocumentReadRequirements => Set<DocumentReadRequirement>();
+    public DbSet<DocumentAttachmentProfile> DocumentAttachmentProfiles => Set<DocumentAttachmentProfile>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(DocumentsDbContext).Assembly);
@@ -49,6 +50,13 @@ internal sealed partial class DocumentTypeConfiguration
     partial void ConfigureCustom(EntityTypeBuilder<DocumentType> builder) => builder.HasCompanyUniqueIndex(nameof(DocumentType.Code));
 }
 
+// TN-12: mỗi nơi đính kèm một cấu hình; số thứ tự tự động tìm theo sổ.
+internal sealed partial class DocumentAttachmentProfileConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<DocumentAttachmentProfile> builder) =>
+        builder.HasCompanyUniqueIndex(nameof(DocumentAttachmentProfile.Context));
+}
+
 internal sealed partial class DocumentDetailConfiguration
 {
     partial void ConfigureCustom(EntityTypeBuilder<DocumentDetail> builder)
@@ -59,6 +67,7 @@ internal sealed partial class DocumentDetailConfiguration
             .HasFilter("[Document_Detail_Number] IS NOT NULL");
         builder.HasIndex(x => new { x.CompanyId, x.DepartmentId });
         builder.HasIndex(x => new { x.CompanyId, x.RetentionUntil });
+        builder.HasIndex(x => new { x.CompanyId, x.DocumentTypeId, x.Direction, x.BookYear, x.Sequence }).HasFilter("[Document_Detail_Sequence] IS NOT NULL");
     }
 }
 

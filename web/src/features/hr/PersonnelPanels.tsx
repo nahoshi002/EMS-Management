@@ -139,7 +139,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
           <Col span={12}><Form.Item name="effectiveFrom" label={tx.common.effectiveFrom} rules={required}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
           <Col span={12}><Form.Item name="effectiveTo" label={tx.common.effectiveTo}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
         </Row>
-        <Form.Item name="documentId" label={tx.shared.document} extra={tx.labels.trinhDuyetCanVanBanHop}><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document} extra={tx.labels.trinhDuyetCanVanBanHop}><DocumentSelect context="HR.Contract" subject={{ employeeId }} /></Form.Item>
       </FormModal>
       <ReasonModal
         open={terminating !== null}
@@ -262,7 +262,7 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
         <Form.Item name="type" label={tx.hr.decisionType} rules={required} extra={tx.shared.configuredHint}><Input /></Form.Item>
         <Form.Item name="number" label={tx.shared.number} rules={required}><Input /></Form.Item>
         <Form.Item name="effectiveDate" label={tx.hr.effectiveDate} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-        <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect context="HR.Decision" subject={{ employeeId }} /></Form.Item>
       </FormModal>
       <ReasonModal
         open={cancelling !== null}
@@ -365,7 +365,7 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
         invalidate={[key]}
         onClose={() => setCompleting(null)}
       >
-        <Form.Item name="evidenceDocumentId" label={tx.hr.evidence} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="evidenceDocumentId" label={tx.hr.evidence} rules={required}><DocumentSelect context="HR.OffboardingTask" subject={{ employeeId }} /></Form.Item>
       </FormModal>
       <ReasonModal
         open={waiving !== null}

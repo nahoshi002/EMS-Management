@@ -177,7 +177,7 @@ export function CommitmentsPage() {
         onClose={() => setCollecting(null)}
       >
         <Form.Item name="collectedOn" label={t.collectedOn} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-        <Form.Item name="evidenceDocumentId" label={t.evidence} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="evidenceDocumentId" label={t.evidence} rules={required}><DocumentSelect context="TRN.CommitmentCollection" /></Form.Item>
       </FormModal>
     </Card>
   );
@@ -252,7 +252,10 @@ function CommitmentModal({ editing, onClose }: { editing: View | 'new' | null; o
             <Form.Item name="currencyCode" label={tx.trn.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} /></Form.Item>
             <Form.Item name="startDate" label={t.startDate} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
           </Space>
-          <Form.Item name="signedDocumentId" label={t.signedDocument} extra={t.signedDocumentHint}><DocumentSelect /></Form.Item>
+          <Form.Item name="signedDocumentId" label={t.signedDocument} extra={t.signedDocumentHint}>
+            <DocumentSelect context="TRN.CommitmentSigned"
+              subject={current ? { employeeId: current.employeeId, employeeCode: current.employeeCode, employeeName: current.employeeName } : undefined} />
+          </Form.Item>
         </>
       )}
     </FormModal>

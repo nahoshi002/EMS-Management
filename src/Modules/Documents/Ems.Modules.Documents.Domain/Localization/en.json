@@ -13,8 +13,12 @@
   "Loại tệp '{0}' không được phép hoặc nội dung tệp không khớp loại đã khai báo.": "File type '{0}' is not allowed or the file content does not match the declared type.",
   "Loại tệp không được phép.": "File type not allowed.",
   "Loại văn bản đã ngừng sử dụng.": "The document type is discontinued.",
+  "Mẫu số phải có {so} và chỉ dùng {so}, {nam}, {thang}, {ky_hieu}, {don_vi}.": "The number pattern must contain {so} and use only {so}, {nam}, {thang}, {ky_hieu}, {don_vi}.",
   "Ngày hết hiệu lực phải sau ngày bắt đầu hiệu lực.": "The expiry date must be after the effective date.",
   "Ngày đến không được trước ngày văn bản.": "The received date cannot be before the document date.",
+  "Nơi đính kèm không có trong danh mục.": "The attachment location is not in the catalog.",
+  "Nơi đính kèm này chưa được cấu hình.": "This attachment location is not configured.",
+  "Nơi đính kèm này đã có cấu hình.": "This attachment location is already configured.",
   "Phiên bản mới nhất không phải PDF – chuyển tệp sang PDF trước khi ký số (tải PDF lên khi văn bản còn nháp).": "The latest version is not a PDF – convert the file to PDF before signing digitally (upload the PDF while the document is still a draft).",
   "Số phiên bản phải từ 1.": "The version number must be at least 1.",
   "Số văn bản đã có trong sổ của loại này năm nay.": "This document number already exists in this type's registry for this year.",
@@ -30,5 +34,7 @@
   "Văn bản phải được ký (ghi nhận đã ký hoặc ký số) trước khi phát hành.": "The document must be signed (recorded as signed or signed digitally) before publishing.",
   "Văn bản đang phải trình duyệt – trình duyệt trước rồi mới phát hành.": "The document requires approval – submit it for approval before publishing.",
   "Văn bản đi cần số và ngày văn bản trước khi phát hành.": "Outgoing documents need a number and document date before publishing.",
-  "Văn bản đến cần số, ngày văn bản và nơi gửi.": "Incoming documents need a number, document date and sender."
+  "Văn bản đã có số.": "The document already has a number.",
+  "Văn bản đến cần số, ngày văn bản và nơi gửi.": "Incoming documents need a number, document date and sender.",
+  "Đánh số tự động cần mẫu số, vd {so}/{ky_hieu}.": "Automatic numbering needs a number pattern, e.g. {so}/{ky_hieu}."
 }

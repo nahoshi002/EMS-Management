@@ -27,6 +27,15 @@ public sealed partial class DocumentType : CompanyEntity
 
     /// <summary>Document_Type_Status · nvarchar(30) · bắt buộc. Đang dùng / ngừng</summary>
     public DocumentTypeStatus Status { get; private set; }
+
+    /// <summary>Document_Type_Number_Mode · nvarchar(30) · bắt buộc. Cách đánh số: tự động theo mẫu / nhập tay / không đánh số</summary>
+    public DocumentTypeNumberMode NumberMode { get; private set; }
+
+    /// <summary>Document_Type_Number_Pattern · nvarchar(100) · không bắt buộc. Mẫu số tự động, vd {so}/{ky_hieu}-{don_vi}</summary>
+    public string? NumberPattern { get; private set; }
+
+    /// <summary>Document_Type_Approval_Mode · nvarchar(30) · bắt buộc. Duyệt: theo cấu hình chung / luôn duyệt / không duyệt</summary>
+    public DocumentTypeApprovalMode ApprovalMode { get; private set; }
 }
 
 /// <summary>Document_Type_Status. Ngừng thay cho xóa.</summary>
@@ -34,4 +43,20 @@ public enum DocumentTypeStatus
 {
     Active,
     Inactive,
+}
+
+/// <summary>Document_Type_Number_Mode. TN-12: nhập tay (mặc định, như trước) / tự động theo mẫu lúc phát hành / không đánh số.</summary>
+public enum DocumentTypeNumberMode
+{
+    Manual,
+    Auto,
+    None,
+}
+
+/// <summary>Document_Type_Approval_Mode. TN-12: theo cấu hình duyệt văn bản chung / luôn trình duyệt / không cần duyệt.</summary>
+public enum DocumentTypeApprovalMode
+{
+    Inherit,
+    Always,
+    Never,
 }

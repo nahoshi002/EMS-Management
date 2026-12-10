@@ -20,6 +20,9 @@ internal static partial class DocumentTypeMappings
         x.Symbol,
         x.RetentionYears,
         x.Status.ToString(),
+        x.NumberMode.ToString(),
+        x.NumberPattern,
+        x.ApprovalMode.ToString(),
         x.CreatedAt,
         x.UpdatedAt,
         Convert.ToBase64String(x.RowVersion));

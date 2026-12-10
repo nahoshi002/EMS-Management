@@ -413,7 +413,9 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
           <Form.Item name="validTo" label={tx.shared.validTo}><DatePicker format="DD/MM/YYYY" /></Form.Item>
           <Form.Item name="noExpiry" valuePropName="checked" label=" "><Checkbox>{tx.shared.noExpiry}</Checkbox></Form.Item>
         </Space>
-        <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document}>
+          <DocumentSelect context="TRN.CourseResult" subject={credentialOf ? { employeeId: credentialOf.enrollment.employeeId } : undefined} />
+        </Form.Item>
       </FormModal>
       <ReasonModal
         open={withdrawing !== null}

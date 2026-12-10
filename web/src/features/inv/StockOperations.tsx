@@ -607,7 +607,7 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
             invalidate={[['stockCount'], ['workflowTask'], ['workflowProgress']]}
             onClose={() => setSubmitting(false)}
           >
-            <Form.Item name="resultDocumentId" label={tx.inv.resultDocument}><DocumentSelect /></Form.Item>
+            <Form.Item name="resultDocumentId" label={tx.inv.resultDocument}><DocumentSelect context="INV.StockCount" /></Form.Item>
           </FormModal>
         </Space>
       )}

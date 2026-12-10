@@ -205,7 +205,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
             invalidate={[['project'], ['workflowTask'], ['workflowProgress']]}
             onClose={() => setAccepting(null)}
           >
-            <Form.Item name="documentId" label={tx.prj.evidence} rules={required}><DocumentSelect /></Form.Item>
+            <Form.Item name="documentId" label={tx.prj.evidence} rules={required}><DocumentSelect context="PRJ.MilestoneAcceptance" /></Form.Item>
             <Form.Item name="conclusion" label={tx.prj.conclusion} rules={required}><Input.TextArea rows={3} /></Form.Item>
           </FormModal>
           <Typography.Text type="secondary">{tx.common.updatedAt}: {formatDateTime(p.updatedAt ?? p.createdAt)}</Typography.Text>
