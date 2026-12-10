@@ -7,7 +7,9 @@
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
     "ghcr.io/devcontainers/features/powershell:1": {},
-    "ghcr.io/devcontainers/features/github-cli:1": {}
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    // .NET SDK cho phần mở rộng C# của trình soạn thảo (đọc mã, chạy test). Hệ thống vẫn chạy bằng docker compose như trước.
+    "ghcr.io/devcontainers/features/dotnet:2": { "version": "10.0" }
   },
   // SQL Server cần ≥ 2 GB RAM; dựng image .NET + Node cùng lúc → máy 4 lõi / 16 GB.
   "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },

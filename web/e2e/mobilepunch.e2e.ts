@@ -20,6 +20,10 @@ test('vùng chấm công và duyệt lượt chấm điện thoại ngoài vùng
   await m.getByLabel('Vĩ độ').fill('16.4674');
   await m.getByLabel('Kinh độ').fill('107.5905');
   await m.getByRole('button', { name: 'Lưu' }).click();
+  await expect(m).toBeHidden();
+  // Tìm theo mã: CSDL thử tích nhiều vùng từ các lần chạy trước, vùng mới có thể nằm ở trang sau.
+  await page.getByRole('searchbox', { name: 'Nhập mã hoặc tên…' }).fill(`GE${run}`);
+  await page.getByRole('searchbox', { name: 'Nhập mã hoặc tên…' }).press('Enter');
   const zoneRow = page.locator('.ant-table-tbody tr').filter({ hasText: `GE${run}` });
   await expect(zoneRow).toContainText('200 m');
   await expect(zoneRow).toContainText('Đang dùng');
