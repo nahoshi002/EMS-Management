@@ -15090,6 +15090,7 @@ export interface paths {
                 query: {
                     Attendance_Period_ID: string;
                     Search?: string;
+                    Department_ID?: string;
                     Page_Number?: number;
                     Page_Size?: number;
                 };
@@ -15107,6 +15108,45 @@ export interface paths {
                     content: {
                         "application/json": components["schemas"]["AttendanceGridDto"];
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Attendance/Grid/File": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải bảng công dạng lưới của kỳ (Format=xlsx|pdf|csv) – mỗi dòng một nhân viên, mỗi cột một ngày, ký hiệu ✓ M T V P NT */
+        get: {
+            parameters: {
+                query: {
+                    Attendance_Period_ID: string;
+                    Search?: string;
+                    Department_ID?: string;
+                    Format?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };

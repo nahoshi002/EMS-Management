@@ -118,9 +118,20 @@ public sealed class TimeAttendanceModule : IModule
                 (await sender.Send(new ListAttendancesQuery(p.ToPageRequest(), p.PeriodId, p.EmployeeId, p.From, p.To, p.Status, p.Search), ct)).ToOk(http))
             .WithSummary("API-TIME-01 · Công ngày trong phạm vi quyền");
         attendance.MapGet("/Grid", async ([FromQuery(Name = "Attendance_Period_ID")] Guid periodId, [FromQuery(Name = "Search")] string? search,
-                [FromQuery(Name = "Page_Number")] int? pageNumber, [FromQuery(Name = "Page_Size")] int? pageSize, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new GetAttendanceGridQuery(periodId, search, pageNumber, pageSize), ct)).ToOk(http))
+                [FromQuery(Name = "Department_ID")] Guid? departmentId, [FromQuery(Name = "Page_Number")] int? pageNumber, [FromQuery(Name = "Page_Size")] int? pageSize,
+                ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetAttendanceGridQuery(periodId, search, pageNumber, pageSize, departmentId), ct)).ToOk(http))
             .WithSummary("Bảng công dạng lưới theo kỳ: mỗi dòng một nhân viên, mỗi ô một ngày (chỉ hiển thị)");
+        attendance.MapGet("/Grid/File", async ([FromQuery(Name = "Attendance_Period_ID")] Guid periodId, [FromQuery(Name = "Search")] string? search,
+                [FromQuery(Name = "Department_ID")] Guid? departmentId, [FromQuery(Name = "Format")] string? format, ISender sender, HttpContext http, CancellationToken ct) =>
+            {
+                if (!ReportFiles.TryParse(format ?? "xlsx", out var file) || file is not { } f) return ReportFiles.Invalid(http);
+                var result = await sender.Send(new GetAttendanceGridQuery(periodId, search, null, null, departmentId, Export: true), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                return ReportFiles.File(http, f, () => AttendanceGridDocument.Csv(result.Value), () => AttendanceGridDocument.Build(result.Value),
+                    $"bang-cong-luoi-{result.Value.PeriodCode}");
+            })
+            .WithSummary("Tải bảng công dạng lưới của kỳ (Format=xlsx|pdf|csv) – mỗi dòng một nhân viên, mỗi cột một ngày, ký hiệu ✓ M T V P NT");
         attendance.MapPost("/", async (CreateManualAttendanceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateManualAttendanceCommand(b.EmployeeId, b.WorkDate, b.WorkedMinutes), ct))
                 .ToCreated(http, a => $"{Prefix}/Attendance/{a.Id}"))

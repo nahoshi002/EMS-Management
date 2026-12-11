@@ -13,7 +13,7 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useAttendancePeriodOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, ExportButton, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
-import { EmployeeSelect } from '@/shared/pickers';
+import { DepartmentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -203,6 +203,7 @@ export function AttendancePage() {
   // Chế độ xem (2026-12-11): danh sách ngày công hoặc lưới theo kỳ; trình duyệt nhớ lựa chọn.
   const [view, setView] = useState<'list' | 'grid'>(() => (localStorage.getItem('ems.attendance.view') === 'grid' ? 'grid' : 'list'));
   const [gridSearch, setGridSearch] = useState('');
+  const [gridDepartment, setGridDepartment] = useState<string | null>(null);
   const changeView = (v: 'list' | 'grid') => {
     setView(v);
     localStorage.setItem('ems.attendance.view', v);
@@ -244,13 +245,18 @@ export function AttendancePage() {
             <div className="ems-toolbar-filters">
               <Select showSearch filterOption={filterOption} placeholder={tx.time.period} style={{ width: 180 }} options={periods.options} value={periodId}
                 onChange={(v) => setPeriodId(v)} />
+              <div style={{ width: 240 }}><DepartmentSelect allowClear placeholder={tx.time.grid.department} value={gridDepartment} onChange={(v) => setGridDepartment(v ?? null)} /></div>
               <Input.Search allowClear placeholder={tx.time.grid.search} style={{ width: 260 }} onSearch={(v) => setGridSearch(v.trim())} />
             </div>
             <div className="ems-toolbar-actions">
-              <ExportButton type="Attendance" params={{ Attendance_Period_ID: periodId }} />
+              {/* Tệp lưới (2026-12-11): xlsx/pdf theo thể thức báo cáo, mỗi cột một ngày – cùng bộ lọc với màn hình. */}
+              {periodId && (
+                <ReportFileButtons path="/api/v1/Attendance/Grid/File" name="bang-cong-luoi"
+                  params={{ Attendance_Period_ID: periodId, Department_ID: gridDepartment, Search: gridSearch }} />
+              )}
             </div>
           </div>
-          {periodId ? <AttendanceGrid periodId={periodId} search={gridSearch} onOpen={setViewing} /> : <PickPeriodNotice />}
+          {periodId ? <AttendanceGrid periodId={periodId} search={gridSearch} departmentId={gridDepartment} onOpen={setViewing} /> : <PickPeriodNotice />}
         </>
       ) : (<>
       <div className="ems-toolbar">

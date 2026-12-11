@@ -128,6 +128,7 @@ export const enC: DictPart<'trn' | 'time' | 'pay' | 'fin' | 'pur' | 'inv'> = {
       viewList: 'List',
       viewGrid: 'Period grid',
       search: 'Search employee code or name',
+      department: 'Department',
       employee: 'Employee',
       worked: 'Worked',
       overtime: 'Overtime',

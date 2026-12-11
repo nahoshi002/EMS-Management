@@ -224,7 +224,8 @@ public sealed partial class OfficeDocumentWriter(IOptions<PdfFontOptions> fonts)
 
     /// <summary>
     /// Chia bề ngang theo độ dài nội dung (tiêu đề tối đa 16 ký tự, dài hơn thì xuống dòng). Bảng hẹp hơn trang: cột số/ngày chỉ rộng vừa đủ, phần dư dồn
-    /// cho cột chữ (2026-11-28); bảng rộng: chia tỷ lệ, mỗi cột 5–45%.
+    /// cho cột chữ (2026-11-28); bảng rộng: chia tỷ lệ, mỗi cột 5–45% (trên 20 cột, vd bảng công lưới mỗi cột một ngày: sàn hạ xuống 1/số cột để cột
+    /// chữ như họ tên không bị ép bằng cột ký hiệu – 2026-12-11).
     /// </summary>
     private static IEnumerable<double> Widths(DocumentSection part, double total)
     {
@@ -236,7 +237,10 @@ public sealed partial class OfficeDocumentWriter(IOptions<PdfFontOptions> fonts)
         var natural = lengths.Select((l, c) => Math.Max(l * 6.2 + 8, kinds[c] == CellKind.Text ? 0 : 56)).ToList(); // điểm/ký tự ở cỡ 11–12 + đệm ô; số/ngày ≥ 20 mm
         if (natural.Sum() >= total)
         {
-            var shares = lengths.Select(l => Math.Clamp(l / lengths.Sum(), 0.05, 0.45)).ToList();
+            var floor = Math.Min(0.05, 1.0 / columns.Count);
+            // Trên 20 cột: cột chữ (mã, họ tên) được trọng số gấp 2,4 để không bị ép bằng các cột ký hiệu hẹp.
+            var weighted = lengths.Select((l, c) => columns.Count > 20 && kinds[c] == CellKind.Text && l > 4 ? l * 2.4 : l).ToList();
+            var shares = weighted.Select(l => Math.Clamp(l / weighted.Sum(), floor, 0.45)).ToList();
             var scale = 1 / shares.Sum();
             return shares.Select(s => s * scale * total);
         }

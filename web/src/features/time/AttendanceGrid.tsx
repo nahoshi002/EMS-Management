@@ -39,14 +39,21 @@ function useToneColors() {
  * Bảng công dạng lưới theo kỳ (2026-12-11, chỉ hiển thị – FR-TIME-003 không đổi): mỗi dòng một nhân viên, mỗi cột một ngày; ô ghi ký hiệu trạng thái,
  * rê chuột xem ca, giờ vào–ra, muộn/sớm; bấm ô mở chi tiết ngày công. Cuối dòng cộng giờ công, làm thêm và số ngày theo ký hiệu.
  */
-export function AttendanceGrid({ periodId, search, onOpen }: { periodId: string; search: string; onOpen: (attendanceId: string) => void }) {
+export function AttendanceGrid({ periodId, search, departmentId, onOpen }: {
+  periodId: string; search: string; departmentId?: string | null; onOpen: (attendanceId: string) => void;
+}) {
   const { token } = antdTheme.useToken();
   const colors = useToneColors();
   const [page, setPage] = useState({ number: 1, size: 20 });
   const q = useQuery({
-    queryKey: ['attendance', 'grid', periodId, search, page.number, page.size],
+    queryKey: ['attendance', 'grid', periodId, search, departmentId, page.number, page.size],
     queryFn: () => unwrap(api.GET('/api/v1/Attendance/Grid', {
-      params: { query: { Attendance_Period_ID: periodId, ...(search ? { Search: search } : {}), Page_Number: page.number, Page_Size: page.size } },
+      params: {
+        query: {
+          Attendance_Period_ID: periodId, ...(search ? { Search: search } : {}), ...(departmentId ? { Department_ID: departmentId } : {}),
+          Page_Number: page.number, Page_Size: page.size,
+        },
+      },
     })),
   });
   const grid: Grid | undefined = q.data;

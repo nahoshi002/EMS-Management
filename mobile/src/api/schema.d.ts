@@ -15077,6 +15077,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Attendance/Grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng công dạng lưới theo kỳ: mỗi dòng một nhân viên, mỗi ô một ngày (chỉ hiển thị) */
+        get: {
+            parameters: {
+                query: {
+                    Attendance_Period_ID: string;
+                    Search?: string;
+                    Department_ID?: string;
+                    Page_Number?: number;
+                    Page_Size?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttendanceGridDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Attendance/Grid/File": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải bảng công dạng lưới của kỳ (Format=xlsx|pdf|csv) – mỗi dòng một nhân viên, mỗi cột một ngày, ký hiệu ✓ M T V P NT */
+        get: {
+            parameters: {
+                query: {
+                    Attendance_Period_ID: string;
+                    Search?: string;
+                    Department_ID?: string;
+                    Format?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Attendance/{id}": {
         parameters: {
             query?: never;
@@ -27981,6 +28062,36 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        AttendanceGridDto: {
+            /** Format: uuid */
+            periodId: string;
+            periodCode: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            rows: components["schemas"]["AttendanceGridRowDto"][];
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            totalCount: number;
+        };
+        AttendanceGridRowDto: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            days: components["schemas"]["AttendanceListItemDto"][];
+            /** Format: int32 */
+            workedMinutes: number;
+            /** Format: int32 */
+            overtimeMinutes: number;
+            statusCounts: {
+                [key: string]: number;
+            };
         };
         AttendanceListItemDto: {
             /** Format: uuid */

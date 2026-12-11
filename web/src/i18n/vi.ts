@@ -1622,6 +1622,7 @@ export const vi = {
       viewList: 'Danh sách',
       viewGrid: 'Lưới theo kỳ',
       search: 'Tìm mã hoặc tên nhân viên',
+      department: 'Khoa / phòng',
       employee: 'Nhân viên',
       worked: 'Giờ công',
       overtime: 'Làm thêm',

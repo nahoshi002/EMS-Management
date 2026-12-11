@@ -203,6 +203,38 @@ public sealed class TimeAttendanceTests : IDisposable
         var paged = (await _app.Send(new GetAttendanceGridQuery(period.Id, null, 2, 1))).Value;
         Assert.Equal(("NV02", 2), (Assert.Single(paged.Rows).EmployeeCode, paged.TotalCount));
         Assert.Equal(Ems.SharedKernel.Results.ErrorType.NotFound, (await _app.Send(new GetAttendanceGridQuery(Guid.NewGuid(), null, null, null))).Error.Type);
+
+        // Tệp lưới: mỗi dòng một nhân viên, cột ngày ghi ký hiệu, cuối dòng tổng giờ và số ngày; lấy hết không phân trang và ghi nhật ký xuất.
+        var all = (await _app.Send(new GetAttendanceGridQuery(period.Id, null, null, 1, Export: true))).Value;
+        Assert.Equal(2, all.Rows.Count);
+        Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(l => l.ResourceType == "Attendance_Grid" && l.Action == "Export")));
+        var table = AttendanceGridDocument.Build(all).Sections.Single().Table;
+        Assert.Equal(2 + 30 + 2 + 6, table.Columns.Count);
+        Assert.Equal(("05", "Giờ công", "X"), (table.Columns[2 + 4], table.Columns[2 + 30], table.Columns[2 + 32]));
+        var nv01 = table.Rows[0];
+        Assert.Equal(("NV01", "X", "M", "", "15.33", "1", "1"), (nv01[0], nv01[2 + 4], nv01[2 + 5], nv01[2 + 6], nv01[2 + 30], nv01[2 + 32], nv01[2 + 33]));
+        Assert.Contains("NV01", Encoding.UTF8.GetString(AttendanceGridDocument.Csv(all)));
+    }
+
+    [Fact]
+    public async Task Attendance_grid_filters_by_primary_department()
+    {
+        var unit = (await _app.Send(new Ems.Modules.Organization.Application.Departments.CreateDepartmentCommand("KN", "Khoa Nội", null, null, new DateOnly(2020, 1, 1), null, null))).Value.Id;
+        await _app.ApproveAsync("Department", unit);
+        var position = (await _app.Send(new Ems.Modules.Organization.Application.Positions.CreatePositionCommand(unit, "DD", "Điều dưỡng", 5, null))).Value.Id;
+        var inside = await Employee("NV01");
+        await _app.Send(new CreateAssignmentCommand(inside, position, unit, true, new DateOnly(2025, 1, 1), null));
+        await _app.ApproveAsync("Employee", inside);
+        var outside = await Employee("NV02");
+        await _app.Send(new AssignShiftsCommand([inside, outside], await Shift(), D(5), D(5)));
+        var period = await Period();
+        await Calculate(period.Id);
+
+        var all = (await _app.Send(new GetAttendanceGridQuery(period.Id, null, null, null))).Value;
+        Assert.Equal(2, all.TotalCount);
+        var filtered = (await _app.Send(new GetAttendanceGridQuery(period.Id, null, null, null, unit))).Value;
+        Assert.Equal("NV01", Assert.Single(filtered.Rows).EmployeeCode);
+        Assert.Empty((await _app.Send(new GetAttendanceGridQuery(period.Id, null, null, null, Guid.NewGuid()))).Value.Rows);
     }
 
     [Fact]

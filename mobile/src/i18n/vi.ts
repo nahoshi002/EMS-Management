@@ -348,7 +348,20 @@ export const vi = {
     sent: 'Đã gửi giải trình để duyệt.',
     invalidHours: 'Số giờ không hợp lệ (0–24).',
     pending: 'Đang chờ duyệt',
-    statuses: { Draft: 'Nháp', Calculated: 'Đã tính', Confirmed: 'Đã xác nhận', Locked: 'Đã khóa', Approved: 'Đã duyệt' } as Record<string, string>,
+    statuses: {
+      Draft: 'Nháp', Calculated: 'Đã tính', Confirmed: 'Đã xác nhận', Locked: 'Đã khóa', Approved: 'Đã duyệt',
+      Present: 'Đủ công', Late_Or_Early: 'Muộn / về sớm', Incomplete: 'Thiếu lượt', Absent: 'Vắng', Leave: 'Nghỉ phép',
+    } as Record<string, string>,
+    // Lịch công tháng (2026-12-11) – cùng ký hiệu với bảng công dạng lưới trên web.
+    symbols: { Present: '✓', Late_Or_Early: 'M', Incomplete: 'T', Absent: 'V', Leave: 'P', Manual: 'NT' } as Record<string, string>,
+    symbolNames: {
+      Present: 'Đủ công', Late_Or_Early: 'Muộn / về sớm', Incomplete: 'Thiếu lượt', Absent: 'Vắng', Leave: 'Nghỉ phép', Manual: 'Công nhập tay',
+    } as Record<string, string>,
+    calendarHint: 'Chạm vào một ngày để xem chi tiết; chạm lại để xem cả tháng.',
+    showAll: 'Xem cả tháng',
+    clock: (inTime: string, outTime: string) => `Vào ${inTime} · Ra ${outTime}`,
+    lateEarly: (late: number, early: number) => [late > 0 ? `muộn ${late} phút` : '', early > 0 ? `sớm ${early} phút` : ''].filter(Boolean).join(' · '),
+    shift: (code: string) => `Ca ${code}`,
   },
   timesheet: {
     title: 'Giờ làm dự án',

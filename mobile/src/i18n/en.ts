@@ -434,7 +434,17 @@ export const en: Vi = {
     sent: 'Explanation submitted for approval.',
     invalidHours: 'Invalid hours (0–24).',
     pending: 'Awaiting approval',
-    statuses: { Draft: 'Draft', Calculated: 'Calculated', Confirmed: 'Confirmed', Locked: 'Locked', Approved: 'Approved' },
+    statuses: {
+      Draft: 'Draft', Calculated: 'Calculated', Confirmed: 'Confirmed', Locked: 'Locked', Approved: 'Approved',
+      Present: 'Present', Late_Or_Early: 'Late / left early', Incomplete: 'Missing punch', Absent: 'Absent', Leave: 'On leave',
+    },
+    symbols: { Present: '✓', Late_Or_Early: 'L', Incomplete: 'I', Absent: 'A', Leave: 'LV', Manual: 'MN' },
+    symbolNames: { Present: 'Present', Late_Or_Early: 'Late / left early', Incomplete: 'Missing punch', Absent: 'Absent', Leave: 'On leave', Manual: 'Manual entry' },
+    calendarHint: 'Tap a day to see its details; tap again to see the whole month.',
+    showAll: 'Show whole month',
+    clock: (inTime, outTime) => `In ${inTime} · Out ${outTime}`,
+    lateEarly: (late, early) => [late > 0 ? `late ${late} min` : '', early > 0 ? `early ${early} min` : ''].filter(Boolean).join(' · '),
+    shift: (code) => `Shift ${code}`,
   },
   timesheet: {
     title: 'Project timesheets',

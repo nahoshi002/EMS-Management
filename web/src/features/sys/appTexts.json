@@ -287,6 +287,10 @@
     "vi": "Giải trình / điều chỉnh",
     "en": "Explain / adjust"
   },
+  "attendance.calendarHint": {
+    "vi": "Chạm vào một ngày để xem chi tiết; chạm lại để xem cả tháng.",
+    "en": "Tap a day to see its details; tap again to see the whole month."
+  },
   "attendance.hours": {
     "vi": "Số giờ công đề nghị (vd 8 hoặc 7.5)",
     "en": "Proposed worked hours (e.g. 8 or 7.5)"
@@ -327,6 +331,14 @@
     "vi": "Đã gửi giải trình để duyệt.",
     "en": "Explanation submitted for approval."
   },
+  "attendance.showAll": {
+    "vi": "Xem cả tháng",
+    "en": "Show whole month"
+  },
+  "attendance.statuses.Absent": {
+    "vi": "Vắng",
+    "en": "Absent"
+  },
   "attendance.statuses.Approved": {
     "vi": "Đã duyệt",
     "en": "Approved"
@@ -343,9 +355,73 @@
     "vi": "Nháp",
     "en": "Draft"
   },
+  "attendance.statuses.Incomplete": {
+    "vi": "Thiếu lượt",
+    "en": "Missing punch"
+  },
+  "attendance.statuses.Late_Or_Early": {
+    "vi": "Muộn / về sớm",
+    "en": "Late / left early"
+  },
+  "attendance.statuses.Leave": {
+    "vi": "Nghỉ phép",
+    "en": "On leave"
+  },
   "attendance.statuses.Locked": {
     "vi": "Đã khóa",
     "en": "Locked"
+  },
+  "attendance.statuses.Present": {
+    "vi": "Đủ công",
+    "en": "Present"
+  },
+  "attendance.symbolNames.Absent": {
+    "vi": "Vắng",
+    "en": "Absent"
+  },
+  "attendance.symbolNames.Incomplete": {
+    "vi": "Thiếu lượt",
+    "en": "Missing punch"
+  },
+  "attendance.symbolNames.Late_Or_Early": {
+    "vi": "Muộn / về sớm",
+    "en": "Late / left early"
+  },
+  "attendance.symbolNames.Leave": {
+    "vi": "Nghỉ phép",
+    "en": "On leave"
+  },
+  "attendance.symbolNames.Manual": {
+    "vi": "Công nhập tay",
+    "en": "Manual entry"
+  },
+  "attendance.symbolNames.Present": {
+    "vi": "Đủ công",
+    "en": "Present"
+  },
+  "attendance.symbols.Absent": {
+    "vi": "V",
+    "en": "A"
+  },
+  "attendance.symbols.Incomplete": {
+    "vi": "T",
+    "en": "I"
+  },
+  "attendance.symbols.Late_Or_Early": {
+    "vi": "M",
+    "en": "L"
+  },
+  "attendance.symbols.Leave": {
+    "vi": "P",
+    "en": "LV"
+  },
+  "attendance.symbols.Manual": {
+    "vi": "NT",
+    "en": "MN"
+  },
+  "attendance.symbols.Present": {
+    "vi": "✓",
+    "en": "✓"
   },
   "attendance.title": {
     "vi": "Công của tôi",

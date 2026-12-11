@@ -148,7 +148,10 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
   - App chỉ gửi các trường đã đổi, kèm lý do, rồi trình duyệt ngay.
   - Hồ sơ chỉ đổi khi Nhân sự duyệt.
   - Đề nghị cần chứng từ (vd đổi họ tên) được giữ ở nháp: tải chứng từ trên web rồi trình. Đề nghị nháp có nút **Hủy đề nghị**.
-- **Công của tôi:** công từng ngày theo tháng (nút tháng trước / tháng sau), tổng ngày công và giờ.
+- **Công của tôi:** công từng ngày theo tháng (nút tháng trước / tháng sau), tổng ngày công và giờ. Từ 2026-12-11 có **lịch tháng** (tuần bắt đầu
+  thứ Hai) dùng cùng ký hiệu với bảng công lưới trên web (✓ đủ công, M muộn/về sớm, T thiếu lượt, V vắng, P nghỉ phép, NT công nhập tay), dưới lịch
+  đếm số ngày theo ký hiệu. Chạm một ngày để chỉ xem ngày đó, chạm lại hoặc bấm **Xem cả tháng** để xem lại cả tháng. Mỗi ngày ghi ca, giờ vào/ra và
+  số phút muộn/sớm.
   - **Giải trình / điều chỉnh** một ngày: nhập số giờ đề nghị và lý do, rồi gửi duyệt.
   - Công chỉ đổi khi giải trình được duyệt. Kỳ đã khóa thì máy chủ báo lỗi.
 - **Giờ làm dự án:**

@@ -29,9 +29,13 @@ public sealed record ListAttendancesQuery(PageRequest Page, Guid? PeriodId, Guid
 [RequirePermission(TimePermissions.AttendanceRead)]
 public sealed record GetAttendanceQuery(Guid Id) : IQuery<AttendanceDetailDto>;
 
-/// <summary>Bảng công lưới theo kỳ (2026-12-11): nhân viên có ngày công trong kỳ, trong phạm vi quyền, sắp theo mã; Search theo mã/họ tên.</summary>
+/// <summary>
+/// Bảng công lưới theo kỳ (2026-12-11): nhân viên có ngày công trong kỳ, trong phạm vi quyền, sắp theo mã; Search theo mã/họ tên; DepartmentId =
+/// nhân viên có đơn vị công tác chính là đơn vị đó vào ngày đầu hoặc ngày cuối kỳ. Export = lấy hết (không phân trang) và ghi nhật ký xuất.
+/// </summary>
 [RequirePermission(TimePermissions.AttendanceRead)]
-public sealed record GetAttendanceGridQuery(Guid PeriodId, string? Search, int? PageNumber, int? PageSize) : IQuery<AttendanceGridDto>;
+public sealed record GetAttendanceGridQuery(Guid PeriodId, string? Search, int? PageNumber, int? PageSize, Guid? DepartmentId = null, bool Export = false)
+    : IQuery<AttendanceGridDto>;
 
 /// <summary>API-TIME-02: công nhập tay (nháp) vào kỳ đang mở chứa ngày công.</summary>
 [RequirePermission(TimePermissions.AttendanceCreate)]
@@ -107,14 +111,18 @@ internal sealed class AttendanceHandlers(
         var allowed = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
         var search = query.Search?.Trim();
         var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
+        var members = query.DepartmentId is not { } department ? null
+            : (await humanResource.GetPrimaryEmployeeIdsAsync(department, period.StartDate, cancellationToken))
+                .Union(await humanResource.GetPrimaryEmployeeIdsAsync(department, period.EndDate, cancellationToken)).ToList();
         var employeeIds = await db.Attendances.AsNoTracking()
             .Where(a => a.PeriodId == period.Id)
             .WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId))
             .WhereIf(people is not null, a => people!.Contains(a.EmployeeId))
+            .WhereIf(members is not null, a => members!.Contains(a.EmployeeId))
             .Select(a => a.EmployeeId).Distinct().ToListAsync(cancellationToken);
         var contacts = (await humanResource.GetEmployeeContactsAsync(employeeIds, period.EndDate, cancellationToken)).ToDictionary(c => c.EmployeeId);
         var ordered = employeeIds.OrderBy(id => contacts.TryGetValue(id, out var c) ? c.Code : "\uffff", StringComparer.Ordinal).ThenBy(id => id).ToList();
-        var paging = new PageRequest(query.PageNumber, query.PageSize ?? 20);
+        var paging = query.Export ? PageRequest.ForExport(Math.Max(1, ordered.Count), null, null) : new PageRequest(query.PageNumber, query.PageSize ?? 20);
         var pageIds = ordered.Skip(paging.Skip).Take(paging.PageSize).ToList();
 
         var rows = await db.Attendances.AsNoTracking().Where(a => a.PeriodId == period.Id && pageIds.Contains(a.EmployeeId))
@@ -127,6 +135,11 @@ internal sealed class AttendanceHandlers(
             return new AttendanceGridRowDto(id, c?.Code ?? "", c?.Name ?? "", days, days.Sum(d => d.WorkedMinutes), days.Sum(d => d.ApprovedOvertimeMinutes),
                 days.GroupBy(d => d.Status).ToDictionary(g => g.Key, g => g.Count()));
         }).ToList();
+        if (query.Export)
+        {
+            db.RecordAccess("Attendance_Grid", period.Id, "Export", new { period.Code, period.VersionNumber, query.DepartmentId, Rows = grid.Count });
+            await db.SaveChangesAsync(cancellationToken);
+        }
         return new AttendanceGridDto(period.Id, period.Code, period.StartDate, period.EndDate, grid, paging.PageNumber, paging.PageSize, ordered.Count);
     }
 

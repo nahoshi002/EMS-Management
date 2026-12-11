@@ -17,8 +17,8 @@ Phân hệ Chấm công ghi nhận ai làm ca nào và thực tế có mặt bao
 - **Làm gì được:** lọc theo **Kỳ công**, nhân viên, khoảng ngày, **Trạng thái**; cột **Ngày công**, **Nhân viên**, **Ca**, **Giờ vào**, **Giờ ra**
   (biểu tượng cho biết nguồn: máy chấm công / app / nhập tệp; chữ đỏ khi đi muộn / về sớm; **Thiếu** khi không có lượt; lượt sang ngày sau hiện kèm ngày),
   **Muộn / sớm** (số phút), **Giờ công**, **Làm thêm đã duyệt**, **Kỳ công**, **Nguồn số liệu**, **Trạng thái**. Bấm **Chi tiết** để xem **Bộ quy tắc**, **Ngoài ca (phút)**, **Đi muộn (phút)**, **Về sớm (phút)**, lượt chấm và danh sách **Giải trình**.
-- **Lưới theo kỳ** (2026-12-11): bấm **Lưới theo kỳ** ở đầu trang (trình duyệt nhớ lựa chọn), chọn **Kỳ công** (mặc định kỳ đầu danh sách), tìm theo
-  mã/tên nhân viên. Mỗi dòng một nhân viên (sắp theo mã), mỗi cột một ngày của kỳ (thứ bảy, chủ nhật tô nền nhạt). Ô ghi ký hiệu:
+- **Lưới theo kỳ** (2026-12-11): bấm **Lưới theo kỳ** ở đầu trang (trình duyệt nhớ lựa chọn), chọn **Kỳ công** (mặc định kỳ đầu danh sách), lọc
+  **Khoa / phòng** (nhân viên có đơn vị công tác chính là khoa đó vào ngày đầu hoặc ngày cuối kỳ – trưởng khoa xem nhanh cả khoa), tìm theo mã/tên nhân viên. Mỗi dòng một nhân viên (sắp theo mã), mỗi cột một ngày của kỳ (thứ bảy, chủ nhật tô nền nhạt). Ô ghi ký hiệu:
 
 | Ký hiệu | Ý nghĩa |
 | --- | --- |
@@ -31,6 +31,9 @@ Phân hệ Chấm công ghi nhận ai làm ca nào và thực tế có mặt bao
 
   Rê chuột vào ô để xem ca, giờ vào → giờ ra, giờ công, số phút muộn/sớm; ô có viền nét đứt là công đang chờ duyệt; bấm ô để mở **Chi tiết** ngày công.
   Cuối dòng là tổng **Giờ công**, **Làm thêm** đã duyệt và số ngày theo từng ký hiệu. Ô trống = ngày không có ca.
+  Nút **Tải Excel** / **Tải PDF** tải đúng lưới đang xem (cùng kỳ, khoa/phòng, từ khóa; lấy đủ mọi trang): mỗi dòng một nhân viên, mỗi cột một ngày,
+  cuối dòng tổng giờ và số ngày theo ký hiệu; PDF theo thể thức báo cáo (khổ ngang, khối ký). Trong tệp, ngày đủ công ghi **X** (phông chữ văn bản
+  hành chính không có dấu ✓), các ký hiệu khác giữ nguyên. Mỗi lần tải được ghi nhật ký truy cập. Bệnh viện có mẫu bảng công riêng thì gửi để chỉnh.
 - **Số liệu lấy từ đâu** (2026-12-10). Lượt chấm có thể đến từ nhiều nguồn; màn hình ghi rõ từng nguồn:
 
 | Nguồn số liệu (cột trong danh sách) | Ý nghĩa |

@@ -168,7 +168,7 @@ public sealed partial class OfficeDocumentWriter
             section.AddParagraph("(Không có số liệu)").Format.Font.Italic = true;
             return;
         }
-        var size = columns.Count <= 5 ? 12 : columns.Count <= WideColumns ? 11 : 10;
+        var size = columns.Count <= 5 ? 12 : columns.Count <= WideColumns ? 11 : columns.Count <= 20 ? 10 : 8; // > 20 cột: bảng lưới theo ngày
         var table = section.AddTable();
         table.Borders.Width = Unit.FromPoint(0.5);
         table.Format.Font.Size = size;

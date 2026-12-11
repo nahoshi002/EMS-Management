@@ -1,5 +1,6 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { monthRange, hoursToMinutes, shiftMonth } from '@/app/attendance';
+import { calendarCells, dayKey, monthRange, hoursToMinutes, shiftMonth } from '@/app/attendance';
+import { todayVn } from '@/lib/dates';
 import { delegationRange } from '@/app/delegations';
 import { parseVnDateTime } from '@/app/incidents';
 import { changedFields } from '@/app/requests';
@@ -108,6 +109,30 @@ it('đề nghị sửa thông tin: chỉ gửi trường đổi rồi trình duy
   expect(calls.filter((c) => c.path === '/api/v1/Employee_Change_Request/cr1/Submit')).toHaveLength(1); // không trình thêm
 });
 
+it('công của tôi: lịch tháng có ký hiệu, chạm ngày chỉ hiện ngày đó kèm giờ vào/ra và muộn/sớm (2026-12-11)', async () => {
+  permissions = ['TIME.Attendance.Read'];
+  const month = todayVn().slice(0, 7);
+  const day = (id: string, d: string, status: string, extra: object = {}) => ({
+    id, employeeId: 'e1', shiftAssignmentId: null, periodId: 'p1', workDate: `${month}-${d}`, workedMinutes: 480, approvedOvertimeMinutes: 0,
+    ruleVersion: 'TIME-2', status, createdAt: '2026-12-01T00:00:00Z', updatedAt: null, rowVersion: 'AA==', pendingApproval: false, origin: 'Calculated',
+    shiftCode: 'HC', clockIn: { at: `${month}-${d}T00:55:00Z`, kind: 'Time_Clock' }, clockOut: { at: `${month}-${d}T10:02:00Z`, kind: 'Mobile' },
+    lateMinutes: 0, earlyMinutes: 0, ...extra,
+  });
+  routes['GET /api/v1/Attendance'] = () => page([day('a1', '02', 'Present'), day('a2', '03', 'Late_Or_Early', { lateMinutes: 25 })]);
+  await login();
+  await fireEvent.press(screen.getByText('Cá nhân'));
+  await fireEvent.press(await screen.findByText('Công của tôi'));
+  const late = await screen.findByTestId(`cal-${month}-03`);
+  expect(screen.getByText('M Muộn / về sớm: 1')).toBeTruthy();
+  expect(screen.getByText('✓ Đủ công: 1')).toBeTruthy();
+  await fireEvent.press(late);
+  expect(await screen.findByText('muộn 25 phút')).toBeTruthy();
+  expect(screen.getByText('Ca HC · Vào 07:55 · Ra 17:02')).toBeTruthy();
+  expect(screen.queryAllByText(/Ca HC · Vào/)).toHaveLength(1); // chỉ còn ngày được chọn
+  await fireEvent.press(screen.getByText('Xem cả tháng'));
+  await waitFor(() => expect(screen.queryAllByText(/Ca HC · Vào/)).toHaveLength(2));
+});
+
 it('tab Cá nhân: mục công việc chỉ hiện khi có quyền', async () => {
   permissions = ['TIME.Roster.Read', 'RSK.Incident.Report'];
   await login();
@@ -138,6 +163,16 @@ describe('hàm thuần', () => {
     expect(hoursToMinutes('8')).toBe(480);
     expect(hoursToMinutes('25')).toBeNull();
     expect(hoursToMinutes('')).toBeNull();
+  });
+
+  it('lịch công tháng: tuần bắt đầu thứ Hai, đủ ô; ký hiệu NT cho công nhập tay (2026-12-11)', () => {
+    const nov = calendarCells('2026-11'); // 01/11/2026 là chủ nhật → 6 ô trống đầu
+    expect(nov.slice(0, 7)).toEqual([null, null, null, null, null, null, '2026-11-01']);
+    expect(nov.length % 7).toBe(0);
+    expect(nov.filter(Boolean)).toHaveLength(30);
+    expect(dayKey({ origin: 'Calculated', status: 'Present' })).toBe('Present');
+    expect(dayKey({ origin: 'Manual', status: 'Present' })).toBe('Manual');
+    expect(dayKey({ origin: 'Calculated', status: 'Draft' })).toBe('Manual');
   });
 
   it('lịch trực: mỗi kỳ một bảng – ưu tiên bản đã công bố, rồi bản mới hơn; bỏ bản đã hủy/đã thay', () => {
