@@ -27915,6 +27915,11 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        AttendanceClockDto: {
+            /** Format: date-time */
+            at: string;
+            kind: string;
+        };
         AttendanceDetailDto: {
             attendance: components["schemas"]["AttendanceDto"];
             /** Format: int32 */
@@ -28001,6 +28006,13 @@ export interface components {
             rowVersion: string;
             pendingApproval: boolean;
             origin?: string;
+            shiftCode?: null | string;
+            clockIn?: null | components["schemas"]["AttendanceClockDto"];
+            clockOut?: null | components["schemas"]["AttendanceClockDto"];
+            /** Format: int32 */
+            lateMinutes?: number;
+            /** Format: int32 */
+            earlyMinutes?: number;
         };
         AttendancePeriodDto: {
             /** Format: uuid */
@@ -31245,6 +31257,7 @@ export interface components {
         MapConfigDto: {
             googleApiKey: null | string;
             mapId: null | string;
+            allowOutsideZone?: boolean;
         };
         MatrixCellDto: {
             /** Format: uuid */

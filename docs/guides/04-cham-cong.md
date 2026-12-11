@@ -14,7 +14,9 @@ Phân hệ Chấm công ghi nhận ai làm ca nào và thực tế có mặt bao
 
 - **Đường dẫn:** Chấm công → Bảng công
 - **Quyền:** `TIME.Attendance.Read` (Xem bảng công) để xem; `TIME.Attendance.Create` (Ghi công thủ công); `TIME.Attendance.Update` (Sửa công thủ công); `TIME.Attendance.Submit` (Trình duyệt công thủ công); `TIME.AttendanceAdjustment.Create` (Đề nghị điều chỉnh công); `TIME.AttendanceAdjustment.Submit` (Trình điều chỉnh công).
-- **Làm gì được:** lọc theo **Kỳ công**, nhân viên, khoảng ngày, **Trạng thái**; cột **Ngày công**, **Nhân viên**, **Giờ công**, **Làm thêm đã duyệt**, **Kỳ công**, **Nguồn số liệu**, **Trạng thái**. Bấm **Chi tiết** để xem **Bộ quy tắc**, **Ngoài ca (phút)**, **Đi muộn (phút)**, **Về sớm (phút)**, lượt chấm và danh sách **Giải trình**.
+- **Làm gì được:** lọc theo **Kỳ công**, nhân viên, khoảng ngày, **Trạng thái**; cột **Ngày công**, **Nhân viên**, **Ca**, **Giờ vào**, **Giờ ra**
+  (biểu tượng cho biết nguồn: máy chấm công / app / nhập tệp; chữ đỏ khi đi muộn / về sớm; **Thiếu** khi không có lượt; lượt sang ngày sau hiện kèm ngày),
+  **Muộn / sớm** (số phút), **Giờ công**, **Làm thêm đã duyệt**, **Kỳ công**, **Nguồn số liệu**, **Trạng thái**. Bấm **Chi tiết** để xem **Bộ quy tắc**, **Ngoài ca (phút)**, **Đi muộn (phút)**, **Về sớm (phút)**, lượt chấm và danh sách **Giải trình**.
 - **Số liệu lấy từ đâu** (2026-12-10). Lượt chấm có thể đến từ nhiều nguồn; màn hình ghi rõ từng nguồn:
 
 | Nguồn số liệu (cột trong danh sách) | Ý nghĩa |
@@ -187,6 +189,9 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 - **Làm gì được:** thẻ **Chờ duyệt** và **Tất cả lượt** (chọn khoảng ngày); lọc nhân viên. Cột **Thời điểm**, **Nhân viên**, **Vùng gần nhất** + **Khoảng cách**, **Độ chính xác GPS** + **Xem bản đồ**, **Lý do cần duyệt** (**Ngoài vùng**, **Vị trí giả lập**, **Không có vị trí**, **Chưa khai báo vùng**), **Điện thoại**.
 - **Các bước duyệt:** bấm **Chấp nhận** → **Xác nhận** (lượt được tính như lượt chấm gốc), hoặc **Loại** → nhập **Lý do loại**.
 - **Trạng thái:** **Đã nhận** (trong vùng, nhận ngay), **Chờ duyệt**, **Đã loại**.
+- **Chấm ngoài vùng** (2026-12-11): Cấu hình hệ thống → nhóm **Chấm công điện thoại** → **Cho phép chấm công ngoài vùng (chờ duyệt)**, mặc định **Tắt**.
+  Tắt: lượt ngoài vùng, vị trí giả lập, không có vị trí hoặc chưa khai báo vùng bị app từ chối ngay, không ghi lượt, nên thẻ Chờ duyệt chỉ còn lượt do
+  khuôn mặt không khớp. Bật: các lượt đó được ghi và chờ duyệt như trước. Lượt trong vùng luôn được nhận ngay.
 
 ## Quy tắc cần nhớ
 

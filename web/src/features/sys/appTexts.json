@@ -1871,6 +1871,10 @@
     "vi": "Đứng trong khu vực bệnh viện và bật định vị. Ngoài khu vực, vị trí giả lập hoặc không có vị trí thì lượt vẫn được ghi nhưng chờ quản lý duyệt.",
     "en": "Stand inside the hospital area with location turned on. Outside the area, with a mocked location or no location, the punch is still recorded but needs manager approval."
   },
+  "punch.hintBlocked": {
+    "vi": "Đứng trong vùng chấm công và bật định vị. Ngoài vùng, vị trí giả lập hoặc không lấy được vị trí thì không chấm công được.",
+    "en": "Stand inside a punch zone with location turned on. Outside a zone, with a mocked location or no location, you cannot punch."
+  },
   "punch.history": {
     "vi": "Lượt chấm 7 ngày gần nhất",
     "en": "Punches, last 7 days"
@@ -1878,6 +1882,10 @@
   "punch.locationDenied": {
     "vi": "Bạn chưa cho phép dùng vị trí: lượt sẽ chờ quản lý duyệt.",
     "en": "Location access is not allowed: the punch will need manager approval."
+  },
+  "punch.locationProblemBlocked": {
+    "vi": "Không lấy được vị trí: bật định vị (GPS) và cho phép app dùng vị trí để chấm công.",
+    "en": "Could not get your location: turn on location (GPS) and allow the app to use it to punch."
   },
   "punch.locationUnavailable": {
     "vi": "Không lấy được vị trí: lượt sẽ chờ quản lý duyệt.",

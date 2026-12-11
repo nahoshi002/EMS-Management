@@ -1,6 +1,6 @@
 import { CheckCircleFilled, ClockCircleOutlined, CloudUploadOutlined, DownloadOutlined, MinusCircleOutlined, MobileOutlined, ReloadOutlined, ScanOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tag, Tooltip, Typography, theme as antdTheme } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -51,6 +51,23 @@ function sourceLabel(kind: string, source: string, name?: string | null): string
 }
 
 const hhmm = (iso: string) => dayjs(iso).format('HH:mm');
+
+/** Ô giờ vào/ra trên danh sách: biểu tượng loại nguồn + giờ (thêm ngày nếu khác ngày công, vd ca đêm); đỏ khi đi muộn / về sớm; "Thiếu" khi không có lượt. */
+function ClockCell({ clock, workDate, warn, show }: { clock?: Schemas['AttendanceClockDto'] | null; workDate: string; warn: boolean; show: boolean }) {
+  const { token } = antdTheme.useToken();
+  if (!show) return null;
+  if (!clock) return <Tooltip title={tx.time.sources.missingHint}><Typography.Text type="danger">{tx.time.sources.missing}</Typography.Text></Tooltip>;
+  const k = SOURCE_KIND[clock.kind] ?? SOURCE_KIND.Import;
+  const sameDay = dayjs(clock.at).format('YYYY-MM-DD') === workDate;
+  return (
+    <Tooltip title={tx.time.sources.kinds[clock.kind] ?? clock.kind}>
+      <span style={{ whiteSpace: 'nowrap', color: warn ? token.colorError : undefined, fontWeight: warn ? 600 : undefined }}>
+        <span style={{ color: token.colorTextTertiary, marginRight: 6 }}>{k.icon}</span>
+        {sameDay ? hhmm(clock.at) : ddhhmm(clock.at)}
+      </span>
+    </Tooltip>
+  );
+}
 const ddhhmm = (iso: string) => dayjs(iso).format('HH:mm DD/MM');
 
 type Period = Schemas['AttendancePeriodDto'];
@@ -225,6 +242,22 @@ export function AttendancePage() {
         columns={list.columns([
           { title: tx.time.workDate, dataIndex: 'workDate', width: 110, render: formatDate },
           { title: tx.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
+          { title: tx.time.sources.shiftCol, dataIndex: 'shiftCode', width: 90, render: (c?: string | null) => c || '—' },
+          {
+            title: tx.time.sources.roles.In, key: 'clockIn', width: 110,
+            render: (_, r) => <ClockCell clock={r.clockIn} workDate={r.workDate} warn={(r.lateMinutes ?? 0) > 0} show={r.origin !== 'Manual' && r.status !== 'Leave' && !!r.shiftCode} />,
+          },
+          {
+            title: tx.time.sources.roles.Out, key: 'clockOut', width: 110,
+            render: (_, r) => <ClockCell clock={r.clockOut} workDate={r.workDate} warn={(r.earlyMinutes ?? 0) > 0} show={r.origin !== 'Manual' && r.status !== 'Leave' && !!r.shiftCode} />,
+          },
+          {
+            title: tx.time.sources.lateEarly, key: 'lateEarly', width: 130,
+            render: (_, r) => {
+              const text = tx.time.sources.lateEarlyValue(r.lateMinutes ?? 0, r.earlyMinutes ?? 0);
+              return text ? <Typography.Text type="warning">{text}</Typography.Text> : null;
+            },
+          },
           { title: tx.time.workedTime, dataIndex: 'workedMinutes', width: 100, render: minutes },
           { title: tx.time.overtimeTime, dataIndex: 'approvedOvertimeMinutes', width: 150, render: minutes },
           { title: tx.time.period, dataIndex: 'periodId', width: 130, render: (id: string) => periods.name(id) },

@@ -3,7 +3,7 @@ import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode } from './
 
 /**
  * Chấm công bằng điện thoại (KT-05 / GĐ 7, chốt 2026-11-14): tạo vùng chấm công qua giao diện → app (giả lập bằng API) chấm ngoài vùng → lượt hiện ở
- * tab "Chờ duyệt" kèm lý do → người chấm không tự duyệt được (BR-WF-01). Dùng tài khoản thử toàn quyền `toanquyen` (nhân viên TQ0001).
+ * tab "Chờ duyệt" kèm lý do (chỉ khi bật "Cho phép chấm công ngoài vùng"; mặc định tắt từ 2026-12-11 → bị từ chối 409) → người chấm không tự duyệt được (BR-WF-01). Dùng tài khoản thử toàn quyền `toanquyen` (nhân viên TQ0001).
  */
 const fullUser = process.env.E2E_FULL_USER ?? 'toanquyen';
 const modal = (page: Page) => page.locator('.ant-modal-wrap:visible .ant-modal-content');
@@ -28,12 +28,26 @@ test('vùng chấm công và duyệt lượt chấm điện thoại ngoài vùng
   await expect(zoneRow).toContainText('200 m');
   await expect(zoneRow).toContainText('Đang dùng');
 
-  // App chấm cách tâm vùng khoảng 2,5 km → chờ duyệt.
+  // App chấm cách tâm vùng khoảng 2,5 km: công tắc tắt → bị từ chối, không ghi lượt; bật → chờ duyệt.
   const token = await devToken(request, fullUser);
-  const punch = await (await request.post(`${apiUrl}/api/v1/Mobile_Punch`, {
+  const allowOutside = (value: string | null) => request.put(`${apiUrl}/api/v1/System_Setting`, {
+    headers: bearer(token), data: { changes: [{ key: 'Attendance:MobilePunch:AllowOutsideZone', value, reset: value === null }] },
+  });
+  const punchOutside = (id: string) => request.post(`${apiUrl}/api/v1/Mobile_Punch`, {
     headers: bearer(token),
-    data: { clientEventId: `e2e-${run}`, latitude: 16.49, longitude: 107.5905, accuracyMeters: 15, isMocked: false, deviceInfo: `E2E ${run}` },
-  })).json();
+    data: { clientEventId: id, latitude: 16.49, longitude: 107.5905, accuracyMeters: 15, isMocked: false, deviceInfo: `E2E ${run}` },
+  });
+  expect((await allowOutside(null)).status()).toBe(200);
+  const blocked = await punchOutside(`e2e-blocked-${run}`);
+  expect(blocked.status()).toBe(409);
+  expect((await blocked.json()).errorCode).toBe('TIME_MOBILE_PUNCH_OUTSIDE_ZONE');
+  expect((await allowOutside('true')).status()).toBe(200);
+  let punch: { punch: { status: string } };
+  try {
+    punch = await (await punchOutside(`e2e-${run}`)).json();
+  } finally {
+    await allowOutside(null);
+  }
   expect(punch.punch.status).toBe('Pending_Review');
 
   await page.goto('/time/mobile-punches');

@@ -84,6 +84,9 @@ public sealed record AttendanceShiftInfoDto(string Code, string Name, DateTimeOf
 /// <param name="Kind">Xem <see cref="PunchSourceKind"/>.</param>
 /// <param name="SourceName">Tên máy chấm công (nếu tìm được theo số serial).</param>
 /// <param name="Counted">Lượt được ghép vào ca này để tính công.</param>
+/// <summary>Một mốc vào/ra trên bảng công: thời điểm + loại nguồn.</summary>
+public sealed record AttendanceClockDto(DateTimeOffset At, string Kind);
+
 public sealed record AttendancePunchDto(DateTimeOffset OccurredAt, string Kind, string Source, string? SourceName, bool Counted);
 
 /// <param name="Status">Pending_Review / Rejected.</param>
@@ -96,6 +99,18 @@ public sealed record AttendanceListItemDto(Guid Id, Guid EmployeeId, Guid? Shift
 {
     /// <summary>Xem <see cref="AttendanceOrigin"/>.</summary>
     public string Origin { get; init; } = AttendanceOrigin.Calculated;
+
+    /// <summary>Ca của ngày công (mã ca); trống với công nhập tay.</summary>
+    public string? ShiftCode { get; init; }
+
+    /// <summary>Lượt dùng làm giờ vào / giờ ra (lượt được tính sớm nhất / muộn nhất – FR-TIME-003) và loại nguồn (<see cref="PunchSourceKind"/>).</summary>
+    public AttendanceClockDto? ClockIn { get; init; }
+
+    public AttendanceClockDto? ClockOut { get; init; }
+
+    public int LateMinutes { get; init; }
+
+    public int EarlyMinutes { get; init; }
 
     public static AttendanceListItemDto From(AttendanceDto d, bool pendingApproval) =>
         new(d.Id, d.EmployeeId, d.ShiftAssignmentId, d.PeriodId, d.WorkDate, d.WorkedMinutes, d.ApprovedOvertimeMinutes, d.RuleVersion, d.Status,

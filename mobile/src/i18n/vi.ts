@@ -89,6 +89,7 @@ export const vi = {
     inside: (zone: string) => `Bạn đang trong vùng "${zone}" – chấm công sẽ được nhận ngay.`,
     outside: (zone: string, meters: number) => `Bạn ở ngoài vùng, cách "${zone}" khoảng ${meters} m – lượt chấm sẽ chờ duyệt.`,
     noZones: 'Chưa có vùng chấm công nào được thiết lập.',
+    outsideBlocked: (zone: string, meters: number) => `Bạn ở ngoài vùng, cách "${zone}" khoảng ${meters} m – chưa chấm công được, hãy vào trong vùng.`,
   },
   punch: {
     title: 'Chấm công bằng điện thoại',
@@ -99,6 +100,8 @@ export const vi = {
     pending: (time: string, reason: string) => `Đã ghi lượt lúc ${time} – chờ quản lý duyệt (${reason}).`,
     locationDenied: 'Bạn chưa cho phép dùng vị trí: lượt sẽ chờ quản lý duyệt.',
     locationUnavailable: 'Không lấy được vị trí: lượt sẽ chờ quản lý duyệt.',
+    hintBlocked: 'Đứng trong vùng chấm công và bật định vị. Ngoài vùng, vị trí giả lập hoặc không lấy được vị trí thì không chấm công được.',
+    locationProblemBlocked: 'Không lấy được vị trí: bật định vị (GPS) và cho phép app dùng vị trí để chấm công.',
     offlineSaved: 'Mất kết nối: lượt chấm đã được giữ lại, bấm "Gửi lại" khi có mạng.',
     pendingResend: 'Có một lượt chấm chưa gửi được.',
     resend: 'Gửi lại',

@@ -40,8 +40,10 @@ Quyền: `TIME.MobilePunch.Use` (Chấm công trên điện thoại).
 1. Bật định vị, đứng trong khu vực bệnh viện, mở tab **Chấm công**, bấm **Chấm công ngay**.
 2. Kết quả hiện ngay dưới nút:
    - **Đã chấm công lúc … tại …** – lượt được nhận, tính công như máy chấm công.
-   - **Đã ghi lượt lúc … – chờ quản lý duyệt (lý do)** – khi ở **ngoài vùng chấm công**, điện thoại báo **vị trí giả lập**, hoặc **không lấy được vị trí**
-     (bạn từ chối quyền vị trí, tắt định vị). Lượt vẫn được ghi; quản lý chấp nhận hoặc loại ở web (chương [04](04-cham-cong.md)).
+   - **Bạn đang ở ngoài vùng chấm công (cách vùng gần nhất khoảng … m)** – từ 2026-12-11, mặc định **không chấm được** khi ở ngoài vùng, điện thoại báo
+     **vị trí giả lập**, hoặc **không lấy được vị trí** (bạn từ chối quyền vị trí, tắt định vị). Lượt không được ghi; vào trong vùng, bật định vị rồi chấm lại.
+   - **Đã ghi lượt lúc … – chờ quản lý duyệt (lý do)** – chỉ khi quản trị bật **Cho phép chấm công ngoài vùng (chờ duyệt)**, hoặc khi chấm công khuôn mặt
+     đang bật mà khuôn mặt không khớp / chưa đăng ký. Quản lý chấp nhận hoặc loại ở web (chương [04](04-cham-cong.md)).
 3. **Mất mạng:** app giữ lượt và hiện **Gửi lại**; bấm khi có mạng – hệ thống không tạo lượt trùng.
 
 **Chấm công bằng khuôn mặt** (khi bệnh viện bật – ADR-0014, 2026-12-06; Android và iPhone, cả Expo Go):

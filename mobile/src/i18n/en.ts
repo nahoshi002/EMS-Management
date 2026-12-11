@@ -178,6 +178,7 @@ export const en: Vi = {
     refresh: 'Update location',
     inside: (zone: string) => `You are inside "${zone}" – your punch will be accepted right away.`,
     outside: (zone: string, meters: number) => `You are outside the zone, about ${meters} m from "${zone}" – your punch will need approval.`,
+    outsideBlocked: (zone: string, meters: number) => `You are outside the zone, about ${meters} m from "${zone}" – you cannot punch until you are inside it.`,
     noZones: 'No attendance zones have been set up yet.',
   },
   punch: {
@@ -189,6 +190,8 @@ export const en: Vi = {
     pending: (time: string, reason: string) => `Punch recorded at ${time} – awaiting manager approval (${reason}).`,
     locationDenied: 'Location access is not allowed: the punch will need manager approval.',
     locationUnavailable: 'Could not get your location: the punch will need manager approval.',
+    hintBlocked: 'Stand inside a punch zone with location turned on. Outside a zone, with a mocked location or no location, you cannot punch.',
+    locationProblemBlocked: 'Could not get your location: turn on location (GPS) and allow the app to use it to punch.',
     offlineSaved: 'Connection lost: your punch was saved; tap "Resend" when you are back online.',
     pendingResend: 'One punch has not been sent yet.',
     resend: 'Resend',

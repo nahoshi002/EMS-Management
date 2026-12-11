@@ -169,6 +169,17 @@ public static class MobilePunchErrors
 
     public static readonly Error ClientEventReused = Error.Conflict("TIME_MOBILE_PUNCH_EVENT_REUSED", "Mã lượt chấm đã được dùng cho nhân viên khác.");
 
+    // 2026-12-11: tạm tắt chấm công ngoài vùng – công tắc Attendance:MobilePunch:AllowOutsideZone (mặc định tắt) → chặn, không ghi lượt.
+    public static Error OutsideZoneBlocked(GeofenceMatch match) => match.ReviewReason switch
+    {
+        GeofenceMatch.Mocked => Error.Conflict("TIME_MOBILE_PUNCH_MOCKED", "Điện thoại đang dùng vị trí giả lập nên không chấm công được."),
+        GeofenceMatch.NoLocation => Error.Conflict("TIME_MOBILE_PUNCH_NO_LOCATION", "Không lấy được vị trí. Bật định vị (GPS) rồi chấm lại."),
+        GeofenceMatch.NoZone => Error.Conflict("TIME_MOBILE_PUNCH_NO_ZONE", "Chưa khai báo vùng chấm công nào. Liên hệ quản trị chấm công."),
+        _ => Error.Conflict("TIME_MOBILE_PUNCH_OUTSIDE_ZONE", match.DistanceMeters is { } m
+            ? Texts.F("Bạn đang ở ngoài vùng chấm công (cách vùng gần nhất khoảng {0} m). Vào trong vùng rồi chấm lại.", m)
+            : "Bạn đang ở ngoài vùng chấm công. Vào trong vùng rồi chấm lại."),
+    };
+
     public static readonly Error NotPending = Error.Conflict("TIME_MOBILE_PUNCH_NOT_PENDING", "Lượt chấm không còn chờ duyệt.");
 
     public static readonly Error RejectNoteRequired = Error.Validation("note", "Nhập lý do loại lượt chấm.");

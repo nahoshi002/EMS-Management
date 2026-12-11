@@ -110,6 +110,9 @@ public static class SettingCatalog
         new("Attendance:TimeClock:OfflineAfterMinutes", "Máy chấm công", "Báo mất kết nối sau (phút)", SettingKind.Number, null, "30", Min: 5, Max: 1440),
         new("Attendance:TimeClock:MonitorEnabled", "Máy chấm công", "Theo dõi máy mất kết nối", SettingKind.Boolean, null, "true"),
 
+        new("Attendance:MobilePunch:AllowOutsideZone", "Chấm công điện thoại", "Cho phép chấm công ngoài vùng (chờ duyệt)", SettingKind.Boolean,
+            "Tắt (mặc định): lượt ngoài vùng, vị trí giả lập hoặc không lấy được vị trí bị từ chối ngay trên app. Bật: lượt vẫn được ghi và chờ quản lý duyệt. Lượt trong vùng luôn được nhận ngay.", "false"),
+
         new("Attendance:FacePunch:Enabled", "Chấm công khuôn mặt", "Chấm công bằng khuôn mặt", SettingKind.Boolean,
             "Bật: mọi lượt chấm trên app phải kèm ảnh khuôn mặt; người chưa có mẫu khuôn mặt được duyệt → lượt chờ duyệt (chưa đăng ký mặt).", "false"),
         new("Attendance:FacePunch:ThresholdPermille", "Chấm công khuôn mặt", "Ngưỡng giống (phần nghìn)", SettingKind.Number,

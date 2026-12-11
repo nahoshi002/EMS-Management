@@ -97,9 +97,66 @@ internal sealed class AttendanceHandlers(
         var adjusted = (await db.AttendanceAdjustments.AsNoTracking()
             .Where(j => ids.Contains(j.AttendanceId) && j.Status == AttendanceAdjustmentStatus.Approved)
             .Select(j => j.AttendanceId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
+        var clocks = await ClockSummariesAsync(page.Value.Items, cancellationToken);
         return new PagedResult<AttendanceListItemDto>(page.Value.Items
-                .Select(a => AttendanceListItemDto.From(a, pending.Contains(a.Id)) with { Origin = OriginOf(a.RuleVersion, adjusted.Contains(a.Id)) }).ToList(),
+                .Select(a =>
+                {
+                    var item = AttendanceListItemDto.From(a, pending.Contains(a.Id)) with { Origin = OriginOf(a.RuleVersion, adjusted.Contains(a.Id)) };
+                    return clocks.TryGetValue(a.Id, out var c)
+                        ? item with { ShiftCode = c.ShiftCode, ClockIn = c.In, ClockOut = c.Out, LateMinutes = c.Late, EarlyMinutes = c.Early }
+                        : item;
+                }).ToList(),
             page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
+    }
+
+    /// <summary>
+    /// Giờ vào/ra, ca, đi muộn/về sớm cho các dòng của trang (chỉ hiển thị – cùng bộ tính với màn chi tiết, FR-TIME-003). Một lượt duy nhất
+    /// (thiếu lượt) được đặt vào cột gần mốc ca hơn.
+    /// </summary>
+    private async Task<Dictionary<Guid, (string ShiftCode, AttendanceClockDto? In, AttendanceClockDto? Out, int Late, int Early)>> ClockSummariesAsync(
+        IReadOnlyList<AttendanceDto> items, CancellationToken cancellationToken)
+    {
+        var output = new Dictionary<Guid, (string, AttendanceClockDto?, AttendanceClockDto?, int, int)>();
+        var calculated = items.Where(a => a.RuleVersion != AttendanceRuleSet.Manual).ToList();
+        if (calculated.Count == 0) return output;
+        var periodIds = calculated.Select(a => a.PeriodId).Distinct().ToList();
+        var periods = await db.AttendancePeriods.AsNoTracking().Where(p => periodIds.Contains(p.Id)).ToListAsync(cancellationToken);
+        var evaluations = new List<ShiftEvaluation>();
+        foreach (var period in periods)
+        {
+            var rows = calculated.Where(a => a.PeriodId == period.Id).ToList();
+            evaluations.AddRange(await engine.EvaluateAsync(period, rows.Select(a => a.EmployeeId).Distinct().ToList(),
+                rows.Select(a => a.WorkDate).Distinct().ToList(), cancellationToken));
+        }
+        if (evaluations.Count == 0) return output;
+
+        var shiftIds = evaluations.Select(e => e.Assignment.WorkShiftId).Distinct().ToList();
+        var shiftCodes = await db.WorkShifts.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Code, cancellationToken);
+        var employees = evaluations.Select(e => e.Assignment.EmployeeId).Distinct().ToList();
+        var times = evaluations.SelectMany(e => e.Result.Punches).ToList();
+        var sources = times.Count == 0 ? []
+            : (await db.AttendanceRaws.AsNoTracking()
+                .Where(r => employees.Contains(r.EmployeeId) && r.OccurredAt >= times.Min() && r.OccurredAt <= times.Max())
+                .Select(r => new { r.EmployeeId, r.OccurredAt, r.Source }).ToListAsync(cancellationToken))
+              .GroupBy(r => (r.EmployeeId, r.OccurredAt)).ToDictionary(g => g.Key, g => PunchSourceKind.Of(g.First().Source));
+        AttendanceClockDto Clock(Guid employee, DateTimeOffset at) => new(at, sources.GetValueOrDefault((employee, at), PunchSourceKind.Import));
+
+        foreach (var row in calculated)
+        {
+            var e = evaluations.FirstOrDefault(x => x.Assignment.EmployeeId == row.EmployeeId && x.Assignment.WorkDate == row.WorkDate);
+            if (e is null) continue;
+            var punches = e.Result.Punches.Order().ToList();
+            AttendanceClockDto? clockIn = null, clockOut = null;
+            if (punches.Count >= 2) (clockIn, clockOut) = (Clock(row.EmployeeId, punches[0]), Clock(row.EmployeeId, punches[^1]));
+            else if (punches.Count == 1)
+            {
+                var only = punches[0];
+                if ((only - e.Window.Start).Duration() <= (e.Window.End - only).Duration()) clockIn = Clock(row.EmployeeId, only);
+                else clockOut = Clock(row.EmployeeId, only);
+            }
+            output[row.Id] = (shiftCodes.GetValueOrDefault(e.Assignment.WorkShiftId, ""), clockIn, clockOut, e.Result.LateMinutes, e.Result.EarlyMinutes);
+        }
+        return output;
     }
 
     public async Task<Result<AttendanceDetailDto>> Handle(GetAttendanceQuery query, CancellationToken cancellationToken)

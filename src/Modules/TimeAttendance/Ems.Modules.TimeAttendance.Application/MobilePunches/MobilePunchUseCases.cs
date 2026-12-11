@@ -149,6 +149,13 @@ internal sealed class MobilePunchHandlers(
         if (prior is not null)
             return prior.SameEmployee(employeeId) ? await ViewAsync(prior, cancellationToken) : MobilePunchErrors.ClientEventReused;
 
+        // Vị trí trước: đúng vùng → nhận ngay; ngoài vùng / giả lập / không vị trí / chưa có vùng → chặn khi công tắc tắt (2026-12-11),
+        // bật thì ghi và chờ duyệt như KT-05 (2026-11-14). Kiểm trước khuôn mặt để không so khớp ảnh vô ích.
+        var zones = await db.AttendanceGeofences.AsNoTracking().Where(z => z.Status == AttendanceGeofenceStatus.Active).ToListAsync(cancellationToken);
+        var location = new PunchLocation(command.Latitude, command.Longitude, command.AccuracyMeters, command.IsMocked);
+        var match = GeofenceMatch.Evaluate(location, zones);
+        if (match.ReviewReason is not null && !faceConfig.AllowOutsideZone) return MobilePunchErrors.OutsideZoneBlocked(match);
+
         // Chấm công khuôn mặt (2026-12-06): khi bật, mọi lượt phải kèm ảnh (F6); so khớp chạy cục bộ trên máy chủ TRƯỚC khi ghi.
         (MobilePunchFaceResult Result, double? Score)? face = null;
         if (faceConfig.Enabled)
@@ -158,9 +165,6 @@ internal sealed class MobilePunchHandlers(
             face = await EvaluateFaceAsync(employeeId, input, cancellationToken);
         }
 
-        var zones = await db.AttendanceGeofences.AsNoTracking().Where(z => z.Status == AttendanceGeofenceStatus.Active).ToListAsync(cancellationToken);
-        var location = new PunchLocation(command.Latitude, command.Longitude, command.AccuracyMeters, command.IsMocked);
-        var match = GeofenceMatch.Evaluate(location, zones);
         var punch = MobilePunch.Record(currentUser.CompanyId, employeeId, eventId, clock.GetUtcNow(), command.ClientTime, location, match, command.DeviceInfo);
         db.MobilePunches.Add(punch);
         if (face is { } f)

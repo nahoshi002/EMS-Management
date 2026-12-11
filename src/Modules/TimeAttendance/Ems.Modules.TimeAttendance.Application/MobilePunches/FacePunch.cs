@@ -32,6 +32,9 @@ public static class FacePunchSettings
     public const string ThresholdPermille = "Attendance:FacePunch:ThresholdPermille";
     public const string RequireChallenge = "Attendance:FacePunch:RequireChallenge";
 
+    /// <summary>Bật = lượt ngoài vùng / vị trí giả lập / không vị trí được ghi và chờ duyệt (KT-05 2026-11-14); tắt (mặc định từ 2026-12-11) = bị chặn.</summary>
+    public const string AllowOutsideZone = "Attendance:MobilePunch:AllowOutsideZone";
+
     /// <summary>Ảnh tối đa 4 MB mỗi tấm (app đã nén trước khi gửi).</summary>
     public const int MaxImageBytes = 4 * 1024 * 1024;
 }
@@ -40,6 +43,8 @@ public static class FacePunchSettings
 public sealed class FacePunchConfig(ISettingsReloader settings)
 {
     public bool Enabled => bool.TryParse(settings.Current(FacePunchSettings.Enabled), out var on) && on;
+
+    public bool AllowOutsideZone => bool.TryParse(settings.Current(FacePunchSettings.AllowOutsideZone), out var on) && on;
 
     public bool RequireChallenge => !bool.TryParse(settings.Current(FacePunchSettings.RequireChallenge), out var on) || on;
 

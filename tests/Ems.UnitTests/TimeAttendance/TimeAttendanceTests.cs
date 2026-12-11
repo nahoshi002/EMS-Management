@@ -168,7 +168,26 @@ public sealed class TimeAttendanceTests : IDisposable
         Assert.Equal(("Pending_Review", "Outside_Geofence"), (pending.Status, pending.ReviewReason));
 
         var list = (await _app.Send(new ListAttendancesQuery(new PageRequest(), null, e, D(5), D(5), null))).Value;
-        Assert.Equal(AttendanceOrigin.Calculated, Assert.Single(list.Items).Origin);
+        var item = Assert.Single(list.Items);
+        Assert.Equal(AttendanceOrigin.Calculated, item.Origin);
+        // Danh sách hiện luôn ca, giờ vào/ra kèm loại nguồn (lượt được tính sớm nhất/muộn nhất) – yêu cầu 2026-12-11.
+        Assert.Equal(("HC", T(5, 7, 55), PunchSourceKind.TimeClock, T(5, 17, 2), PunchSourceKind.Mobile, 0, 0),
+            (item.ShiftCode, item.ClockIn!.At, item.ClockIn.Kind, item.ClockOut!.At, item.ClockOut.Kind, item.LateMinutes, item.EarlyMinutes));
+    }
+
+    [Fact]
+    public async Task Attendance_list_places_a_single_punch_by_the_nearer_shift_boundary_and_shows_lateness()
+    {
+        var e = await Employee("NV01");
+        await _app.Send(new AssignShiftsCommand([e], await Shift(), D(5), D(6)));
+        var period = await Period();
+        await Punch("NV01", ("1", T(5, 16, 50)), ("2", T(6, 8, 25)), ("3", T(6, 16, 40)));
+        await Calculate(period.Id);
+
+        var items = (await _app.Send(new ListAttendancesQuery(new PageRequest(), null, e, D(5), D(6), null))).Value.Items.OrderBy(i => i.WorkDate).ToList();
+        Assert.Equal((AttendanceStatus.Incomplete.ToString(), (DateTimeOffset?)null, T(5, 16, 50)), (items[0].Status, items[0].ClockIn?.At, items[0].ClockOut!.At));
+        Assert.Equal((T(6, 8, 25), T(6, 16, 40), 25, 20), (items[1].ClockIn!.At, items[1].ClockOut!.At, items[1].LateMinutes, items[1].EarlyMinutes));
+        Assert.Equal(PunchSourceKind.Import, items[1].ClockIn!.Kind); // "MAY-01" = nhập tệp / tích hợp
     }
 
     // ---- Hồi quy sau rà soát 2026-11-12 ----
