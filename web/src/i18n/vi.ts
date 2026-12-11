@@ -1618,6 +1618,23 @@ export const vi = {
     proposedStatus: 'Trạng thái đề nghị',
     source: 'Nguồn',
     /** Nguồn dữ liệu chấm công (2026-12-10): làm rõ số liệu đến từ đâu. */
+    grid: {
+      viewList: 'Danh sách',
+      viewGrid: 'Lưới theo kỳ',
+      search: 'Tìm mã hoặc tên nhân viên',
+      employee: 'Nhân viên',
+      worked: 'Giờ công',
+      overtime: 'Làm thêm',
+      pickPeriod: 'Chọn kỳ công để xem bảng công dạng lưới.',
+      legend: 'Ký hiệu',
+      symbols: { Present: '✓', Late_Or_Early: 'M', Incomplete: 'T', Absent: 'V', Leave: 'P', Manual: 'NT' } as Record<string, string>,
+      symbolNames: {
+        Present: 'Đủ công', Late_Or_Early: 'Muộn / về sớm', Incomplete: 'Thiếu lượt', Absent: 'Vắng', Leave: 'Nghỉ phép', Manual: 'Công nhập tay',
+      } as Record<string, string>,
+      noShift: 'Không có ca',
+      cellHint: 'Bấm vào ô để xem chi tiết ngày công',
+      weekdays: { 0: 'CN', 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7' } as Record<number, string>,
+    },
     sources: {
       origin: 'Nguồn số liệu',
       origins: { Calculated: 'Tính từ lượt chấm', Manual: 'Nhập tay', Adjusted: 'Lượt chấm + giải trình' } as Record<string, string>,

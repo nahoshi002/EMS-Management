@@ -29,6 +29,10 @@ public sealed record ListAttendancesQuery(PageRequest Page, Guid? PeriodId, Guid
 [RequirePermission(TimePermissions.AttendanceRead)]
 public sealed record GetAttendanceQuery(Guid Id) : IQuery<AttendanceDetailDto>;
 
+/// <summary>Bảng công lưới theo kỳ (2026-12-11): nhân viên có ngày công trong kỳ, trong phạm vi quyền, sắp theo mã; Search theo mã/họ tên.</summary>
+[RequirePermission(TimePermissions.AttendanceRead)]
+public sealed record GetAttendanceGridQuery(Guid PeriodId, string? Search, int? PageNumber, int? PageSize) : IQuery<AttendanceGridDto>;
+
 /// <summary>API-TIME-02: công nhập tay (nháp) vào kỳ đang mở chứa ngày công.</summary>
 [RequirePermission(TimePermissions.AttendanceCreate)]
 public sealed record CreateManualAttendanceCommand(Guid EmployeeId, DateOnly WorkDate, int WorkedMinutes) : ICommand<AttendanceDto>;
@@ -65,6 +69,7 @@ internal sealed class AttendanceHandlers(
     IWorkflowModuleApi workflow) :
     IQueryHandler<ListAttendancesQuery, PagedResult<AttendanceListItemDto>>,
     IQueryHandler<GetAttendanceQuery, AttendanceDetailDto>,
+    IQueryHandler<GetAttendanceGridQuery, AttendanceGridDto>,
     ICommandHandler<CreateManualAttendanceCommand, AttendanceDto>,
     ICommandHandler<UpdateManualAttendanceCommand, AttendanceDto>,
     ICommandHandler<SubmitAttendanceCommand, WorkflowInstanceDto>,
@@ -91,22 +96,57 @@ internal sealed class AttendanceHandlers(
             .WhereIf(query.Status.HasValue, a => a.Status == query.Status)
             .ToPageAsync(query.Page, Sort, AttendanceMappings.Projection, cancellationToken);
         if (page.IsFailure) return page.Error;
-        var drafts = page.Value.Items.Where(a => a.Status == nameof(AttendanceStatus.Draft)).Select(a => a.Id).ToList();
+        return new PagedResult<AttendanceListItemDto>(await ToListItemsAsync(page.Value.Items, cancellationToken),
+            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
+    }
+
+    public async Task<Result<AttendanceGridDto>> Handle(GetAttendanceGridQuery query, CancellationToken cancellationToken)
+    {
+        var period = await db.AttendancePeriods.AsNoTracking().FirstOrDefaultAsync(p => p.Id == query.PeriodId, cancellationToken);
+        if (period is null) return CommonErrors.NotFound(nameof(AttendancePeriod));
+        var allowed = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
+        var search = query.Search?.Trim();
+        var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
+        var employeeIds = await db.Attendances.AsNoTracking()
+            .Where(a => a.PeriodId == period.Id)
+            .WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId))
+            .WhereIf(people is not null, a => people!.Contains(a.EmployeeId))
+            .Select(a => a.EmployeeId).Distinct().ToListAsync(cancellationToken);
+        var contacts = (await humanResource.GetEmployeeContactsAsync(employeeIds, period.EndDate, cancellationToken)).ToDictionary(c => c.EmployeeId);
+        var ordered = employeeIds.OrderBy(id => contacts.TryGetValue(id, out var c) ? c.Code : "\uffff", StringComparer.Ordinal).ThenBy(id => id).ToList();
+        var paging = new PageRequest(query.PageNumber, query.PageSize ?? 20);
+        var pageIds = ordered.Skip(paging.Skip).Take(paging.PageSize).ToList();
+
+        var rows = await db.Attendances.AsNoTracking().Where(a => a.PeriodId == period.Id && pageIds.Contains(a.EmployeeId))
+            .OrderBy(a => a.WorkDate).Select(AttendanceMappings.Projection).ToListAsync(cancellationToken);
+        var items = await ToListItemsAsync(rows, cancellationToken);
+        var grid = pageIds.Select(id =>
+        {
+            var days = items.Where(i => i.EmployeeId == id).ToList();
+            contacts.TryGetValue(id, out var c);
+            return new AttendanceGridRowDto(id, c?.Code ?? "", c?.Name ?? "", days, days.Sum(d => d.WorkedMinutes), days.Sum(d => d.ApprovedOvertimeMinutes),
+                days.GroupBy(d => d.Status).ToDictionary(g => g.Key, g => g.Count()));
+        }).ToList();
+        return new AttendanceGridDto(period.Id, period.Code, period.StartDate, period.EndDate, grid, paging.PageNumber, paging.PageSize, ordered.Count);
+    }
+
+    /// <summary>Dòng danh sách đủ thông tin hiển thị: chờ duyệt, nguồn số liệu, ca, giờ vào/ra, muộn/sớm (dùng chung cho danh sách và lưới).</summary>
+    private async Task<List<AttendanceListItemDto>> ToListItemsAsync(IReadOnlyList<AttendanceDto> rows, CancellationToken cancellationToken)
+    {
+        var drafts = rows.Where(a => a.Status == nameof(AttendanceStatus.Draft)).Select(a => a.Id).ToList();
         var pending = await workflow.GetPendingResourceIdsAsync(ManualAttendanceWorkflow.Type, drafts, cancellationToken);
-        var ids = page.Value.Items.Select(a => a.Id).ToList();
+        var ids = rows.Select(a => a.Id).ToList();
         var adjusted = (await db.AttendanceAdjustments.AsNoTracking()
             .Where(j => ids.Contains(j.AttendanceId) && j.Status == AttendanceAdjustmentStatus.Approved)
             .Select(j => j.AttendanceId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
-        var clocks = await ClockSummariesAsync(page.Value.Items, cancellationToken);
-        return new PagedResult<AttendanceListItemDto>(page.Value.Items
-                .Select(a =>
-                {
-                    var item = AttendanceListItemDto.From(a, pending.Contains(a.Id)) with { Origin = OriginOf(a.RuleVersion, adjusted.Contains(a.Id)) };
-                    return clocks.TryGetValue(a.Id, out var c)
-                        ? item with { ShiftCode = c.ShiftCode, ClockIn = c.In, ClockOut = c.Out, LateMinutes = c.Late, EarlyMinutes = c.Early }
-                        : item;
-                }).ToList(),
-            page.Value.PageNumber, page.Value.PageSize, page.Value.TotalCount) { Fields = page.Value.Fields };
+        var clocks = await ClockSummariesAsync(rows, cancellationToken);
+        return rows.Select(a =>
+        {
+            var item = AttendanceListItemDto.From(a, pending.Contains(a.Id)) with { Origin = OriginOf(a.RuleVersion, adjusted.Contains(a.Id)) };
+            return clocks.TryGetValue(a.Id, out var c)
+                ? item with { ShiftCode = c.ShiftCode, ClockIn = c.In, ClockOut = c.Out, LateMinutes = c.Late, EarlyMinutes = c.Early }
+                : item;
+        }).ToList();
     }
 
     /// <summary>

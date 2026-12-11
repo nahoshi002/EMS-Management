@@ -175,6 +175,36 @@ public sealed class TimeAttendanceTests : IDisposable
             (item.ShiftCode, item.ClockIn!.At, item.ClockIn.Kind, item.ClockOut!.At, item.ClockOut.Kind, item.LateMinutes, item.EarlyMinutes));
     }
 
+    /// <summary>Bảng công lưới (2026-12-11, chỉ hiển thị): dòng theo mã nhân viên, ô theo ngày, cộng giờ công và đếm trạng thái; tìm theo mã; kỳ không tồn tại → 404.</summary>
+    [Fact]
+    public async Task Attendance_grid_has_one_row_per_employee_with_day_cells_and_totals()
+    {
+        var b = await Employee("NV02");
+        var a = await Employee("NV01");
+        await _app.Send(new AssignShiftsCommand([a, b], await Shift(), D(5), D(6)));
+        var period = await Period();
+        await Punch("NV01", ("1", T(5, 8)), ("2", T(5, 17)), ("3", T(6, 8, 40)), ("4", T(6, 17)));
+        await Punch("NV02", ("5", T(5, 8)));
+        await Calculate(period.Id);
+
+        var grid = (await _app.Send(new GetAttendanceGridQuery(period.Id, null, null, null))).Value;
+        Assert.Equal((D(1), D(30), 2), (grid.StartDate, grid.EndDate, grid.TotalCount));
+        Assert.Equal(["NV01", "NV02"], grid.Rows.Select(r => r.EmployeeCode));
+        var first = grid.Rows[0];
+        Assert.Equal([D(5), D(6)], first.Days.Select(d => d.WorkDate));
+        Assert.Equal(480 + 440, first.WorkedMinutes);
+        Assert.Equal(1, first.StatusCounts["Present"]);
+        Assert.Equal(1, first.StatusCounts["Late_Or_Early"]);
+        Assert.Equal((T(6, 8, 40), 40), (first.Days[1].ClockIn!.At, first.Days[1].LateMinutes));
+        Assert.Equal(2, grid.Rows[1].StatusCounts["Absent"] + grid.Rows[1].StatusCounts["Incomplete"]);
+
+        var searched = (await _app.Send(new GetAttendanceGridQuery(period.Id, "NV02", null, null))).Value;
+        Assert.Equal("NV02", Assert.Single(searched.Rows).EmployeeCode);
+        var paged = (await _app.Send(new GetAttendanceGridQuery(period.Id, null, 2, 1))).Value;
+        Assert.Equal(("NV02", 2), (Assert.Single(paged.Rows).EmployeeCode, paged.TotalCount));
+        Assert.Equal(Ems.SharedKernel.Results.ErrorType.NotFound, (await _app.Send(new GetAttendanceGridQuery(Guid.NewGuid(), null, null, null))).Error.Type);
+    }
+
     [Fact]
     public async Task Attendance_list_places_a_single_punch_by_the_nearer_shift_boundary_and_shows_lateness()
     {

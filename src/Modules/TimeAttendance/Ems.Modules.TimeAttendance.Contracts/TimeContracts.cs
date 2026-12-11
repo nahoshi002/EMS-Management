@@ -84,6 +84,14 @@ public sealed record AttendanceShiftInfoDto(string Code, string Name, DateTimeOf
 /// <param name="Kind">Xem <see cref="PunchSourceKind"/>.</param>
 /// <param name="SourceName">Tên máy chấm công (nếu tìm được theo số serial).</param>
 /// <param name="Counted">Lượt được ghép vào ca này để tính công.</param>
+/// <summary>Bảng công dạng lưới (2026-12-11, chỉ hiển thị): mỗi dòng một nhân viên, mỗi ô một ngày công của kỳ.</summary>
+public sealed record AttendanceGridDto(Guid PeriodId, string PeriodCode, DateOnly StartDate, DateOnly EndDate, IReadOnlyList<AttendanceGridRowDto> Rows,
+    int PageNumber, int PageSize, int TotalCount);
+
+/// <summary>Cộng dòng: tổng giờ công, làm thêm đã duyệt, số ngày đủ công / muộn-sớm / thiếu lượt / vắng / nghỉ phép.</summary>
+public sealed record AttendanceGridRowDto(Guid EmployeeId, string EmployeeCode, string EmployeeName, IReadOnlyList<AttendanceListItemDto> Days,
+    int WorkedMinutes, int OvertimeMinutes, IReadOnlyDictionary<string, int> StatusCounts);
+
 /// <summary>Một mốc vào/ra trên bảng công: thời điểm + loại nguồn.</summary>
 public sealed record AttendanceClockDto(DateTimeOffset At, string Kind);
 

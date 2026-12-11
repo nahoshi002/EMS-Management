@@ -1,8 +1,8 @@
 import { CheckCircleFilled, ClockCircleOutlined, CloudUploadOutlined, DownloadOutlined, MinusCircleOutlined, MobileOutlined, ReloadOutlined, ScanOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tag, Tooltip, Typography, theme as antdTheme } from 'antd';
+import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Segmented, Select, Space, Table, Tag, Tooltip, Typography, theme as antdTheme } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -22,6 +22,7 @@ import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
 import { tx } from '@/i18n';
+import { AttendanceGrid, PickPeriodNotice } from './AttendanceGrid';
 
 /** Nguồn dữ liệu chấm công (2026-12-10): biểu tượng + màu theo loại nguồn, dùng chung cho chi tiết công ngày và trang lượt gốc. */
 const SOURCE_KIND: Record<string, { icon: React.ReactNode; color: string }> = {
@@ -199,9 +200,22 @@ export function AttendancePage() {
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
   useOpenParamEffect((id) => setViewing(id));
+  // Chế độ xem (2026-12-11): danh sách ngày công hoặc lưới theo kỳ; trình duyệt nhớ lựa chọn.
+  const [view, setView] = useState<'list' | 'grid'>(() => (localStorage.getItem('ems.attendance.view') === 'grid' ? 'grid' : 'list'));
+  const [gridSearch, setGridSearch] = useState('');
+  const changeView = (v: 'list' | 'grid') => {
+    setView(v);
+    localStorage.setItem('ems.attendance.view', v);
+  };
+  // Lưới cần một kỳ công: chưa chọn thì lấy kỳ đầu danh sách (kể cả khi mở lại trang ở chế độ lưới).
+  const firstPeriod = periods.options[0]?.value;
+  useEffect(() => {
+    if (view === 'grid' && !periodId && firstPeriod) setPeriodId(String(firstPeriod));
+  }, [view, periodId, firstPeriod]);
 
   const q = useQuery({
     queryKey: ['attendance', 'list', list.query, periodId, employeeId, status, range && toDateOnly(range[0]), range && toDateOnly(range[1])],
+    enabled: view === 'list',
     queryFn: () =>
       unwrap(api.GET('/api/v1/Attendance', {
         params: {
@@ -218,6 +232,27 @@ export function AttendancePage() {
 
   return (
     <Card title={tx.time.attendance} extra={can(P.attendance.create) && <Button type="primary" onClick={() => setCreating(true)}>{tx.time.manual}</Button>}>
+      <Segmented
+        style={{ marginBottom: 12 }}
+        value={view}
+        onChange={(v) => changeView(v as 'list' | 'grid')}
+        options={[{ value: 'list', label: tx.time.grid.viewList }, { value: 'grid', label: tx.time.grid.viewGrid }]}
+      />
+      {view === 'grid' ? (
+        <>
+          <div className="ems-toolbar">
+            <div className="ems-toolbar-filters">
+              <Select showSearch filterOption={filterOption} placeholder={tx.time.period} style={{ width: 180 }} options={periods.options} value={periodId}
+                onChange={(v) => setPeriodId(v)} />
+              <Input.Search allowClear placeholder={tx.time.grid.search} style={{ width: 260 }} onSearch={(v) => setGridSearch(v.trim())} />
+            </div>
+            <div className="ems-toolbar-actions">
+              <ExportButton type="Attendance" params={{ Attendance_Period_ID: periodId }} />
+            </div>
+          </div>
+          {periodId ? <AttendanceGrid periodId={periodId} search={gridSearch} onOpen={setViewing} /> : <PickPeriodNotice />}
+        </>
+      ) : (<>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
           <Select allowClear showSearch filterOption={filterOption} placeholder={tx.time.period} style={{ width: 180 }} options={periods.options} value={periodId}
@@ -269,6 +304,7 @@ export function AttendancePage() {
           { title: '', width: 90, render: (_, a) => <Button size="small" onClick={() => setViewing(a.id)}>{tx.common.detail}</Button> },
         ], q.data)}
       />
+      </>)}
       <FormModal<{ employeeId: string; workDate: Dayjs; workedMinutes: number }>
         open={creating}
         title={tx.time.manual}
