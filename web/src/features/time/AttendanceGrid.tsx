@@ -1,9 +1,15 @@
+import { DeleteOutlined, SaveOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Pagination, Space, Table, Tooltip, Typography, theme as antdTheme } from 'antd';
+import { Alert, App, Button, DatePicker, Input, Modal, Pagination, Segmented, Select, Space, Table, Tooltip, Typography, theme as antdTheme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useMemo, useState } from 'react';
+import type { Dayjs } from 'dayjs';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, unwrap, type Schemas } from '@/api/client';
-import { dayjs, formatDate } from '@/shared/dates';
+import { useAuth } from '@/auth/AuthContext';
+import { dayjs, formatDate, toDateOnly } from '@/shared/dates';
+import { filterOption, useAttendancePeriodOptions } from '@/shared/lookups';
+import { ReportFileButtons } from '@/shared/PageParts';
+import { DepartmentSelect, EmployeeMultiSelect } from '@/shared/pickers';
 import { tx } from '@/i18n';
 
 type Grid = Schemas['AttendanceGridDto'];
@@ -35,25 +41,158 @@ function useToneColors() {
   };
 }
 
+/** Bộ lọc lưới (2026-12-11): theo khoảng ngày (mặc định) hoặc theo kỳ công; khoa/phòng, nhiều nhân viên, từ khóa. */
+export interface GridFilter {
+  mode: 'range' | 'period';
+  periodId?: string;
+  from?: string;
+  to?: string;
+  search: string;
+  departmentId: string | null;
+  employeeIds: string[];
+}
+
+/** Tham số truy vấn /Attendance/Grid (và /Grid/File) theo bộ lọc. */
+export function gridParams(f: GridFilter): Record<string, string | string[]> {
+  const p: Record<string, string | string[]> = {};
+  if (f.mode === 'period' && f.periodId) p.Attendance_Period_ID = f.periodId;
+  if (f.mode === 'range' && f.from && f.to) { p.From = f.from; p.To = f.to; }
+  if (f.search) p.Search = f.search;
+  if (f.departmentId) p.Department_ID = f.departmentId;
+  if (f.employeeIds.length) p.Employee_ID = f.employeeIds;
+  return p;
+}
+
+/** Sẵn sàng truy vấn: kỳ đã chọn, hoặc khoảng ngày đủ hai đầu. */
+const ready = (f: GridFilter) => (f.mode === 'period' ? !!f.periodId : !!f.from && !!f.to);
+
+interface SavedGroup { name: string; departmentId: string | null; employeeIds: string[]; search: string }
+const savedKey = (userId?: string) => `ems.attendanceGrid.groups.${userId ?? 'anon'}`;
+function readGroups(userId?: string): SavedGroup[] {
+  try { return JSON.parse(localStorage.getItem(savedKey(userId)) ?? '[]') as SavedGroup[]; } catch { return []; }
+}
+
+const PRESETS: Record<string, () => [Dayjs, Dayjs]> = {
+  thisWeek: () => [dayjs().startOf('week').add(dayjs().day() === 0 ? -6 : 1, 'day'), dayjs().startOf('week').add(dayjs().day() === 0 ? 0 : 7, 'day')],
+  thisMonth: () => [dayjs().startOf('month'), dayjs().endOf('month')],
+  lastMonth: () => [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')],
+};
+
 /**
- * Bảng công dạng lưới theo kỳ (2026-12-11, chỉ hiển thị – FR-TIME-003 không đổi): mỗi dòng một nhân viên, mỗi cột một ngày; ô ghi ký hiệu trạng thái,
- * rê chuột xem ca, giờ vào–ra, muộn/sớm; bấm ô mở chi tiết ngày công. Cuối dòng cộng giờ công, làm thêm và số ngày theo ký hiệu.
+ * Bảng công dạng lưới kèm thanh lọc (2026-12-11): chọn khoảng ngày (≤ 62 ngày, mặc định tháng này) hoặc kỳ công; khoa/phòng mặc định là khoa của tôi
+ * (đổi được); chọn nhiều nhân viên; lưu nhóm người hay xem. Ngày chưa thuộc kỳ đã tính hiện "tạm tính" (*), chỉ để xem.
  */
-export function AttendanceGrid({ periodId, search, departmentId, onOpen }: {
-  periodId: string; search: string; departmentId?: string | null; onOpen: (attendanceId: string) => void;
-}) {
+export function AttendanceGridView({ onOpen }: { onOpen: (attendanceId: string) => void }) {
+  const { me } = useAuth();
+  const { message } = App.useApp();
+  const periods = useAttendancePeriodOptions();
+  const [filter, setFilter] = useState<GridFilter>(() => {
+    const [from, to] = PRESETS.thisMonth();
+    return { mode: 'range', from: toDateOnly(from) ?? undefined, to: toDateOnly(to) ?? undefined, search: '', departmentId: null, employeeIds: [] };
+  });
+  const set = (patch: Partial<GridFilter>) => setFilter((f) => ({ ...f, ...patch }));
+  // Mặc định khoa của tôi – chỉ đặt một lần khi mở trang, người dùng bỏ/đổi được.
+  const defaulted = useRef(false);
+  const mine = useQuery({ queryKey: ['attendance', 'my-department'], queryFn: () => unwrap(api.GET('/api/v1/Attendance/My_Department')), staleTime: 10 * 60_000 });
+  useEffect(() => {
+    if (defaulted.current || !mine.data) return;
+    defaulted.current = true;
+    if (mine.data.departmentId) set({ departmentId: mine.data.departmentId });
+  }, [mine.data]);
+  const firstPeriod = periods.options[0]?.value;
+  useEffect(() => {
+    if (filter.mode === 'period' && !filter.periodId && firstPeriod) set({ periodId: String(firstPeriod) });
+  }, [filter.mode, filter.periodId, firstPeriod]);
+
+  const [groups, setGroups] = useState<SavedGroup[]>(() => readGroups(me?.userId));
+  const [group, setGroup] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  const [groupName, setGroupName] = useState('');
+  const storeGroups = (next: SavedGroup[]) => { setGroups(next); localStorage.setItem(savedKey(me?.userId), JSON.stringify(next)); };
+  const range: [Dayjs, Dayjs] | null = filter.from && filter.to ? [dayjs(filter.from), dayjs(filter.to)] : null;
+
+  return (
+    <>
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <Segmented size="small" value={filter.mode} onChange={(v) => set({ mode: v as GridFilter['mode'] })}
+            options={[{ value: 'range', label: tx.time.grid.modeRange }, { value: 'period', label: tx.time.grid.modePeriod }]} />
+          {filter.mode === 'range' ? (
+            <DatePicker.RangePicker
+              format="DD/MM/YYYY"
+              allowClear={false}
+              value={range}
+              presets={Object.keys(PRESETS).map((k) => ({ label: tx.time.grid.presets[k], value: PRESETS[k]() }))}
+              onChange={(v) => {
+                if (!v || !v[0] || !v[1]) return;
+                if (v[1].diff(v[0], 'day') + 1 > 62) { void message.warning(tx.time.grid.rangeTooLong); return; }
+                set({ from: toDateOnly(v[0]) ?? undefined, to: toDateOnly(v[1]) ?? undefined });
+              }}
+            />
+          ) : (
+            <Select showSearch filterOption={filterOption} placeholder={tx.time.period} style={{ width: 180 }} options={periods.options} value={filter.periodId}
+              onChange={(v) => set({ periodId: v })} />
+          )}
+          <div style={{ width: 220 }}>
+            <DepartmentSelect allowClear placeholder={tx.time.grid.department} value={filter.departmentId} onChange={(v) => set({ departmentId: v ?? null })} />
+          </div>
+          <div style={{ minWidth: 260, maxWidth: 420 }}>
+            <EmployeeMultiSelect value={filter.employeeIds} onChange={(v) => set({ employeeIds: v })} />
+          </div>
+          <Input.Search allowClear placeholder={tx.time.grid.search} style={{ width: 220 }} onSearch={(v) => set({ search: v.trim() })} />
+          <Space.Compact>
+            <Select allowClear placeholder={tx.time.grid.saved} style={{ width: 170 }} value={group}
+              options={groups.map((g) => ({ value: g.name, label: g.name }))}
+              onChange={(name?: string) => {
+                setGroup(name);
+                const g = groups.find((x) => x.name === name);
+                if (g) set({ departmentId: g.departmentId, employeeIds: g.employeeIds, search: g.search });
+              }} />
+            <Tooltip title={tx.time.grid.saveGroup}><Button icon={<SaveOutlined />} aria-label={tx.time.grid.saveGroup} onClick={() => setSaving(true)} /></Tooltip>
+            {group && (
+              <Tooltip title={tx.time.grid.deleteGroup}>
+                <Button icon={<DeleteOutlined />} aria-label={tx.time.grid.deleteGroup}
+                  onClick={() => { storeGroups(groups.filter((g) => g.name !== group)); setGroup(undefined); }} />
+              </Tooltip>
+            )}
+          </Space.Compact>
+          {(filter.departmentId || filter.employeeIds.length > 0 || filter.search) && (
+            <Button type="link" onClick={() => { set({ departmentId: null, employeeIds: [], search: '' }); setGroup(undefined); }}>{tx.time.grid.clearFilters}</Button>
+          )}
+        </div>
+        <div className="ems-toolbar-actions">
+          {/* Tệp lưới: xlsx/pdf theo thể thức báo cáo, cùng bộ lọc với màn hình (ngày tạm tính có dấu *). */}
+          {ready(filter) && <ReportFileButtons path="/api/v1/Attendance/Grid/File" name="bang-cong-luoi" params={gridParams(filter)} />}
+        </div>
+      </div>
+      {ready(filter) ? <AttendanceGrid filter={filter} onOpen={onOpen} /> : <PickPeriodNotice />}
+      <Modal open={saving} title={tx.time.grid.saveGroupTitle} okButtonProps={{ disabled: !groupName.trim() }} onCancel={() => setSaving(false)}
+        onOk={() => {
+          const name = groupName.trim();
+          storeGroups([...groups.filter((g) => g.name !== name), { name, departmentId: filter.departmentId, employeeIds: filter.employeeIds, search: filter.search }]);
+          setGroup(name); setGroupName(''); setSaving(false);
+        }}>
+        <Typography.Paragraph type="secondary">{tx.time.grid.saveGroupHint}</Typography.Paragraph>
+        <Input autoFocus placeholder={tx.time.grid.groupName} value={groupName} onChange={(e) => setGroupName(e.target.value)} maxLength={80} />
+      </Modal>
+    </>
+  );
+}
+
+/**
+ * Bảng công dạng lưới (2026-12-11, chỉ hiển thị – FR-TIME-003 không đổi): mỗi dòng một nhân viên, mỗi cột một ngày; ô ghi ký hiệu trạng thái,
+ * rê chuột xem ca, giờ vào–ra, muộn/sớm; bấm ô mở chi tiết ngày công (ô tạm tính chỉ xem nhanh). Cuối dòng cộng giờ công, làm thêm và số ngày.
+ */
+export function AttendanceGrid({ filter, onOpen }: { filter: GridFilter; onOpen: (attendanceId: string) => void }) {
   const { token } = antdTheme.useToken();
   const colors = useToneColors();
   const [page, setPage] = useState({ number: 1, size: 20 });
+  const params = gridParams(filter);
+  useEffect(() => setPage((p) => ({ ...p, number: 1 })), [JSON.stringify(params)]);
   const q = useQuery({
-    queryKey: ['attendance', 'grid', periodId, search, departmentId, page.number, page.size],
+    queryKey: ['attendance', 'grid', params, page.number, page.size],
     queryFn: () => unwrap(api.GET('/api/v1/Attendance/Grid', {
-      params: {
-        query: {
-          Attendance_Period_ID: periodId, ...(search ? { Search: search } : {}), ...(departmentId ? { Department_ID: departmentId } : {}),
-          Page_Number: page.number, Page_Size: page.size,
-        },
-      },
+      params: { query: { ...params, Page_Number: page.number, Page_Size: page.size } },
     })),
   });
   const grid: Grid | undefined = q.data;
@@ -96,21 +235,24 @@ export function AttendanceGrid({ periodId, search, departmentId, onOpen }: {
               {key !== 'Manual' && <div>{tx.time.sources.roles.In} {hhmm(day.clockIn?.at)} → {tx.time.sources.roles.Out} {hhmm(day.clockOut?.at)}</div>}
               <div>{tx.time.workedTime}: {tx.time.minutes(day.workedMinutes)}</div>
               {(late > 0 || early > 0) && <div>{tx.time.sources.lateEarlyValue(late, early)}</div>}
-              <div style={{ opacity: 0.7, marginTop: 4 }}>{tx.time.grid.cellHint}</div>
+              {day.provisional
+                ? <div style={{ opacity: 0.8, marginTop: 4 }}><b>{tx.time.grid.provisional}:</b> {tx.time.grid.provisionalHint}</div>
+                : <div style={{ opacity: 0.7, marginTop: 4 }}>{tx.time.grid.cellHint}</div>}
             </div>
           );
           return (
             <Tooltip title={tip}>
               <button
                 type="button"
-                aria-label={`${formatDate(date)} ${tx.time.grid.symbolNames[key] ?? key}`}
-                onClick={() => onOpen(day.id)}
+                aria-label={`${formatDate(date)} ${tx.time.grid.symbolNames[key] ?? key}${day.provisional ? ` (${tx.time.grid.provisional})` : ''}`}
+                onClick={() => { if (!day.provisional) onOpen(day.id); }}
                 style={{
-                  width: '100%', minHeight: 30, border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 600, fontSize: 12,
-                  background: c.bg, color: c.fg, outline: day.pendingApproval ? `1px dashed ${token.colorWarning}` : undefined,
+                  width: '100%', minHeight: 30, border: 'none', borderRadius: 6, cursor: day.provisional ? 'help' : 'pointer', fontWeight: 600, fontSize: 12,
+                  background: c.bg, color: c.fg, opacity: day.provisional ? 0.75 : 1,
+                  outline: day.pendingApproval ? `1px dashed ${token.colorWarning}` : day.provisional ? `1px dotted ${token.colorTextTertiary}` : undefined,
                 }}
               >
-                {tx.time.grid.symbols[key] ?? '?'}
+                {tx.time.grid.symbols[key] ?? '?'}{day.provisional ? '*' : ''}
               </button>
             </Tooltip>
           );
@@ -172,6 +314,11 @@ export function AttendanceGrid({ periodId, search, departmentId, onOpen }: {
               </span>
             );
           })}
+          {grid?.rows.some((r) => r.days.some((d) => d.provisional)) && (
+            <Tooltip title={tx.time.grid.provisionalHint}>
+              <Typography.Text style={{ fontSize: 12 }}><b>*</b> {tx.time.grid.provisional}</Typography.Text>
+            </Tooltip>
+          )}
         </Space>
         <Pagination
           size="small"

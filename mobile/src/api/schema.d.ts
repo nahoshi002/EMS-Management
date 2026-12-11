@@ -15017,6 +15017,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    Employee_IDs?: string[];
+                    Department_ID?: string;
                     Attendance_Period_ID?: string;
                     Employee_ID?: string;
                     From?: string;
@@ -15077,6 +15079,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Attendance/My_Department": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đơn vị công tác chính hôm nay của người đang đăng nhập – bảng công đặt sẵn bộ lọc khoa (đổi được) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MyDepartmentDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Attendance/Grid": {
         parameters: {
             query?: never;
@@ -15084,13 +15122,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bảng công dạng lưới theo kỳ: mỗi dòng một nhân viên, mỗi ô một ngày (chỉ hiển thị) */
+        /** Bảng công dạng lưới theo kỳ hoặc khoảng ngày (≤ 62 ngày, ngày chưa tính kỳ được tạm tính): mỗi dòng một nhân viên, mỗi ô một ngày (chỉ hiển thị) */
         get: {
             parameters: {
-                query: {
-                    Attendance_Period_ID: string;
+                query?: {
+                    Attendance_Period_ID?: string;
+                    From?: string;
+                    To?: string;
                     Search?: string;
                     Department_ID?: string;
+                    Employee_ID?: string[];
                     Page_Number?: number;
                     Page_Size?: number;
                 };
@@ -15129,10 +15170,15 @@ export interface paths {
         /** Tải bảng công dạng lưới của kỳ (Format=xlsx|pdf|csv) – mỗi dòng một nhân viên, mỗi cột một ngày, ký hiệu ✓ M T V P NT */
         get: {
             parameters: {
-                query: {
-                    Attendance_Period_ID: string;
+                query?: {
+                    Attendance_Period_ID?: string;
+                    From?: string;
+                    To?: string;
                     Search?: string;
                     Department_ID?: string;
+                    Employee_ID?: string[];
+                    Page_Number?: number;
+                    Page_Size?: number;
                     Format?: string;
                 };
                 header?: never;
@@ -28065,8 +28111,8 @@ export interface components {
         };
         AttendanceGridDto: {
             /** Format: uuid */
-            periodId: string;
-            periodCode: string;
+            periodId: null | string;
+            periodCode: null | string;
             /** Format: date */
             startDate: string;
             /** Format: date */
@@ -28124,6 +28170,7 @@ export interface components {
             lateMinutes?: number;
             /** Format: int32 */
             earlyMinutes?: number;
+            provisional?: boolean;
         };
         AttendancePeriodDto: {
             /** Format: uuid */
@@ -31477,6 +31524,10 @@ export interface components {
             geofenceName: null | string;
             face?: null | components["schemas"]["MobilePunchFaceInfo"];
             rowVersion?: null | string;
+        };
+        MyDepartmentDto: {
+            /** Format: uuid */
+            departmentId: null | string;
         };
         MyEquipmentBookingDto: {
             booking: components["schemas"]["EquipmentBookingDto"];

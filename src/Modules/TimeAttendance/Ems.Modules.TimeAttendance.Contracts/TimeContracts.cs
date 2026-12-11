@@ -85,7 +85,8 @@ public sealed record AttendanceShiftInfoDto(string Code, string Name, DateTimeOf
 /// <param name="SourceName">Tên máy chấm công (nếu tìm được theo số serial).</param>
 /// <param name="Counted">Lượt được ghép vào ca này để tính công.</param>
 /// <summary>Bảng công dạng lưới (2026-12-11, chỉ hiển thị): mỗi dòng một nhân viên, mỗi ô một ngày công của kỳ.</summary>
-public sealed record AttendanceGridDto(Guid PeriodId, string PeriodCode, DateOnly StartDate, DateOnly EndDate, IReadOnlyList<AttendanceGridRowDto> Rows,
+/// <remarks>Theo khoảng ngày (2026-12-11): PeriodId/PeriodCode rỗng; ngày chưa thuộc kỳ đã tính là tạm tính (<see cref="AttendanceListItemDto.Provisional"/>).</remarks>
+public sealed record AttendanceGridDto(Guid? PeriodId, string? PeriodCode, DateOnly StartDate, DateOnly EndDate, IReadOnlyList<AttendanceGridRowDto> Rows,
     int PageNumber, int PageSize, int TotalCount);
 
 /// <summary>Cộng dòng: tổng giờ công, làm thêm đã duyệt, số ngày đủ công / muộn-sớm / thiếu lượt / vắng / nghỉ phép.</summary>
@@ -119,6 +120,12 @@ public sealed record AttendanceListItemDto(Guid Id, Guid EmployeeId, Guid? Shift
     public int LateMinutes { get; init; }
 
     public int EarlyMinutes { get; init; }
+
+    /// <summary>
+    /// Tạm tính (2026-12-11): ngày có phân ca nhưng chưa thuộc kỳ công đã tính – tính tại chỗ bằng cùng bộ tính để xem, không lưu, không vào lương;
+    /// Id/PeriodId rỗng.
+    /// </summary>
+    public bool Provisional { get; init; }
 
     public static AttendanceListItemDto From(AttendanceDto d, bool pendingApproval) =>
         new(d.Id, d.EmployeeId, d.ShiftAssignmentId, d.PeriodId, d.WorkDate, d.WorkedMinutes, d.ApprovedOvertimeMinutes, d.RuleVersion, d.Status,

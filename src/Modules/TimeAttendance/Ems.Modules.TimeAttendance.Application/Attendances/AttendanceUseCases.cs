@@ -23,7 +23,7 @@ namespace Ems.Modules.TimeAttendance.Application.Attendances;
 [RequirePermission(TimePermissions.AttendanceRead)]
 /// <summary>Search: theo mã/họ tên nhân viên hoặc mã kỳ công.</summary>
 public sealed record ListAttendancesQuery(PageRequest Page, Guid? PeriodId, Guid? EmployeeId, DateOnly? From, DateOnly? To, AttendanceStatus? Status,
-    string? Search = null)
+    string? Search = null, IReadOnlyList<Guid>? EmployeeIds = null, Guid? DepartmentId = null)
     : IQuery<PagedResult<AttendanceListItemDto>>;
 
 [RequirePermission(TimePermissions.AttendanceRead)]
@@ -33,8 +33,13 @@ public sealed record GetAttendanceQuery(Guid Id) : IQuery<AttendanceDetailDto>;
 /// Bảng công lưới theo kỳ (2026-12-11): nhân viên có ngày công trong kỳ, trong phạm vi quyền, sắp theo mã; Search theo mã/họ tên; DepartmentId =
 /// nhân viên có đơn vị công tác chính là đơn vị đó vào ngày đầu hoặc ngày cuối kỳ. Export = lấy hết (không phân trang) và ghi nhật ký xuất.
 /// </summary>
+/// <remarks>
+/// Theo khoảng ngày (2026-12-11): bỏ PeriodId, gửi From/To (≤ 62 ngày). Ngày đã thuộc kỳ đã tính lấy công của phiên bản kỳ mới nhất (bỏ bản
+/// Superseded); ngày có phân ca nhưng chưa thuộc kỳ nào đã tính được tạm tính để xem. EmployeeIds = chỉ những nhân viên đã chọn.
+/// </remarks>
 [RequirePermission(TimePermissions.AttendanceRead)]
-public sealed record GetAttendanceGridQuery(Guid PeriodId, string? Search, int? PageNumber, int? PageSize, Guid? DepartmentId = null, bool Export = false)
+public sealed record GetAttendanceGridQuery(Guid? PeriodId, string? Search, int? PageNumber, int? PageSize, Guid? DepartmentId = null, bool Export = false,
+    DateOnly? From = null, DateOnly? To = null, IReadOnlyList<Guid>? EmployeeIds = null)
     : IQuery<AttendanceGridDto>;
 
 /// <summary>API-TIME-02: công nhập tay (nháp) vào kỳ đang mở chứa ngày công.</summary>
@@ -70,7 +75,8 @@ internal sealed class AttendanceHandlers(
     TimeAccess access,
     AttendanceEngine engine,
     IHumanResourceModuleApi humanResource,
-    IWorkflowModuleApi workflow) :
+    IWorkflowModuleApi workflow,
+    TimeProvider timeProvider) :
     IQueryHandler<ListAttendancesQuery, PagedResult<AttendanceListItemDto>>,
     IQueryHandler<GetAttendanceQuery, AttendanceDetailDto>,
     IQueryHandler<GetAttendanceGridQuery, AttendanceGridDto>,
@@ -90,7 +96,12 @@ internal sealed class AttendanceHandlers(
         var allowed = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
         var search = query.Search?.Trim();
         var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
+        var chosen = query.EmployeeIds is { Count: > 0 } picked ? picked.Distinct().ToList() : null;
+        var members = query.DepartmentId is { } unit
+            ? await DepartmentMembersAsync(unit, query.From ?? EmsToday(), query.To ?? query.From ?? EmsToday(), cancellationToken) : null;
         var page = await db.Attendances.AsNoTracking()
+            .WhereIf(chosen is not null, a => chosen!.Contains(a.EmployeeId))
+            .WhereIf(members is not null, a => members!.Contains(a.EmployeeId))
             .WhereIf(people is not null, a => people!.Contains(a.EmployeeId) || db.AttendancePeriods.Any(p => p.Id == a.PeriodId && p.Code.Contains(search!)))
             .WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId))
             .WhereIf(query.PeriodId.HasValue, a => a.PeriodId == query.PeriodId)
@@ -106,42 +117,98 @@ internal sealed class AttendanceHandlers(
 
     public async Task<Result<AttendanceGridDto>> Handle(GetAttendanceGridQuery query, CancellationToken cancellationToken)
     {
-        var period = await db.AttendancePeriods.AsNoTracking().FirstOrDefaultAsync(p => p.Id == query.PeriodId, cancellationToken);
-        if (period is null) return CommonErrors.NotFound(nameof(AttendancePeriod));
+        AttendancePeriod? period = null;
+        DateOnly from, to;
+        if (query.PeriodId is { } periodId)
+        {
+            period = await db.AttendancePeriods.AsNoTracking().FirstOrDefaultAsync(p => p.Id == periodId, cancellationToken);
+            if (period is null) return CommonErrors.NotFound(nameof(AttendancePeriod));
+            (from, to) = (period.StartDate, period.EndDate);
+        }
+        else
+        {
+            if (query.From is not { } f || query.To is not { } t || t < f || t.DayNumber - f.DayNumber + 1 > AttendanceGridLimits.MaxDays)
+                return TimeErrors.GridRangeInvalid;
+            (from, to) = (f, t);
+        }
         var allowed = await access.EmployeesAsync(TimePermissions.AttendanceRead, cancellationToken);
         var search = query.Search?.Trim();
         var people = string.IsNullOrEmpty(search) ? null : await humanResource.FindEmployeeIdsAsync(search, 500, cancellationToken);
-        var members = query.DepartmentId is not { } department ? null
-            : (await humanResource.GetPrimaryEmployeeIdsAsync(department, period.StartDate, cancellationToken))
-                .Union(await humanResource.GetPrimaryEmployeeIdsAsync(department, period.EndDate, cancellationToken)).ToList();
-        var employeeIds = await db.Attendances.AsNoTracking()
-            .Where(a => a.PeriodId == period.Id)
-            .WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId))
+        var members = query.DepartmentId is { } department ? await DepartmentMembersAsync(department, from, to, cancellationToken) : null;
+        var chosen = query.EmployeeIds is { Count: > 0 } picked ? picked.Distinct().ToList() : null;
+
+        // Dòng công đã lưu trong khoảng: theo kỳ đã chọn, hoặc mọi kỳ chưa bị thay thế (Superseded).
+        var (start, end, onlyPeriod) = (from, to, period?.Id);
+        var stored = db.Attendances.AsNoTracking()
+            .Join(db.AttendancePeriods.AsNoTracking(), a => a.PeriodId, p => p.Id, (a, p) => new { a.Id, a.EmployeeId, a.WorkDate, a.PeriodId, p.VersionNumber, p.Status })
+            .Where(x => x.WorkDate >= start && x.WorkDate <= end)
+            .Where(x => onlyPeriod != null ? x.PeriodId == onlyPeriod : x.Status != AttendancePeriodStatus.Superseded);
+        stored = stored.WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId))
             .WhereIf(people is not null, a => people!.Contains(a.EmployeeId))
             .WhereIf(members is not null, a => members!.Contains(a.EmployeeId))
-            .Select(a => a.EmployeeId).Distinct().ToListAsync(cancellationToken);
-        var contacts = (await humanResource.GetEmployeeContactsAsync(employeeIds, period.EndDate, cancellationToken)).ToDictionary(c => c.EmployeeId);
+            .WhereIf(chosen is not null, a => chosen!.Contains(a.EmployeeId));
+        var employeeIds = await stored.Select(a => a.EmployeeId).Distinct().ToListAsync(cancellationToken);
+        if (period is null)
+        {
+            var planned = await db.ShiftAssignments.AsNoTracking()
+                .Where(a => a.Status == ShiftAssignmentStatus.Planned && a.WorkDate >= from && a.WorkDate <= to)
+                .WhereIf(allowed is not null, a => allowed!.Contains(a.EmployeeId))
+                .WhereIf(people is not null, a => people!.Contains(a.EmployeeId))
+                .WhereIf(members is not null, a => members!.Contains(a.EmployeeId))
+                .WhereIf(chosen is not null, a => chosen!.Contains(a.EmployeeId))
+                .Select(a => a.EmployeeId).Distinct().ToListAsync(cancellationToken);
+            employeeIds = employeeIds.Union(planned).ToList();
+        }
+        var contacts = (await humanResource.GetEmployeeContactsAsync(employeeIds, to, cancellationToken)).ToDictionary(c => c.EmployeeId);
         var ordered = employeeIds.OrderBy(id => contacts.TryGetValue(id, out var c) ? c.Code : "\uffff", StringComparer.Ordinal).ThenBy(id => id).ToList();
         var paging = query.Export ? PageRequest.ForExport(Math.Max(1, ordered.Count), null, null) : new PageRequest(query.PageNumber, query.PageSize ?? 20);
         var pageIds = ordered.Skip(paging.Skip).Take(paging.PageSize).ToList();
 
-        var rows = await db.Attendances.AsNoTracking().Where(a => a.PeriodId == period.Id && pageIds.Contains(a.EmployeeId))
+        // Một ngày chỉ một dòng: phiên bản kỳ mới nhất.
+        var keys = (await stored.Where(a => pageIds.Contains(a.EmployeeId)).ToListAsync(cancellationToken))
+            .GroupBy(a => (a.EmployeeId, a.WorkDate)).Select(g => g.MaxBy(x => x.VersionNumber)!.Id).ToList();
+        var rows = await db.Attendances.AsNoTracking().Where(a => keys.Contains(a.Id))
             .OrderBy(a => a.WorkDate).Select(AttendanceMappings.Projection).ToListAsync(cancellationToken);
         var items = await ToListItemsAsync(rows, cancellationToken);
+        if (period is null && pageIds.Count > 0)
+        {
+            var have = items.Select(i => (i.EmployeeId, i.WorkDate)).ToHashSet();
+            var preview = (await engine.PreviewAsync(from, to, pageIds, null, cancellationToken))
+                .Where(e => !have.Contains((e.Assignment.EmployeeId, e.Assignment.WorkDate))).ToList();
+            var clocks = await ClocksOfAsync(preview, cancellationToken);
+            items.AddRange(preview.Select((e, i) =>
+            {
+                var (shiftCode, clockIn, clockOut) = clocks[i];
+                return new AttendanceListItemDto(Guid.Empty, e.Assignment.EmployeeId, e.Assignment.Id, Guid.Empty, e.Assignment.WorkDate,
+                    e.Result.WorkedMinutes, e.Result.ApprovedOvertimeMinutes, e.Rules.Version, e.Result.Status.ToString(), default, null, "", false)
+                {
+                    Provisional = true, ShiftCode = shiftCode, ClockIn = clockIn, ClockOut = clockOut,
+                    LateMinutes = e.Result.LateMinutes, EarlyMinutes = e.Result.EarlyMinutes,
+                };
+            }));
+        }
         var grid = pageIds.Select(id =>
         {
-            var days = items.Where(i => i.EmployeeId == id).ToList();
+            var days = items.Where(i => i.EmployeeId == id).OrderBy(i => i.WorkDate).ToList();
             contacts.TryGetValue(id, out var c);
             return new AttendanceGridRowDto(id, c?.Code ?? "", c?.Name ?? "", days, days.Sum(d => d.WorkedMinutes), days.Sum(d => d.ApprovedOvertimeMinutes),
                 days.GroupBy(d => d.Status).ToDictionary(g => g.Key, g => g.Count()));
         }).ToList();
         if (query.Export)
         {
-            db.RecordAccess("Attendance_Grid", period.Id, "Export", new { period.Code, period.VersionNumber, query.DepartmentId, Rows = grid.Count });
+            db.RecordAccess("Attendance_Grid", period?.Id ?? Guid.Empty, "Export",
+                new { period?.Code, period?.VersionNumber, From = from, To = to, query.DepartmentId, Employees = chosen?.Count, Rows = grid.Count });
             await db.SaveChangesAsync(cancellationToken);
         }
-        return new AttendanceGridDto(period.Id, period.Code, period.StartDate, period.EndDate, grid, paging.PageNumber, paging.PageSize, ordered.Count);
+        return new AttendanceGridDto(period?.Id, period?.Code, from, to, grid, paging.PageNumber, paging.PageSize, ordered.Count);
     }
+
+    /// <summary>Nhân viên có đơn vị công tác chính là đơn vị đó vào ngày đầu hoặc ngày cuối khoảng.</summary>
+    private async Task<List<Guid>> DepartmentMembersAsync(Guid department, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        (await humanResource.GetPrimaryEmployeeIdsAsync(department, from, cancellationToken))
+            .Union(await humanResource.GetPrimaryEmployeeIdsAsync(department, to, cancellationToken)).ToList();
+
+    private DateOnly EmsToday() => Ems.SharedKernel.Time.EmsTime.ToLocalDate(timeProvider.GetUtcNow());
 
     /// <summary>Dòng danh sách đủ thông tin hiển thị: chờ duyệt, nguồn số liệu, ca, giờ vào/ra, muộn/sớm (dùng chung cho danh sách và lưới).</summary>
     private async Task<List<AttendanceListItemDto>> ToListItemsAsync(IReadOnlyList<AttendanceDto> rows, CancellationToken cancellationToken)
@@ -182,7 +249,22 @@ internal sealed class AttendanceHandlers(
                 rows.Select(a => a.WorkDate).Distinct().ToList(), cancellationToken));
         }
         if (evaluations.Count == 0) return output;
+        var clocks = await ClocksOfAsync(evaluations, cancellationToken);
+        foreach (var row in calculated)
+        {
+            var index = evaluations.FindIndex(x => x.Assignment.EmployeeId == row.EmployeeId && x.Assignment.WorkDate == row.WorkDate);
+            if (index < 0) continue;
+            var (shiftCode, clockIn, clockOut) = clocks[index];
+            output[row.Id] = (shiftCode, clockIn, clockOut, evaluations[index].Result.LateMinutes, evaluations[index].Result.EarlyMinutes);
+        }
+        return output;
+    }
 
+    /// <summary>Mã ca, giờ vào/ra (lượt sớm nhất / muộn nhất, kèm loại nguồn) của từng đánh giá; một lượt duy nhất đặt vào cột gần mốc ca hơn.</summary>
+    private async Task<List<(string ShiftCode, AttendanceClockDto? In, AttendanceClockDto? Out)>> ClocksOfAsync(IReadOnlyList<ShiftEvaluation> evaluations,
+        CancellationToken cancellationToken)
+    {
+        if (evaluations.Count == 0) return [];
         var shiftIds = evaluations.Select(e => e.Assignment.WorkShiftId).Distinct().ToList();
         var shiftCodes = await db.WorkShifts.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Code, cancellationToken);
         var employees = evaluations.Select(e => e.Assignment.EmployeeId).Distinct().ToList();
@@ -194,22 +276,20 @@ internal sealed class AttendanceHandlers(
               .GroupBy(r => (r.EmployeeId, r.OccurredAt)).ToDictionary(g => g.Key, g => PunchSourceKind.Of(g.First().Source));
         AttendanceClockDto Clock(Guid employee, DateTimeOffset at) => new(at, sources.GetValueOrDefault((employee, at), PunchSourceKind.Import));
 
-        foreach (var row in calculated)
+        return evaluations.Select(e =>
         {
-            var e = evaluations.FirstOrDefault(x => x.Assignment.EmployeeId == row.EmployeeId && x.Assignment.WorkDate == row.WorkDate);
-            if (e is null) continue;
+            var employee = e.Assignment.EmployeeId;
             var punches = e.Result.Punches.Order().ToList();
             AttendanceClockDto? clockIn = null, clockOut = null;
-            if (punches.Count >= 2) (clockIn, clockOut) = (Clock(row.EmployeeId, punches[0]), Clock(row.EmployeeId, punches[^1]));
+            if (punches.Count >= 2) (clockIn, clockOut) = (Clock(employee, punches[0]), Clock(employee, punches[^1]));
             else if (punches.Count == 1)
             {
                 var only = punches[0];
-                if ((only - e.Window.Start).Duration() <= (e.Window.End - only).Duration()) clockIn = Clock(row.EmployeeId, only);
-                else clockOut = Clock(row.EmployeeId, only);
+                if ((only - e.Window.Start).Duration() <= (e.Window.End - only).Duration()) clockIn = Clock(employee, only);
+                else clockOut = Clock(employee, only);
             }
-            output[row.Id] = (shiftCodes.GetValueOrDefault(e.Assignment.WorkShiftId, ""), clockIn, clockOut, e.Result.LateMinutes, e.Result.EarlyMinutes);
-        }
-        return output;
+            return (shiftCodes.GetValueOrDefault(e.Assignment.WorkShiftId, ""), clockIn, clockOut);
+        }).ToList();
     }
 
     public async Task<Result<AttendanceDetailDto>> Handle(GetAttendanceQuery query, CancellationToken cancellationToken)

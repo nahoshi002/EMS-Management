@@ -15,6 +15,7 @@
   "Chỉ đề nghị đổi ca của chính mình.": "You can only request swaps for your own shifts.",
   "Chỉ đồng nghiệp được đề nghị mới trả lời.": "Only the requested colleague can reply.",
   "Chỉ đổi ca từ hôm nay trở đi.": "Only shifts from today onward can be swapped.",
+  "Chọn kỳ công hoặc khoảng ngày (từ ngày – đến ngày, đến ngày không trước từ ngày, tối đa 62 ngày).": "Choose an attendance period or a date range (from – to, the end not before the start, at most 62 days).",
   "Các vector đặc trưng phải cùng độ dài.": "Feature vectors must have the same length.",
   "Công nhập tay đã xác nhận: không sửa trực tiếp.": "Manual attendance has been confirmed and cannot be edited directly.",
   "Công tính từ lượt chấm công chỉ thay đổi qua giải trình được duyệt (FR-TIME-006).": "Attendance calculated from punches can only be changed through an approved explanation (FR-TIME-006).",

@@ -2,7 +2,7 @@ import { CheckCircleFilled, ClockCircleOutlined, CloudUploadOutlined, DownloadOu
 import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Segmented, Select, Space, Table, Tag, Tooltip, Typography, theme as antdTheme } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -13,7 +13,7 @@ import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption, useAttendancePeriodOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, ExportButton, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
-import { DepartmentSelect, EmployeeSelect } from '@/shared/pickers';
+import { DepartmentSelect, EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -22,7 +22,7 @@ import { SubmitButton } from '@/shared/SubmitButton';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
 import { tx } from '@/i18n';
-import { AttendanceGrid, PickPeriodNotice } from './AttendanceGrid';
+import { AttendanceGridView } from './AttendanceGrid';
 
 /** Nguồn dữ liệu chấm công (2026-12-10): biểu tượng + màu theo loại nguồn, dùng chung cho chi tiết công ngày và trang lượt gốc. */
 const SOURCE_KIND: Record<string, { icon: React.ReactNode; color: string }> = {
@@ -190,7 +190,8 @@ export function AttendancePage() {
   const periods = useAttendancePeriodOptions();
   const [periodId, setPeriodId] = useState<string>();
   const url = useUrlFilters();
-  const [employeeId, setEmployeeId] = useState<string | null>(() => url.get('Employee_ID') ?? null);
+  const [employeeIds, setEmployeeIds] = useState<string[]>(() => { const id = url.get('Employee_ID'); return id ? [id] : []; });
+  const [listDepartment, setListDepartment] = useState<string | null>(null);
   const [status, setStatus] = useState<AttendanceStatus>();
   const [range, setRange] = useState<[Dayjs, Dayjs] | null>(() => {
     const from = url.get('From');
@@ -202,20 +203,13 @@ export function AttendancePage() {
   useOpenParamEffect((id) => setViewing(id));
   // Chế độ xem (2026-12-11): danh sách ngày công hoặc lưới theo kỳ; trình duyệt nhớ lựa chọn.
   const [view, setView] = useState<'list' | 'grid'>(() => (localStorage.getItem('ems.attendance.view') === 'grid' ? 'grid' : 'list'));
-  const [gridSearch, setGridSearch] = useState('');
-  const [gridDepartment, setGridDepartment] = useState<string | null>(null);
   const changeView = (v: 'list' | 'grid') => {
     setView(v);
     localStorage.setItem('ems.attendance.view', v);
   };
-  // Lưới cần một kỳ công: chưa chọn thì lấy kỳ đầu danh sách (kể cả khi mở lại trang ở chế độ lưới).
-  const firstPeriod = periods.options[0]?.value;
-  useEffect(() => {
-    if (view === 'grid' && !periodId && firstPeriod) setPeriodId(String(firstPeriod));
-  }, [view, periodId, firstPeriod]);
 
   const q = useQuery({
-    queryKey: ['attendance', 'list', list.query, periodId, employeeId, status, range && toDateOnly(range[0]), range && toDateOnly(range[1])],
+    queryKey: ['attendance', 'list', list.query, periodId, employeeIds, listDepartment, status, range && toDateOnly(range[0]), range && toDateOnly(range[1])],
     enabled: view === 'list',
     queryFn: () =>
       unwrap(api.GET('/api/v1/Attendance', {
@@ -223,7 +217,8 @@ export function AttendancePage() {
           query: {
             ...list.query,
             ...(periodId ? { Attendance_Period_ID: periodId } : {}),
-            ...(employeeId ? { Employee_ID: employeeId } : {}),
+            ...(employeeIds.length ? { Employee_IDs: employeeIds } : {}),
+            ...(listDepartment ? { Department_ID: listDepartment } : {}),
             ...(status ? { Status: status } : {}),
             ...(range ? { From: toDateOnly(range[0]) ?? '', To: toDateOnly(range[1]) ?? '' } : {}),
           },
@@ -240,30 +235,16 @@ export function AttendancePage() {
         options={[{ value: 'list', label: tx.time.grid.viewList }, { value: 'grid', label: tx.time.grid.viewGrid }]}
       />
       {view === 'grid' ? (
-        <>
-          <div className="ems-toolbar">
-            <div className="ems-toolbar-filters">
-              <Select showSearch filterOption={filterOption} placeholder={tx.time.period} style={{ width: 180 }} options={periods.options} value={periodId}
-                onChange={(v) => setPeriodId(v)} />
-              <div style={{ width: 240 }}><DepartmentSelect allowClear placeholder={tx.time.grid.department} value={gridDepartment} onChange={(v) => setGridDepartment(v ?? null)} /></div>
-              <Input.Search allowClear placeholder={tx.time.grid.search} style={{ width: 260 }} onSearch={(v) => setGridSearch(v.trim())} />
-            </div>
-            <div className="ems-toolbar-actions">
-              {/* Tệp lưới (2026-12-11): xlsx/pdf theo thể thức báo cáo, mỗi cột một ngày – cùng bộ lọc với màn hình. */}
-              {periodId && (
-                <ReportFileButtons path="/api/v1/Attendance/Grid/File" name="bang-cong-luoi"
-                  params={{ Attendance_Period_ID: periodId, Department_ID: gridDepartment, Search: gridSearch }} />
-              )}
-            </div>
-          </div>
-          {periodId ? <AttendanceGrid periodId={periodId} search={gridSearch} departmentId={gridDepartment} onOpen={setViewing} /> : <PickPeriodNotice />}
-        </>
+        <AttendanceGridView onOpen={setViewing} />
       ) : (<>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
           <Select allowClear showSearch filterOption={filterOption} placeholder={tx.time.period} style={{ width: 180 }} options={periods.options} value={periodId}
             onChange={(v) => { setPeriodId(v); list.resetPage(); }} />
-          <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={(v) => { setEmployeeId(v); list.resetPage(); }} /></div>
+          <div style={{ width: 220 }}>
+            <DepartmentSelect allowClear placeholder={tx.time.grid.department} value={listDepartment} onChange={(v) => { setListDepartment(v ?? null); list.resetPage(); }} />
+          </div>
+          <div style={{ minWidth: 240, maxWidth: 400 }}><EmployeeMultiSelect value={employeeIds} onChange={(v) => { setEmployeeIds(v); list.resetPage(); }} /></div>
           <DatePicker.RangePicker format="DD/MM/YYYY" value={range} onChange={(v) => { setRange(v && v[0] && v[1] ? [v[0], v[1]] : null); list.resetPage(); }} />
           <Select allowClear placeholder={tx.common.status} style={{ width: 160 }} value={status} onChange={(v) => { setStatus(v); list.resetPage(); }}
             options={statusOptions(['Draft', 'Present', 'Late_Or_Early', 'Incomplete', 'Absent', 'Leave'])} />
@@ -271,7 +252,7 @@ export function AttendancePage() {
         <div className="ems-toolbar-actions">
           <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{tx.common.reload}</Button>
           {/* Bộ xuất Attendance (có sẵn): lọc theo kỳ công (bắt buộc), nhân viên, trạng thái. */}
-          <ExportButton type="Attendance" params={{ Attendance_Period_ID: periodId, Employee_ID: employeeId, Status: status }} />
+          <ExportButton type="Attendance" params={{ Attendance_Period_ID: periodId, Employee_ID: employeeIds.length === 1 ? employeeIds[0] : undefined, Status: status }} />
         </div>
       </div>
       <Table<Attendance>

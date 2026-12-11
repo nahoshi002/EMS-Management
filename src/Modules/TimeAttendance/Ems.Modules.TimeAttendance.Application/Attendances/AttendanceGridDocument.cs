@@ -27,10 +27,11 @@ public static class AttendanceGridDocument
     public static string KeyOf(AttendanceListItemDto day) =>
         day.Origin == AttendanceOrigin.Manual || day.Status == "Draft" ? "Manual" : day.Status;
 
+    /// <summary>Ngày tạm tính (chưa thuộc kỳ đã tính) thêm dấu * sau ký hiệu.</summary>
     public static string SymbolOf(AttendanceListItemDto day)
     {
         var key = KeyOf(day);
-        return Symbols.FirstOrDefault(s => s.Key == key).Symbol ?? "?";
+        return (Symbols.FirstOrDefault(s => s.Key == key).Symbol ?? "?") + (day.Provisional ? "*" : "");
     }
 
     private static IReadOnlyList<DateOnly> Days(AttendanceGridDto grid)
@@ -67,10 +68,12 @@ public static class AttendanceGridDocument
         var rows = grid.Rows.Select(r => Row(r, days)).ToList();
         return new TabularDocument("Bảng công dạng lưới",
             [
-                $"Kỳ công: {grid.PeriodCode}",
-                $"Kỳ: {grid.StartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} – {grid.EndDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}",
+                .. grid.PeriodCode is { } code ? [$"Kỳ công: {code}"] : Array.Empty<string>(),
+                $"Từ ngày {grid.StartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} đến ngày {grid.EndDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}",
                 "Ký hiệu: " + string.Join("; ", Symbols.Select(s => $"{s.Symbol} = {s.Name}")) + "; ô trống = không có ca",
                 "Cột ngày ghi số ngày trong tháng; các cột ký hiệu cuối dòng = số ngày theo ký hiệu",
+                .. grid.Rows.Any(r => r.Days.Any(d => d.Provisional))
+                    ? ["Dấu * = tạm tính: ngày chưa thuộc kỳ công đã tính, chỉ để xem, chưa chốt và chưa vào lương"] : Array.Empty<string>(),
             ],
             [new DocumentSection("Bảng công theo ngày", new ExportTable(columns, rows), kinds)]);
     }

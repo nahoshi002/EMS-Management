@@ -217,6 +217,50 @@ public sealed class TimeAttendanceTests : IDisposable
     }
 
     [Fact]
+    public async Task Attendance_grid_by_date_range_uses_latest_period_version_and_previews_uncalculated_days()
+    {
+        var a = await Employee("NV01");
+        var b = await Employee("NV02");
+        var hc = await Shift();
+        await _app.Send(new AssignShiftsCommand([a, b], hc, D(29), new DateOnly(2026, 12, 2)));
+        var period = await Period();
+        await Punch("NV01", ("1", T(29, 8)), ("2", T(29, 17)), ("3", T(30, 8)), ("4", T(30, 17)),
+            ("5", new DateTimeOffset(2026, 12, 1, 8, 45, 0, TimeSpan.FromHours(7))), ("6", new DateTimeOffset(2026, 12, 1, 17, 0, 0, TimeSpan.FromHours(7))));
+        await Calculate(period.Id);
+        // Khóa rồi mở khóa: v1 Superseded, v2 là bản sao – mỗi ngày chỉ hiện một dòng của bản mới nhất.
+        var current = (await _app.Send(new ListAttendancePeriodsQuery("2026-11"))).Value.Single();
+        var locked = (await _app.Send(new CloseAttendancePeriodCommand(period.Id, V(current.RowVersion)))).Value;
+        var v2 = (await _app.Send(new UnlockAttendancePeriodCommand(period.Id, V(locked.RowVersion), "Sai sót"))).Value;
+
+        var grid = (await _app.Send(new GetAttendanceGridQuery(null, null, null, null, From: D(29), To: new DateOnly(2026, 12, 2)))).Value;
+        Assert.Equal((null, null, D(29), new DateOnly(2026, 12, 2), 2), (grid.PeriodId, grid.PeriodCode, grid.StartDate, grid.EndDate, grid.TotalCount));
+        var nv01 = grid.Rows.Single(r => r.EmployeeCode == "NV01");
+        Assert.Equal([D(29), D(30), new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 2)], nv01.Days.Select(d => d.WorkDate));
+        Assert.All(nv01.Days.Take(2), d => Assert.Equal((false, v2.Id), (d.Provisional, d.PeriodId)));
+        var dec1 = nv01.Days[2];
+        Assert.Equal((true, Guid.Empty, "Late_Or_Early", 45, 435), (dec1.Provisional, dec1.Id, dec1.Status, dec1.LateMinutes, dec1.WorkedMinutes));
+        Assert.Equal(("HC", "Absent"), (nv01.Days[3].ShiftCode, nv01.Days[3].Status));
+        Assert.Equal(480 + 480 + 435, nv01.WorkedMinutes);
+        Assert.Equal(0, await _app.Time(db => db.Attendances.CountAsync(x => x.WorkDate > D(30)))); // tạm tính không lưu
+
+        var picked = (await _app.Send(new GetAttendanceGridQuery(null, null, null, null, From: D(29), To: D(30), EmployeeIds: [b]))).Value;
+        Assert.Equal("NV02", Assert.Single(picked.Rows).EmployeeCode);
+        var file = AttendanceGridDocument.Build((await _app.Send(new GetAttendanceGridQuery(null, null, null, null, Export: true, From: D(29),
+            To: new DateOnly(2026, 12, 2), EmployeeIds: [a]))).Value);
+        Assert.Equal("M*", file.Sections.Single().Table.Rows[0][2 + 2]);
+        Assert.Contains(file.Notes, n => n.Contains("tạm tính"));
+
+        foreach (var bad in new[] { (D(5), (DateOnly?)null), (D(5), D(4)), (D(1), D(1).AddDays(62)) })
+            Assert.Equal("TIME_GRID_RANGE_INVALID", (await _app.Send(new GetAttendanceGridQuery(null, null, null, null, From: bad.Item1, To: bad.Item2))).Error.Code);
+        Assert.True((await _app.Send(new GetAttendanceGridQuery(null, null, null, null, From: D(1), To: D(1).AddDays(61)))).IsSuccess);
+
+        // Danh sách: lọc nhiều nhân viên.
+        var list = (await _app.Send(new ListAttendancesQuery(new PageRequest(1, 50), null, null, null, null, null, EmployeeIds: [b]))).Value;
+        Assert.All(list.Items, i => Assert.Equal(b, i.EmployeeId));
+        Assert.NotEmpty(list.Items);
+    }
+
+    [Fact]
     public async Task Attendance_grid_filters_by_primary_department()
     {
         var unit = (await _app.Send(new Ems.Modules.Organization.Application.Departments.CreateDepartmentCommand("KN", "Khoa Nội", null, null, new DateOnly(2020, 1, 1), null, null))).Value.Id;

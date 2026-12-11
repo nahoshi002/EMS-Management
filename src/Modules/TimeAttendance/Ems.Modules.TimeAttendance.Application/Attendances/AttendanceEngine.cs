@@ -19,8 +19,25 @@ internal sealed class AttendanceEngine(ITimeDbContext db, ICurrentUser currentUs
     public async Task<IReadOnlyList<ShiftEvaluation>> EvaluateAsync(AttendancePeriod period, IReadOnlyCollection<Guid>? employees,
         IReadOnlyCollection<DateOnly>? dates, CancellationToken cancellationToken)
     {
+        var existing = await db.Attendances.AsNoTracking().Where(x => x.PeriodId == period.Id)
+            .Select(x => new { x.EmployeeId, x.WorkDate, x.RuleVersion }).ToListAsync(cancellationToken);
+        var versionOf = existing.ToDictionary(x => (x.EmployeeId, x.WorkDate), x => x.RuleVersion);
+        return await EvaluateRangeAsync(period.StartDate, period.EndDate, employees, dates, versionOf, period.Code, cancellationToken);
+    }
+
+    /// <summary>
+    /// Tạm tính (2026-12-11, chỉ hiển thị – không lưu, không vào lương): cùng bộ tính cho khoảng ngày chưa thuộc kỳ đã tính, theo quy tắc hiệu lực
+    /// của từng ngày; chưa có ngày công nên không có giải trình.
+    /// </summary>
+    public Task<IReadOnlyList<ShiftEvaluation>> PreviewAsync(DateOnly from, DateOnly to, IReadOnlyCollection<Guid>? employees,
+        IReadOnlyCollection<DateOnly>? dates, CancellationToken cancellationToken) =>
+        EvaluateRangeAsync(from, to, employees, dates, new Dictionary<(Guid, DateOnly), string>(), null, cancellationToken);
+
+    private async Task<IReadOnlyList<ShiftEvaluation>> EvaluateRangeAsync(DateOnly start, DateOnly end, IReadOnlyCollection<Guid>? employees,
+        IReadOnlyCollection<DateOnly>? dates, IReadOnlyDictionary<(Guid, DateOnly), string> versionOf, string? periodCode, CancellationToken cancellationToken)
+    {
         var ruleSets = options.Value.EffectiveRuleSets;
-        var (firstDay, lastDay) = (period.StartDate.AddDays(-1), period.EndDate.AddDays(1));
+        var (firstDay, lastDay) = (start.AddDays(-1), end.AddDays(1));
         var assignments = await (from a in db.ShiftAssignments.AsNoTracking()
                                  join s in db.WorkShifts.AsNoTracking() on a.WorkShiftId equals s.Id
                                  where a.Status == ShiftAssignmentStatus.Planned && a.WorkDate >= firstDay && a.WorkDate <= lastDay
@@ -28,10 +45,8 @@ internal sealed class AttendanceEngine(ITimeDbContext db, ICurrentUser currentUs
                                  select new { a, s }).ToListAsync(cancellationToken);
         if (assignments.Count == 0) return [];
 
-        var existing = await db.Attendances.AsNoTracking().Where(x => x.PeriodId == period.Id)
-            .Select(x => new { x.EmployeeId, x.WorkDate, x.RuleVersion }).ToListAsync(cancellationToken);
-        var versionOf = existing.ToDictionary(x => (x.EmployeeId, x.WorkDate), x => x.RuleVersion);
-        var adjustments = await ApprovedAdjustmentsAsync(period.Code, assignments.Select(x => x.a.EmployeeId).Distinct().ToList(), cancellationToken);
+        var adjustments = periodCode is null ? []
+            : await ApprovedAdjustmentsAsync(periodCode, assignments.Select(x => x.a.EmployeeId).Distinct().ToList(), cancellationToken);
 
         var output = new List<ShiftEvaluation>();
         foreach (var group in assignments.GroupBy(x => x.a.EmployeeId))
@@ -48,7 +63,7 @@ internal sealed class AttendanceEngine(ITimeDbContext db, ICurrentUser currentUs
                 .Where(l => l.EmployeeId == group.Key && l.Status == LeaveRequestStatus.Approved && l.StartAt < rangeTo && l.EndAt > rangeFrom)
                 .Select(l => new { l.StartAt, l.EndAt }).ToListAsync(cancellationToken);
 
-            foreach (var (assignment, window) in windows.Where(w => period.Contains(w.a.WorkDate) && (dates is null || dates.Contains(w.a.WorkDate))))
+            foreach (var (assignment, window) in windows.Where(w => w.a.WorkDate >= start && w.a.WorkDate <= end && (dates is null || dates.Contains(w.a.WorkDate))))
             {
                 var rules = versionOf.TryGetValue((group.Key, assignment.WorkDate), out var stored)
                     ? ruleSets.FirstOrDefault(r => r.Version == stored)
