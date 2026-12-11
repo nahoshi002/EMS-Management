@@ -26,7 +26,19 @@ public static class TimeErrors
         "Ca đã được phân cho nhân viên: không đổi giờ, nghỉ giữa ca hay loại ca – tạo mã ca mới để kết quả tính công cũ không đổi (BR-TIME-01).");
 
     public static readonly Error ShiftAssignmentExists = Error.Conflict("TIME_SHIFT_ASSIGNMENT_EXISTS",
-        "Nhân viên đã có ca trong ngày này; hủy phân ca cũ trước khi phân ca khác.");
+        "Nhân viên đã có ca chính trong ngày này; hủy phân ca cũ trước khi phân ca khác (ca làm thêm/trực thì phân thêm được).");
+
+    /// <summary>Chốt 2026-12-11: ca bổ sung (làm thêm/trực) không được chồng giờ với ca khác của cùng nhân viên.</summary>
+    public static readonly Error ShiftOverlap = Error.Conflict("TIME_SHIFT_OVERLAP",
+        "Ca mới chồng giờ với ca khác đã phân cho nhân viên này.");
+
+    public static readonly Error WorkScheduleOverlap = Error.Conflict("TIME_WORK_SCHEDULE_OVERLAP",
+        "Nhân viên đã có lịch làm việc cố định trùng khoảng hiệu lực; kết thúc lịch cũ trước.");
+
+    public static readonly Error WorkScheduleEnded = Error.Conflict("TIME_WORK_SCHEDULE_ENDED", "Lịch làm việc đã kết thúc.");
+
+    public static readonly Error WorkScheduleEndInvalid = Error.Validation("TIME_WORK_SCHEDULE_END_INVALID",
+        "Ngày kết thúc không được trước ngày bắt đầu áp dụng.", Field("to", "Ngày kết thúc không hợp lệ."));
 
     /// <summary>Bảng công theo khoảng ngày (2026-12-11): cần từ ngày – đến ngày, tối đa <see cref="AttendanceGridLimits.MaxDays"/> ngày.</summary>
     public static readonly Error GridRangeInvalid = Error.Validation("TIME_GRID_RANGE_INVALID",

@@ -18,13 +18,14 @@ type Day = Schemas['AttendanceListItemDto'];
 
 /** Ký hiệu ô: công nhập tay luôn là "NT"; còn lại theo trạng thái ngày công (Draft = nhập tay chưa xác nhận). */
 export function cellKey(d: Day): string {
-  return d.origin === 'Manual' || d.status === 'Draft' ? 'Manual' : d.status;
+  if (d.origin === 'Manual' || d.status === 'Draft') return 'Manual';
+  return d.overtimeOnly ? 'Overtime_Only' : d.status;
 }
 
 const TONE: Record<string, 'success' | 'warning' | 'error' | 'info' | 'manual' | 'muted'> = {
-  Present: 'success', Late_Or_Early: 'warning', Incomplete: 'error', Absent: 'error', Leave: 'info', Manual: 'manual',
+  Present: 'success', Late_Or_Early: 'warning', Incomplete: 'error', Absent: 'error', Leave: 'info', Manual: 'manual', Overtime_Only: 'info',
 };
-const LEGEND = ['Present', 'Late_Or_Early', 'Incomplete', 'Absent', 'Leave', 'Manual'];
+const LEGEND = ['Present', 'Late_Or_Early', 'Incomplete', 'Absent', 'Leave', 'Manual', 'Overtime_Only'];
 const hhmm = (iso?: string | null) => (iso ? dayjs(iso).format('HH:mm') : '—');
 
 function useToneColors() {
@@ -232,6 +233,8 @@ export function AttendanceGrid({ filter, onOpen }: { filter: GridFilter; onOpen:
             <div>
               <div><b>{formatDate(date)}</b> · {tx.time.grid.symbolNames[key] ?? key}</div>
               {day.shiftCode && <div>{tx.time.sources.shiftCol}: {day.shiftCode}</div>}
+              {day.extraShiftCodes && <div>{tx.time.grid.extraShifts}: {day.extraShiftCodes}</div>}
+              {(day.dutyCount ?? 0) > 0 && <div>{tx.time.grid.duty}: {tx.time.grid.dutyValue(day.dutyCount ?? 0, tx.time.minutes(day.dutyMinutes ?? 0))}</div>}
               {key !== 'Manual' && <div>{tx.time.sources.roles.In} {hhmm(day.clockIn?.at)} → {tx.time.sources.roles.Out} {hhmm(day.clockOut?.at)}</div>}
               <div>{tx.time.workedTime}: {tx.time.minutes(day.workedMinutes)}</div>
               {(late > 0 || early > 0) && <div>{tx.time.sources.lateEarlyValue(late, early)}</div>}
@@ -244,7 +247,7 @@ export function AttendanceGrid({ filter, onOpen }: { filter: GridFilter; onOpen:
             <Tooltip title={tip}>
               <button
                 type="button"
-                aria-label={`${formatDate(date)} ${tx.time.grid.symbolNames[key] ?? key}${day.provisional ? ` (${tx.time.grid.provisional})` : ''}`}
+                aria-label={`${formatDate(date)} ${tx.time.grid.symbolNames[key] ?? key}${day.extraShiftCodes ? ` + ${day.extraShiftCodes}` : ''}${day.provisional ? ` (${tx.time.grid.provisional})` : ''}`}
                 onClick={() => { if (!day.provisional) onOpen(day.id); }}
                 style={{
                   width: '100%', minHeight: 30, border: 'none', borderRadius: 6, cursor: day.provisional ? 'help' : 'pointer', fontWeight: 600, fontSize: 12,
@@ -252,7 +255,7 @@ export function AttendanceGrid({ filter, onOpen }: { filter: GridFilter; onOpen:
                   outline: day.pendingApproval ? `1px dashed ${token.colorWarning}` : day.provisional ? `1px dotted ${token.colorTextTertiary}` : undefined,
                 }}
               >
-                {tx.time.grid.symbols[key] ?? '?'}{day.provisional ? '*' : ''}
+                {tx.time.grid.symbols[key] ?? '?'}{day.extraShiftCodes ? '+' : ''}{day.provisional ? '*' : ''}
               </button>
             </Tooltip>
           );
@@ -266,6 +269,10 @@ export function AttendanceGrid({ filter, onOpen }: { filter: GridFilter; onOpen:
     {
       title: tx.time.grid.overtime, key: 'overtime', fixed: 'right', width: 90, align: 'right',
       render: (_, r) => (r.overtimeMinutes > 0 ? tx.time.minutes(r.overtimeMinutes) : '—'),
+    },
+    {
+      title: tx.time.grid.duty, key: 'duty', fixed: 'right', width: 110, align: 'right',
+      render: (_, r) => ((r.dutyCount ?? 0) > 0 ? tx.time.grid.dutyValue(r.dutyCount ?? 0, tx.time.minutes(r.dutyMinutes ?? 0)) : '—'),
     },
     {
       title: tx.time.grid.legend, key: 'counts', fixed: 'right', width: 170,
@@ -300,7 +307,7 @@ export function AttendanceGrid({ filter, onOpen }: { filter: GridFilter; onOpen:
         dataSource={grid?.rows ?? []}
         columns={columns}
         pagination={false}
-        scroll={{ x: 200 + days.length * 46 + 350 }}
+        scroll={{ x: 200 + days.length * 46 + 460 }}
       />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, gap: 12, flexWrap: 'wrap' }}>
         <Space size={8} wrap>
@@ -314,6 +321,7 @@ export function AttendanceGrid({ filter, onOpen }: { filter: GridFilter; onOpen:
               </span>
             );
           })}
+          <Typography.Text style={{ fontSize: 12 }}><b>+</b> {tx.time.grid.extraMark}</Typography.Text>
           {grid?.rows.some((r) => r.days.some((d) => d.provisional)) && (
             <Tooltip title={tx.time.grid.provisionalHint}>
               <Typography.Text style={{ fontSize: 12 }}><b>*</b> {tx.time.grid.provisional}</Typography.Text>

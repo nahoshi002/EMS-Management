@@ -105,4 +105,49 @@ public sealed class AttendanceCalculatorTests
         Assert.Equal("TIME-1", AttendanceRuleSet.For(sets, new DateOnly(2026, 11, 4))!.Version);
         Assert.Equal("TIME-2", AttendanceRuleSet.For(sets, new DateOnly(2026, 11, 5))!.Version);
     }
+
+    // ---- Ca sát nhau / ca bổ sung (chốt 2026-12-11) ----
+
+    private static readonly WorkShift Extra = WorkShift.Create(Guid.NewGuid(), "LT", "Làm thêm", new TimeOnly(17, 20), new TimeOnly(20, 0), false, 0);
+
+    [Fact]
+    public void Adjacent_shifts_share_a_single_boundary_punch_and_split_two_boundary_punches()
+    {
+        var main = Day.WindowOn(new DateOnly(2026, 11, 2));
+        var extra = Extra.WindowOn(new DateOnly(2026, 11, 2)); // bắt đầu 20 phút sau khi ca chính kết thúc
+
+        var one = AttendanceCalculator.MatchPunches([main, extra], [T(2, 8), T(2, 17, 10), T(2, 20)], Rules, 30);
+        Assert.Equal([T(2, 8), T(2, 17, 10)], one[main]);
+        Assert.Equal([T(2, 17, 10), T(2, 20)], one[extra]);
+
+        var two = AttendanceCalculator.MatchPunches([main, extra], [T(2, 8), T(2, 17, 25), T(2, 17, 2), T(2, 20)], Rules, 30);
+        Assert.Equal([T(2, 8), T(2, 17, 2)], two[main]);
+        Assert.Equal([T(2, 17, 25), T(2, 20)], two[extra]);
+
+        // Cách nhau quá ngưỡng cấu hình → ghép theo ca gần nhất như trước (cách đều thì ca sớm hơn), không dùng chung.
+        var apart = AttendanceCalculator.MatchPunches([main, extra], [T(2, 8), T(2, 17, 10), T(2, 20)], Rules, 10);
+        Assert.Equal([T(2, 8), T(2, 17, 10)], apart[main]);
+        Assert.Equal([T(2, 20)], apart[extra]);
+    }
+
+    [Fact]
+    public void Day_combiner_keeps_main_shift_status_adds_overtime_minutes_unless_an_approved_adjustment_set_overtime()
+    {
+        DayResult R(AttendanceStatus status, int worked, int overtime = 0) => new(status, worked, overtime, 0, 0, 0, []);
+        var main = new DayCombiner.ShiftResult(WorkShiftSettingKind.Work, "HC", R(AttendanceStatus.Present, 480));
+        var ot = new DayCombiner.ShiftResult(WorkShiftSettingKind.Overtime, "LT", R(AttendanceStatus.Present, 150));
+        var duty = new DayCombiner.ShiftResult(WorkShiftSettingKind.Duty, "TR", R(AttendanceStatus.Absent, 0));
+
+        var (day, totals) = DayCombiner.Combine(main, [ot, duty], overtimeAdjusted: false);
+        Assert.Equal((AttendanceStatus.Present, 480, 150), (day.Status, day.WorkedMinutes, day.ApprovedOvertimeMinutes));
+        Assert.Equal((0, 0, 150, false, "LT, TR"), (totals.DutyCount, totals.DutyMinutes, totals.OvertimeMinutes, totals.OvertimeOnly, totals.Codes));
+
+        var adjusted = main with { Result = R(AttendanceStatus.Present, 480, 60) };
+        Assert.Equal(60, DayCombiner.Combine(adjusted, [ot], overtimeAdjusted: true).Day.ApprovedOvertimeMinutes);
+
+        var (onlyOt, onlyTotals) = DayCombiner.Combine(ot, [], overtimeAdjusted: false);
+        Assert.Equal((0, 150, true), (onlyOt.WorkedMinutes, onlyOt.ApprovedOvertimeMinutes, onlyTotals.OvertimeOnly));
+        Assert.Equal(0, ShiftPlanning.PrimaryIndex([(WorkShiftSettingKind.Overtime, Extra.WindowOn(new DateOnly(2026, 11, 2))),
+            (WorkShiftSettingKind.Work, Day.WindowOn(new DateOnly(2026, 11, 2)))]) - 1);
+    }
 }

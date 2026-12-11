@@ -86,9 +86,17 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 
 - **Đường dẫn:** Chấm công → Lịch làm việc
 - **Quyền:** `TIME.ShiftAssignment.Read` (Xem lịch phân ca); `TIME.ShiftAssignment.Manage` (Phân ca trực tiếp – ngoài bảng phân ca tháng).
-- **Làm gì được:** xem ca đã phân theo nhân viên và khoảng ngày (mặc định tuần này).
-- **Các bước phân ca trực tiếp:** bấm **Phân ca** → chọn nhiều **Nhân viên**, **Ca**, **Từ ngày – đến ngày (gồm hai đầu)** → OK. Hủy ca bằng nút **Hủy** ở dòng.
-- **Trạng thái:** **Đã lên kế hoạch**, **Đã hủy**.
+- **Làm gì được:** màn có hai thẻ (2026-12-11).
+  - **Phân ca theo ngày:** xem ca đã phân theo nhân viên và khoảng ngày (mặc định tuần này); cột **Loại ca** cho biết ca làm, ca trực hay ca làm thêm.
+  - **Lịch cố định:** gán một mẫu ca theo tuần cho nhân viên hoặc cả khoa/phòng để hệ thống tự sinh phân ca.
+- **Các bước phân ca trực tiếp:** thẻ **Phân ca theo ngày** → bấm **Phân ca** → chọn nhiều **Nhân viên**, **Ca**, **Từ ngày – đến ngày (gồm hai đầu)** → OK. Hủy ca bằng nút **Hủy** ở dòng.
+- **Ca làm thêm / trực bổ sung:** mỗi ngày một **ca chính**, cộng thêm bao nhiêu ca làm thêm/trực cũng được miễn là **không chồng giờ** (kể cả ca trực qua đêm sang hôm sau). Phân như ca thường bằng nút **Phân ca**, không cần duyệt. Loại ca (Ca làm / Ca trực / Ca làm thêm) đặt ở **Lịch trực khoa → Cấu hình ca**.
+- **Các bước gán lịch cố định:** thẻ **Lịch cố định** → **Gán lịch cố định** → chọn **Chọn nhân viên** (nhiều người) hoặc **Cả khoa/phòng** → **Mẫu ca theo tuần** (ngày 1 của mẫu là thứ Hai; mẫu tạo ở Lịch trực khoa → Mẫu xoay ca) → **Áp dụng từ ngày**, **Đến hết ngày** (trống = không thời hạn) → Lưu.
+  - Hệ thống sinh phân ca tới 92 ngày tới, và sinh tiếp trước mỗi lần **Tính công**.
+  - Không ghi đè ngày đã có ca chính, không tạo lại ca đã hủy tay, bỏ qua ngày lễ trong cấu hình và ngày thuộc kỳ công đã khóa.
+  - Mỗi người chỉ có một lịch cố định trong cùng khoảng hiệu lực; muốn đổi thì **Kết thúc** lịch cũ (chọn ngày áp dụng cuối) rồi gán lịch mới. Kết thúc không hủy phân ca đã sinh.
+  - **Sinh phân ca:** sinh lại theo lịch cho một khoảng ngày (tối đa 92 ngày), theo bộ lọc nhân viên / khoa đang chọn.
+- **Trạng thái:** phân ca **Đã lên kế hoạch**, **Đã hủy**; lịch cố định **Đang áp dụng**, **Đã kết thúc**.
 
 ### Kỳ công
 
@@ -213,7 +221,9 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 ## Quy tắc cần nhớ
 
 - Ca qua đêm kết thúc vào ngày hôm sau; nghỉ giữa ca nhỏ hơn thời lượng ca (FR-TIME-001). Ca đã phân không đổi giờ – tạo ca mới (BR-TIME-01).
-- Mỗi nhân viên một ca mỗi ngày; muốn đổi phải hủy phân ca cũ. Ngày đã có công thì không hủy phân ca được.
+- Mỗi nhân viên một ca chính mỗi ngày; muốn đổi phải hủy phân ca cũ. Ca làm thêm/trực phân thêm được nếu không chồng giờ (2026-12-11). Ngày đã có công thì không hủy phân ca được.
+- Ca sát nhau (ca chính kết thúc và ca làm thêm/trực bắt đầu cách nhau không quá 30 phút – đổi ở Cấu hình hệ thống → Phân ca): **một** lượt chấm ở giữa dùng chung làm giờ ra ca trước và giờ vào ca sau; **hai** lượt thì lượt sớm là giờ ra, lượt muộn là giờ vào.
+- Giờ có mặt trong ca làm thêm cộng vào **Làm thêm** và vào lương (trừ khi giải trình đã duyệt ghi số làm thêm khác). Ca trực ghi riêng **số buổi và giờ trực** (bảng công, tệp lưới), chưa vào lương. Vắng ca bổ sung không làm ngày chính thành vắng. Ngày chỉ có ca làm thêm ghi ký hiệu **LT** và không tính là ngày công hưởng lương; ô có dấu **+** là ngày có ca bổ sung.
 - Lượt chấm gốc chỉ thêm, không sửa; nhập lại không tạo lượt trùng (FR-TIME-002, BR-INT-01). Giờ máy tính theo múi giờ khai báo của máy (NFR-TIME-001).
 - Công tính từ lượt máy chỉ đổi qua giải trình được duyệt (FR-TIME-006). Giờ ngoài ca không tự thành làm thêm; làm thêm được tính chỉ đến từ giải trình đã duyệt (FR-TIME-005, AC02).
 - Đơn nghỉ không được trùng thời gian với đơn khác (nháp hoặc đã duyệt), phải giao với ca đã phân và đủ quỹ phép; hủy đơn đã duyệt phải qua duyệt mới hoàn quỹ (FR-TIME-004).

@@ -26,9 +26,10 @@ public sealed partial class WorkShiftSetting : CompanyEntity
     public int RestAfterMinutes { get; private set; }
 }
 
-/// <summary>Work_Shift_Setting_Kind. Phân ca bệnh viện (chốt 2026-11-14): ca làm thường hoặc ca trực.</summary>
+/// <summary>Work_Shift_Setting_Kind. Phân ca bệnh viện (chốt 2026-11-14): ca làm thường hoặc ca trực. 2026-12-11: thêm ca làm thêm; Duty/Overtime là ca bổ sung cùng ngày với ca chính.</summary>
 public enum WorkShiftSettingKind
 {
     Work,
     Duty,
+    Overtime,
 }

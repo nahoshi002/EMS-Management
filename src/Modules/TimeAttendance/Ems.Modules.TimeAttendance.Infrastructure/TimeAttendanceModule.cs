@@ -83,6 +83,25 @@ public sealed class TimeAttendanceModule : IModule
                 sender.SendVersionedAsync(http, v => new CancelShiftAssignmentCommand(id, v), ct))
             .WithSummary("Hủy phân ca (If-Match) – không xóa");
 
+        // Chốt 2026-12-11 (TN-14): lịch làm việc cố định theo tuần, gán đồng loạt, tự sinh phân ca.
+        var schedules = api.MapResource("Work_Schedule", "TIME");
+        schedules.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Department_ID")] Guid? departmentId,
+                    [FromQuery(Name = "Include_Ended")] bool? includeEnded, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListWorkSchedulesQuery(employeeId, departmentId, includeEnded ?? false), ct)).ToOk(http))
+            .WithSummary("Lịch làm việc cố định (mẫu ca theo tuần) đang áp dụng");
+        schedules.MapGet("/Patterns", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListSchedulePatternsQuery(), ct)).ToOk(http))
+            .WithSummary("Mẫu ca đang dùng (để chọn khi gán lịch cố định)");
+        schedules.MapPost("/", async (AssignWorkScheduleRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new AssignWorkScheduleCommand(b.EmployeeIds, b.DepartmentId, b.RotationPatternId, b.From, b.To), ct)).ToOk(http))
+            .WithSummary("Gán lịch cố định cho nhiều người hoặc cả khoa/phòng; sinh phân ca tới 92 ngày tới");
+        schedules.MapPost("/{id:guid}/End", (Guid id, EndWorkScheduleRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new EndWorkScheduleCommand(id, v, b.LastDay), ct))
+            .WithSummary("Kết thúc lịch cố định (If-Match) – không xóa, không hủy phân ca đã sinh");
+        schedules.MapPost("/Generate", async (GenerateScheduledShiftsRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GenerateScheduledShiftsCommand(b.From, b.To, b.EmployeeIds, b.DepartmentId), ct)).ToOk(http))
+            .WithSummary("Sinh phân ca theo lịch cố định trong khoảng ngày (không ghi đè phân ca đã có)");
+
         var raw = api.MapResource("Attendance_Raw", "TIME");
         raw.MapPost("/Import", async (ImportRawRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
             {

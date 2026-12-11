@@ -36,6 +36,10 @@ internal sealed class AttendanceModuleApi(ITimeDbContext db) : IAttendanceModule
         if (period is null) return null;
         var rows = await db.Attendances.AsNoTracking().Where(a => a.PeriodId == period.Id).OrderBy(a => a.EmployeeId).ThenBy(a => a.WorkDate)
             .ToListAsync(cancellationToken);
+        var overtimeOnly = (await (from x in db.AttendanceExtraShifts.AsNoTracking()
+                                   join a in db.Attendances.AsNoTracking() on x.AttendanceId equals a.Id
+                                   where a.PeriodId == period.Id && x.OvertimeOnly
+                                   select x.AttendanceId).ToListAsync(cancellationToken)).ToHashSet();
         var (from, to) = (EmsTime.StartOfLocalDayUtc(period.StartDate.AddDays(-1)), EmsTime.StartOfLocalDayUtc(period.EndDate.AddDays(2)));
         var leaves = await db.LeaveRequests.AsNoTracking()
             .Where(l => (l.Status == LeaveRequestStatus.Approved || l.Status == LeaveRequestStatus.Cancelled) && l.StartAt < to && l.EndAt > from)
@@ -48,8 +52,10 @@ internal sealed class AttendanceModuleApi(ITimeDbContext db) : IAttendanceModule
                                          && l.EndAt > EmsTime.StartOfLocalDayUtc(a.WorkDate))?.Type;
 
         return new LockedAttendancePeriod(period.Id, period.Code, period.VersionNumber, period.StartDate, period.EndDate,
-            rows.Select(a => new LockedAttendanceRow(a.EmployeeId, a.WorkDate, a.Status.ToString(), a.WorkedMinutes, a.ApprovedOvertimeMinutes,
-                a.RuleVersion, LeaveType(a))).ToList());
+            // Ngày chỉ có ca làm thêm (chốt 2026-12-11): trạng thái "Overtime_Only" – lương trả giờ làm thêm, không tính là ngày công hưởng lương.
+            rows.Select(a => new LockedAttendanceRow(a.EmployeeId, a.WorkDate,
+                overtimeOnly.Contains(a.Id) && !a.IsManual ? LockedAttendanceRow.OvertimeOnlyStatus : a.Status.ToString(), a.WorkedMinutes,
+                a.ApprovedOvertimeMinutes, a.RuleVersion, LeaveType(a))).ToList());
     }
 }
 
@@ -120,6 +126,8 @@ public static class DependencyInjection
         services.AddScoped<TimeAccess>();
         services.AddScoped<MobilePunches.FacePunchConfig>(); // chấm công khuôn mặt (2026-12-06): đọc cấu hình mỗi lần dùng
         services.AddScoped<AttendanceEngine>();
+        services.AddScoped<Shifts.ShiftPlanner>();
+        services.AddScoped<Shifts.WorkScheduleGenerator>();
         services.AddScoped<LeavePolicy>();
         services.AddScoped<Ems.Modules.Platform.Contracts.IApproverAbsenceProvider, LeaveAbsenceProvider>();
         services.AddScoped<RawIngestion>();

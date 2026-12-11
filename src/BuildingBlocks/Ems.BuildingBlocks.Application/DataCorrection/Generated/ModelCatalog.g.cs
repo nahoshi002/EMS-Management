@@ -207,6 +207,22 @@ public static partial class ModelCatalog
             ["Attendance_Adjustment_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Attendance_Adjustment_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
+        ["Attendance.Attendance_Extra_Shift"] = new("TIME", "Ca bổ sung (làm thêm, trực) của một ngày công: số buổi và giờ trực, giờ của ca làm thêm (đã cộng vào giờ làm thêm được duyệt), ngày chỉ có ca làm thêm", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Attendance_Extra_Shift_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Attendance_ID"] = new("Ngày công (1–1)", "Attendance", null, false),
+            ["Attendance_Extra_Shift_Duty_Count"] = new("Số buổi trực có mặt", null, null, false),
+            ["Attendance_Extra_Shift_Duty_Minutes"] = new("Giờ trực (phút, đã trừ nghỉ giữa ca)", null, null, false),
+            ["Attendance_Extra_Shift_Overtime_Minutes"] = new("Giờ có mặt trong ca làm thêm (phút) – đã cộng vào giờ làm thêm được duyệt", null, null, false),
+            ["Attendance_Extra_Shift_Overtime_Only"] = new("Ngày chỉ có ca làm thêm – không tính là ngày công hưởng lương", null, null, false),
+            ["Attendance_Extra_Shift_Codes"] = new("Mã các ca bổ sung của ngày (cách nhau dấu phẩy)", null, null, false),
+            ["Attendance_Extra_Shift_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Attendance_Extra_Shift_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Attendance_Extra_Shift_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Attendance_Extra_Shift_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Attendance_Extra_Shift_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Attendance.Attendance_Geofence"] = new("TIME", "Vùng chấm công bằng điện thoại: toạ độ tâm, bán kính (mét), khoa/phòng gắn kèm", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Attendance_Geofence_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
@@ -507,6 +523,21 @@ public static partial class ModelCatalog
             ["Time_Clock_Enrollment_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
             ["Time_Clock_Enrollment_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Time_Clock_Enrollment_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
+        ["Attendance.Work_Schedule"] = new("TIME", "Lịch làm việc cố định của nhân viên: mẫu xoay ca (thường 7 ngày từ thứ Hai) áp từ ngày – đến ngày; hệ thống sinh phân ca theo lịch, không ghi đè phân ca đã có", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Work_Schedule_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Employee_ID"] = new("Nhân viên", "Employee", null, false),
+            ["Rotation_Pattern_ID"] = new("Mẫu ca theo chu kỳ", "Rotation_Pattern", null, false),
+            ["Work_Schedule_Effective_From"] = new("Áp dụng từ ngày", null, null, false),
+            ["Work_Schedule_Effective_To"] = new("Áp dụng đến hết ngày (trống = không thời hạn)", null, null, false),
+            ["Work_Schedule_Status"] = new("Đang áp dụng hoặc đã kết thúc", null, null, false),
+            ["Work_Schedule_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Work_Schedule_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Work_Schedule_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Work_Schedule_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Work_Schedule_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
         ["Attendance.Work_Shift"] = new("TIME", "Định nghĩa ca làm việc", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {

@@ -27,11 +27,15 @@ public static class AttendanceGridDocument
     public static string KeyOf(AttendanceListItemDto day) =>
         day.Origin == AttendanceOrigin.Manual || day.Status == "Draft" ? "Manual" : day.Status;
 
-    /// <summary>Ngày tạm tính (chưa thuộc kỳ đã tính) thêm dấu * sau ký hiệu.</summary>
+    /// <summary>
+    /// Ngày tạm tính (chưa thuộc kỳ đã tính) thêm dấu * sau ký hiệu. Chốt 2026-12-11: ngày chỉ có ca làm thêm ghi LT; ngày có thêm ca làm thêm/trực
+    /// thêm dấu + sau ký hiệu.
+    /// </summary>
     public static string SymbolOf(AttendanceListItemDto day)
     {
         var key = KeyOf(day);
-        return (Symbols.FirstOrDefault(s => s.Key == key).Symbol ?? "?") + (day.Provisional ? "*" : "");
+        var symbol = day.OvertimeOnly && key != "Manual" ? "LT" : (Symbols.FirstOrDefault(s => s.Key == key).Symbol ?? "?");
+        return symbol + (!day.OvertimeOnly && day.ExtraShiftCodes is not null ? "+" : "") + (day.Provisional ? "*" : "");
     }
 
     private static IReadOnlyList<DateOnly> Days(AttendanceGridDto grid)
@@ -44,8 +48,8 @@ public static class AttendanceGridDocument
     private static string Hours(int minutes) => (minutes / 60m).ToString("0.##", CultureInfo.InvariantCulture);
 
     private static IReadOnlyList<string> Header(IReadOnlyList<DateOnly> days) =>
-        ["Mã NV", "Họ tên", .. days.Select(d => d.ToString("dd", CultureInfo.InvariantCulture)), "Giờ công", "Làm thêm (giờ)",
-            .. Symbols.Select(s => s.Symbol)];
+        ["Mã NV", "Họ tên", .. days.Select(d => d.ToString("dd", CultureInfo.InvariantCulture)), "Giờ công", "Làm thêm (giờ)", "Trực (buổi)",
+            "Trực (giờ)", .. Symbols.Select(s => s.Symbol)];
 
     private static IReadOnlyList<string?> Row(AttendanceGridRowDto row, IReadOnlyList<DateOnly> days)
     {
@@ -55,7 +59,7 @@ public static class AttendanceGridDocument
         [
             row.EmployeeCode, row.EmployeeName,
             .. days.Select(d => byDate.TryGetValue(d, out var day) ? SymbolOf(day) : ""),
-            Hours(row.WorkedMinutes), Hours(row.OvertimeMinutes),
+            Hours(row.WorkedMinutes), Hours(row.OvertimeMinutes), row.DutyCount.ToString(CultureInfo.InvariantCulture), Hours(row.DutyMinutes),
             .. Symbols.Select(s => counts.GetValueOrDefault(s.Key).ToString(CultureInfo.InvariantCulture)),
         ];
     }
@@ -70,7 +74,7 @@ public static class AttendanceGridDocument
             [
                 .. grid.PeriodCode is { } code ? [$"Kỳ công: {code}"] : Array.Empty<string>(),
                 $"Từ ngày {grid.StartDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} đến ngày {grid.EndDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}",
-                "Ký hiệu: " + string.Join("; ", Symbols.Select(s => $"{s.Symbol} = {s.Name}")) + "; ô trống = không có ca",
+                "Ký hiệu: " + string.Join("; ", Symbols.Select(s => $"{s.Symbol} = {s.Name}")) + "; LT = chỉ có ca làm thêm; dấu + = có thêm ca làm thêm/trực; ô trống = không có ca",
                 "Cột ngày ghi số ngày trong tháng; các cột ký hiệu cuối dòng = số ngày theo ký hiệu",
                 .. grid.Rows.Any(r => r.Days.Any(d => d.Provisional))
                     ? ["Dấu * = tạm tính: ngày chưa thuộc kỳ công đã tính, chỉ để xem, chưa chốt và chưa vào lương"] : Array.Empty<string>(),

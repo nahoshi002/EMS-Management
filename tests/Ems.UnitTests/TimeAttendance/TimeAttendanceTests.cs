@@ -209,10 +209,11 @@ public sealed class TimeAttendanceTests : IDisposable
         Assert.Equal(2, all.Rows.Count);
         Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(l => l.ResourceType == "Attendance_Grid" && l.Action == "Export")));
         var table = AttendanceGridDocument.Build(all).Sections.Single().Table;
-        Assert.Equal(2 + 30 + 2 + 6, table.Columns.Count);
-        Assert.Equal(("05", "Giờ công", "X"), (table.Columns[2 + 4], table.Columns[2 + 30], table.Columns[2 + 32]));
+        // 2026-12-11: thêm 2 cột tổng trực (buổi, giờ) sau "Làm thêm".
+        Assert.Equal(2 + 30 + 4 + 6, table.Columns.Count);
+        Assert.Equal(("05", "Giờ công", "Trực (buổi)", "X"), (table.Columns[2 + 4], table.Columns[2 + 30], table.Columns[2 + 32], table.Columns[2 + 34]));
         var nv01 = table.Rows[0];
-        Assert.Equal(("NV01", "X", "M", "", "15.33", "1", "1"), (nv01[0], nv01[2 + 4], nv01[2 + 5], nv01[2 + 6], nv01[2 + 30], nv01[2 + 32], nv01[2 + 33]));
+        Assert.Equal(("NV01", "X", "M", "", "15.33", "1", "1"), (nv01[0], nv01[2 + 4], nv01[2 + 5], nv01[2 + 6], nv01[2 + 30], nv01[2 + 34], nv01[2 + 35]));
         Assert.Contains("NV01", Encoding.UTF8.GetString(AttendanceGridDocument.Csv(all)));
     }
 

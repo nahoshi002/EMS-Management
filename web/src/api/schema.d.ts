@@ -14744,6 +14744,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Work_Schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch làm việc cố định (mẫu ca theo tuần) đang áp dụng */
+        get: {
+            parameters: {
+                query?: {
+                    Employee_ID?: string;
+                    Department_ID?: string;
+                    Include_Ended?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkScheduleViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Gán lịch cố định cho nhiều người hoặc cả khoa/phòng; sinh phân ca tới 92 ngày tới */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssignWorkScheduleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkScheduleBatchDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Work_Schedule/Patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu ca đang dùng (để chọn khi gán lịch cố định) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RotationPatternViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Work_Schedule/{id}/End": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kết thúc lịch cố định (If-Match) – không xóa, không hủy phân ca đã sinh */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EndWorkScheduleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkScheduleDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Work_Schedule/Generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sinh phân ca theo lịch cố định trong khoảng ngày (không ghi đè phân ca đã có) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GenerateScheduledShiftsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ScheduleGenerationDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Attendance_Raw/Import": {
         parameters: {
             query?: never;
@@ -27978,6 +28160,17 @@ export interface components {
             /** Format: date-time */
             effectiveTo: null | string;
         };
+        AssignWorkScheduleRequest: {
+            employeeIds: null | string[];
+            /** Format: uuid */
+            departmentId: null | string;
+            /** Format: uuid */
+            rotationPatternId: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: null | string;
+        };
         AssistantAnswerDto: {
             reply: string;
             toolsUsed: string[];
@@ -28047,6 +28240,22 @@ export interface components {
             at: string;
             kind: string;
         };
+        AttendanceDayShiftDto: {
+            kind: string;
+            code: string;
+            name: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            status: string;
+            /** Format: int32 */
+            workedMinutes: number;
+            /** Format: date-time */
+            clockIn: null | string;
+            /** Format: date-time */
+            clockOut: null | string;
+        };
         AttendanceDetailDto: {
             attendance: components["schemas"]["AttendanceDto"];
             /** Format: int32 */
@@ -28064,6 +28273,12 @@ export interface components {
             shift?: null | components["schemas"]["AttendanceShiftInfoDto"];
             punchDetails?: components["schemas"]["AttendancePunchDto"][];
             uncountedMobilePunches?: components["schemas"]["AttendanceUncountedPunchDto"][];
+            extraShifts?: components["schemas"]["AttendanceDayShiftDto"][];
+            shiftKind?: null | string;
+            /** Format: int32 */
+            dutyCount?: number;
+            /** Format: int32 */
+            dutyMinutes?: number;
             rowVersion?: null | string;
         };
         AttendanceDto: {
@@ -28138,6 +28353,10 @@ export interface components {
             statusCounts: {
                 [key: string]: number;
             };
+            /** Format: int32 */
+            dutyMinutes?: number;
+            /** Format: int32 */
+            dutyCount?: number;
         };
         AttendanceListItemDto: {
             /** Format: uuid */
@@ -28171,6 +28390,12 @@ export interface components {
             /** Format: int32 */
             earlyMinutes?: number;
             provisional?: boolean;
+            extraShiftCodes?: null | string;
+            /** Format: int32 */
+            dutyCount?: number;
+            /** Format: int32 */
+            dutyMinutes?: number;
+            overtimeOnly?: boolean;
         };
         AttendancePeriodDto: {
             /** Format: uuid */
@@ -30593,6 +30818,10 @@ export interface components {
             /** Format: date */
             lastDay: string;
         };
+        EndWorkScheduleRequest: {
+            /** Format: date */
+            lastDay: string;
+        };
         EnrollRequest: {
             /** Format: uuid */
             trainingCourseId: string;
@@ -30927,6 +31156,15 @@ export interface components {
         FinanceRequestStatus: "Draft" | "Approved" | "Rejected" | "Partially_Paid" | "Paid" | "Cancelled" | null;
         /** @enum {unknown} */
         FinanceRequestType: "Payment_Request" | "Receipt_Request" | "Advance" | "Advance_Settlement" | null;
+        GenerateScheduledShiftsRequest: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            employeeIds: null | string[];
+            /** Format: uuid */
+            departmentId: null | string;
+        };
         GiveConsentRequest: {
             textVersion: string;
             deviceInfo: null | string;
@@ -34195,6 +34433,16 @@ export interface components {
             /** Format: date-time */
             scheduledAt: null | string;
         };
+        ScheduleGenerationDto: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            skippedExisting: number;
+            /** Format: int32 */
+            skippedHoliday: number;
+            /** Format: int32 */
+            skippedLocked: number;
+        };
         SegmentMemberDto: {
             /** Format: uuid */
             customerId: string;
@@ -35775,6 +36023,36 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             rowVersion: string;
+        };
+        WorkScheduleBatchDto: {
+            schedules: components["schemas"]["WorkScheduleDto"][];
+            generated: components["schemas"]["ScheduleGenerationDto"];
+        };
+        WorkScheduleDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: uuid */
+            rotationPatternId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: date */
+            effectiveTo: null | string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        WorkScheduleViewDto: {
+            schedule: components["schemas"]["WorkScheduleDto"];
+            patternCode: string;
+            patternName: string;
+            employeeCode: null | string;
+            employeeName: null | string;
+            rowVersion?: null | string;
         };
         WorkShiftDto: {
             /** Format: uuid */

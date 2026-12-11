@@ -47,7 +47,8 @@ internal sealed class UnlockAttendancePeriodValidator : AbstractValidator<Unlock
     public UnlockAttendancePeriodValidator() => RuleFor(x => x.Reason).Reason();
 }
 
-internal sealed class PeriodHandlers(ITimeDbContext db, ICurrentUser currentUser, TimeAccess access, AttendanceEngine engine) :
+internal sealed class PeriodHandlers(ITimeDbContext db, ICurrentUser currentUser, TimeAccess access, AttendanceEngine engine,
+    Shifts.WorkScheduleGenerator generator) :
     IQueryHandler<ListAttendancePeriodsQuery, IReadOnlyList<AttendancePeriodDto>>,
     ICommandHandler<CreateAttendancePeriodCommand, AttendancePeriodDto>,
     ICommandHandler<CalculateAttendancePeriodCommand, CalculationResultDto>,
@@ -85,6 +86,8 @@ internal sealed class PeriodHandlers(ITimeDbContext db, ICurrentUser currentUser
             ? allowed is null || allowed.Contains(one) ? [one] : []
             : allowed;
 
+        // Lịch cố định (chốt 2026-12-11): sinh phân ca còn thiếu của kỳ trước khi tính.
+        if (period.Status == AttendancePeriodStatus.Open) await generator.GenerateAsync(period.StartDate, period.EndDate, employees, cancellationToken);
         var (created, recalculated, skipped) = await engine.CalculateAsync(period, employees, null, cancellationToken);
         db.LockForUpdate(period); // tính song song hai lần → một bên 412 (không tạo công trùng)
         await db.SaveChangesAsync(cancellationToken);

@@ -32,6 +32,8 @@ public interface ITimeDbContext : IUnitOfWork
     DbSet<BiometricConsent> BiometricConsents { get; }
     DbSet<FaceChallenge> FaceChallenges { get; }
     DbSet<MobilePunchFace> MobilePunchFaces { get; }
+    DbSet<WorkSchedule> WorkSchedules { get; }
+    DbSet<AttendanceExtraShift> AttendanceExtraShifts { get; }
 }
 
 /// <summary>
@@ -173,6 +175,9 @@ public sealed class TimeOptions
 
     /// <summary>Phân ca bệnh viện (chốt 2026-11-14).</summary>
     public Rosters.RosterOptions Rostering { get; set; } = new();
+
+    /// <summary>Ca sát nhau (chốt 2026-12-11): ca sau bắt đầu không quá số phút này sau khi ca trước kết thúc → lượt ở ranh giới dùng chung.</summary>
+    public int AdjacentShiftGapMinutes { get; set; } = 30;
 
     public IReadOnlyList<AttendanceRuleSet> EffectiveRuleSets => RuleSets.Count > 0
         ? RuleSets.Select(r => new AttendanceRuleSet(r.Version, r.EffectiveFrom, r.MatchBeforeMinutes, r.MatchAfterMinutes, r.LateGraceMinutes,

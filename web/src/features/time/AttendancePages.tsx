@@ -282,6 +282,10 @@ export function AttendancePage() {
           },
           { title: tx.time.workedTime, dataIndex: 'workedMinutes', width: 100, render: minutes },
           { title: tx.time.overtimeTime, dataIndex: 'approvedOvertimeMinutes', width: 150, render: minutes },
+          {
+            title: tx.time.grid.duty, key: 'duty', width: 120,
+            render: (_, x) => ((x.dutyCount ?? 0) > 0 ? tx.time.grid.dutyValue(x.dutyCount ?? 0, minutes(x.dutyMinutes ?? 0)) : '—'),
+          },
           { title: tx.time.period, dataIndex: 'periodId', width: 130, render: (id: string) => periods.name(id) },
           {
             title: tx.time.sources.origin, dataIndex: 'origin', width: 170,
@@ -363,8 +367,25 @@ function AttendanceDrawer({ attendanceId, onClose }: { attendanceId: string | nu
                 <Typography.Text type="secondary">{tx.time.sources.acceptWindow(ddhhmm(d.shift.acceptFrom), ddhhmm(d.shift.acceptTo))}</Typography.Text>
               </Descriptions.Item>
             )}
+            {(d.extraShifts?.length ?? 0) > 0 && (
+              <Descriptions.Item label={tx.time.grid.extraShifts} span={3}>
+                <Space direction="vertical" size={2}>
+                  {(d.extraShifts ?? []).map((x) => (
+                    <span key={`${x.code}-${x.start}`}>
+                      <Tag color={x.kind === 'Duty' ? 'purple' : 'orange'}>{tx.time.roster.kinds[x.kind] ?? x.kind}</Tag>
+                      <Typography.Text strong>{x.code}</Typography.Text> · {ddhhmm(x.start)} – {ddhhmm(x.end)} ·{' '}
+                      {tx.time.sources.roles.In} {x.clockIn ? hhmm(x.clockIn) : '—'} → {tx.time.sources.roles.Out} {x.clockOut ? hhmm(x.clockOut) : '—'} · {minutes(x.workedMinutes)}{' '}
+                      <StatusTag status={x.status} />
+                    </span>
+                  ))}
+                </Space>
+              </Descriptions.Item>
+            )}
             <Descriptions.Item label={tx.time.workedTime}>{minutes(a.workedMinutes)}</Descriptions.Item>
             <Descriptions.Item label={tx.time.overtimeTime}>{minutes(a.approvedOvertimeMinutes)}</Descriptions.Item>
+            {(d.dutyCount ?? 0) > 0 && (
+              <Descriptions.Item label={tx.time.grid.duty}>{tx.time.grid.dutyValue(d.dutyCount ?? 0, minutes(d.dutyMinutes ?? 0))}</Descriptions.Item>
+            )}
             <Descriptions.Item label={tx.time.outside}>{d.outsideShiftMinutes}</Descriptions.Item>
             <Descriptions.Item label={tx.time.late}>{d.lateMinutes}</Descriptions.Item>
             <Descriptions.Item label={tx.time.early}>{d.earlyMinutes}</Descriptions.Item>

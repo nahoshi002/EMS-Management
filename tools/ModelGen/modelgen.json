@@ -66,7 +66,7 @@
       "schema": "Attendance",
       "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period",
         "Time_Clock_Device", "Time_Clock_Batch", "Time_Clock_Enrollment", "Work_Shift_Setting", "Rotation_Pattern", "Staffing_Requirement", "Roster",
-        "Roster_Entry", "Shift_Swap_Request", "Attendance_Geofence", "Mobile_Punch",
+        "Roster_Entry", "Shift_Swap_Request", "Attendance_Geofence", "Mobile_Punch", "Work_Schedule", "Attendance_Extra_Shift",
         "Employee_Face_Profile", "Biometric_Consent", "Face_Challenge", "Mobile_Punch_Face" ]
     },
     {
@@ -726,6 +726,31 @@
         { "name": "Work_Shift_Setting_Kind", "type": "nvarchar(30)", "required": true, "meaning": "Ca làm hoặc ca trực" },
         { "name": "Work_Shift_Setting_Is_Night", "type": "bit", "required": true, "meaning": "Tính là ca đêm khi chia đều" },
         { "name": "Work_Shift_Setting_Rest_After_Minutes", "type": "int", "required": true, "meaning": "Nghỉ tối thiểu sau ca (phút), 0 = theo cấu hình chung" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Attendance_Extra_Shift",
+      "purpose": "Ca bổ sung (làm thêm, trực) của một ngày công: số buổi và giờ trực, giờ của ca làm thêm (đã cộng vào giờ làm thêm được duyệt), ngày chỉ có ca làm thêm",
+      "decision": "Chấm công – chốt 2026-12-11: phân thêm ca làm thêm/trực cùng ngày với ca chính, không cần duyệt; giờ ca làm thêm vào lương, trực ghi riêng",
+      "fields": [
+        { "name": "Attendance_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Attendance", "meaning": "Ngày công (1–1)" },
+        { "name": "Attendance_Extra_Shift_Duty_Count", "type": "int", "required": true, "meaning": "Số buổi trực có mặt" },
+        { "name": "Attendance_Extra_Shift_Duty_Minutes", "type": "int", "required": true, "meaning": "Giờ trực (phút, đã trừ nghỉ giữa ca)" },
+        { "name": "Attendance_Extra_Shift_Overtime_Minutes", "type": "int", "required": true, "meaning": "Giờ có mặt trong ca làm thêm (phút) – đã cộng vào giờ làm thêm được duyệt" },
+        { "name": "Attendance_Extra_Shift_Overtime_Only", "type": "bit", "required": true, "meaning": "Ngày chỉ có ca làm thêm – không tính là ngày công hưởng lương" },
+        { "name": "Attendance_Extra_Shift_Codes", "type": "nvarchar(200)", "required": false, "meaning": "Mã các ca bổ sung của ngày (cách nhau dấu phẩy)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Work_Schedule",
+      "purpose": "Lịch làm việc cố định của nhân viên: mẫu xoay ca (thường 7 ngày từ thứ Hai) áp từ ngày – đến ngày; hệ thống sinh phân ca theo lịch, không ghi đè phân ca đã có",
+      "decision": "Chấm công – chốt 2026-12-11: ca làm thường ngày theo lịch cố định, gán đồng loạt cho nhiều người hoặc cả khoa",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Rotation_Pattern_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Rotation_Pattern", "meaning": "Mẫu ca theo chu kỳ" },
+        { "name": "Work_Schedule_Effective_From", "type": "date", "required": true, "meaning": "Áp dụng từ ngày" },
+        { "name": "Work_Schedule_Effective_To", "type": "date", "required": false, "meaning": "Áp dụng đến hết ngày (trống = không thời hạn)" },
+        { "name": "Work_Schedule_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang áp dụng hoặc đã kết thúc" }
       ]
     },
     {
@@ -1622,9 +1647,10 @@
       "note": "Một PIN đang dùng chỉ gắn một nhân viên trong công ty; thu hồi thay cho xóa."
     },
     "Work_Shift_Setting.Work_Shift_Setting_Kind": {
-      "values": [ "Work", "Duty" ],
-      "note": "Phân ca bệnh viện (chốt 2026-11-14): ca làm thường hoặc ca trực."
+      "values": [ "Work", "Duty", "Overtime" ],
+      "note": "Phân ca bệnh viện (chốt 2026-11-14): ca làm thường hoặc ca trực. 2026-12-11: thêm ca làm thêm; Duty/Overtime là ca bổ sung cùng ngày với ca chính."
     },
+    "Work_Schedule.Work_Schedule_Status": { "values": [ "Active", "Ended" ], "note": "Kết thúc thay cho xóa (AGENTS quy tắc 10)." },
     "Rotation_Pattern.Rotation_Pattern_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
     "Staffing_Requirement.Staffing_Requirement_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
     "Roster.Roster_Status": {

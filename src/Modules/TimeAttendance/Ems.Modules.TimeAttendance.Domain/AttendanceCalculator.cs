@@ -44,7 +44,7 @@ public static class AttendanceCalculator
 {
     /// <summary>Chia lượt cho các ca của một nhân viên (đã sắp xếp hay không đều được).</summary>
     public static IReadOnlyDictionary<ShiftWindow, List<DateTimeOffset>> MatchPunches(IReadOnlyCollection<ShiftWindow> shifts,
-        IEnumerable<DateTimeOffset> punches, AttendanceRuleSet rules)
+        IEnumerable<DateTimeOffset> punches, AttendanceRuleSet rules, int? adjacentGapMinutes = null)
     {
         var result = shifts.ToDictionary(s => s, _ => new List<DateTimeOffset>());
         foreach (var punch in punches)
@@ -56,7 +56,43 @@ public static class AttendanceCalculator
             if (owner is not null) result[owner].Add(punch);
         }
         foreach (var list in result.Values) list.Sort();
+        if (adjacentGapMinutes is { } gap) ShareBoundaryPunches(result, gap);
         return result;
+    }
+
+    /// <summary>
+    /// Ca sát nhau (chốt 2026-12-11): ca sau bắt đầu không quá <paramref name="gap"/> phút sau khi ca trước kết thúc. Lượt trong vùng ranh giới
+    /// [hết ca trước − m, đầu ca sau + m) (m = max(gap, 30)): một lượt → vừa là giờ ra ca trước vừa là giờ vào ca sau; từ hai lượt → lượt sớm nhất
+    /// thuộc ca trước (giờ ra), lượt muộn nhất thuộc ca sau (giờ vào), lượt ở giữa thuộc ca trước.
+    /// </summary>
+    private static void ShareBoundaryPunches(Dictionary<ShiftWindow, List<DateTimeOffset>> result, int gap)
+    {
+        var ordered = result.Keys.OrderBy(s => s.Start).ToList();
+        var margin = Math.Max(gap, 30);
+        for (var i = 0; i + 1 < ordered.Count; i++)
+        {
+            var (earlier, later) = (ordered[i], ordered[i + 1]);
+            var between = (later.Start - earlier.End).TotalMinutes;
+            if (between < 0 || between > gap) continue;
+            var (zoneFrom, zoneTo) = (earlier.End.AddMinutes(-margin), later.Start.AddMinutes(margin));
+            bool InZone(DateTimeOffset p) => p >= zoneFrom && p < zoneTo;
+            var zone = result[earlier].Concat(result[later]).Where(InZone).Distinct().Order().ToList();
+            if (zone.Count == 0) continue;
+            result[earlier].RemoveAll(InZone);
+            result[later].RemoveAll(InZone);
+            if (zone.Count == 1)
+            {
+                result[earlier].Add(zone[0]);
+                result[later].Add(zone[0]);
+            }
+            else
+            {
+                result[earlier].AddRange(zone.Take(zone.Count - 1));
+                result[later].Add(zone[^1]);
+            }
+            result[earlier].Sort();
+            result[later].Sort();
+        }
     }
 
     public static DayResult Calculate(ShiftWindow shift, IReadOnlyList<DateTimeOffset> punches, IReadOnlyCollection<(DateTimeOffset From, DateTimeOffset To)> leaves,

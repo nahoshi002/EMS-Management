@@ -96,6 +96,7 @@ public static class CorrectionPolicy
         ["Attendance.Mobile_Punch_Face"] = "TIME.Face.Manage",
         ["Attendance.Mobile_Punch"] = "TIME.MobilePunch.Review",
         ["Attendance.Rotation_Pattern"] = "TIME.Roster.Read",
+        ["Attendance.Work_Schedule"] = "TIME.ShiftAssignment.Read",
         ["Attendance.Staffing_Requirement"] = "TIME.Roster.Read",
         ["Training.Training_Repayment"] = "TRN.TrainingCommitment.Read",
     };

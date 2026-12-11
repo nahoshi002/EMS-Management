@@ -110,6 +110,9 @@ public static class SettingCatalog
         new("Attendance:TimeClock:OfflineAfterMinutes", "Máy chấm công", "Báo mất kết nối sau (phút)", SettingKind.Number, null, "30", Min: 5, Max: 1440),
         new("Attendance:TimeClock:MonitorEnabled", "Máy chấm công", "Theo dõi máy mất kết nối", SettingKind.Boolean, null, "true"),
 
+        new("Attendance:AdjacentShiftGapMinutes", "Phân ca", "Ca sát nhau khi cách không quá (phút)", SettingKind.Number,
+            "Ca chính và ca làm thêm/trực cách nhau không quá số phút này: một lượt chấm ở giữa dùng chung làm giờ ra ca trước và giờ vào ca sau; hai lượt thì lượt sớm là giờ ra, lượt muộn là giờ vào.", "30", Min: 0, Max: 240),
+
         new("Attendance:MobilePunch:AllowOutsideZone", "Chấm công điện thoại", "Cho phép chấm công ngoài vùng (chờ duyệt)", SettingKind.Boolean,
             "Tắt (mặc định): lượt ngoài vùng, vị trí giả lập hoặc không lấy được vị trí bị từ chối ngay trên app. Bật: lượt vẫn được ghi và chờ quản lý duyệt. Lượt trong vùng luôn được nhận ngay.", "false"),
 

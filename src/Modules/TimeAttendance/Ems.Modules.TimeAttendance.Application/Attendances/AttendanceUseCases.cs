@@ -183,7 +183,8 @@ internal sealed class AttendanceHandlers(
                     e.Result.WorkedMinutes, e.Result.ApprovedOvertimeMinutes, e.Rules.Version, e.Result.Status.ToString(), default, null, "", false)
                 {
                     Provisional = true, ShiftCode = shiftCode, ClockIn = clockIn, ClockOut = clockOut,
-                    LateMinutes = e.Result.LateMinutes, EarlyMinutes = e.Result.EarlyMinutes,
+                    LateMinutes = e.Result.LateMinutes, EarlyMinutes = e.Result.EarlyMinutes, ExtraShiftCodes = e.Totals.Codes,
+                    DutyCount = e.Totals.DutyCount, DutyMinutes = e.Totals.DutyMinutes, OvertimeOnly = e.Totals.OvertimeOnly,
                 };
             }));
         }
@@ -192,7 +193,8 @@ internal sealed class AttendanceHandlers(
             var days = items.Where(i => i.EmployeeId == id).OrderBy(i => i.WorkDate).ToList();
             contacts.TryGetValue(id, out var c);
             return new AttendanceGridRowDto(id, c?.Code ?? "", c?.Name ?? "", days, days.Sum(d => d.WorkedMinutes), days.Sum(d => d.ApprovedOvertimeMinutes),
-                days.GroupBy(d => d.Status).ToDictionary(g => g.Key, g => g.Count()));
+                days.GroupBy(d => d.Status).ToDictionary(g => g.Key, g => g.Count()))
+            { DutyMinutes = days.Sum(d => d.DutyMinutes), DutyCount = days.Sum(d => d.DutyCount) };
         }).ToList();
         if (query.Export)
         {
@@ -220,9 +222,16 @@ internal sealed class AttendanceHandlers(
             .Where(j => ids.Contains(j.AttendanceId) && j.Status == AttendanceAdjustmentStatus.Approved)
             .Select(j => j.AttendanceId).Distinct().ToListAsync(cancellationToken)).ToHashSet();
         var clocks = await ClockSummariesAsync(rows, cancellationToken);
+        var extras = await db.AttendanceExtraShifts.AsNoTracking().Where(x => ids.Contains(x.AttendanceId))
+            .ToDictionaryAsync(x => x.AttendanceId, x => x.Totals, cancellationToken);
         return rows.Select(a =>
         {
-            var item = AttendanceListItemDto.From(a, pending.Contains(a.Id)) with { Origin = OriginOf(a.RuleVersion, adjusted.Contains(a.Id)) };
+            var extra = extras.GetValueOrDefault(a.Id) ?? ExtraShiftTotals.None;
+            var item = AttendanceListItemDto.From(a, pending.Contains(a.Id)) with
+            {
+                Origin = OriginOf(a.RuleVersion, adjusted.Contains(a.Id)), ExtraShiftCodes = extra.Codes, DutyCount = extra.DutyCount,
+                DutyMinutes = extra.DutyMinutes, OvertimeOnly = extra.OvertimeOnly,
+            };
             return clocks.TryGetValue(a.Id, out var c)
                 ? item with { ShiftCode = c.ShiftCode, ClockIn = c.In, ClockOut = c.Out, LateMinutes = c.Late, EarlyMinutes = c.Early }
                 : item;
@@ -310,8 +319,14 @@ internal sealed class AttendanceHandlers(
         var result = new AttendanceDetailDto(attendance.ToDto(), detail?.LateMinutes ?? 0, detail?.EarlyMinutes ?? 0, detail?.OutsideShiftMinutes ?? 0,
             detail?.Punches ?? [], adjustments, pending.Count > 0, pendingAdjustments) { Origin = origin };
         if (evaluation is null) return result;
+        var extraNames = await db.WorkShifts.AsNoTracking().Where(s => evaluation.Extras.Select(e => e.Assignment.WorkShiftId).Contains(s.Id))
+            .ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
         return result with
         {
+            ShiftKind = evaluation.Kind.ToString(), DutyCount = evaluation.Totals.DutyCount, DutyMinutes = evaluation.Totals.DutyMinutes,
+            ExtraShifts = evaluation.Extras.Select(e => new AttendanceDayShiftDto(e.Kind.ToString(), e.ShiftCode,
+                extraNames.GetValueOrDefault(e.Assignment.WorkShiftId) ?? e.ShiftCode, e.Window.Start, e.Window.End, e.Result.Status.ToString(),
+                e.Result.WorkedMinutes, e.Result.Punches.Count > 0 ? e.Result.Punches[0] : null, e.Result.Punches.Count > 1 ? e.Result.Punches[^1] : null)).ToList(),
             Shift = await ShiftInfoAsync(evaluation, cancellationToken),
             PunchDetails = await PunchDetailsAsync(attendance.EmployeeId, evaluation, cancellationToken),
             UncountedMobilePunches = await UncountedMobileAsync(attendance.EmployeeId, evaluation, cancellationToken),
@@ -321,8 +336,9 @@ internal sealed class AttendanceHandlers(
     private static string OriginOf(string ruleVersion, bool adjusted) =>
         ruleVersion == AttendanceRuleSet.Manual ? AttendanceOrigin.Manual : adjusted ? AttendanceOrigin.Adjusted : AttendanceOrigin.Calculated;
 
+    /// <summary>Khoảng nhận lượt của ngày: từ ca bắt đầu sớm nhất đến ca kết thúc muộn nhất (ca chính + ca bổ sung).</summary>
     private static (DateTimeOffset From, DateTimeOffset To) AcceptRange(ShiftEvaluation e) =>
-        (e.Window.Start.AddMinutes(-e.Rules.MatchBeforeMinutes), e.Window.End.AddMinutes(e.Rules.MatchAfterMinutes));
+        (e.AllShifts.Min(s => s.Window.Start).AddMinutes(-e.Rules.MatchBeforeMinutes), e.AllShifts.Max(s => s.Window.End).AddMinutes(e.Rules.MatchAfterMinutes));
 
     private async Task<AttendanceShiftInfoDto?> ShiftInfoAsync(ShiftEvaluation e, CancellationToken cancellationToken)
     {

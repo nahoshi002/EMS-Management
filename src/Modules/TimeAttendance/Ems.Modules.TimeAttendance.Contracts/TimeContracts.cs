@@ -19,7 +19,11 @@ public sealed record AttendancePeriodInfo(Guid Id, string Code, int VersionNumbe
 
 /// <param name="LeaveType">Loại nghỉ của đơn đã duyệt phủ ngày công khi <paramref name="Status"/> = Leave (PAY phân biệt nghỉ hưởng lương/không lương).</param>
 public sealed record LockedAttendanceRow(Guid EmployeeId, DateOnly WorkDate, string Status, int WorkedMinutes, int ApprovedOvertimeMinutes, string RuleVersion,
-    string? LeaveType = null);
+    string? LeaveType = null)
+{
+    /// <summary>Ngày chỉ có ca làm thêm (chốt 2026-12-11): không là ngày công hưởng lương, giờ làm thêm vẫn trả.</summary>
+    public const string OvertimeOnlyStatus = "Overtime_Only";
+}
 
 public sealed record LockedAttendancePeriod(Guid PeriodId, string Code, int VersionNumber, DateOnly StartDate, DateOnly EndDate,
     IReadOnlyList<LockedAttendanceRow> Rows);
@@ -42,6 +46,16 @@ public sealed record AttendanceDetailDto(AttendanceDto Attendance, int LateMinut
 
     /// <summary>Lượt chấm trên app trong khoảng nhận lượt nhưng CHƯA thành lượt gốc (chờ duyệt / bị từ chối) – chưa được tính.</summary>
     public IReadOnlyList<AttendanceUncountedPunchDto> UncountedMobilePunches { get; init; } = [];
+
+    /// <summary>Ca làm thêm/trực cùng ngày (chốt 2026-12-11) – mỗi ca với kết quả riêng; ca chính là <see cref="Shift"/>.</summary>
+    public IReadOnlyList<AttendanceDayShiftDto> ExtraShifts { get; init; } = [];
+
+    /// <summary>Loại ca chính: Work / Duty / Overtime (Overtime = ngày chỉ có ca làm thêm).</summary>
+    public string? ShiftKind { get; init; }
+
+    public int DutyCount { get; init; }
+
+    public int DutyMinutes { get; init; }
 
     public string RowVersion => Attendance.RowVersion;
 }
@@ -78,6 +92,10 @@ public static class PunchSourceKind
         source.StartsWith(TimeClockPrefix, StringComparison.Ordinal) ? TimeClock : source == Mobile ? Mobile : Import;
 }
 
+/// <summary>Một ca bổ sung của ngày công (chốt 2026-12-11). <paramref name="Kind"/>: Duty / Overtime / Work.</summary>
+public sealed record AttendanceDayShiftDto(string Kind, string Code, string Name, DateTimeOffset Start, DateTimeOffset End, string Status,
+    int WorkedMinutes, DateTimeOffset? ClockIn, DateTimeOffset? ClockOut);
+
 public sealed record AttendanceShiftInfoDto(string Code, string Name, DateTimeOffset Start, DateTimeOffset End, int BreakMinutes,
     DateTimeOffset AcceptFrom, DateTimeOffset AcceptTo);
 
@@ -91,7 +109,13 @@ public sealed record AttendanceGridDto(Guid? PeriodId, string? PeriodCode, DateO
 
 /// <summary>Cộng dòng: tổng giờ công, làm thêm đã duyệt, số ngày đủ công / muộn-sớm / thiếu lượt / vắng / nghỉ phép.</summary>
 public sealed record AttendanceGridRowDto(Guid EmployeeId, string EmployeeCode, string EmployeeName, IReadOnlyList<AttendanceListItemDto> Days,
-    int WorkedMinutes, int OvertimeMinutes, IReadOnlyDictionary<string, int> StatusCounts);
+    int WorkedMinutes, int OvertimeMinutes, IReadOnlyDictionary<string, int> StatusCounts)
+{
+    /// <summary>Tổng giờ trực (phút) và số buổi trực trong khoảng (chốt 2026-12-11).</summary>
+    public int DutyMinutes { get; init; }
+
+    public int DutyCount { get; init; }
+}
 
 /// <summary>Một mốc vào/ra trên bảng công: thời điểm + loại nguồn.</summary>
 public sealed record AttendanceClockDto(DateTimeOffset At, string Kind);
@@ -126,6 +150,15 @@ public sealed record AttendanceListItemDto(Guid Id, Guid EmployeeId, Guid? Shift
     /// Id/PeriodId rỗng.
     /// </summary>
     public bool Provisional { get; init; }
+
+    /// <summary>Ca bổ sung (chốt 2026-12-11): mã các ca làm thêm/trực cùng ngày, số buổi và giờ trực (phút), ngày chỉ có ca làm thêm.</summary>
+    public string? ExtraShiftCodes { get; init; }
+
+    public int DutyCount { get; init; }
+
+    public int DutyMinutes { get; init; }
+
+    public bool OvertimeOnly { get; init; }
 
     public static AttendanceListItemDto From(AttendanceDto d, bool pendingApproval) =>
         new(d.Id, d.EmployeeId, d.ShiftAssignmentId, d.PeriodId, d.WorkDate, d.WorkedMinutes, d.ApprovedOvertimeMinutes, d.RuleVersion, d.Status,
@@ -314,3 +347,22 @@ public sealed record MobilePunchFaceInfo(string Result, decimal? Score, bool Has
 
 /// <summary>Duyệt lượt ngoài vùng: chấp nhận (ghi chú tùy chọn) hoặc loại (bắt buộc lý do).</summary>
 public sealed record ReviewMobilePunchRequest(string? Note);
+
+/// <summary>Lịch làm việc cố định (chốt 2026-12-11) kèm mã/tên mẫu ca và mã/tên nhân viên để hiển thị.</summary>
+public sealed record WorkScheduleViewDto(WorkScheduleDto Schedule, string PatternCode, string PatternName, string? EmployeeCode, string? EmployeeName)
+    : IVersionedDto
+{
+    public string RowVersion => Schedule.RowVersion;
+}
+
+/// <summary>Kết quả sinh phân ca theo lịch cố định: số ca mới và số ngày bỏ qua theo lý do.</summary>
+public sealed record ScheduleGenerationDto(int Created, int SkippedExisting, int SkippedHoliday, int SkippedLocked);
+
+/// <summary>Kết quả gán lịch đồng loạt.</summary>
+public sealed record WorkScheduleBatchDto(IReadOnlyList<WorkScheduleDto> Schedules, ScheduleGenerationDto Generated);
+
+public sealed record AssignWorkScheduleRequest(IReadOnlyList<Guid>? EmployeeIds, Guid? DepartmentId, Guid RotationPatternId, DateOnly From, DateOnly? To);
+
+public sealed record EndWorkScheduleRequest(DateOnly LastDay);
+
+public sealed record GenerateScheduledShiftsRequest(DateOnly From, DateOnly To, IReadOnlyList<Guid>? EmployeeIds, Guid? DepartmentId);

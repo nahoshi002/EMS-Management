@@ -1161,3 +1161,127 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    DROP INDEX [IX_Shift_Assignment_Company_ID_Employee_ID_Shift_Assignment_Work_Date] ON [Attendance].[Shift_Assignment];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    ALTER TABLE [Attendance].[Rotation_Pattern] ADD CONSTRAINT [AK_Rotation_Pattern_Company_ID_Rotation_Pattern_ID] UNIQUE ([Company_ID], [Rotation_Pattern_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Attendance_Extra_Shift] (
+        [Attendance_Extra_Shift_ID] uniqueidentifier NOT NULL,
+        [Attendance_ID] uniqueidentifier NOT NULL,
+        [Attendance_Extra_Shift_Duty_Count] int NOT NULL,
+        [Attendance_Extra_Shift_Duty_Minutes] int NOT NULL,
+        [Attendance_Extra_Shift_Overtime_Minutes] int NOT NULL,
+        [Attendance_Extra_Shift_Overtime_Only] bit NOT NULL,
+        [Attendance_Extra_Shift_Codes] nvarchar(200) NULL,
+        [Attendance_Extra_Shift_Created_At] datetimeoffset NOT NULL,
+        [Attendance_Extra_Shift_Created_By_User_ID] uniqueidentifier NULL,
+        [Attendance_Extra_Shift_Updated_At] datetimeoffset NULL,
+        [Attendance_Extra_Shift_Updated_By_User_ID] uniqueidentifier NULL,
+        [Attendance_Extra_Shift_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Attendance_Extra_Shift] PRIMARY KEY ([Attendance_Extra_Shift_ID]),
+        CONSTRAINT [FK_Attendance_Extra_Shift_Attendance_Company_ID_Attendance_ID] FOREIGN KEY ([Company_ID], [Attendance_ID]) REFERENCES [Attendance].[Attendance] ([Company_ID], [Attendance_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    CREATE TABLE [Attendance].[Work_Schedule] (
+        [Work_Schedule_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Rotation_Pattern_ID] uniqueidentifier NOT NULL,
+        [Work_Schedule_Effective_From] date NOT NULL,
+        [Work_Schedule_Effective_To] date NULL,
+        [Work_Schedule_Status] nvarchar(30) NOT NULL,
+        [Work_Schedule_Created_At] datetimeoffset NOT NULL,
+        [Work_Schedule_Created_By_User_ID] uniqueidentifier NULL,
+        [Work_Schedule_Updated_At] datetimeoffset NULL,
+        [Work_Schedule_Updated_By_User_ID] uniqueidentifier NULL,
+        [Work_Schedule_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Work_Schedule] PRIMARY KEY ([Work_Schedule_ID]),
+        CONSTRAINT [FK_Work_Schedule_Rotation_Pattern_Company_ID_Rotation_Pattern_ID] FOREIGN KEY ([Company_ID], [Rotation_Pattern_ID]) REFERENCES [Attendance].[Rotation_Pattern] ([Company_ID], [Rotation_Pattern_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    EXEC(N'CREATE INDEX [IX_Shift_Assignment_Company_ID_Employee_ID_Shift_Assignment_Work_Date] ON [Attendance].[Shift_Assignment] ([Company_ID], [Employee_ID], [Shift_Assignment_Work_Date]) WHERE [Shift_Assignment_Status] = N''Planned''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Attendance_Extra_Shift_Attendance_ID] ON [Attendance].[Attendance_Extra_Shift] ([Attendance_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    CREATE INDEX [IX_Attendance_Extra_Shift_Company_ID_Attendance_ID] ON [Attendance].[Attendance_Extra_Shift] ([Company_ID], [Attendance_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    CREATE INDEX [IX_Work_Schedule_Company_ID_Employee_ID_Work_Schedule_Effective_From] ON [Attendance].[Work_Schedule] ([Company_ID], [Employee_ID], [Work_Schedule_Effective_From]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    CREATE INDEX [IX_Work_Schedule_Company_ID_Rotation_Pattern_ID] ON [Attendance].[Work_Schedule] ([Company_ID], [Rotation_Pattern_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    CREATE INDEX [IX_Work_Schedule_Employee_ID] ON [Attendance].[Work_Schedule] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Attendance].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261211121626_WorkScheduleExtraShift'
+)
+BEGIN
+    INSERT INTO [Attendance].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261211121626_WorkScheduleExtraShift', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

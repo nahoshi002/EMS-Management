@@ -584,7 +584,8 @@ internal sealed class RosterHandlers(
 /// Bảng phân ca là hồ sơ nguồn SYS (Resource_Type "Roster"): duyệt → Published: bản trước cùng kỳ Superseded và phân ca của nó được hủy, ghi phân ca
 /// cho từng ô (ngày đã có phân ca khác thì bỏ qua và ghi chú), báo nhân viên; từ chối/trả → Nháp. Phiên bản = mã băm các ô.
 /// </summary>
-internal sealed class RosterWorkflow(ITimeDbContext db, ISecurityModuleApi security, INotificationPublisher notifications, ILogger<RosterWorkflow> logger)
+internal sealed class RosterWorkflow(ITimeDbContext db, ISecurityModuleApi security, INotificationPublisher notifications, ILogger<RosterWorkflow> logger,
+    Shifts.ShiftPlanner planner)
     : IWorkflowResourceProvider, IWorkflowOutcomeHandler
 {
     public const string Type = "Roster";
@@ -634,14 +635,13 @@ internal sealed class RosterWorkflow(ITimeDbContext db, ISecurityModuleApi secur
 
         var entries = await db.RosterEntries.Where(e => e.RosterId == roster.Id && e.Status == RosterEntryStatus.Active).ToListAsync(cancellationToken);
         var employeeIds = entries.Select(e => e.EmployeeId).Distinct().ToList();
-        var busy = (await db.ShiftAssignments.AsNoTracking()
-                .Where(a => employeeIds.Contains(a.EmployeeId) && a.Status == ShiftAssignmentStatus.Planned && a.WorkDate >= roster.StartDate && a.WorkDate <= roster.EndDate)
-                .ToListAsync(cancellationToken))
-            .Where(a => !replaced.Contains(a.Id)).Select(a => (a.EmployeeId, a.WorkDate)).ToHashSet();
+        // Chốt 2026-12-11: ô trực/làm thêm vẫn công bố cạnh ca chính đã có (lịch cố định); chỉ bỏ ô trùng ca chính hoặc chồng giờ.
+        await planner.LoadAsync(employeeIds, roster.StartDate, roster.EndDate, replaced, cancellationToken);
+        await planner.LoadShiftsAsync(entries.Select(e => e.WorkShiftId), cancellationToken);
         var skipped = 0;
-        foreach (var entry in entries)
+        foreach (var entry in entries.OrderBy(e => e.WorkDate))
         {
-            if (busy.Contains((entry.EmployeeId, entry.WorkDate)))
+            if (planner.Check(entry.EmployeeId, entry.WorkShiftId, entry.WorkDate) is not null)
             {
                 skipped++;
                 continue;
@@ -649,11 +649,11 @@ internal sealed class RosterWorkflow(ITimeDbContext db, ISecurityModuleApi secur
             var assignment = ShiftAssignment.Create(roster.CompanyId, entry.EmployeeId, entry.WorkShiftId, entry.WorkDate);
             db.ShiftAssignments.Add(assignment);
             entry.LinkAssignment(assignment.Id);
-            busy.Add((entry.EmployeeId, entry.WorkDate));
+            planner.Accept(entry.EmployeeId, entry.WorkShiftId, entry.WorkDate);
         }
         if (skipped > 0)
         {
-            roster.AppendNote($"Bỏ qua {skipped} ô vì nhân viên đã có phân ca khác cùng ngày khi công bố.");
+            roster.AppendNote($"Bỏ qua {skipped} ô vì nhân viên đã có ca chính cùng ngày hoặc ca chồng giờ khi công bố.");
             logger.LogWarning("Bảng phân ca {RosterId}: bỏ qua {Count} ô trùng phân ca khác khi công bố.", roster.Id, skipped);
         }
         roster.Publish();

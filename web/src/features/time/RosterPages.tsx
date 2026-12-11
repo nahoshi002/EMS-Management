@@ -148,7 +148,7 @@ function RosterDrawer({ id, onClose }: { id: string | null; onClose: () => void 
   const code = (shiftId?: string | null) => (shiftId ? (shifts.byId.get(shiftId)?.shift.code ?? '?') : '');
   const shortagesByDate = (date: string) => lookup.shortages.get(date) ?? [];
   const options = useMemo(
-    () => shifts.list.map((s: ShiftSetting) => ({ value: s.shift.id, label: `${s.shift.code}${s.kind === 'Duty' ? tx.shared.duty : ''}` })),
+    () => shifts.list.map((s: ShiftSetting) => ({ value: s.shift.id, label: `${s.shift.code}${s.kind !== 'Work' ? ` (${r.kinds[s.kind] ?? s.kind})` : ''}` })),
     [shifts.list],
   );
   // Chỉ ô đang sửa mới là ô chọn (trước đây mọi ô đều là Select – hàng nghìn ô chọn trên một bảng).
@@ -404,7 +404,7 @@ function ShiftSettingsTab() {
           { title: r.code, render: (_, x) => x.shift.code },
           { title: tx.common.name, render: (_, x) => x.shift.name },
           { title: r.hours, render: (_, x) => `${x.shift.startTime.slice(0, 5)}–${x.shift.endTime.slice(0, 5)}${x.shift.crossesMidnight ? ' (+1)' : ''}` },
-          { title: r.kind, render: (_, x) => <Tag color={x.kind === 'Duty' ? 'purple' : 'blue'}>{r.kinds[x.kind] ?? x.kind}</Tag> },
+          { title: r.kind, render: (_, x) => <Tag color={x.kind === 'Duty' ? 'purple' : x.kind === 'Overtime' ? 'orange' : 'blue'}>{r.kinds[x.kind] ?? x.kind}</Tag> },
           { title: r.night, render: (_, x) => (x.isNight ? '✓' : '') },
           { title: r.restAfter, render: (_, x) => (x.restAfterMinutes ? tx.misc.hours(String(x.restAfterMinutes / 60)) : r.defaultRest) },
           { title: '', render: (_, x) => can(P.roster.manage) && <Button size="small" onClick={() => setEditing(x)}>{tx.common.edit}</Button> },
@@ -415,7 +415,7 @@ function ShiftSettingsTab() {
         onSubmit={(v) => unwrap(api.PUT('/api/v1/Work_Shift_Setting', { body: { ...v, isNight: !!v.isNight } }))}
         invalidate={[['roster']]} onClose={() => setEditing(null)}>
         <Form.Item name="workShiftId" hidden><Input /></Form.Item>
-        <Form.Item name="kind" label={r.kind} rules={required}><Select options={[{ value: 'Work', label: r.kinds.Work }, { value: 'Duty', label: r.kinds.Duty }]} /></Form.Item>
+        <Form.Item name="kind" label={r.kind} rules={required}><Select options={[{ value: 'Work', label: r.kinds.Work }, { value: 'Duty', label: r.kinds.Duty }, { value: 'Overtime', label: r.kinds.Overtime }]} /></Form.Item>
         <Form.Item name="isNight" valuePropName="checked"><Checkbox>{r.night}</Checkbox></Form.Item>
         <Form.Item name="restAfterMinutes" label={r.restAfterMinutes} extra={r.restHint}><InputNumber min={0} max={4320} /></Form.Item>
       </FormModal>
