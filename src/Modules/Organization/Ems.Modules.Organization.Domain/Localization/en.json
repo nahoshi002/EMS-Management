@@ -1,8 +1,19 @@
 {
+  "Chỉ lập phương án thay đổi cho đơn vị đang hoạt động; phương án thành lập chưa duyệt thì sửa trực tiếp.": "Change plans are only for active units; edit an unapproved establishment plan directly.",
   "Múi giờ không hợp lệ (vd Asia/Ho_Chi_Minh).": "Invalid time zone (e.g. Asia/Ho_Chi_Minh).",
+  "Mỗi phương án chỉ một loại thay đổi: đổi cấp trên, đổi tên hoặc ngừng.": "Each plan has exactly one kind of change: re-parent, rename or deactivate.",
+  "Ngày hiệu lực không được trước hôm nay.": "The effective date cannot be before today.",
+  "Phương án không làm thay đổi đơn vị (cấp trên hoặc tên mới trùng hiện tại).": "The plan does not change the unit (the new parent or name equals the current one).",
+  "Phương án không ở trạng thái nháp.": "The plan is not a draft.",
   "Phương án thành lập đơn vị chỉ có hiệu lực sau khi được duyệt (FR-ORG-005); hãy trình duyệt.": "A unit establishment proposal takes effect only after approval (FR-ORG-005); submit it for approval.",
+  "Phương án đã áp dụng, không áp dụng được hoặc đã hủy.": "The plan has already been applied, failed or been cancelled.",
+  "Phương án đổi tên cần tên mới.": "A rename plan needs a new name.",
   "Thay đổi tạo vòng lặp trong cây đơn vị (BR-ORG-01).": "The change creates a cycle in the unit tree (BR-ORG-01).",
   "Đơn vị chưa được duyệt thành lập (FR-ORG-005).": "The unit establishment has not been approved (FR-ORG-005).",
+  "Đơn vị còn nhân sự đang được phân công: điều chuyển hoặc kết thúc phân công trước khi ngừng đơn vị (C4).": "The unit still has assigned staff: transfer them or end their assignments before deactivating the unit (C4).",
+  "Đơn vị cấp trên mới không tồn tại hoặc không còn hoạt động.": "The new parent unit does not exist or is no longer active.",
   "Đơn vị không thể là cấp trên của chính nó (BR-ORG-01).": "A unit cannot be its own parent (BR-ORG-01).",
-  "Đơn vị không ở trạng thái phương án chờ duyệt.": "The unit is not a proposal awaiting approval."
+  "Đơn vị không ở trạng thái phương án chờ duyệt.": "The unit is not a proposal awaiting approval.",
+  "Đơn vị đang có phương án thay đổi chưa áp dụng: hủy hoặc chờ áp dụng trước khi lập phương án mới.": "The unit already has a change plan that is not applied yet: cancel it or wait until it is applied before creating a new one.",
+  "Đổi cấp trên, đổi tên hoặc ngừng đơn vị đã thành lập phải lập phương án thay đổi cơ cấu có duyệt và ngày hiệu lực (AC11).": "Re-parenting, renaming or deactivating an established unit requires an organization change plan with approval and an effective date (AC11)."
 }

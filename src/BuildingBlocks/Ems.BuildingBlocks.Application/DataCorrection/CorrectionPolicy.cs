@@ -69,6 +69,8 @@ public static class CorrectionPolicy
     public static readonly IReadOnlyDictionary<string, string> ReadPermissionOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["Human_Resource.Onboarding_Task"] = "HR.Employee.Read",
+        ["Human_Resource.Offboarding_Closure"] = "HR.OffboardingTask.Read",
+        ["Organization.Organization_Change_Plan"] = "ORG.Department.Read",
         ["Security.Session_Revocation"] = "IAM.User.Read",
         ["Organization.Company"] = "ORG.Company.Update",
         ["Platform.Signing_Request"] = "SYS.Setting.Manage",
