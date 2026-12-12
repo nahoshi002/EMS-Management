@@ -20,6 +20,10 @@ const SELF_SERVICE = new Set([
   'GET /api/v1/Signing_Request', 'GET /api/v1/Signing_Request/Availability',
   // Chi lương qua ngân hàng (bước 7 – 2026-12-06): danh mục 4 ngân hàng (tên, mã BIN, chế độ kết nối – không có khóa) để mọi nhân viên khai tài khoản nhận lương.
   'GET /api/v1/Bank',
+  // Trợ lý AI (ADR-0017, 2026-12-10): chỉ trả cờ bật/tắt cho chính người gọi để ẩn/hiện nút, không lộ cấu hình hay khóa.
+  'GET /api/v1/Assistant/Status',
+  // Việc tiếp nhận (LN-C2, 2026-12-12): không có quyền Nhân sự thì chỉ trả việc giao cho CHÍNH người gọi.
+  'GET /api/v1/Employee_Hiring_Task',
 ]);
 const FAKE_ID = '00000000-0000-4000-8000-000000000001';
 

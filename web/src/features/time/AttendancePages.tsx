@@ -1,6 +1,6 @@
 import { CheckCircleFilled, ClockCircleOutlined, CloudUploadOutlined, DownloadOutlined, MinusCircleOutlined, MobileOutlined, ReloadOutlined, ScanOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Segmented, Select, Space, Table, Tag, Tooltip, Typography, theme as antdTheme } from 'antd';
+import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Modal, Segmented, Select, Space, Table, Tag, Tooltip, Typography, theme as antdTheme } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -90,9 +90,11 @@ export function AttendancePeriodsPage() {
     queryFn: () => unwrap(api.GET('/api/v1/Attendance_Period', { params: { query: code ? { Code: code } : {} } })),
   });
 
+  const [incomplete, setIncomplete] = useState<Schemas['AttendancePeriodLockDto'] | null>(null);
   const close = useApiMutation(
     (p: Period) => unwrap(api.POST('/api/v1/Attendance_Period/{id}/Close', { params: { path: { id: p.id } }, headers: ifMatch(p.rowVersion) })),
-    { invalidate: [['attendancePeriod']] },
+    // C6 (chốt 2026-12-12): ngày thiếu lượt chưa giải trình chỉ cảnh báo khi khóa kỳ, không chặn.
+    { invalidate: [['attendancePeriod']], onSuccess: (r) => setIncomplete((r.incompleteDays ?? []).length > 0 ? r : null) },
   );
 
   const report = async (p: Period) => {
@@ -179,6 +181,26 @@ export function AttendancePeriodsPage() {
         invalidate={[['attendancePeriod']]}
         onClose={() => setUnlocking(null)}
       />
+      <Modal
+        open={incomplete !== null}
+        title={incomplete ? tx.time.incompleteTitle(incomplete.code, incomplete.incompleteDays.length) : ''}
+        width={720}
+        onCancel={() => setIncomplete(null)}
+        footer={<Button type="primary" onClick={() => setIncomplete(null)}>{tx.common.close}</Button>}
+      >
+        <Alert type="warning" showIcon message={tx.time.incompleteHint} style={{ marginBottom: 12 }} />
+        <ClientTable<Schemas['IncompleteDayWarningDto']>
+          rowKey="attendanceId"
+          size="small"
+          dataSource={incomplete?.incompleteDays ?? []}
+          pageSize={20}
+          columns={[
+            { title: tx.common.code, dataIndex: 'employeeCode', width: 120 },
+            { title: tx.cer.employee, dataIndex: 'employeeName' },
+            { title: tx.time.workDate, dataIndex: 'workDate', width: 130, render: formatDate },
+          ]}
+        />
+      </Modal>
     </Card>
   );
 }

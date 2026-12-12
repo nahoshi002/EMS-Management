@@ -126,3 +126,17 @@ Nhóm A (gồm danh sách ca kiểm thử A1-1…A9-1) và nhóm B được duy�
 | C15 | Phát hành văn bản → tự báo cho người trong phạm vi phân phối; văn bản thay thế liên kết bản cũ và tự chuyển bản cũ sang `Bị thay thế` |
 | C16 | Chứng chỉ từ đào tạo bị từ chối → ghi lại được; đào tạo lọc theo phạm vi khoa |
 | C17 | Truy cập bản ghi ngoài phạm vi → ghi nhật ký `Từ chối truy cập` |
+
+## 7. Trạng thái (2026-12-12)
+
+Đã làm toàn bộ nhóm A, B và C (C1–C17) theo mục 6; mỗi mục có test ghi mã A#/B#/C# trong tên test. Các điểm tự chọn bảo thủ khi nguồn chưa nói rõ:
+
+- **C5:** đề nghị chi FIN tạo khi lập đợt chi (đợt chi không có bước duyệt riêng); khóa ổn định theo đợt chi, hủy đợt thì hủy đề nghị còn Nháp/đã duyệt chưa chi.
+- **C9:** giá trị chênh lệch tính theo **giá nhập bình quân gia quyền** (phương pháp tính giá kho chưa chốt); dòng không có giá được đánh dấu để đối chiếu tay.
+- **C10:** người đặt lịch chỉ được báo, lịch không tự hủy.
+- **C11:** hồ sơ xử lý = yêu cầu bảo trì loại `Recertification`, báo vai trò EQM.
+- **C12:** "quyết định đã duyệt" = rủi ro ở `Monitoring` và có quyết định được duyệt.
+- **C13:** hành động khắc phục Nháp tính là đang mở.
+- **C14:** hồ sơ hạn chế (AC12) chỉ báo người phụ trách, không báo vai trò leo thang.
+- **C15:** phạm vi phân phối = nhân sự chính của đơn vị quản lý + người được giao / phải đọc văn bản mới và văn bản bị thay thế.
+- **C17:** đã nối cho Văn bản và Email; phân hệ khác bật dần bằng `IScopeDenials.OutOfScope`.

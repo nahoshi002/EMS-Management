@@ -17,7 +17,7 @@ import { CertificateTable } from './CertificatesTab';
 import { tx } from '@/i18n';
 
 type Kind = 'Inspection' | 'Calibration';
-type Lifecycle = 'Draft' | 'Active' | 'Revoked';
+type Lifecycle = 'Draft' | 'Active' | 'Revoked' | 'Cancelled';
 type Verification = 'Pending' | 'Verified' | 'Needs_Info' | 'Rejected';
 
 /** API-EQC-01, 06: danh sách giấy kiểm định/hiệu chuẩn và báo cáo. */
@@ -91,7 +91,7 @@ export function CertificatesPage() {
               value={equipmentId} onChange={(v) => { setEquipmentId(v); list.resetPage(); }} />
             <Select allowClear placeholder={tx.eqc.kind} style={{ width: 140 }} value={kind}
               options={Object.entries(tx.eqc.kinds).map(([value, label]) => ({ value, label }))} onChange={(v) => { setKind(v as Kind); list.resetPage(); }} />
-            <Select allowClear placeholder={tx.eqc.lifecycle} style={{ width: 150 }} value={lifecycle} options={statusOptions(['Draft', 'Active', 'Revoked'])}
+            <Select allowClear placeholder={tx.eqc.lifecycle} style={{ width: 150 }} value={lifecycle} options={statusOptions(['Draft', 'Active', 'Revoked', 'Cancelled'])}
               onChange={(v) => { setLifecycle(v); list.resetPage(); }} />
             <Select allowClear placeholder={tx.eqc.verification} style={{ width: 160 }} value={verification}
               options={statusOptions(['Pending', 'Verified', 'Needs_Info', 'Rejected'])} onChange={(v) => { setVerification(v); list.resetPage(); }} />

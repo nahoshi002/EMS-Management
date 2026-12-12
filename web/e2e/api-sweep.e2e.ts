@@ -18,6 +18,8 @@ const EXPECTED_NON_2XX: Record<string, string> = {
   'GET /api/v1/Portal/Me': '403 – chỉ tài khoản cổng khách hàng (Partner)',
   'GET /api/v1/Portal/Customer': '403 – chỉ tài khoản cổng khách hàng (Partner)',
   'GET /api/v1/Portal/Case': '403 – chỉ tài khoản cổng khách hàng (Partner)',
+  'GET /api/v1/Attendance/Grid': '400 khi không chọn kỳ công hoặc khoảng ngày (TN-14: kỳ hoặc từ ngày – đến ngày, không bắt buộc riêng tham số nào)',
+  'GET /api/v1/Attendance/Grid/File': '400 khi không chọn kỳ công hoặc khoảng ngày (TN-14)',
 };
 
 type Param = { in: string; name: string; required?: boolean; schema?: { format?: string; type?: string } };

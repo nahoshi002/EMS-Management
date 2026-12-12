@@ -14,6 +14,9 @@ const RESOURCE_PAGES: Record<string, { path: string; param?: string }> = {
   Employee_Evaluation: { path: '/hr/evaluations' },
   Employee_Probation: { path: '/hr/probations' },
   Employee_Change_Request: { path: '/hr/change-requests' },
+  // C2: thông báo việc tiếp nhận (nguồn EmployeeHiringTask) mở trang "Việc tiếp nhận của tôi".
+  EmployeeHiringTask: { path: '/hr/hiring-tasks' },
+  Employee_Hiring_Task: { path: '/hr/hiring-tasks' },
   Employee_Credential: { path: '/cer/credentials' },
   Document: { path: '/doc/documents' },
   Equipment: { path: '/ast/equipment' },

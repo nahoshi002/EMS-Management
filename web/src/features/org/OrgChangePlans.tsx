@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Checkbox, DatePicker, Form, Input, Modal, Select, Space, Table, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
-import { ifMatch, rawFetch } from '@/api/client';
+import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { tx } from '@/i18n';
@@ -14,38 +14,13 @@ import { useApiMutation } from '@/shared/useApiMutation';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 
 // C4 (chốt 2026-12-12): đổi cấp trên / đổi tên / ngừng đơn vị đã thành lập qua phương án có duyệt và ngày hiệu lực.
-// API mới chưa có trong schema.d.ts (sinh từ API đang chạy – chạy lại `npm run gen:api`), nên gọi bằng rawFetch với kiểu khai báo tại đây.
 
-export type ChangeType = 'Reparent' | 'Rename' | 'Deactivate';
-
-export interface ChangePlan {
-  id: string;
-  departmentId: string;
-  type: ChangeType;
-  newParentDepartmentId: string | null;
-  newName: string | null;
-  effectiveDate: string;
-  reason: string;
-  status: string;
-  oldParentDepartmentId: string | null;
-  oldName: string | null;
-  appliedAt: string | null;
-  note: string | null;
-  rowVersion: string;
-}
-
-interface ChangePlanView {
-  plan: ChangePlan;
-  pendingApproval: boolean;
-}
+export type ChangeType = Schemas['OrganizationChangePlanType'];
+type ChangePlan = Schemas['OrganizationChangePlanDto'];
+type ChangePlanView = Schemas['OrganizationChangePlanViewDto'];
 
 const RESOURCE = 'Organization_Change_Plan';
 const OPEN = ['Draft', 'Approved'];
-
-async function json<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await rawFetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
-  return (await response.json()) as T;
-}
 
 /** Hộp lập phương án cho một đơn vị đang hoạt động. */
 export function ChangePlanModal({ department, onClose }: { department: { id: string; code: string; name: string } | null; onClose: () => void }) {
@@ -54,17 +29,18 @@ export function ChangePlanModal({ department, onClose }: { department: { id: str
   const type = Form.useWatch('type', form);
   const create = useApiMutation(
     (v: { type: ChangeType; newParentDepartmentId?: string; newName?: string; effectiveDate: Dayjs; reason: string }) =>
-      json<ChangePlanView>(`/api/v1/${RESOURCE}`, {
-        method: 'POST',
-        body: JSON.stringify({
-          departmentId: department!.id,
-          type: v.type,
-          newParentDepartmentId: v.type === 'Reparent' ? (v.newParentDepartmentId ?? null) : null,
-          newName: v.type === 'Rename' ? v.newName?.trim() : null,
-          effectiveDate: toDateOnly(v.effectiveDate),
-          reason: v.reason.trim(),
+      unwrap(
+        api.POST('/api/v1/Organization_Change_Plan', {
+          body: {
+            departmentId: department!.id,
+            type: v.type,
+            newParentDepartmentId: v.type === 'Reparent' ? (v.newParentDepartmentId ?? null) : null,
+            newName: v.type === 'Rename' ? (v.newName?.trim() ?? null) : null,
+            effectiveDate: toDateOnly(v.effectiveDate) ?? '',
+            reason: v.reason.trim(),
+          },
         }),
-      }),
+      ),
     {
       invalidate: [['orgChangePlan']],
       success: tx.department.planCreated,
@@ -120,19 +96,21 @@ export function ChangePlanList() {
   const [reason, setReason] = useState('');
   const q = useQuery({
     queryKey: ['orgChangePlan'],
-    queryFn: () => json<ChangePlanView[]>(`/api/v1/${RESOURCE}`),
+    queryFn: () => unwrap(api.GET('/api/v1/Organization_Change_Plan')),
   });
   const submit = useApiMutation(
-    (p: ChangePlan) => json<unknown>(`/api/v1/${RESOURCE}/${p.id}/Submit`, { method: 'POST' }),
+    (p: ChangePlan) => unwrap(api.POST('/api/v1/Organization_Change_Plan/{id}/Submit', { params: { path: { id: p.id } } })),
     { invalidate: [['orgChangePlan'], ['workflowTask'], ['workflowProgress']], success: tx.common.submitted },
   );
   const cancel = useApiMutation(
     (v: { plan: ChangePlan; reason: string }) =>
-      json<ChangePlanView>(`/api/v1/${RESOURCE}/${v.plan.id}/Cancel`, {
-        method: 'POST',
-        headers: ifMatch(v.plan.rowVersion),
-        body: JSON.stringify({ reason: v.reason.trim() }),
-      }),
+      unwrap(
+        api.POST('/api/v1/Organization_Change_Plan/{id}/Cancel', {
+          params: { path: { id: v.plan.id } },
+          headers: ifMatch(v.plan.rowVersion),
+          body: { reason: v.reason.trim() },
+        }),
+      ),
     {
       invalidate: [['orgChangePlan']],
       success: tx.department.planCancelled,

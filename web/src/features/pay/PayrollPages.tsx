@@ -8,7 +8,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
 import { formatDateTime } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
-import { FormModal } from '@/shared/FormModal';
+import { FormModal, ReasonModal } from '@/shared/FormModal';
 import { filterOption } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -28,8 +28,8 @@ type Period = Schemas['PayrollPeriodViewDto'];
 type Line = Schemas['PayrollLineDetailDto'];
 type Batch = Schemas['PaymentBatchDto'];
 type Adjustment = Schemas['PayrollAdjustmentViewDto'];
-type PeriodStatus = 'Draft' | 'Approved' | 'Payment_Requested' | 'Partially_Paid' | 'Paid' | 'Closed';
-const STATUSES: PeriodStatus[] = ['Draft', 'Approved', 'Payment_Requested', 'Partially_Paid', 'Paid', 'Closed'];
+type PeriodStatus = 'Draft' | 'Approved' | 'Payment_Requested' | 'Partially_Paid' | 'Paid' | 'Closed' | 'Cancelled';
+const STATUSES: PeriodStatus[] = ['Draft', 'Approved', 'Payment_Requested', 'Partially_Paid', 'Paid', 'Closed', 'Cancelled'];
 const money = (n: number | null | undefined) => formatAmount(n);
 
 /** API-PAY-01..07: kỳ lương từ kỳ công đã khóa và chính sách Active – tính, rà soát, trình duyệt, chi trả, khóa. */
@@ -91,10 +91,11 @@ export function PayrollPeriodsPage() {
   );
 }
 
-function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose: () => void }) {
+export function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose: () => void }) {
   const { can } = useAuth();
   const { message } = App.useApp();
   const [changingPolicy, setChangingPolicy] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const key = ['payrollPeriod', 'detail', periodId];
 
   const q = useQuery({
@@ -158,6 +159,10 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
             {p.status === 'Draft' && !p.pendingApproval && can(P.payrollPeriod.submit) && (
               <SubmitButton resourceType="Payroll_Period" hint={tx.pay.submitHint} onConfirm={() => submit.mutate(p.id)} />
             )}
+            {/* Rà soát A3: hủy bảng lương nháp (lý do + If-Match); kỳ công được dùng cho bảng lương mới. */}
+            {p.status === 'Draft' && !p.pendingApproval && can(P.payrollPeriod.manage) && (
+              <Button size="small" danger onClick={() => setCancelling(true)}>{tx.pay.cancelPeriod}</Button>
+            )}
             {p.status === 'Paid' && can(P.payrollPeriod.close) && (
               <ConfirmButton title={tx.pay.closeConfirm} onConfirm={() => close.mutate(p)}>{tx.pay.close}</ConfirmButton>
             )}
@@ -192,6 +197,18 @@ function PeriodDrawer({ periodId, onClose }: { periodId: string | null; onClose:
           >
             <Form.Item name="salaryPolicyCode" label={tx.pay.salaryPolicyCode} rules={required}><Input /></Form.Item>
           </FormModal>
+          <ReasonModal
+            open={cancelling}
+            title={`${tx.pay.cancelPeriod} ${p.code}`}
+            okText={tx.pay.cancelPeriod}
+            extra={<Alert type="warning" showIcon message={tx.pay.cancelPeriodHint} style={{ marginBottom: 12 }} />}
+            onSubmit={async (reason) => {
+              await unwrap(api.POST('/api/v1/Payroll_Period/{id}/Cancel', { params: { path: { id: p.id } }, headers: ifMatch(p.rowVersion), body: { reason } }));
+              message.success(tx.pay.periodCancelled);
+            }}
+            invalidate={[['payrollPeriod']]}
+            onClose={() => setCancelling(false)}
+          />
         </Space>
       )}
     </Drawer>
@@ -350,6 +367,7 @@ function BatchesTab({ period, lines }: { period: Period; lines: Line[] }) {
           size="small"
           loading={q.isFetching}
           dataSource={q.data ?? []}
+          expandable={canManage ? { expandedRowRender: (b) => <BatchLinesTable batchId={b.id} /> } : undefined}
           columns={[
             { title: tx.pay.batchNumber, dataIndex: 'number' },
             { title: tx.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} /> },
@@ -404,6 +422,33 @@ function BatchesTab({ period, lines }: { period: Period; lines: Line[] }) {
         <Form.Item name="note" label={tx.shared.note}><Input.TextArea rows={2} /></Form.Item>
       </FormModal>
     </>
+  );
+}
+
+/** Rà soát A1: dòng chi của lô – số tiền chi ở lô này và kết quả từng người (quyền PAY.PaymentBatch.Manage). */
+function BatchLinesTable({ batchId }: { batchId: string }) {
+  const q = useQuery({
+    queryKey: ['payrollPeriod', 'batchLines', batchId],
+    queryFn: () => unwrap(api.GET('/api/v1/Payment_Batch/{id}/Lines', { params: { path: { id: batchId } } })),
+  });
+  if (q.error) return <Alert type="error" showIcon message={errorMessage(q.error)} />;
+  const rows = q.data ?? [];
+  const total = rows.filter((l) => l.status !== 'Cancelled').reduce((t, l) => t + l.amount, 0);
+  return (
+    <ClientTable<Schemas['PaymentBatchLineViewDto']>
+      rowKey="id"
+      size="small"
+      loading={q.isFetching}
+      dataSource={rows}
+      pageSize={50}
+      title={() => <strong>{tx.pay.batchLines} · {money(total)}</strong>}
+      columns={[
+        { title: tx.common.code, width: 120, render: (_, l) => l.employeeCode ?? shortId(l.employeeId) },
+        { title: tx.cer.employee, dataIndex: 'employeeName' },
+        { title: tx.pay.amount, dataIndex: 'amount', align: 'right', width: 160, render: money },
+        { title: tx.common.status, dataIndex: 'status', width: 150, render: (s: string) => <StatusTag status={s} labels={tx.pay.batchLineStatuses} /> },
+      ]}
+    />
   );
 }
 

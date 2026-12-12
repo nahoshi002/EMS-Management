@@ -268,6 +268,7 @@ export const enA: DictPart<
     Needs_Revision: 'Needs revision',
     Pending_Approval: 'Pending approval',
     Pending_Cancellation: 'Pending cancellation approval',
+    Posting_Failed: 'Adjustment posting failed',
     Met: 'Met',
     Not_Verified: 'Not verified',
     Missing: 'Missing',

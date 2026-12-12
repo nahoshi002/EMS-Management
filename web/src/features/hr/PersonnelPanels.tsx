@@ -305,6 +305,7 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
   const [adding, setAdding] = useState(false);
   const [completing, setCompleting] = useState<Task | null>(null);
   const [waiving, setWaiving] = useState<Task | null>(null);
+  const [closing, setClosing] = useState(false);
   const key = ['employee', 'offboarding', employeeId];
 
   const q = useQuery({
@@ -328,7 +329,19 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
               {o.advances.length === 0 ? '—' : o.advances.map((a) => <Tag key={a.currencyCode} color="orange">{formatAmount(a.balance, a.currencyCode)}</Tag>)}
             </Descriptions.Item>
           </Descriptions>
-          {canManage && <Button type="primary" style={{ alignSelf: 'flex-start' }} onClick={() => setAdding(true)}>{tx.hr.newTask}</Button>}
+          {/* C3 (chốt 2026-12-12): đóng hồ sơ nghỉ việc – chặn khi còn việc mở, thiết bị chưa thu, tạm ứng chưa quyết toán; tự khóa tài khoản. */}
+          {o.closure ? (
+            <Alert type="success" showIcon message={tx.hr.offboardingClosed}
+              description={<>{tx.hr.offboardingClosedAt(formatDateTime(o.closure.closedAt))}{o.closure.note && <div>{o.closure.note}</div>}</>} />
+          ) : (
+            canManage && !o.canClose && <Alert type="info" showIcon message={tx.hr.cannotClose} />
+          )}
+          {canManage && !o.closure && (
+            <Space wrap>
+              <Button type="primary" onClick={() => setAdding(true)}>{tx.hr.newTask}</Button>
+              <Button danger disabled={!o.canClose} onClick={() => setClosing(true)}>{tx.hr.closeOffboarding}</Button>
+            </Space>
+          )}
           <TasksTable
             tasks={o.tasks}
             people={o.people}
@@ -376,6 +389,21 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
         invalidate={[key]}
         onClose={() => setWaiving(null)}
       />
+      <FormModal<{ note?: string }>
+        open={closing}
+        title={tx.hr.closeOffboarding}
+        okText={tx.hr.closeOffboarding}
+        danger
+        success={tx.hr.closedDone}
+        extra={<Alert type="warning" showIcon message={tx.hr.closeOffboardingHint} style={{ marginBottom: 12 }} />}
+        onSubmit={(v) =>
+          unwrap(api.POST('/api/v1/Employee/{id}/Offboarding/Close', { params: { path: { id: employeeId } }, body: { note: v.note?.trim() || null } }))
+        }
+        invalidate={[key, ['employee']]}
+        onClose={() => setClosing(false)}
+      >
+        <Form.Item name="note" label={tx.shared.note} rules={[{ max: 1000 }]}><Input.TextArea rows={3} /></Form.Item>
+      </FormModal>
     </Space>
   );
 }

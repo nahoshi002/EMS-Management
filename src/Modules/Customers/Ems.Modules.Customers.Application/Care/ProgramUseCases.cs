@@ -119,6 +119,7 @@ internal sealed class ProgramHandlers(
     ICurrentUser currentUser,
     SegmentEvaluator segments,
     IWorkflowModuleApi workflow,
+    IModuleTransaction transaction,
     IPurchaseModuleApi partners,
     IZaloOaDirectory zalo) :
     IQueryHandler<ListSegmentRulesQuery, IReadOnlyList<SegmentRuleViewDto>>,
@@ -206,10 +207,11 @@ internal sealed class ProgramHandlers(
         if (program is null) return CommonErrors.NotFound(nameof(CareProgram));
         if (program.Status != CareProgramStatus.Draft) return CareErrors.ProgramNotDraft;
         program.Submit();
-        await db.SaveChangesAsync(cancellationToken);
-        var submitted = await workflow.SubmitAsync(CareProgramWorkflow.Type, program.Id, cancellationToken);
+        // Lưu + trình duyệt trong một giao dịch (rà soát luồng B2).
+        var submitted = await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(CareProgramWorkflow.Type, program.Id, cancellationToken), cancellationToken);
         if (submitted.IsFailure)
         {
+            // Giao dịch đã hoàn tác; đưa bản đang theo dõi về Nháp cho khớp CSDL.
             program.ReturnToDraft();
             await db.SaveChangesAsync(CancellationToken.None);
         }

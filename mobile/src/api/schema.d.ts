@@ -775,6 +775,149 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Organization_Change_Plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** C4 · Phương án thay đổi cơ cấu (lọc theo đơn vị, trạng thái) kèm cờ đang chờ duyệt */
+        get: {
+            parameters: {
+                query?: {
+                    Department_ID?: string;
+                    Status?: components["schemas"]["OrganizationChangePlanStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrganizationChangePlanViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** C4 · Lập phương án đổi cấp trên / đổi tên / ngừng đơn vị (nháp) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateOrganizationChangePlanRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrganizationChangePlanViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Organization_Change_Plan/{id}/Submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** C4 · Trình duyệt phương án (202); duyệt xong chờ ngày hiệu lực, Worker áp dụng */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowInstanceDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Organization_Change_Plan/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** C4 · Hủy phương án chưa áp dụng, có lý do (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OrganizationChangePlanCancelRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrganizationChangePlanViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Position": {
         parameters: {
             query?: never;
@@ -2252,6 +2395,172 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee/{id}/Offboarding/Close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** C3 · Đóng hồ sơ nghỉ việc: chặn khi còn việc mở, thiết bị chưa thu, tạm ứng chưa quyết toán; ghi nhật ký và khóa tài khoản (Outbox) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["CloseOffboardingRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OffboardingViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Hiring_Task": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** C2 · Việc tiếp nhận: của tôi (Mine) hoặc của nhân viên trong phạm vi quyền */
+        get: {
+            parameters: {
+                query?: {
+                    Employee_ID?: string;
+                    Mine?: boolean;
+                    Open_Only?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeHiringTaskViewDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Hiring_Task/{id}/Complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** C2 · Đánh dấu xong việc tiếp nhận (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CompleteHiringTaskRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeHiringTaskViewDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Employee_Hiring_Task/{id}/Waive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** C2 · Miễn việc tiếp nhận có lý do (If-Match) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PersonnelReasonRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeHiringTaskViewDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -10527,7 +10836,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-EQC-09 · Thu hồi có lý do – lần kiểm tra kế tiếp phản ánh ngay (If-Match) */
+        /** API-EQC-09 · Thu hồi có lý do – lần kiểm tra kế tiếp phản ánh ngay; báo người đã đặt lịch (If-Match) */
         post: {
             parameters: {
                 query?: never;
@@ -10540,6 +10849,48 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["RevokeEquipmentCertificateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EquipmentCertificateDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Equipment_Certificate/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** B8 · Hủy giấy nháp đã bị từ chối/không chấp nhận (If-Match) – giữ hồ sơ, không là căn cứ đánh giá */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["CancelEquipmentCertificateRequest"];
                 };
             };
             responses: {
@@ -15135,7 +15486,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AttendancePeriodDto"];
+                        "application/json": components["schemas"]["AttendancePeriodLockDto"];
                     };
                 };
             };
@@ -16281,6 +16632,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Payroll_Period/{id}/Cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy bảng lương nháp (lý do, If-Match) – kỳ công được dùng cho bảng lương mới (rà soát A3) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelPayrollPeriodRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PayrollPeriodDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Payroll_Period/{id}/Items": {
         parameters: {
             query?: never;
@@ -16642,6 +17035,44 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Payment_Batch/{id}/Lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dòng chi của lô: số tiền chi ở lô này và kết quả từng người (rà soát A1) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentBatchLineViewDto"][];
+                    };
                 };
             };
         };
@@ -20852,7 +21283,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** FR-INV-006 · Trình duyệt điều chỉnh qua SYS (202); duyệt → chứng từ điều chỉnh */
+        /** FR-INV-006 · Trình duyệt điều chỉnh qua SYS (202); duyệt → chứng từ điều chỉnh. Không chênh lệch → đóng thẳng (200, C9); trình lại sau lỗi ghi điều chỉnh (A9) */
         post: {
             parameters: {
                 query?: never;
@@ -20868,17 +21299,66 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockCountSubmissionDto"];
+                    };
+                };
                 /** @description Accepted */
                 202: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["WorkflowInstanceDto"];
+                        "application/json": components["schemas"]["StockCountSubmissionDto"];
                     };
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/Stock_Count/Reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** C9 · Đối chiếu giá trị chênh lệch kiểm kê đã ghi điều chỉnh trong kỳ cho Tài chính (không tự ghi chứng từ) */
+        get: {
+            parameters: {
+                query: {
+                    From: string;
+                    To: string;
+                    Warehouse_ID?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockCountReconciliationDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -20894,7 +21374,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Hủy đợt đang đếm (If-Match) – không điều chỉnh tồn */
+        /** Hủy đợt đang đếm hoặc ghi điều chỉnh lỗi (If-Match) – không điều chỉnh tồn */
         post: {
             parameters: {
                 query?: never;
@@ -21180,7 +21660,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** FR-PRJ-007 · Trình đóng dự án qua SYS (202) khi mọi mốc đã nghiệm thu */
+        /** FR-PRJ-007 · Trình đóng dự án qua SYS (202, If-Match) khi mọi mốc đã nghiệm thu, không còn công việc/hành động khắc phục đang mở (C13) */
         post: {
             parameters: {
                 query?: never;
@@ -21901,7 +22381,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** FR-PRJ-007 · Trình nghiệm thu mốc qua SYS (202) kèm tài liệu bằng chứng */
+        /** FR-PRJ-007 · Trình nghiệm thu mốc qua SYS (202, If-Match) kèm tài liệu bằng chứng */
         post: {
             parameters: {
                 query?: never;
@@ -24824,7 +25304,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-CASE-05 · Trình kết quả xử lý qua SYS (202) */
+        /** API-CASE-05 · Trình kết quả xử lý qua SYS (202, If-Match) */
         post: {
             parameters: {
                 query?: never;
@@ -25801,7 +26281,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-RSK-05 · Trình quyết định chấp nhận (ngày xem lại) hoặc xử lý (kèm hành động nháp) qua SYS (202) */
+        /** API-RSK-05 · Trình quyết định chấp nhận (ngày xem lại) hoặc xử lý (kèm hành động nháp) qua SYS (202, If-Match) */
         post: {
             parameters: {
                 query?: never;
@@ -27155,7 +27635,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** API-TRN-05 · Trình khóa học + danh sách cử đi học qua SYS (202) */
+        /** API-TRN-05 · Trình khóa học + danh sách cử đi học qua SYS (202, If-Match) */
         post: {
             parameters: {
                 query?: never;
@@ -27353,7 +27833,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Trình duyệt cử đi học cho học viên thêm sau khi khóa học đã duyệt (202) */
+        /** Trình duyệt cử đi học cho học viên thêm sau khi khóa học đã duyệt (202, If-Match) */
         post: {
             parameters: {
                 query?: never;
@@ -27391,7 +27871,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rút tên có lý do (không xóa) */
+        /** Rút tên có lý do (không xóa, If-Match) */
         post: {
             parameters: {
                 query?: never;
@@ -28414,6 +28894,24 @@ export interface components {
             updatedAt: null | string;
             rowVersion: string;
         };
+        AttendancePeriodLockDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+            /** Format: int32 */
+            versionNumber: number;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+            incompleteDays: components["schemas"]["IncompleteDayWarningDto"][];
+        };
         AttendancePunchDto: {
             /** Format: date-time */
             occurredAt: string;
@@ -28700,7 +29198,13 @@ export interface components {
             /** Format: int32 */
             skipped: number;
         };
+        CancelEquipmentCertificateRequest: {
+            reason: null | string;
+        };
         CancelPaymentRequest: {
+            reason: string;
+        };
+        CancelPayrollPeriodRequest: {
             reason: string;
         };
         CareMessageOutcomeDto: {
@@ -29058,6 +29562,9 @@ export interface components {
             classification: string;
             reason: null | string;
         };
+        CloseOffboardingRequest: {
+            note: null | string;
+        };
         CloseOpportunityRequest: {
             outcome: string;
             reason: string;
@@ -29107,6 +29614,10 @@ export interface components {
             /** Format: double */
             actualCost: null | number;
             currencyCode: null | string;
+        };
+        CompleteHiringTaskRequest: {
+            /** Format: uuid */
+            evidenceDocumentId: null | string;
         };
         CompleteMaintenanceRequestRequest: {
             result: string;
@@ -29522,6 +30033,17 @@ export interface components {
             ownerEmployeeId: string;
             /** Format: date */
             dueDate: null | string;
+        };
+        CreateOrganizationChangePlanRequest: {
+            /** Format: uuid */
+            departmentId: string;
+            type: components["schemas"]["OrganizationChangePlanType"];
+            /** Format: uuid */
+            newParentDepartmentId: null | string;
+            newName: null | string;
+            /** Format: date */
+            effectiveDate: string;
+            reason: string;
         };
         CreatePaymentBatchRequest: {
             number: string;
@@ -30156,6 +30678,8 @@ export interface components {
             /** Format: uuid */
             issuerDepartmentId: null | string;
             attachmentContext: null | string;
+            /** Format: uuid */
+            replacesDocumentId: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -30746,6 +31270,31 @@ export interface components {
         };
         /** @enum {unknown} */
         EmployeeFaceProfileStatus: "Pending" | "Active" | "Rejected" | "Revoked" | null;
+        EmployeeHiringTaskDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: uuid */
+            ownerUserId: string;
+            type: string;
+            /** Format: date */
+            dueDate: null | string;
+            status: string;
+            /** Format: uuid */
+            evidenceDocumentId: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        EmployeeHiringTaskViewDto: {
+            task: components["schemas"]["EmployeeHiringTaskDto"];
+            employeeName: string;
+            ownerName: null | string;
+            rowVersion?: null | string;
+        };
         EmployeePhotoDto: {
             /** Format: uuid */
             employeeId: string;
@@ -30920,7 +31469,7 @@ export interface components {
         /** @enum {unknown} */
         EquipmentCertificateKind: "Inspection" | "Calibration" | null;
         /** @enum {unknown} */
-        EquipmentCertificateLifecycleStatus: "Draft" | "Active" | "Revoked" | null;
+        EquipmentCertificateLifecycleStatus: "Draft" | "Active" | "Revoked" | "Cancelled" | null;
         EquipmentCertificateScopeDto: {
             /** Format: uuid */
             id: string;
@@ -31217,6 +31766,8 @@ export interface components {
             lotNumber?: null | string;
             /** Format: date */
             expiryDate?: null | string;
+            /** Format: uuid */
+            equipmentTypeId?: null | string;
         };
         GrantPortalAccountRequest: {
             /** Format: uuid */
@@ -31390,6 +31941,16 @@ export interface components {
         };
         /** @enum {unknown} */
         IncidentStatus: "Reported" | "Investigating" | "Pending_Confirmation" | "Resolved" | "Closed" | "Cancelled" | null;
+        IncompleteDayWarningDto: {
+            /** Format: uuid */
+            attendanceId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: null | string;
+            employeeName: null | string;
+            /** Format: date */
+            workDate: string;
+        };
         IncompleteProfileRow: {
             /** Format: uuid */
             employeeId: string;
@@ -31649,7 +32210,7 @@ export interface components {
         /** @enum {unknown} */
         MaintenanceRequestStatus: "Open" | "In_Progress" | "Completed" | "Cancelled" | null;
         /** @enum {unknown} */
-        MaintenanceRequestType: "Preventive" | "Breakdown" | null;
+        MaintenanceRequestType: "Preventive" | "Breakdown" | "Recertification" | null;
         MapConfigDto: {
             googleApiKey: null | string;
             mapId: null | string;
@@ -31867,6 +32428,22 @@ export interface components {
             sourceId: string;
             canOpen: boolean;
         };
+        OffboardingClosureDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: uuid */
+            employeeDecisionId: string;
+            /** Format: date-time */
+            closedAt: string;
+            note: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
         OffboardingTaskDto: {
             /** Format: uuid */
             id: string;
@@ -31900,6 +32477,9 @@ export interface components {
             people: {
                 [key: string]: string;
             };
+            closure?: null | components["schemas"]["OffboardingClosureDto"];
+            /** @default false */
+            canClose: boolean;
         };
         OnboardingTaskDto: {
             /** Format: uuid */
@@ -31964,6 +32544,43 @@ export interface components {
             closeReason: null | string;
             /** Format: date-time */
             closedAt: null | string;
+            rowVersion?: null | string;
+        };
+        OrganizationChangePlanCancelRequest: {
+            reason: string;
+        };
+        OrganizationChangePlanDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            departmentId: string;
+            type: string;
+            /** Format: uuid */
+            newParentDepartmentId: null | string;
+            newName: null | string;
+            /** Format: date */
+            effectiveDate: string;
+            reason: string;
+            status: string;
+            /** Format: uuid */
+            oldParentDepartmentId: null | string;
+            oldName: null | string;
+            /** Format: date-time */
+            appliedAt: null | string;
+            note: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        /** @enum {unknown} */
+        OrganizationChangePlanStatus: "Draft" | "Approved" | "Applied" | "Failed" | "Cancelled" | null;
+        /** @enum {unknown} */
+        OrganizationChangePlanType: "Reparent" | "Rename" | "Deactivate";
+        OrganizationChangePlanViewDto: {
+            plan: components["schemas"]["OrganizationChangePlanDto"];
+            pendingApproval: boolean;
             rowVersion?: null | string;
         };
         /** @enum {unknown} */
@@ -32614,6 +33231,21 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        PaymentBatchLineViewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            paymentBatchId: string;
+            /** Format: uuid */
+            payrollLineId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: null | string;
+            employeeName: null | string;
+            /** Format: double */
+            amount: number;
+            status: string;
+        };
         PaymentDetailDto: {
             payment: components["schemas"]["PaymentDto"];
             direction: string;
@@ -32753,7 +33385,7 @@ export interface components {
             rowVersion: string;
         };
         /** @enum {unknown} */
-        PayrollPeriodStatus: "Draft" | "Approved" | "Payment_Requested" | "Partially_Paid" | "Paid" | "Closed" | null;
+        PayrollPeriodStatus: "Draft" | "Approved" | "Payment_Requested" | "Partially_Paid" | "Paid" | "Closed" | "Cancelled" | null;
         PayrollPeriodViewDto: {
             /** Format: uuid */
             id: string;
@@ -33607,6 +34239,8 @@ export interface components {
             receivedDate?: null | string;
             urgency?: null | string;
             counterparty?: null | string;
+            /** Format: uuid */
+            replacesDocumentId?: null | string;
             summary?: null | string;
             /** Format: date */
             effectiveFrom?: null | string;
@@ -34150,6 +34784,8 @@ export interface components {
             urgency: string;
             counterparty: null | string;
             summary: null | string;
+            /** Format: uuid */
+            replacesDocumentId?: null | string;
         };
         SaveDocumentRequest: {
             code: string;
@@ -34744,6 +35380,7 @@ export interface components {
             lines: components["schemas"]["StockCountLineViewDto"][];
             /** Format: uuid */
             adjustmentMovementId: null | string;
+            postingErrors?: null | components["schemas"]["StockCountPostingErrorDto"][];
             rowVersion?: null | string;
         };
         StockCountDto: {
@@ -34804,8 +35441,76 @@ export interface components {
             /** Format: double */
             difference: null | number;
         };
+        StockCountPostingErrorDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            stockCountId: string;
+            code: string;
+            message: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+            rowVersion: string;
+        };
+        StockCountReconciliationDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            counts: components["schemas"]["StockCountReconciliationRowDto"][];
+            /** Format: double */
+            increaseValue: number;
+            /** Format: double */
+            decreaseValue: number;
+            /** Format: double */
+            netValue: number;
+        };
+        StockCountReconciliationRowDto: {
+            /** Format: uuid */
+            stockCountId: string;
+            number: string;
+            /** Format: date */
+            countDate: string;
+            /** Format: uuid */
+            warehouseId: string;
+            warehouseCode: string;
+            /** Format: uuid */
+            stockMovementId: string;
+            movementNumber: string;
+            /** Format: date-time */
+            postedAt: string;
+            /** Format: double */
+            increaseValue: number;
+            /** Format: double */
+            decreaseValue: number;
+            /** Format: double */
+            netValue: number;
+            hasUnpricedLines: boolean;
+            lines: components["schemas"]["StockCountVarianceLineDto"][];
+        };
         /** @enum {unknown} */
-        StockCountStatus: "Counting" | "Submitted" | "Posted" | "Cancelled" | null;
+        StockCountStatus: "Counting" | "Submitted" | "Posted" | "Cancelled" | "Posting_Failed" | null;
+        StockCountSubmissionDto: {
+            count: components["schemas"]["StockCountDetailDto"];
+            workflow: null | components["schemas"]["WorkflowInstanceDto"];
+        };
+        StockCountVarianceLineDto: {
+            /** Format: uuid */
+            itemId: string;
+            itemCode: string;
+            baseUnit: string;
+            /** Format: uuid */
+            stockLotId: null | string;
+            lotNumber: null | string;
+            /** Format: double */
+            quantity: number;
+            /** Format: double */
+            unitPrice: null | number;
+            /** Format: double */
+            value: null | number;
+        };
         StockItemAvailabilityDto: {
             /** Format: uuid */
             warehouseId: string;

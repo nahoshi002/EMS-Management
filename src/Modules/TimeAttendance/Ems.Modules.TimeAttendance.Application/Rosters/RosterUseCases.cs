@@ -205,7 +205,8 @@ internal sealed class RosterHandlers(
     ITimeDbContext db,
     ICurrentUser currentUser,
     RosterSupport support,
-    IWorkflowModuleApi workflow) :
+    IWorkflowModuleApi workflow,
+    IModuleTransaction transaction) :
     IQueryHandler<ListShiftSettingsQuery, IReadOnlyList<ShiftSettingViewDto>>,
     ICommandHandler<SaveShiftSettingCommand, ShiftSettingViewDto>,
     IQueryHandler<ListRotationPatternsQuery, IReadOnlyList<RotationPatternViewDto>>,
@@ -470,20 +471,11 @@ internal sealed class RosterHandlers(
         var violations = context.Violations();
         if (violations.Count > 0) return RosterErrors.ConstraintsViolated(violations);
         roster.Submit();
-        await db.SaveChangesAsync(cancellationToken);
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(RosterWorkflow.Type, roster.Id, cancellationToken);
-        }
-        catch
-        {
-            roster.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-            throw;
-        }
+        // Lưu lịch + trình duyệt trong một giao dịch (rà soát luồng B2): lỗi giữa chừng hoàn tác cả hai, không còn lịch "Chờ duyệt" thiếu quy trình.
+        var submitted = await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(RosterWorkflow.Type, roster.Id, cancellationToken), cancellationToken);
         if (submitted.IsFailure)
         {
+            // Giao dịch đã hoàn tác; đưa bản đang theo dõi về Nháp cho khớp CSDL.
             roster.ReturnToDraft();
             await db.SaveChangesAsync(CancellationToken.None);
         }

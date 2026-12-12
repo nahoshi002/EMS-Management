@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@ant-design/icons';
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { Alert, App, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Alert, App, AutoComplete, Button, Card, DatePicker, Descriptions, Drawer, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useMemo, useState } from 'react';
 import { api, downloadFile, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -457,7 +457,14 @@ export function ReservationsPage() {
   );
 }
 
-type CountStatus = 'Counting' | 'Submitted' | 'Posted' | 'Cancelled';
+type CountStatus = 'Counting' | 'Submitted' | 'Posted' | 'Cancelled' | 'Posting_Failed';
+/** A9: đợt lỗi ghi điều chỉnh sửa được, trình lại hoặc hủy như đợt đang đếm. */
+const EDITABLE: readonly string[] = ['Counting', 'Posting_Failed'];
+
+/** C9: trình không chênh lệch → máy chủ đóng thẳng (200, không quy trình); có chênh lệch → 202 kèm quy trình duyệt. */
+export function countSubmitMessage(result: Schemas['StockCountSubmissionDto']): string {
+  return result.workflow === null ? tx.inv.closedNoVariance : tx.common.submitted;
+}
 
 /** WF09, FR-INV-006: đợt kiểm kê (chụp tồn), ghi số đếm và nguyên nhân, trình duyệt → chứng từ điều chỉnh. */
 export function StockCountsPage() {
@@ -467,14 +474,14 @@ export function StockCountsPage() {
   const [status, setStatus] = useState<CountStatus>();
   const [creating, setCreating] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [tab, setTab] = useState('counts');
   useOpenParamEffect((id) => setViewing(id));
 
   const q = useQuery({
     queryKey: ['stockCount', warehouseId, status],
     queryFn: () => unwrap(api.GET('/api/v1/Stock_Count', { params: { query: { ...(warehouseId ? { Warehouse_ID: warehouseId } : {}), ...(status ? { Status: status } : {}) } } })),
   });
-  return (
-    <Card title={tx.inv.counts}>
+  const list = (
       <ClientTable
         toolbar="full"
         onReload={() => void q.refetch()}
@@ -483,7 +490,7 @@ export function StockCountsPage() {
         filters={(
           <>
             <Select allowClear showSearch filterOption={filterOption} placeholder={tx.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
-            <Select allowClear placeholder={tx.common.status} style={{ width: 150 }} options={statusOptions(['Counting', 'Submitted', 'Posted', 'Cancelled'])} value={status} onChange={setStatus} />
+            <Select allowClear placeholder={tx.common.status} style={{ width: 150 }} options={statusOptions(['Counting', 'Submitted', 'Posting_Failed', 'Posted', 'Cancelled'])} value={status} onChange={setStatus} />
           </>
         )}
         rowKey="id"
@@ -498,6 +505,15 @@ export function StockCountsPage() {
           { title: '', width: 90, render: (_, c) => <Button size="small" onClick={() => setViewing(c.id)}>{tx.common.detail}</Button> },
         ]}
       />
+  );
+  return (
+    <Card title={tx.inv.counts}>
+      {can(P.invReport.read) ? (
+        <Tabs activeKey={tab} onChange={setTab} destroyOnHidden items={[
+          { key: 'counts', label: tx.inv.countList, children: list },
+          { key: 'reconciliation', label: tx.inv.reconciliation, children: <CountReconciliation /> },
+        ]} />
+      ) : list}
       <FormModal<{ warehouseId: string; number: string; countDate: Dayjs }>
         open={creating}
         title={tx.inv.newCount}
@@ -528,8 +544,9 @@ interface CountLineValues {
   reason?: string;
 }
 
-function CountDrawer({ countId, onClose }: { countId: string | null; onClose: () => void }) {
+export function CountDrawer({ countId, onClose }: { countId: string | null; onClose: () => void }) {
   const { can } = useAuth();
+  const queryClient = useQueryClient();
   const submitLabel = useSubmitLabel('Stock_Count'); // ADR-0010: tắt duyệt → "Xác nhận"
   const warehouses = useWarehouseOptions();
   const [recording, setRecording] = useState(false);
@@ -551,7 +568,22 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
             <span>{tx.inv.countDate}: {formatDate(c.countDate)}</span>
             {d.adjustmentMovementId && <span>{tx.inv.movements}: {shortId(d.adjustmentMovementId)}</span>}
           </Space>
-          {c.status === 'Counting' && can(P.stockCount.manage) && (
+          {(d.postingErrors ?? []).length > 0 && (
+            <Alert
+              type={c.status === 'Posting_Failed' ? 'error' : 'warning'}
+              showIcon
+              message={tx.inv.postingErrors}
+              description={(
+                <>
+                  {c.status === 'Posting_Failed' && <Typography.Paragraph>{tx.inv.postingFailedHint}</Typography.Paragraph>}
+                  <ul style={{ margin: 0, paddingInlineStart: 20 }}>
+                    {(d.postingErrors ?? []).map((e) => <li key={e.id}>{formatDateTime(e.createdAt)} · <Typography.Text code>{e.code}</Typography.Text> {e.message}</li>)}
+                  </ul>
+                </>
+              )}
+            />
+          )}
+          {EDITABLE.includes(c.status) && can(P.stockCount.manage) && (
             <Space>
               <Button size="small" type="primary" onClick={() => setRecording(true)}>{tx.inv.recordCount}</Button>
               {can(P.stockCount.submit) && <Button size="small" onClick={() => setSubmitting(true)}>{submitLabel.label}</Button>}
@@ -603,7 +635,11 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
             open={submitting}
             title={submitLabel.label}
             okText={submitLabel.label}
-            onSubmit={(v) => unwrap(api.POST('/api/v1/Stock_Count/{id}/Submit', { params: { path: { id: c.id } }, body: { resultDocumentId: v.resultDocumentId ?? null } }))}
+            onSubmit={async (v) => {
+              const r = await unwrap(api.POST('/api/v1/Stock_Count/{id}/Submit', { params: { path: { id: c.id } }, body: { resultDocumentId: v.resultDocumentId ?? null } }));
+              queryClient.setQueryData(key, r.count);
+              return countSubmitMessage(r);
+            }}
             invalidate={[['stockCount'], ['workflowTask'], ['workflowProgress']]}
             onClose={() => setSubmitting(false)}
           >
@@ -612,5 +648,77 @@ function CountDrawer({ countId, onClose }: { countId: string | null; onClose: ()
         </Space>
       )}
     </Drawer>
+  );
+}
+
+type ReconciliationRow = Schemas['StockCountReconciliationRowDto'];
+
+/** C9 (chốt 2026-12-12): đối chiếu giá trị chênh lệch kiểm kê đã ghi điều chỉnh trong kỳ cho Tài chính (quyền INV.Report.Read, theo phạm vi kho). */
+function CountReconciliation() {
+  const warehouses = useWarehouseOptions();
+  const [range, setRange] = useState<[Dayjs, Dayjs]>(() => [dayjs().startOf('month'), dayjs().endOf('month')]);
+  const [warehouseId, setWarehouseId] = useState<string>();
+  const from = toDateOnly(range[0]) ?? '';
+  const to = toDateOnly(range[1]) ?? '';
+  const q = useQuery({
+    queryKey: ['stockCount', 'reconciliation', from, to, warehouseId],
+    queryFn: () => unwrap(api.GET('/api/v1/Stock_Count/Reconciliation', { params: { query: { From: from, To: to, ...(warehouseId ? { Warehouse_ID: warehouseId } : {}) } } })),
+  });
+  const r = q.data;
+  const signed = (n: number | null | undefined) =>
+    n ? <span style={{ color: n < 0 ? 'var(--ems-danger)' : 'var(--ems-success)' }}>{formatAmount(n)}</span> : formatAmount(n);
+  return (
+    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+      <Alert type="info" showIcon message={tx.inv.reconciliationHint} />
+      <Space wrap>
+        <DatePicker.RangePicker format="DD/MM/YYYY" value={range} allowClear={false} onChange={(v) => v && v[0] && v[1] && setRange([v[0], v[1]])} />
+        <Select allowClear showSearch filterOption={filterOption} placeholder={tx.inv.warehouse} style={{ width: 220 }} options={warehouses.options} value={warehouseId} onChange={setWarehouseId} />
+        <Button onClick={() => void q.refetch()}>{tx.common.reload}</Button>
+      </Space>
+      {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
+      {r && (
+        <Descriptions size="small" bordered column={3}>
+          <Descriptions.Item label={tx.inv.increaseValue}>{formatAmount(r.increaseValue)}</Descriptions.Item>
+          <Descriptions.Item label={tx.inv.decreaseValue}>{formatAmount(r.decreaseValue)}</Descriptions.Item>
+          <Descriptions.Item label={tx.inv.netValue}><strong>{signed(r.netValue)}</strong></Descriptions.Item>
+        </Descriptions>
+      )}
+      <ClientTable<ReconciliationRow>
+        rowKey="stockCountId"
+        size="small"
+        loading={q.isFetching}
+        dataSource={r?.counts ?? []}
+        pageSize={20}
+        scroll={{ x: 1000 }}
+        expandable={{
+          expandedRowRender: (row) => (
+            <Table<Schemas['StockCountVarianceLineDto']>
+              rowKey={(l) => `${l.itemId}:${l.stockLotId ?? ''}`}
+              size="small"
+              pagination={false}
+              dataSource={row.lines}
+              columns={[
+                { title: tx.inv.item, dataIndex: 'itemCode' },
+                { title: tx.pur.lotNumber, dataIndex: 'lotNumber' },
+                { title: tx.inv.quantity, dataIndex: 'quantity', align: 'right', render: (n: number, l) => <>{signed(n)} {l.baseUnit}</> },
+                { title: tx.inv.unitPrice, dataIndex: 'unitPrice', align: 'right', render: (n: number | null) => (n === null ? <Tag color="orange">{tx.inv.unpriced}</Tag> : formatAmount(n)) },
+                { title: tx.inv.value, dataIndex: 'value', align: 'right', render: signed },
+              ]}
+            />
+          ),
+        }}
+        columns={[
+          { title: tx.inv.number, dataIndex: 'number', width: 140 },
+          { title: tx.inv.warehouse, dataIndex: 'warehouseCode', width: 120 },
+          { title: tx.inv.countDate, dataIndex: 'countDate', width: 120, render: formatDate },
+          { title: tx.inv.movement, dataIndex: 'movementNumber', width: 150 },
+          { title: tx.inv.postedAt, dataIndex: 'postedAt', width: 150, render: formatDateTime },
+          { title: tx.inv.increaseValue, dataIndex: 'increaseValue', align: 'right', render: (n: number) => formatAmount(n) },
+          { title: tx.inv.decreaseValue, dataIndex: 'decreaseValue', align: 'right', render: (n: number) => formatAmount(n) },
+          { title: tx.inv.netValue, dataIndex: 'netValue', align: 'right', render: signed },
+          { title: '', dataIndex: 'hasUnpricedLines', width: 190, render: (b: boolean) => b && <Tag color="orange">{tx.inv.unpriced}</Tag> },
+        ]}
+      />
+    </Space>
   );
 }
