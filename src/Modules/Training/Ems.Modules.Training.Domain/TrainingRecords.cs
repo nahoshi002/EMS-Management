@@ -139,10 +139,14 @@ public sealed partial class TrainingEnrollment
         else if (newCompletion != "Completed") AssessmentResult = null;
     }
 
-    public void LinkCredential(Guid credentialId)
+    /// <summary>
+    /// FR-TRN-005, SQ09. C16 (chốt 2026-12-12): hồ sơ CER trước đó bị từ chối xác minh thì ghi nhận lại từ chính ghi danh này
+    /// (<paramref name="previousRejected"/>); hồ sơ cũ giữ nguyên ở CER làm lịch sử.
+    /// </summary>
+    public void LinkCredential(Guid credentialId, bool previousRejected = false)
     {
         Guard.Against(!Passed, TrainingErrors.NotPassed);
-        Guard.Against(EmployeeCredentialId is not null, TrainingErrors.CredentialRecorded);
+        Guard.Against(EmployeeCredentialId is not null && !previousRejected, TrainingErrors.CredentialRecorded);
         EmployeeCredentialId = credentialId;
     }
 }

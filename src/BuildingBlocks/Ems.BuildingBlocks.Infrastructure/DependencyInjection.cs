@@ -39,6 +39,8 @@ public static class DependencyInjection
         services.TryAddScoped<OutboxStore>();
         services.TryAddSingleton<Application.Persistence.ISerialNumberLock, Persistence.SqlServerSerialNumberLock>(); // số tự sinh không trùng khi đồng thời (NFR-PERF-001)
         services.TryAddSingleton<Application.Persistence.IExclusiveSection, Persistence.SqlServerExclusiveSection>(); // đoạn độc quyền không transaction (gọi hệ thống ngoài)
+        // Một giao dịch cho nhiều phân hệ trong một yêu cầu (rà soát 2026-12-11 B2/B3): trình duyệt SYS, ghi chứng chỉ CER từ TRN.
+        services.TryAddScoped<Application.Persistence.IModuleTransaction, Persistence.SqlServerModuleTransaction>();
         // Tệp Office (2026-11-23): xuất xlsx/pdf, nhập xlsx theo mẫu.
         services.AddOptions<Documents.PdfFontOptions>().Bind(configuration.GetSection(Documents.PdfFontOptions.SectionName));
         services.TryAddSingleton<Application.Exports.ITabularDocumentWriter, Documents.OfficeDocumentWriter>();

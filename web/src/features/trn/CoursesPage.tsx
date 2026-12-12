@@ -182,7 +182,7 @@ function CourseDrawer({ courseId, onClose }: { courseId: string | null; onClose:
   const act = useApiMutation(
     async ({ x, action }: { x: Course; action: 'Submit' | 'Start' }): Promise<unknown> =>
       action === 'Submit'
-        ? unwrap(api.POST('/api/v1/Training_Course/{id}/Submit', { params: { path: { id: x.id } } }))
+        ? unwrap(api.POST('/api/v1/Training_Course/{id}/Submit', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) }))
         : unwrap(api.POST('/api/v1/Training_Course/{id}/Start', { params: { path: { id: x.id } }, headers: ifMatch(x.rowVersion) })),
     { invalidate: [['course'], ['workflowTask'], ['workflowProgress']] },
   );
@@ -284,7 +284,7 @@ function EnrollmentsTab({ view }: { view: CourseView }) {
   const course = view.course;
 
   const submit = useApiMutation(
-    (e: Enrollment) => unwrap(api.POST('/api/v1/Training_Enrollment/{id}/Submit', { params: { path: { id: e.enrollment.id } } })),
+    (e: Enrollment) => unwrap(api.POST('/api/v1/Training_Enrollment/{id}/Submit', { params: { path: { id: e.enrollment.id } }, headers: ifMatch(e.enrollment.rowVersion) })),
     { invalidate: [key, ['workflowTask'], ['workflowProgress']], success: tx.common.submitted },
   );
 

@@ -117,7 +117,7 @@ public sealed class RiskTests : IDisposable
         var risk = (await CreateRiskAsync(code)).Value;
         await AssessAsync(risk.Risk.Id, 4, 4);
         var action = await ActionAsync(risk.Risk.Id, null);
-        var submitted = await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Treat", "Lắp UPS", null));
+        var submitted = await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Treat", "Lắp UPS", null));
         Assert.True(submitted.IsSuccess, submitted.IsFailure ? submitted.Error.Code : null);
         await Decide(submitted.Value.Id, WorkflowTaskDecision.Approved);
         return (await GetRiskAsync(risk.Risk.Id), await GetActionAsync(action.Action.Id));
@@ -231,12 +231,12 @@ public sealed class RiskTests : IDisposable
     {
         await SeedAsync();
         var risk = (await CreateRiskAsync("RR-20")).Value;
-        Assert.Equal("RSK_NOT_ASSESSED", (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Accept", null, Today.AddMonths(3)))).Error.Code);
+        Assert.Equal("RSK_NOT_ASSESSED", (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Accept", null, Today.AddMonths(3)))).Error.Code);
         await AssessAsync(risk.Risk.Id, 5, 5); // vượt ngưỡng
-        Assert.Equal(ErrorType.Validation, (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Accept", null, null))).Error.Type);
-        Assert.Equal(ErrorType.Validation, (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Accept", null, Today.AddDays(-1)))).Error.Type);
+        Assert.Equal(ErrorType.Validation, (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Accept", null, null))).Error.Type);
+        Assert.Equal(ErrorType.Validation, (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Accept", null, Today.AddDays(-1)))).Error.Type);
 
-        var submitted = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Accept", "Chi phí xử lý vượt lợi ích", Today.AddMonths(3)))).Value;
+        var submitted = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Accept", "Chi phí xử lý vượt lợi ích", Today.AddMonths(3)))).Value;
         var pending = await GetRiskAsync(risk.Risk.Id);
         Assert.Equal("Pending_Decision", pending.Risk.Status);
         // Đang chờ duyệt: không sửa, không đánh giá.
@@ -248,7 +248,7 @@ public sealed class RiskTests : IDisposable
         Assert.Equal(("Assessed", "Rejected"), (rejected.Risk.Status, rejected.Reviews[0].Status));
 
         _app.Clock.Now = _app.Clock.Now.AddMinutes(1);
-        submitted = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Accept", "Lãnh đạo chấp nhận", Today.AddMonths(3)))).Value;
+        submitted = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Accept", "Lãnh đạo chấp nhận", Today.AddMonths(3)))).Value;
         await Decide(submitted.Id, WorkflowTaskDecision.Approved);
         var accepted = await GetRiskAsync(risk.Risk.Id);
         Assert.Equal(("Monitoring", "Approved", Today.AddMonths(3)), (accepted.Risk.Status, accepted.Reviews[0].Status, accepted.NextReviewDate));
@@ -288,11 +288,11 @@ public sealed class RiskTests : IDisposable
         await SeedAsync();
         var risk = (await CreateRiskAsync("RR-30")).Value;
         await AssessAsync(risk.Risk.Id, 4, 4);
-        Assert.Equal("RSK_NO_DRAFT_ACTIONS", (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Treat", null, null))).Error.Code);
+        Assert.Equal("RSK_NO_DRAFT_ACTIONS", (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Treat", null, null))).Error.Code);
         var action = await ActionAsync(risk.Risk.Id, null);
         Assert.Equal("RSK_ACTION_VIA_RISK_DECISION", (await _app.Send(new SubmitCorrectiveActionCommand(action.Action.Id))).Error.Code);
 
-        var submitted = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Treat", "Lắp UPS", null))).Value;
+        var submitted = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Treat", "Lắp UPS", null))).Value;
         Assert.Equal("Pending_Approval", (await GetActionAsync(action.Action.Id)).Action.Status);
         // BR-WF-01: kết quả duyệt gắn phiên bản cũ không được áp.
         var review = (await GetRiskAsync(risk.Risk.Id)).Reviews[0];
@@ -305,7 +305,7 @@ public sealed class RiskTests : IDisposable
         Assert.Equal(("Assessed", "Draft"), ((await GetRiskAsync(risk.Risk.Id)).Risk.Status, (await GetActionAsync(action.Action.Id)).Action.Status));
 
         _app.Clock.Now = _app.Clock.Now.AddMinutes(1);
-        submitted = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Treat", "Lắp UPS", null))).Value;
+        submitted = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Treat", "Lắp UPS", null))).Value;
         await Decide(submitted.Id, WorkflowTaskDecision.Approved);
         var treating = await GetRiskAsync(risk.Risk.Id);
         var opened = await GetActionAsync(action.Action.Id);
@@ -510,7 +510,7 @@ public sealed class RiskTests : IDisposable
         await Decide(submitted.Id, WorkflowTaskDecision.Approved);
         var action = await ActionAsync(risk.Risk.Id, null, task: draftTask.Task.Id);
         Assert.True((await _app.Send(new AddRiskLinkCommand(risk.Risk.Id, "Project", draftProject.Project.Id))).IsSuccess);
-        var decision = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, "Treat", null, null))).Value;
+        var decision = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Treat", null, null))).Value;
         await Decide(decision.Id, WorkflowTaskDecision.Approved);
 
         // Hoàn thành công việc dự án không tự đóng hành động (AC15, SQ13).
@@ -610,7 +610,7 @@ public sealed class RiskTests : IDisposable
         await AssessAsync(low.Risk.Id, 1, 2); // Thap
         var accepted = (await CreateRiskAsync("RR-82")).Value;
         await AssessAsync(accepted.Risk.Id, 2, 2);
-        var decision = (await _app.Send(new SubmitRiskDecisionCommand(accepted.Risk.Id, "Accept", null, Today.AddDays(10)))).Value;
+        var decision = (await _app.Send(new SubmitRiskDecisionCommand(accepted.Risk.Id, V((await GetRiskAsync(accepted.Risk.Id)).RowVersion), "Accept", null, Today.AddDays(10)))).Value;
         await Decide(decision.Id, WorkflowTaskDecision.Approved);
         var (_, treated) = await TreatingAsync("RR-83");
         await ReportAsync();
@@ -627,6 +627,49 @@ public sealed class RiskTests : IDisposable
         await _app.Send(new RescheduleCorrectiveActionCommand(treated.Action.Id, V(treated.RowVersion), Today.AddDays(40), "Chờ hàng"));
         Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.ResourceType == "Corrective_Action" && a.ResourceId == treated.Action.Id
                                                                      && a.Action == "Reschedule")));
+    }
+
+    // ---- Rà soát luồng 2026-12-11: B6, B13, C12 (AC15 hình thoi "Vượt ngưỡng chấp nhận") ----
+
+    [Fact]
+    public async Task B13_C12_risk_below_threshold_closes_from_assessed_with_reason()
+    {
+        await SeedAsync();
+        var risk = (await CreateRiskAsync("RR-C1")).Value;
+        var assessed = await AssessAsync(risk.Risk.Id, 1, 3); // 3 – mức Thấp, chấp nhận được
+        Assert.Equal(("Assessed", false), (assessed.Risk.Status, assessed.AboveThreshold));
+        Assert.Equal("Closed", (await _app.Send(new CloseRiskCommand(risk.Risk.Id, V(assessed.RowVersion), "Đã thay hệ thống điện"))).Value.Risk.Status);
+    }
+
+    [Fact]
+    public async Task C12_risk_above_threshold_closes_only_after_an_approved_decision()
+    {
+        await SeedAsync();
+        var risk = (await CreateRiskAsync("RR-C2")).Value;
+        var assessed = await AssessAsync(risk.Risk.Id, 5, 5); // vượt ngưỡng
+        Assert.True(assessed.AboveThreshold);
+        Assert.Equal("RSK_APPROVED_DECISION_REQUIRED",
+            (await _app.Send(new CloseRiskCommand(risk.Risk.Id, V(assessed.RowVersion), "Hết rủi ro"))).Error.Code);
+        Assert.Equal("Assessed", (await GetRiskAsync(risk.Risk.Id)).Risk.Status);
+
+        var submitted = (await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, V((await GetRiskAsync(risk.Risk.Id)).RowVersion), "Accept",
+            "Lãnh đạo chấp nhận", Today.AddMonths(3)))).Value;
+        await Decide(submitted.Id, WorkflowTaskDecision.Approved);
+        var accepted = await GetRiskAsync(risk.Risk.Id);
+        Assert.Equal("Monitoring", accepted.Risk.Status);
+        Assert.Equal("Closed", (await _app.Send(new CloseRiskCommand(risk.Risk.Id, V(accepted.RowVersion), "Đã xử lý dứt điểm"))).Value.Risk.Status);
+    }
+
+    [Fact]
+    public async Task B6_risk_decision_with_stale_row_version_returns_412()
+    {
+        await SeedAsync();
+        var risk = (await CreateRiskAsync("RR-C3")).Value;
+        byte[] stale = [9, 9];
+        await AssessAsync(risk.Risk.Id, 4, 4);
+        var result = await _app.Send(new SubmitRiskDecisionCommand(risk.Risk.Id, stale, "Accept", "x", Today.AddMonths(3)));
+        Assert.Equal((ErrorType.PreconditionFailed, "VERSION_MISMATCH"), (result.Error.Type, result.Error.Code));
+        Assert.Equal("Assessed", (await GetRiskAsync(risk.Risk.Id)).Risk.Status);
     }
 
     public void Dispose() => _app.Dispose();

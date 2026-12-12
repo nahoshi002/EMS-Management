@@ -15,7 +15,14 @@ public interface ICredentialModuleApi
 {
     Task<CredentialTypeInfo?> GetCredentialTypeAsync(Guid credentialTypeId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// B3: lưu trong giao dịch dùng chung của bên gọi (IModuleTransaction) để hồ sơ CER và liên kết ghi danh cùng thành công hoặc cùng hoàn tác. Lặp lại cùng nhân viên + loại + số giấy còn hiệu lực
+    /// (chưa bị từ chối) trả lại hồ sơ cũ, không tạo bản trùng.
+    /// </summary>
     Task<Ems.SharedKernel.Results.Result<Guid>> RecordTrainingCredentialAsync(TrainingCredentialInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Trạng thái xác minh (Draft/Pending/Verified/Rejected) của hồ sơ chứng chỉ; null nếu không có (C16: ghi lại khi bị từ chối).</summary>
+    Task<string?> GetCredentialVerificationStatusAsync(Guid credentialId, CancellationToken cancellationToken = default);
 }
 
 // ---- Hợp đồng (FR-HR-003, API-HR-07) ----

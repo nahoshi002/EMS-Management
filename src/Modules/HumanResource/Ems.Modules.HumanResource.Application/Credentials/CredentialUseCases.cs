@@ -416,7 +416,7 @@ internal sealed class CredentialHandlers(
 }
 
 /// <summary>Cổng CER cho TRN (FR-TRN-005): lập hồ sơ chờ xác minh từ kết quả khóa học – không tự Verified (BR-CER-01).</summary>
-internal sealed class CredentialModuleApi(IHumanResourceDbContext db, ICurrentUser currentUser) : ICredentialModuleApi
+internal sealed class CredentialModuleApi(IHumanResourceDbContext db, ICurrentUser currentUser, IModuleTransaction transaction) : ICredentialModuleApi
 {
     public async Task<CredentialTypeInfo?> GetCredentialTypeAsync(Guid credentialTypeId, CancellationToken cancellationToken = default) =>
         await db.CredentialTypes.AsNoTracking().Where(t => t.Id == credentialTypeId)
@@ -428,6 +428,15 @@ internal sealed class CredentialModuleApi(IHumanResourceDbContext db, ICurrentUs
         if (type is null) return CommonErrors.ReferenceNotFound(nameof(CredentialType), "credentialTypeId");
         if (!type.IsActive) return PersonnelErrors.CredentialTypeInactive;
         if (!await db.Employees.AnyAsync(e => e.Id == input.EmployeeId, cancellationToken)) return CommonErrors.ReferenceNotFound(nameof(Employee), "employeeId");
+        // B3: bên gọi (TRN) mở giao dịch; hồ sơ CER ghi cùng giao dịch đó để không còn hồ sơ mồ côi khi liên kết ghi danh lỗi.
+        await transaction.EnlistAsync(db, cancellationToken);
+        // B3: khóa lặp lại tự nhiên = nhân viên + loại + số giấy; hồ sơ chưa bị từ chối đã có thì dùng lại, không tạo bản trùng.
+        var number = input.Number.Trim();
+        var existing = await db.EmployeeCredentials.AsNoTracking()
+            .Where(c => c.EmployeeId == input.EmployeeId && c.CredentialTypeId == type.Id && c.Number == number
+                        && c.VerificationStatus != EmployeeCredentialVerificationStatus.Rejected)
+            .Select(c => (Guid?)c.Id).FirstOrDefaultAsync(cancellationToken);
+        if (existing is { } id) return id;
         var credential = EmployeeCredential.Create(currentUser.CompanyId, input.EmployeeId, type, input.Number, input.Issuer, input.ValidFrom, input.ValidTo,
             input.NoExpiry, input.DocumentId);
         credential.Submit();
@@ -435,6 +444,10 @@ internal sealed class CredentialModuleApi(IHumanResourceDbContext db, ICurrentUs
         await db.SaveChangesAsync(cancellationToken);
         return credential.Id;
     }
+
+    public async Task<string?> GetCredentialVerificationStatusAsync(Guid credentialId, CancellationToken cancellationToken = default) =>
+        await db.EmployeeCredentials.AsNoTracking().Where(c => c.Id == credentialId).Select(c => (EmployeeCredentialVerificationStatus?)c.VerificationStatus)
+            .FirstOrDefaultAsync(cancellationToken) is { } status ? status.ToString() : null;
 }
 
 /// <summary>Nhắc hạn chứng chỉ (FR-CER-005 – chốt 2026-11-12): mục "HumanResource:CredentialReminders"; mặc định 60/30/7 ngày, vai trò "HR".</summary>

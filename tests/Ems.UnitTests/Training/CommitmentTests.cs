@@ -26,6 +26,11 @@ public sealed class CommitmentTests : IDisposable
 
     private static byte[] V(string rowVersion) => Convert.FromBase64String(rowVersion);
 
+    /// <summary>If-Match hiện tại (B6).</summary>
+    private Task<byte[]> EnrollmentVersion(Guid id) => _app.Trn(db => db.TrainingEnrollments.Where(e => e.Id == id).Select(e => e.RowVersion).SingleAsync());
+
+    private Task<byte[]> CourseVersion(Guid id) => _app.Trn(db => db.TrainingCourses.Where(c => c.Id == id).Select(c => c.RowVersion).SingleAsync());
+
     private static readonly DateOnly Today = new(2026, 11, 10);
 
     private async Task SeedAsync()
@@ -76,8 +81,8 @@ public sealed class CommitmentTests : IDisposable
         var enrollments = new Dictionary<Guid, Guid>();
         foreach (var employee in new[] { _first, _second, _third })
             enrollments[employee] = (await _app.Send(new EnrollCommand(course.Course.Id, employee))).Value.Enrollment.Id;
-        await _app.Send(new WithdrawEnrollmentCommand(enrollments[_third], "Trực khoa"));
-        var submitted = (await _app.Send(new SubmitTrainingCourseCommand(course.Course.Id))).Value;
+        await _app.Send(new WithdrawEnrollmentCommand(enrollments[_third], await EnrollmentVersion(enrollments[_third]), "Trực khoa"));
+        var submitted = (await _app.Send(new SubmitTrainingCourseCommand(course.Course.Id, await CourseVersion(course.Course.Id)))).Value;
         await Decide(submitted.Id, WorkflowTaskDecision.Approved);
         course = (await _app.Send(new GetTrainingCourseQuery(course.Course.Id))).Value;
         course = (await _app.Send(new StartTrainingCourseCommand(course.Course.Id, V(course.RowVersion)))).Value;

@@ -93,7 +93,7 @@ internal sealed class DecisionReader(IHumanResourceDbContext db, PersonnelAccess
 }
 
 internal sealed class DecisionHandlers(IHumanResourceDbContext db, PersonnelAccess access, DecisionReader reader, IOptions<PersonnelOptions> options,
-    IWorkflowModuleApi workflow) :
+    IWorkflowModuleApi workflow, IModuleTransaction transaction) :
     IQueryHandler<ListDecisionsQuery, IReadOnlyList<EmployeeDecisionViewDto>>,
     IQueryHandler<GetDecisionQuery, EmployeeDecisionViewDto>,
     ICommandHandler<CreateDecisionCommand, EmployeeDecisionViewDto>,
@@ -150,24 +150,8 @@ internal sealed class DecisionHandlers(IHumanResourceDbContext db, PersonnelAcce
         if (decision is null) return CommonErrors.NotFound(nameof(EmployeeDecision));
         if (!decision.IsDraft) return PersonnelErrors.DecisionLocked;
         decision.Submit();
-        await db.SaveChangesAsync(cancellationToken);
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(DecisionWorkflow.Type, decision.Id, cancellationToken);
-        }
-        catch
-        {
-            decision.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-            throw;
-        }
-        if (submitted.IsFailure)
-        {
-            decision.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-        }
-        return submitted;
+        // B2 (SQ00): quyết định + quy trình SYS trong cùng một giao dịch.
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(DecisionWorkflow.Type, decision.Id, cancellationToken), cancellationToken);
     }
 
     public async Task<Result<EmployeeDecisionViewDto>> Handle(CancelDecisionCommand command, CancellationToken cancellationToken)

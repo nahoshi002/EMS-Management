@@ -57,9 +57,12 @@ public sealed record CompareBaselinesQuery(Guid ProjectId, int FromVersion, int 
 [RequirePermission(ProjectPermissions.ProjectSubmit)]
 public sealed record SubmitProjectCommand(Guid Id) : ICommand<WorkflowInstanceDto>;
 
-/// <summary>FR-PRJ-007: trình đóng dự án qua SYS (202) khi đủ mốc đã nghiệm thu.</summary>
+/// <summary>
+/// FR-PRJ-007: trình đóng dự án qua SYS (202) khi đủ mốc đã nghiệm thu, không còn công việc / hành động khắc phục đang mở (C13).
+/// If-Match = Row_Version của dự án (quy tắc 9, B6).
+/// </summary>
 [RequirePermission(ProjectPermissions.ProjectSubmit)]
-public sealed record SubmitProjectClosureCommand(Guid Id) : ICommand<WorkflowInstanceDto>;
+public sealed record SubmitProjectClosureCommand(Guid Id, byte[] RowVersion) : ICommand<WorkflowInstanceDto>;
 
 internal sealed class PlanValidator : AbstractValidator<SavePlanRequest>
 {
@@ -113,7 +116,8 @@ internal sealed class ProjectHandlers(
     ICurrentUser currentUser,
     ProjectAccess access,
     ISecurityModuleApi security,
-    IWorkflowModuleApi workflow) :
+    IWorkflowModuleApi workflow,
+    IModuleTransaction transaction) :
     IQueryHandler<ListProjectsQuery, PagedResult<ProjectDto>>,
     IQueryHandler<GetProjectQuery, ProjectDetailDto>,
     ICommandHandler<CreateProjectCommand, ProjectDetailDto>,
@@ -291,22 +295,28 @@ internal sealed class ProjectHandlers(
             .Select(m => new PlanMilestoneInput(m.MilestoneId, m.Name, m.DueDate)).ToList(), cancellationToken);
         if (milestones.IsFailure) return milestones.Error;
 
-        var submitted = await workflow.SubmitAsync(BaselineWorkflow.Type, baseline.Id, cancellationToken);
-        if (submitted.IsFailure) return submitted.Error;
-        // Chụp hạn công việc lúc trình để so sánh giữa các phiên bản duyệt (FR-PRJ-005).
-        var tasks = await db.ProjectTasks.AsNoTracking().Where(t => t.ProjectId == project.Id && t.Status != ProjectTaskStatus.Cancelled)
-            .OrderBy(t => t.CreatedAt).Select(t => new PlanTaskDto(t.Id, t.Name, t.DueAt, t.OwnerUserId, t.Status.ToString()))
-            .ToListAsync(cancellationToken);
-        baseline.Submit(PlanJson.Write(PlanJson.Read(baseline.PlanSnapshot) with { Tasks = tasks }));
-        await db.SaveChangesAsync(cancellationToken);
-        return submitted;
+        // B2 (SQ00): quy trình SYS + bản kế hoạch "đã trình" trong cùng một giao dịch – lỗi giữa chừng không để quy trình chạy trên bản còn nháp.
+        return await transaction.RunAsync(db, async () =>
+        {
+            var submitted = await workflow.SubmitAsync(BaselineWorkflow.Type, baseline.Id, cancellationToken);
+            if (submitted.IsFailure) return submitted;
+            // Chụp hạn công việc lúc trình để so sánh giữa các phiên bản duyệt (FR-PRJ-005).
+            var tasks = await db.ProjectTasks.AsNoTracking().Where(t => t.ProjectId == project.Id && t.Status != ProjectTaskStatus.Cancelled)
+                .OrderBy(t => t.CreatedAt).Select(t => new PlanTaskDto(t.Id, t.Name, t.DueAt, t.OwnerUserId, t.Status.ToString()))
+                .ToListAsync(cancellationToken);
+            baseline.Submit(PlanJson.Write(PlanJson.Read(baseline.PlanSnapshot) with { Tasks = tasks }));
+            await db.SaveChangesAsync(cancellationToken);
+            return submitted;
+        }, cancellationToken);
     }
 
     public async Task<Result<WorkflowInstanceDto>> Handle(SubmitProjectClosureCommand command, CancellationToken cancellationToken)
     {
         var project = await FindAsync(command.Id, ProjectPermissions.ProjectSubmit, false, cancellationToken);
         if (project is null) return CommonErrors.NotFound(nameof(Project));
-        return await workflow.SubmitAsync(ClosureWorkflow.Type, project.Id, cancellationToken); // điều kiện đóng kiểm ở ClosureWorkflow
+        var version = project.EnsureVersion(command.RowVersion);
+        if (version.IsFailure) return version.Error;
+        return await workflow.SubmitAsync(ClosureWorkflow.Type, project.Id, cancellationToken); // điều kiện đóng (FR-PRJ-007, C13) kiểm ở ClosureWorkflow
     }
 
     private async Task<Project?> FindAsync(Guid id, string permission, bool readOnly, CancellationToken cancellationToken)

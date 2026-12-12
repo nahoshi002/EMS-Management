@@ -68,7 +68,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
     async ({ action }: { action: 'Submit' | 'Close' | 'Cancel' | 'CancelPlan' }): Promise<unknown> => {
       const path = { params: { path: { id: p!.id } } };
       if (action === 'Submit') return unwrap(api.POST('/api/v1/Project/{id}/Submit', path));
-      if (action === 'Close') return unwrap(api.POST('/api/v1/Project/{id}/Close', path));
+      if (action === 'Close') return unwrap(api.POST('/api/v1/Project/{id}/Close', { ...path, headers: ifMatch(p!.rowVersion) }));
       if (action === 'Cancel') return unwrap(api.POST('/api/v1/Project/{id}/Cancel', { ...path, headers: ifMatch(p!.rowVersion) }));
       const pb = d!.pending!.baseline;
       return unwrap(api.POST('/api/v1/Project/{id}/Baseline/{baselineId}/Cancel', { params: { path: { id: p!.id, baselineId: pb.id } }, headers: ifMatch(pb.rowVersion) }));
@@ -201,7 +201,7 @@ export function ProjectDrawer({ projectId, onClose }: { projectId: string | null
             open={accepting !== null}
             title={`${tx.prj.acceptance} · ${accepting?.name ?? ''}`}
             okText={submitLabel.label}
-            onSubmit={(v) => unwrap(api.POST('/api/v1/Project_Milestone/{id}/Submit', { params: { path: { id: accepting!.id } }, body: v }))}
+            onSubmit={(v) => unwrap(api.POST('/api/v1/Project_Milestone/{id}/Submit', { params: { path: { id: accepting!.id } }, body: v, headers: ifMatch(accepting!.rowVersion) }))}
             invalidate={[['project'], ['workflowTask'], ['workflowProgress']]}
             onClose={() => setAccepting(null)}
           >

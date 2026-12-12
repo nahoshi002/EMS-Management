@@ -11,7 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Ems.Modules.Platform.Application;
 
 /// <summary>Phân hệ sở hữu hồ sơ trình duyệt qua đây (vd API-DOC-05); quyền "trình" do phân hệ đó kiểm tra.</summary>
-internal sealed class WorkflowModuleApi(IPlatformDbContext db, WorkflowSubmission submission, Policies.WorkflowPolicyResolver policies) : IWorkflowModuleApi
+internal sealed class WorkflowModuleApi(IPlatformDbContext db, WorkflowSubmission submission, Policies.WorkflowPolicyResolver policies,
+    Ems.BuildingBlocks.Application.Persistence.IModuleTransaction transaction) : IWorkflowModuleApi
 {
     public Task<WorkflowPolicyInfo> GetPolicyAsync(string resourceType, CancellationToken cancellationToken = default) =>
         policies.GetAsync(resourceType, cancellationToken);
@@ -22,6 +23,8 @@ internal sealed class WorkflowModuleApi(IPlatformDbContext db, WorkflowSubmissio
     public async Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, bool? approvalOverride,
         CancellationToken cancellationToken = default)
     {
+        // B2 (rà soát 2026-12-11): phân hệ nguồn đang mở giao dịch chung → ghi quy trình trong cùng giao dịch với hồ sơ (SQ00).
+        await transaction.EnlistAsync(db, cancellationToken);
         var created = await submission.CreateDraftAsync(resourceType, resourceId, cancellationToken);
         if (created.IsFailure) return created.Error;
 

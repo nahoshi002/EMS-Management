@@ -15,6 +15,9 @@ internal enum PortalEvent
     InfoRequested,
     Message,
     Closed,
+
+    /// <summary>B11 (SQ10): xác nhận đơn vị đã tiếp nhận hồ sơ.</summary>
+    Received,
 }
 
 /// <summary>
@@ -37,6 +40,7 @@ internal sealed class PortalNotifier(
         [PortalEvent.InfoRequested] = "Đơn vị đề nghị bổ sung thông tin",
         [PortalEvent.Message] = "Đơn vị gửi trao đổi mới",
         [PortalEvent.Closed] = "Hồ sơ đã có kết quả và được đóng",
+        [PortalEvent.Received] = "Đơn vị đã tiếp nhận hồ sơ",
     };
 
     /// <summary>Người liên hệ gửi hồ sơ qua cổng (liên kết còn dùng, đúng khách hàng của hồ sơ); null = hồ sơ không gửi qua cổng.</summary>

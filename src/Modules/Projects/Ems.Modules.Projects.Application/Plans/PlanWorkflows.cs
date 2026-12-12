@@ -129,7 +129,7 @@ internal sealed class MilestoneWorkflow(IProjectsDbContext db, ILogger<Milestone
 /// Đóng dự án (Resource_Type = "Project", FR-PRJ-007, SQ13 "ghi kết quả và đóng dự án" – chốt 2026-11-12): chỉ khi mọi mốc đã nghiệm thu hoặc đã bỏ theo
 /// kế hoạch duyệt, không còn phiên bản kế hoạch hay timesheet chờ duyệt. Hoàn thành công việc không tự đóng (UAT-099). Điều kiện kiểm lại khi áp kết quả.
 /// </summary>
-internal sealed class ClosureWorkflow(IProjectsDbContext db, ILogger<ClosureWorkflow> logger)
+internal sealed class ClosureWorkflow(IProjectsDbContext db, Ems.Modules.Risks.Contracts.IRiskModuleApi risks, ILogger<ClosureWorkflow> logger)
     : IWorkflowResourceProvider, IWorkflowOutcomeHandler
 {
     public const string Type = "Project";
@@ -141,17 +141,19 @@ internal sealed class ClosureWorkflow(IProjectsDbContext db, ILogger<ClosureWork
         var project = await db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == resourceId, cancellationToken);
         if (project is null) return CommonErrors.NotFound(nameof(Project));
         if (!project.IsActive) return ProjectErrors.ProjectNotActive;
-        var version = await ReadyVersionAsync(project, cancellationToken);
+        var version = await ReadyAsync(project, cancellationToken);
+        if (version.IsFailure) return version.Error;
         // Người lập = chủ trì (ổn định giữa lúc trình và lúc duyệt; SYS tính lại ảnh chụp khi quyết định). Người trình đã bị SYS chặn tự duyệt
         // qua Created_By của quy trình – chủ trì cũng không tự duyệt đóng dự án của mình.
-        return version is null ? ProjectErrors.CloseConditionsNotMet : new WorkflowResourceSnapshot(version, project.OwnerUserId, null);
+        return new WorkflowResourceSnapshot(version.Value, project.OwnerUserId, null);
     }
 
     public async Task ApplyAsync(WorkflowCompletion completion, CancellationToken cancellationToken = default)
     {
         var project = await db.Projects.FirstOrDefaultAsync(p => p.Id == completion.ResourceId, cancellationToken);
         if (project is null || !project.IsActive || completion.Outcome != WorkflowOutcome.Approved) return; // từ chối/trả: dự án tiếp tục thực hiện
-        if (await ReadyVersionAsync(project, cancellationToken) != completion.ResourceVersion)
+        var ready = await ReadyAsync(project, cancellationToken);
+        if (ready.IsFailure || ready.Value != completion.ResourceVersion)
         {
             logger.LogWarning("Dự án {ProjectId}: điều kiện đóng đổi sau khi trình (quy trình {InstanceId}) – không đóng.", project.Id, completion.InstanceId);
             return;
@@ -161,17 +163,29 @@ internal sealed class ClosureWorkflow(IProjectsDbContext db, ILogger<ClosureWork
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Null = chưa đủ điều kiện đóng; ngược lại là mã băm tình trạng mốc (phiên bản hồ sơ trình đóng).</summary>
-    private async Task<string?> ReadyVersionAsync(Project project, CancellationToken cancellationToken)
+    /// <summary>
+    /// Lỗi = chưa đủ điều kiện đóng; ngược lại là mã băm tình trạng mốc (phiên bản hồ sơ trình đóng). C13 (chốt 2026-12-12, AC10 hình thoi "Đủ mốc và
+    /// điều kiện kết thúc"): thêm điều kiện không còn công việc đang mở (chưa hoàn thành, chưa hủy) và không còn hành động khắc phục (RSK) gắn công việc
+    /// của dự án chưa đóng/chưa hủy – kiểm lúc trình và kiểm lại khi áp kết quả duyệt.
+    /// </summary>
+    private async Task<Result<string>> ReadyAsync(Project project, CancellationToken cancellationToken)
     {
         var milestones = await db.ProjectMilestones.AsNoTracking().Where(m => m.ProjectId == project.Id).OrderBy(m => m.Id).ToListAsync(cancellationToken);
-        if (milestones.Any(m => !m.IsSettled)) return null;
+        if (milestones.Any(m => !m.IsSettled)) return ProjectErrors.CloseConditionsNotMet;
         if (await db.ProjectBaselines.AnyAsync(b => b.ProjectId == project.Id
                                                     && (b.Status == ProjectBaselineStatus.Draft || b.Status == ProjectBaselineStatus.Submitted),
                 cancellationToken))
-            return null;
+            return ProjectErrors.CloseConditionsNotMet;
         var taskIds = db.ProjectTasks.Where(t => t.ProjectId == project.Id).Select(t => t.Id);
-        if (await db.Timesheets.AnyAsync(t => taskIds.Contains(t.ProjectTaskId) && t.Status == TimesheetStatus.Submitted, cancellationToken)) return null;
+        if (await db.Timesheets.AnyAsync(t => taskIds.Contains(t.ProjectTaskId) && t.Status == TimesheetStatus.Submitted, cancellationToken))
+            return ProjectErrors.CloseConditionsNotMet;
+        if (await db.ProjectTasks.AnyAsync(t => t.ProjectId == project.Id
+                                                && (t.Status == ProjectTaskStatus.Not_Started || t.Status == ProjectTaskStatus.In_Progress), cancellationToken))
+            return ProjectErrors.CloseTasksOpen;
+        var allTasks = await taskIds.ToListAsync(cancellationToken);
+        if (allTasks.Count > 0
+            && (await risks.GetProjectRisksAsync(project.Id, allTasks, cancellationToken)).Actions.Any(a => a.Status is not ("Closed" or "Cancelled")))
+            return ProjectErrors.CloseActionsOpen;
         var text = $"{project.BaselineVersion}|" + string.Join(";", milestones.Select(m => $"{m.Id:N}:{m.Status}"));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     }

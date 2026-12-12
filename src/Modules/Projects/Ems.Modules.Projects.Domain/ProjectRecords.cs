@@ -499,6 +499,12 @@ public static class ProjectErrors
 
     public static readonly Error MilestoneNotSubmitted = Error.Conflict("PRJ_MILESTONE_NOT_SUBMITTED", "Mốc chưa trình nghiệm thu.");
 
+    public static readonly Error CloseTasksOpen = Error.BusinessRule("PRJ_CLOSE_TASKS_OPEN",
+        "Chưa đóng được dự án: còn công việc chưa hoàn thành hoặc chưa hủy (AC10, chốt 2026-12-12).");
+
+    public static readonly Error CloseActionsOpen = Error.BusinessRule("PRJ_CLOSE_ACTIONS_OPEN",
+        "Chưa đóng được dự án: còn hành động khắc phục gắn công việc của dự án chưa đóng hoặc chưa hủy (AC10, chốt 2026-12-12).");
+
     public static readonly Error CloseConditionsNotMet = Error.BusinessRule("PRJ_CLOSE_CONDITIONS_NOT_MET",
         "Chưa đủ điều kiện đóng: mọi mốc phải đã nghiệm thu (hoặc đã bỏ theo kế hoạch duyệt), không còn phiên bản kế hoạch hay timesheet chờ duyệt "
         + "(FR-PRJ-007 – hoàn thành công việc không tự đóng dự án).");

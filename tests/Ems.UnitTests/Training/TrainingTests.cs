@@ -24,6 +24,11 @@ public sealed class TrainingTests : IDisposable
 
     private static byte[] V(string rowVersion) => Convert.FromBase64String(rowVersion);
 
+    /// <summary>If-Match hiện tại (B6).</summary>
+    private Task<byte[]> EnrollmentVersion(Guid id) => _app.Trn(db => db.TrainingEnrollments.Where(e => e.Id == id).Select(e => e.RowVersion).SingleAsync());
+
+    private Task<byte[]> CourseVersion(Guid id) => _app.Trn(db => db.TrainingCourses.Where(c => c.Id == id).Select(c => c.RowVersion).SingleAsync());
+
     private DateTimeOffset At(int days, int hours = 0) => _app.Clock.Now.AddDays(days).AddHours(hours);
 
     private async Task SeedAsync()
@@ -71,7 +76,7 @@ public sealed class TrainingTests : IDisposable
 
     private async Task<TrainingCourseViewDto> ApprovedAsync(TrainingCourseViewDto course)
     {
-        var submitted = await _app.Send(new SubmitTrainingCourseCommand(course.Course.Id));
+        var submitted = await _app.Send(new SubmitTrainingCourseCommand(course.Course.Id, await CourseVersion(course.Course.Id)));
         Assert.True(submitted.IsSuccess, submitted.IsFailure ? submitted.Error.Code : null);
         await Decide(submitted.Value.Id, WorkflowTaskDecision.Approved);
         return await GetAsync(course.Course.Id);
@@ -115,7 +120,7 @@ public sealed class TrainingTests : IDisposable
         // Học viên thêm sau khi duyệt: chờ duyệt riêng.
         var late = (await _app.Send(new EnrollCommand(course.Course.Id, _second))).Value;
         Assert.Equal("Pending", late.State);
-        var lateSubmitted = (await _app.Send(new SubmitEnrollmentCommand(late.Enrollment.Id))).Value;
+        var lateSubmitted = (await _app.Send(new SubmitEnrollmentCommand(late.Enrollment.Id, await EnrollmentVersion(late.Enrollment.Id)))).Value;
         await Decide(lateSubmitted.Id, WorkflowTaskDecision.Approved);
         Assert.Equal("Approved", (await GetAsync(course.Course.Id)).Enrollments.Single(e => e.Enrollment.Id == late.Enrollment.Id).State);
 
@@ -132,7 +137,7 @@ public sealed class TrainingTests : IDisposable
         Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.ResourceType == "Training_Course" && a.Action == "Budget_Reapproval")));
 
         // Rút tên thay cho xóa.
-        var withdrawn = (await _app.Send(new WithdrawEnrollmentCommand(late.Enrollment.Id, "Trực cấp cứu"))).Value;
+        var withdrawn = (await _app.Send(new WithdrawEnrollmentCommand(late.Enrollment.Id, await EnrollmentVersion(late.Enrollment.Id), "Trực cấp cứu"))).Value;
         Assert.Equal(("Withdrawn", "Trực cấp cứu"), (withdrawn.State, withdrawn.WithdrawReason));
     }
 
@@ -197,6 +202,123 @@ public sealed class TrainingTests : IDisposable
 
         _app.Permissions.AllowAll = false; // không được cấp quyền TRN (vd ADMIN)
         Assert.Equal(ErrorType.Forbidden, (await _app.Send(new GetTrainingReportQuery(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)))).Error.Type);
+    }
+
+    // ---- Rà soát luồng 2026-12-11: B3, B6, B13, C16 ----
+
+    /// <summary>Khóa học đang diễn ra; NV01 đã đánh giá đạt.</summary>
+    private async Task<TrainingEnrollmentViewDto> PassedAsync(string code)
+    {
+        var course = await CourseAsync(code, startDay: 0);
+        var enrollment = (await _app.Send(new EnrollCommand(course.Course.Id, _first))).Value;
+        course = await ApprovedAsync(course);
+        await _app.Send(new StartTrainingCourseCommand(course.Course.Id, V(course.RowVersion)));
+        var passed = await _app.Send(new RecordEnrollmentResultCommand(enrollment.Enrollment.Id, await EnrollmentVersion(enrollment.Enrollment.Id), "Attended",
+            "Completed", "Passed", null));
+        Assert.True(passed.IsSuccess, passed.IsFailure ? passed.Error.Code : null);
+        return passed.Value;
+    }
+
+    private Task<Result<TrainingEnrollmentViewDto>> RecordCredentialAsync(Guid enrollmentId, byte[] version, string number) =>
+        _app.Send(new RecordEnrollmentCredentialCommand(enrollmentId, version, number, "Hội Tim mạch", new DateOnly(2026, 11, 10), new DateOnly(2028, 11, 9),
+            false, null));
+
+    [Fact]
+    public async Task B13_not_passed_enrollment_cannot_record_a_credential()
+    {
+        await SeedAsync();
+        var course = await CourseAsync("BLS-B13", startDay: 0);
+        var enrollment = (await _app.Send(new EnrollCommand(course.Course.Id, _first))).Value;
+        course = await ApprovedAsync(course);
+        await _app.Send(new StartTrainingCourseCommand(course.Course.Id, V(course.RowVersion)));
+        var failed = (await _app.Send(new RecordEnrollmentResultCommand(enrollment.Enrollment.Id, await EnrollmentVersion(enrollment.Enrollment.Id),
+            "Attended", "Completed", "Failed", "4/10"))).Value;
+        Assert.Equal("TRN_NOT_PASSED", (await RecordCredentialAsync(failed.Enrollment.Id, V(failed.RowVersion), "BLS-F")).Error.Code);
+        Assert.False(await _app.WithScope(sp => sp.GetRequiredService<Ems.Modules.HumanResource.Application.IHumanResourceDbContext>().EmployeeCredentials
+            .AnyAsync(c => c.EmployeeId == _first)));
+    }
+
+    [Fact]
+    public async Task B3_credential_write_is_idempotent_and_a_retry_with_the_old_version_creates_nothing()
+    {
+        await SeedAsync();
+        var passed = await PassedAsync("BLS-B3");
+        var version = V(passed.RowVersion);
+        var recorded = (await RecordCredentialAsync(passed.Enrollment.Id, version, "BLS-777")).Value;
+        // Thử lại cùng lệnh (vd mất phản hồi): SQL Server trả 412 (Row_Version đã đổi); kho InMemory không đổi Row_Version nên bị chặn bởi
+        // "đã ghi nhận" – cả hai đều không tạo hồ sơ CER thứ hai.
+        var retry = await RecordCredentialAsync(passed.Enrollment.Id, version, "BLS-777");
+        Assert.Contains(retry.Error.Code, new[] { "VERSION_MISMATCH", "TRN_CREDENTIAL_RECORDED" });
+        // Cổng CER: cùng nhân viên + loại + số giấy chưa bị từ chối → trả lại hồ sơ cũ.
+        var again = await _app.WithScope(sp => sp.GetRequiredService<ICredentialModuleApi>().RecordTrainingCredentialAsync(new TrainingCredentialInput(_first,
+            _bls.Id, " BLS-777 ", "Hội Tim mạch", new DateOnly(2026, 11, 10), new DateOnly(2028, 11, 9), false, null)));
+        Assert.Equal(recorded.Enrollment.EmployeeCredentialId, again.Value);
+        Assert.Equal(1, await _app.WithScope(sp => sp.GetRequiredService<Ems.Modules.HumanResource.Application.IHumanResourceDbContext>().EmployeeCredentials
+            .CountAsync(c => c.EmployeeId == _first)));
+    }
+
+    [Fact]
+    public async Task C16_rejected_training_credential_can_be_recorded_again_from_the_enrollment()
+    {
+        await SeedAsync();
+        var passed = await PassedAsync("BLS-C16");
+        var recorded = (await RecordCredentialAsync(passed.Enrollment.Id, V(passed.RowVersion), "BLS-100")).Value;
+        var firstCredential = recorded.Enrollment.EmployeeCredentialId!.Value;
+        // Chưa bị từ chối (đang chờ xác minh) → không ghi lại.
+        Assert.Equal("TRN_CREDENTIAL_RECORDED", (await RecordCredentialAsync(passed.Enrollment.Id, V(recorded.RowVersion), "BLS-101")).Error.Code);
+
+        var me = _app.User.UserId;
+        _app.User.UserId = _approver; // người xác minh khác người lập (FR-CER-003)
+        var pending = (await _app.Send(new GetCredentialQuery(firstCredential))).Value;
+        Assert.True((await _app.Send(new VerifyCredentialCommand(firstCredential, V(pending.RowVersion), "Rejected", "Ảnh chụp mờ"))).IsSuccess);
+        _app.User.UserId = me;
+
+        var again = (await RecordCredentialAsync(passed.Enrollment.Id, V(recorded.RowVersion), "BLS-101")).Value;
+        var secondCredential = again.Enrollment.EmployeeCredentialId!.Value;
+        Assert.NotEqual(firstCredential, secondCredential);
+        Assert.Equal(("Pending", "Rejected"), ((await _app.Send(new GetCredentialQuery(secondCredential))).Value.Credential.VerificationStatus,
+            (await _app.Send(new GetCredentialQuery(firstCredential))).Value.Credential.VerificationStatus)); // hồ sơ cũ giữ làm lịch sử
+        Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.ResourceId == passed.Enrollment.Id && a.Action == "Credential_Rerecord")));
+    }
+
+    [Fact]
+    public async Task C16_limited_scope_sees_and_manages_only_its_own_learners()
+    {
+        await SeedAsync();
+        var course = await CourseAsync("BLS-SC", startDay: 3);
+        var mine = (await _app.Send(new EnrollCommand(course.Course.Id, _first))).Value;
+        var other = (await _app.Send(new EnrollCommand(course.Course.Id, _second))).Value;
+        var need = (await _app.Send(new CreateTrainingNeedCommand(_second, null, _bls.Id, "Đạt BLS", "Thiếu chứng chỉ"))).Value;
+
+        var scope = new List<Ems.BuildingBlocks.Application.Security.PermissionScope> { new(Ems.BuildingBlocks.Application.Security.ScopeTypes.AssignedRecord, _first) };
+        foreach (var code in new[] { TrainingPermissions.CourseRead, TrainingPermissions.EnrollmentManage, TrainingPermissions.NeedRead,
+                     TrainingPermissions.NeedCreate, TrainingPermissions.NeedManage, TrainingPermissions.CourseSubmit })
+            _app.Permissions.Scopes[code] = scope;
+        _app.User.UserId = _approver; // không phải người lập đề nghị
+
+        var visible = await GetAsync(course.Course.Id);
+        Assert.Equal(mine.Enrollment.Id, Assert.Single(visible.Enrollments).Enrollment.Id); // học viên ngoài phạm vi bị ẩn
+        Assert.Empty(visible.Needs);
+        Assert.Empty((await _app.Send(new ListTrainingNeedsQuery(null))).Value);
+        Assert.Equal(ErrorType.NotFound, (await _app.Send(new WithdrawEnrollmentCommand(other.Enrollment.Id, await EnrollmentVersion(other.Enrollment.Id),
+            "x"))).Error.Type);
+        Assert.Equal(ErrorType.NotFound, (await _app.Send(new PlanTrainingNeedCommand(need.Id, V(need.RowVersion), course.Course.Id))).Error.Type);
+        Assert.Equal("EMPLOYEE_REFERENCE_NOT_FOUND", (await _app.Send(new EnrollCommand(course.Course.Id, _second))).Error.Code);
+        Assert.True((await _app.Send(new WithdrawEnrollmentCommand(mine.Enrollment.Id, await EnrollmentVersion(mine.Enrollment.Id), "Trực khoa"))).IsSuccess);
+    }
+
+    [Fact]
+    public async Task B6_course_submit_and_enrollment_withdraw_with_stale_row_version_return_412()
+    {
+        await SeedAsync();
+        var course = await CourseAsync("BLS-B6");
+        byte[] stale = [9, 9];
+        var enrollment = (await _app.Send(new EnrollCommand(course.Course.Id, _first))).Value;
+        Assert.Equal("VERSION_MISMATCH", (await _app.Send(new SubmitTrainingCourseCommand(course.Course.Id, stale))).Error.Code);
+        Assert.Equal("Draft", (await GetAsync(course.Course.Id)).Course.Status);
+
+        Assert.Equal("VERSION_MISMATCH", (await _app.Send(new WithdrawEnrollmentCommand(enrollment.Enrollment.Id, [1, 2, 3, 4, 5, 6, 7, 8], "x"))).Error.Code);
+        Assert.Equal("Pending", (await GetAsync(course.Course.Id)).Enrollments.Single().State);
     }
 
     public void Dispose() => _app.Dispose();

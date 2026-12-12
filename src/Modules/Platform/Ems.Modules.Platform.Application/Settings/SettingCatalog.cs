@@ -44,6 +44,7 @@ public static class SettingCatalog
         ("Bản đồ (Google Maps)", "Bản đồ vùng chấm công và lượt chấm GPS trên web và app."),
         ("Khảo sát hài lòng", "Đường dẫn khảo sát công khai gửi khách hàng."),
         ("Thông báo trong EMS", "Dọn thông báo đã đọc."),
+        ("Cảnh báo SLA hồ sơ", "Worker nhắc chủ trì khi hồ sơ yêu cầu/khiếu nại sắp quá hạn SLA và leo thang khi đã quá hạn (chốt 2026-12-12). Hồ sơ đang tạm dừng SLA không bị nhắc."),
         ("Xuất / nhập tệp", "Giới hạn xuất danh sách, nhập dữ liệu hàng loạt."),
         ("Trợ lý AI", "Khung chat hỏi đáp cho mọi nhân viên, dùng Claude API của Anthropic (chốt 2026-12-10): trả lời cách dùng EMS theo tài liệu hướng dẫn và tra việc của chính người hỏi bằng công cụ CHỈ ĐỌC, theo đúng quyền của người đó. Không gửi lương, CCCD, tài khoản ngân hàng, dữ liệu sinh trắc. Câu hỏi được gửi tới máy chủ Anthropic (nước ngoài)."),
     ];
@@ -137,6 +138,12 @@ public static class SettingCatalog
         new("Exports:MaxRows", "Xuất / nhập tệp", "Số dòng xuất tối đa", SettingKind.Number, null, "50000", Min: 100, Max: 500000),
         new("Imports:MaxRows", "Xuất / nhập tệp", "Số dòng nhập tối đa mỗi tệp", SettingKind.Number, null, "10000", Min: 10, Max: 200000),
 
+        new("Case:SlaAlerts:Enabled", "Cảnh báo SLA hồ sơ", "Bật cảnh báo SLA", SettingKind.Boolean, null, "true"),
+        new("Case:SlaAlerts:WarningPercent", "Cảnh báo SLA hồ sơ", "Nhắc sắp quá hạn khi đã dùng (%) thời hạn", SettingKind.Number,
+            "Tính trên phút làm việc của chính sách SLA, áp dụng cho cả hạn phản hồi và hạn xử lý.", "80", Min: 1, Max: 99),
+        new("Case:SlaAlerts:EscalationRoleCode", "Cảnh báo SLA hồ sơ", "Vai trò nhận leo thang khi quá hạn", SettingKind.Text,
+            "Mã vai trò (vd CASE, MAN). Người chủ trì luôn được báo; trống = chỉ báo chủ trì.", "CASE"),
+        new("Case:SlaAlerts:IntervalMinutes", "Cảnh báo SLA hồ sơ", "Chu kỳ kiểm tra (phút)", SettingKind.Number, null, "15", Min: 1, Max: 1440),
         new(Assistant.AssistantSettings.Enabled, "Trợ lý AI", "Bật trợ lý AI", SettingKind.Boolean, "Tắt hoặc chưa có khóa API thì nút trợ lý bị ẩn với mọi người.", "false"),
         new(Assistant.AssistantSettings.ApiKey, "Trợ lý AI", "Khóa API Claude (Anthropic)", SettingKind.Secret,
             "Tạo ở console.anthropic.com (tài khoản của bệnh viện). Có thể đặt bằng biến môi trường Assistant__ApiKey thay cho màn hình."),

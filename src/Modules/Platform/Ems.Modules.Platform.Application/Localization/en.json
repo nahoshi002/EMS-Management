@@ -304,5 +304,13 @@
   "Ảnh mẫu xin thông tin": "Information request template image",
   "Ở trang Webhook của ứng dụng trên developers.zalo.me.": "On the app Webhook page at developers.zalo.me.",
   "Ủy quyền duyệt": "Approval delegations",
-  "Ứng dụng Zalo (developers.zalo.me): tin Tư vấn, tin mẫu ZBS, webhook người quan tâm OA. Refresh token nhập ở Email → Tin SMS / Zalo OA.": "Zalo app (developers.zalo.me): consultation messages, ZBS template messages, OA follower webhook. The refresh token is entered under Email → SMS / Zalo OA messages."
+  "Ứng dụng Zalo (developers.zalo.me): tin Tư vấn, tin mẫu ZBS, webhook người quan tâm OA. Refresh token nhập ở Email → Tin SMS / Zalo OA.": "Zalo app (developers.zalo.me): consultation messages, ZBS template messages, OA follower webhook. The refresh token is entered under Email → SMS / Zalo OA messages.",
+  "Cảnh báo SLA hồ sơ": "Case SLA alerts",
+  "Worker nhắc chủ trì khi hồ sơ yêu cầu/khiếu nại sắp quá hạn SLA và leo thang khi đã quá hạn (chốt 2026-12-12). Hồ sơ đang tạm dừng SLA không bị nhắc.": "The Worker reminds the case owner when a request/complaint is about to miss its SLA and escalates once it has missed it (decided 2026-12-12). Cases with a paused SLA are not reminded.",
+  "Bật cảnh báo SLA": "Enable SLA alerts",
+  "Nhắc sắp quá hạn khi đã dùng (%) thời hạn": "Warn when this share (%) of the time limit is used",
+  "Tính trên phút làm việc của chính sách SLA, áp dụng cho cả hạn phản hồi và hạn xử lý.": "Counted in working minutes of the SLA policy; applies to both the response and the resolution deadline.",
+  "Vai trò nhận leo thang khi quá hạn": "Role notified on escalation after a breach",
+  "Mã vai trò (vd CASE, MAN). Người chủ trì luôn được báo; trống = chỉ báo chủ trì.": "Role code (e.g. CASE, MAN). The case owner is always notified; empty = owner only.",
+  "Chu kỳ kiểm tra (phút)": "Check interval (minutes)"
 }

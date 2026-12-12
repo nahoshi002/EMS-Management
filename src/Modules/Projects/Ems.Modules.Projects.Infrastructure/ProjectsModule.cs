@@ -76,9 +76,9 @@ namespace Ems.Modules.Projects.Infrastructure
             projects.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     Accepted(http, await sender.Send(new SubmitProjectCommand(id), ct)))
                 .WithSummary("API-PRJ-05 · Trình kế hoạch đang soạn qua SYS (202): bản 1 = đề xuất, bản sau = thay đổi phạm vi/thời hạn/kinh phí");
-            projects.MapPost("/{id:guid}/Close", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
-                    Accepted(http, await sender.Send(new SubmitProjectClosureCommand(id), ct)))
-                .WithSummary("FR-PRJ-007 · Trình đóng dự án qua SYS (202) khi mọi mốc đã nghiệm thu");
+            projects.MapPost("/{id:guid}/Close", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAcceptedAsync(http, v => new SubmitProjectClosureCommand(id, v), WorkflowLocation, ct))
+                .WithSummary("FR-PRJ-007 · Trình đóng dự án qua SYS (202, If-Match) khi mọi mốc đã nghiệm thu, không còn công việc/hành động khắc phục đang mở (C13)");
             projects.MapGet("/{id:guid}/Baseline", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new ListBaselinesQuery(id), ct)).ToOk(http))
                 .WithSummary("FR-PRJ-005 · Các phiên bản kế hoạch (kế hoạch gốc giữ nguyên)");
@@ -140,9 +140,9 @@ namespace Ems.Modules.Projects.Infrastructure
                 .WithSummary("Gỡ phụ thuộc (If-Match)");
 
             var milestones = api.MapResource("Project_Milestone", "PRJ");
-            milestones.MapPost("/{id:guid}/Submit", async (Guid id, SubmitMilestoneRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    Accepted(http, await sender.Send(new SubmitMilestoneCommand(id, b.DocumentId, b.Conclusion), ct)))
-                .WithSummary("FR-PRJ-007 · Trình nghiệm thu mốc qua SYS (202) kèm tài liệu bằng chứng");
+            milestones.MapPost("/{id:guid}/Submit", (Guid id, SubmitMilestoneRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAcceptedAsync(http, v => new SubmitMilestoneCommand(id, v, b.DocumentId, b.Conclusion), WorkflowLocation, ct))
+                .WithSummary("FR-PRJ-007 · Trình nghiệm thu mốc qua SYS (202, If-Match) kèm tài liệu bằng chứng");
 
             var timesheets = api.MapResource("Timesheet", "PRJ");
             timesheets.MapGet("/", async ([FromQuery(Name = "Project_ID")] Guid? projectId, [FromQuery(Name = "Employee_ID")] Guid? employeeId,
@@ -184,7 +184,9 @@ namespace Ems.Modules.Projects.Infrastructure
         }
 
         private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
+        result.ToAccepted(http, WorkflowLocation);
+
+        private static string WorkflowLocation(WorkflowInstanceDto x) => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}";
     }
 
     internal sealed class ProjectListParameters : PageQueryParameters

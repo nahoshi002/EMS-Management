@@ -56,7 +56,8 @@ internal sealed class CancelEvaluationValidator : AbstractValidator<CancelEvalua
     public CancelEvaluationValidator() => RuleFor(x => x.Reason).RequiredText(1000);
 }
 
-internal sealed class EvaluationHandlers(IHumanResourceDbContext db, PersonnelAccess access, PeopleDirectory people, IWorkflowModuleApi workflow) :
+internal sealed class EvaluationHandlers(IHumanResourceDbContext db, PersonnelAccess access, PeopleDirectory people, IWorkflowModuleApi workflow,
+    IModuleTransaction transaction) :
     IQueryHandler<ListEvaluationsQuery, IReadOnlyList<EmployeeEvaluationViewDto>>,
     IQueryHandler<GetEvaluationQuery, EmployeeEvaluationViewDto>,
     ICommandHandler<OpenEvaluationCommand, EmployeeEvaluationViewDto>,
@@ -136,24 +137,8 @@ internal sealed class EvaluationHandlers(IHumanResourceDbContext db, PersonnelAc
         if (evaluation.EvaluatorUserId != access.Me) return PersonnelErrors.NotEvaluator;
         if (evaluation.Status != EmployeeEvaluationStatus.Assigned) return PersonnelErrors.EvaluationLocked;
         evaluation.Submit();
-        await db.SaveChangesAsync(cancellationToken);
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(EvaluationWorkflow.Type, evaluation.Id, cancellationToken);
-        }
-        catch
-        {
-            evaluation.ReturnToEvaluator();
-            await db.SaveChangesAsync(CancellationToken.None);
-            throw;
-        }
-        if (submitted.IsFailure)
-        {
-            evaluation.ReturnToEvaluator();
-            await db.SaveChangesAsync(CancellationToken.None);
-        }
-        return submitted;
+        // B2 (SQ00): đánh giá + quy trình SYS trong cùng một giao dịch.
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(EvaluationWorkflow.Type, evaluation.Id, cancellationToken), cancellationToken);
     }
 
     public async Task<Result<EmployeeEvaluationViewDto>> Handle(CancelEvaluationCommand command, CancellationToken cancellationToken)

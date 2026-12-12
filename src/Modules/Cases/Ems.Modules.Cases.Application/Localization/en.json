@@ -64,5 +64,12 @@
   "Đóng hồ sơ theo kết quả đã duyệt (gửi phản hồi cho người gửi) và mở lại có lý do.": "Close cases with an approved resolution (sending a response to the submitter) and reopen them with a reason.",
   "Đơn vị gửi trao đổi mới": "The organization sent a new message",
   "Đơn vị đề nghị bổ sung thông tin": "The organization requests more information",
-  "Đổi chủ trì {0} → {1}. Lý do: {2}": "Changed owner {0} → {1}. Reason: {2}"
+  "Đổi chủ trì {0} → {1}. Lý do: {2}": "Changed owner {0} → {1}. Reason: {2}",
+  "Hồ sơ {0} đã được tiếp nhận": "Case {0} has been received",
+  "Hồ sơ {0} đã được tiếp nhận và đang chờ xử lý theo thời hạn của đơn vị.": "Case {0} has been received and will be handled within the unit's service time limits.",
+  "Đơn vị đã tiếp nhận hồ sơ": "Your case has been received",
+  "Hồ sơ {0} sắp quá hạn phản hồi theo SLA": "Case {0} is about to miss its SLA response deadline",
+  "Hồ sơ {0} sắp quá hạn xử lý theo SLA": "Case {0} is about to miss its SLA resolution deadline",
+  "Hồ sơ {0} đã quá hạn phản hồi theo SLA": "Case {0} has missed its SLA response deadline",
+  "Hồ sơ {0} đã quá hạn xử lý theo SLA": "Case {0} has missed its SLA resolution deadline"
 }

@@ -79,9 +79,9 @@ public sealed record SupplementCaseCommand(Guid Id, byte[] RowVersion, string Co
 [RequirePermission(CasePermissions.CaseProcess)]
 public sealed record ContinueCaseCommand(Guid Id, byte[] RowVersion, string Content) : ICommand<CaseDetailDto>;
 
-/// <summary>API-CASE-05: trình kết quả xử lý qua SYS (202).</summary>
+/// <summary>API-CASE-05: trình kết quả xử lý qua SYS (202) – If-Match (quy tắc 9, rà soát 2026-12-11 B6).</summary>
 [RequirePermission(CasePermissions.CaseSubmit)]
-public sealed record SubmitCaseResolutionCommand(Guid Id, string Content) : ICommand<WorkflowInstanceDto>;
+public sealed record SubmitCaseResolutionCommand(Guid Id, byte[] RowVersion, string Content) : ICommand<WorkflowInstanceDto>;
 
 /// <summary>API-CASE-07: đóng theo kết quả đã duyệt kèm phản hồi công khai.</summary>
 [RequirePermission(CasePermissions.CaseClose)]
@@ -215,6 +215,7 @@ internal sealed class CaseHandlers(
     IRiskModuleApi risks,
     IDocumentsModuleApi documents,
     Portal.PortalNotifier notifier,
+    IModuleTransaction transaction,
     TimeProvider clock) :
     IQueryHandler<ListCasesQuery, PagedResult<CaseListItemDto>>,
     IQueryHandler<GetCaseQuery, CaseDetailDto>,
@@ -344,7 +345,26 @@ internal sealed class CaseHandlers(
         item.Receive(policy?.Id);
         sla.Record(item, SLAEventType.Started, null);
         await db.SaveChangesAsync(cancellationToken);
+        await AcknowledgeReceiptAsync(item, cancellationToken);
         return await DetailAsync(item, cancellationToken);
+    }
+
+    /// <summary>
+    /// B11 (SQ10 "xác nhận tiếp nhận"): báo người gửi qua kênh sẵn có, sau khi đã lưu (không gọi ra ngoài trong giao dịch – quy tắc 8).
+    /// Nội bộ → thông báo EMS cho nhân viên gửi (trừ khi chính họ bấm tiếp nhận); cổng EXT → thông báo cổng + email hệ thống tới người liên hệ đã gửi.
+    /// Hồ sơ khách hàng do nhân viên ghi nhận thay (không qua cổng) không tự gửi email – email tới khách hàng đi theo đợt EML có duyệt.
+    /// </summary>
+    private async Task AcknowledgeReceiptAsync(Case item, CancellationToken cancellationToken)
+    {
+        if (item.EmployeeId is { } employee)
+        {
+            if (await access.UserOfEmployeeAsync(employee, cancellationToken) is { } requester && requester != currentUser.UserId)
+                await notifications.PublishAsync(NotificationRequest.Localized([requester], CaseWorkflow.Type, item.Id,
+                    () => Texts.F("Hồ sơ {0} đã được tiếp nhận", item.Number), $"Case_Received:{item.Id:N}"), cancellationToken);
+            return;
+        }
+        await notifier.NotifyCustomerAsync(item, Portal.PortalEvent.Received,
+            Texts.F("Hồ sơ {0} đã được tiếp nhận và đang chờ xử lý theo thời hạn của đơn vị.", item.Number), cancellationToken);
     }
 
     public async Task<Result<CaseDetailDto>> Handle(ClassifyCaseCommand command, CancellationToken cancellationToken)
@@ -498,22 +518,13 @@ internal sealed class CaseHandlers(
         var item = await access.FindAsync(db, CasePermissions.CaseSubmit, command.Id, true, cancellationToken);
         if (item is null) return CommonErrors.NotFound(nameof(Case));
         if ((await access.InvolvementAsync(db, item, cancellationToken)).IsRequester) return CaseErrors.RequesterCannotDecide; // FR-CASE-003
+        var version = db.CheckAndTrackVersion(item, command.RowVersion);
+        if (version.IsFailure) return version.Error;
         if (item.Status != CaseStatus.In_Progress) return CaseErrors.CaseNotWorking;
         item.SubmitResolution();
         db.CaseActivities.Add(CaseActivity.Create(item.CompanyId, item.Id, CaseActivityType.Resolution, CaseActivityVisibility.Internal, command.Content, Now));
-        await db.SaveChangesAsync(cancellationToken); // SYS chụp phiên bản hồ sơ từ bản đã lưu
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(CaseWorkflow.Type, item.Id, cancellationToken);
-        }
-        catch
-        {
-            await RevertSubmitAsync(item);
-            throw;
-        }
-        if (submitted.IsFailure) await RevertSubmitAsync(item);
-        return submitted;
+        // B2 (SQ00): lưu hồ sơ + tạo quy trình SYS trong CÙNG một giao dịch – SYS lỗi thì hồ sơ không kẹt Chờ duyệt (không còn bù trừ sau lưu).
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(CaseWorkflow.Type, item.Id, cancellationToken), cancellationToken);
     }
 
     public async Task<Result<CloseCaseResultDto>> Handle(CloseCaseCommand command, CancellationToken cancellationToken)
@@ -532,8 +543,7 @@ internal sealed class CaseHandlers(
         // Phản hồi kết quả (SQ10 "thông báo kết quả"): nội bộ → thông báo cho người gửi; bên ngoài → đợt email nháp EML (chốt, duyệt, gửi theo FR-EML).
         Guid? campaign = null;
         string? note = null;
-        // Chương trình chăm sóc "hỏi thăm sau khi đóng hồ sơ" (chốt 2026-11-14).
-        if (item.CustomerId is { } closedCustomer) await customers.CaseClosedAsync(closedCustomer, item.Id, cancellationToken);
+        // Chương trình chăm sóc "hỏi thăm sau khi đóng hồ sơ" (chốt 2026-11-14): B4 – qua Outbox (sự kiện CaseClosedForCustomer ghi cùng giao dịch đóng).
         if (item.EmployeeId is { } employee && await access.UserOfEmployeeAsync(employee, cancellationToken) is { } requester)
         {
             await notifications.PublishAsync(NotificationRequest.Localized([requester], CaseWorkflow.Type, item.Id, () => Texts.F("Hồ sơ {0} đã có kết quả xử lý", item.Number),
@@ -682,12 +692,6 @@ internal sealed class CaseHandlers(
     {
         item.ContinueWork();
         if (await sla.IsPausedAsync(item.Id, cancellationToken)) sla.Record(item, SLAEventType.Resumed, reason.Trim().Length > 1000 ? reason.Trim()[..1000] : reason.Trim());
-    }
-
-    private async Task RevertSubmitAsync(Case item)
-    {
-        item.ContinueWork();
-        await db.SaveChangesAsync(CancellationToken.None);
     }
 
     private Result CheckCatalog(string type, string priority)
