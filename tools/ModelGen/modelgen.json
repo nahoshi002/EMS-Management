@@ -20,7 +20,7 @@
       // (chốt 2026-11-28: lãnh đạo đơn vị xác định theo chức danh Trưởng/Phó) được sinh phần lặp lại.
       "module": "Organization",
       "schema": "Organization",
-      "entities": [ "Branch_Manager", "Position_Leadership" ]
+      "entities": [ "Branch_Manager", "Position_Leadership", "Organization_Change_Plan" ]
     },
     {
       "module": "HumanResource",
@@ -29,7 +29,7 @@
       "entities": [ "Employee", "Employee_Assignment", "Employee_Contract", "Employee_Decision", "Employee_Evaluation", "Offboarding_Task",
         "Credential_Type", "Employee_Credential", "Position_Requirement", "Employee_Credential_Verification", "Employee_Credential_Renewal",
         "Employee_Probation", "Onboarding_Task", "Employee_Change_Request", "Employee_Photo", "Employee_Identity_Check",
-        "Employee_Bank_Account" ],
+        "Employee_Bank_Account", "Employee_Hiring_Task", "Offboarding_Closure" ],
       // FR-CER-004: mỗi phiên bản yêu cầu của vị trí gồm nhiều loại chứng chỉ.
       "versionScope": { "Position_Requirement": [ "Position_ID", "Credential_Type_ID" ] }
     },
@@ -1208,11 +1208,57 @@
         { "name": "Case_Attachment_Visibility", "type": "nvarchar(30)", "required": true, "meaning": "Công khai với người gửi hoặc nội bộ" },
         { "name": "Case_Attachment_Origin", "type": "nvarchar(30)", "required": true, "meaning": "Người gửi hay bên xử lý tải lên" }
       ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Employee_Hiring_Task",
+      "purpose": "Việc cần làm khi tiếp nhận nhân viên mới (cấp tài khoản, bàn giao thiết bị, đào tạo hội nhập), tự tạo khi duyệt hồ sơ/hợp đồng",
+      "decision": "C2 – chốt 2026-12-12 (SQ01, AC01): duyệt tiếp nhận → tự tạo 3 việc giao người có quyền tạo tài khoản, quản lý tài sản của khoa, phụ trách đào tạo",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên mới" },
+        { "name": "Owner_User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Người phụ trách việc" },
+        { "name": "Employee_Hiring_Task_Type", "type": "nvarchar(30)", "required": true, "meaning": "Loại việc" },
+        { "name": "Employee_Hiring_Task_Due_Date", "type": "date", "required": false, "meaning": "Hạn hoàn thành" },
+        { "name": "Employee_Hiring_Task_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái việc" },
+        { "name": "Evidence_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Văn bản bằng chứng (không bắt buộc)" }
+      ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Offboarding_Closure",
+      "purpose": "Đóng hồ sơ bàn giao nghỉ việc: bước có ghi nhật ký, khóa tài khoản",
+      "decision": "C3 – chốt 2026-12-12 (SQ02, AC01): còn thiết bị chưa thu hoặc tạm ứng chưa quyết toán → chặn đóng; đóng hồ sơ có ghi nhật ký và tự khóa tài khoản",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên nghỉ việc" },
+        { "name": "Employee_Decision_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee_Decision", "meaning": "Quyết định nghỉ việc đã duyệt" },
+        { "name": "Offboarding_Closure_Closed_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm đóng hồ sơ" },
+        { "name": "Offboarding_Closure_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Ghi chú khi đóng" }
+      ]
+    },
+    {
+      "module": "ORG", "schema": "Organization", "name": "Organization_Change_Plan",
+      "purpose": "Phương án thay đổi đơn vị đang có (đổi cấp trên, đổi tên, ngừng) có duyệt và ngày hiệu lực; giữ giá trị cũ làm lịch sử",
+      "decision": "C4 – chốt 2026-12-12 (AC11): thay đổi đơn vị đang có qua phương án có duyệt + ngày hiệu lực, giữ lịch sử; ngừng đơn vị còn nhân sự → chặn",
+      "fields": [
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Department", "meaning": "Đơn vị thay đổi" },
+        { "name": "Organization_Change_Plan_Type", "type": "nvarchar(30)", "required": true, "meaning": "Loại thay đổi" },
+        { "name": "New_Parent_Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Cấp trên mới (đổi cấp trên; trống = lên cấp cao nhất)" },
+        { "name": "Organization_Change_Plan_New_Name", "type": "nvarchar(200)", "required": false, "meaning": "Tên mới (đổi tên)" },
+        { "name": "Organization_Change_Plan_Effective_Date", "type": "date", "required": true, "meaning": "Ngày hiệu lực" },
+        { "name": "Organization_Change_Plan_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do thay đổi" },
+        { "name": "Organization_Change_Plan_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái phương án" },
+        { "name": "Old_Parent_Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Cấp trên trước khi áp dụng (lịch sử)" },
+        { "name": "Organization_Change_Plan_Old_Name", "type": "nvarchar(200)", "required": false, "meaning": "Tên trước khi áp dụng (lịch sử)" },
+        { "name": "Organization_Change_Plan_Applied_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm áp dụng" },
+        { "name": "Organization_Change_Plan_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do không áp dụng được hoặc lý do hủy" }
+      ]
     }
   ],
 
   // Giá trị trạng thái → enum. Sổ 06 chưa liệt kê giá trị chính thức; mục có "provisional" cần chủ nghiệp vụ xác nhận.
   "statusValues": {
+    "Employee_Hiring_Task.Employee_Hiring_Task_Status": { "values": [ "Open", "Done", "Waived" ], "note": "C2 (chốt 2026-12-12): người phụ trách đánh dấu xong; miễn cần lý do (Audit_Log)." },
+    "Employee_Hiring_Task.Employee_Hiring_Task_Type": { "values": [ "Account_Provisioning", "Equipment_Handover", "Induction_Training" ], "note": "C2 (SQ01): cấp tài khoản, bàn giao thiết bị, đào tạo hội nhập." },
+    "Organization_Change_Plan.Organization_Change_Plan_Type": { "values": [ "Reparent", "Rename", "Deactivate" ], "note": "C4 (AC11): đổi cấp trên, đổi tên, ngừng sử dụng." },
+    "Organization_Change_Plan.Organization_Change_Plan_Status": { "values": [ "Draft", "Approved", "Applied", "Failed", "Cancelled" ], "note": "C4 (AC11): Draft (lập, trình duyệt) → Approved (chờ ngày hiệu lực) → Applied; tới hạn mà không áp dụng được → Failed; hủy khi chưa áp dụng → Cancelled." },
     "Employee.Employee_Status": {
       "values": [ "Draft", "Active", "Inactive" ],
       "note": "TẠM THỜI: sổ 06 chưa liệt kê; chờ status-values.json (thử việc/chính thức/nghỉ việc thuộc GĐ 3 – FR-HR-002, SQ02). Draft = hồ sơ chưa phát hành, duyệt qua SYS (FR-HR-001, API-HR-05 – chốt 2026-11-11)."

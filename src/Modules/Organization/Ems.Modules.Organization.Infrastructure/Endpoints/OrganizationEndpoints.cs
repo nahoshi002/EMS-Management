@@ -136,6 +136,25 @@ internal static class OrganizationEndpoints
                     () => OrganizationReportDocument.Build(result.Value, departmentId), $"bao-cao-to-chuc-{result.Value.On:yyyyMMdd}");
             })
             .WithSummary("API-ORG-06 · Báo cáo tổ chức tại ngày: định biên/đang giữ, số người chính/kiêm nhiệm, thiếu người phụ trách (Format=json|csv|xlsx|pdf)");
+
+        // C4 (chốt 2026-12-12, AC11): phương án thay đổi đơn vị đang có (đổi cấp trên, đổi tên, ngừng) – duyệt + ngày hiệu lực.
+        var plans = api.MapResource("Organization_Change_Plan", "ORG");
+        plans.MapGet("/", async ([FromQuery(Name = "Department_ID")] Guid? departmentId, [FromQuery(Name = "Status")] OrganizationChangePlanStatus? status,
+                    ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListOrganizationChangePlansQuery(departmentId, status), ct)).ToOk(http))
+            .WithSummary("C4 · Phương án thay đổi cơ cấu (lọc theo đơn vị, trạng thái) kèm cờ đang chờ duyệt");
+        plans.MapPost("/", async (CreateOrganizationChangePlanRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CreateOrganizationChangePlanCommand(body.DepartmentId, body.Type, body.NewParentDepartmentId, body.NewName,
+                    body.EffectiveDate, body.Reason), ct))
+                .ToCreated(http, p => $"{ModuleExtensions.ApiPrefix}/Organization_Change_Plan/{p.Plan.Id}"))
+            .WithSummary("C4 · Lập phương án đổi cấp trên / đổi tên / ngừng đơn vị (nháp)");
+        plans.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new SubmitOrganizationChangePlanCommand(id), ct))
+                .ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}"))
+            .WithSummary("C4 · Trình duyệt phương án (202); duyệt xong chờ ngày hiệu lực, Worker áp dụng");
+        plans.MapPost("/{id:guid}/Cancel", (Guid id, OrganizationChangePlanCancelRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CancelOrganizationChangePlanCommand(id, v, body.Reason), ct))
+            .WithSummary("C4 · Hủy phương án chưa áp dụng, có lý do (If-Match)");
     }
 
     private static void MapPositions(IEndpointRouteBuilder api)
@@ -180,6 +199,12 @@ internal static class OrganizationEndpoints
             .WithSummary("Kích hoạt lại vị trí (If-Match)");
     }
 }
+
+/// <summary>C4: lập phương án thay đổi đơn vị (Type = Reparent | Rename | Deactivate).</summary>
+internal sealed record CreateOrganizationChangePlanRequest(Guid DepartmentId, OrganizationChangePlanType Type, Guid? NewParentDepartmentId, string? NewName,
+    DateOnly EffectiveDate, string Reason);
+
+internal sealed record OrganizationChangePlanCancelRequest(string Reason);
 
 internal class OrgListParameters : PageQueryParameters
 {

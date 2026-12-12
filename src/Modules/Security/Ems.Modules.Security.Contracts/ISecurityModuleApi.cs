@@ -35,6 +35,13 @@ public interface ISecurityModuleApi
     Task<bool> RoleExistsAsync(string roleCode, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// C2 (chốt 2026-12-12): tài khoản đang hoạt động có quyền hiệu lực <paramref name="permissionCode"/> (BR-IAM-01, cùng cách giải như kiểm tra quyền)
+    /// với phạm vi phủ đơn vị <paramref name="departmentId"/>: toàn công ty hoặc đúng đơn vị đó. <paramref name="departmentId"/> null → chỉ phạm vi toàn công
+    /// ty. Thứ tự ổn định theo mã tài khoản.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetActiveUserIdsWithPermissionAsync(string permissionCode, Guid? departmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Tên đăng nhập và nhân viên gắn của các tài khoản (trong công ty của phiên) – để phân hệ khác hiển thị người phụ trách mà không cần
     /// IAM.User.Read (chốt 2026-11-13: ô chọn người dùng nhân viên).
     /// </summary>

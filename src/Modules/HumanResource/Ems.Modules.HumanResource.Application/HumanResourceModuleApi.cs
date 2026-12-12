@@ -127,6 +127,14 @@ internal sealed class HumanResourceModuleApi(
         return rows.ToDictionary(r => r.Code, r => r.Id, StringComparer.OrdinalIgnoreCase);
     }
 
+    public Task<int> CountAssignedEmployeesAsync(Guid departmentId, DateOnly on, CancellationToken cancellationToken = default)
+    {
+        var current = db.Employees.Where(e => e.Status != Domain.EmployeeStatus.Inactive).Select(e => e.Id);
+        return db.EmployeeAssignments.AsNoTracking()
+            .Where(a => a.DepartmentId == departmentId && (a.EffectiveTo == null || a.EffectiveTo > on) && current.Contains(a.EmployeeId))
+            .Select(a => a.EmployeeId).Distinct().CountAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Guid>> GetPrimaryEmployeeIdsAsync(Guid departmentId, DateOnly on, CancellationToken cancellationToken = default)
     {
         var active = db.Employees.Where(e => e.Status == Domain.EmployeeStatus.Active).Select(e => e.Id);
@@ -216,6 +224,9 @@ public static class DependencyInjection
         services.AddScoped<Personnel.ProbationReader>();
         services.AddScoped<Personnel.ProbationService>();
 
+        // C2/C3 (chốt 2026-12-12): việc tiếp nhận tự tạo khi duyệt; đóng hồ sơ nghỉ việc.
+        services.AddScoped<Personnel.HiringTaskPlanner>();
+
         // Tự phục vụ – đề nghị sửa thông tin (FR-HR-008 – chốt 2026-11-13).
         services.AddScoped<Personnel.ChangeRequestWorkflow>();
         services.AddScoped<BuildingBlocks.Application.Workflow.IWorkflowResourceProvider>(sp => sp.GetRequiredService<Personnel.ChangeRequestWorkflow>());
@@ -240,6 +251,8 @@ public static class DependencyInjection
         AddResource(services, "Onboarding_Task", HumanResourcePermissions.Probation.Read,
             (db, id, ct) => db.OnboardingTasks.Where(x => x.Id == id)
                 .Join(db.EmployeeProbations, t => t.EmployeeProbationId, p => p.Id, (t, p) => (Guid?)p.EmployeeId).FirstOrDefaultAsync(ct));
+        AddResource(services, "Employee_Hiring_Task", HumanResourcePermissions.Probation.Read,
+            (db, id, ct) => db.EmployeeHiringTasks.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
         AddResource(services, Credentials.CredentialHandlers.SourceType, HumanResourcePermissions.Credential.Read,
             (db, id, ct) => db.EmployeeCredentials.Where(x => x.Id == id).Select(x => (Guid?)x.EmployeeId).FirstOrDefaultAsync(ct));
         services.AddScoped<IResourceAccessProvider, Personnel.DecisionResourceAccess>();

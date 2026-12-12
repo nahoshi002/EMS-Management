@@ -159,6 +159,11 @@ internal sealed class DepartmentCommandHandlers(
         var version = db.CheckAndTrackVersion(department, command.RowVersion);
         if (version.IsFailure) return version.Error;
 
+        // C4 (chốt 2026-12-12, AC11): đơn vị đã thành lập đổi cấp trên/đổi tên qua phương án thay đổi có duyệt và ngày hiệu lực.
+        if (!department.IsDraft && (command.ParentDepartmentId != department.ParentDepartmentId
+                                    || !string.Equals(command.Name.Trim(), department.Name, StringComparison.Ordinal)))
+            return OrganizationErrors.ChangePlanRequired;
+
         var code = command.Code.Trim();
         if (await db.Departments.AnyAsync(d => d.Code == code && d.Id != command.Id, cancellationToken))
             return CommonErrors.DuplicateCode(nameof(Department), code);
@@ -189,6 +194,9 @@ internal sealed class DepartmentCommandHandlers(
 
         var version = db.CheckAndTrackVersion(department, command.RowVersion);
         if (version.IsFailure) return version.Error;
+
+        // C4 (chốt 2026-12-12, AC11): ngừng đơn vị đang hoạt động qua phương án thay đổi (duyệt + ngày hiệu lực + chặn khi còn nhân sự).
+        if (department.Status == OrganizationStatus.Active && command.Status == OrganizationStatus.Inactive) return OrganizationErrors.ChangePlanRequired;
 
         department.ChangeStatus(command.Status);
         await db.SaveChangesAsync(cancellationToken);

@@ -67,6 +67,22 @@ internal static class PersonnelEndpoints
         employees.MapGet("/{id:guid}/Offboarding", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new GetOffboardingQuery(id), ct)).ToOk(http))
             .WithSummary("FR-HR-007 · Checklist bàn giao và khoản còn treo (AST, FIN, IAM)");
+        employees.MapPost("/{id:guid}/Offboarding/Close", async (Guid id, CloseOffboardingRequest? b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new CloseOffboardingCommand(id, b?.Note), ct)).ToOk(http))
+            .WithSummary("C3 · Đóng hồ sơ nghỉ việc: chặn khi còn việc mở, thiết bị chưa thu, tạm ứng chưa quyết toán; ghi nhật ký và khóa tài khoản (Outbox)");
+
+        // C2 (chốt 2026-12-12): việc tiếp nhận nhân viên mới tự tạo khi duyệt hồ sơ/hợp đồng.
+        var hiring = api.MapResource("Employee_Hiring_Task", "HR");
+        hiring.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Mine")] bool? mine,
+                    [FromQuery(Name = "Open_Only")] bool? openOnly, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListHiringTasksQuery(employeeId, mine ?? false, openOnly ?? false), ct)).ToOk(http))
+            .WithSummary("C2 · Việc tiếp nhận: của tôi (Mine) hoặc của nhân viên trong phạm vi quyền");
+        hiring.MapPost("/{id:guid}/Complete", (Guid id, CompleteHiringTaskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CompleteHiringTaskCommand(id, v, b.EvidenceDocumentId), ct))
+            .WithSummary("C2 · Đánh dấu xong việc tiếp nhận (If-Match)");
+        hiring.MapPost("/{id:guid}/Waive", (Guid id, PersonnelReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new WaiveHiringTaskCommand(id, v, b.Reason), ct))
+            .WithSummary("C2 · Miễn việc tiếp nhận có lý do (If-Match)");
 
         var contracts = api.MapResource("Employee_Contract", "HR");
         contracts.MapPost("/", async (CreateContractRequest b, ISender sender, HttpContext http, CancellationToken ct) =>

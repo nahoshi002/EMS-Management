@@ -27,6 +27,12 @@ public interface IHumanResourceDbContext : IUnitOfWork
     DbSet<EmployeePhoto> EmployeePhotos { get; }
     DbSet<EmployeeIdentityCheck> EmployeeIdentityChecks { get; }
     DbSet<EmployeeBankAccount> EmployeeBankAccounts { get; }
+
+    /// <summary>C2: việc tiếp nhận nhân viên mới (bảng mở rộng).</summary>
+    DbSet<EmployeeHiringTask> EmployeeHiringTasks { get; }
+
+    /// <summary>C3: đóng hồ sơ nghỉ việc (bảng mở rộng).</summary>
+    DbSet<OffboardingClosure> OffboardingClosures { get; }
 }
 
 /// <summary>Mã quyền của HR (vai trò "Nhân sự" theo sổ 06).</summary>

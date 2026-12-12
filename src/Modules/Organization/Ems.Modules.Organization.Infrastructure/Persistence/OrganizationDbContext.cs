@@ -21,6 +21,7 @@ public sealed class OrganizationDbContext(DbContextOptions<OrganizationDbContext
     public DbSet<Position> Positions => Set<Position>();
     public DbSet<Ems.Modules.Organization.Domain.BranchManager> BranchManagers => Set<Ems.Modules.Organization.Domain.BranchManager>();
     public DbSet<Ems.Modules.Organization.Domain.PositionLeadership> PositionLeaderships => Set<Ems.Modules.Organization.Domain.PositionLeadership>();
+    public DbSet<Ems.Modules.Organization.Domain.OrganizationChangePlan> OrganizationChangePlans => Set<Ems.Modules.Organization.Domain.OrganizationChangePlan>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {

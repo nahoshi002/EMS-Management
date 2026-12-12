@@ -23,6 +23,7 @@ public sealed class OrganizationModule : IModule
         services.AddScoped<IOrganizationDbContext>(sp => sp.GetRequiredService<OrganizationDbContext>());
         services.AddOrganizationApplication();
         services.AddScoped<OrganizationBootstrapper>();
+        services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, OrganizationChangeJob>(); // C4: áp phương án tới ngày hiệu lực
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api) => OrganizationEndpoints.Map(api);

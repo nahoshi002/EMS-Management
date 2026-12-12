@@ -17,8 +17,33 @@ internal sealed class UserLanguages(ISecurityModuleApi security) : Ems.BuildingB
         security.GetUserLanguagesAsync(userIds, cancellationToken);
 }
 
-internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider clock) : ISecurityModuleApi
+internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider clock, GrantResolver grants) : ISecurityModuleApi
 {
+    public async Task<IReadOnlyList<Guid>> GetActiveUserIdsWithPermissionAsync(string permissionCode, Guid? departmentId,
+        CancellationToken cancellationToken = default)
+    {
+        var now = clock.GetUtcNow();
+        // Ứng viên: tài khoản đang hoạt động có vai trò hiệu lực chứa quyền; phạm vi thực giải như kiểm tra quyền (GrantResolver – gồm chính sách giới hạn).
+        var candidates = await (from u in db.Users
+                                join ur in db.UserRoles on u.Id equals ur.UserId
+                                join r in db.Roles on ur.RoleId equals r.Id
+                                join rp in db.RolePermissions on r.Id equals rp.RoleId
+                                join p in db.Permissions on rp.PermissionId equals p.Id
+                                where p.Code == permissionCode && u.Status == UserStatus.Active && r.Status == RoleStatus.Active
+                                      && ur.EffectiveFrom <= now && (ur.EffectiveTo == null || ur.EffectiveTo > now)
+                                select u.Id).Distinct().ToListAsync(cancellationToken);
+        var result = new List<Guid>();
+        foreach (var userId in candidates.Order())
+        {
+            var resolved = await grants.ResolveAsync(userId, cancellationToken);
+            if (resolved.Any(g => g.Code == permissionCode
+                                  && (g.ScopeType == RoleScopeType.Company
+                                      || (departmentId is not null && g.ScopeType == RoleScopeType.Department && g.ScopeId == departmentId))))
+                result.Add(userId);
+        }
+        return result;
+    }
+
     public async Task<int> LockEmployeeAccountsAsync(Guid employeeId, string reason, CancellationToken cancellationToken = default)
     {
         var users = await db.Users.Where(u => u.EmployeeId == employeeId && u.Status == UserStatus.Active).ToListAsync(cancellationToken);

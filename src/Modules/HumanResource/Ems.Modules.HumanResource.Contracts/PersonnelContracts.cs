@@ -61,6 +61,12 @@ public sealed record CreateOffboardingTaskRequest(Guid EmployeeId, string Type, 
 
 public sealed record CompleteOffboardingTaskRequest(Guid EvidenceDocumentId);
 
+/// <summary>C3: đóng hồ sơ nghỉ việc (ghi chú không bắt buộc).</summary>
+public sealed record CloseOffboardingRequest(string? Note);
+
+/// <summary>C2: đánh dấu xong việc tiếp nhận (bằng chứng không bắt buộc).</summary>
+public sealed record CompleteHiringTaskRequest(Guid? EvidenceDocumentId);
+
 public sealed record OutstandingEquipmentDto(Guid EquipmentId, string Code, string Name, DateTimeOffset StartAt);
 
 public sealed record OutstandingAdvanceDto(string CurrencyCode, decimal Balance);
@@ -69,9 +75,17 @@ public sealed record OutstandingAdvanceDto(string CurrencyCode, decimal Balance)
 /// FR-HR-007: checklist và các khoản còn treo đọc trực tiếp từ nguồn (AST thiết bị đang giữ, FIN tạm ứng chưa quyết toán, IAM tài khoản còn hoạt động).
 /// Khoản nguồn hết treo không tự đánh dấu việc xong. <paramref name="ChecklistComplete"/> = mọi việc Done/Waived. <paramref name="People"/>: tên người phụ trách.
 /// </summary>
+/// <remarks>C3 (chốt 2026-12-12): <paramref name="Closure"/> = hồ sơ đã đóng; <paramref name="CanClose"/> = có quyết định nghỉ việc đã duyệt chưa đóng, mọi việc
+/// Done/Waived, không còn thiết bị chưa thu và tạm ứng chưa quyết toán.</remarks>
 public sealed record OffboardingViewDto(Guid EmployeeId, IReadOnlyList<OffboardingTaskDto> Tasks, IReadOnlyList<OffboardingTaskDto> OpenTasks,
     IReadOnlyList<OutstandingEquipmentDto> Equipment, IReadOnlyList<OutstandingAdvanceDto> Advances, bool AccountActive, bool ChecklistComplete,
-    DateTimeOffset AsOf, IReadOnlyDictionary<Guid, string> People);
+    DateTimeOffset AsOf, IReadOnlyDictionary<Guid, string> People, OffboardingClosureDto? Closure = null, bool CanClose = false);
+
+/// <summary>C2: việc tiếp nhận nhân viên mới kèm tên nhân viên và người phụ trách.</summary>
+public sealed record EmployeeHiringTaskViewDto(EmployeeHiringTaskDto Task, string EmployeeName, string? OwnerName) : IVersionedDto
+{
+    public string RowVersion => Task.RowVersion;
+}
 
 // ---- Thử việc và tiếp nhận (FR-HR-002, UAT-017 – chốt 2026-11-13) ----
 

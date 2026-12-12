@@ -37,6 +37,9 @@ public sealed class HumanResourceModule : IModule
             .Bind(configuration.GetSection(Application.Personnel.ProbationReminderOptions.SectionName));
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, CredentialReminderJob>();
         services.AddScoped<BuildingBlocks.Infrastructure.Jobs.IScheduledJob, ProbationReminderJob>();
+        // C2/C3 (chốt 2026-12-12): báo người phụ trách việc tiếp nhận; đóng hồ sơ nghỉ việc → khóa tài khoản.
+        services.AddScoped<BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, EmployeeHiringTaskAssignedHandler>();
+        services.AddScoped<BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, OffboardingClosedHandler>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)

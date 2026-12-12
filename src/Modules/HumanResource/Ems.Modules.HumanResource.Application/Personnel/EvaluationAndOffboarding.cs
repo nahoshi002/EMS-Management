@@ -228,6 +228,19 @@ public sealed record CompleteOffboardingTaskCommand(Guid Id, byte[] RowVersion, 
 [RequirePermission(HumanResourcePermissions.Offboarding.Manage)]
 public sealed record WaiveOffboardingTaskCommand(Guid Id, byte[] RowVersion, string Reason) : ICommand<OffboardingTaskDto>;
 
+/// <summary>C3: đóng hồ sơ bàn giao nghỉ việc (bước có ghi nhật ký, tự khóa tài khoản qua Outbox).</summary>
+[RequirePermission(HumanResourcePermissions.Offboarding.Manage)]
+public sealed record CloseOffboardingCommand(Guid EmployeeId, string? Note) : ICommand<OffboardingViewDto>;
+
+internal sealed class CloseOffboardingValidator : AbstractValidator<CloseOffboardingCommand>
+{
+    public CloseOffboardingValidator()
+    {
+        RuleFor(x => x.EmployeeId).RequiredId();
+        RuleFor(x => x.Note).MaximumLength(1000);
+    }
+}
+
 internal sealed class CreateOffboardingTaskValidator : AbstractValidator<CreateOffboardingTaskCommand>
 {
     public CreateOffboardingTaskValidator()
@@ -248,7 +261,8 @@ internal sealed class OffboardingHandlers(IHumanResourceDbContext db, PersonnelA
     IQueryHandler<GetOffboardingQuery, OffboardingViewDto>,
     ICommandHandler<CreateOffboardingTaskCommand, OffboardingTaskDto>,
     ICommandHandler<CompleteOffboardingTaskCommand, OffboardingTaskDto>,
-    ICommandHandler<WaiveOffboardingTaskCommand, OffboardingTaskDto>
+    ICommandHandler<WaiveOffboardingTaskCommand, OffboardingTaskDto>,
+    ICommandHandler<CloseOffboardingCommand, OffboardingViewDto>
 {
     public async Task<Result<OffboardingViewDto>> Handle(GetOffboardingQuery query, CancellationToken cancellationToken)
     {
@@ -263,8 +277,50 @@ internal sealed class OffboardingHandlers(IHumanResourceDbContext db, PersonnelA
             .Select(b => new OutstandingAdvanceDto(b.CurrencyCode, b.Balance)).ToList();
         var account = await access.UserOfEmployeeAsync(query.EmployeeId, cancellationToken) is not null;
         var open = tasks.Where(t => t.Status == nameof(OffboardingTaskStatus.Open)).ToList();
+        var decision = await TerminationDecisionAsync(query.EmployeeId, cancellationToken);
+        var closure = decision is null
+            ? null
+            : await db.OffboardingClosures.AsNoTracking().Where(c => c.EmployeeDecisionId == decision.Id).Select(OffboardingClosureMappings.Projection)
+                .FirstOrDefaultAsync(cancellationToken);
+        var canClose = decision is not null && closure is null && open.Count == 0 && equipment.Count == 0 && advances.Count == 0;
         return new OffboardingViewDto(query.EmployeeId, tasks, open, equipment, advances, account, tasks.Count > 0 && open.Count == 0, access.Now,
-            await people.NamesAsync(tasks.Select(t => t.OwnerUserId), cancellationToken));
+            await people.NamesAsync(tasks.Select(t => t.OwnerUserId), cancellationToken), closure, canClose);
+    }
+
+    /// <summary>
+    /// C3 (chốt 2026-12-12, SQ02 "alt Đủ điều kiện đóng checklist → Đóng hồ sơ bàn giao / else Còn việc chưa xong → Giữ đầu việc và người phụ trách"):
+    /// đóng hồ sơ của quyết định nghỉ việc đã duyệt gần nhất khi mọi việc đã xong/miễn, không còn thiết bị chưa thu (AST) và tạm ứng chưa quyết toán (FIN).
+    /// Ghi Offboarding_Closure (Audit_Log) + sự kiện Outbox khóa tài khoản cùng một lần lưu.
+    /// </summary>
+    public async Task<Result<OffboardingViewDto>> Handle(CloseOffboardingCommand command, CancellationToken cancellationToken)
+    {
+        if (!await access.CanSeeEmployeeAsync(HumanResourcePermissions.Offboarding.Manage, command.EmployeeId, cancellationToken))
+            return CommonErrors.NotFound(nameof(Employee));
+        var decision = await TerminationDecisionAsync(command.EmployeeId, cancellationToken);
+        if (decision is null) return HiringAndClosureErrors.ClosureNoDecision;
+        if (await db.OffboardingClosures.AnyAsync(c => c.EmployeeDecisionId == decision.Id, cancellationToken))
+            return HiringAndClosureErrors.ClosureAlreadyClosed;
+        if (await db.OffboardingTasks.AnyAsync(t => t.EmployeeId == command.EmployeeId && t.Status == OffboardingTaskStatus.Open, cancellationToken))
+            return HiringAndClosureErrors.ClosureOpenTasks;
+        var equipment = await assets.GetHeldEquipmentAsync(command.EmployeeId, cancellationToken);
+        if (equipment.Count > 0) return HiringAndClosureErrors.ClosureEquipmentHeld;
+        var advances = await finance.GetEmployeeAdvanceBalancesAsync(command.EmployeeId, cancellationToken);
+        if (advances.Any(b => b.Balance != 0)) return HiringAndClosureErrors.ClosureAdvanceOutstanding;
+
+        var closure = OffboardingClosure.Close(access.CompanyId, command.EmployeeId, decision.Id, decision.Number, access.Now, command.Note);
+        db.OffboardingClosures.Add(closure);
+        db.RecordAccess("Offboarding_Closure", closure.Id, "Close",
+            new { employeeId = command.EmployeeId, decision = decision.Number, note = closure.Note });
+        await db.SaveChangesAsync(cancellationToken);
+        return await Handle(new GetOffboardingQuery(command.EmployeeId), cancellationToken);
+    }
+
+    private async Task<EmployeeDecision?> TerminationDecisionAsync(Guid employeeId, CancellationToken cancellationToken)
+    {
+        var terminationTypes = options.Value.DecisionTypes.Where(t => t.Termination).Select(t => t.Code).ToList();
+        return await db.EmployeeDecisions.AsNoTracking()
+            .Where(d => d.EmployeeId == employeeId && d.Status == EmployeeDecisionStatus.Approved && terminationTypes.Contains(d.Type))
+            .OrderByDescending(d => d.EffectiveDate).ThenByDescending(d => d.CreatedAt).FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<Result<OffboardingTaskDto>> Handle(CreateOffboardingTaskCommand command, CancellationToken cancellationToken)

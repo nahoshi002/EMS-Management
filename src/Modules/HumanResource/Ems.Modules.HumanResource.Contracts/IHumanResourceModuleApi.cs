@@ -69,6 +69,12 @@ public interface IHumanResourceModuleApi
     Task<IReadOnlyList<Guid>> GetPrimaryEmployeeIdsAsync(Guid departmentId, DateOnly on, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// C4 (chốt 2026-12-12): số nhân viên chưa ngừng (nháp hoặc đang làm) còn phân công (chính hoặc kiêm nhiệm) tại đơn vị từ ngày <paramref name="on"/> trở
+    /// đi – kể cả phân công bắt đầu sau ngày đó. Dùng chặn ngừng đơn vị còn nhân sự.
+    /// </summary>
+    Task<int> CountAssignedEmployeesAsync(Guid departmentId, DateOnly on, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Nhân viên đang làm việc có phân công hiệu lực ngày <paramref name="on"/> (chính hoặc kiêm nhiệm) ở đơn vị <paramref name="departmentId"/>
     /// vào một trong các chức danh <paramref name="positionIds"/> – tìm trưởng/phó đơn vị theo chức danh (chốt 2026-11-28).
     /// </summary>
