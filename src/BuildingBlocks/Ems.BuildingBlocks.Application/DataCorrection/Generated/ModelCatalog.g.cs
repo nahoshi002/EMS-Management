@@ -1877,6 +1877,21 @@ public static partial class ModelCatalog
             ["Payment_Batch_File_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Payment_Batch_File_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
+        ["Payroll.Payment_Batch_Line"] = new("PAY", "Một dòng chi của lô chi trả: dòng lương, nhân viên, số tiền chi ở lô này và kết quả chi (chờ, đã chi, chưa nhận, đã hủy)", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Payment_Batch_Line_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Payment_Batch_ID"] = new("Lô chi trả", "Payment_Batch", null, false),
+            ["Payroll_Line_ID"] = new("Dòng lương được chi", "Payroll_Line", null, false),
+            ["Employee_ID"] = new("Nhân viên", "Employee", null, false),
+            ["Payment_Batch_Line_Amount"] = new("Số tiền chi ở lô này (thực lĩnh trừ phần đã chi ở lô trước)", null, null, false),
+            ["Payment_Batch_Line_Status"] = new("Chờ kết quả, đã chi, chưa nhận, đã hủy", null, null, false),
+            ["Payment_Batch_Line_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Payment_Batch_Line_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Payment_Batch_Line_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Payment_Batch_Line_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Payment_Batch_Line_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Payroll.Payroll_Adjustment"] = new("PAY", "Điều chỉnh truy lĩnh có liên kết kỳ", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Payroll_Adjustment_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),

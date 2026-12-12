@@ -28,6 +28,7 @@
   "Khoa đã có bảng phân ca chồng lên kỳ này (chưa hủy).": "The department already has a roster overlapping this period (not cancelled).",
   "Khoảng nghỉ không giao với ca nào đã phân: chưa xác định được số ngày nghỉ.": "The leave period does not overlap any assigned shift: the number of leave days cannot be determined.",
   "Khoảng ngày trùng với kỳ công khác.": "The date range overlaps another attendance period.",
+  "Khóa hoặc mở khóa kỳ công tác động công của toàn công ty: cần quyền phạm vi toàn công ty.": "Locking or unlocking an attendance period affects the whole company: company-wide permission scope is required.",
   "Không hợp lệ.": "Invalid.",
   "Không kết nối được máy chấm công: {0}": "Cannot connect to the time clock: {0}",
   "Không lấy được vị trí. Bật định vị (GPS) rồi chấm lại.": "Could not get your location. Turn on location (GPS) and punch again.",

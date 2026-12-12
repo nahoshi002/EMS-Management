@@ -117,6 +117,9 @@ public static class DependencyInjection
         services.AddScoped<PaymentRowBuilder>(); // bước 7: tệp chi lương + lệnh chi qua ngân hàng
         services.AddScoped<BankTransferService>();
         services.AddScoped<IImportHandler, PayrollItemImportHandler>();
+        // Rà soát luồng 2026-12-12: C6 chặn mở khóa kỳ công khi bảng lương đã duyệt; C5 đề nghị chi nháp FIN từ lô chi lương (qua Outbox).
+        services.AddScoped<Ems.Modules.TimeAttendance.Contracts.IAttendancePeriodUnlockCheck, PayrollAttendanceUnlockCheck>();
+        services.AddScoped<PaymentBatchFinanceSync>();
 
         services.AddScoped<PolicyWorkflow>();
         services.AddScoped<PeriodWorkflow>();

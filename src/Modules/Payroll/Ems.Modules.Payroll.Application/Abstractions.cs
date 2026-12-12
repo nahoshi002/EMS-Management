@@ -20,6 +20,7 @@ public interface IPayrollDbContext : IUnitOfWork
     DbSet<PaymentBatchFile> PaymentBatchFiles { get; }
     DbSet<BankTransferOrder> BankTransferOrders { get; }
     DbSet<BankTransferLine> BankTransferLines { get; }
+    DbSet<PaymentBatchLine> PaymentBatchLines { get; }
 }
 
 /// <summary>

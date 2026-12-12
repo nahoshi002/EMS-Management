@@ -604,6 +604,75 @@ namespace Ems.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.ToTable("Payment_Batch_File", "Payroll");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Payroll.Domain.PaymentBatchLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payment_Batch_Line_ID");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)")
+                        .HasColumnName("Payment_Batch_Line_Amount");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Payment_Batch_Line_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payment_Batch_Line_Created_By_User_ID");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_ID");
+
+                    b.Property<Guid>("PaymentBatchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payment_Batch_ID");
+
+                    b.Property<Guid>("PayrollLineId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payroll_Line_ID");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Payment_Batch_Line_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Payment_Batch_Line_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Payment_Batch_Line_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Payment_Batch_Line_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("CompanyId", "PaymentBatchId", "PayrollLineId")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "PayrollLineId", "Status");
+
+                    b.ToTable("Payment_Batch_Line", "Payroll");
+                });
+
             modelBuilder.Entity("Ems.Modules.Payroll.Domain.PayrollAdjustment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -921,6 +990,23 @@ namespace Ems.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.HasOne("Ems.Modules.Payroll.Domain.PaymentBatch", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "PaymentBatchId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.Payroll.Domain.PaymentBatchLine", b =>
+                {
+                    b.HasOne("Ems.Modules.Payroll.Domain.PaymentBatch", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PaymentBatchId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Ems.Modules.Payroll.Domain.PayrollLine", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "PayrollLineId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();

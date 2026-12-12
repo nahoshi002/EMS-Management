@@ -78,5 +78,12 @@ public sealed record CreatePayrollAdjustmentRequest(Guid PayrollLineId, decimal 
 
 public sealed record CreatePaymentBatchRequest(string Number);
 
+/// <summary>Rà soát A3: hủy bảng lương nháp kèm lý do.</summary>
+public sealed record CancelPayrollPeriodRequest(string Reason);
+
+/// <summary>Rà soát A1: dòng chi của lô (số tiền lô này, kết quả).</summary>
+public sealed record PaymentBatchLineViewDto(Guid Id, Guid PaymentBatchId, Guid PayrollLineId, Guid EmployeeId, string? EmployeeCode, string? EmployeeName,
+    decimal Amount, string Status);
+
 /// <summary><paramref name="UnpaidEmployeeIds"/> rỗng = đã chi đủ; có phần tử = chi một phần (ghi Audit_Log).</summary>
 public sealed record ReconcilePaymentBatchRequest(IReadOnlyList<Guid>? UnpaidEmployeeIds, string? Note);

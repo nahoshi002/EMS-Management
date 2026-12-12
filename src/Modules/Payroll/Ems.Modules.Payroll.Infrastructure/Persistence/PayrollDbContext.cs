@@ -21,6 +21,7 @@ public sealed class PayrollDbContext(DbContextOptions<PayrollDbContext> options,
     public DbSet<PaymentBatchFile> PaymentBatchFiles => Set<PaymentBatchFile>();
     public DbSet<BankTransferOrder> BankTransferOrders => Set<BankTransferOrder>();
     public DbSet<BankTransferLine> BankTransferLines => Set<BankTransferLine>();
+    public DbSet<PaymentBatchLine> PaymentBatchLines => Set<PaymentBatchLine>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(PayrollDbContext).Assembly);
 }
@@ -60,6 +61,16 @@ internal sealed partial class BankTransferLineConfiguration
 {
     partial void ConfigureCustom(EntityTypeBuilder<BankTransferLine> builder) =>
         builder.HasIndex(x => new { x.BankTransferOrderId, x.Status });
+}
+
+/// <summary>Rà soát A1 (2026-12-12): một dòng lương có một dòng chi trong mỗi lô; tìm phần đã chi theo dòng lương và trạng thái.</summary>
+internal sealed partial class PaymentBatchLineConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<PaymentBatchLine> builder)
+    {
+        builder.HasIndex(x => new { x.CompanyId, x.PaymentBatchId, x.PayrollLineId }).IsUnique();
+        builder.HasIndex(x => new { x.CompanyId, x.PayrollLineId, x.Status });
+    }
 }
 
 internal sealed partial class PaymentBatchFileConfiguration

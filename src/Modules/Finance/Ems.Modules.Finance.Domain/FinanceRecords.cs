@@ -227,6 +227,27 @@ public sealed partial class FinanceRequest
         return request;
     }
 
+    /// <summary>
+    /// Chốt C5 (2026-12-12): đề nghị chi nháp lập từ lô chi lương đã lập (SQ03). Người nhận là nhiều nhân viên theo danh sách lô (giữ ở PAY) nên đề nghị
+    /// không ghi người nhận – chỉ đường này tạo được đề nghị chi không có người nhận. Mã suy ra từ mã lô (gọi lại không lập lần hai).
+    /// </summary>
+    public static FinanceRequest CreateFromPayrollBatch(Guid id, Guid companyId, decimal amount, string currencyCode)
+    {
+        Guard.Against(amount <= 0, FinanceErrors.AmountNotPositive);
+        return new FinanceRequest
+        {
+            Id = Guard.Required(id, "id"),
+            CompanyId = Guard.Required(companyId, "companyId"),
+            Type = FinanceRequestType.Payment_Request,
+            Status = FinanceRequestStatus.Draft,
+            Amount = amount,
+            CurrencyCode = Money.Currency(currencyCode),
+        };
+    }
+
+    /// <summary>Đề nghị chi lập từ lô chi lương (C5): đề nghị chi không có người nhận (xem <see cref="CreateFromPayrollBatch"/>).</summary>
+    public bool IsFromPayroll => Type == FinanceRequestType.Payment_Request && EmployeeId is null && PartnerId is null;
+
     public bool IsDraft => Status == FinanceRequestStatus.Draft;
 
     /// <summary>Đã duyệt, còn nhận thanh toán.</summary>
@@ -463,6 +484,10 @@ public static class FinanceErrors
 
     public static readonly Error RequestFromInvoice = Error.Conflict("FIN_REQUEST_FROM_INVOICE",
         "Đề nghị chi lập từ hóa đơn đã đối chiếu (BR-PUR-01): không sửa/hủy ở FIN; từ chối qua quy trình duyệt để trả hóa đơn về mua sắm.");
+
+    /// <summary>Chốt C5: số tiền đề nghị khớp lô chi lương ở PAY – không sửa ở FIN.</summary>
+    public static readonly Error RequestFromPayroll = Error.Conflict("FIN_REQUEST_FROM_PAYROLL",
+        "Đề nghị chi lập từ lô chi lương: số tiền theo lô chi ở phân hệ lương, không sửa ở tài chính.");
 
     public static readonly Error RequestNotCancellable = Error.Conflict("FIN_REQUEST_NOT_CANCELLABLE",
         "Chỉ hủy đề nghị nháp hoặc đã duyệt mà chưa có thanh toán.");

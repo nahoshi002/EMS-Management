@@ -4,6 +4,7 @@ using Ems.BuildingBlocks.Application.Paging;
 using Ems.BuildingBlocks.Application.Persistence;
 using Ems.BuildingBlocks.Application.Security;
 using Ems.BuildingBlocks.Application.Validation;
+using Ems.Modules.HumanResource.Contracts;
 using Ems.Modules.TimeAttendance.Contracts;
 using Ems.Modules.TimeAttendance.Domain;
 using Ems.SharedKernel.Results;
@@ -25,11 +26,17 @@ public sealed record CreateAttendancePeriodCommand(string Code, DateOnly StartDa
 [RequirePermission(TimePermissions.PeriodManage)]
 public sealed record CalculateAttendancePeriodCommand(Guid PeriodId, Guid? EmployeeId) : ICommand<CalculationResultDto>;
 
-/// <summary>API-TIME-07: khóa kỳ khi không còn giải trình, đơn nghỉ, công nhập tay chưa xử lý.</summary>
+/// <summary>
+/// API-TIME-07: khóa kỳ khi không còn giải trình, đơn nghỉ, công nhập tay chưa xử lý. Chốt C6: ngày thiếu lượt chưa giải trình chỉ cảnh báo (trả kèm
+/// danh sách), không chặn. Rà soát B1: cần phạm vi toàn công ty.
+/// </summary>
 [RequirePermission(TimePermissions.PeriodClose)]
-public sealed record CloseAttendancePeriodCommand(Guid PeriodId, byte[] RowVersion) : ICommand<AttendancePeriodDto>;
+public sealed record CloseAttendancePeriodCommand(Guid PeriodId, byte[] RowVersion) : ICommand<AttendancePeriodLockDto>;
 
-/// <summary>FR-TIME-007: mở khóa có quyền + lý do → phiên bản mới cùng mã (sao chép công), phiên bản cũ Superseded.</summary>
+/// <summary>
+/// FR-TIME-007: mở khóa có quyền + lý do → phiên bản mới cùng mã (sao chép công), phiên bản cũ Superseded. Chốt C6: bảng lương đã duyệt → chặn.
+/// Rà soát B1: cần phạm vi toàn công ty.
+/// </summary>
 [RequirePermission(TimePermissions.PeriodUnlock)]
 public sealed record UnlockAttendancePeriodCommand(Guid PeriodId, byte[] RowVersion, string Reason) : ICommand<AttendancePeriodDto>;
 
@@ -48,11 +55,11 @@ internal sealed class UnlockAttendancePeriodValidator : AbstractValidator<Unlock
 }
 
 internal sealed class PeriodHandlers(ITimeDbContext db, ICurrentUser currentUser, TimeAccess access, AttendanceEngine engine,
-    Shifts.WorkScheduleGenerator generator) :
+    Shifts.WorkScheduleGenerator generator, IHumanResourceModuleApi humanResource, IEnumerable<IAttendancePeriodUnlockCheck> unlockChecks) :
     IQueryHandler<ListAttendancePeriodsQuery, IReadOnlyList<AttendancePeriodDto>>,
     ICommandHandler<CreateAttendancePeriodCommand, AttendancePeriodDto>,
     ICommandHandler<CalculateAttendancePeriodCommand, CalculationResultDto>,
-    ICommandHandler<CloseAttendancePeriodCommand, AttendancePeriodDto>,
+    ICommandHandler<CloseAttendancePeriodCommand, AttendancePeriodLockDto>,
     ICommandHandler<UnlockAttendancePeriodCommand, AttendancePeriodDto>
 {
     public async Task<Result<IReadOnlyList<AttendancePeriodDto>>> Handle(ListAttendancePeriodsQuery query, CancellationToken cancellationToken)
@@ -94,8 +101,10 @@ internal sealed class PeriodHandlers(ITimeDbContext db, ICurrentUser currentUser
         return new CalculationResultDto(period.Id, created, recalculated, skipped);
     }
 
-    public async Task<Result<AttendancePeriodDto>> Handle(CloseAttendancePeriodCommand command, CancellationToken cancellationToken)
+    public async Task<Result<AttendancePeriodLockDto>> Handle(CloseAttendancePeriodCommand command, CancellationToken cancellationToken)
     {
+        var companyWide = await access.RequireCompanyWideAsync(TimePermissions.PeriodClose, cancellationToken); // B1
+        if (companyWide.IsFailure) return companyWide.Error;
         var period = await db.AttendancePeriods.FirstOrDefaultAsync(p => p.Id == command.PeriodId, cancellationToken);
         if (period is null) return CommonErrors.NotFound(nameof(AttendancePeriod));
         var version = db.CheckAndTrackVersion(period, command.RowVersion);
@@ -114,18 +123,41 @@ internal sealed class PeriodHandlers(ITimeDbContext db, ICurrentUser currentUser
         if (leaves > 0) pending["leaveRequests"] = [Texts.F("{0} đơn nghỉ chưa xử lý", leaves)];
         if (pending.Count > 0) return TimeErrors.PeriodNotReady(pending);
 
+        // Chốt C6: ngày thiếu lượt (Incomplete) còn lại = chưa được giải trình/duyệt – chỉ cảnh báo, không chặn khóa; danh sách ghi cùng Audit_Log.
+        var incomplete = await rows.AsNoTracking().Where(a => a.Status == AttendanceStatus.Incomplete).OrderBy(a => a.WorkDate)
+            .Select(a => new { a.Id, a.EmployeeId, a.WorkDate }).ToListAsync(cancellationToken);
+        var contacts = incomplete.Count == 0 ? new Dictionary<Guid, EmployeeContact>()
+            : (await humanResource.GetEmployeeContactsAsync(incomplete.Select(a => a.EmployeeId).Distinct().ToList(), period.EndDate, cancellationToken))
+            .ToDictionary(c => c.EmployeeId);
+        var warnings = incomplete.Select(a => new IncompleteDayWarningDto(a.Id, a.EmployeeId, contacts.GetValueOrDefault(a.EmployeeId)?.Code,
+                contacts.GetValueOrDefault(a.EmployeeId)?.Name, a.WorkDate))
+            .OrderBy(w => w.EmployeeCode, StringComparer.Ordinal).ThenBy(w => w.WorkDate).ToList();
+
         period.Lock();
-        db.RecordAccess("Attendance_Period", period.Id, "Lock", new { period.Code, period.VersionNumber, rows = await rows.CountAsync(cancellationToken) });
+        db.RecordAccess("Attendance_Period", period.Id, "Lock", new
+        {
+            period.Code, period.VersionNumber, rows = await rows.CountAsync(cancellationToken), incompleteDays = warnings.Count,
+        });
         await db.SaveChangesAsync(cancellationToken);
-        return period.ToDto();
+        return AttendancePeriodLockDto.From(period.ToDto(), warnings);
     }
 
     public async Task<Result<AttendancePeriodDto>> Handle(UnlockAttendancePeriodCommand command, CancellationToken cancellationToken)
     {
+        var companyWide = await access.RequireCompanyWideAsync(TimePermissions.PeriodUnlock, cancellationToken); // B1
+        if (companyWide.IsFailure) return companyWide.Error;
         var period = await db.AttendancePeriods.FirstOrDefaultAsync(p => p.Id == command.PeriodId, cancellationToken);
         if (period is null) return CommonErrors.NotFound(nameof(AttendancePeriod));
         var version = db.CheckAndTrackVersion(period, command.RowVersion);
         if (version.IsFailure) return version.Error;
+
+        // Chốt C6: bảng lương dùng kỳ công này đã duyệt → chặn mở khóa (phân hệ dùng công tự đăng ký bộ kiểm).
+        var versions = await db.AttendancePeriods.AsNoTracking().Where(p => p.Code == period.Code).Select(p => p.Id).ToListAsync(cancellationToken);
+        foreach (var check in unlockChecks)
+        {
+            var allowed = await check.CanUnlockAsync(versions, cancellationToken);
+            if (allowed.IsFailure) return allowed.Error;
+        }
 
         var next = period.NextVersion();
         db.AttendancePeriods.Add(next);

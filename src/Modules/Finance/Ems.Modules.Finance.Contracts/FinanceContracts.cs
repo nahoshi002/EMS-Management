@@ -50,6 +50,17 @@ public interface IFinanceModuleApi
     /// (FIN.Debt.Read phạm vi Company) – người không có quyền tài chính không thấy.
     /// </summary>
     Task<IReadOnlyList<PartnerReceivable>> GetPartnerReceivablesAsync(Guid partnerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Chốt C5 (2026-12-12, SQ03 "Lập đề nghị chi trả"): lô chi lương đã lập → đề nghị chi nháp (Payment_Request, người nhận = nhiều nhân viên theo lô
+    /// nên không ghi người nhận). Mã đề nghị suy ra từ mã lô (<see cref="FinanceKeys.PayrollBatchRequestId"/>) – gọi lại không lập đề nghị thứ hai.
+    /// Ghi trong transaction riêng của FIN (gọi từ Worker qua Outbox).
+    /// </summary>
+    Task<Result<Guid>> CreatePayrollPaymentRequestAsync(Guid paymentBatchId, string batchNumber, decimal amount, string currencyCode,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Lô chi lương bị hủy: hủy đề nghị chi lập từ lô nếu còn nháp/đã duyệt chưa chi; đã chi thì giữ nguyên (FIN xử lý). Không có đề nghị → thành công.</summary>
+    Task<Result> CancelPayrollPaymentRequestAsync(Guid paymentBatchId, CancellationToken cancellationToken = default);
 }
 
 public sealed record PartnerReceivable(Guid DebtId, string SourceType, Guid SourceId, decimal Amount, decimal SettledAmount, decimal Balance,
@@ -71,6 +82,15 @@ public static class FinanceKeys
     {
         var bytes = SHA256.HashData([.. invoiceId.ToByteArray(), .. budgetLineId.ToByteArray()])[..16];
         bytes[7] = (byte)((bytes[7] & 0x0F) | 0x80); // phiên bản 8 (tùy biến) theo RFC 9562
+        bytes[8] = (byte)((bytes[8] & 0x3F) | 0x80);
+        return new Guid(bytes);
+    }
+
+    /// <summary>Mã đề nghị chi lập từ lô chi lương (C5) – xác định theo mã lô, để chống lập trùng và để PAY truy vết.</summary>
+    public static Guid PayrollBatchRequestId(Guid paymentBatchId)
+    {
+        var bytes = SHA256.HashData([.. "PAY-BATCH:"u8.ToArray(), .. paymentBatchId.ToByteArray()])[..16];
+        bytes[7] = (byte)((bytes[7] & 0x0F) | 0x80);
         bytes[8] = (byte)((bytes[8] & 0x3F) | 0x80);
         return new Guid(bytes);
     }

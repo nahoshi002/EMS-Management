@@ -13,6 +13,30 @@ public interface IAttendanceModuleApi
 
     /// <summary>Thông tin một phiên bản kỳ công (mã, số phiên bản, khoảng ngày, trạng thái); null nếu không có.</summary>
     Task<AttendancePeriodInfo?> GetPeriodAsync(Guid periodId, CancellationToken cancellationToken = default);
+
+    /// <summary>Mã mọi phiên bản của kỳ công <paramref name="periodCode"/> (rà soát A3: một kỳ công chỉ gắn một bảng lương chưa hủy).</summary>
+    Task<IReadOnlyList<Guid>> GetPeriodVersionIdsAsync(string periodCode, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Chốt C6 (2026-12-12): phân hệ dùng công đã khóa (PAY) được hỏi trước khi mở khóa kỳ công – vd bảng lương đã duyệt thì chặn. TIME không phụ thuộc
+/// phân hệ dùng công: phân hệ đó đăng ký bộ kiểm này (DI). Trả lỗi = chặn mở khóa.
+/// </summary>
+public interface IAttendancePeriodUnlockCheck
+{
+    /// <param name="periodVersionIds">Mọi phiên bản cùng mã của kỳ công sắp mở khóa.</param>
+    Task<Ems.SharedKernel.Results.Result> CanUnlockAsync(IReadOnlyCollection<Guid> periodVersionIds, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Chốt C6: ngày công thiếu lượt (Incomplete) chưa được giải trình lúc khóa kỳ – chỉ cảnh báo, không chặn khóa.</summary>
+public sealed record IncompleteDayWarningDto(Guid AttendanceId, Guid EmployeeId, string? EmployeeCode, string? EmployeeName, DateOnly WorkDate);
+
+/// <summary>Kết quả khóa kỳ công = các trường của AttendancePeriodDto + danh sách cảnh báo ngày thiếu lượt (C6).</summary>
+public sealed record AttendancePeriodLockDto(Guid Id, string Code, DateOnly StartDate, DateOnly EndDate, int VersionNumber, string Status,
+    DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, string RowVersion, IReadOnlyList<IncompleteDayWarningDto> IncompleteDays) : IVersionedDto
+{
+    public static AttendancePeriodLockDto From(AttendancePeriodDto d, IReadOnlyList<IncompleteDayWarningDto> incompleteDays) =>
+        new(d.Id, d.Code, d.StartDate, d.EndDate, d.VersionNumber, d.Status, d.CreatedAt, d.UpdatedAt, d.RowVersion, incompleteDays);
 }
 
 public sealed record AttendancePeriodInfo(Guid Id, string Code, int VersionNumber, DateOnly StartDate, DateOnly EndDate, string Status);

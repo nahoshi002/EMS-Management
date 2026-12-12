@@ -178,6 +178,31 @@ internal sealed class FinanceModuleApi(IFinanceDbContext db, BudgetLedger ledger
             .ToList();
     }
 
+    public async Task<Result<Guid>> CreatePayrollPaymentRequestAsync(Guid paymentBatchId, string batchNumber, decimal amount, string currencyCode,
+        CancellationToken cancellationToken = default)
+    {
+        var id = FinanceKeys.PayrollBatchRequestId(paymentBatchId);
+        if (await db.FinanceRequests.AnyAsync(r => r.Id == id, cancellationToken)) return id; // gọi lại (Worker nhận lại sự kiện): không lập lần hai
+        db.FinanceRequests.Add(FinanceRequest.CreateFromPayrollBatch(id, currentUser.CompanyId, amount, currencyCode));
+        db.RecordAccess("Finance_Request", id, "From_Payment_Batch", new { paymentBatchId, batchNumber, amount });
+        await db.SaveChangesAsync(cancellationToken);
+        return id;
+    }
+
+    public async Task<Result> CancelPayrollPaymentRequestAsync(Guid paymentBatchId, CancellationToken cancellationToken = default)
+    {
+        var id = FinanceKeys.PayrollBatchRequestId(paymentBatchId);
+        var request = await db.FinanceRequests.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+        if (request is null || request.Status is FinanceRequestStatus.Cancelled or FinanceRequestStatus.Rejected) return Result.Success();
+        var paid = await db.Payments.Where(p => p.FinanceRequestId == id && p.Status != PaymentStatus.Cancelled).SumAsync(p => p.Amount, cancellationToken);
+        if (request.Status is not (FinanceRequestStatus.Draft or FinanceRequestStatus.Approved) || paid != 0)
+            return Result.Success(); // đã có thanh toán: giữ nguyên, FIN đối soát với lô chi lương
+        request.Cancel(paid);
+        db.RecordAccess("Finance_Request", id, "Payment_Batch_Cancelled", new { paymentBatchId });
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
     private Task<List<BudgetReservation>> PurchaseReservationsAsync(Guid purchaseOrderKey, CancellationToken cancellationToken) =>
         db.BudgetReservations.Where(r => r.SourceType == BudgetReservation.PurchaseOrderSource && r.SourceId == purchaseOrderKey)
             .ToListAsync(cancellationToken);

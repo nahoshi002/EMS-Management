@@ -28,6 +28,12 @@ internal sealed class AttendanceModuleApi(ITimeDbContext db) : IAttendanceModule
             .Select(p => new AttendancePeriodInfo(p.Id, p.Code, p.VersionNumber, p.StartDate, p.EndDate, p.Status.ToString()))
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> GetPeriodVersionIdsAsync(string periodCode, CancellationToken cancellationToken = default)
+    {
+        var code = periodCode.Trim();
+        return await db.AttendancePeriods.AsNoTracking().Where(p => p.Code == code).Select(p => p.Id).ToListAsync(cancellationToken);
+    }
+
     public async Task<LockedAttendancePeriod?> GetLockedPeriodAsync(string periodCode, CancellationToken cancellationToken = default)
     {
         var code = periodCode.Trim();

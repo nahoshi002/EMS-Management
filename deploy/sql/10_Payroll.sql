@@ -416,3 +416,80 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055153_PaymentBatchLines'
+)
+BEGIN
+    CREATE TABLE [Payroll].[Payment_Batch_Line] (
+        [Payment_Batch_Line_ID] uniqueidentifier NOT NULL,
+        [Payment_Batch_ID] uniqueidentifier NOT NULL,
+        [Payroll_Line_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Payment_Batch_Line_Amount] decimal(19,4) NOT NULL,
+        [Payment_Batch_Line_Status] nvarchar(30) NOT NULL,
+        [Payment_Batch_Line_Created_At] datetimeoffset NOT NULL,
+        [Payment_Batch_Line_Created_By_User_ID] uniqueidentifier NULL,
+        [Payment_Batch_Line_Updated_At] datetimeoffset NULL,
+        [Payment_Batch_Line_Updated_By_User_ID] uniqueidentifier NULL,
+        [Payment_Batch_Line_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Payment_Batch_Line] PRIMARY KEY ([Payment_Batch_Line_ID]),
+        CONSTRAINT [FK_Payment_Batch_Line_Payment_Batch_Company_ID_Payment_Batch_ID] FOREIGN KEY ([Company_ID], [Payment_Batch_ID]) REFERENCES [Payroll].[Payment_Batch] ([Company_ID], [Payment_Batch_ID]),
+        CONSTRAINT [FK_Payment_Batch_Line_Payroll_Line_Company_ID_Payroll_Line_ID] FOREIGN KEY ([Company_ID], [Payroll_Line_ID]) REFERENCES [Payroll].[Payroll_Line] ([Company_ID], [Payroll_Line_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055153_PaymentBatchLines'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Payment_Batch_Line_Company_ID_Payment_Batch_ID_Payroll_Line_ID] ON [Payroll].[Payment_Batch_Line] ([Company_ID], [Payment_Batch_ID], [Payroll_Line_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055153_PaymentBatchLines'
+)
+BEGIN
+    CREATE INDEX [IX_Payment_Batch_Line_Company_ID_Payroll_Line_ID_Payment_Batch_Line_Status] ON [Payroll].[Payment_Batch_Line] ([Company_ID], [Payroll_Line_ID], [Payment_Batch_Line_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055153_PaymentBatchLines'
+)
+BEGIN
+    CREATE INDEX [IX_Payment_Batch_Line_Employee_ID] ON [Payroll].[Payment_Batch_Line] ([Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055153_PaymentBatchLines'
+)
+BEGIN
+    INSERT INTO [Payroll].[Payment_Batch_Line] ([Payment_Batch_Line_ID], [Payment_Batch_ID], [Payroll_Line_ID], [Employee_ID],
+        [Payment_Batch_Line_Amount], [Payment_Batch_Line_Status], [Payment_Batch_Line_Created_At], [Company_ID])
+    SELECT NEWID(), b.[Payment_Batch_ID], l.[Payroll_Line_ID], l.[Employee_ID], l.[Payroll_Line_Net_Amount],
+        CASE b.[Payment_Batch_Status] WHEN N'Paid' THEN N'Paid' ELSE N'Pending' END, SYSDATETIMEOFFSET(), b.[Company_ID]
+    FROM [Payroll].[Payment_Batch] b
+    JOIN [Payroll].[Payroll_Line] l ON l.[Company_ID] = b.[Company_ID] AND l.[Payroll_Period_ID] = b.[Payroll_Period_ID]
+    WHERE b.[Payment_Batch_Status] IN (N'Requested', N'Paid') AND l.[Payroll_Line_Net_Amount] > 0
+        AND NOT EXISTS (SELECT 1 FROM [Payroll].[Payment_Batch_Line] x
+                        WHERE x.[Company_ID] = b.[Company_ID] AND x.[Payment_Batch_ID] = b.[Payment_Batch_ID] AND x.[Payroll_Line_ID] = l.[Payroll_Line_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Payroll].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055153_PaymentBatchLines'
+)
+BEGIN
+    INSERT INTO [Payroll].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261212055153_PaymentBatchLines', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

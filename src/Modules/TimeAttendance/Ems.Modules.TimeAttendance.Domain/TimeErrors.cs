@@ -53,7 +53,11 @@ public static class TimeErrors
     public static readonly Error PeriodNotOpen = Error.Conflict("TIME_PERIOD_NOT_OPEN",
         "Kỳ công đã khóa: điều chỉnh cần mở khóa có quyền (tạo phiên bản mới) (FR-TIME-007).");
 
-    public static readonly Error NoOpenPeriod = Error.BusinessRule("TIME_NO_OPEN_PERIOD", "Ngày công không thuộc kỳ công đang mở nào.");
+    /// <summary>Rà soát B1: khóa/mở khóa kỳ công cần phạm vi toàn công ty.</summary>
+    public static readonly Error CompanyScopeRequired = Error.Forbidden("TIME_COMPANY_SCOPE_REQUIRED",
+        "Khóa hoặc mở khóa kỳ công tác động công của toàn công ty: cần quyền phạm vi toàn công ty.");
+
+    public static readonly Error NoOpenPeriod =Error.BusinessRule("TIME_NO_OPEN_PERIOD", "Ngày công không thuộc kỳ công đang mở nào.");
 
     /// <summary>API-TIME-07: khóa kỳ có kiểm tra điều kiện.</summary>
     public static Error PeriodNotReady(IReadOnlyDictionary<string, string[]> pending) => new("TIME_PERIOD_NOT_READY",

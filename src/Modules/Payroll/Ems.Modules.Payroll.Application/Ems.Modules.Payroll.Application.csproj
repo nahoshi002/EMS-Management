@@ -15,5 +15,7 @@
     <ProjectReference Include="..\..\Organization\Ems.Modules.Organization.Contracts\Ems.Modules.Organization.Contracts.csproj" />
     <ProjectReference Include="..\..\Security\Ems.Modules.Security.Contracts\Ems.Modules.Security.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\Ems.Modules.Platform.Contracts\Ems.Modules.Platform.Contracts.csproj" />
+    <!-- Chốt C5 (2026-12-12): lô chi lương → đề nghị chi nháp FIN. -->
+    <ProjectReference Include="..\..\Finance\Ems.Modules.Finance.Contracts\Ems.Modules.Finance.Contracts.csproj" />
   </ItemGroup>
 </Project>

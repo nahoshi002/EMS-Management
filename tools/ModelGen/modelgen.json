@@ -74,7 +74,7 @@
       "module": "Payroll",
       "schema": "Payroll",
       "entities": [ "Salary_Policy", "Payroll_Period", "Payroll_Line", "Payroll_Adjustment", "Payment_Batch", "Bank_File_Template", "Payment_Batch_File",
-        "Bank_Transfer_Order", "Bank_Transfer_Line" ]
+        "Bank_Transfer_Order", "Bank_Transfer_Line", "Payment_Batch_Line" ]
     },
     {
       // PUR – đối tác dùng chung + mua sắm (chốt 2026-11-11: đủ 11 bảng; Item/Stock_Movement/Project để trống tới khi có INV/PRJ).
@@ -573,6 +573,18 @@
         { "name": "Bank_Transfer_Line_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ kết quả, đã chi, lỗi" },
         { "name": "Bank_Transfer_Line_Bank_Reference", "type": "nvarchar(100)", "required": false, "meaning": "Mã giao dịch phía ngân hàng" },
         { "name": "Bank_Transfer_Line_Failure_Reason", "type": "nvarchar(500)", "required": false, "meaning": "Lý do lỗi ngân hàng trả về" }
+      ]
+    },
+    {
+      "module": "PAY", "schema": "Payroll", "name": "Payment_Batch_Line",
+      "purpose": "Một dòng chi của lô chi trả: dòng lương, nhân viên, số tiền chi ở lô này và kết quả chi (chờ, đã chi, chưa nhận, đã hủy)",
+      "decision": "2026-12-12 (chủ nghiệp vụ, rà soát luồng A1): lưu kết quả chi theo từng dòng lương; lô chi bổ sung (tệp CSV, tệp ngân hàng, lệnh API) chỉ lấy phần chưa chi; tổng các lô không vượt thực lĩnh",
+      "fields": [
+        { "name": "Payment_Batch_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Payment_Batch", "meaning": "Lô chi trả" },
+        { "name": "Payroll_Line_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Payroll_Line", "meaning": "Dòng lương được chi" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Payment_Batch_Line_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Số tiền chi ở lô này (thực lĩnh trừ phần đã chi ở lô trước)" },
+        { "name": "Payment_Batch_Line_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ kết quả, đã chi, chưa nhận, đã hủy" }
       ]
     },
     {
@@ -1340,8 +1352,8 @@
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-002: chạy thử trên dữ liệu kiểm thử (Tested) trước khi trình kích hoạt; sửa công thức đưa về Draft."
     },
     "Payroll_Period.Payroll_Period_Status": {
-      "values": [ "Draft", "Approved", "Payment_Requested", "Partially_Paid", "Paid", "Closed" ],
-      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-007: phân biệt đã duyệt, đề nghị chi, đã chi một phần, đã chi đủ; Closed = khóa kỳ (API-PAY-07)."
+      "values": [ "Draft", "Approved", "Payment_Requested", "Partially_Paid", "Paid", "Closed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-007: phân biệt đã duyệt, đề nghị chi, đã chi một phần, đã chi đủ; Closed = khóa kỳ (API-PAY-07). Cancelled = hủy kỳ nháp (rà soát A3 2026-12-12: kỳ công đã khóa chỉ gắn một kỳ lương chưa hủy)."
     },
     "Payroll_Adjustment.Payroll_Adjustment_Status": {
       "values": [ "Draft", "Approved", "Rejected", "Applied" ],
@@ -1681,6 +1693,7 @@
     "Bank_Transfer_Order.Bank_Transfer_Order_Connector": { "values": [ "Direct", "Aggregator", "Simulator" ], "note": "Simulator chỉ dùng khi phát triển/kiểm thử – máy chủ Production từ chối." },
     "Bank_Transfer_Order.Bank_Transfer_Order_Status": { "values": [ "Prepared", "Sending", "Pending_Bank_Approval", "Completed", "Rejected", "Unknown", "Not_Received" ], "note": "Prepared → (Worker) Sending → Pending_Bank_Approval (chờ duyệt OTP trên cổng ngân hàng) → Completed/Rejected; mất phản hồi → Unknown, chờ đối soát, không tự gửi lại; đối soát thấy ngân hàng không có lệnh → Not_Received (được gửi lệnh mới)." },
     "Bank_Transfer_Line.Bank_Transfer_Line_Status": { "values": [ "Pending", "Paid", "Failed" ], "note": "Theo kết quả từng dòng ngân hàng trả về khi đối soát." },
+    "Payment_Batch_Line.Payment_Batch_Line_Status": { "values": [ "Pending", "Paid", "Unpaid", "Cancelled" ], "note": "Rà soát A1 (2026-12-12): Pending khi lập lô; đối soát lô → Paid / Unpaid (người chưa nhận vào lô bổ sung với phần còn thiếu); hủy lô → Cancelled." },
     "Mobile_Device.Mobile_Device_Platform": { "values": [ "Android", "Ios" ], "note": "Nền tảng app." },
     "Mobile_Device.Mobile_Device_Status": { "values": [ "Active", "Revoked" ], "note": "Đăng xuất hoặc Expo báo token hết hiệu lực → Revoked (không xóa)." },
     "Channel_Message.Channel_Message_Channel": {

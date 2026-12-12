@@ -39,6 +39,9 @@ public sealed class PayrollModule : IModule
         // Bước 7 (2026-12-06): Worker gửi lệnh chi qua Outbox và đối soát định kỳ với ngân hàng.
         services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, BankTransferOrderPreparedHandler>();
         services.AddScoped<Ems.BuildingBlocks.Infrastructure.Jobs.IScheduledJob, BankTransferStatusJob>();
+        // Chốt C5 (2026-12-12): lô chi lương → đề nghị chi nháp FIN qua Outbox.
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, PaymentBatchRequestedHandler>();
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, PaymentBatchCancelledHandler>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)
@@ -99,6 +102,9 @@ public sealed class PayrollModule : IModule
         periods.MapPost("/{id:guid}/Close", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new ClosePayrollPeriodCommand(id, v), ct))
             .WithSummary("API-PAY-07 · Khóa kỳ khi đã chi đủ (200/409, If-Match)");
+        periods.MapPost("/{id:guid}/Cancel", (Guid id, CancelPayrollPeriodRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CancelPayrollPeriodCommand(id, v, b.Reason), ct))
+            .WithSummary("Hủy bảng lương nháp (lý do, If-Match) – kỳ công được dùng cho bảng lương mới (rà soát A3)");
         periods.MapPost("/{id:guid}/Items", async (Guid id, SetPayrollItemsRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new SetPayrollItemsCommand(id, b.Items?.Select(i => new PayrollItemInput(i.EmployeeId, i.Code, i.Amount, i.Note)).ToList()!), ct))
                 .ToOk(http))
@@ -137,6 +143,9 @@ public sealed class PayrollModule : IModule
                 return result.IsSuccess ? Results.File(result.Value, "text/csv; charset=utf-8", "danh-sach-chi.csv") : ProblemFactory.ToResult(http, result.Error);
             })
             .WithSummary("FR-PAY-007 · Danh sách chi (CSV)");
+        batches.MapGet("/{id:guid}/Lines", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListPaymentBatchLinesQuery(id), ct)).ToOk(http))
+            .WithSummary("Dòng chi của lô: số tiền chi ở lô này và kết quả từng người (rà soát A1)");
         batches.MapPost("/{id:guid}/Reconcile", (Guid id, ReconcilePaymentBatchRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new ReconcilePaymentBatchCommand(id, v, b.UnpaidEmployeeIds ?? [], b.Note), ct))
             .WithSummary("FR-PAY-007 · Ghi kết quả chi: đủ hoặc một phần (người chưa nhận) (If-Match)");
