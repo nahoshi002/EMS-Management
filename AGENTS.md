@@ -84,7 +84,7 @@ dotnet run --project tools/ModelGen   # sinh lại thư mục Generated/ theo to
 
 7. Kiểm tra quyền và phạm vi `Company_ID` tại API/use case, không chỉ ở giao diện. Quản trị kỹ thuật không mặc nhiên xem được lương hay hồ sơ hạn chế (AC12).
 8. Ghi dữ liệu nghiệp vụ + `Audit_Log` + `Outbox_Event` trong **cùng một transaction** (SQ00). Không gọi email, ngân hàng hay hệ thống ngoài bên trong transaction.
-9. Cập nhật có `Row_Version`: API nhận `If-Match`, xung đột trả `409 Conflict`.
+9. Cập nhật có `Row_Version`: API nhận `If-Match`, xung đột phiên bản trả `412 Precondition Failed` (ADR-0009, chốt C1 ngày 2026-12-12); xung đột trạng thái nghiệp vụ trả `409 Conflict`.
 10. Không xóa cứng dữ liệu nghiệp vụ, không dùng cascade delete. 12 bảng chỉ thêm (Audit_Log, Email_Attempt, SLA_Event, Document_Version, Document_Read, Session_Revocation, Attendance_Raw, Debt_Settlement, Equipment_Certificate_Document, Equipment_Eligibility_Log, Risk_Assessment, Case_Activity) không có API sửa/xóa.
 11. Trường `*_Source_Type/_Source_ID`, `*_Resource_Type/_Resource_ID` là liên kết đa loại: không tạo FK, kiểm tra tồn tại ở tầng ứng dụng.
 12. Không đưa mật khẩu, chuỗi kết nối, khóa API vào repo. Dùng user-secrets khi Dev và biến môi trường khi triển khai.

@@ -56,3 +56,27 @@ Rà lại 2026-11-22: các mục GĐ 1–6 đã được chủ dự án quyết 
 | TN-13 | Trợ lý AI | Đã chốt (ADR-0017): Claude Messages API + công cụ chỉ đọc do EMS viết (hướng dẫn, tổng quan của tôi trừ lương, việc chờ tôi duyệt), chạy bằng quyền người hỏi; mọi tài khoản nhân viên; `claude-opus-5-5`; 50 câu/người/ngày; mặc định Tắt, khóa API là khóa bí mật; nhật ký không lưu nội dung. Không dùng tác tử được lưu trữ | Đã chốt 2026-12-10 |
 | TN-14 | Lịch cố định, ca làm thêm/trực bổ sung, ca sát nhau | Đã chốt: lịch cố định theo tuần (mẫu xoay ca 7 ngày từ thứ Hai) gán đồng loạt cho nhiều người hoặc cả khoa, tự sinh phân ca (92 ngày tới và trước khi tính công; không ghi đè ca có sẵn/ca đã hủy, bỏ ngày lễ, kỳ khóa). Mỗi ngày 1 ca chính + nhiều ca Làm thêm/Trực không chồng giờ, người có quyền phân ca phân trong phạm vi, không cần duyệt. Ca cách ≤ 30 phút (cấu hình) dùng chung lượt ở ranh giới. Giờ ca làm thêm vào làm thêm được duyệt → lương; trực ghi riêng (buổi, giờ), chưa vào lương; ngày chỉ có ca làm thêm gửi lương trạng thái `Overtime_Only` (không là ngày công) | Đã chốt 2026-12-11 |
 | TN-07 | Rà soát kiểm tra đầu vào và bảo mật | Đã chốt: máy chấm công tự đẩy bắt buộc khai IP được phép; khóa bí mật / địa chỉ dịch vụ ngoài cần quyền riêng `SYS.Setting.ManageIntegration`, URL ra ngoài phải https và không trỏ mạng nội bộ; ký số SmartCA chỉ bằng CCCD của chính mình; giới hạn số phần tử danh sách và độ dài nội dung; chặn bom nén xlsx; chặn công thức trong CSV; giới hạn tần suất địa chỉ không đăng nhập; webhook Zalo bỏ sự kiện cũ hơn 5 phút; công cụ vượt quyền không sửa cột trạng thái/số tiền và mọi bảng cần quyền đọc riêng | Đã chốt 2026-12-06 |
+
+## Rà soát luồng nghiệp vụ (chốt 2026-12-12, chủ dự án)
+
+Nguồn: `docs/plan/ra-soat-luong-nghiep-vu-2026-12-11.md` (mục 6). Các mục dưới thay phần tương ứng của sơ đồ khi khác.
+
+| Mã | Chủ đề | Trạng thái |
+| --- | --- | --- |
+| LN-C1 | Mã lỗi xung đột phiên bản | Đã chốt: giữ `412` theo ADR-0009; AGENTS.md quy tắc 9 và `conventions.md` đã sửa theo |
+| LN-C2 | Tiếp nhận nhân viên (SQ01/AC01) | Đã chốt: duyệt tiếp nhận tự tạo 3 việc: cấp tài khoản, bàn giao thiết bị, đào tạo hội nhập |
+| LN-C3 | Nghỉ việc (SQ02) | Đã chốt: còn thiết bị chưa thu / tạm ứng chưa quyết toán thì chặn đóng hồ sơ; đóng là bước có nhật ký, tự khóa tài khoản |
+| LN-C4 | Thay đổi cơ cấu (AC11) | Đã chốt: đổi cấp trên/đổi tên/ngừng đơn vị qua phương án có duyệt + ngày hiệu lực, giữ lịch sử; ngừng đơn vị còn nhân sự bị chặn |
+| LN-C5 | Lương → Tài chính (SQ03) | Đã chốt: đợt chi lương đã duyệt tạo đề nghị chi nháp bên FIN (phần hạch toán của NV-05 vẫn mở) |
+| LN-C6 | Khóa kỳ công | Đã chốt: lương đã duyệt thì chặn mở khóa kỳ công; ngày thiếu lượt chỉ cảnh báo khi khóa |
+| LN-C7 | Thực lĩnh âm | Đã chốt: chuyển thành khoản trừ kỳ sau |
+| LN-C8 | Nhận hàng là thiết bị (SQ04/AC03) | Đã chốt: tự tạo hồ sơ thiết bị nháp liên kết phiếu nhận |
+| LN-C9 | Kiểm kê (SQ12/AC09) | Đã chốt: giá trị chênh lệch gửi FIN dạng sự kiện + báo cáo đối chiếu, không tự ghi chứng từ; không chênh lệch thì đóng thẳng |
+| LN-C10 | Bàn giao thiết bị (SQ06) | Đã chốt: thiết bị phải kiểm định thì bàn giao phải `Eligible`; thu hồi giấy/báo hỏng báo người đã đặt lịch |
+| LN-C11 | Giấy kiểm định bị từ chối (AC04) | Đã chốt: mở hồ sơ xử lý; chưa nối Mua sắm |
+| LN-C12 | Đóng rủi ro trên ngưỡng (AC15) | Đã chốt: phải có quyết định đã duyệt |
+| LN-C13 | Đóng dự án (AC10) | Đã chốt: chặn khi còn việc / hành động khắc phục đang mở |
+| LN-C14 | SLA khiếu nại (SQ10) | Đã chốt: Worker cảnh báo sắp quá hạn, leo thang khi quá hạn (tôn trọng tạm dừng NV-09) |
+| LN-C15 | Phát hành văn bản (AC08) | Đã chốt: báo người trong phạm vi phân phối; văn bản thay thế liên kết bản cũ và tự chuyển bản cũ sang `Bị thay thế` |
+| LN-C16 | Chứng chỉ từ đào tạo (SQ09) | Đã chốt: bị từ chối thì ghi lại được; đào tạo lọc theo phạm vi khoa |
+| LN-C17 | Truy cập ngoài phạm vi (AC12) | Đã chốt: vẫn trả 404, ghi nhật ký `Từ chối truy cập` |
