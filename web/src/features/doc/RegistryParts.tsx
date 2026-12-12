@@ -3,7 +3,7 @@ import { DatePicker, Form, Input, Radio, Select, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { api, unwrap, type Schemas } from '@/api/client';
 import { fromDateOnly, toDateOnly } from '@/shared/dates';
-import { DepartmentSelect } from '@/shared/pickers';
+import { DepartmentSelect, DocumentSelect } from '@/shared/pickers';
 import { required } from '@/shared/forms';
 import { tx } from '@/i18n';
 
@@ -22,13 +22,15 @@ export interface DetailValues {
   urgency: string;
   counterparty?: string;
   summary?: string;
+  /** LN-C15: văn bản đã phát hành bị văn bản này thay thế. */
+  replacesDocumentId?: string | null;
 }
 
 export function toDetailRequest(v: DetailValues): Schemas['SaveDocumentDetailRequest'] {
   return {
     departmentId: v.departmentId, documentTypeId: v.documentTypeId, direction: v.direction, number: v.number?.trim() || null,
     documentDate: toDateOnly(v.documentDate), receivedDate: toDateOnly(v.receivedDate), urgency: v.urgency,
-    counterparty: v.counterparty?.trim() || null, summary: v.summary?.trim() || null,
+    counterparty: v.counterparty?.trim() || null, summary: v.summary?.trim() || null, replacesDocumentId: v.replacesDocumentId || null,
   };
 }
 
@@ -37,7 +39,7 @@ export function fromDetail(d: Schemas['DocumentDetailDto'] | null | undefined, f
   return {
     departmentId: d.departmentId, documentTypeId: d.documentTypeId, direction: d.direction, number: d.number ?? undefined,
     documentDate: fromDateOnly(d.documentDate), receivedDate: fromDateOnly(d.receivedDate), urgency: d.urgency,
-    counterparty: d.counterparty ?? undefined, summary: d.summary ?? undefined,
+    counterparty: d.counterparty ?? undefined, summary: d.summary ?? undefined, replacesDocumentId: d.replacesDocumentId ?? null,
   };
 }
 
@@ -112,6 +114,10 @@ export function DetailFields({ locked = false }: { locked?: boolean }) {
       </Form.Item>
       <Form.Item name="summary" label={t.summary}>
         <Input.TextArea rows={2} maxLength={2000} showCount />
+      </Form.Item>
+      {/* LN-C15: chọn văn bản đã phát hành bị thay thế; khi phát hành bản này, bản cũ tự chuyển "Bị thay thế". */}
+      <Form.Item name="replacesDocumentId" label={t.replaces} extra={t.replacesHint}>
+        <DocumentSelect allowUpload={false} disabled={locked} />
       </Form.Item>
     </>
   );

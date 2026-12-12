@@ -1056,6 +1056,7 @@ public static partial class ModelCatalog
             ["Document_Detail_Sequence"] = new("Số thứ tự tự động trong sổ của đơn vị ban hành (TN-12) – cấp lúc phát hành", null, null, false),
             ["Issuer_Department_ID"] = new("Đơn vị ban hành của số tự động (TN-12); trống = bệnh viện", "Department", null, false),
             ["Document_Detail_Attachment_Context"] = new("Nơi đính kèm đã tạo văn bản (TN-12) – trống nếu tạo ở Sổ văn bản", null, null, false),
+            ["Replaces_Document_ID"] = new("Văn bản cũ bị văn bản này thay thế (LN-C15) – phát hành văn bản này thì văn bản cũ chuyển Bị thay thế", "Document", null, false),
             ["Document_Detail_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
             ["Document_Detail_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
             ["Document_Detail_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),

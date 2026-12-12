@@ -67,11 +67,23 @@ public sealed class DocumentIssuing(IDocumentsDbContext db, ISerialNumberLock se
             ? RegistryErrors.OutgoingNeedsNumber
             : null;
 
-    /// <summary>Chạy <paramref name="transition"/> (vd Publish), cấp số nếu loại tự đánh số rồi lưu.</summary>
-    public async Task<Result> PublishAsync(Document document, Action<Document> transition, CancellationToken cancellationToken)
+    /// <summary>
+    /// Chạy <paramref name="transition"/> (vd Publish), cấp số nếu loại tự đánh số rồi lưu. LN-C15: văn bản thay thế một văn bản cũ → văn bản cũ chuyển
+    /// Bị thay thế trong cùng lần lưu (hai bản không cùng Đã phát hành); văn bản cũ không còn Đã phát hành → chặn phát hành.
+    /// </summary>
+    public async Task<Result> PublishAsync(Document document, Action<Document> publish, CancellationToken cancellationToken)
     {
         var (detail, type) = await LoadAsync(document.Id, cancellationToken);
         if (CheckNumber(detail, type) is { } missing) return missing;
+        var replaced = detail?.ReplacesDocumentId is { } oldId ? await db.Documents.FirstOrDefaultAsync(d => d.Id == oldId, cancellationToken) : null;
+        if (detail?.ReplacesDocumentId is not null && replaced?.Status != DocumentStatus.Published) return RegistryErrors.ReplacedNotPublished;
+        void transition(Document d)
+        {
+            publish(d);
+            if (replaced is null) return;
+            replaced.Supersede();
+            db.RecordAccess("Document", replaced.Id, "Auto_Supersede", new { replacedBy = d.Id, replacedByCode = d.Code });
+        }
         if (detail is null || type is null || detail.Number is not null || !type.AutoNumbers(detail.Direction))
         {
             transition(document);

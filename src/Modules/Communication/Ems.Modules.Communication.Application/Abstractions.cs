@@ -124,7 +124,7 @@ public interface IEmailSender
 }
 
 /// <summary>Phạm vi đợt gửi (FR-IAM-004): Company, Self (người tạo), Assigned_Record (Email_Campaign_ID). Ngoài phạm vi → 404.</summary>
-internal sealed class CampaignAccess(ICommunicationDbContext db, IPermissionService permissions, ICurrentUser currentUser)
+internal sealed class CampaignAccess(ICommunicationDbContext db, IPermissionService permissions, ICurrentUser currentUser, IScopeDenials? denials = null)
 {
     public async Task<IQueryable<EmailCampaign>> VisibleAsync(string permissionCode, CancellationToken cancellationToken)
     {
@@ -136,6 +136,11 @@ internal sealed class CampaignAccess(ICommunicationDbContext db, IPermissionServ
         return db.EmailCampaigns.Where(predicate);
     }
 
-    public async Task<EmailCampaign?> FindAsync(string permissionCode, Guid id, CancellationToken cancellationToken) =>
-        await (await VisibleAsync(permissionCode, cancellationToken)).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+    public async Task<EmailCampaign?> FindAsync(string permissionCode, Guid id, CancellationToken cancellationToken)
+    {
+        var campaign = await (await VisibleAsync(permissionCode, cancellationToken)).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        // LN-C17: đợt gửi có thật nhưng ngoài phạm vi → pipeline ghi "Access_Denied" nếu yêu cầu trả 404.
+        if (campaign is null && await db.EmailCampaigns.AnyAsync(c => c.Id == id, cancellationToken)) denials?.OutOfScope("Email_Campaign", id);
+        return campaign;
+    }
 }

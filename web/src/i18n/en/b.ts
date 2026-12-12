@@ -198,6 +198,8 @@ export const enB: DictPart<
     counterpartyOut: 'Recipient',
     counterparty: 'Sender / recipient',
     summary: 'Summary',
+    replaces: 'Replaces document',
+    replacesHint: 'When this document is published, the selected document automatically becomes Superseded.',
     name: 'Name / title',
     retentionUntil: 'Retention until',
     forever: 'Permanent',

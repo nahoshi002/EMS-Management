@@ -10,14 +10,15 @@ namespace Ems.Modules.Communication.Domain;
 ///                               ├→ Failed (lỗi hẳn / hết lượt)
 ///                               └→ Unknown (mất phản hồi) ─đối soát→ Queued (gửi lại) | Accepted_By_Provider | Delivered | Bounced | Failed
 /// Queued / Retry_Scheduled ─Cancel→ Cancelled
+/// Queued / Retry_Scheduled ─GiveUp (Worker hết cửa sổ thử lại – A7)→ Failed;  Sending ─GiveUp→ Unknown
 /// </code>
 /// Tiếp nhận không đồng nghĩa đã phát; không có trạng thái "đã đọc" (BR-EML-05, FR-EML-010).
 /// </summary>
 public sealed partial class EmailMessage
 {
     private static readonly StateMachine<EmailMessageStatus> Transitions = new StateMachine<EmailMessageStatus>("EML_MESSAGE")
-        .Allow(EmailMessageStatus.Queued, EmailMessageStatus.Sending, EmailMessageStatus.Cancelled)
-        .Allow(EmailMessageStatus.Retry_Scheduled, EmailMessageStatus.Sending, EmailMessageStatus.Cancelled)
+        .Allow(EmailMessageStatus.Queued, EmailMessageStatus.Sending, EmailMessageStatus.Cancelled, EmailMessageStatus.Failed)
+        .Allow(EmailMessageStatus.Retry_Scheduled, EmailMessageStatus.Sending, EmailMessageStatus.Cancelled, EmailMessageStatus.Failed)
         .Allow(EmailMessageStatus.Sending, EmailMessageStatus.Accepted_By_Provider, EmailMessageStatus.Retry_Scheduled,
             EmailMessageStatus.Failed, EmailMessageStatus.Unknown)
         .Allow(EmailMessageStatus.Accepted_By_Provider, EmailMessageStatus.Delivered, EmailMessageStatus.Bounced)
@@ -70,6 +71,25 @@ public sealed partial class EmailMessage
     public void MarkUnknown() => Status = Transitions.Move(Status, EmailMessageStatus.Unknown);
 
     public void Cancel() => Status = Transitions.Move(Status, EmailMessageStatus.Cancelled);
+
+    /// <summary>
+    /// A7, SQ08: Worker hết cửa sổ thử lại → thư không được kẹt chờ. Chưa gửi hoặc chờ thử lại → Failed; đang gửi (chết giữa chừng, có thể dịch vụ đã nhận)
+    /// → Unknown chờ đối soát. Không tự gửi lại. Thư đã có kết quả → giữ nguyên, trả false.
+    /// </summary>
+    public bool GiveUp()
+    {
+        switch (Status)
+        {
+            case EmailMessageStatus.Queued or EmailMessageStatus.Retry_Scheduled:
+                Status = Transitions.Move(Status, EmailMessageStatus.Failed);
+                return true;
+            case EmailMessageStatus.Sending:
+                Status = Transitions.Move(Status, EmailMessageStatus.Unknown);
+                return true;
+            default:
+                return false;
+        }
+    }
 
     /// <summary>
     /// FR-EML-011, SQ08: người vận hành đối soát. <paramref name="outcome"/> = Queued nghĩa là xác nhận nhà cung cấp CHƯA nhận và cho gửi lại

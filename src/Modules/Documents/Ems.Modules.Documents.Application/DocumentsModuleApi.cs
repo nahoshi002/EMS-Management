@@ -126,6 +126,7 @@ public static class DependencyInjection
         services.AddScoped<DocumentPeople>();
         services.AddScoped<Documents.DocumentIssuing>();
         services.AddScoped<Documents.RetentionArchiver>();
+        services.AddScoped<Documents.DocumentNotifier>(); // B4, LN-C15: thông báo từ sự kiện Outbox
         services.AddScoped<IDocumentsModuleApi, DocumentsModuleApi>();
         services.AddScoped<IWorkflowResourceProvider, DocumentWorkflowResource>();
         services.AddScoped<IWorkflowOutcomeHandler, DocumentWorkflowOutcome>();

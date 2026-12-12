@@ -30,6 +30,7 @@ internal static partial class DocumentDetailMappings
         x.Sequence,
         x.IssuerDepartmentId,
         x.AttachmentContext,
+        x.ReplacesDocumentId,
         x.CreatedAt,
         x.UpdatedAt,
         Convert.ToBase64String(x.RowVersion));

@@ -62,8 +62,22 @@ internal sealed class DocumentAccess(
     }
 
     /// <summary>Văn bản đã cho có nằm trong phạm vi của quyền không.</summary>
-    public async Task<Document?> FindAsync(string permissionCode, Guid documentId, CancellationToken cancellationToken) =>
-        await (await VisibleAsync(permissionCode, cancellationToken)).FirstOrDefaultAsync(d => d.Id == documentId, cancellationToken);
+    public async Task<Document?> FindAsync(string permissionCode, Guid documentId, CancellationToken cancellationToken)
+    {
+        var document = await (await VisibleAsync(permissionCode, cancellationToken)).FirstOrDefaultAsync(d => d.Id == documentId, cancellationToken);
+        if (document is null) await NoteOutOfScopeAsync(documentId, cancellationToken);
+        return document;
+    }
+
+    /// <summary>
+    /// LN-C17: văn bản không thấy trong phạm vi – nếu có thật (trong công ty) thì báo để pipeline ghi "Access_Denied" khi yêu cầu trả 404.
+    /// Gọi khi đã biết văn bản không nằm trong phạm vi.
+    /// </summary>
+    public async Task NoteOutOfScopeAsync(Guid documentId, CancellationToken cancellationToken)
+    {
+        if (await db.Documents.AnyAsync(d => d.Id == documentId, cancellationToken))
+            services.GetService<IScopeDenials>()?.OutOfScope(nameof(Document), documentId);
+    }
 
     public IResourceAccessProvider? SourceProvider(string sourceType) =>
         SourceProviders.FirstOrDefault(p => string.Equals(p.ResourceType, sourceType, StringComparison.Ordinal));

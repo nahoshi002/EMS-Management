@@ -52,7 +52,9 @@ public static class DependencyInjection
         services.TryAddSingleton<Application.Settings.ISettingsReloader>(sp => sp.GetRequiredService<Settings.SettingsServices>());
         services.AddOptions();
         services.Replace(ServiceDescriptor.Singleton(typeof(Microsoft.Extensions.Options.IOptions<>), typeof(Settings.LiveOptions<>)));
-        services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.SectionName));
+        // A8: thời gian xử lý một việc < thời gian lease – kiểm lúc khởi động (sai → không khởi động).
+        services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.SectionName)).ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Options.IValidateOptions<OutboxOptions>, OutboxOptionsValidator>());
         // Bộ nhớ tạm trong tiến trình (tối ưu 2026-11-29): trang tổng quan, quyền đã giải.
         services.AddMemoryCache();
         services.AddOptions<Application.Dashboard.DashboardOptions>().Bind(configuration.GetSection(Application.Dashboard.DashboardOptions.SectionName));

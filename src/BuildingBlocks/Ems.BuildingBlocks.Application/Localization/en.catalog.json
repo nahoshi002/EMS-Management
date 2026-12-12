@@ -788,6 +788,7 @@
   "Văn bản": "Document",
   "Văn bản bằng chứng hoàn thành": "Completion evidence document",
   "Văn bản cam kết đã ký (bắt buộc khi hiệu lực)": "Signed commitment document (required when in effect)",
+  "Văn bản cũ bị văn bản này thay thế (LN-C15) – phát hành văn bản này thì văn bản cũ chuyển Bị thay thế": "Old document replaced by this one (LN-C15) – publishing this document moves the old one to Superseded",
   "Văn bản đến / đi / nội bộ": "Incoming / outgoing / internal document",
   "Văn bằng và chứng chỉ cá nhân": "Personal degrees and certificates",
   "Vĩ độ tâm vùng": "Zone center latitude",

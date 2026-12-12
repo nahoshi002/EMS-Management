@@ -598,3 +598,40 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055736_DocumentReplacement'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Detail] ADD [Replaces_Document_ID] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055736_DocumentReplacement'
+)
+BEGIN
+    CREATE INDEX [IX_Document_Detail_Company_ID_Replaces_Document_ID] ON [Document].[Document_Detail] ([Company_ID], [Replaces_Document_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055736_DocumentReplacement'
+)
+BEGIN
+    ALTER TABLE [Document].[Document_Detail] ADD CONSTRAINT [FK_Document_Detail_Document_Company_ID_Replaces_Document_ID] FOREIGN KEY ([Company_ID], [Replaces_Document_ID]) REFERENCES [Document].[Document] ([Company_ID], [Document_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Document].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055736_DocumentReplacement'
+)
+BEGIN
+    INSERT INTO [Document].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261212055736_DocumentReplacement', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

@@ -476,6 +476,10 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("Document_Detail_Received_Date");
 
+                    b.Property<Guid?>("ReplacesDocumentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Replaces_Document_ID");
+
                     b.Property<DateOnly?>("RetentionUntil")
                         .HasColumnType("date")
                         .HasColumnName("Document_Detail_Retention_Until");
@@ -520,6 +524,8 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CompanyId", "DocumentId")
                         .IsUnique();
+
+                    b.HasIndex("CompanyId", "ReplacesDocumentId");
 
                     b.HasIndex("CompanyId", "RetentionUntil");
 
@@ -922,6 +928,12 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("Ems.Modules.Documents.Domain.Document", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ReplacesDocumentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Ems.Modules.Documents.Domain.DocumentLink", b =>

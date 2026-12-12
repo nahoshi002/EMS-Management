@@ -50,18 +50,30 @@ public sealed class AccessDeniedRecorder(
     TimeProvider clock,
     ILogger<AccessDeniedRecorder> logger) : IAccessDeniedRecorder
 {
-    public async Task RecordAsync(string resource, string permissionCode, CancellationToken cancellationToken = default)
+    public Task RecordAsync(string resource, string permissionCode, CancellationToken cancellationToken = default)
     {
         logger.LogWarning("Từ chối truy cập {Resource} – thiếu quyền {Permission} – người dùng {UserId}",
             resource, permissionCode, currentUser.UserId);
+        return WriteAsync(resource, null, JsonSerializer.Serialize(new { permission = permissionCode }), cancellationToken);
+    }
 
+    /// <summary>LN-C17: hồ sơ ngoài phạm vi (API trả 404) – ghi mã hồ sơ và lý do Out_Of_Scope.</summary>
+    public Task RecordOutOfScopeAsync(string resource, Guid resourceId, string permissionCode, CancellationToken cancellationToken = default)
+    {
+        logger.LogWarning("Từ chối truy cập {Resource} {ResourceId} – ngoài phạm vi quyền {Permission} – người dùng {UserId}",
+            resource, resourceId, permissionCode, currentUser.UserId);
+        return WriteAsync(resource, resourceId, JsonSerializer.Serialize(new { permission = permissionCode, reason = "Out_Of_Scope" }), cancellationToken);
+    }
+
+    private async Task WriteAsync(string resource, Guid? resourceId, string details, CancellationToken cancellationToken)
+    {
         if (!currentUser.IsAuthenticated) return;
 
         try
         {
             db.AuditLogs.Add(AuditLog.Create(
-                currentUser.CompanyId, currentUser.UserId, resource, null, "Access_Denied",
-                JsonSerializer.Serialize(new { permission = permissionCode }),
+                currentUser.CompanyId, currentUser.UserId, resource, resourceId, "Access_Denied",
+                details,
                 correlation.CorrelationId, clock.GetUtcNow()));
             await db.SaveChangesAsync(cancellationToken);
         }

@@ -26,6 +26,7 @@ public sealed record DocumentDetailDto(
     int? Sequence,
     Guid? IssuerDepartmentId,
     string? AttachmentContext,
+    Guid? ReplacesDocumentId,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     string RowVersion) : IVersionedDto;

@@ -90,6 +90,15 @@ public sealed class RecordingAccessDeniedRecorder : IAccessDeniedRecorder
         Records.Add((resource, permissionCode));
         return Task.CompletedTask;
     }
+
+    /// <summary>LN-C17: lượt "ngoài phạm vi" (hồ sơ có thật, API trả 404).</summary>
+    public List<(string Resource, Guid ResourceId, string Permission)> OutOfScope { get; } = [];
+
+    public Task RecordOutOfScopeAsync(string resource, Guid resourceId, string permissionCode, CancellationToken cancellationToken = default)
+    {
+        OutOfScope.Add((resource, resourceId, permissionCode));
+        return Task.CompletedTask;
+    }
 }
 
 public sealed class FakeEmailSender : IEmailSender
@@ -380,6 +389,26 @@ public sealed class TestApp : IDisposable
         return events.Count;
     }
 
+    /// <summary>Giả lập Worker cho một bộ xử lý Outbox bất kỳ: chạy mọi việc Pending đúng loại sự kiện của bộ xử lý, ghi kết quả. Trả số việc.</summary>
+    public async Task<int> RunOutboxAsync<THandler>() where THandler : class, Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler
+    {
+        var type = await WithScope(sp => Task.FromResult(ActivatorUtilities.CreateInstance<THandler>(sp).EventType));
+        var events = await Sys(db => db.OutboxEvents.Where(e => e.State == "Pending" && e.Payload.Contains("\"eventType\":\"" + type + "\"")).ToListAsync());
+        foreach (var e in events)
+        {
+            var message = new Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent(e.Id, e.CompanyId, e.SourceType, e.SourceId, e.Payload,
+                e.CreatedAt, e.CreatedByUserId);
+            var result = await WithScope(sp => ActivatorUtilities.CreateInstance<THandler>(sp).HandleAsync(message, CancellationToken.None));
+            await Sys(async db =>
+            {
+                var row = await db.OutboxEvents.SingleAsync(x => x.Id == e.Id);
+                db.Entry(row).Property(x => x.State).CurrentValue = result.ToString();
+                return await db.SaveChangesAsync();
+            });
+        }
+        return events.Count;
+    }
+
     /// <summary>Giả lập Worker: chuyển sự kiện "người dùng Zalo chia sẻ thông tin" cho CRM (tự gắn người liên hệ trùng số – 2026-11-23).</summary>
     public async Task<int> RunZaloUserInfoOutboxAsync()
     {
@@ -406,6 +435,9 @@ public sealed class TestApp : IDisposable
     /// <summary>Dịch vụ email giả: ghi thư đã gửi, trả kết quả lần lượt theo <see cref="FakeEmailSender.Results"/>.</summary>
     public FakeEmailSender Email { get; } = new();
 
+    /// <summary>Cấu hình Outbox mà <see cref="RunEmailOutboxAsync"/> giả lập (cửa sổ thử lại – A7).</summary>
+    public Ems.BuildingBlocks.Infrastructure.Outbox.OutboxOptions OutboxSettings { get; } = new();
+
     /// <summary>
     /// Giả lập Worker gửi thư: chạy bộ gửi thật (EmailDispatcher) cho mọi việc EmailMessageQueued đã tới hạn đang Pending/Retry;
     /// cập nhật trạng thái Outbox như OutboxProcessor (Retry → đặt lại hạn = bây giờ để lần chạy sau nhận tiếp).
@@ -419,8 +451,20 @@ public sealed class TestApp : IDisposable
         {
             var message = new Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent(e.Id, e.CompanyId, e.SourceType, e.SourceId, e.Payload,
                 e.CreatedAt, e.CreatedByUserId);
-            var outcome = await WithScope(sp => new Ems.Modules.Communication.Infrastructure.Sending.EmailMessageQueuedHandler(
-                sp.GetRequiredService<Ems.Modules.Communication.Application.Sending.EmailDispatcher>()).HandleAsync(message, CancellationToken.None));
+            var outcome = await WithScope(async sp =>
+            {
+                var handler = new Ems.Modules.Communication.Infrastructure.Sending.EmailMessageQueuedHandler(
+                    sp.GetRequiredService<Ems.Modules.Communication.Application.Sending.EmailDispatcher>());
+                var result = await handler.HandleAsync(message, CancellationToken.None);
+                // Như OutboxProcessor (A7): hết cửa sổ thử lại tính từ giờ hẹn → Failed và báo bộ xử lý đưa thư về trạng thái cuối.
+                if (result == Ems.BuildingBlocks.Infrastructure.Outbox.OutboxHandleResult.Retry
+                    && Ems.BuildingBlocks.Infrastructure.Outbox.OutboxRetryWindow.IsExhausted(message, now, OutboxSettings))
+                {
+                    await handler.OnRetryExhaustedAsync(message, CancellationToken.None);
+                    result = Ems.BuildingBlocks.Infrastructure.Outbox.OutboxHandleResult.Failed;
+                }
+                return result;
+            });
             await Sys(async db =>
             {
                 var row = await db.OutboxEvents.SingleAsync(x => x.Id == e.Id);

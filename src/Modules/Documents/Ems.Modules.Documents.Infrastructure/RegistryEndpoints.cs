@@ -53,7 +53,7 @@ internal static class RegistryEndpoints
                 {
                     await using var content = file.OpenReadStream();
                     var detail = new SaveDocumentDetailRequest(f.DepartmentId ?? Guid.Empty, f.DocumentTypeId ?? Guid.Empty, f.Direction ?? "", f.Number,
-                        f.DocumentDate, f.ReceivedDate, f.Urgency ?? "Normal", f.Counterparty, f.Summary);
+                        f.DocumentDate, f.ReceivedDate, f.Urgency ?? "Normal", f.Counterparty, f.Summary, f.ReplacesDocumentId);
                     return (await sender.Send(new CreateRegisteredDocumentCommand(f.Code, f.Name ?? "", f.Classification ?? "", detail, file.FileName, content,
                         f.EffectiveFrom, f.EffectiveTo), ct)).ToCreated(http, x => $"{ModuleExtensions.ApiPrefix}/Document_Registry/{x.Document.Id}");
                 })
@@ -197,6 +197,7 @@ internal sealed class RegistryCreateForm
     [FromForm(Name = "receivedDate")] public DateOnly? ReceivedDate { get; init; }
     [FromForm(Name = "urgency")] public string? Urgency { get; init; }
     [FromForm(Name = "counterparty")] public string? Counterparty { get; init; }
+    [FromForm(Name = "replacesDocumentId")] public Guid? ReplacesDocumentId { get; init; }
     [FromForm(Name = "summary")] public string? Summary { get; init; }
     [FromForm(Name = "effectiveFrom")] public DateOnly? EffectiveFrom { get; init; }
     [FromForm(Name = "effectiveTo")] public DateOnly? EffectiveTo { get; init; }

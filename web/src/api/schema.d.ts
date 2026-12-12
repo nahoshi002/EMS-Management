@@ -30156,6 +30156,8 @@ export interface components {
             /** Format: uuid */
             issuerDepartmentId: null | string;
             attachmentContext: null | string;
+            /** Format: uuid */
+            replacesDocumentId: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -34150,6 +34152,8 @@ export interface components {
             urgency: string;
             counterparty: null | string;
             summary: null | string;
+            /** Format: uuid */
+            replacesDocumentId?: null | string;
         };
         SaveDocumentRequest: {
             code: string;

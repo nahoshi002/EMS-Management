@@ -57,6 +57,9 @@ public sealed partial class DocumentDetail : CompanyEntity
 
     /// <summary>Document_Detail_Attachment_Context · nvarchar(50) · không bắt buộc. Nơi đính kèm đã tạo văn bản (TN-12) – trống nếu tạo ở Sổ văn bản</summary>
     public string? AttachmentContext { get; private set; }
+
+    /// <summary>Replaces_Document_ID · uniqueidentifier · không bắt buộc · FK · → Document. Văn bản cũ bị văn bản này thay thế (LN-C15) – phát hành văn bản này thì văn bản cũ chuyển Bị thay thế</summary>
+    public Guid? ReplacesDocumentId { get; private set; }
 }
 
 /// <summary>Document_Detail_Direction. Văn bản đến / đi / nội bộ.</summary>

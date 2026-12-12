@@ -178,7 +178,9 @@
         { "name": "Document_Detail_Retention_Until", "type": "date", "required": false, "meaning": "Hạn lưu (trống = vĩnh viễn)" },
         { "name": "Document_Detail_Sequence", "type": "int", "required": false, "meaning": "Số thứ tự tự động trong sổ của đơn vị ban hành (TN-12) – cấp lúc phát hành" },
         { "name": "Issuer_Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Đơn vị ban hành của số tự động (TN-12); trống = bệnh viện" },
-        { "name": "Document_Detail_Attachment_Context", "type": "nvarchar(50)", "required": false, "meaning": "Nơi đính kèm đã tạo văn bản (TN-12) – trống nếu tạo ở Sổ văn bản" }
+        { "name": "Document_Detail_Attachment_Context", "type": "nvarchar(50)", "required": false, "meaning": "Nơi đính kèm đã tạo văn bản (TN-12) – trống nếu tạo ở Sổ văn bản" },
+        // LN-C15 (chốt 2026-12-12): văn bản thay thế liên kết bản cũ; phát hành bản mới tự chuyển bản cũ sang Superseded.
+        { "name": "Replaces_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Văn bản cũ bị văn bản này thay thế (LN-C15) – phát hành văn bản này thì văn bản cũ chuyển Bị thay thế" }
       ]
     },
     {

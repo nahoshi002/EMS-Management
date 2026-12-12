@@ -159,4 +159,10 @@ public sealed class EmailMessageQueuedHandler(EmailDispatcher dispatcher) : IOut
             _ => OutboxHandleResult.NeedsReconciliation,
         };
     }
+
+    /// <summary>A7: hết cửa sổ thử lại → thư Failed (hoặc Unknown nếu đang gửi dở) để đợt gửi kết thúc được; không gửi lại.</summary>
+    public async Task OnRetryExhaustedAsync(ClaimedOutboxEvent message, CancellationToken cancellationToken)
+    {
+        if (message.ReadData<Payload>() is { } data) await dispatcher.GiveUpAsync(data.MessageId, cancellationToken);
+    }
 }

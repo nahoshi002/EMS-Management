@@ -52,7 +52,9 @@ internal sealed class GetDocumentHandler(DocumentAccess access) : IQueryHandler<
     {
         var document = await (await access.VisibleAsync(DocumentPermissions.Read, cancellationToken)).AsNoTracking()
             .Where(d => d.Id == query.Id).Select(DocumentMappings.Projection).FirstOrDefaultAsync(cancellationToken);
-        return document is null ? CommonErrors.NotFound(nameof(Document)) : document;
+        if (document is not null) return document;
+        await access.NoteOutOfScopeAsync(query.Id, cancellationToken); // LN-C17
+        return CommonErrors.NotFound(nameof(Document));
     }
 }
 

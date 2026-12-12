@@ -108,6 +108,16 @@ public sealed partial class DocumentDetail
         RetentionUntil = type.RetentionYears is { } years ? (documentDate ?? today).AddYears(years) : null;
     }
 
+    /// <summary>
+    /// LN-C15 (chốt 2026-12-12): văn bản này thay thế văn bản cũ <paramref name="replacedDocumentId"/> (null = bỏ liên kết). Không tự thay thế chính mình.
+    /// Phát hành văn bản này thì văn bản cũ tự chuyển Bị thay thế (tầng ứng dụng, cùng giao dịch).
+    /// </summary>
+    public void SetReplaces(Guid? replacedDocumentId)
+    {
+        Guard.Against(replacedDocumentId is { } old && (old == Guid.Empty || old == DocumentId), RegistryErrors.ReplacesSelf);
+        ReplacesDocumentId = replacedDocumentId;
+    }
+
     /// <summary>Ghi nơi đính kèm đã tạo văn bản (TN-12) – văn bản tạo từ biểu mẫu nghiệp vụ được tự phát hành sau khi duyệt.</summary>
     public void MarkAttachment(string context) => AttachmentContext = Guard.Required(context, "context", 50);
 
@@ -198,12 +208,15 @@ public sealed partial class DocumentAssignment
     {
         Guard.Against((employeeId is null) == (departmentId is null), RegistryErrors.OneTarget);
         Guard.Against(dueDate is not null && dueDate < today, RegistryErrors.DueInPast);
-        return new DocumentAssignment
+        var assignment = new DocumentAssignment
         {
             CompanyId = Guard.Required(companyId, "companyId"), DocumentId = Guard.Required(documentId, "documentId"), EmployeeId = employeeId,
             DepartmentId = departmentId, Instruction = Guard.Required(instruction, "instruction", 2000).Trim(), DueDate = dueDate,
             Status = DocumentAssignmentStatus.Open,
         };
+        // B4 (SQ11, AC08): thông báo người được giao ghi qua Outbox cùng giao dịch – lưu lỗi thì không có thông báo mồ côi, lưu được thì không mất thông báo.
+        assignment.Raise(new DocumentAssigned(documentId, employeeId, departmentId));
+        return assignment;
     }
 
     public bool IsOverdue(DateOnly today) => Status == DocumentAssignmentStatus.Open && DueDate is { } due && due < today;
@@ -230,16 +243,25 @@ public sealed partial class DocumentReadRequirement
     public static DocumentReadRequirement Create(Guid companyId, Guid documentId, Guid versionId, Guid? employeeId, Guid? departmentId, DateOnly? dueDate)
     {
         Guard.Against((employeeId is null) == (departmentId is null), RegistryErrors.OneTarget);
-        return new DocumentReadRequirement
+        var requirement = new DocumentReadRequirement
         {
             CompanyId = Guard.Required(companyId, "companyId"), DocumentId = Guard.Required(documentId, "documentId"),
             DocumentVersionId = Guard.Required(versionId, "documentVersionId"), EmployeeId = employeeId, DepartmentId = departmentId, DueDate = dueDate,
             Status = DocumentReadRequirementStatus.Open,
         };
+        // B4 (AC08 "Giao xử lý hoặc xác nhận đã đọc"): thông báo qua Outbox cùng giao dịch.
+        requirement.Raise(new DocumentReadRequested(documentId, versionId, employeeId, departmentId));
+        return requirement;
     }
 
     public void Cancel() => Status = DocumentReadRequirementStatus.Cancelled;
 }
+
+/// <summary>Giao xử lý văn bản (FR-DOC-003). Mã việc giao = nguồn của sự kiện Outbox. Worker báo người/đơn vị được giao (B4).</summary>
+public sealed record DocumentAssigned(Guid DocumentId, Guid? EmployeeId, Guid? DepartmentId) : DomainEvent;
+
+/// <summary>Yêu cầu xác nhận đã đọc một phiên bản (FR-DOC-008). Mã yêu cầu = nguồn của sự kiện Outbox. Worker báo người phải đọc (B4).</summary>
+public sealed record DocumentReadRequested(Guid DocumentId, Guid DocumentVersionId, Guid? EmployeeId, Guid? DepartmentId) : DomainEvent;
 
 public static class RegistryErrors
 {
@@ -265,4 +287,11 @@ public static class RegistryErrors
     public static readonly Error AssignmentClosed = Error.Conflict("DOC_ASSIGNMENT_CLOSED", "Việc giao xử lý đã hoàn thành hoặc đã hủy.");
     public static readonly Error NotAssignee = Error.Forbidden("DOC_NOT_ASSIGNEE", "Chỉ người hoặc đơn vị được giao mới báo kết quả.");
     public static readonly Error NoPublishedVersion = Error.BusinessRule("DOC_NO_VERSION_TO_READ", "Văn bản chưa có phiên bản tệp để yêu cầu đọc.");
+    public static readonly Error NoEffectiveVersion = Error.BusinessRule("DOC_NO_EFFECTIVE_VERSION",
+        "Văn bản không có phiên bản đang hiệu lực hôm nay để yêu cầu đọc.");
+    public static readonly Error ReplacesSelf = Error.Validation("replacesDocumentId", "Văn bản không thể thay thế chính nó.");
+    public static readonly Error ReplacedNotPublished = Error.BusinessRule("DOC_REPLACED_NOT_PUBLISHED",
+        "Văn bản bị thay thế phải đang ở trạng thái Đã phát hành.");
+    public static readonly Error ReplacedAlreadyLinked = Error.Conflict("DOC_REPLACED_ALREADY_LINKED",
+        "Văn bản này đã được một văn bản khác chọn thay thế.");
 }

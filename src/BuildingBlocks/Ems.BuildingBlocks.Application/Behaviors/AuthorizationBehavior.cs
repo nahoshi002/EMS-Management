@@ -14,7 +14,8 @@ namespace Ems.BuildingBlocks.Application.Behaviors;
 public sealed class AuthorizationBehavior<TRequest, TResponse>(
     ICurrentUser currentUser,
     IPermissionService permissionService,
-    IAccessDeniedRecorder accessDeniedRecorder)
+    IAccessDeniedRecorder accessDeniedRecorder,
+    IScopeDenials scopeDenials)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
     where TResponse : Result
@@ -47,6 +48,10 @@ public sealed class AuthorizationBehavior<TRequest, TResponse>(
             return ResultFactory.Failure<TResponse>(CommonErrors.Forbidden);
         }
 
-        return await next();
+        var response = await next();
+        // LN-C17 (AC12): hồ sơ có thật nhưng ngoài phạm vi → vẫn 404, ghi "Access_Denied" một lần cho yêu cầu.
+        if (response.IsFailure && response.Error.Type == ErrorType.NotFound && scopeDenials.TakeUnrecorded() is { } denied)
+            await accessDeniedRecorder.RecordOutOfScopeAsync(denied.ResourceType, denied.ResourceId, string.Join(",", RequiredPermissions), cancellationToken);
+        return response;
     }
 }

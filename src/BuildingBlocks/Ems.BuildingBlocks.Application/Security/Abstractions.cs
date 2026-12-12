@@ -55,6 +55,41 @@ public interface IResourceAccessProvider
 public interface IAccessDeniedRecorder
 {
     Task RecordAsync(string resource, string permissionCode, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// LN-C17: hồ sơ có thật nhưng ngoài phạm vi quyền (API vẫn trả 404 như không tồn tại) → ghi "Access_Denied" kèm mã hồ sơ. Mặc định ghi như
+    /// <see cref="RecordAsync"/>.
+    /// </summary>
+    Task RecordOutOfScopeAsync(string resource, Guid resourceId, string permissionCode, CancellationToken cancellationToken = default) =>
+        RecordAsync(resource, permissionCode, cancellationToken);
+}
+
+/// <summary>
+/// LN-C17 (chốt 2026-12-12, AC12 "Từ chối và ghi nhật ký"): lớp kiểm phạm vi của phân hệ báo hồ sơ có thật nhưng ngoài phạm vi; bộ kiểm quyền của pipeline
+/// ghi một dòng "Access_Denied" cho cả yêu cầu khi use case trả 404 (phản hồi giữ 404 – không lộ hồ sơ tồn tại). Một yêu cầu (scope) ghi tối đa một lần.
+/// </summary>
+public interface IScopeDenials
+{
+    /// <summary>Ghi nhận hồ sơ <paramref name="resourceId"/> loại <paramref name="resourceType"/> (tên thực thể sổ 06) có thật nhưng ngoài phạm vi.</summary>
+    void OutOfScope(string resourceType, Guid resourceId);
+
+    /// <summary>Lấy lượt chưa ghi nhật ký (đầu tiên) và đánh dấu đã ghi; null nếu không có hoặc yêu cầu này đã ghi.</summary>
+    (string ResourceType, Guid ResourceId)? TakeUnrecorded();
+}
+
+public sealed class ScopeDenials : IScopeDenials
+{
+    private (string ResourceType, Guid ResourceId)? _first;
+    private bool _recorded;
+
+    public void OutOfScope(string resourceType, Guid resourceId) => _first ??= (resourceType, resourceId);
+
+    public (string ResourceType, Guid ResourceId)? TakeUnrecorded()
+    {
+        if (_recorded || _first is null) return null;
+        _recorded = true;
+        return _first;
+    }
 }
 
 /// <summary>Mã tương quan của yêu cầu, ghi vào log và Audit_Log_Correlation_ID (NFR-OPS-002).</summary>

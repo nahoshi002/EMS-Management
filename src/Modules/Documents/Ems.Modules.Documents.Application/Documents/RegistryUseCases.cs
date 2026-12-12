@@ -284,7 +284,9 @@ internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser curr
         if (check.IsFailure) return check.Error;
         var detail = await db.DocumentDetails.FirstOrDefaultAsync(x => x.DocumentId == document.Id, cancellationToken);
         // Sau khi duyệt (chưa phát hành) vẫn ghi được số, ngày, nơi nhận… – văn bản đi thường lấy số lúc ban hành; loại và đơn vị thì khóa theo bản đã duyệt.
-        if (!document.IsDraft && (detail is null || detail.DocumentTypeId != command.Detail.DocumentTypeId || detail.DepartmentId != command.Detail.DepartmentId))
+        // LN-C15: văn bản được thay thế cũng khóa theo bản đã duyệt.
+        if (!document.IsDraft && (detail is null || detail.DocumentTypeId != command.Detail.DocumentTypeId || detail.DepartmentId != command.Detail.DepartmentId
+                                  || detail.ReplacesDocumentId != command.Detail.ReplacesDocumentId))
             return DocumentErrors.NotEditable;
         if (detail is null) db.DocumentDetails.Add(detail = DocumentDetail.Create(currentUser.CompanyId, document.Id));
         Apply(detail, check.Value, command.Detail);
@@ -294,9 +296,31 @@ internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser curr
         return (await EnrichAsync([(document, detail)], cancellationToken))[0];
     }
 
-    private void Apply(DocumentDetail detail, DocumentType type, SaveDocumentDetailRequest r) =>
+    private void Apply(DocumentDetail detail, DocumentType type, SaveDocumentDetailRequest r)
+    {
         detail.Set(type, r.DepartmentId, Enum.Parse<DocumentDetailDirection>(r.Direction), r.Number, r.DocumentDate, r.ReceivedDate,
             Enum.Parse<DocumentDetailUrgency>(r.Urgency), r.Counterparty, r.Summary, people.Today);
+        detail.SetReplaces(r.ReplacesDocumentId);
+    }
+
+    /// <summary>
+    /// LN-C15: văn bản bị thay thế phải trong phạm vi xem của người gọi, đang Đã phát hành, khác văn bản này và chưa được văn bản khác (chưa phát hành)
+    /// chọn thay thế – hai văn bản không cùng thay một bản cũ.
+    /// </summary>
+    private async Task<Error?> CheckReplacesAsync(Guid? documentId, Guid? replacesId, CancellationToken cancellationToken)
+    {
+        if (replacesId is not { } oldId) return null;
+        if (oldId == documentId) return RegistryErrors.ReplacesSelf;
+        var old = await access.FindAsync(DocumentPermissions.Read, oldId, cancellationToken);
+        if (old is null) return CommonErrors.ReferenceNotFound(nameof(Document), "replacesDocumentId");
+        if (old.Status != DocumentStatus.Published) return RegistryErrors.ReplacedNotPublished;
+        var pending = db.Documents.Where(d => d.Status == DocumentStatus.Draft || d.Status == DocumentStatus.Reviewed || d.Status == DocumentStatus.Signed)
+            .Select(d => d.Id);
+        if (await db.DocumentDetails.AnyAsync(x => x.ReplacesDocumentId == oldId && x.DocumentId != documentId && pending.Contains(x.DocumentId),
+                cancellationToken))
+            return RegistryErrors.ReplacedAlreadyLinked;
+        return null;
+    }
 
     /// <summary>Loại đang dùng, đơn vị tồn tại và trong phạm vi người gọi, số không trùng trong sổ (loại × hướng) và năm.</summary>
     private async Task<Result<DocumentType>> CheckDetailAsync(Guid? documentId, SaveDocumentDetailRequest r, string permission, CancellationToken cancellationToken)
@@ -315,6 +339,7 @@ internal sealed class RegistryHandlers(IDocumentsDbContext db, ICurrentUser curr
                                                        && x.DocumentId != documentId, cancellationToken))
                 return RegistryErrors.NumberTaken;
         }
+        if (await CheckReplacesAsync(documentId, r.ReplacesDocumentId, cancellationToken) is { } replaces) return replaces;
         return type;
     }
 
@@ -377,7 +402,7 @@ public sealed record CompleteAssignmentCommand(Guid AssignmentId, string Result)
 public sealed record CancelAssignmentCommand(Guid AssignmentId, string Reason) : ICommand<AssignmentViewDto>;
 
 internal sealed class AssignmentHandlers(IDocumentsDbContext db, ICurrentUser currentUser, IPermissionService permissions, DocumentAccess access,
-    DocumentPeople people, INotificationPublisher notifications, TimeProvider clock) :
+    DocumentPeople people, TimeProvider clock) :
     IQueryHandler<ListAssignmentsQuery, IReadOnlyList<AssignmentViewDto>>, IQueryHandler<ListMyAssignmentsQuery, IReadOnlyList<AssignmentViewDto>>,
     ICommandHandler<AssignDocumentCommand, AssignmentViewDto>, ICommandHandler<CompleteAssignmentCommand, AssignmentViewDto>,
     ICommandHandler<CancelAssignmentCommand, AssignmentViewDto>
@@ -411,12 +436,9 @@ internal sealed class AssignmentHandlers(IDocumentsDbContext db, ICurrentUser cu
         if (r.EmployeeId is { } e && !await people.EmployeeExistsAsync(e, cancellationToken)) return CommonErrors.ReferenceNotFound("Employee", "employeeId");
         if (r.DepartmentId is { } d && !await people.DepartmentExistsAsync(d, cancellationToken)) return CommonErrors.ReferenceNotFound("Department", "departmentId");
         var assignment = DocumentAssignment.Create(currentUser.CompanyId, document.Id, r.EmployeeId, r.DepartmentId, r.Instruction ?? "", r.DueDate, people.Today);
+        // B4: thông báo người được giao đi qua Outbox (sự kiện DocumentAssigned) trong cùng lần lưu – DocumentNotifier tạo thông báo.
         db.DocumentAssignments.Add(assignment);
         await db.SaveChangesAsync(cancellationToken);
-        var users = await people.UsersAsync(r.EmployeeId is { } emp ? [emp] : [], r.DepartmentId is { } dep ? [dep] : [], cancellationToken);
-        if (users.Count > 0)
-            await notifications.PublishAsync(NotificationRequest.Localized(users, "Document", document.Id, () => Texts.F("Được giao xử lý văn bản {0}: {1}", document.Code, document.Name),
-                $"DOC_ASSIGN:{assignment.Id:N}"), cancellationToken);
         return (await ViewAsync([assignment], cancellationToken))[0];
     }
 
@@ -479,8 +501,7 @@ public sealed record RequireReadCommand(Guid DocumentId, RequireReadRequest Requ
 [RequirePermission(DocumentPermissions.ReadRequirementManage)]
 public sealed record CancelReadRequirementCommand(Guid RequirementId) : ICommand<bool>;
 
-internal sealed class ReadRequirementHandlers(IDocumentsDbContext db, ICurrentUser currentUser, DocumentAccess access, DocumentPeople people,
-    INotificationPublisher notifications) :
+internal sealed class ReadRequirementHandlers(IDocumentsDbContext db, ICurrentUser currentUser, DocumentAccess access, DocumentPeople people) :
     IQueryHandler<ListReadRequirementsQuery, IReadOnlyList<ReadRequirementViewDto>>, IQueryHandler<ListMyReadsQuery, IReadOnlyList<MyReadDto>>,
     ICommandHandler<RequireReadCommand, IReadOnlyList<ReadRequirementViewDto>>, ICommandHandler<CancelReadRequirementCommand, bool>
 {
@@ -513,9 +534,11 @@ internal sealed class ReadRequirementHandlers(IDocumentsDbContext db, ICurrentUs
         var document = await access.FindAsync(DocumentPermissions.Read, command.DocumentId, cancellationToken);
         if (document is null) return CommonErrors.NotFound(nameof(Document));
         if (document.Status != DocumentStatus.Published) return Error.BusinessRule("DOC_NOT_PUBLISHED", "Chỉ yêu cầu đọc văn bản đã phát hành.");
-        var version = await db.DocumentVersions.AsNoTracking().Where(v => v.DocumentId == document.Id).OrderByDescending(v => v.VersionNumber)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (version is null) return RegistryErrors.NoPublishedVersion;
+        var versions = await db.DocumentVersions.AsNoTracking().Where(v => v.DocumentId == document.Id).ToListAsync(cancellationToken);
+        if (versions.Count == 0) return RegistryErrors.NoPublishedVersion;
+        // B5 (FR-DOC-004, FR-DOC-008): yêu cầu đọc nhắm bản đang hiệu lực hôm nay, không phải bản số lớn nhất (có thể chưa tới ngày hiệu lực).
+        var version = DocumentVersionRules.CurrentOn(versions, people.Today);
+        if (version is null) return RegistryErrors.NoEffectiveVersion;
         var employees = (command.Request.EmployeeIds ?? []).Distinct().ToList();
         var departments = (command.Request.DepartmentIds ?? []).Distinct().ToList();
         if (employees.Count + departments.Count == 0) return RegistryErrors.OneTarget;
@@ -531,12 +554,9 @@ internal sealed class ReadRequirementHandlers(IDocumentsDbContext db, ICurrentUs
             .Select(e => DocumentReadRequirement.Create(currentUser.CompanyId, document.Id, version.Id, e, null, command.Request.DueDate))
             .Concat(departments.Where(d => existing.All(x => x.DepartmentId != d))
                 .Select(d => DocumentReadRequirement.Create(currentUser.CompanyId, document.Id, version.Id, null, d, command.Request.DueDate))).ToList();
+        // B4: mỗi yêu cầu mới phát sự kiện DocumentReadRequested → thông báo qua Outbox trong cùng lần lưu.
         db.DocumentReadRequirements.AddRange(created);
         await db.SaveChangesAsync(cancellationToken);
-        var users = await people.UsersAsync(employees, departments, cancellationToken);
-        if (users.Count > 0)
-            await notifications.PublishAsync(NotificationRequest.Localized(users, "Document", document.Id,
-                () => Texts.F("Đề nghị đọc và xác nhận văn bản {0}: {1}", document.Code, document.Name), $"DOC_READ:{version.Id:N}"), cancellationToken);
         return Result.Success(await ViewAsync(existing.Concat(created).ToList(), cancellationToken));
     }
 

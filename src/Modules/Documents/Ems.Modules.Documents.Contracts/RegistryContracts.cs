@@ -37,8 +37,9 @@ public sealed record AttachmentUploadResultDto(RegistryEntryDto Entry, string Ou
 /// <paramref name="Direction"/>: Incoming / Outgoing / Internal; <paramref name="Urgency"/>: Normal / Urgent / Flash. Số nhập tay – không trùng trong sổ
 /// (loại × hướng) và năm của ngày văn bản. Văn bản đến cần số, ngày văn bản và nơi gửi.
 /// </summary>
+/// <param name="ReplacesDocumentId">LN-C15: văn bản đã phát hành mà văn bản này thay thế; phát hành văn bản này thì văn bản cũ tự chuyển Bị thay thế.</param>
 public sealed record SaveDocumentDetailRequest(Guid DepartmentId, Guid DocumentTypeId, string Direction, string? Number, DateOnly? DocumentDate,
-    DateOnly? ReceivedDate, string Urgency, string? Counterparty, string? Summary);
+    DateOnly? ReceivedDate, string Urgency, string? Counterparty, string? Summary, Guid? ReplacesDocumentId = null);
 
 /// <summary>Một dòng của sổ văn bản: văn bản, thông tin đến/đi (null = văn bản cũ chưa phân loại), tên loại/đơn vị, tệp hiện tại, việc đang xử lý.</summary>
 public sealed record RegistryEntryDto(DocumentDto Document, DocumentDetailDto? Detail, string? TypeName, string? TypeSymbol, string? DepartmentName,

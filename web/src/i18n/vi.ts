@@ -858,6 +858,8 @@ export const vi = {
     counterpartyOut: 'Nơi nhận',
     counterparty: 'Nơi gửi / nhận',
     summary: 'Trích yếu',
+    replaces: 'Thay thế văn bản',
+    replacesHint: 'Khi phát hành văn bản này, văn bản được chọn tự chuyển sang Bị thay thế.',
     name: 'Tên / tiêu đề',
     retentionUntil: 'Hạn lưu',
     forever: 'Vĩnh viễn',
