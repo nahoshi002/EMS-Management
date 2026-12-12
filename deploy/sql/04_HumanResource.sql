@@ -922,3 +922,111 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055252_HiringTasksAndOffboardingClosure'
+)
+BEGIN
+    CREATE TABLE [Human_Resource].[Employee_Hiring_Task] (
+        [Employee_Hiring_Task_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Owner_User_ID] uniqueidentifier NOT NULL,
+        [Employee_Hiring_Task_Type] nvarchar(30) NOT NULL,
+        [Employee_Hiring_Task_Due_Date] date NULL,
+        [Employee_Hiring_Task_Status] nvarchar(30) NOT NULL,
+        [Evidence_Document_ID] uniqueidentifier NULL,
+        [Employee_Hiring_Task_Created_At] datetimeoffset NOT NULL,
+        [Employee_Hiring_Task_Created_By_User_ID] uniqueidentifier NULL,
+        [Employee_Hiring_Task_Updated_At] datetimeoffset NULL,
+        [Employee_Hiring_Task_Updated_By_User_ID] uniqueidentifier NULL,
+        [Employee_Hiring_Task_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Employee_Hiring_Task] PRIMARY KEY ([Employee_Hiring_Task_ID]),
+        CONSTRAINT [FK_Employee_Hiring_Task_Employee_Company_ID_Employee_ID] FOREIGN KEY ([Company_ID], [Employee_ID]) REFERENCES [Human_Resource].[Employee] ([Company_ID], [Employee_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055252_HiringTasksAndOffboardingClosure'
+)
+BEGIN
+    CREATE TABLE [Human_Resource].[Offboarding_Closure] (
+        [Offboarding_Closure_ID] uniqueidentifier NOT NULL,
+        [Employee_ID] uniqueidentifier NOT NULL,
+        [Employee_Decision_ID] uniqueidentifier NOT NULL,
+        [Offboarding_Closure_Closed_At] datetimeoffset NOT NULL,
+        [Offboarding_Closure_Note] nvarchar(1000) NULL,
+        [Offboarding_Closure_Created_At] datetimeoffset NOT NULL,
+        [Offboarding_Closure_Created_By_User_ID] uniqueidentifier NULL,
+        [Offboarding_Closure_Updated_At] datetimeoffset NULL,
+        [Offboarding_Closure_Updated_By_User_ID] uniqueidentifier NULL,
+        [Offboarding_Closure_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Offboarding_Closure] PRIMARY KEY ([Offboarding_Closure_ID]),
+        CONSTRAINT [FK_Offboarding_Closure_Employee_Company_ID_Employee_ID] FOREIGN KEY ([Company_ID], [Employee_ID]) REFERENCES [Human_Resource].[Employee] ([Company_ID], [Employee_ID]),
+        CONSTRAINT [FK_Offboarding_Closure_Employee_Decision_Company_ID_Employee_Decision_ID] FOREIGN KEY ([Company_ID], [Employee_Decision_ID]) REFERENCES [Human_Resource].[Employee_Decision] ([Company_ID], [Employee_Decision_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055252_HiringTasksAndOffboardingClosure'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Employee_Hiring_Task_Company_ID_Employee_ID_Employee_Hiring_Task_Type] ON [Human_Resource].[Employee_Hiring_Task] ([Company_ID], [Employee_ID], [Employee_Hiring_Task_Type]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055252_HiringTasksAndOffboardingClosure'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Hiring_Task_Company_ID_Owner_User_ID_Employee_Hiring_Task_Status] ON [Human_Resource].[Employee_Hiring_Task] ([Company_ID], [Owner_User_ID], [Employee_Hiring_Task_Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055252_HiringTasksAndOffboardingClosure'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Hiring_Task_Evidence_Document_ID] ON [Human_Resource].[Employee_Hiring_Task] ([Evidence_Document_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055252_HiringTasksAndOffboardingClosure'
+)
+BEGIN
+    CREATE INDEX [IX_Employee_Hiring_Task_Owner_User_ID] ON [Human_Resource].[Employee_Hiring_Task] ([Owner_User_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055252_HiringTasksAndOffboardingClosure'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Offboarding_Closure_Company_ID_Employee_Decision_ID] ON [Human_Resource].[Offboarding_Closure] ([Company_ID], [Employee_Decision_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055252_HiringTasksAndOffboardingClosure'
+)
+BEGIN
+    CREATE INDEX [IX_Offboarding_Closure_Company_ID_Employee_ID] ON [Human_Resource].[Offboarding_Closure] ([Company_ID], [Employee_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Human_Resource].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055252_HiringTasksAndOffboardingClosure'
+)
+BEGIN
+    INSERT INTO [Human_Resource].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261212055252_HiringTasksAndOffboardingClosure', N'10.0.15');
+END;
+
+COMMIT;
+GO
+

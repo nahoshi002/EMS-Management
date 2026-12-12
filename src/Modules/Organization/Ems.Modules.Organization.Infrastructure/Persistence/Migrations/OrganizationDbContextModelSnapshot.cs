@@ -437,6 +437,106 @@ namespace Ems.Modules.Organization.Infrastructure.Persistence.Migrations
                     b.ToTable("Department", "Organization");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Organization.Domain.OrganizationChangePlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Organization_Change_Plan_ID");
+
+                    b.Property<DateTimeOffset?>("AppliedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Organization_Change_Plan_Applied_At");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Organization_Change_Plan_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Organization_Change_Plan_Created_By_User_ID");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Department_ID");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date")
+                        .HasColumnName("Organization_Change_Plan_Effective_Date");
+
+                    b.Property<string>("NewName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Organization_Change_Plan_New_Name");
+
+                    b.Property<Guid?>("NewParentDepartmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("New_Parent_Department_ID");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("Organization_Change_Plan_Note");
+
+                    b.Property<string>("OldName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Organization_Change_Plan_Old_Name");
+
+                    b.Property<Guid?>("OldParentDepartmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Old_Parent_Department_ID");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("Organization_Change_Plan_Reason");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Organization_Change_Plan_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Organization_Change_Plan_Status");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Organization_Change_Plan_Type");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Organization_Change_Plan_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Organization_Change_Plan_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("NewParentDepartmentId");
+
+                    b.HasIndex("OldParentDepartmentId");
+
+                    b.HasIndex("CompanyId", "Status", "EffectiveDate");
+
+                    b.ToTable("Organization_Change_Plan", "Organization");
+                });
+
             modelBuilder.Entity("Ems.Modules.Organization.Domain.PositionLeadership", b =>
                 {
                     b.Property<Guid>("Id")

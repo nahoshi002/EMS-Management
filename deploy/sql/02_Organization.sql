@@ -271,3 +271,76 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055240_OrganizationChangePlan'
+)
+BEGIN
+    CREATE TABLE [Organization].[Organization_Change_Plan] (
+        [Organization_Change_Plan_ID] uniqueidentifier NOT NULL,
+        [Department_ID] uniqueidentifier NOT NULL,
+        [Organization_Change_Plan_Type] nvarchar(30) NOT NULL,
+        [New_Parent_Department_ID] uniqueidentifier NULL,
+        [Organization_Change_Plan_New_Name] nvarchar(200) NULL,
+        [Organization_Change_Plan_Effective_Date] date NOT NULL,
+        [Organization_Change_Plan_Reason] nvarchar(1000) NOT NULL,
+        [Organization_Change_Plan_Status] nvarchar(30) NOT NULL,
+        [Old_Parent_Department_ID] uniqueidentifier NULL,
+        [Organization_Change_Plan_Old_Name] nvarchar(200) NULL,
+        [Organization_Change_Plan_Applied_At] datetimeoffset NULL,
+        [Organization_Change_Plan_Note] nvarchar(1000) NULL,
+        [Organization_Change_Plan_Created_At] datetimeoffset NOT NULL,
+        [Organization_Change_Plan_Created_By_User_ID] uniqueidentifier NULL,
+        [Organization_Change_Plan_Updated_At] datetimeoffset NULL,
+        [Organization_Change_Plan_Updated_By_User_ID] uniqueidentifier NULL,
+        [Organization_Change_Plan_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Organization_Change_Plan] PRIMARY KEY ([Organization_Change_Plan_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055240_OrganizationChangePlan'
+)
+BEGIN
+    CREATE INDEX [IX_Organization_Change_Plan_Company_ID_Organization_Change_Plan_Status_Organization_Change_Plan_Effective_Date] ON [Organization].[Organization_Change_Plan] ([Company_ID], [Organization_Change_Plan_Status], [Organization_Change_Plan_Effective_Date]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055240_OrganizationChangePlan'
+)
+BEGIN
+    CREATE INDEX [IX_Organization_Change_Plan_Department_ID] ON [Organization].[Organization_Change_Plan] ([Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055240_OrganizationChangePlan'
+)
+BEGIN
+    CREATE INDEX [IX_Organization_Change_Plan_New_Parent_Department_ID] ON [Organization].[Organization_Change_Plan] ([New_Parent_Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055240_OrganizationChangePlan'
+)
+BEGIN
+    CREATE INDEX [IX_Organization_Change_Plan_Old_Parent_Department_ID] ON [Organization].[Organization_Change_Plan] ([Old_Parent_Department_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Organization].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212055240_OrganizationChangePlan'
+)
+BEGIN
+    INSERT INTO [Organization].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261212055240_OrganizationChangePlan', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
