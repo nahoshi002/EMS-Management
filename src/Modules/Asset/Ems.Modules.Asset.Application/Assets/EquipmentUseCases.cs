@@ -210,7 +210,8 @@ internal sealed class EquipmentCommandHandlers(IAssetDbContext db, ICurrentUser 
         var check = await CheckAsync(null, command.TypeId, command.Code, command.Model, command.SerialNumber, command.ItemId, cancellationToken);
         if (check.IsFailure) return check.Error;
 
-        var equipment = Equipment.Create(currentUser.CompanyId, command.TypeId, command.Code, command.Name, command.Model, command.SerialNumber);
+        var equipment = Equipment.Create(currentUser.CompanyId, command.TypeId, command.Code, command.Name, command.Model, command.SerialNumber,
+            command.ItemId); // BR-INV-02: trước đây Item_ID đã kiểm tra nhưng không được lưu
         db.Equipment.Add(equipment);
         await db.SaveChangesAsync(cancellationToken);
         return equipment.ToDto();
@@ -246,7 +247,7 @@ internal sealed class EquipmentCommandHandlers(IAssetDbContext db, ICurrentUser 
                 cancellationToken))
             return AssetErrors.EquipmentHasOpenMaintenance;
 
-        equipment.ChangeTechnicalStatus(command.Status);
+        equipment.ChangeTechnicalStatusManually(command.Status); // B7
         await db.SaveChangesAsync(cancellationToken);
         return equipment.ToDto();
     }

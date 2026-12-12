@@ -126,6 +126,21 @@ public static partial class ModelCatalog
             ["Equipment_Eligibility_Log_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
             ["Equipment_Eligibility_Log_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
         }),
+        ["Asset.Equipment_Origin"] = new("AST", "Nguồn phát sinh hồ sơ thiết bị (vd dòng phiếu nhận hàng PUR): liên kết đa loại không FK, khóa chống tạo trùng theo nguồn + số thứ tự đơn vị", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Equipment_Origin_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Equipment_ID"] = new("Hồ sơ thiết bị được tạo", "Equipment", null, false),
+            ["Equipment_Origin_Source_Type"] = new("Loại hồ sơ nguồn (vd Goods_Receipt_Line)", null, null, false),
+            ["Equipment_Origin_Source_ID"] = new("Định danh hồ sơ nguồn (không FK – kiểm tra ở tầng ứng dụng)", null, null, false),
+            ["Equipment_Origin_Sequence"] = new("Số thứ tự đơn vị trong dòng nguồn (1..số lượng)", null, null, false),
+            ["Equipment_Origin_Reference_ID"] = new("Hồ sơ nguồn cấp trên (vd Goods_Receipt_ID) để tra cứu", null, null, false),
+            ["Equipment_Origin_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Equipment_Origin_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Equipment_Origin_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Equipment_Origin_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Equipment_Origin_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Asset.Equipment_Requirement"] = new("EQC", "Yêu cầu giấy tờ theo thiết bị nhóm và phiên bản", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Equipment_Requirement_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
@@ -1653,6 +1668,19 @@ public static partial class ModelCatalog
             ["Stock_Count_Line_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
             ["Stock_Count_Line_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Stock_Count_Line_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
+        ["Inventory.Stock_Count_Posting_Error"] = new("INV", "Lỗi khi ghi chứng từ điều chỉnh sau duyệt kiểm kê: mã và nội dung lỗi ghi lên đợt kiểm kê để xử lý rồi trình duyệt lại (không xóa, không sửa)", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Stock_Count_Posting_Error_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Stock_Count_ID"] = new("Đợt kiểm kê ghi điều chỉnh bị lỗi", "Stock_Count", null, false),
+            ["Stock_Count_Posting_Error_Code"] = new("Mã lỗi ổn định (vd INV_SERIAL_IN_STOCK)", null, null, false),
+            ["Stock_Count_Posting_Error_Message"] = new("Nội dung lỗi để người kiểm kê xử lý", null, null, false),
+            ["Stock_Count_Posting_Error_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Stock_Count_Posting_Error_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Stock_Count_Posting_Error_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Stock_Count_Posting_Error_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Stock_Count_Posting_Error_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
         ["Inventory.Stock_Lot"] = new("INV", "Lô vật tư", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {

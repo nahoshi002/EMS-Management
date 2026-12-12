@@ -32,6 +32,12 @@ public interface IInventoryModuleApi
     /// (INV chưa có phương pháp tính giá xuất – chốt 2026-11-12).
     /// </summary>
     Task<IReadOnlyList<ProjectConsumptionLine>> GetProjectConsumptionAsync(Guid projectId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// C9 (chốt 2026-12-12): đối chiếu giá trị chênh lệch kiểm kê đã ghi điều chỉnh trong kỳ [from, to] (ngày giờ Việt Nam) cho Tài chính –
+    /// mọi kho của công ty hiện hành, không kiểm tra quyền (phân hệ gọi tự kiểm tra quyền của mình).
+    /// </summary>
+    Task<StockCountReconciliationDto> GetStockCountReconciliationAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
 }
 
 public sealed record ProjectConsumptionLine(Guid ItemId, string ItemCode, string BaseUnit, decimal IssuedQuantity, decimal ReturnedQuantity);
@@ -118,10 +124,27 @@ public sealed record SubmitStockCountRequest(Guid? ResultDocumentId);
 
 public sealed record StockCountLineViewDto(StockCountLineDto Line, string ItemCode, string? LotNumber, decimal? Difference);
 
-public sealed record StockCountDetailDto(StockCountDto Count, IReadOnlyList<StockCountLineViewDto> Lines, Guid? AdjustmentMovementId) : IVersionedDto
+/// <param name="PostingErrors">A9: lỗi ghi điều chỉnh sau duyệt (mới nhất trước) – đợt ở Posting_Failed chờ xử lý rồi trình lại.</param>
+public sealed record StockCountDetailDto(StockCountDto Count, IReadOnlyList<StockCountLineViewDto> Lines, Guid? AdjustmentMovementId,
+    IReadOnlyList<StockCountPostingErrorDto>? PostingErrors = null) : IVersionedDto
 {
     public string RowVersion => Count.RowVersion;
 }
+
+// ---- Đối chiếu chênh lệch kiểm kê cho Tài chính (C9 chốt 2026-12-12: sự kiện + báo cáo đối chiếu, không tự ghi chứng từ) ----
+
+/// <summary>Dòng chênh lệch đã ghi điều chỉnh: số lượng có dấu, đơn giá định giá (bình quân giá nhập đã ghi sổ của vật tư), giá trị.</summary>
+public sealed record StockCountVarianceLineDto(Guid ItemId, string ItemCode, string BaseUnit, Guid? StockLotId, string? LotNumber, decimal Quantity,
+    decimal? UnitPrice, decimal? Value);
+
+/// <summary>Một đợt kiểm kê đã ghi điều chỉnh trong kỳ; <paramref name="HasUnpricedLines"/> = có dòng chưa định giá được (cần đối chiếu tay).</summary>
+public sealed record StockCountReconciliationRowDto(Guid StockCountId, string Number, DateOnly CountDate, Guid WarehouseId, string WarehouseCode,
+    Guid StockMovementId, string MovementNumber, DateTimeOffset PostedAt, decimal IncreaseValue, decimal DecreaseValue, decimal NetValue,
+    bool HasUnpricedLines, IReadOnlyList<StockCountVarianceLineDto> Lines);
+
+/// <summary>Báo cáo đối chiếu chênh lệch kiểm kê kỳ [From, To] (ngày ghi điều chỉnh, giờ Việt Nam).</summary>
+public sealed record StockCountReconciliationDto(DateOnly From, DateOnly To, IReadOnlyList<StockCountReconciliationRowDto> Counts,
+    decimal IncreaseValue, decimal DecreaseValue, decimal NetValue);
 
 // ---- Báo cáo (FR-INV-007, 008, API-INV-06) ----
 

@@ -38,6 +38,10 @@ public sealed class AssetModule : IModule
         services.AddOptions<CertificateReminderOptions>().Bind(configuration.GetSection(CertificateReminderOptions.SectionName));
         // FR-EQC-011: chỉ Worker chạy tác vụ định kỳ (ScheduledJobRunner); API chỉ đăng ký, không chạy.
         services.AddScoped<Ems.BuildingBlocks.Infrastructure.Jobs.IScheduledJob, CertificateReminderJob>();
+        // Outbox (Worker): C8 hồ sơ thiết bị từ phiếu nhận PUR, C10 báo người đặt lịch, C11 báo EQM hồ sơ xử lý giấy bị từ chối.
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, GoodsReceiptEquipmentReceivedHandler>();
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, EquipmentBookingsAffectedHandler>();
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, RecertificationRequestedHandler>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)
@@ -337,7 +341,11 @@ public sealed class AssetModule : IModule
 
         certificates.MapPost("/{id:guid}/Revoke", (Guid id, RevokeEquipmentCertificateRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new RevokeEquipmentCertificateCommand(id, v, body.Reason), ct))
-            .WithSummary("API-EQC-09 · Thu hồi có lý do – lần kiểm tra kế tiếp phản ánh ngay (If-Match)");
+            .WithSummary("API-EQC-09 · Thu hồi có lý do – lần kiểm tra kế tiếp phản ánh ngay; báo người đã đặt lịch (If-Match)");
+
+        certificates.MapPost("/{id:guid}/Cancel", (Guid id, CancelEquipmentCertificateRequest? body, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new CancelEquipmentCertificateCommand(id, v, body?.Reason), ct))
+            .WithSummary("B8 · Hủy giấy nháp đã bị từ chối/không chấp nhận (If-Match) – giữ hồ sơ, không là căn cứ đánh giá");
 
         certificates.MapPost("/{id:guid}/Scopes", async (Guid id, SaveCertificateScopeRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new AddCertificateScopeCommand(id, body.Parameter, body.Range, body.Unit, body.Assessment), ct))

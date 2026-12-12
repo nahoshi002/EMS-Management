@@ -57,6 +57,7 @@ internal sealed class AssignmentHandlers(
     IOrganizationModuleApi organization,
     IHumanResourceModuleApi humanResource,
     ISecurityModuleApi security,
+    Ems.Modules.Asset.Application.Eligibility.EligibilityService eligibility,
     TimeProvider clock) :
     IQueryHandler<ListEquipmentAssignmentsQuery, IReadOnlyList<EquipmentAssignmentDto>>,
     ICommandHandler<CreateEquipmentAssignmentCommand, EquipmentAssignmentDto>,
@@ -92,6 +93,12 @@ internal sealed class AssignmentHandlers(
             command.StartAt, command.EndAt);
         var existing = await db.EquipmentAssignments.Where(a => a.EquipmentId == equipment.Id).ToListAsync(cancellationToken);
         if (AssignmentRules.Overlaps(existing, assignment.Period)) return AssetErrors.AssignmentOverlap;
+        // C10: thiết bị phải kiểm định/hiệu chuẩn → chỉ bàn giao khi Eligible (nhật ký đánh giá lưu cả khi bị chặn).
+        if (!await AssignmentEligibility.IsEligibleAsync(db, eligibility, equipment, command.StartAt, command.EndAt, cancellationToken))
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return AssetErrors.AssignmentNotEligible;
+        }
 
         // Khóa lạc quan trên thiết bị: hai biên bản song song không cùng vượt kiểm tra chồng lấn (FR-AST-003).
         db.LockForUpdate(equipment);
@@ -112,6 +119,17 @@ internal sealed class AssignmentHandlers(
 
         var version = db.CheckAndTrackVersion(assignment, command.RowVersion);
         if (version.IsFailure) return version.Error;
+        // C10 + AGENTS.md quy tắc 4: kiểm tra lại lúc nhận bàn giao (bắt đầu dùng), từ thời điểm nhận thực tế.
+        var equipment = await db.Equipment.FirstAsync(e => e.Id == assignment.EquipmentId, cancellationToken);
+        var from = clock.GetUtcNow() > assignment.StartAt ? clock.GetUtcNow() : assignment.StartAt;
+        if (assignment.EndAt is not { } end || end > from)
+        {
+            if (!await AssignmentEligibility.IsEligibleAsync(db, eligibility, equipment, from, assignment.EndAt, cancellationToken))
+            {
+                await db.SaveChangesAsync(cancellationToken); // chỉ lưu nhật ký đánh giá; biên bản giữ chờ nhận
+                return AssetErrors.AssignmentNotEligible;
+            }
+        }
         assignment.Accept();
         await db.SaveChangesAsync(cancellationToken);
         return assignment.ToDto();
@@ -190,7 +208,7 @@ internal sealed class CompleteMaintenanceRequestValidator : AbstractValidator<Co
     }
 }
 
-internal sealed class MaintenanceHandlers(IAssetDbContext db, ICurrentUser currentUser, AssetAccess access) :
+internal sealed class MaintenanceHandlers(IAssetDbContext db, ICurrentUser currentUser, AssetAccess access, TimeProvider clock) :
     IQueryHandler<ListMaintenanceRequestsQuery, IReadOnlyList<MaintenanceRequestDto>>,
     ICommandHandler<CreateMaintenanceRequestCommand, MaintenanceRequestDto>,
     ICommandHandler<StartMaintenanceRequestCommand, MaintenanceRequestDto>,
@@ -217,6 +235,9 @@ internal sealed class MaintenanceHandlers(IAssetDbContext db, ICurrentUser curre
         if (command.Type == MaintenanceRequestType.Breakdown && equipment.TechnicalStatus == EquipmentTechnicalStatus.Operational)
             equipment.ChangeTechnicalStatus(EquipmentTechnicalStatus.Faulty);
         db.MaintenanceRequests.Add(request);
+        // C10: báo hỏng → báo người đã đặt lịch chưa kết thúc (Outbox, cùng giao dịch).
+        if (command.Type == MaintenanceRequestType.Breakdown)
+            request.RaiseBookingHoldersAlert(await BookingHolders.OpenAsync(db, equipment.Id, clock.GetUtcNow(), cancellationToken));
         await db.SaveChangesAsync(cancellationToken);
         return request.ToDto();
     }

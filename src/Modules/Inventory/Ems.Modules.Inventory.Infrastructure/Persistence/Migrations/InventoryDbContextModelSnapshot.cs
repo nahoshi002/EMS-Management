@@ -18,7 +18,7 @@ namespace Ems.Modules.Inventory.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Inventory")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -585,6 +585,63 @@ namespace Ems.Modules.Inventory.Infrastructure.Persistence.Migrations
                     b.ToTable("Stock_Count_Line", "Inventory");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Inventory.Domain.StockCountPostingError", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Stock_Count_Posting_Error_ID");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Stock_Count_Posting_Error_Code");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Stock_Count_Posting_Error_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Stock_Count_Posting_Error_Created_By_User_ID");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("Stock_Count_Posting_Error_Message");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Stock_Count_Posting_Error_Row_Version");
+
+                    b.Property<Guid>("StockCountId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Stock_Count_ID");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Stock_Count_Posting_Error_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Stock_Count_Posting_Error_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "StockCountId");
+
+                    b.ToTable("Stock_Count_Posting_Error", "Inventory");
+                });
+
             modelBuilder.Entity("Ems.Modules.Inventory.Domain.StockLot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1023,6 +1080,16 @@ namespace Ems.Modules.Inventory.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CompanyId", "StockLotId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("Ems.Modules.Inventory.Domain.StockCountPostingError", b =>
+                {
+                    b.HasOne("Ems.Modules.Inventory.Domain.StockCount", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "StockCountId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Ems.Modules.Inventory.Domain.StockLot", b =>

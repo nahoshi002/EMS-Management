@@ -14,4 +14,12 @@ internal sealed class AssetModuleApi(IAssetDbContext db) : IAssetModuleApi
                      && (a.Status == EquipmentAssignmentStatus.Active || a.Status == EquipmentAssignmentStatus.Pending_Acceptance)
                orderby a.StartAt
                select new HeldEquipmentInfo(a.Id, e.Id, e.Code, e.Name, a.StartAt, a.Status.ToString())).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlySet<Guid>> GetActiveEquipmentTypeIdsAsync(IReadOnlyCollection<Guid> equipmentTypeIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = equipmentTypeIds.Distinct().ToList();
+        return (await db.EquipmentTypes.AsNoTracking().Where(t => ids.Contains(t.Id) && t.PolicyStatus == EquipmentTypePolicyStatus.Active)
+            .Select(t => t.Id).ToListAsync(cancellationToken)).ToHashSet();
+    }
 }

@@ -223,6 +223,15 @@ public sealed class TestApp : IDisposable
         services.AddScoped<Ems.Modules.Inventory.Application.IInventoryDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Inventory.Infrastructure.Persistence.InventoryDbContext>());
         Ems.Modules.Inventory.Application.DependencyInjection.AddInventoryApplication(services);
+        // Bộ xử lý Outbox thật của AST/INV (rà soát 2026-12-11: B9, C8, C10, C11) – chạy qua RunOutboxAsync.
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler,
+            Ems.Modules.Inventory.Infrastructure.StockCountReservationShortageHandler>();
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler,
+            Ems.Modules.Asset.Infrastructure.GoodsReceiptEquipmentReceivedHandler>();
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler,
+            Ems.Modules.Asset.Infrastructure.EquipmentBookingsAffectedHandler>();
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler,
+            Ems.Modules.Asset.Infrastructure.RecertificationRequestedHandler>();
         services.AddDbContext<Ems.Modules.Projects.Infrastructure.Persistence.ProjectsDbContext>(o => o.UseInMemoryDatabase(databaseName, databaseRoot));
         services.AddScoped<Ems.Modules.Projects.Application.IProjectsDbContext>(sp =>
             sp.GetRequiredService<Ems.Modules.Projects.Infrastructure.Persistence.ProjectsDbContext>());
@@ -368,6 +377,33 @@ public sealed class TestApp : IDisposable
 
     public Task<T> Crm<T>(Func<Ems.Modules.Customers.Infrastructure.Persistence.CustomersDbContext, Task<T>> action) =>
         WithScope(sp => action(sp.GetRequiredService<Ems.Modules.Customers.Infrastructure.Persistence.CustomersDbContext>()));
+
+    /// <summary>
+    /// Giả lập Worker cho một loại sự kiện: chạy bộ xử lý Outbox đã đăng ký (IOutboxMessageHandler của phân hệ) cho mọi sự kiện Pending cùng loại,
+    /// rồi đánh dấu Done. Trả số sự kiện đã xử lý.
+    /// </summary>
+    public async Task<int> RunOutboxAsync(string eventType)
+    {
+        var events = await Sys(db => db.OutboxEvents.Where(e => e.State == "Pending" && e.Payload.Contains($"\"{eventType}\"")).ToListAsync());
+        foreach (var e in events)
+        {
+            var message = new Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent(e.Id, e.CompanyId, e.SourceType, e.SourceId, e.Payload,
+                e.CreatedAt, e.CreatedByUserId);
+            if (message.EventType != eventType) continue;
+            await WithScope(async sp =>
+            {
+                var handler = sp.GetServices<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler>().Single(h => h.EventType == eventType);
+                return await handler.HandleAsync(message, CancellationToken.None);
+            });
+            await Sys(async db =>
+            {
+                var row = await db.OutboxEvents.SingleAsync(x => x.Id == e.Id);
+                db.Entry(row).Property(x => x.State).CurrentValue = "Done";
+                return await db.SaveChangesAsync();
+            });
+        }
+        return events.Count;
+    }
 
     /// <summary>Giả lập Worker: chuyển sự kiện "thư tới người liên hệ CRM đã được nhận" cho CRM (FR-CRM-006).</summary>
     public async Task<int> RunContactEmailOutboxAsync()

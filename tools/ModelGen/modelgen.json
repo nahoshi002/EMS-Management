@@ -51,7 +51,7 @@
       "schema": "Asset",
       "entities": [ "Equipment_Type", "Equipment", "Equipment_Assignment", "Maintenance_Request", "Equipment_Booking",
         "Equipment_Requirement", "Equipment_Certificate", "Equipment_Certificate_Scope", "Equipment_Certificate_Document",
-        "Equipment_Eligibility_Log" ]
+        "Equipment_Eligibility_Log", "Equipment_Origin" ]
     },
     {
       // EML – email và thông báo. Outbox_Event (cùng schema) do BuildingBlocks/SharedDbContext sở hữu từ GĐ 1.
@@ -96,7 +96,7 @@
       "module": "Inventory",
       "schema": "Inventory",
       "entities": [ "Item", "Warehouse", "Stock_Lot", "Stock_Movement", "Stock_Movement_Line", "Stock_Reservation", "Stock_Balance", "Stock_Count",
-        "Stock_Count_Line", "Item_Unit_Conversion", "Item_Warehouse_Setting" ]
+        "Stock_Count_Line", "Item_Unit_Conversion", "Item_Warehouse_Setting", "Stock_Count_Posting_Error" ]
     },
     {
       // PRJ – dự án, đề án (chốt 2026-11-12): 4 bảng sổ 06 + 4 bảng mở rộng (mục "extensions").
@@ -259,6 +259,28 @@
         { "name": "Item_Warehouse_Setting_Min_Quantity", "type": "decimal(18,4)", "required": false, "meaning": "Tồn tối thiểu (đơn vị cơ sở)" },
         { "name": "Item_Warehouse_Setting_Near_Expiry_Days", "type": "int", "required": false, "meaning": "Số ngày trước hạn dùng coi là cận hạn" },
         { "name": "Item_Warehouse_Setting_Slow_Moving_Days", "type": "int", "required": false, "meaning": "Số ngày không xuất coi là tồn lâu" }
+      ]
+    },
+    {
+      "module": "INV", "schema": "Inventory", "name": "Stock_Count_Posting_Error",
+      "purpose": "Lỗi khi ghi chứng từ điều chỉnh sau duyệt kiểm kê: mã và nội dung lỗi ghi lên đợt kiểm kê để xử lý rồi trình duyệt lại (không xóa, không sửa)",
+      "decision": "A9 rà soát luồng nghiệp vụ 2026-12-11 (SQ12) – chủ nghiệp vụ duyệt 2026-12-12",
+      "fields": [
+        { "name": "Stock_Count_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Stock_Count", "meaning": "Đợt kiểm kê ghi điều chỉnh bị lỗi" },
+        { "name": "Stock_Count_Posting_Error_Code", "type": "nvarchar(100)", "required": true, "meaning": "Mã lỗi ổn định (vd INV_SERIAL_IN_STOCK)" },
+        { "name": "Stock_Count_Posting_Error_Message", "type": "nvarchar(1000)", "required": true, "meaning": "Nội dung lỗi để người kiểm kê xử lý" }
+      ]
+    },
+    {
+      "module": "AST", "schema": "Asset", "name": "Equipment_Origin",
+      "purpose": "Nguồn phát sinh hồ sơ thiết bị (vd dòng phiếu nhận hàng PUR): liên kết đa loại không FK, khóa chống tạo trùng theo nguồn + số thứ tự đơn vị",
+      "decision": "C8 rà soát luồng nghiệp vụ 2026-12-11 (SQ04, AC03 \"Tạo thiết bị cá thể nếu cần\") – chủ nghiệp vụ chốt 2026-12-12",
+      "fields": [
+        { "name": "Equipment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Equipment", "meaning": "Hồ sơ thiết bị được tạo" },
+        { "name": "Equipment_Origin_Source_Type", "type": "nvarchar(80)", "required": true, "meaning": "Loại hồ sơ nguồn (vd Goods_Receipt_Line)" },
+        { "name": "Equipment_Origin_Source_ID", "type": "uniqueidentifier", "required": true, "meaning": "Định danh hồ sơ nguồn (không FK – kiểm tra ở tầng ứng dụng)" },
+        { "name": "Equipment_Origin_Sequence", "type": "int", "required": true, "meaning": "Số thứ tự đơn vị trong dòng nguồn (1..số lượng)" },
+        { "name": "Equipment_Origin_Reference_ID", "type": "uniqueidentifier", "required": false, "meaning": "Hồ sơ nguồn cấp trên (vd Goods_Receipt_ID) để tra cứu" }
       ]
     },
     {
@@ -1312,8 +1334,8 @@
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-AST-002: người nhận xác nhận (Pending_Acceptance → Active); thu hồi → Returned. FR-AST-003: không hai bàn giao cùng hiệu lực."
     },
     "Maintenance_Request.Maintenance_Request_Type": {
-      "values": [ "Preventive", "Breakdown" ],
-      "note": "TẠM THỜI: sổ 06 \"loại nghiệp vụ theo danh mục\". Preventive = bảo trì phòng ngừa (FR-AST-004); Breakdown = báo hỏng, sửa chữa (FR-AST-005)."
+      "values": [ "Preventive", "Breakdown", "Recertification" ],
+      "note": "TẠM THỜI: sổ 06 \"loại nghiệp vụ theo danh mục\". Preventive = bảo trì phòng ngừa (FR-AST-004); Breakdown = báo hỏng, sửa chữa (FR-AST-005); Recertification = hồ sơ xử lý khi giấy kiểm định/hiệu chuẩn bị từ chối hoặc không được chấp nhận (AC04, C11 chốt 2026-12-12)."
     },
     "Maintenance_Request.Maintenance_Request_Status": {
       "values": [ "Open", "In_Progress", "Completed", "Cancelled" ],
@@ -1344,8 +1366,8 @@
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. SQ05: đúng thiết bị và chấp nhận → Verified; thiếu → Needs_Info (giữ chờ bổ sung); sai → Rejected."
     },
     "Equipment_Certificate.Equipment_Certificate_Lifecycle_Status": {
-      "values": [ "Draft", "Active", "Revoked" ],
-      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Draft → Verify (EQA) → trình duyệt nội bộ (API-EQC-05) → Active; Revoke có hiệu lực cho lần kiểm tra kế tiếp (FR-EQC-008)."
+      "values": [ "Draft", "Active", "Revoked", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Draft → Verify (EQA) → trình duyệt nội bộ (API-EQC-05) → Active; Revoke có hiệu lực cho lần kiểm tra kế tiếp (FR-EQC-008); nháp bị từ chối/không chấp nhận → Cancelled (B8 rà soát 2026-12-11)."
     },
     "Equipment_Eligibility_Log.Equipment_Eligibility_Log_Result": {
       "values": [ "Eligible", "Not_Eligible", "Undetermined" ],
@@ -1500,8 +1522,8 @@
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-INV-005: Open giữ phần còn lại; Consumed = đã xuất đủ; Released = trả phần còn lại."
     },
     "Stock_Count.Stock_Count_Status": {
-      "values": [ "Counting", "Submitted", "Posted", "Cancelled" ],
-      "note": "TẠM THỜI: sổ 06 chưa liệt kê. WF09: lập đợt chụp tồn → đếm → trình SYS → duyệt thì ghi chứng từ điều chỉnh (Posted)."
+      "values": [ "Counting", "Submitted", "Posted", "Cancelled", "Posting_Failed" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. WF09: lập đợt chụp tồn → đếm → trình SYS → duyệt thì ghi chứng từ điều chỉnh (Posted); không chênh lệch → đóng thẳng (C9). Ghi điều chỉnh lỗi sau duyệt → Posting_Failed: ghi lỗi, kho hết cắt số liệu, trình duyệt lại hoặc hủy (A9 rà soát 2026-12-11)."
     },
     "Project.Project_Status": {
       "values": [ "Draft", "Active", "Closed", "Cancelled" ],

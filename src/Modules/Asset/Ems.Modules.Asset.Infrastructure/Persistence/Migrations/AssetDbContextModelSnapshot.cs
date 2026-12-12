@@ -18,7 +18,7 @@ namespace Ems.Modules.Asset.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Asset")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -693,6 +693,74 @@ namespace Ems.Modules.Asset.Infrastructure.Persistence.Migrations
                     b.ToTable("Equipment_Eligibility_Log", "Asset");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Asset.Domain.EquipmentOrigin", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Equipment_Origin_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Equipment_Origin_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Equipment_Origin_Created_By_User_ID");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Equipment_ID");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Equipment_Origin_Reference_ID");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Equipment_Origin_Row_Version");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int")
+                        .HasColumnName("Equipment_Origin_Sequence");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Equipment_Origin_Source_ID");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)")
+                        .HasColumnName("Equipment_Origin_Source_Type");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Equipment_Origin_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Equipment_Origin_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "EquipmentId");
+
+                    b.HasIndex("SourceType", "SourceId");
+
+                    b.HasIndex("CompanyId", "SourceType", "SourceId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("Equipment_Origin", "Asset");
+                });
+
             modelBuilder.Entity("Ems.Modules.Asset.Domain.EquipmentRequirement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -988,6 +1056,16 @@ namespace Ems.Modules.Asset.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("Ems.Modules.Asset.Domain.Equipment", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "EquipmentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.Asset.Domain.EquipmentOrigin", b =>
+                {
                     b.HasOne("Ems.Modules.Asset.Domain.Equipment", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "EquipmentId")

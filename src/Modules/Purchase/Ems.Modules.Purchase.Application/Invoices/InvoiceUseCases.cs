@@ -129,7 +129,8 @@ internal sealed class SupplierInvoiceHandlers(
     IWorkflowModuleApi workflow,
     IPurchaseModuleApi partners,
     IOptions<PurchaseOptions> options,
-    TimeProvider clock) :
+    TimeProvider clock,
+    ISerialNumberLock serialLock) :
     IQueryHandler<ListSupplierInvoicesQuery, IReadOnlyList<SupplierInvoiceDto>>,
     IQueryHandler<GetSupplierInvoiceQuery, SupplierInvoiceDetailDto>,
     ICommandHandler<CreateSupplierInvoiceCommand, SupplierInvoiceDetailDto>,
@@ -177,16 +178,25 @@ internal sealed class SupplierInvoiceHandlers(
         var loaded = await LoadAsync(command.Id, cancellationToken, PurchasePermissions.InvoiceManage);
         if (loaded.IsFailure) return loaded.Error;
         var invoice = loaded.Value;
-        if (invoice.Status is SupplierInvoiceStatus.Received)
+        // A6 (rà soát 2026-12-11): hóa đơn đang giữ (On_Hold) được đối chiếu lại sau khi nhận thêm hàng.
+        if (invoice.Status is SupplierInvoiceStatus.Received or SupplierInvoiceStatus.On_Hold)
         {
-            // BR-PUR-01: hóa đơn ≤ giá trị đã nhận/nghiệm thu − đã lập hóa đơn + dung sai cấu hình; ngoài dung sai giữ để xử lý (UAT-070).
-            var (received, invoiced, tolerance) = await MatchFiguresAsync(invoice, cancellationToken);
-            var within = invoice.Amount <= received - invoiced + tolerance;
-            invoice.ApplyMatch(within);
-            db.RecordAccess("Supplier_Invoice", invoice.Id, within ? "Match" : "Match_On_Hold",
-                new { invoice.Amount, received, invoiced, tolerance, difference = invoice.Amount - (received - invoiced) });
-            db.LockForUpdate(invoice);
-            await db.SaveChangesAsync(cancellationToken); // kết quả đối chiếu lưu trước khi gọi FIN (lỗi FIN không mất kết quả)
+            // A5: khóa theo đơn hàng (sp_getapplock trong giao dịch) – hai hóa đơn cùng đơn đối chiếu song song không cùng thấy phần "còn lại",
+            // tổng đã lập hóa đơn không vượt giá trị đã nhận. Khóa lạc quan đơn hàng chặn thêm hủy phiếu nhận song song (412).
+            await serialLock.RunExclusiveAsync(db, $"PUR:Invoice_Match:{invoice.PurchaseOrderId}", async () =>
+            {
+                // BR-PUR-01: hóa đơn ≤ giá trị đã nhận/nghiệm thu − đã lập hóa đơn + dung sai cấu hình; ngoài dung sai giữ để xử lý (UAT-070).
+                var (received, invoiced, tolerance) = await MatchFiguresAsync(invoice, cancellationToken);
+                var within = invoice.Amount <= received - invoiced + tolerance;
+                var before = invoice.Status;
+                invoice.ApplyMatch(within);
+                db.RecordAccess("Supplier_Invoice", invoice.Id, within ? "Match" : "Match_On_Hold",
+                    new { invoice.Amount, received, invoiced, tolerance, difference = invoice.Amount - (received - invoiced), from = before.ToString() });
+                db.LockForUpdate(invoice);
+                var order = await db.PurchaseOrders.FirstAsync(o => o.Id == invoice.PurchaseOrderId, cancellationToken);
+                db.LockForUpdate(order);
+                return await db.SaveChangesAsync(cancellationToken); // kết quả đối chiếu lưu trước khi gọi FIN (lỗi FIN không mất kết quả)
+            }, cancellationToken);
         }
         if (invoice.Status == SupplierInvoiceStatus.Matched)
         {

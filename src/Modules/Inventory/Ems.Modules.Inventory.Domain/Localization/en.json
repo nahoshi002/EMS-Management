@@ -12,6 +12,7 @@
   "Hoàn trả vượt số đã xuất của dòng gốc.": "The return exceeds the quantity issued on the source line.",
   "Hệ số quy đổi phải dương (FR-INV-001).": "The conversion factor must be positive (FR-INV-001).",
   "Kho đang có đợt kiểm kê mở (đã cắt số liệu): hoàn tất hoặc hủy đợt kiểm kê trước khi ghi sổ (FR-INV-006, WF09).": "The warehouse has an open stock count (figures frozen): complete or cancel the stock count before posting (FR-INV-006, WF09).",
+  "Kho đã có chứng từ ghi sổ sau khi ghi điều chỉnh lỗi: số hệ thống của đợt không còn đúng. Hủy đợt này và lập đợt kiểm kê mới.": "The warehouse has posted documents after the failed adjustment: the system quantities of this count are no longer valid. Cancel this count and start a new one.",
   "Kho đã có đợt kiểm kê đang mở.": "The warehouse already has an open stock count.",
   "Kho đã ngừng sử dụng.": "The warehouse is no longer in use.",
   "Không có quy đổi còn hiệu lực cho đơn vị '{0}' tại ngày chứng từ (FR-INV-001).": "There is no valid conversion for unit '{0}' on the document date (FR-INV-001).",

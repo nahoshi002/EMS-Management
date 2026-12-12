@@ -15,6 +15,7 @@
   "Quantity, Lot hoặc Serial.": "Quantity, Lot or Serial.",
   "Quản lý kho": "Manage warehouses",
   "Quản lý vật tư": "Manage items",
+  "Sau kiểm kê {0}, giữ chỗ vượt tồn thực tế ({1} giữ chỗ bị ảnh hưởng – giữ/tồn): {2}. Kiểm tra và trả bớt giữ chỗ.": "After stock count {0}, reservations exceed physical stock ({1} affected reservations – reserved/on hand): {2}. Review and release some reservations.",
   "Tham số Warehouse_ID là bắt buộc.": "The Warehouse_ID parameter is required.",
   "To phải không trước From.": "To must not be before From.",
   "Trình kết quả kiểm kê": "Submit stock count results",

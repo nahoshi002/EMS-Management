@@ -28,6 +28,10 @@ public interface IInventoryDbContext : IUnitOfWork
     DbSet<StockBalance> StockBalances { get; }
     DbSet<StockCount> StockCounts { get; }
     DbSet<StockCountLine> StockCountLines { get; }
+    DbSet<StockCountPostingError> StockCountPostingErrors { get; }
+
+    /// <summary>Bỏ mọi thay đổi chưa lưu (vd ghi điều chỉnh kiểm kê lỗi giữa chừng – A9) để ghi riêng trạng thái lỗi.</summary>
+    void DiscardChanges();
 }
 
 /// <summary>
@@ -251,6 +255,7 @@ public static class DependencyInjection
         services.AddScoped<IInventoryModuleApi, InventoryModuleApi>();
 
         services.AddScoped<CountWorkflow>();
+        services.AddScoped<Counts.CountShortageNotifier>();
         services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<CountWorkflow>());
         services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<CountWorkflow>());
         services.AddScoped<IResourceAccessProvider>(sp => new InventoryResourceAccess(CountWorkflow.Type, InventoryPermissions.CountManage,

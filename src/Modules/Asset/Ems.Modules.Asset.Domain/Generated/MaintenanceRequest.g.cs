@@ -32,11 +32,12 @@ public sealed partial class MaintenanceRequest : CompanyEntity
     public MaintenanceRequestStatus Status { get; private set; }
 }
 
-/// <summary>Maintenance_Request_Type. TẠM THỜI: sổ 06 &quot;loại nghiệp vụ theo danh mục&quot;. Preventive = bảo trì phòng ngừa (FR-AST-004); Breakdown = báo hỏng, sửa chữa (FR-AST-005).</summary>
+/// <summary>Maintenance_Request_Type. TẠM THỜI: sổ 06 &quot;loại nghiệp vụ theo danh mục&quot;. Preventive = bảo trì phòng ngừa (FR-AST-004); Breakdown = báo hỏng, sửa chữa (FR-AST-005); Recertification = hồ sơ xử lý khi giấy kiểm định/hiệu chuẩn bị từ chối hoặc không được chấp nhận (AC04, C11 chốt 2026-12-12).</summary>
 public enum MaintenanceRequestType
 {
     Preventive,
     Breakdown,
+    Recertification,
 }
 
 /// <summary>Maintenance_Request_Status. TẠM THỜI: sổ 06 chưa liệt kê. Completed cần kết quả và người xác nhận (FR-AST-004).</summary>

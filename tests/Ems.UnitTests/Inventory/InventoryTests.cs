@@ -308,13 +308,13 @@ public sealed class InventoryTests : IDisposable
         ]))).Value;
         Assert.Equal([-2m, 0m, 2m], count.Lines.OrderBy(l => l.Difference).Select(l => l.Difference!.Value));
 
-        var first = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value;
+        var first = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value.Workflow!; // C9: kết quả trình kèm quy trình
         Assert.Equal("Submitted", (await _app.Send(new GetStockCountQuery(count.Count.Id))).Value.Count.Status);
         await Decide(approver, first.Id, Ems.Modules.Platform.Domain.WorkflowTaskDecision.Returned);
         Assert.Equal("Counting", (await _app.Send(new GetStockCountQuery(count.Count.Id))).Value.Count.Status);
         Assert.Equal(10m, await Physical(_whA, _gloves)); // chưa duyệt: tồn không đổi
 
-        var second = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value;
+        var second = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value.Workflow!;
         await Decide(approver, second.Id, Ems.Modules.Platform.Domain.WorkflowTaskDecision.Approved);
         var posted = (await _app.Send(new GetStockCountQuery(count.Count.Id))).Value;
         Assert.Equal("Posted", posted.Count.Status);
@@ -480,6 +480,306 @@ public sealed class InventoryTests : IDisposable
         Assert.True(reversal.IsSuccess, reversal.IsFailure ? reversal.Error.Code : null);
         var row = Assert.Single((await _app.Send(new GetStockReportQuery(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 10), null))).Value.Rows);
         Assert.Equal((1m, 2000m), (row.Closing, row.InboundValue)); // 10×2000 nhập, đảo −10×2000, còn phiếu 1×2000
+    }
+
+    // ---- Rà soát luồng nghiệp vụ 2026-12-11: A9, B9, B13, C8, C9 (WF09, SQ12) ----
+
+    private async Task<StockCountDetailDto> Count(Guid id) => (await _app.Send(new GetStockCountQuery(id))).Value;
+
+    private async Task<bool> WarehouseFrozen(Guid warehouse) =>
+        (await _app.WithScope(sp => sp.GetRequiredService<StockLedger>().CheckNotCountingAsync([warehouse], default))).IsFailure;
+
+    /// <summary>Đợt kiểm kê kho A có dòng phát sinh sê-ri SN-1 (thừa), rồi SN-1 được nhận vào kho B trong lúc chờ duyệt → ghi điều chỉnh lỗi.</summary>
+    private async Task<(Guid Approver, Guid CountId)> FailedSerialCountAsync()
+    {
+        await SeedAsync();
+        var approver = await ProcessAsync("Stock_Count");
+        var count = (await _app.Send(new CreateStockCountCommand(_whA, "KK-SR", new DateOnly(2026, 11, 10)))).Value;
+        count = (await _app.Send(new RecordStockCountCommand(count.Count.Id, V(count.RowVersion),
+            [new StockCountLineInput(null, _monitor, null, "SN-1", null, 1, "Máy thừa chưa nhập sổ")]))).Value;
+        var submitted = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value.Workflow!;
+        Assert.True((await PostAsync("Receipt", _whB, "NK-B1", new StockMovementLineInput(_monitor, 1, LotNumber: "SN-1"))).IsSuccess);
+        await Decide(approver, submitted.Id, Ems.Modules.Platform.Domain.WorkflowTaskDecision.Approved);
+        return (approver, count.Count.Id);
+    }
+
+    [Fact]
+    public async Task A9_1_posting_failure_after_approval_records_error_unfreezes_warehouse_and_can_be_approved_again()
+    {
+        var (approver, countId) = await FailedSerialCountAsync();
+
+        var failed = await Count(countId);
+        Assert.Equal("Posting_Failed", failed.Count.Status);
+        Assert.Equal("INV_SERIAL_IN_STOCK", Assert.Single(failed.PostingErrors!).Code);
+        Assert.Null(failed.AdjustmentMovementId); // phần ghi dở bị bỏ, không có chứng từ điều chỉnh
+        Assert.False(await WarehouseFrozen(_whA)); // trước đây kho bị cắt số liệu vô hạn
+        Assert.Equal(0m, await Physical(_whA, _monitor));
+        Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.ResourceType == "Stock_Count" && a.Action == "Post_Failed")));
+
+        // Xử lý: xuất SN-1 khỏi kho B, trình lại và duyệt → ghi điều chỉnh.
+        Assert.True((await PostAsync("Issue", _whB, "XK-B1", new StockMovementLineInput(_monitor, 1, LotNumber: "SN-1"))).IsSuccess);
+        var again = (await _app.Send(new SubmitStockCountCommand(countId, null))).Value.Workflow!;
+        Assert.Equal("Submitted", (await Count(countId)).Count.Status);
+        Assert.True(await WarehouseFrozen(_whA));
+        await Decide(approver, again.Id, Ems.Modules.Platform.Domain.WorkflowTaskDecision.Approved);
+
+        var posted = await Count(countId);
+        Assert.Equal("Posted", posted.Count.Status);
+        Assert.NotNull(posted.AdjustmentMovementId);
+        Assert.Equal(1m, await Physical(_whA, _monitor));
+    }
+
+    [Fact]
+    public async Task A9_resubmit_is_blocked_when_warehouse_posted_after_failure_and_failed_count_can_be_cancelled()
+    {
+        var (_, countId) = await FailedSerialCountAsync();
+        _app.Clock.Now = _app.Clock.Now.AddMinutes(5);
+        Assert.True((await PostAsync("Receipt", _whA, "NK-A2", new StockMovementLineInput(_gloves, 1))).IsSuccess); // kho hết cắt số liệu
+
+        Assert.Equal("INV_COUNT_STALE", (await _app.Send(new SubmitStockCountCommand(countId, null))).Error.Code);
+        var failed = await Count(countId);
+        var cancelled = await _app.Send(new CancelStockCountCommand(countId, V(failed.RowVersion)));
+        Assert.Equal("Cancelled", cancelled.Value.Count.Status);
+    }
+
+    [Fact]
+    public async Task A9_resubmit_is_blocked_while_another_count_is_open_in_the_warehouse()
+    {
+        var (_, countId) = await FailedSerialCountAsync();
+        Assert.True((await _app.Send(new CreateStockCountCommand(_whA, "KK-MOI", new DateOnly(2026, 11, 10)))).IsSuccess);
+        Assert.Equal("INV_COUNT_OPEN_EXISTS", (await _app.Send(new SubmitStockCountCommand(countId, null))).Error.Code);
+    }
+
+    [Fact]
+    public void A9_stock_count_state_machine_allows_recovery_and_blocks_other_moves()
+    {
+        var count = StockCount.Create(Guid.NewGuid(), Guid.NewGuid(), "KK", new DateOnly(2026, 11, 10));
+        typeof(Ems.SharedKernel.Domain.Entity).GetProperty("Id")!.SetValue(count, Guid.NewGuid()); // như sau khi EF thêm
+        Assert.Throws<Ems.SharedKernel.Domain.DomainException>(() => count.MarkPostingFailed("X", "lỗi")); // chưa trình
+        count.Submit(null);
+        Assert.Throws<Ems.SharedKernel.Domain.DomainException>(() => count.Cancel()); // đang chờ duyệt không hủy
+        count.MarkPostingFailed("INV_SERIAL_IN_STOCK", "Số sê-ri đang có tồn");
+        Assert.True(count.IsEditable);
+        Assert.False(count.IsOpen); // không cắt số liệu kho
+        Assert.Throws<Ems.SharedKernel.Domain.DomainException>(() => count.MarkPosted()); // phải trình lại
+        count.Submit(null);
+        count.MarkPosted();
+        Assert.Throws<Ems.SharedKernel.Domain.DomainException>(() => count.Submit(null));
+    }
+
+    [Fact]
+    public async Task B9_reservation_above_counted_stock_raises_warning_listing_affected_reservations()
+    {
+        await SeedAsync();
+        var approver = await ProcessAsync("Stock_Count");
+        await PostAsync("Receipt", _whA, "NK-01", new StockMovementLineInput(_gloves, 10));
+        var reservation = (await _app.Send(new CreateStockReservationCommand(_whA, _gloves, null, 8, null, _unit2))).Value;
+        var count = (await _app.Send(new CreateStockCountCommand(_whA, "KK-01", new DateOnly(2026, 11, 10)))).Value;
+        count = (await _app.Send(new RecordStockCountCommand(count.Count.Id, V(count.RowVersion),
+            [new StockCountLineInput(count.Lines.Single().Line.Id, null, null, null, null, 5, "Hao hụt")]))).Value;
+        var submitted = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value.Workflow!;
+        await Decide(approver, submitted.Id, Ems.Modules.Platform.Domain.WorkflowTaskDecision.Approved);
+
+        Assert.Equal("Posted", (await Count(count.Count.Id)).Count.Status); // điều chỉnh theo số đếm thực tế, không bị chặn bởi giữ chỗ
+        var stock = (await Stock(_whA, _gloves))!;
+        Assert.Equal((5m, 8m), (stock.PhysicalQuantity, stock.ReservedQuantity));
+        var payload = await _app.Sys(db => db.OutboxEvents.Where(e => e.Payload.Contains("\"StockCountReservationShortage\"")).Select(e => e.Payload)
+            .SingleAsync());
+        Assert.Contains(reservation.Reservation.Id.ToString(), payload);
+
+        Assert.Equal(1, await _app.RunOutboxAsync("StockCountReservationShortage"));
+        Assert.True(await _app.Eml(db => db.Notifications.AnyAsync(n => n.UserId == _app.User.UserId && n.SourceId == count.Count.Id)));
+    }
+
+    [Fact]
+    public async Task B9_no_warning_when_reservations_still_fit_counted_stock()
+    {
+        await SeedAsync();
+        var approver = await ProcessAsync("Stock_Count");
+        await PostAsync("Receipt", _whA, "NK-01", new StockMovementLineInput(_gloves, 10));
+        await _app.Send(new CreateStockReservationCommand(_whA, _gloves, null, 3, null, _unit2));
+        var count = (await _app.Send(new CreateStockCountCommand(_whA, "KK-01", new DateOnly(2026, 11, 10)))).Value;
+        count = (await _app.Send(new RecordStockCountCommand(count.Count.Id, V(count.RowVersion),
+            [new StockCountLineInput(count.Lines.Single().Line.Id, null, null, null, null, 5, "Hao hụt")]))).Value;
+        var submitted = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value.Workflow!;
+        await Decide(approver, submitted.Id, Ems.Modules.Platform.Domain.WorkflowTaskDecision.Approved);
+
+        Assert.False(await _app.Sys(db => db.OutboxEvents.AnyAsync(e => e.Payload.Contains("\"StockCountReservationShortage\""))));
+    }
+
+    [Fact]
+    public async Task B13_C9_zero_variance_count_closes_directly_without_approval_or_adjustment()
+    {
+        await SeedAsync();
+        await PostAsync("Receipt", _whA, "NK-01", new StockMovementLineInput(_gloves, 10));
+        var count = (await _app.Send(new CreateStockCountCommand(_whA, "KK-01", new DateOnly(2026, 11, 10)))).Value;
+        count = (await _app.Send(new RecordStockCountCommand(count.Count.Id, V(count.RowVersion),
+            [new StockCountLineInput(count.Lines.Single().Line.Id, null, null, null, null, 10, null)]))).Value;
+
+        var result = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value; // không có quy trình duyệt nào được cấu hình
+        Assert.Null(result.Workflow);
+        Assert.Equal("Posted", result.Count.Count.Status);
+        Assert.Null(result.Count.AdjustmentMovementId);
+        Assert.False(await WarehouseFrozen(_whA));
+        Assert.False(await _app.Sys(db => db.WorkflowInstances.AnyAsync(i => i.ResourceId == count.Count.Id)));
+        Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.Action == "Close_No_Variance" && a.ResourceId == count.Count.Id)));
+    }
+
+    [Fact]
+    public async Task B13_count_with_uncounted_line_is_not_closed_as_zero_variance()
+    {
+        await SeedAsync();
+        await ProcessAsync("Stock_Count");
+        await PostAsync("Receipt", _whA, "NK-01", new StockMovementLineInput(_gloves, 10));
+        var count = (await _app.Send(new CreateStockCountCommand(_whA, "KK-01", new DateOnly(2026, 11, 10)))).Value;
+        Assert.Equal("INV_COUNT_INCOMPLETE", (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Error.Code);
+        Assert.Equal("Counting", (await Count(count.Count.Id)).Count.Status);
+    }
+
+    [Fact]
+    public async Task B13_cancelled_count_unfreezes_warehouse_and_cannot_be_submitted()
+    {
+        await SeedAsync();
+        await PostAsync("Receipt", _whA, "NK-01", new StockMovementLineInput(_gloves, 10));
+        var count = (await _app.Send(new CreateStockCountCommand(_whA, "KK-01", new DateOnly(2026, 11, 10)))).Value;
+        Assert.True(await WarehouseFrozen(_whA));
+        var cancelled = (await _app.Send(new CancelStockCountCommand(count.Count.Id, V(count.RowVersion)))).Value;
+        Assert.Equal("Cancelled", cancelled.Count.Status);
+        Assert.False(await WarehouseFrozen(_whA));
+        Assert.Equal("INV_COUNT_NOT_COUNTING", (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Error.Code);
+        Assert.Equal(10m, await Physical(_whA, _gloves));
+    }
+
+    [Fact]
+    public async Task B13_rejected_count_returns_to_counting_without_changing_stock()
+    {
+        await SeedAsync();
+        var approver = await ProcessAsync("Stock_Count");
+        await PostAsync("Receipt", _whA, "NK-01", new StockMovementLineInput(_gloves, 10));
+        var count = (await _app.Send(new CreateStockCountCommand(_whA, "KK-01", new DateOnly(2026, 11, 10)))).Value;
+        count = (await _app.Send(new RecordStockCountCommand(count.Count.Id, V(count.RowVersion),
+            [new StockCountLineInput(count.Lines.Single().Line.Id, null, null, null, null, 7, "Hao hụt")]))).Value;
+        var submitted = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value.Workflow!;
+        await Decide(approver, submitted.Id, Ems.Modules.Platform.Domain.WorkflowTaskDecision.Rejected);
+
+        Assert.Equal("Counting", (await Count(count.Count.Id)).Count.Status);
+        Assert.Equal(10m, await Physical(_whA, _gloves));
+        Assert.True(await WarehouseFrozen(_whA)); // đếm lại: kho vẫn cắt số liệu
+    }
+
+    [Fact]
+    public async Task C9_variance_value_is_published_to_finance_and_listed_in_reconciliation_report()
+    {
+        await SeedAsync();
+        var approver = await ProcessAsync("Stock_Count");
+        await PostAsync("Receipt", _whA, "NK-01", new StockMovementLineInput(_gloves, 10, UnitPrice: 2000),
+            new StockMovementLineInput(_reagent, 5, LotNumber: "L2", ExpiryDate: new DateOnly(2027, 12, 1), UnitPrice: 5000));
+        var count = (await _app.Send(new CreateStockCountCommand(_whA, "KK-01", new DateOnly(2026, 11, 10)))).Value;
+        var gloves = count.Lines.Single(l => l.ItemCode == "GT").Line.Id;
+        var reagent = count.Lines.Single(l => l.ItemCode == "TT").Line.Id;
+        count = (await _app.Send(new RecordStockCountCommand(count.Count.Id, V(count.RowVersion),
+        [
+            new StockCountLineInput(gloves, null, null, null, null, 8, "Hao hụt"),
+            new StockCountLineInput(reagent, null, null, null, null, 5, null),
+            new StockCountLineInput(null, _reagent, null, "L9", new DateOnly(2027, 3, 1), 2, "Lô thừa"),
+        ]))).Value;
+        var submitted = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value.Workflow!;
+        await Decide(approver, submitted.Id, Ems.Modules.Platform.Domain.WorkflowTaskDecision.Approved);
+
+        var payload = await _app.Sys(db => db.OutboxEvents.Where(e => e.Payload.Contains("\"StockCountAdjustmentPosted\"")).Select(e => e.Payload)
+            .SingleAsync());
+        Assert.Contains("\"netValue\":6000", payload);
+
+        var report = (await _app.Send(new GetStockCountReconciliationQuery(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), null))).Value;
+        var row = Assert.Single(report.Counts);
+        Assert.Equal((10_000m, 4_000m, 6_000m, false), (row.IncreaseValue, row.DecreaseValue, row.NetValue, row.HasUnpricedLines));
+        Assert.Equal(6_000m, report.NetValue);
+        var fin = await _app.WithScope(sp => sp.GetRequiredService<IInventoryModuleApi>()
+            .GetStockCountReconciliationAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)));
+        Assert.Equal(6_000m, fin.NetValue);
+        Assert.Empty((await _app.Send(new GetStockCountReconciliationQuery(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31), null))).Value.Counts);
+    }
+
+    [Fact]
+    public async Task C9_unpriced_variance_is_flagged_for_manual_reconciliation()
+    {
+        await SeedAsync();
+        var approver = await ProcessAsync("Stock_Count");
+        await PostAsync("Receipt", _whA, "NK-01", new StockMovementLineInput(_gloves, 10)); // không có đơn giá
+        var count = (await _app.Send(new CreateStockCountCommand(_whA, "KK-01", new DateOnly(2026, 11, 10)))).Value;
+        count = (await _app.Send(new RecordStockCountCommand(count.Count.Id, V(count.RowVersion),
+            [new StockCountLineInput(count.Lines.Single().Line.Id, null, null, null, null, 9, "Hao hụt")]))).Value;
+        var submitted = (await _app.Send(new SubmitStockCountCommand(count.Count.Id, null))).Value.Workflow!;
+        await Decide(approver, submitted.Id, Ems.Modules.Platform.Domain.WorkflowTaskDecision.Approved);
+
+        var row = Assert.Single((await _app.Send(new GetStockCountReconciliationQuery(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), null)))
+            .Value.Counts);
+        Assert.True(row.HasUnpricedLines, System.Text.Json.JsonSerializer.Serialize(row));
+        Assert.Null(Assert.Single(row.Lines).Value);
+    }
+
+    private async Task<(Guid OrderId, Guid LineId)> ApprovedOrderAsync(Guid item, decimal quantity, decimal price)
+    {
+        foreach (var type in new[] { "Purchase_Request", "Purchase_Order" }) await ProcessAsync(type);
+        var budget = (await _app.Send(new CreateBudgetCommand("NS-KHO", _unit, null, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), "VND",
+            [new BudgetLineInput("VTTH", 100_000_000, 0)]))).Value;
+        await _app.ApproveAsync("Budget", budget.Budget.Id);
+        var budgetLine = budget.Lines.Single().Id;
+        var partner = (await _app.Send(new CreatePartnerCommand("NCC1", "Công ty A", "Supplier", null, null))).Value.Id;
+        var supplier = (await _app.Send(new CreateSupplierCommand(partner))).Value.Supplier.Id;
+        var request = (await _app.Send(new CreatePurchaseRequestCommand(_unit, null, "NC-01", "Mua máy",
+            [new PurchaseRequestLineInput(null, "Máy đo huyết áp", quantity, quantity * price, budgetLine)]))).Value;
+        await _app.ApproveAsync("Purchase_Request", request.Request.Id);
+        var quotation = (await _app.Send(new CreateQuotationCommand(request.Request.Id, supplier, quantity * price, "VND", null, null))).Value;
+        await _app.Send(new SelectQuotationCommand(quotation.Id, "Duy nhất"));
+        var order = (await _app.Send(new CreatePurchaseOrderCommand("DM-01", supplier, request.Request.Id, "VND", null,
+            [new PurchaseOrderLineInput("Máy đo huyết áp", quantity, price, budgetLine, item)]))).Value;
+        await _app.Send(new SubmitPurchaseOrderCommand(order.Order.Id));
+        await _app.ApproveAsync("Purchase_Order", order.Order.Id);
+        return (order.Order.Id, order.Lines.Single().Line.Id);
+    }
+
+    [Fact]
+    public async Task C8_equipment_receipt_line_creates_linked_draft_equipment_once_per_unit()
+    {
+        await SeedAsync();
+        var meter = (await _app.Send(new CreateItemCommand("MDHA", "Máy đo huyết áp", "Cái", "Quantity"))).Value.Item.Id;
+        var type = (await _app.Send(new CreateEquipmentTypeCommand("MDHA", "Máy đo huyết áp"))).Value.Id;
+        var (order, line) = await ApprovedOrderAsync(meter, 3, 1_000_000);
+
+        Assert.Equal(ErrorType.Validation, (await _app.Send(new PostGoodsReceiptCommand(order, At(11, 10),
+            [new GoodsReceiptLineInput(line, 1.5m, 0, EquipmentTypeId: type)], _whA))).Error.Type); // mỗi đơn vị một hồ sơ
+        Assert.Equal("EQUIPMENT_TYPE_REFERENCE_NOT_FOUND", (await _app.Send(new PostGoodsReceiptCommand(order, At(11, 10),
+            [new GoodsReceiptLineInput(line, 2, 0, EquipmentTypeId: Guid.NewGuid())], _whA))).Error.Code);
+
+        var receipt = (await _app.Send(new PostGoodsReceiptCommand(order, At(11, 10),
+            [new GoodsReceiptLineInput(line, 2, 1, EquipmentTypeId: type)], _whA))).Value;
+        Assert.Empty(await _app.Asset(db => db.Equipment.ToListAsync())); // tạo sau, qua Outbox (không gọi AST trong giao dịch PUR)
+
+        Assert.Equal(1, await _app.RunOutboxAsync("GoodsReceiptEquipmentReceived"));
+        var receiptLine = receipt.Lines.Single().Id;
+        var equipment = await _app.Asset(db => db.Equipment.OrderBy(e => e.Code).ToListAsync());
+        Assert.Equal(2, equipment.Count); // chỉ phần nhận đạt
+        Assert.All(equipment, e => Assert.Equal((Ems.Modules.Asset.Domain.EquipmentLifecycleStatus.Draft, (Guid?)meter, type), (e.LifecycleStatus, e.ItemId, e.TypeId)));
+        var origins = await _app.Asset(db => db.EquipmentOrigins.ToListAsync());
+        Assert.Equal([1, 2], origins.Select(o => o.Sequence).Order());
+        Assert.All(origins, o => Assert.Equal(("Goods_Receipt_Line", receiptLine, (Guid?)receipt.Receipt.Id), (o.SourceType, o.SourceId, o.ReferenceId)));
+
+        // Giao lại cùng sự kiện: không tạo trùng.
+        var again = await _app.WithScope(sp => sp.GetRequiredService<EquipmentFromReceiptService>().CreateDraftsAsync(
+            new EquipmentFromReceiptService.Received(receipt.Receipt.Id, order,
+                [new EquipmentFromReceiptService.Line(receiptLine, type, meter, "Máy đo huyết áp", 2, null)]), default));
+        Assert.Equal(0, again);
+        Assert.Equal(2, await _app.Asset(db => db.Equipment.CountAsync()));
+    }
+
+    [Fact]
+    public async Task C8_receipt_line_without_equipment_type_creates_no_equipment()
+    {
+        await SeedAsync();
+        var (order, line) = await ApprovedOrderAsync(_gloves, 10, 2000);
+        Assert.True((await _app.Send(new PostGoodsReceiptCommand(order, At(11, 10), [new GoodsReceiptLineInput(line, 10, 0)], _whA))).IsSuccess);
+        Assert.Equal(0, await _app.RunOutboxAsync("GoodsReceiptEquipmentReceived"));
     }
 
     public void Dispose() => _app.Dispose();
