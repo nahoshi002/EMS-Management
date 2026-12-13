@@ -340,6 +340,9 @@ sudo chown 101 /etc/ems/certs/tls.key && sudo chmod 400 /etc/ems/certs/tls.key  
 sudo chmod 644 /etc/ems/certs/tls.crt
 ```
 
+Khi gia hạn hoặc thay chứng chỉ, chỉ cần chép đè `tls.crt`/`tls.key` (giữ quyền như trên): ems-web tự nạp lại nginx trong khoảng 30 giây
+(biến `EMS_CERT_RELOAD_INTERVAL`, `0` = tắt), không cần khởi động lại container. Chứng chỉ mới lỗi thì nginx giữ chứng chỉ cũ và ghi lỗi vào log ems-web.
+
 **Token OIDC** (một lần, theo `deploy/README.md`):
 
 ```bash

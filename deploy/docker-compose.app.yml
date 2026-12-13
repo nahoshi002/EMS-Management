@@ -76,7 +76,8 @@ services:
     volumes:
       - ems-files:/data/files
 
-  # Chứng chỉ TLS tự ký cho máy thử (tạo một lần vào volume, tạo lại khi đổi EMS_TEST_HOST). UAT/production dùng chứng chỉ nội bộ thật.
+  # Chứng chỉ TLS tự ký cho máy thử (tạo một lần vào volume, tạo lại khi đổi EMS_TEST_HOST; ems-web tự nạp lại trong khoảng 30 giây).
+  # UAT/production dùng chứng chỉ nội bộ thật.
   ems-test-cert:
     image: alpine:3.20
     environment:

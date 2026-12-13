@@ -57,7 +57,7 @@ tham số API và Worker đọc. Điền dần khi có dữ liệu: SMTP, Zalo, 
 `up -d`. Các tham số riêng của máy thử (CSDL, đăng nhập, Mailpit) do compose đặt và luôn thắng giá trị trong tệp này. Tham số đánh dấu
 [màn hình] cũng sửa được ở Quản trị → Cấu hình hệ thống. Giá trị lưu trên màn hình thắng giá trị trong tệp.
 
-**Cho máy khác trong LAN cùng thử:** đặt `EMS_TEST_HOST=<IP máy chạy Docker>` trong `deploy/.env`, chạy lại lệnh `up -d`, mở tường lửa cổng
+**Cho máy khác trong LAN cùng thử:** đặt `EMS_TEST_HOST=<IP máy chạy Docker>` trong `deploy/.env`, chạy lại lệnh `up -d`, (chứng chỉ thử được tạo lại cho IP mới, ems-web tự nạp trong khoảng 30 giây), mở tường lửa cổng
 8443 (web) và 5080 (app). Người thử mở `https://<IP>:8443`.
 
 | Việc | Lệnh (thêm `-f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env` sau `docker compose`) |
