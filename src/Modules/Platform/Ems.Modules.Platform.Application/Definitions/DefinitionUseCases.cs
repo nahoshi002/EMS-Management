@@ -82,18 +82,8 @@ internal sealed class DefinitionHandlers(
         return Result.Success<IReadOnlyList<WorkflowDefinitionDto>>(items);
     }
 
-    public async Task<Result<IReadOnlyList<WorkflowCoverageDto>>> Handle(ListWorkflowCoverageQuery query, CancellationToken cancellationToken)
-    {
-        // Cùng điều kiện chọn phiên bản lúc trình (WorkflowSubmission.SelectVersionAsync): quy trình Active + phiên bản Active đã tới ngày hiệu lực.
-        var now = clock.GetUtcNow();
-        var covered = await (from v in db.WorkflowVersions
-                             join d in db.WorkflowDefinitions on v.WorkflowDefinitionId equals d.Id
-                             where d.Status == WorkflowDefinitionStatus.Active && v.Status == WorkflowVersionStatus.Active && v.EffectiveFrom <= now
-                             select d.ResourceType).Distinct().ToListAsync(cancellationToken);
-        var set = covered.ToHashSet(StringComparer.Ordinal);
-        return Result.Success<IReadOnlyList<WorkflowCoverageDto>>(resources.Select(r => r.ResourceType).Distinct().Order(StringComparer.Ordinal)
-            .Select(t => new WorkflowCoverageDto(t, set.Contains(t))).ToList());
-    }
+    public async Task<Result<IReadOnlyList<WorkflowCoverageDto>>> Handle(ListWorkflowCoverageQuery query, CancellationToken cancellationToken) =>
+        Result.Success(await WorkflowCoverage.ListAsync(db, resources, clock, cancellationToken));
 
     public async Task<Result<WorkflowDefinitionDto>> Handle(CreateWorkflowDefinitionCommand command, CancellationToken cancellationToken)
     {
@@ -210,5 +200,22 @@ internal sealed class DefinitionHandlers(
         version.Retire(); // hồ sơ đang chạy vẫn giữ phiên bản này (FR-SYS-002)
         await db.SaveChangesAsync(cancellationToken);
         return version.ToDto();
+    }
+}
+
+/// <summary>FR-SYS-002: loại hồ sơ đăng ký trình duyệt và đã có quy trình hiệu lực chưa – dùng chung cho màn Quy trình duyệt và trang chủ.</summary>
+internal static class WorkflowCoverage
+{
+    public static async Task<IReadOnlyList<WorkflowCoverageDto>> ListAsync(IPlatformDbContext db, IEnumerable<IWorkflowResourceProvider> resources,
+        TimeProvider clock, CancellationToken cancellationToken)
+    {
+        // Cùng điều kiện chọn phiên bản lúc trình (WorkflowSubmission.SelectVersionAsync): quy trình Active + phiên bản Active đã tới ngày hiệu lực.
+        var now = clock.GetUtcNow();
+        var covered = await (from v in db.WorkflowVersions
+                             join d in db.WorkflowDefinitions on v.WorkflowDefinitionId equals d.Id
+                             where d.Status == WorkflowDefinitionStatus.Active && v.Status == WorkflowVersionStatus.Active && v.EffectiveFrom <= now
+                             select d.ResourceType).Distinct().ToListAsync(cancellationToken);
+        var set = covered.ToHashSet(StringComparer.Ordinal);
+        return resources.Select(r => r.ResourceType).Distinct().Order(StringComparer.Ordinal).Select(t => new WorkflowCoverageDto(t, set.Contains(t))).ToList();
     }
 }

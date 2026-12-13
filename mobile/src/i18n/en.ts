@@ -55,6 +55,7 @@ const widgetLabels: Record<string, string> = {
   'DOC.Retention_Due': 'Documents due for archiving',
   'DOC.Assignments_Overdue': 'Overdue assignments',
   'SYS.Imports_Waiting': 'Import batches awaiting commit',
+  'SYS.Workflow_Missing': 'Record types without an approval workflow',
   'SYS.Integration_Attention': 'Integration messages needing attention',
   'IAM.Users_Locked': 'Locked accounts',
 };

@@ -1123,6 +1123,10 @@
     "vi": "Việc chờ tôi duyệt",
     "en": "Awaiting my approval"
   },
+  "home.widgets.SYS.Workflow_Missing": {
+    "vi": "Loại hồ sơ chưa có quy trình duyệt",
+    "en": "Record types without an approval workflow"
+  },
   "home.widgets.TIME.Clocks_Offline": {
     "vi": "Máy chấm công mất kết nối",
     "en": "Time clocks offline"

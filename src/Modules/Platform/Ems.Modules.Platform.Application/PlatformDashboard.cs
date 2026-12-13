@@ -8,7 +8,8 @@ namespace Ems.Modules.Platform.Application;
 
 /// <summary>Trang tổng quan – SYS: việc chờ tôi duyệt (kể cả được ủy quyền), lô nhập chờ ghi, tin tích hợp cần xử lý.</summary>
 internal sealed class PlatformDashboard(IPlatformDbContext db, IPermissionService permissions, ICurrentUser currentUser, ISecurityModuleApi security,
-    Imports.ImportAccess imports, TimeProvider clock) : IDashboardContributor
+    Imports.ImportAccess imports, TimeProvider clock, IEnumerable<Ems.BuildingBlocks.Application.Workflow.IWorkflowResourceProvider> resources)
+    : IDashboardContributor
 {
     public string Module => "SYS";
 
@@ -34,6 +35,12 @@ internal sealed class PlatformDashboard(IPlatformDbContext db, IPermissionServic
             var attention = await db.IntegrationMessages.AsNoTracking()
                 .CountAsync(m => m.Status == IntegrationMessageStatus.Needs_Reconciliation || m.Status == IntegrationMessageStatus.Retry_Allowed, cancellationToken);
             widgets.Add(new("SYS.Integration_Attention", "System", attention, DashboardSeverity.When(attention, DashboardSeverity.Danger), "/sys/integration?Needs_Attention=true"));
+        }
+        if (await permissions.HasPermissionAsync(PlatformPermissions.Definition.Manage, cancellationToken))
+        {
+            // FR-SYS-002: loại hồ sơ chưa có quy trình hiệu lực – trình sẽ lỗi WORKFLOW_NO_ACTIVE_VERSION; chỉ người quản lý quy trình sửa được nên chỉ hiện cho họ.
+            var missing = (await Definitions.WorkflowCoverage.ListAsync(db, resources, clock, cancellationToken)).Count(c => !c.HasActiveVersion);
+            widgets.Add(new("SYS.Workflow_Missing", "System", missing, DashboardSeverity.When(missing), "/sys/workflows"));
         }
         return widgets;
     }

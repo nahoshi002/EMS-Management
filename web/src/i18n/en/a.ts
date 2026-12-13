@@ -502,6 +502,7 @@ export const enA: DictPart<
         'DOC.Retention_Due': 'Documents due for archiving',
         'DOC.Assignments_Overdue': 'Overdue document assignments',
         'SYS.Imports_Waiting': 'Import batches awaiting write',
+        'SYS.Workflow_Missing': 'Record types without an approval workflow',
         'SYS.Integration_Attention': 'Integration messages needing attention',
         'IAM.Users_Locked': 'Locked accounts',
       },

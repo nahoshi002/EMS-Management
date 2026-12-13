@@ -629,6 +629,7 @@ export const vi = {
         'DOC.Retention_Due': 'Văn bản đến hạn lưu trữ',
         'DOC.Assignments_Overdue': 'Việc giao xử lý quá hạn',
         'SYS.Imports_Waiting': 'Lô nhập dữ liệu chờ ghi',
+        'SYS.Workflow_Missing': 'Loại hồ sơ chưa có quy trình duyệt',
         'SYS.Integration_Attention': 'Tin tích hợp cần xử lý',
         'IAM.Users_Locked': 'Tài khoản đang khóa',
       } as Record<string, string>,

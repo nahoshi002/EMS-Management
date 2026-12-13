@@ -1,4 +1,6 @@
+using Ems.Modules.Platform.Application;
 using Ems.Modules.Platform.Application.Definitions;
+using Ems.Modules.Security.Application.Users;
 using Ems.Modules.Security.Domain;
 using Ems.Modules.Security.Domain.Users;
 using Ems.UnitTests.Support;
@@ -51,5 +53,17 @@ public sealed class WorkflowCoverageTests : IDisposable
         var current = Assert.Single((await _app.Send(new ListWorkflowDefinitionsQuery("Organization_Change_Plan"))).Value);
         await _app.Send(new ChangeWorkflowDefinitionStatusCommand(current.Id, V(current.RowVersion), Ems.Modules.Platform.Domain.WorkflowDefinitionStatus.Inactive));
         Assert.False((await Coverage("Organization_Change_Plan")).HasActiveVersion); // quy trình ngừng dùng
+    }
+
+    [Fact]
+    public async Task FR_SYS_002_home_widget_counts_missing_types_for_workflow_managers_only()
+    {
+        var all = (await _app.Send(new ListWorkflowCoverageQuery())).Value;
+        var widget = Assert.Single((await _app.Send(new GetMyDashboardQuery())).Value.Widgets, w => w.Key == "SYS.Workflow_Missing");
+        Assert.Equal((all.Count(c => !c.HasActiveVersion), "Warning", "/sys/workflows"), ((int)widget.Value!.Value, widget.Severity, widget.Link));
+
+        _app.Permissions.AllowAll = false;
+        _app.Permissions.Granted.Add(PlatformPermissions.Definition.Read); // xem được quy trình nhưng không sửa được → không hiện ô
+        Assert.DoesNotContain((await _app.Send(new GetMyDashboardQuery())).Value.Widgets, w => w.Key == "SYS.Workflow_Missing");
     }
 }

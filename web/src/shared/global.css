@@ -1125,3 +1125,15 @@ body {
   border-radius: 8px;
   background: #fff;
 }
+
+/* Danh sách chọn (Select, AutoComplete, TreeSelect, Cascader): rộng theo nội dung nhưng không quá màn hình;
+   dòng dài xuống hàng thay vì bị cắt "…" để thấy đủ mã, tên, đơn vị. */
+.ant-select-dropdown,
+.ant-cascader-dropdown {
+  max-width: min(640px, calc(100vw - 24px));
+}
+.ant-select-dropdown .ant-select-item-option-content,
+.ant-select-dropdown .ant-select-tree-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
