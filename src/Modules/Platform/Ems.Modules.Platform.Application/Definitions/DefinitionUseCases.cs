@@ -18,6 +18,13 @@ namespace Ems.Modules.Platform.Application.Definitions;
 [RequirePermission(PlatformPermissions.Definition.Read)]
 public sealed record ListWorkflowDefinitionsQuery(string? ResourceType) : IQuery<IReadOnlyList<WorkflowDefinitionDto>>;
 
+/// <summary>Một loại hồ sơ trình duyệt được và đã có quy trình hiệu lực chưa (thiếu → trình sẽ lỗi WORKFLOW_NO_ACTIVE_VERSION).</summary>
+public sealed record WorkflowCoverageDto(string ResourceType, bool HasActiveVersion);
+
+/// <summary>FR-SYS-002: liệt kê loại hồ sơ đã đăng ký trình duyệt và cho biết loại nào chưa có phiên bản quy trình đang hiệu lực.</summary>
+[RequirePermission(PlatformPermissions.Definition.Read)]
+public sealed record ListWorkflowCoverageQuery : IQuery<IReadOnlyList<WorkflowCoverageDto>>;
+
 [RequirePermission(PlatformPermissions.Definition.Manage)]
 public sealed record CreateWorkflowDefinitionCommand(string Code, string Name, string ResourceType) : ICommand<WorkflowDefinitionDto>;
 
@@ -55,8 +62,10 @@ internal sealed class DefinitionHandlers(
     IPlatformDbContext db,
     ICurrentUser currentUser,
     IEnumerable<IWorkflowResourceProvider> resources,
-    ISecurityModuleApi security) :
+    ISecurityModuleApi security,
+    TimeProvider clock) :
     IQueryHandler<ListWorkflowDefinitionsQuery, IReadOnlyList<WorkflowDefinitionDto>>,
+    IQueryHandler<ListWorkflowCoverageQuery, IReadOnlyList<WorkflowCoverageDto>>,
     ICommandHandler<CreateWorkflowDefinitionCommand, WorkflowDefinitionDto>,
     ICommandHandler<ChangeWorkflowDefinitionStatusCommand, WorkflowDefinitionDto>,
     IQueryHandler<ListWorkflowVersionsQuery, IReadOnlyList<WorkflowVersionDto>>,
@@ -71,6 +80,19 @@ internal sealed class DefinitionHandlers(
             .Where(d => query.ResourceType == null || d.ResourceType == query.ResourceType)
             .OrderBy(d => d.Code).Select(WorkflowDefinitionMappings.Projection).ToListAsync(cancellationToken);
         return Result.Success<IReadOnlyList<WorkflowDefinitionDto>>(items);
+    }
+
+    public async Task<Result<IReadOnlyList<WorkflowCoverageDto>>> Handle(ListWorkflowCoverageQuery query, CancellationToken cancellationToken)
+    {
+        // Cùng điều kiện chọn phiên bản lúc trình (WorkflowSubmission.SelectVersionAsync): quy trình Active + phiên bản Active đã tới ngày hiệu lực.
+        var now = clock.GetUtcNow();
+        var covered = await (from v in db.WorkflowVersions
+                             join d in db.WorkflowDefinitions on v.WorkflowDefinitionId equals d.Id
+                             where d.Status == WorkflowDefinitionStatus.Active && v.Status == WorkflowVersionStatus.Active && v.EffectiveFrom <= now
+                             select d.ResourceType).Distinct().ToListAsync(cancellationToken);
+        var set = covered.ToHashSet(StringComparer.Ordinal);
+        return Result.Success<IReadOnlyList<WorkflowCoverageDto>>(resources.Select(r => r.ResourceType).Distinct().Order(StringComparer.Ordinal)
+            .Select(t => new WorkflowCoverageDto(t, set.Contains(t))).ToList());
     }
 
     public async Task<Result<WorkflowDefinitionDto>> Handle(CreateWorkflowDefinitionCommand command, CancellationToken cancellationToken)

@@ -485,6 +485,8 @@ export const enD: DictPart<'prj' | 'rsk' | 'crm' | 'cs' | 'portal' | 'sys' | 'la
     newVersion: 'Create draft version',
     effectiveFrom: 'Effective from',
     activateVersionHint: 'Activate: applies to records submitted from the effective date; running records keep the old version.',
+    coverageMissing: '{n} record types have no active workflow – submitting them for approval will fail',
+    coverageHint: 'Create a workflow and activate a version for each type below. Click a type to create it.',
     retire: 'Retire',
     forbidSelf: 'Do not let the creator/submitter approve the final step (BR-WF-01)',
     steps: 'Approval steps',

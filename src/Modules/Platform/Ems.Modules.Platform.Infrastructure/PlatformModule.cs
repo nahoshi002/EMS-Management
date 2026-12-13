@@ -263,6 +263,10 @@ public sealed class PlatformModule : IModule
                 (await sender.Send(new ListWorkflowDefinitionsQuery(resourceType), ct)).ToOk(http))
             .WithSummary("FR-SYS-002 · Danh sách quy trình");
 
+        definitions.MapGet("/Coverage", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListWorkflowCoverageQuery(), ct)).ToOk(http))
+            .WithSummary("FR-SYS-002 · Loại hồ sơ nào chưa có quy trình đang hiệu lực");
+
         definitions.MapPost("/", async (CreateWorkflowDefinitionRequest body, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateWorkflowDefinitionCommand(body.Code, body.Name, body.ResourceType), ct))
                 .ToCreated(http, d => $"{ModuleExtensions.ApiPrefix}/Workflow_Definition/{d.Id}"))

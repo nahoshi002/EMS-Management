@@ -40,7 +40,7 @@ public sealed record ListEmployeeBankAccountsQuery(Guid EmployeeId) : IQuery<IRe
 [AllowAuthenticated]
 public sealed record GetChangeRequestBankAccountQuery(Guid ChangeRequestId) : IQuery<EmployeeBankAccountViewDto>;
 
-internal sealed class BankAccountHandlers(IHumanResourceDbContext db, PersonnelAccess access, IBankGateway banks) :
+internal sealed class BankAccountHandlers(IHumanResourceDbContext db, PersonnelAccess access, IBankGateway banks, IScopeDenials denials) :
     IQueryHandler<ListBanksQuery, IReadOnlyList<BankView>>,
     ICommandHandler<SubmitBankAccountCommand, EmployeeBankAccountViewDto>,
     IQueryHandler<GetMyBankAccountsQuery, IReadOnlyList<EmployeeBankAccountViewDto>>,
@@ -108,7 +108,11 @@ internal sealed class BankAccountHandlers(IHumanResourceDbContext db, PersonnelA
         var account = await db.EmployeeBankAccounts.AsNoTracking().FirstOrDefaultAsync(a => a.EmployeeChangeRequestId == query.ChangeRequestId, cancellationToken);
         if (account is null) return BankAccountErrors.NotFound;
         if (await access.MyEmployeeAsync(cancellationToken) == account.EmployeeId) return View(account, masked: false);
-        if (!await access.CanSeeEmployeeAsync(HumanResourcePermissions.Employee.Read, account.EmployeeId, cancellationToken)) return BankAccountErrors.NotFound;
+        if (!await access.CanSeeEmployeeAsync(HumanResourcePermissions.Employee.Read, account.EmployeeId, cancellationToken))
+        {
+            denials.OutOfScope("Employee_Change_Request", query.ChangeRequestId); // LN-C17: có thật nhưng ngoài phạm vi → ghi Access_Denied
+            return BankAccountErrors.NotFound;
+        }
         return View(account, masked: !await access.HasAsync(HumanResourcePermissions.Employee.BankAccount, cancellationToken));
     }
 

@@ -7143,6 +7143,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/Workflow_Definition/Coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FR-SYS-002 · Loại hồ sơ nào chưa có quy trình đang hiệu lực */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["WorkflowCoverageDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/Workflow_Definition/{id}/Deactivate": {
         parameters: {
             query?: never;
@@ -36501,6 +36537,10 @@ export interface components {
         WarehouseStatus: "Active" | "Inactive" | null;
         WithdrawConsentRequest: {
             deviceInfo: null | string;
+        };
+        WorkflowCoverageDto: {
+            resourceType: string;
+            hasActiveVersion: boolean;
         };
         WorkflowDefinitionDto: {
             /** Format: uuid */

@@ -2797,6 +2797,8 @@ export const vi = {
     newVersion: 'Tạo phiên bản nháp',
     effectiveFrom: 'Hiệu lực từ',
     activateVersionHint: 'Kích hoạt: áp dụng cho hồ sơ trình từ ngày hiệu lực; hồ sơ đang chạy giữ phiên bản cũ.',
+    coverageMissing: '{n} loại hồ sơ chưa có quy trình đang hiệu lực – trình duyệt các loại này sẽ bị báo lỗi',
+    coverageHint: 'Tạo quy trình và kích hoạt một phiên bản cho từng loại dưới đây. Bấm tên loại để tạo nhanh.',
     retire: 'Ngừng áp dụng',
     forbidSelf: 'Không cho người lập/người trình duyệt bước cuối (BR-WF-01)',
     steps: 'Các bước duyệt',
