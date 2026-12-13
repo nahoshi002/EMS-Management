@@ -80,3 +80,4 @@ Nguồn: `docs/plan/ra-soat-luong-nghiep-vu-2026-12-11.md` (mục 6). Các mục
 | LN-C15 | Phát hành văn bản (AC08) | Đã chốt: báo người trong phạm vi phân phối; văn bản thay thế liên kết bản cũ và tự chuyển bản cũ sang `Bị thay thế` |
 | LN-C16 | Chứng chỉ từ đào tạo (SQ09) | Đã chốt: bị từ chối thì ghi lại được; đào tạo lọc theo phạm vi khoa |
 | LN-C17 | Truy cập ngoài phạm vi (AC12) | Đã chốt: vẫn trả 404, ghi nhật ký `Từ chối truy cập` |
+| LN-C9b | Phương pháp tính giá kho (giá trị chênh lệch kiểm kê, giá xuất) | **Chưa chốt** (2026-12-13: để kế toán quyết). Tạm dùng bình quân gia quyền theo giá nhập; dòng không có giá đánh dấu để đối chiếu tay. Đề xuất khi chốt: cấu hình chọn phương pháp (không phải công thức tự do), khóa theo năm tài chính, quyền riêng cho kế toán trưởng |

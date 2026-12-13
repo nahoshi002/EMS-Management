@@ -176,6 +176,20 @@ public sealed class HiringAndClosureTests : IDisposable
     }
 
     [Fact]
+    public async Task C2_department_scoped_holder_is_preferred_over_company_wide_holder()
+    {
+        await SeedAsync();
+        // Người có quyền toàn công ty tạo trước (Guid nhỏ hơn) vẫn không được chọn khi khoa của nhân viên có người phụ trách riêng.
+        var companyWide = await Holder("ts-all", HiringTaskOwners.EquipmentHandover, RoleScopeType.Company, null);
+        var departmentManager = await Holder("ts-kkb2", HiringTaskOwners.EquipmentHandover, RoleScopeType.Department, _unit);
+
+        var employee = await ApprovedEmployee("NV12");
+        var handover = (await HiringTasks(employee)).Single(t => t.Type == EmployeeHiringTaskType.Equipment_Handover);
+        Assert.Equal(departmentManager, handover.OwnerUserId);
+        Assert.NotEqual(companyWide, handover.OwnerUserId);
+    }
+
+    [Fact]
     public async Task C2_no_permission_holder_falls_back_to_the_preparer_with_audit_and_rerun_is_idempotent()
     {
         await SeedAsync();

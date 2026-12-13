@@ -32,16 +32,19 @@ internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider cloc
                                 where p.Code == permissionCode && u.Status == UserStatus.Active && r.Status == RoleStatus.Active
                                       && ur.EffectiveFrom <= now && (ur.EffectiveTo == null || ur.EffectiveTo > now)
                                 select u.Id).Distinct().ToListAsync(cancellationToken);
-        var result = new List<Guid>();
+        // Thứ tự ưu tiên (LN-C2 – "quản lý tài sản của khoa"): người có quyền theo đúng khoa của nhân viên trước, rồi người có quyền toàn công ty;
+        // trong cùng nhóm ưu tiên tài khoản nhân viên (không phải tài khoản dịch vụ), sau đó theo thứ tự ổn định.
+        var employeeAccounts = (await db.Users.Where(u => candidates.Contains(u.Id) && u.EmployeeId != null).Select(u => u.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var ranked = new List<(Guid UserId, int Rank)>();
         foreach (var userId in candidates.Order())
         {
             var resolved = await grants.ResolveAsync(userId, cancellationToken);
-            if (resolved.Any(g => g.Code == permissionCode
-                                  && (g.ScopeType == RoleScopeType.Company
-                                      || (departmentId is not null && g.ScopeType == RoleScopeType.Department && g.ScopeId == departmentId))))
-                result.Add(userId);
+            var department = departmentId is not null && resolved.Any(g => g.Code == permissionCode && g.ScopeType == RoleScopeType.Department && g.ScopeId == departmentId);
+            var company = resolved.Any(g => g.Code == permissionCode && g.ScopeType == RoleScopeType.Company);
+            if (!department && !company) continue;
+            ranked.Add((userId, (department ? 0 : 2) + (employeeAccounts.Contains(userId) ? 0 : 1)));
         }
-        return result;
+        return ranked.OrderBy(x => x.Rank).ThenBy(x => x.UserId).Select(x => x.UserId).ToList();
     }
 
     public async Task<int> LockEmployeeAccountsAsync(Guid employeeId, string reason, CancellationToken cancellationToken = default)

@@ -198,7 +198,7 @@ $types = @('Employee_Change_Request', 'Department', 'Employee', 'Document', 'Equ
     'Attendance_Adjustment', 'Leave_Request', 'Leave_Request_Cancellation', 'Payroll_Period', 'Payroll_Adjustment', 'Salary_Policy', 'Budget',
     'Finance_Request', 'Purchase_Request', 'Purchase_Order', 'Supplier_Invoice', 'Stock_Count', 'Project', 'Project_Baseline', 'Project_Milestone',
     'Risk_Review', 'Corrective_Action', 'Customer', 'Case', 'SLA_Policy', 'Care_Program', 'Training_Commitment', 'Training_Repayment', 'Roster',
-    'Shift_Swap_Request', 'Time_Clock_Device', 'Portal_Case', 'Workflow_Definition')
+    'Shift_Swap_Request', 'Time_Clock_Device', 'Portal_Case', 'Workflow_Definition', 'Organization_Change_Plan')
 $created = 0
 foreach ($type in $types) {
     $code = ('QT-' + $type.Replace('_', '-')).ToUpperInvariant()
