@@ -34,6 +34,12 @@ public sealed record Error(string Code, string Message, ErrorType Type = ErrorTy
     /// <summary>Lỗi theo từng trường, khóa là tên trường camelCase.</summary>
     public IReadOnlyDictionary<string, string[]>? FieldErrors { get; init; }
 
+    /// <summary>
+    /// Loại tài nguyên (tên thực thể, vd "Employee", "PayrollPeriod") của lỗi 404 – chỉ dùng nội bộ (LN-C17: pipeline ghi "Access_Denied" khi hồ sơ có thật
+    /// nhưng ngoài phạm vi). KHÔNG trả ra API: ProblemFactory chỉ đọc Code/Message/Type/FieldErrors.
+    /// </summary>
+    public string? ResourceType { get; init; }
+
     public static Error Failure(string code, string message) => new(code, message, ErrorType.Failure);
 
     public static Error Validation(string code, string message, IReadOnlyDictionary<string, string[]>? fieldErrors = null) =>

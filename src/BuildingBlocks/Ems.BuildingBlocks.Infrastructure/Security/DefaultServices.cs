@@ -26,6 +26,7 @@ public sealed class BackgroundCurrentUser : ICurrentUser
     public Guid UserId { get; private set; }
     public Guid CompanyId { get; private set; }
     public string? LoginName => "system";
+    public bool IsBackground => true;
 
     public void RunAs(Guid companyId, Guid? userId)
     {

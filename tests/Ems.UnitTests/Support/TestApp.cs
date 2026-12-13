@@ -299,6 +299,12 @@ public sealed class TestApp : IDisposable
 
         // Cấu hình đang áp dụng (trình duyệt / trình ký – ADR-0010): giá trị đặt trong test qua TestApp.Settings.
         services.AddSingleton<Ems.BuildingBlocks.Application.Settings.ISettingsReloader>(Settings);
+
+        // LN-C17: hồ sơ có thật ngoài phạm vi → "Access_Denied"; InMemory tra theo mô hình EF của các DbContext phân hệ.
+        services.AddSingleton(new TestDbContextTypes(services
+            .Where(d => typeof(DbContext).IsAssignableFrom(d.ServiceType) && d.ServiceType != typeof(DbContext))
+            .Select(d => d.ServiceType).Distinct().ToList()));
+        services.AddScoped<IRecordExistence, InMemoryRecordExistence>();
         configure?.Invoke(services);
         _provider = services.BuildServiceProvider(validateScopes: true);
     }

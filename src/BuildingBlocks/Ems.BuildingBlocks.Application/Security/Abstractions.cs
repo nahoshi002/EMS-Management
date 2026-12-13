@@ -7,6 +7,9 @@ public interface ICurrentUser
     Guid UserId { get; }
     Guid CompanyId { get; }
     string? LoginName { get; }
+
+    /// <summary>Tác vụ nền (Worker: Outbox, việc định kỳ) chạy thay người dùng – không phải người dùng nội bộ thao tác trực tiếp (LN-C17 bỏ qua).</summary>
+    bool IsBackground => false;
 }
 
 /// <summary>Phạm vi của một quyền đã cấp: User_Role_Scope_Type và User_Role_Scope_ID (FR-IAM-004).</summary>
@@ -75,6 +78,15 @@ public interface IScopeDenials
 
     /// <summary>Lấy lượt chưa ghi nhật ký (đầu tiên) và đánh dấu đã ghi; null nếu không có hoặc yêu cầu này đã ghi.</summary>
     (string ResourceType, Guid ResourceId)? TakeUnrecorded();
+
+    /// <summary>
+    /// Đánh dấu yêu cầu này đã ghi một lượt "ngoài phạm vi" (đường kiểm chung của pipeline – không có phân hệ nào báo); false nếu đã ghi trước đó
+    /// (vd yêu cầu lồng nhau hoặc phân hệ đã báo) → không ghi thêm.
+    /// </summary>
+    bool TryMarkRecorded();
+
+    /// <summary>Yêu cầu này đã ghi một lượt "ngoài phạm vi" – bỏ qua kiểm chung (không truy vấn thêm).</summary>
+    bool Recorded { get; }
 }
 
 public sealed class ScopeDenials : IScopeDenials
@@ -89,6 +101,15 @@ public sealed class ScopeDenials : IScopeDenials
         if (_recorded || _first is null) return null;
         _recorded = true;
         return _first;
+    }
+
+    public bool Recorded => _recorded;
+
+    public bool TryMarkRecorded()
+    {
+        if (_recorded) return false;
+        _recorded = true;
+        return true;
     }
 }
 

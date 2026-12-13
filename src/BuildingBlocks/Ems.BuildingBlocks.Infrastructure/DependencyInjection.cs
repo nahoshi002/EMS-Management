@@ -36,6 +36,7 @@ public static class DependencyInjection
 
         services.AddEmsDbContext<SharedDbContext>(configuration, SharedDbContext.SchemaName);
         services.TryAddScoped<IAccessDeniedRecorder, AccessDeniedRecorder>();
+        services.TryAddScoped<IRecordExistence, SqlRecordExistence>(); // LN-C17: 404 do ngoài phạm vi → ghi "Access_Denied"
         services.TryAddScoped<OutboxStore>();
         services.TryAddSingleton<Application.Persistence.ISerialNumberLock, Persistence.SqlServerSerialNumberLock>(); // số tự sinh không trùng khi đồng thời (NFR-PERF-001)
         services.TryAddSingleton<Application.Persistence.IExclusiveSection, Persistence.SqlServerExclusiveSection>(); // đoạn độc quyền không transaction (gọi hệ thống ngoài)
