@@ -1067,7 +1067,7 @@ Ghi đủ vào biên bản; **không** ghi giá trị bí mật vào tài liệu
 | App không nhận thông báo đẩy | `Push__Mode` chưa đặt; Worker không ra được `exp.host`; bản build thiếu `projectId`; Expo Go trên Android | Kiểm từng điểm; trong app vẫn xem được thông báo |
 | Tải lên văn bản báo 413 | Tệp > 25 MB (giới hạn yêu cầu 30 MB) | Giảm kích thước tệp |
 | Lỗi 429 ở trang đăng nhập/khảo sát | Vượt 10 yêu cầu/giây mỗi IP (nginx) | Chờ; kiểm có công cụ dò quét không |
-| Xuất PDF lỗi "Không tìm thấy phông TTF có tiếng Việt" | Chạy ngoài image Docker, máy thiếu phông | Đặt `Documents__Pdf__SerifRegularFontPath`... (mục 4.3.9); Linux: cài `fonts-liberation` |
+| Xuất PDF lỗi "Không tìm thấy phông TTF có tiếng Việt" | Chạy ngoài image Docker, máy thiếu phông; image ems-worker dựng trước 2026-12-13 (chưa có phông – dựng lại) | Đặt `Documents__Pdf__SerifRegularFontPath`... (mục 4.3.9); Linux: cài `fonts-liberation` |
 | Không ghi được tệp, lỗi quyền | uid 1654 (hoặc tài khoản dịch vụ Windows) không có quyền trên `EMS_FILES_DIR` / `.incoming` | Cấp quyền tạo/ghi; `.incoming` cần cả xóa |
 | Máy chấm công "Mất kết nối" | Sai địa chỉ ADMS (phải HTTP cổng 80), tường lửa, IP máy không nằm trong dải được phép | Kiểm cấu hình máy, Nhật ký đồng bộ trên EMS; với tải lượt: mở TCP 4370 |
 | Máy chấm công bị từ chối dù đúng IP (Windows/IIS) | ARR ghép cổng vào `X-Forwarded-For` | `includePortInXForwardedFor=False` (mục 4.3.2) |

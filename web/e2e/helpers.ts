@@ -41,7 +41,10 @@ export async function openMenu(page: Page, group: string | null, item: string): 
  * có thể nằm ở trang 2.
  */
 export async function searchList(scope: Page | Locator, text: string): Promise<void> {
+  // Bảng gọn (ClientTable) chỉ hiện ô tìm khi có hơn 10 dòng: CSDL mới nạp mẫu thì mọi dòng đã ở trang 1, không cần tìm.
+  await scope.locator('.ant-table-tbody').first().waitFor();
   const box = scope.locator('.ems-toolbar input').first();
+  if (await box.count() === 0) return;
   await box.fill(text);
   await box.press('Enter');
 }
