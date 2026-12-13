@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode, searchList } from './helpers';
+import { apiUrl, bearer, collectErrors, devToken, loginAs, uniqueCode, searchList, clockPushIp, clockSimulatorHost } from './helpers';
 
 /**
  * Máy chấm công LAN (chốt 2026-11-14: ZKTeco tự đẩy ADMS/iClock): đăng ký máy qua giao diện → giả lập máy đẩy ATTLOG tới /iclock → nhật ký đồng bộ báo
@@ -27,7 +27,7 @@ test('máy chấm công: đăng ký, nhận dữ liệu máy đẩy, gán mã ch
   await m.getByLabel('Số serial (SN)').fill(serial);
   await m.getByLabel('Tên / vị trí đặt').fill(`Máy E2E ${run}`);
   // Chốt bảo mật 2026-12-06: máy tự đẩy bắt buộc khai địa chỉ được phép (Playwright gửi từ chính máy này).
-  await m.getByLabel('IP / dải IP được phép gửi').fill('127.0.0.1');
+  await m.getByLabel('IP / dải IP được phép gửi').fill(clockPushIp);
   await m.getByRole('button', { name: 'Lưu' }).click();
   const row = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: serial });
   // Dữ liệu thử tích lũy nhiều máy qua các lần chạy → tìm theo serial (máy mới có thể nằm ở trang sau).
@@ -103,7 +103,7 @@ test('máy chấm công kết nối qua IP: tìm máy, thêm, đồng bộ ngay 
     await page.goto('/time/clocks');
     await page.getByRole('button', { name: 'Thêm máy' }).click();
     const m = modal(page);
-    await m.getByLabel('IP tĩnh của máy').fill('127.0.0.1');
+    await m.getByLabel('IP tĩnh của máy').fill(clockSimulatorHost);
     await m.getByLabel('Cổng').fill(String(port));
     await m.getByRole('button', { name: 'Tìm máy' }).click();
     await expect(m.getByText(`Đã kết nối máy ${serial}`)).toBeVisible();
@@ -115,7 +115,7 @@ test('máy chấm công kết nối qua IP: tìm máy, thêm, đồng bộ ngay 
     await searchList(page.locator('.ant-tabs-tabpane-active'), serial);
     const row = page.locator('.ant-tabs-tabpane-active .ant-table-tbody tr').filter({ hasText: serial });
     await expect(row).toContainText('EMS kết nối qua IP');
-    await expect(row).toContainText(`127.0.0.1:${port}`);
+    await expect(row).toContainText(`${clockSimulatorHost}:${port}`);
     await row.getByRole('button', { name: 'Đồng bộ ngay' }).click();
     await expect(page.getByText(/Đã tải 5 lượt mới: ghi nhận 5/)).toBeVisible(); // 3 ngày: vào + ra, hôm nay chỉ vào
     await expect(row).toContainText('Đang kết nối');

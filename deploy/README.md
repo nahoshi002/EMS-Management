@@ -72,6 +72,19 @@ Thông báo đẩy, SMS, Zalo ở Development chỉ ghi tệp trong container, k
 Danh mục nghiệp vụ mẫu (loại hợp đồng, loại quyết định…) lấy từ `appsettings.Development.json`; đổi bằng biến môi trường, ví dụ
 `HumanResource__DecisionTypes__0__Code`.
 
+**Kiểm thử tự động (Playwright) trên CSDL riêng `EMS_E2E`** (2026-12-13) – dữ liệu thử không lẫn vào CSDL `EMS` dùng để giới thiệu:
+
+1. Bật bộ kiểm thử (API cổng 5081 + Worker, cùng SQL Server/Mailpit, kho tệp riêng): `docker compose … --profile e2e up -d`.
+2. Nạp dữ liệu mẫu MỘT lần: `powershell -File tools/dev-seed/seed-dev.ps1 -Api http://localhost:5081`.
+3. Chạy: `npm --prefix web run e2e:docker` (thêm `-- e2e/<tên>.e2e.ts` để chạy một bài). Vite riêng ở cổng 5174; IP máy chấm công tự đẩy
+   (cổng mạng Docker) và địa chỉ máy giả lập (`host.docker.internal`) được tự dò.
+4. Tắt khi xong: `docker compose … --profile e2e stop ems-api-e2e ems-worker-e2e`. Làm mới từ đầu: dừng hai container, xóa CSDL `EMS_E2E` và
+   volume `deploy_ems-files-e2e`, rồi lặp lại bước 1–2.
+
+**Diễn tập sao lưu – khôi phục trên máy thử:** `deploy/backup/restore-drill.ps1` chạy được với SQL Server trong Docker (`-SqlUser sa`, mật khẩu
+trong biến `SQLCMDPASSWORD`, `-ServerBackupDir /var/opt/mssql/backup`, `-TrustServerCertificate`) – xem
+[sổ tay sao lưu – khôi phục](../docs/plan/backup-restore-runbook.md) mục 5.
+
 ## Script CSDL
 
 `deploy/sql/<nn>_<Schema>.sql` = `dotnet ef migrations script --idempotent` của từng schema, chạy theo thứ tự số. Đọc trước khi chạy trên CSDL
