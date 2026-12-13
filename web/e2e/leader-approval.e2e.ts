@@ -34,6 +34,8 @@ test('chức danh Trưởng: trưởng khoa tự trình được duyệt luôn, 
     .find((l) => l.positionId === tk.id)?.role ?? null;
 
   try {
+    // Dữ liệu mẫu đã đặt TK-NOI là Trưởng: chọn lại cùng giá trị không lưu gì. Xóa vai trò trước để thao tác trên màn hình thật sự đổi và lưu.
+    expect((await request.put(`${apiUrl}/api/v1/Position/${tk.id}/Leadership`, { headers: h, data: { role: null } })).ok()).toBeTruthy();
     // Màn Chức danh: ô Vai trò lãnh đạo của TK-NOI → Trưởng.
     await loginAs(page, fullUser);
     await page.goto('/org/positions');
