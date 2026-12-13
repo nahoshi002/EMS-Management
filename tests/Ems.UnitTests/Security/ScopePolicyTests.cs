@@ -95,6 +95,11 @@ public sealed class ScopePolicyTests : IDisposable
         Assert.Contains("TIME.LeaveRequest.Create", employee.PermissionCodes);
         Assert.DoesNotContain("TIME.AttendancePeriod.Unlock", employee.PermissionCodes);
         Assert.Contains("SYS.WorkflowTask.Decide", templates["APP"].ExtraPermissionCodes);
+        // Bổ sung chốt 2026-12-13: Nhân viên tải tệp văn bản; Ban lãnh đạo và Văn thư ký, phát hành văn bản.
+        Assert.Contains("DOC.Document.Update", templates["EMP"].ExtraPermissionCodes);
+        Assert.All(new[] { "LEAD", "DOC" }, r => Assert.Superset(new HashSet<string> { "DOC.Document.Sign", "DOC.Document.Publish" },
+            templates[r].ExtraPermissionCodes.ToHashSet()));
+        Assert.DoesNotContain("DOC.Document.Publish", templates["EMP"].ExtraPermissionCodes);
         Assert.Equal(["CASE.Portal.Use"], templates["EXT"].Modules.Single(m => m.Module == "CASE").PermissionCodes);
         var sensitive = new[] { "PAY.PayrollLine.Read", "HR.Employee.Identity", "CASE.Case.ReadRestricted", "IAM.Role.Update" };
         Assert.All(templates.Values.SelectMany(t => t.Modules).SelectMany(m => m.PermissionCodes), c => Assert.DoesNotContain(c, sensitive));
@@ -104,6 +109,12 @@ public sealed class ScopePolicyTests : IDisposable
     public async Task Standard_roles_are_created_once_from_the_matrix_without_sensitive_permissions_AC12()
     {
         // Chốt 2026-12-10: tạo vai trò chuẩn từ ma trận sổ 06; chạy lại không tạo trùng, không sửa vai trò đã có.
+        await _app.Sec(async db =>
+        {
+            if (!db.Permissions.Any(p => p.Code == "DOC.Document.Update"))
+                db.Permissions.Add(Permission.Create(_app.User.CompanyId, "DOC.Document.Update", "Document", "Update", null));
+            return await db.SaveChangesAsync();
+        });
         var first = (await _app.Send(new CreateStandardRolesCommand())).Value;
         Assert.Equal(20, first.Created.Count + first.Skipped.Count);
         Assert.NotEmpty(first.Created);
@@ -119,6 +130,9 @@ public sealed class ScopePolicyTests : IDisposable
             var detail = (await _app.Send(new GetRoleQuery(role.Id))).Value;
             // Không quyền nhạy cảm nào ngoài ma trận (BR-IAM-02 – phải cấp có chủ đích).
             Assert.All(detail.Permissions, p => Assert.False(catalogue[p.PermissionId].Sensitive, $"{role.Code}: {p.PermissionCode}"));
+            if (role.Code == "EMP")
+                // Bổ sung 2026-12-13 theo phạm vi ô DOC của Nhân viên: chỉ văn bản của chính mình.
+                Assert.Equal("Self", detail.Permissions.Single(p => p.PermissionCode == "DOC.Document.Update").ScopePolicy);
             if (role.Code == "ADMIN")
                 // AC12: quản trị kỹ thuật không mặc nhiên xem lương hay hồ sơ nhân sự hạn chế.
                 Assert.DoesNotContain(detail.Permissions, p => p.PermissionCode.StartsWith("PAY.", StringComparison.Ordinal)

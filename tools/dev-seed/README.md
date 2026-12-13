@@ -36,7 +36,8 @@ Hai script dựng lại DB dev `EMS_NAH_Management` với ít dòng để dễ t
 | Quản trị | `admin` | ADMIN + Công cụ quản trị mức 3 (QUAN_TRI_VUOT_QUYEN) |
 
 - Vai trò: **20 vai trò chuẩn theo ma trận sổ 06** (tạo bằng `Role_Template/Create_Standard_Roles`; ADMIN do bootstrap tạo). Ma trận vẫn ghi "cần chủ
-  nghiệp vụ xác nhận" – sửa quyền từng vai trò trên màn Vai trò. Ngoài ra còn TOAN_QUYEN, QUAN_TRI_VUOT_QUYEN và 3 vai trò kiểm thử E2E (XL8889, RM95984, NHAP24467).
+  nghiệp vụ xác nhận" – sửa quyền từng vai trò trên màn Vai trò. Bổ sung ngoài ma trận (chốt 2026-12-13): Nhân viên được tải tệp văn bản của chính mình
+  (`DOC.Document.Update`); Ban lãnh đạo và Văn thư được ký, phát hành văn bản (`DOC.Document.Sign`, `DOC.Document.Publish`). Ngoài ra còn TOAN_QUYEN, QUAN_TRI_VUOT_QUYEN và 3 vai trò kiểm thử E2E (XL8889, RM95984, NHAP24467).
 - Tài khoản `seed` (dùng để nạp) bị khóa sau khi nạp xong.
 
 **Danh mục và hồ sơ mẫu**

@@ -40,6 +40,18 @@ internal sealed class RoleTemplateHandler(PermissionDirectory directory) : IQuer
     private const string PortalActions = "Xem; gửi bổ sung khi được phép";
     private const string DecideCode = "SYS.WorkflowTask.Decide";
 
+    /// <summary>
+    /// Quyền bổ sung ngoài ma trận sổ 06 do chủ dự án chốt 2026-12-13: Nhân viên tải tệp cho văn bản của chính mình (không có quyền này thì tạo/trình được
+    /// nhưng không trình nổi vì văn bản phải có tệp); Ban lãnh đạo và Văn thư ký, phát hành văn bản (ma trận không vai trò nào có). Phạm vi lấy theo ô của
+    /// phân hệ trong ma trận (Nhân viên – bản thân).
+    /// </summary>
+    internal static readonly IReadOnlyList<(string Role, string Code)> OwnerAdditions =
+    [
+        ("EMP", "DOC.Document.Update"),
+        ("LEAD", "DOC.Document.Sign"), ("LEAD", "DOC.Document.Publish"),
+        ("DOC", "DOC.Document.Sign"), ("DOC", "DOC.Document.Publish"),
+    ];
+
     public Task<Result<IReadOnlyList<RoleTemplateDto>>> Handle(ListRoleTemplatesQuery query, CancellationToken cancellationToken)
     {
         var codes = directory.Codes.Where(c => directory.Describe(c) is { Sensitive: false }).ToList();
@@ -49,7 +61,9 @@ internal sealed class RoleTemplateHandler(PermissionDirectory directory) : IQuer
             var cells = RoleTemplateData.Cells.Where(c => c.Role == role.Code).ToList();
             var modules = cells.Select(c => new RoleTemplateModuleDto(c.Module, Texts.T(c.Actions), Texts.T(c.Scope),
                 Texts.T(c.Approval), Texts.T(c.Export), Texts.T(c.Sensitive), PolicyFor(c.Scope), Suggest(codes, c.Module, c.Actions))).ToList();
-            IReadOnlyList<string> extra = cells.Any(c => c.Actions == "Xem phục vụ duyệt") && codes.Contains(DecideCode) ? [DecideCode] : [];
+            var extra = new List<string>();
+            if (cells.Any(c => c.Actions == "Xem phục vụ duyệt") && codes.Contains(DecideCode)) extra.Add(DecideCode);
+            extra.AddRange(OwnerAdditions.Where(a => a.Role == role.Code && codes.Contains(a.Code)).Select(a => a.Code));
             return new RoleTemplateDto(role.Code, Texts.T(role.Name), modules, extra);
         }).ToList();
         return Task.FromResult(Result.Success<IReadOnlyList<RoleTemplateDto>>(templates));

@@ -47,8 +47,10 @@ internal sealed class CreateStandardRolesHandler(ISecurityDbContext db, ICurrent
             foreach (var module in template.Modules)
                 foreach (var permission in module.PermissionCodes)
                     if (permissionIds.TryGetValue(permission, out var id)) grants.TryAdd(id, module.Policy);
+            // Quyền ngoài ô ma trận lấy phạm vi của ô cùng phân hệ (vd. Nhân viên tải tệp văn bản – bản thân); không có ô thì theo phân công.
             foreach (var permission in template.ExtraPermissionCodes)
-                if (permissionIds.TryGetValue(permission, out var id)) grants.TryAdd(id, RoleScopePolicies.Assignment);
+                if (permissionIds.TryGetValue(permission, out var id))
+                    grants.TryAdd(id, template.Modules.FirstOrDefault(m => m.Module == PermissionDirectory.ModuleOf(permission))?.Policy ?? RoleScopePolicies.Assignment);
             foreach (var (id, policy) in grants)
                 db.RolePermissions.Add(RolePermission.Create(currentUser.CompanyId, role.Id, id, policy));
             created.Add(code);
