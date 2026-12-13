@@ -3,7 +3,7 @@
 # Chỉ dùng Dev-Token (chỉ có ở Development) – không chứa mật khẩu hay khóa nào.
 #
 # Dữ liệu: 1 chi nhánh; 6 đơn vị (Ban Giám đốc → Khối Lâm sàng / Khối Hành chính → Khoa Nội, Khoa Ngoại, Phòng Tổ chức);
-# 10 chức danh; ~15 nhân viên có tài khoản; vai trò LANH_DAO / NHAN_VIEN; tài khoản E2E (toanquyen, xl8889, rm95984, nhap24467, an58450);
+# 10 chức danh; ~15 nhân viên có tài khoản; 20 vai trò chuẩn sổ 06 gán theo chức danh; tài khoản E2E (toanquyen, xl8889, rm95984, nhap24467, an58450);
 # 4 loại văn bản; quy trình duyệt 2 cấp (Trưởng khoa/phòng → Trưởng đơn vị cấp trên) cho mọi loại hồ sơ; admin có Công cụ quản trị mức 3.
 param([string]$Api = 'http://localhost:5080')
 
@@ -145,17 +145,33 @@ Approve 'Employee' $tq.id
 "Nhân viên: $($people.Count + 1) (đều Đang làm việc, có phân công chính)"
 
 # ---------- 5. Vai trò và tài khoản ----------
-$readCodes = @($allCodes | Where-Object { ($_ -like '*.Read' -or $_ -like '*.Report') -and $_ -notlike 'PAY.*' -and $_ -notlike 'SYS.Override.*' })
-$staffCodes = @($allCodes | Where-Object { $_ -match '^DOC\.Document\.(Read|Create|Update|Submit|Download)$' -or $_ -match '^SYS\.WorkflowInstance\.(Read|Create)$' -or $_ -like 'TIME.LeaveRequest.*' -or $_ -eq 'HR.Employee.Read' })
-$leaderCodes = @($readCodes + $staffCodes + @('SYS.WorkflowTask.Decide', 'DOC.Document.Sign', 'DOC.Document.Publish') | Select-Object -Unique)
-$leader = NewRole 'LANH_DAO' 'Lãnh đạo đơn vị (duyệt, xem)' $leaderCodes $seed
-$staff = NewRole 'NHAN_VIEN' 'Nhân viên (văn bản, đơn nghỉ)' $staffCodes $seed
-foreach ($a in @(@('giamdoc', 'GD', $leader), @('pgdcm', 'PGDCM', $leader), @('pgdhc', 'PGDHC', $leader), @('tknoi', 'TKNOI', $leader), @('pknoi', 'PKNOI', $leader),
-        @('tkngoai', 'TKNGOAI', $leader), @('tptc', 'TPTC', $leader), @('bsnoi', 'BSNOI', $staff), @('ddnoi', 'DDNOI', $staff),
-        @('bsngoai', 'BSNGOAI', $staff), @('an58450', 'DDNGOAI', $staff), @('cvtc', 'CVTC', $staff))) {
-    NewUser $a[0] 'Employee' $people[$a[1]].id @($a[2]) $seed | Out-Null
+# Bộ 20 vai trò chuẩn theo ma trận sổ 06 (chốt 2026-12-10, dữ liệu mẫu chuẩn chốt 2026-12-13). ADMIN do bootstrap tạo sẵn nên được bỏ qua.
+$std = Must (Call POST '/Role_Template/Create_Standard_Roles' $null $seed) 'standard roles'
+"Vai trò chuẩn: tạo $($std.created.Count) ($($std.created -join ', ')); bỏ qua $($std.skipped -join ', ')"
+$roleId = @{}
+foreach ($r in @((Must (Call GET '/Role?Page_Size=100' $null $seed) 'roles').items)) { $roleId[$r.code] = $r.id }
+function Grant($userId, $code, $scopeType, $scopeId, $login) {
+    Must (Call POST "/User/$userId/Roles" @{ roleId = $roleId[$code]; scopeType = $scopeType; scopeId = $scopeId; effectiveFrom = $null; effectiveTo = $null } $seed) "$code → $login" | Out-Null
 }
-'Tài khoản: giamdoc, pgdcm, pgdhc, tknoi, pknoi, tkngoai, tptc (LANH_DAO); bsnoi, ddnoi, bsngoai, an58450, cvtc (NHAN_VIEN)'
+# Gán theo chức danh. MAN (Quản lý đơn vị) tự thu về đơn vị chính của người dùng; APP (Người phê duyệt) của trưởng/phó khoa, phòng giới hạn trong đơn vị đó,
+# của Ban Giám đốc là toàn công ty. EMP (Nhân viên) chỉ dữ liệu của chính mình.
+$accounts = @(
+    @('giamdoc', 'GD', @(@('EMP', 'Company', $null), @('LEAD', 'Company', $null), @('APP', 'Company', $null))),
+    @('pgdcm', 'PGDCM', @(@('EMP', 'Company', $null), @('LEAD', 'Company', $null), @('APP', 'Company', $null))),
+    @('pgdhc', 'PGDHC', @(@('EMP', 'Company', $null), @('LEAD', 'Company', $null), @('APP', 'Company', $null))),
+    @('tknoi', 'TKNOI', @(@('EMP', 'Company', $null), @('MAN', 'Company', $null), @('APP', 'Department', $knoi))),
+    @('pknoi', 'PKNOI', @(@('EMP', 'Company', $null), @('MAN', 'Company', $null), @('APP', 'Department', $knoi))),
+    @('tkngoai', 'TKNGOAI', @(@('EMP', 'Company', $null), @('MAN', 'Company', $null), @('APP', 'Department', $kngoai))),
+    @('tptc', 'TPTC', @(@('EMP', 'Company', $null), @('MAN', 'Company', $null), @('APP', 'Department', $ptc), @('HR', 'Company', $null))),
+    @('cvtc', 'CVTC', @(@('EMP', 'Company', $null), @('HR', 'Company', $null))),
+    @('bsnoi', 'BSNOI', @(,@('EMP', 'Company', $null))), @('ddnoi', 'DDNOI', @(,@('EMP', 'Company', $null))),
+    @('bsngoai', 'BSNGOAI', @(,@('EMP', 'Company', $null))), @('an58450', 'DDNGOAI', @(,@('EMP', 'Company', $null)))
+)
+foreach ($a in $accounts) {
+    $u = NewUser $a[0] 'Employee' $people[$a[1]].id @() $seed
+    foreach ($g in $a[2]) { Grant $u.id $g[0] $g[1] $g[2] $a[0] }
+}
+'Tài khoản: giamdoc, pgdcm, pgdhc (EMP + LEAD + APP); tknoi, pknoi, tkngoai (EMP + MAN + APP khoa); tptc (+ HR); cvtc (EMP + HR); bsnoi, ddnoi, bsngoai, an58450 (EMP)'
 
 # Tài khoản E2E (giữ đúng nhóm quyền cũ – web/e2e/helpers.ts).
 $e2e = @{
