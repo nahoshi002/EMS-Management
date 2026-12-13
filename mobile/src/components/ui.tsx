@@ -359,7 +359,8 @@ const styles = themedStyles(() => ({
   segmentSelected: { backgroundColor: colors.card, ...shadow },
   segmentText: { fontSize: 14, color: colors.muted, fontWeight: '500' },
   segmentTextSelected: { color: colors.primary, fontWeight: '700' },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  // Không vượt bề ngang màn hình: nhãn dài (mã · họ tên · đơn vị) xuống dòng trong chip thay vì tràn ra ngoài.
+  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, maxWidth: '100%' },
   chipText: { fontSize: 13 },
   empty: { alignItems: 'center', paddingVertical: 18, gap: 6 },
   emptyText: { color: colors.muted, textAlign: 'center', fontSize: 14 },
