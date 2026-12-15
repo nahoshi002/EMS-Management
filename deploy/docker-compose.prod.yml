@@ -63,6 +63,7 @@ services:
     environment:
       EMS_SERVER_NAME: ${EMS_SERVER_NAME:?Đặt EMS_SERVER_NAME (tên miền nội bộ, vd ems.nah.local)}
       EMS_API_UPSTREAM: http://ems-api:8080
+      EMS_PUBLIC_HTTPS_PORT: ${EMS_HTTPS_PORT:-443}
     ports:
       - "${EMS_HTTP_PORT:-80}:8080"
       - "${EMS_HTTPS_PORT:-443}:8443"

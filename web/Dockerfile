@@ -20,5 +20,6 @@ COPY --chmod=755 nginx/40-reload-on-cert-change.sh /docker-entrypoint.d/40-reloa
 COPY --from=build /web/dist /usr/share/nginx/html
 ENV EMS_API_UPSTREAM=http://ems-api:8080 \
     EMS_SERVER_NAME=_ \
+    EMS_PUBLIC_HTTPS_PORT=443 \
     NGINX_ENVSUBST_FILTER=^EMS_
 EXPOSE 8080 8443

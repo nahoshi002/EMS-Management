@@ -163,6 +163,7 @@ services:
     environment:
       EMS_SERVER_NAME: _
       EMS_API_UPSTREAM: http://ems-api:8080
+      EMS_PUBLIC_HTTPS_PORT: ${EMS_WEB_HTTPS_PORT:-8443}
     ports:
       - "${EMS_WEB_HTTP_PORT:-8080}:8080"     # chỉ chuyển hướng sang HTTPS
       - "${EMS_WEB_HTTPS_PORT:-8443}:8443"
