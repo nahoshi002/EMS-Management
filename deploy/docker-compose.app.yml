@@ -170,6 +170,22 @@ services:
     volumes:
       - ems-test-certs:/etc/nginx/certs:ro
 
+  # App điện thoại qua Expo Go (profile "mobile"): docker compose ... --profile mobile up -d --build ems-mobile
+  # iPhone/Android cùng Wi-Fi mở Expo Go → exp://${EMS_TEST_HOST}:8081; màn đăng nhập nhập máy chủ ${EMS_TEST_HOST}:5080 (API ở trên).
+  # Tường lửa Windows phải mở cổng 8081 và 5080 cho mạng Private (việc của quản trị máy).
+  ems-mobile:
+    profiles: ["mobile"]
+    build:
+      context: ../mobile
+      dockerfile: Dockerfile.expo
+    image: ems-mobile-expo:${EMS_IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      # Địa chỉ Metro ghi vào manifest gửi cho Expo Go – phải là IP LAN của máy, không phải IP trong mạng Docker.
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${EMS_TEST_HOST:-localhost}
+    ports:
+      - "8081:8081"   # cố định: Metro ghi cổng 8081 vào manifest cho Expo Go
+
 volumes:
   ems-files-e2e:
   ems-files:

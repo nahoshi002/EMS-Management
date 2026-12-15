@@ -85,6 +85,24 @@ Danh mục nghiệp vụ mẫu (loại hợp đồng, loại quyết định…)
 trong biến `SQLCMDPASSWORD`, `-ServerBackupDir /var/opt/mssql/backup`, `-TrustServerCertificate`) – xem
 [sổ tay sao lưu – khôi phục](../docs/plan/backup-restore-runbook.md) mục 5.
 
+### App điện thoại qua Expo Go (profile `mobile`)
+
+Máy chủ Expo (Metro) chạy trong container `ems-mobile`. App vẫn chạy trên điện thoại; container chỉ phát mã JS. Tiếng Anh: Expo dev server for Expo Go.
+
+```bash
+docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env --profile mobile up -d --build ems-mobile
+```
+
+1. Điện thoại cùng Wi-Fi mở **Expo Go** → *Enter URL manually* → `exp://<EMS_TEST_HOST>:8081`.
+2. Màn đăng nhập: máy chủ `<EMS_TEST_HOST>:5080`.
+3. Tường lửa Windows mở cổng 8081 và 5080 cho mạng Private (quản trị máy làm).
+
+Mã app chép vào image lúc dựng: sửa mã thì chạy lại lệnh trên (có `--build`). Cần tự tải lại khi sửa mã thì chạy `npm --prefix mobile start` trên máy thay cho container.
+
+**Ổ đĩa:** mỗi lần dựng image, ổ ảo của Docker Desktop (`%LOCALAPPDATA%\Docker\vm-data\DockerDesktop.raw`) phình thêm. Ổ C: đầy thì Docker chuyển sang chỉ đọc
+(lỗi `read-only file system`, API không ghi được tệp). Dọn bằng `docker builder prune -af` và `docker image prune -af` (không xóa volume dữ liệu);
+nên chuyển *Disk image location* sang ổ khác trong Docker Desktop → Settings → Resources → Advanced.
+
 ## Script CSDL
 
 `deploy/sql/<nn>_<Schema>.sql` = `dotnet ef migrations script --idempotent` của từng schema, chạy theo thứ tự số. Đọc trước khi chạy trên CSDL

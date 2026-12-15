@@ -1,0 +1,16 @@
+# Máy chủ Expo (Metro) cho app điện thoại khi thử trên máy trong LAN (deploy/docker-compose.app.yml, profile "mobile").
+# App vẫn chạy trên điện thoại qua Expo Go (exp://<EMS_TEST_HOST>:8081); container chỉ phát mã JS. Không dùng cho production
+# (bản cài lên điện thoại build bằng EAS). Mã được chép vào image lúc build – sửa mã app thì dựng lại container.
+FROM node:24-bookworm-slim
+WORKDIR /app
+RUN chown node:node /app
+USER node
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY --chown=node:node . .
+# CI=1: Metro không chờ nhập phím (container không có TTY) và không theo dõi tệp.
+ENV CI=1 EXPO_NO_TELEMETRY=1
+EXPOSE 8081
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+    CMD node -e "fetch('http://127.0.0.1:8081/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["npx", "expo", "start", "--lan", "--port", "8081"]
