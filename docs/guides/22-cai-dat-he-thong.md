@@ -434,6 +434,8 @@ NODE_EXTRA_CA_CERTS=/duong/dan/ca-noi-bo.pem node tools/uat/check-remote.mjs htt
 
 `/health/ready` trả **Degraded** khi thiếu mô hình nhận diện khuôn mặt (ADR-0014): image Docker đã có sẵn ở `/app/face-models`; cài không Docker thì chạy
 `tools/face-models/download.sh <thư mục>` (Windows: `download.ps1 -Target`) rồi đặt `Face__ModelPath`. API vẫn chạy; chỉ chấm công khuôn mặt và đăng ký mặt báo lỗi.
+Nhật ký API có `Unable to load shared library 'OpenCvSharpExtern'` nghĩa là máy thiếu thư viện hệ thống của OpenCV: image `ems-api` dựng trước
+ngày 15/12/2026 phải dựng lại; cài không Docker trên Ubuntu 24.04 thì `apt install libgtk-3-0t64 libatomic1 libfreetype6 libharfbuzz0b libdrm2 libx11-6`.
 
 Giám sát: theo dõi `/health/ready` mỗi phút bằng công cụ bệnh viện đang dùng (Zabbix, PRTG...), chưa có thì dựng Uptime Kuma (VH-05).
 

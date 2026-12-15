@@ -57,6 +57,8 @@ internal sealed class OpenCvFaceAnalyzer(IOptions<FaceModelOptions> options, ILo
             {
                 using var decoded = Cv2.ImDecode(image, ImreadModes.Color);
                 if (decoded.Empty()) return FaceImageResult.Fail(FaceImageStatus.Unreadable);
+                // Ảnh nhỏ hơn bề rộng mặt tối thiểu không thể chứa mặt hợp lệ; YuNet trên ảnh vài điểm ảnh có thể trả khung rác (thấy trên Linux).
+                if (Math.Min(decoded.Width, decoded.Height) < MinFaceWidth) return FaceImageResult.Fail(FaceImageStatus.TooSmall);
                 using var scaled = Downscale(decoded);
                 FaceImageResult? best = null;
                 foreach (var rotation in new RotateFlags?[] { null, RotateFlags.Rotate90Clockwise, RotateFlags.Rotate180, RotateFlags.Rotate90Counterclockwise })

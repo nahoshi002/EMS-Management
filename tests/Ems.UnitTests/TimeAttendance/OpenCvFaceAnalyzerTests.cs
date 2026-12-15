@@ -66,6 +66,17 @@ public sealed class OpenCvFaceAnalyzerTests
         Assert.Equal(FaceImageStatus.NoFace, analyzer.Analyze(FaceTestData.Jpeg(blank)).Status);
     }
 
+    [FaceModelsFact]
+    public void Images_smaller_than_the_minimum_face_width_are_too_small_not_detected()
+    {
+        // /health/ready dò bằng ảnh 1×1: trên Linux YuNet từng trả khung rác (Ok) cho ảnh vài điểm ảnh.
+        using var analyzer = FaceTestData.Analyzer();
+        using var tiny = new Mat(1, 1, MatType.CV_8UC3, new Scalar(255, 255, 255));
+        Assert.Equal(FaceImageStatus.TooSmall, analyzer.Analyze(tiny.ImEncode(".png")).Status);
+        using var narrow = new Mat(40, 640, MatType.CV_8UC3, new Scalar(200, 200, 200));
+        Assert.Equal(FaceImageStatus.TooSmall, analyzer.Analyze(FaceTestData.Jpeg(narrow)).Status);
+    }
+
     [Fact]
     public void Missing_models_make_the_analyzer_unavailable()
     {
