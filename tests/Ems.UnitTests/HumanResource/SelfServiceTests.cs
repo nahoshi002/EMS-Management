@@ -32,7 +32,7 @@ public sealed class SelfServiceTests : IDisposable
         var unit = (await _app.Send(new CreateDepartmentCommand("KKB", "Khoa Khám bệnh", null, null, new DateOnly(2020, 1, 1), null, null))).Value.Id;
         await _app.ApproveAsync("Department", unit);
         var position = (await _app.Send(new CreatePositionCommand(unit, "DD", "Điều dưỡng", 5, null))).Value.Id;
-        _employee = (await _app.Send(new CreateEmployeeCommand("NV01", "Nguyễn Văn A", new DateOnly(1990, 1, 2), "a@nah.vn", "0901", "001090000001",
+        _employee = (await _app.Send(new CreateEmployeeCommand("NV01", "Nguyễn Văn A", new DateOnly(1990, 1, 2), "a@nah.vn", "0901234567", "001090000001",
             null))).Value.Id;
         await _app.Send(new CreateAssignmentCommand(_employee, position, unit, true, new DateOnly(2025, 1, 1), null));
         await _app.ApproveAsync("Employee", _employee);
@@ -75,12 +75,12 @@ public sealed class SelfServiceTests : IDisposable
         // Trường không được tự sửa, không thay đổi gì → từ chối.
         Assert.Equal(ErrorType.Validation, (await _app.Send(new CreateMyChangeRequestCommand(new Dictionary<string, string?> { ["HireDate"] = "2020-01-01" },
             "x"))).Error.Type);
-        Assert.Equal("changes", (await _app.Send(new CreateMyChangeRequestCommand(new Dictionary<string, string?> { ["Phone"] = "0901" }, "x")))
+        Assert.Equal("changes", (await _app.Send(new CreateMyChangeRequestCommand(new Dictionary<string, string?> { ["Phone"] = "0901234567" }, "x")))
             .Error.FieldErrors!.Keys.Single());
 
         var changes = new Dictionary<string, string?> { ["Name"] = "Nguyễn Văn Anh", ["Phone"] = "0909 000 111", ["IdentityNumber"] = "001090000009" };
         var request = (await _app.Send(new CreateMyChangeRequestCommand(changes, "Đổi tên theo giấy khai sinh, đổi số điện thoại"))).Value;
-        Assert.Equal([("IdentityNumber", "001090000001", "001090000009"), ("Name", "Nguyễn Văn A", "Nguyễn Văn Anh"), ("Phone", "0901", "0909 000 111")],
+        Assert.Equal([("IdentityNumber", "001090000001", "001090000009"), ("Name", "Nguyễn Văn A", "Nguyễn Văn Anh"), ("Phone", "0901234567", "0909 000 111")],
             request.Items.Select(i => (i.Field, i.OldValue, i.NewValue)));
         Assert.True(request.NeedsEvidence);
         Assert.Equal("HR_CHANGE_REQUEST_OPEN", (await _app.Send(new CreateMyChangeRequestCommand(PhoneOnly, "x"))).Error.Code);
@@ -110,7 +110,7 @@ public sealed class SelfServiceTests : IDisposable
 
         await Approve(submitted.Id);
         var employee = await _app.Hr(db => db.Employees.SingleAsync(e => e.Id == _employee));
-        Assert.Equal(("Nguyễn Văn Anh", "0909 000 111", "001090000009"), (employee.Name, employee.Phone, employee.IdentityNumber));
+        Assert.Equal(("Nguyễn Văn Anh", "0909000111", "001090000009"), (employee.Name, employee.Phone, employee.IdentityNumber));
         var approved = (await _app.Send(new GetChangeRequestQuery(request.Request.Id))).Value;
         Assert.Equal("Approved", approved.Request.Status);
         Assert.Contains(approved.Items, i => i.Field == "Name" && i.OldValue == "Nguyễn Văn A"); // lưu giá trị cũ

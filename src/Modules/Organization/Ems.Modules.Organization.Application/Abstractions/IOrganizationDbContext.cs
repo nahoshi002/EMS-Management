@@ -18,4 +18,7 @@ public interface IOrganizationDbContext : IUnitOfWork
     /// <summary>Bảng mở rộng người phụ trách chi nhánh (chốt 2026-11-28).</summary>
     DbSet<Ems.Modules.Organization.Domain.BranchManager> BranchManagers { get; }
     DbSet<Ems.Modules.Organization.Domain.PositionLeadership> PositionLeaderships { get; }
+
+    /// <summary>C4 (chốt 2026-12-12): phương án thay đổi đơn vị đang có (bảng mở rộng).</summary>
+    DbSet<Ems.Modules.Organization.Domain.OrganizationChangePlan> OrganizationChangePlans { get; }
 }

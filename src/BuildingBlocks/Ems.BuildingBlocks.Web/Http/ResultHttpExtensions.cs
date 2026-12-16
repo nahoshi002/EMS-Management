@@ -58,6 +58,18 @@ public static class ResultHttpExtensions
         var result = await sender.Send(buildRequest(version.Value), cancellationToken);
         return result.ToOkWithETag(context);
     }
+
+    /// <summary>
+    /// Như <see cref="SendVersionedAsync{T}"/> cho lệnh trình duyệt trả 202 (quy tắc 9 – rà soát 2026-12-11 B6): thiếu If-Match → 428, Row_Version đã đổi → 412.
+    /// </summary>
+    public static async Task<Results<Accepted<T>, ProblemHttpResult>> SendVersionedAcceptedAsync<T>(
+        this ISender sender, HttpContext context, Func<byte[], IRequest<Result<T>>> buildRequest, Func<T, string?> location,
+        CancellationToken cancellationToken)
+    {
+        var version = ETag.ReadIfMatch(context.Request);
+        if (version.IsFailure) return ProblemFactory.ToProblem(context, version.Error);
+        return (await sender.Send(buildRequest(version.Value), cancellationToken)).ToAccepted(context, location);
+    }
 }
 
 /// <summary>Chuyển đổi Row_Version (base64) ⇄ ETag.</summary>

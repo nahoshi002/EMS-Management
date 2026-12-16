@@ -10,7 +10,7 @@ import { P } from '@/auth/permissions';
 import { dayjs, formatDate, formatDateTime, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { filterOption, useItemOptions, useSupplierOptions, useWarehouseOptions } from '@/shared/lookups';
+import { filterOption, useDocumentTitles, useEquipmentTypeOptions, useItemOptions, useSupplierOptions, useWarehouseOptions } from '@/shared/lookups';
 import { ConfirmButton, ListToolbar, ReportFileButtons, useOpenParamEffect } from '@/shared/PageParts';
 import { DocumentSelect } from '@/shared/pickers';
 import { StatusTag, statusOptions } from '@/shared/StatusTag';
@@ -108,6 +108,7 @@ export function OrderFormModal({
 }) {
   const items = useItemOptions();
   const suppliers = useSupplierOptions();
+  const docTitle = useDocumentTitles(); // tên văn bản thay cho GUID ở màn so sánh (2026-12-10)
   const o = detail?.order;
   const initial: Partial<OrderValues> = o && detail
     ? orderValues(detail)
@@ -130,7 +131,7 @@ export function OrderFormModal({
           return { values: orderValues(x), rowVersion: x.order.rowVersion };
         },
         compare: [
-          { name: 'contractDocumentId', label: tx.pur.contract, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+          { name: 'contractDocumentId', label: tx.pur.contract, format: docTitle },
           { name: 'lines', label: tx.pur.lines },
         ],
       } : undefined}
@@ -151,7 +152,7 @@ export function OrderFormModal({
       <Space wrap>
         <Form.Item name="number" label={tx.pur.number} rules={required}><Input disabled={!!o} /></Form.Item>
         <Form.Item name="currencyCode" label={tx.fin.currency} rules={required}><Input maxLength={3} style={{ width: 80 }} disabled={!!o} /></Form.Item>
-        <Form.Item name="contractDocumentId" label={tx.pur.contract} style={{ width: 420 }}><DocumentSelect /></Form.Item>
+        <Form.Item name="contractDocumentId" label={tx.pur.contract} style={{ width: 420 }}><DocumentSelect context="PUR.OrderContract" /></Form.Item>
       </Space>
       <Typography.Text strong>{tx.pur.lines}</Typography.Text>
       <Form.List name="lines">
@@ -289,12 +290,15 @@ interface ReceiptLine {
   rejectedQuantity: number;
   lotNumber?: string;
   expiryDate?: Dayjs | null;
+  /** C8: hàng nhận là thiết bị → chọn nhóm thiết bị, hệ thống tự lập hồ sơ thiết bị nháp liên kết phiếu nhận. */
+  equipmentTypeId?: string | null;
 }
 
 /** API-PUR-08: nhận hàng theo dòng (409 vượt số còn lại); dòng có vật tư tự nhập kho INV. */
 function ReceiptsTab({ order, lines, canPost }: { order: Order; lines: LineStatus[]; canPost: boolean }) {
   const { can } = useAuth();
   const warehouses = useWarehouseOptions();
+  const equipmentTypes = useEquipmentTypeOptions();
   const [posting, setPosting] = useState(false);
   const key = ['purchaseOrder', 'receipts', order.id];
   const q = useQuery({ queryKey: key, queryFn: () => unwrap(api.GET('/api/v1/Purchase_Order/{id}/Goods_Receipts', { params: { path: { id: order.id } } })) });
@@ -341,6 +345,7 @@ function ReceiptsTab({ order, lines, canPost }: { order: Order; lines: LineStatu
         open={posting}
         width={980}
         title={tx.pur.newReceipt}
+        extra={can(P.equipmentType.read) ? <Alert type="info" showIcon message={tx.inv.equipmentTypeHint} style={{ marginBottom: 12 }} /> : undefined}
         initialValues={{
           receivedAt: dayjs(),
           lines: open.map((l) => ({
@@ -360,7 +365,7 @@ function ReceiptsTab({ order, lines, canPost }: { order: Order; lines: LineStatu
                 .filter((l) => (l.acceptedQuantity ?? 0) > 0 || (l.rejectedQuantity ?? 0) > 0)
                 .map((l) => ({
                   purchaseOrderLineId: l.purchaseOrderLineId, acceptedQuantity: l.acceptedQuantity ?? 0, rejectedQuantity: l.rejectedQuantity ?? 0,
-                  lotNumber: l.lotNumber || null, expiryDate: toDateOnly(l.expiryDate),
+                  lotNumber: l.lotNumber || null, expiryDate: toDateOnly(l.expiryDate), equipmentTypeId: l.equipmentTypeId ?? null,
                 })),
             },
           }))
@@ -382,6 +387,11 @@ function ReceiptsTab({ order, lines, canPost }: { order: Order; lines: LineStatu
                 <Form.Item name={[field.name, 'rejectedQuantity']}><InputNumber placeholder={tx.pur.rejected} min={0} style={{ width: 100 }} /></Form.Item>
                 <Form.Item name={[field.name, 'lotNumber']}><Input placeholder={tx.pur.lotNumber} style={{ width: 130 }} /></Form.Item>
                 <Form.Item name={[field.name, 'expiryDate']}><DatePicker placeholder={tx.pur.expiryDate} format="DD/MM/YYYY" /></Form.Item>
+                {can(P.equipmentType.read) && (
+                  <Form.Item name={[field.name, 'equipmentTypeId']}>
+                    <Select allowClear showSearch filterOption={filterOption} placeholder={tx.inv.equipmentType} options={equipmentTypes.options} style={{ width: 240 }} />
+                  </Form.Item>
+                )}
               </Space>
             ))
           }
@@ -435,7 +445,7 @@ function AcceptancesTab({ order, lines, canPost }: { order: Order; lines: LineSt
           <Select options={lines.filter((l) => !l.complete).map((l) => ({ value: l.line.id, label: `${l.line.description} · ${formatAmount(l.value - l.acceptedServiceAmount)}` }))} />
         </Form.Item>
         <Form.Item name="acceptedAmount" label={tx.pur.acceptedAmount} rules={required}><InputNumber min={0} style={{ width: 220 }} /></Form.Item>
-        <Form.Item name="documentId" label={tx.shared.document} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document} rules={required}><DocumentSelect context="PUR.OrderAcceptance" /></Form.Item>
       </FormModal>
     </>
   );

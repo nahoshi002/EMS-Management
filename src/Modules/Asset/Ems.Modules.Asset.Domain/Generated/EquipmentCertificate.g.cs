@@ -96,10 +96,11 @@ public enum EquipmentCertificateVerificationStatus
     Rejected,
 }
 
-/// <summary>Equipment_Certificate_Lifecycle_Status. TẠM THỜI: sổ 06 chưa liệt kê. Draft → Verify (EQA) → trình duyệt nội bộ (API-EQC-05) → Active; Revoke có hiệu lực cho lần kiểm tra kế tiếp (FR-EQC-008).</summary>
+/// <summary>Equipment_Certificate_Lifecycle_Status. TẠM THỜI: sổ 06 chưa liệt kê. Draft → Verify (EQA) → trình duyệt nội bộ (API-EQC-05) → Active; Revoke có hiệu lực cho lần kiểm tra kế tiếp (FR-EQC-008); nháp bị từ chối/không chấp nhận → Cancelled (B8 rà soát 2026-12-11).</summary>
 public enum EquipmentCertificateLifecycleStatus
 {
     Draft,
     Active,
     Revoked,
+    Cancelled,
 }

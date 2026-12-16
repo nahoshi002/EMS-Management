@@ -29,7 +29,7 @@ public sealed partial class PayrollPeriod : CompanyEntity
     public PayrollPeriodStatus Status { get; private set; }
 }
 
-/// <summary>Payroll_Period_Status. TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-007: phân biệt đã duyệt, đề nghị chi, đã chi một phần, đã chi đủ; Closed = khóa kỳ (API-PAY-07).</summary>
+/// <summary>Payroll_Period_Status. TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-007: phân biệt đã duyệt, đề nghị chi, đã chi một phần, đã chi đủ; Closed = khóa kỳ (API-PAY-07). Cancelled = hủy kỳ nháp (rà soát A3 2026-12-12: kỳ công đã khóa chỉ gắn một kỳ lương chưa hủy).</summary>
 public enum PayrollPeriodStatus
 {
     Draft,
@@ -38,4 +38,5 @@ public enum PayrollPeriodStatus
     Partially_Paid,
     Paid,
     Closed,
+    Cancelled,
 }

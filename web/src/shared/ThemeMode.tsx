@@ -113,7 +113,8 @@ export function ThemeModeProvider({ locale, children }: { locale: Parameters<typ
   const value = useMemo(() => ({ mode, dark, setMode }), [mode, dark, setMode]);
   return (
     <ThemeContext.Provider value={value}>
-      <ConfigProvider locale={locale} theme={themeFor(dark)}>
+      {/* Danh sách chọn rộng theo nội dung (tối thiểu bằng ô chọn) để thấy đủ mã + tên khi ô hẹp; giới hạn chiều rộng ở global.css. */}
+      <ConfigProvider locale={locale} theme={themeFor(dark)} popupMatchSelectWidth={false}>
         <CssVariables dark={dark} />
         {children}
       </ConfigProvider>

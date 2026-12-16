@@ -69,6 +69,12 @@ public interface IHumanResourceModuleApi
     Task<IReadOnlyList<Guid>> GetPrimaryEmployeeIdsAsync(Guid departmentId, DateOnly on, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// C4 (chốt 2026-12-12): số nhân viên chưa ngừng (nháp hoặc đang làm) còn phân công (chính hoặc kiêm nhiệm) tại đơn vị từ ngày <paramref name="on"/> trở
+    /// đi – kể cả phân công bắt đầu sau ngày đó. Dùng chặn ngừng đơn vị còn nhân sự.
+    /// </summary>
+    Task<int> CountAssignedEmployeesAsync(Guid departmentId, DateOnly on, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Nhân viên đang làm việc có phân công hiệu lực ngày <paramref name="on"/> (chính hoặc kiêm nhiệm) ở đơn vị <paramref name="departmentId"/>
     /// vào một trong các chức danh <paramref name="positionIds"/> – tìm trưởng/phó đơn vị theo chức danh (chốt 2026-11-28).
     /// </summary>
@@ -80,6 +86,13 @@ public interface IHumanResourceModuleApi
     /// chính) tìm theo người (ô tìm kiếm, ui-gaps 2026-11-22). Chỉ trả mã nhân viên; danh sách gọi vẫn giới hạn theo phạm vi quyền của mình.
     /// </summary>
     Task<IReadOnlyList<Guid>> FindEmployeeIdsAsync(string search, int take = 500, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tra cứu gọn cho người tạo tài khoản (chủ dự án chốt 2026-12-10): CHỈ mã + họ tên của nhân viên chưa nghỉ (Draft/Active) trong công ty của phiên,
+    /// mã hoặc tên chứa <paramref name="search"/>, tối đa <paramref name="take"/>. Không trả lương, liên hệ, hồ sơ hạn chế (AC12). KHÔNG kiểm tra quyền –
+    /// phân hệ gọi chịu trách nhiệm (IAM kiểm IAM.User.Create).
+    /// </summary>
+    Task<IReadOnlyList<EmployeeNameOption>> SearchEmployeeNamesAsync(string search, int take = 20, CancellationToken cancellationToken = default);
 
     /// <summary>Mã nhân viên → Employee_ID (không phân biệt hoa thường) trong công ty của phiên – nhận dữ liệu từ máy/tệp (FR-TIME-002).</summary>
     Task<IReadOnlyDictionary<string, Guid>> FindEmployeeIdsByCodesAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default);
@@ -96,6 +109,9 @@ public interface IHumanResourceModuleApi
     /// </summary>
     Task<IReadOnlyDictionary<Guid, EmployeeTermination>> GetTerminationsAsync(IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Mã + họ tên nhân viên – tra cứu tối thiểu, không kèm dữ liệu nhân sự khác.</summary>
+public sealed record EmployeeNameOption(Guid EmployeeId, string Code, string Name);
 
 public sealed record EmployeeContact(Guid EmployeeId, string Code, string Name, string? Email, string Status, Guid? PrimaryDepartmentId);
 

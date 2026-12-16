@@ -76,6 +76,19 @@ Menu tên đăng nhập → **Hồ sơ của tôi**: xem thông tin nhân viên 
 (áp dụng ngay); gửi **đề nghị sửa thông tin** kèm minh chứng – đề nghị được nhân sự duyệt trước khi áp vào hồ sơ; **Xác thực CCCD** (ảnh hai mặt thẻ, đọc mã QR)
 và khai **Tài khoản nhận lương**. Chi tiết: chương [03](03-nhan-su.md).
 
+## Trợ lý EMS (AI)
+
+Khi quản trị đã bật (Cấu hình hệ thống → **Trợ lý AI**), góc phải dưới mọi trang có nút tròn **Trợ lý EMS**. Bấm để mở khung chat:
+
+- **Hỏi cách dùng:** "Làm thế nào để tạo đơn nghỉ phép?" – trợ lý tìm trong tài liệu hướng dẫn này và trả lời kèm đường dẫn màn hình (bấm được, ví dụ `/approvals`).
+- **Hỏi việc của bạn:** "Tôi có hồ sơ nào chờ duyệt?", "Hôm nay cần chú ý gì?" – trợ lý chỉ thấy những gì **bạn** được xem (như trang chủ, Việc cần duyệt), không thấy lương.
+- Trợ lý **chỉ xem**, không tạo, sửa, duyệt hay gửi được gì.
+- Dưới câu trả lời ghi "Đã tra: …" để biết trợ lý đã lấy thông tin từ đâu. Câu trả lời có thể sai: kiểm lại trên màn hình trước khi làm theo.
+- Mỗi người hỏi tối đa **50 câu/ngày** (quản trị đổi được); số câu đã hỏi hiện dưới ô nhập.
+- **Cuộc trò chuyện mới** xóa khung chat. Nội dung trò chuyện không lưu trên máy chủ; đóng tab là mất.
+- Câu hỏi được gửi tới **Claude (Anthropic, máy chủ ở nước ngoài)**: **không** nhập mật khẩu, số CCCD, thông tin bệnh nhân.
+- Chỉ tài khoản gắn nhân viên dùng được. Trên app: tab **Cá nhân** → **Trợ lý EMS** (chương [20](20-app-di-dong.md)).
+
 ## Quy ước dùng chung
 
 | Tình huống | Ý nghĩa và cách xử lý |
@@ -84,6 +97,7 @@ và khai **Tài khoản nhận lương**. Chi tiết: chương [03](03-nhan-su.m
 | "Bạn không có quyền…" | Vai trò của bạn chưa có quyền này hoặc dữ liệu nằm ngoài phạm vi (khoa/phòng, bản thân). Liên hệ quản trị nếu cần. |
 | "Dữ liệu trùng với bản ghi đã có" | Mã/số đã được dùng. Đổi mã hoặc kiểm tra bản ghi cũ. |
 | Không xóa được hồ sơ nghiệp vụ | EMS không xóa cứng dữ liệu nghiệp vụ; dùng **Hủy**, **Ngừng sử dụng** hoặc **Thu hồi**. Hồ sơ đã phát hành/đã khóa thay đổi bằng phiên bản mới hoặc hồ sơ điều chỉnh. |
+| Ô chọn **Văn bản** (chứng chỉ, hợp đồng, quyết định, bằng chứng…) | Gõ mã hoặc tên để chọn văn bản có sẵn trong Sổ văn bản, hoặc bấm **Tải tệp mới** cạnh ô: chọn tệp (PDF, Word, Excel, ảnh), chọn **Loại văn bản** và **Đơn vị quản lý**, **Lưu** – hệ thống tạo văn bản mới (trạng thái Nháp, hướng mặc định Nội bộ) và chọn luôn vào ô. **Tên / tiêu đề** để trống sẽ lấy theo tên tệp. Nếu nơi đó đã được cấu hình ở **Văn bản → Loại văn bản → Nơi đính kèm**, hộp tải chỉ cần tệp và tên gợi ý sẵn; hệ thống tự trình duyệt, phát hành và cấp số theo loại văn bản (xem chương 11, TN-12). Nút này chỉ hiện với người có quyền tạo văn bản (`DOC.Document.Create`); văn bản tạo ra nằm ở **Sổ văn bản** như văn bản thêm trực tiếp. |
 | Nút bị mờ | Hồ sơ không còn ở trạng thái cho phép thao tác đó (vd đã trình duyệt) hoặc bạn thiếu quyền. |
 | Lỗi hệ thống kèm "mã tương quan" | Chụp lại thông báo (có mã tương quan) gửi bộ phận hỗ trợ để tra cứu. |
 | Nút **Xuất Excel** trên danh sách | Tải tệp xlsx gồm **mọi dòng** khớp bộ lọc phía trên, ô tìm kiếm, điều kiện lọc theo cột và tìm nâng cao đang dùng (không chỉ trang đang xem), trong phạm vi quyền của bạn; tên người, đơn vị, kho… hiện bằng tên. Mỗi lần xuất được ghi nhật ký. Quá 50.000 dòng thì hệ thống yêu cầu thu hẹp bộ lọc. |

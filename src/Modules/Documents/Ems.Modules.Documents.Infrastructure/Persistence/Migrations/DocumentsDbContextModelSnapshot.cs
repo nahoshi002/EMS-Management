@@ -18,7 +18,7 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Document")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -336,12 +336,89 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                     b.ToTable("Document_Assignment", "Document");
                 });
 
+            modelBuilder.Entity("Ems.Modules.Documents.Domain.DocumentAttachmentProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Document_Attachment_Profile_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<string>("Context")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Document_Attachment_Profile_Context");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Document_Attachment_Profile_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Document_Attachment_Profile_Created_By_User_ID");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Document_Attachment_Profile_Direction");
+
+                    b.Property<Guid>("DocumentTypeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Document_Type_ID");
+
+                    b.Property<string>("NameTemplate")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Document_Attachment_Profile_Name_Template");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Document_Attachment_Profile_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Document_Attachment_Profile_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Document_Attachment_Profile_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Document_Attachment_Profile_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Context")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "DocumentTypeId");
+
+                    b.ToTable("Document_Attachment_Profile", "Document");
+                });
+
             modelBuilder.Entity("Ems.Modules.Documents.Domain.DocumentDetail", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Document_Detail_ID");
+
+                    b.Property<string>("AttachmentContext")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Document_Detail_Attachment_Context");
 
                     b.Property<int?>("BookYear")
                         .HasColumnType("int")
@@ -386,6 +463,10 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Document_Type_ID");
 
+                    b.Property<Guid?>("IssuerDepartmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Issuer_Department_ID");
+
                     b.Property<string>("Number")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
@@ -394,6 +475,10 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("ReceivedDate")
                         .HasColumnType("date")
                         .HasColumnName("Document_Detail_Received_Date");
+
+                    b.Property<Guid?>("ReplacesDocumentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Replaces_Document_ID");
 
                     b.Property<DateOnly?>("RetentionUntil")
                         .HasColumnType("date")
@@ -405,6 +490,10 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion")
                         .HasColumnName("Document_Detail_Row_Version");
+
+                    b.Property<int?>("Sequence")
+                        .HasColumnType("int")
+                        .HasColumnName("Document_Detail_Sequence");
 
                     b.Property<string>("Summary")
                         .HasMaxLength(2000)
@@ -429,12 +518,20 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DepartmentId");
 
+                    b.HasIndex("IssuerDepartmentId");
+
                     b.HasIndex("CompanyId", "DepartmentId");
 
                     b.HasIndex("CompanyId", "DocumentId")
                         .IsUnique();
 
+                    b.HasIndex("CompanyId", "ReplacesDocumentId");
+
                     b.HasIndex("CompanyId", "RetentionUntil");
+
+                    b.HasIndex("CompanyId", "IssuerDepartmentId", "BookYear", "Sequence")
+                        .IsUnique()
+                        .HasFilter("[Document_Detail_Sequence] IS NOT NULL");
 
                     b.HasIndex("CompanyId", "DocumentTypeId", "Direction", "BookYear", "Number")
                         .IsUnique()
@@ -631,6 +728,12 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Document_Type_ID");
 
+                    b.Property<string>("ApprovalMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Document_Type_Approval_Mode");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -649,11 +752,32 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("Document_Type_Created_By_User_ID");
 
+                    b.Property<Guid?>("IssuerDepartmentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Issuer_Department_ID");
+
+                    b.Property<string>("IssuerMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Document_Type_Issuer_Mode");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("Document_Type_Name");
+
+                    b.Property<string>("NumberMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Document_Type_Number_Mode");
+
+                    b.Property<string>("NumberPattern")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Document_Type_Number_Pattern");
 
                     b.Property<int?>("RetentionYears")
                         .HasColumnType("int")
@@ -687,6 +811,8 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasColumnName("Document_Type_Updated_By_User_ID");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("IssuerDepartmentId");
 
                     b.HasIndex("CompanyId", "Code")
                         .IsUnique();
@@ -777,6 +903,16 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Ems.Modules.Documents.Domain.DocumentAttachmentProfile", b =>
+                {
+                    b.HasOne("Ems.Modules.Documents.Domain.DocumentType", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "DocumentTypeId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ems.Modules.Documents.Domain.DocumentDetail", b =>
                 {
                     b.HasOne("Ems.Modules.Documents.Domain.Document", null)
@@ -792,6 +928,12 @@ namespace Ems.Modules.Documents.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.HasOne("Ems.Modules.Documents.Domain.Document", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ReplacesDocumentId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("Ems.Modules.Documents.Domain.DocumentLink", b =>

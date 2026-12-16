@@ -1,6 +1,7 @@
 {
   "Không thể chuyển trạng thái từ {0} sang {1}.": "Cannot change the status from {0} to {1}.",
   "Ngày kết thúc phải sau ngày bắt đầu.": "The end date must be after the start date.",
+  "Số điện thoại không hợp lệ: dùng dạng 0xxxxxxxxx hoặc +84xxxxxxxxx (10–11 chữ số).": "Invalid phone number: use 0xxxxxxxxx or +84xxxxxxxxx (10–11 digits).",
   "Thời điểm kết thúc phải sau thời điểm bắt đầu.": "The end time must be after the start time.",
   "Trường {0} không được âm.": "Field {0} cannot be negative.",
   "Trường {0} là bắt buộc.": "Field {0} is required.",

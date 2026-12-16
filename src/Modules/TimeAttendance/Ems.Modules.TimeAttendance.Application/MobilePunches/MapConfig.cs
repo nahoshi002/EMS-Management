@@ -19,15 +19,19 @@ public sealed class MapsOptions
 }
 
 /// <summary><paramref name="GoogleApiKey"/> trống = chưa bật bản đồ (màn hình dùng ô nhập tọa độ / liên kết như cũ).</summary>
-public sealed record MapConfigDto(string? GoogleApiKey, string? MapId);
+public sealed record MapConfigDto(string? GoogleApiKey, string? MapId)
+{
+    /// <summary>Cho phép chấm công ngoài vùng (chờ duyệt)? Tắt (mặc định từ 2026-12-11) = app báo trước là ngoài vùng sẽ bị từ chối.</summary>
+    public bool AllowOutsideZone { get; init; }
+}
 
 /// <summary>Cấu hình bản đồ cho web/app – mọi tài khoản đã đăng nhập (khóa trình duyệt, không phải dữ liệu nghiệp vụ).</summary>
 [AllowAuthenticated]
 public sealed record GetMapConfigQuery : IQuery<MapConfigDto>;
 
-internal sealed class MapConfigHandler(IOptions<MapsOptions> options) : IQueryHandler<GetMapConfigQuery, MapConfigDto>
+internal sealed class MapConfigHandler(IOptions<MapsOptions> options, FacePunchConfig punchConfig) : IQueryHandler<GetMapConfigQuery, MapConfigDto>
 {
     public Task<Result<MapConfigDto>> Handle(GetMapConfigQuery query, CancellationToken cancellationToken) =>
         Task.FromResult(Result.Success(new MapConfigDto(string.IsNullOrWhiteSpace(options.Value.ApiKey) ? null : options.Value.ApiKey.Trim(),
-            string.IsNullOrWhiteSpace(options.Value.MapId) ? null : options.Value.MapId.Trim())));
+            string.IsNullOrWhiteSpace(options.Value.MapId) ? null : options.Value.MapId.Trim()) { AllowOutsideZone = punchConfig.AllowOutsideZone }));
 }

@@ -1,5 +1,6 @@
 {
   "Báo cáo mua sắm theo nhà cung cấp, đơn vị, trạng thái.": "Purchasing report by supplier, unit and status.",
+  "Dòng thiết bị: số lượng nhận đạt phải là số nguyên.": "Equipment line: the accepted quantity must be a whole number.",
   "Dòng đơn mua lặp lại.": "Duplicate purchase order line.",
   "Ghi báo giá nhà cung cấp và chọn báo giá.": "Record supplier quotations and select a quotation.",
   "Ghi nhận hàng (kèm nhập kho) và nghiệm thu dịch vụ, hủy phiếu nhận.": "Record goods receipts (with warehouse receipt) and service acceptance; cancel receipts.",

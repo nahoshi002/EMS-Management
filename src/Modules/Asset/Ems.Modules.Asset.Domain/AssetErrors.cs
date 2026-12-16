@@ -130,4 +130,12 @@ public static class AssetErrors
 
     public static readonly Error CertificateDocumentDuplicate = Error.Conflict("EQC_CERTIFICATE_DOCUMENT_DUPLICATE",
         "Phiên bản tệp này đã gắn với giấy.");
+
+    /// <summary>B8: chỉ hủy nháp đã bị từ chối hoặc không chấp nhận kết quả.</summary>
+    public static readonly Error CertificateNotRejected = Error.Conflict("EQC_CERTIFICATE_NOT_REJECTED",
+        "Chỉ hủy được giấy nháp đã bị từ chối hoặc không chấp nhận kết quả.");
+
+    /// <summary>C10: bàn giao thiết bị thuộc diện kiểm định/hiệu chuẩn phải Eligible (docs/architecture/equipment-eligibility.md).</summary>
+    public static readonly Error AssignmentNotEligible = Error.Conflict("EQC_ASSIGNMENT_NOT_ELIGIBLE",
+        "Thiết bị phải kiểm định/hiệu chuẩn chưa đủ điều kiện sử dụng (Eligible) trong khoảng bàn giao.");
 }

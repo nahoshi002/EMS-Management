@@ -18,5 +18,7 @@
     <!-- Ký số VNPT SmartCA (2026-11-28): SignedCms dựng chữ ký CMS cho PDF. Gói của Microsoft đã có trong cây phụ thuộc (qua SqlClient), đã ghim bản vá ở
          Directory.Packages.props – tham chiếu trực tiếp để dùng API. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <!-- Trợ lý AI (2026-12-10): Claude Messages API + công cụ chỉ đọc của EMS. -->
+    <PackageReference Include="Anthropic" />
   </ItemGroup>
 </Project>

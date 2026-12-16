@@ -100,4 +100,30 @@ public sealed class InputHardeningTests : IDisposable
         ClosedXmlSpreadsheetReader.EnsureNotZipBomb(normal); // không ném
         Assert.Single(new ClosedXmlSpreadsheetReader().ReadFirstSheet(normal));
     }
+
+    [Theory]
+    [InlineData("0909 000 111", "0909000111")]
+    [InlineData("0909.000.111", "0909000111")]
+    [InlineData("+84 909 000 111", "+84909000111")]
+    [InlineData("02363 123 456", "02363123456")]
+    [InlineData("0901", null)]
+    [InlineData("abc", null)]
+    [InlineData("84909000111", null)]
+    [InlineData("0909 000 111 222", null)]
+    public void Vietnamese_phone_numbers_are_normalized_or_rejected(string input, string? expected)
+    {
+        var normalized = Ems.SharedKernel.Domain.PhoneNumbers.Normalize(input, out var valid);
+        Assert.Equal(expected, normalized);
+        Assert.Equal(expected is not null, valid);
+    }
+
+    [Fact]
+    public void Old_invalid_phone_is_kept_when_unchanged_but_a_new_value_must_be_valid()
+    {
+        // Chốt 2026-12-10: chỉ áp cho số nhập mới/sửa – số cũ sai dạng trong CSDL vẫn lưu lại được khi sửa trường khác.
+        Assert.Equal("0901", Ems.SharedKernel.Domain.PhoneNumbers.Assign("0901", "09 01"));
+        Assert.Equal("0909000111", Ems.SharedKernel.Domain.PhoneNumbers.Assign("0901", "0909 000 111"));
+        Assert.Throws<Ems.SharedKernel.Domain.DomainException>(() => Ems.SharedKernel.Domain.PhoneNumbers.Assign("0901", "123"));
+        Assert.Null(Ems.SharedKernel.Domain.PhoneNumbers.Assign("0901", null));
+    }
 }

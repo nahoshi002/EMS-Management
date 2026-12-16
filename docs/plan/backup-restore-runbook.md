@@ -70,3 +70,29 @@ CSDL `EMS_LoadTest` (bộ dữ liệu chuẩn medium: 1.000 nhân viên, 503.577
 
 Lỗi tìm ra khi diễn tập (đã sửa trong script): STOPAT của SQL Server tính theo giờ địa phương máy chủ, không theo UTC; tệp `.ps1` phải lưu UTF-8 có BOM
 cho Windows PowerShell 5.
+
+## 5. Diễn tập ngày 13/12/2026 (SQL Server 2022 trong Docker, máy thử)
+
+CSDL `EMS` của bộ Docker (dữ liệu mẫu chuẩn), SQL Server Linux trong container – gần với cách triển khai UAT/production (máy chủ Linux).
+
+| Bước | Kết quả |
+| --- | --- |
+| Mô hình phục hồi | đã là FULL (`01-full-recovery.sql` không đổi gì) |
+| `backup-full.sql` + `backup-log.sql` (sqlcmd trong container, `BackupDir=/var/opt/mssql/backup`), kiểm checksum | 4 giây |
+| Chép kho tệp SAU CSDL (`docker cp` volume `/data/files` → máy thử) | 17 tệp |
+| `restore-drill.ps1` → `EMS_RestoreDrill` (full + 1 log) | **2 giây** |
+| Đối soát kho tệp (`tools/RestoreCheck`) | **KHỚP** – 14 khóa tệp, 0 thiếu, 0 sai băm |
+| So số dòng nguồn ↔ bản khôi phục (Audit_Log 2.915, Employee 18, Role 30, Workflow_Definition 42, Document_Version 12) | khớp cả 5 bảng |
+| Tổng (khôi phục + đối soát) | 11 giây |
+
+Thay đổi sau diễn tập này:
+
+- `restore-drill.ps1` nhận `-SqlUser` (mật khẩu trong biến môi trường `SQLCMDPASSWORD`, không truyền trên dòng lệnh), `-ServerBackupDir` (đường dẫn
+  như MÁY SQL thấy, vd `/var/opt/mssql/backup`; `-BackupDir` là bản chép trên máy chạy script để đọc tên tệp) và `-TrustServerCertificate`;
+  đường dẫn tệp dữ liệu khi khôi phục dùng "/" nếu máy SQL là Linux.
+- `tools/RestoreCheck` đọc chuỗi kết nối từ biến `RESTORECHECK_CONNECTION` khi không có `--connection` (chuỗi có mật khẩu không lộ trên dòng lệnh).
+- Lưu ý: `sqlcmd` bản Windows hiểu giá trị bắt đầu bằng "/" là tham số – `-v BackupDir=/var/opt/mssql/backup` báo "Invalid argument". Chạy
+  `backup-*.sql` bằng sqlcmd trên chính máy Linux (cron như mục 2, hoặc `/opt/mssql-tools18/bin/sqlcmd` trong container), không chạy từ Windows.
+
+Sau diễn tập đã xóa `EMS_RestoreDrill` và các bản sao lưu thử; chuỗi log của `EMS` được đặt lại (SIMPLE → FULL) để CSDL thử không phình log khi
+không có lịch sao lưu log. Vẫn phải diễn tập lại trên hạ tầng UAT/production thật (UAT-161).

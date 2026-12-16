@@ -59,7 +59,8 @@ internal sealed class EmployeeWorkflowResource(IHumanResourceDbContext db, TimeP
 }
 
 /// <summary>Worker: quy trình Approved → hồ sơ Active (phát hành). Idempotent; hồ sơ đã đổi sau khi trình thì bỏ qua.</summary>
-internal sealed class EmployeeWorkflowOutcome(IHumanResourceDbContext db, ILogger<EmployeeWorkflowOutcome> logger) : IWorkflowOutcomeHandler
+internal sealed class EmployeeWorkflowOutcome(IHumanResourceDbContext db, Personnel.HiringTaskPlanner hiring, ILogger<EmployeeWorkflowOutcome> logger)
+    : IWorkflowOutcomeHandler
 {
     public string ResourceType => EmployeeWorkflowResource.Type;
 
@@ -76,6 +77,8 @@ internal sealed class EmployeeWorkflowOutcome(IHumanResourceDbContext db, ILogge
         }
 
         employee.Publish();
+        // C2 (SQ01, AC01): duyệt tiếp nhận → việc cấp tài khoản, bàn giao thiết bị, đào tạo hội nhập – cùng lần lưu với hồ sơ.
+        await hiring.PlanAsync(employee.CompanyId, employee.Id, employee.CreatedByUserId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
     }
 }

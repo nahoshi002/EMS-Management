@@ -107,6 +107,7 @@ internal sealed class SwapHandlers(
     RosterSupport support,
     SwapPlanner planner,
     IWorkflowModuleApi workflow,
+    IModuleTransaction transaction,
     INotificationPublisher notifications,
     TimeProvider clock) :
     IQueryHandler<ListMySwapsQuery, IReadOnlyList<ShiftSwapViewDto>>,
@@ -213,11 +214,11 @@ internal sealed class SwapHandlers(
         if (check.IsFailure) return check.Error;
         if (check.Value.Count > 0) return RosterErrors.ConstraintsViolated(check.Value);
         request.Accept(now);
-        await db.SaveChangesAsync(cancellationToken);
-        var submitted = await workflow.SubmitAsync(SwapWorkflow.Type, request.Id, cancellationToken);
+        // Đồng ý + trình duyệt trong một giao dịch (rà soát luồng B2): trình không được thì hoàn tác, đề nghị vẫn chờ đồng nghiệp để thử lại.
+        var submitted = await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(SwapWorkflow.Type, request.Id, cancellationToken), cancellationToken);
         if (submitted.IsFailure)
         {
-            // Chưa trình được (vd chưa cấu hình quy trình): giữ trạng thái chờ đồng nghiệp để thử lại.
+            // Giao dịch đã hoàn tác; đưa bản đang theo dõi về đúng trạng thái chờ đồng nghiệp (CSDL không giao dịch như kiểm thử InMemory cũng đúng).
             request.SubmissionFailed();
             await db.SaveChangesAsync(CancellationToken.None);
             return submitted.Error;

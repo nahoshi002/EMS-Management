@@ -71,9 +71,9 @@ namespace Ems.Modules.Risks.Infrastructure
             risks.MapPost("/{id:guid}/Assessment", (Guid id, AssessRiskRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new AssessRiskCommand(id, v, b.Likelihood, b.Impact), ct))
                 .WithSummary("FR-RSK-002 · Đánh giá theo phiên bản tiêu chí hiện hành – chỉ thêm (If-Match)");
-            risks.MapPost("/{id:guid}/Submit", async (Guid id, SubmitRiskDecisionRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    Accepted(http, await sender.Send(new SubmitRiskDecisionCommand(id, b.Decision, b.Note, b.NextReviewDate), ct)))
-                .WithSummary("API-RSK-05 · Trình quyết định chấp nhận (ngày xem lại) hoặc xử lý (kèm hành động nháp) qua SYS (202)");
+            risks.MapPost("/{id:guid}/Submit", (Guid id, SubmitRiskDecisionRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAcceptedAsync(http, v => new SubmitRiskDecisionCommand(id, v, b.Decision, b.Note, b.NextReviewDate), WorkflowLocation, ct))
+                .WithSummary("API-RSK-05 · Trình quyết định chấp nhận (ngày xem lại) hoặc xử lý (kèm hành động nháp) qua SYS (202, If-Match)");
             risks.MapPost("/{id:guid}/Follow_Up", (Guid id, RiskFollowUpRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new FollowUpRiskCommand(id, v, b.Note, b.NextReviewDate), ct))
                 .WithSummary("AC15 · Đánh giá còn lại và lịch theo dõi sau khi hành động đạt hiệu quả (If-Match)");
@@ -166,7 +166,9 @@ namespace Ems.Modules.Risks.Infrastructure
         }
 
         private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
+        result.ToAccepted(http, WorkflowLocation);
+
+        private static string WorkflowLocation(WorkflowInstanceDto x) => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}";
     }
 
     internal sealed class RiskListParameters : PageQueryParameters

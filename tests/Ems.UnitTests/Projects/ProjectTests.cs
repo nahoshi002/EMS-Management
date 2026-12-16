@@ -83,6 +83,10 @@ public sealed class ProjectTests : IDisposable
 
     private async Task<ProjectDetailDto> GetAsync(Guid id) => (await _app.Send(new GetProjectQuery(id))).Value;
 
+    /// <summary>If-Match của mốc hiện tại (B6).</summary>
+    private async Task<byte[]> MilestoneVersionAsync(ProjectMilestoneDto milestone) =>
+        V((await GetAsync(milestone.ProjectId)).Milestones.Single(m => m.Id == milestone.Id).RowVersion);
+
     /// <summary>Người duyệt quyết định bước SYS đang chờ, rồi Worker áp kết quả qua Outbox.</summary>
     private async Task Decide(Guid instanceId, WorkflowTaskDecision decision)
     {
@@ -251,7 +255,7 @@ public sealed class ProjectTests : IDisposable
         await SeedAsync();
         var project = await ActiveProjectAsync("DA-11");
         var milestone = Assert.Single(project.Milestones);
-        Assert.True((await _app.Send(new SubmitMilestoneCommand(milestone.Id, await DocumentAsync("BB-11"), "Đạt"))).IsSuccess);
+        Assert.True((await _app.Send(new SubmitMilestoneCommand(milestone.Id, await MilestoneVersionAsync(milestone), await DocumentAsync("BB-11"), "Đạt"))).IsSuccess);
 
         var dropped = await _app.Send(new CreateBaselineChangeCommand(project.Project.Id, Plan(reason: "Bỏ mốc",
             milestones: new PlanMilestoneInput(null, "Mốc khác", new DateOnly(2027, 2, 1)))));
@@ -400,17 +404,17 @@ public sealed class ProjectTests : IDisposable
 
         Assert.Equal("Active", (await GetAsync(id)).Project.Status);
         Assert.Equal("Planned", (await GetAsync(id)).Milestones.Single().Status);
-        Assert.Equal("PRJ_CLOSE_CONDITIONS_NOT_MET", (await _app.Send(new SubmitProjectClosureCommand(id))).Error.Code);
+        Assert.Equal("PRJ_CLOSE_CONDITIONS_NOT_MET", (await _app.Send(new SubmitProjectClosureCommand(id, V((await GetAsync(id)).RowVersion)))).Error.Code);
 
-        Assert.Equal("DOCUMENT_REFERENCE_NOT_FOUND", (await _app.Send(new SubmitMilestoneCommand(milestone.Id, Guid.NewGuid(), "Đạt"))).Error.Code);
+        Assert.Equal("DOCUMENT_REFERENCE_NOT_FOUND", (await _app.Send(new SubmitMilestoneCommand(milestone.Id, await MilestoneVersionAsync(milestone), Guid.NewGuid(), "Đạt"))).Error.Code);
         var document = await DocumentAsync("BB-50");
-        var first = (await _app.Send(new SubmitMilestoneCommand(milestone.Id, document, "Đạt yêu cầu"))).Value;
+        var first = (await _app.Send(new SubmitMilestoneCommand(milestone.Id, await MilestoneVersionAsync(milestone), document, "Đạt yêu cầu"))).Value;
         await Decide(first.Id, WorkflowTaskDecision.Returned);
         var back = (await GetAsync(id)).Milestones.Single();
         Assert.Equal("Planned", back.Status);
         Assert.Null(back.AcceptanceResult);
 
-        var second = (await _app.Send(new SubmitMilestoneCommand(milestone.Id, document, "Đạt yêu cầu"))).Value;
+        var second = (await _app.Send(new SubmitMilestoneCommand(milestone.Id, await MilestoneVersionAsync(milestone), document, "Đạt yêu cầu"))).Value;
         await Decide(second.Id, WorkflowTaskDecision.Approved);
         var accepted = (await GetAsync(id)).Milestones.Single();
         Assert.Equal("Accepted", accepted.Status);
@@ -426,16 +430,70 @@ public sealed class ProjectTests : IDisposable
         _app.User.UserId = _staff;
         await _app.Send(new SubmitTimesheetCommand(pending.Id, V(pending.RowVersion)));
         _app.User.UserId = _author;
-        Assert.Equal("PRJ_CLOSE_CONDITIONS_NOT_MET", (await _app.Send(new SubmitProjectClosureCommand(id))).Error.Code);
+        Assert.Equal("PRJ_CLOSE_CONDITIONS_NOT_MET", (await _app.Send(new SubmitProjectClosureCommand(id, V((await GetAsync(id)).RowVersion)))).Error.Code);
         var sheet = (await _app.Send(new ListTimesheetsQuery(id, null, null, null, null))).Value.Single();
         _app.User.UserId = _pm;
         await _app.Send(new ApproveTimesheetCommand(sheet.Id, V(sheet.RowVersion)));
         _app.User.UserId = _author;
 
-        var closure = (await _app.Send(new SubmitProjectClosureCommand(id))).Value;
+        // C13 (chốt 2026-12-12, AC10): công việc "Viết báo cáo" còn mở → chặn đóng; hoàn thành rồi mới trình đóng được.
+        Assert.Equal("PRJ_CLOSE_TASKS_OPEN", (await _app.Send(new SubmitProjectClosureCommand(id, V((await GetAsync(id)).RowVersion)))).Error.Code);
+        var reportNow = (await _app.Send(new GetProjectTaskQuery(report.Task.Id))).Value;
+        Assert.True((await _app.Send(new CompleteProjectTaskCommand(report.Task.Id, V(reportNow.RowVersion)))).IsSuccess);
+
+        var closure = (await _app.Send(new SubmitProjectClosureCommand(id, V((await GetAsync(id)).RowVersion)))).Value;
         await Decide(closure.Id, WorkflowTaskDecision.Approved);
         Assert.Equal("Closed", (await GetAsync(id)).Project.Status);
         Assert.Equal("PRJ_PROJECT_NOT_OPEN", (await _app.Send(new CreateProjectTaskCommand(id, null, "Việc mới", _pm, null))).Error.Code);
+    }
+
+    // ---- Rà soát luồng 2026-12-11: B6, B13 (đóng dự án bị từ chối), C13 (AC10) ----
+
+    [Fact]
+    public async Task C13_B13_project_close_is_rejected_while_tasks_or_corrective_actions_are_open()
+    {
+        await SeedAsync();
+        var project = await ActiveProjectAsync("DA-55");
+        var id = project.Project.Id;
+        var milestone = Assert.Single(project.Milestones);
+        var task = await TaskAsync(id, "Lắp UPS", _staff);
+        var risk = (await _app.Send(new Ems.Modules.Risks.Application.Registers.CreateRiskCommand("RR-55", "Mất điện phòng mổ", _pm, "Phòng mổ",
+            "Điện yếu", "Hoãn mổ"))).Value;
+        var action = (await _app.Send(new Ems.Modules.Risks.Application.Actions.CreateCorrectiveActionCommand(risk.Risk.Id, null, task.Task.Id, _staff,
+            Today.AddDays(30), "Lắp UPS", "Lắp bộ lưu điện", null, null))).Value;
+        var accept = (await _app.Send(new SubmitMilestoneCommand(milestone.Id, await MilestoneVersionAsync(milestone), await DocumentAsync("BB-55"), "Đạt"))).Value;
+        await Decide(accept.Id, WorkflowTaskDecision.Approved);
+
+        // Công việc còn mở → chặn đóng.
+        Assert.Equal("PRJ_CLOSE_TASKS_OPEN", (await _app.Send(new SubmitProjectClosureCommand(id, V((await GetAsync(id)).RowVersion)))).Error.Code);
+        var taskNow = (await _app.Send(new GetProjectTaskQuery(task.Task.Id))).Value;
+        Assert.True((await _app.Send(new CompleteProjectTaskCommand(task.Task.Id, V(taskNow.RowVersion)))).IsSuccess);
+
+        // Hành động khắc phục gắn công việc của dự án chưa đóng/hủy → vẫn chặn.
+        Assert.Equal("PRJ_CLOSE_ACTIONS_OPEN", (await _app.Send(new SubmitProjectClosureCommand(id, V((await GetAsync(id)).RowVersion)))).Error.Code);
+        Assert.Equal("Active", (await GetAsync(id)).Project.Status);
+        Assert.True((await _app.Send(new Ems.Modules.Risks.Application.Actions.CancelCorrectiveActionCommand(action.Action.Id, V(action.RowVersion),
+            "Thay bằng phương án khác"))).IsSuccess);
+
+        // B6: If-Match cũ → 412, không mở quy trình.
+        byte[] stale = [9, 9, 9, 9, 9, 9, 9, 9];
+        var conflict = await _app.Send(new SubmitProjectClosureCommand(id, stale));
+        Assert.Equal((ErrorType.PreconditionFailed, "VERSION_MISMATCH"), (conflict.Error.Type, conflict.Error.Code));
+
+        var closure = (await _app.Send(new SubmitProjectClosureCommand(id, V((await GetAsync(id)).RowVersion)))).Value;
+        await Decide(closure.Id, WorkflowTaskDecision.Approved);
+        Assert.Equal("Closed", (await GetAsync(id)).Project.Status);
+    }
+
+    [Fact]
+    public async Task B6_milestone_submit_with_stale_row_version_returns_412()
+    {
+        await SeedAsync();
+        var project = await ActiveProjectAsync("DA-56");
+        var milestone = Assert.Single(project.Milestones);
+        var result = await _app.Send(new SubmitMilestoneCommand(milestone.Id, [1, 2, 3, 4, 5, 6, 7, 8], await DocumentAsync("BB-56"), "Đạt"));
+        Assert.Equal((ErrorType.PreconditionFailed, "VERSION_MISMATCH"), (result.Error.Type, result.Error.Code));
+        Assert.Equal("Planned", (await GetAsync(project.Project.Id)).Milestones.Single().Status);
     }
 
     // ---- FR-PRJ-006 chi phí và nguồn lực (UAT-098) ----

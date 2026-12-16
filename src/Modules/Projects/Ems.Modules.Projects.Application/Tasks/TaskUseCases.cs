@@ -60,7 +60,7 @@ public sealed record ListProjectMilestonesQuery(Guid ProjectId) : IQuery<IReadOn
 
 /// <summary>FR-PRJ-007: trình nghiệm thu mốc qua SYS (202) kèm tài liệu bằng chứng.</summary>
 [RequirePermission(ProjectPermissions.ProjectSubmit)]
-public sealed record SubmitMilestoneCommand(Guid Id, Guid DocumentId, string Conclusion) : ICommand<WorkflowInstanceDto>;
+public sealed record SubmitMilestoneCommand(Guid Id, byte[] RowVersion, Guid DocumentId, string Conclusion) : ICommand<WorkflowInstanceDto>;
 
 internal sealed class CreateProjectTaskValidator : AbstractValidator<CreateProjectTaskCommand>
 {
@@ -112,7 +112,8 @@ internal sealed class TaskHandlers(
     ProjectAccess access,
     ISecurityModuleApi security,
     IDocumentsModuleApi documents,
-    IWorkflowModuleApi workflow) :
+    IWorkflowModuleApi workflow,
+    IModuleTransaction transaction) :
     IQueryHandler<ListProjectTasksQuery, IReadOnlyList<ProjectTaskDto>>,
     IQueryHandler<GetProjectTaskQuery, ProjectTaskDetailDto>,
     ICommandHandler<CreateProjectTaskCommand, ProjectTaskDetailDto>,
@@ -305,30 +306,15 @@ internal sealed class TaskHandlers(
             return CommonErrors.NotFound(nameof(ProjectMilestone));
         var project = await db.Projects.AsNoTracking().FirstAsync(p => p.Id == milestone.ProjectId, cancellationToken);
         if (!project.IsActive) return ProjectErrors.ProjectNotActive;
+        var version = db.CheckAndTrackVersion(milestone, command.RowVersion); // quy tắc 9, B6
+        if (version.IsFailure) return version.Error;
         if (!milestone.IsPlanned) return ProjectErrors.MilestoneNotPlanned;
         if (!await documents.DocumentExistsAsync(command.DocumentId, cancellationToken)) return CommonErrors.ReferenceNotFound("Document", "documentId");
 
         milestone.Submit(command.DocumentId, command.Conclusion);
-        await db.SaveChangesAsync(cancellationToken); // SYS chụp phiên bản hồ sơ từ bản đã lưu
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(MilestoneWorkflow.Type, milestone.Id, cancellationToken);
-        }
-        catch
-        {
-            await RevertAsync(milestone);
-            throw;
-        }
-        if (submitted.IsFailure) await RevertAsync(milestone);
-        return submitted;
-    }
-
-    /// <summary>Bù trừ khi SYS không nhận hồ sơ: mốc về chờ nghiệm thu.</summary>
-    private async Task RevertAsync(ProjectMilestone milestone)
-    {
-        milestone.Return();
-        await db.SaveChangesAsync(CancellationToken.None);
+        // B2 (SQ00): mốc + quy trình SYS trong cùng một giao dịch (SYS chụp phiên bản từ bản vừa lưu).
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(MilestoneWorkflow.Type, milestone.Id, cancellationToken),
+            cancellationToken);
     }
 
     /// <summary>Công việc và dự án của nó; <paramref name="permission"/> null = chỉ cần quyền xem dự án (kiểm tra người phối hợp riêng).</summary>

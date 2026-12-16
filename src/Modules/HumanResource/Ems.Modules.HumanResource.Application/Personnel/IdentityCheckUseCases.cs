@@ -53,7 +53,8 @@ internal sealed class IdentityCheckHandlers(
     PersonnelAccess access,
     IFileStore files,
     IIdentityImageTools images,
-    IDocumentsModuleApi documents) :
+    IDocumentsModuleApi documents,
+    IScopeDenials denials) :
     ICommandHandler<SubmitIdentityCheckCommand, IdentityCheckViewDto>,
     IQueryHandler<GetIdentityCheckQuery, IdentityCheckViewDto>,
     IQueryHandler<GetIdentityCheckImageQuery, IdentityImage>
@@ -174,9 +175,9 @@ internal sealed class IdentityCheckHandlers(
         if (check is null) return IdentityCheckErrors.NotFound;
         var request = await db.EmployeeChangeRequests.AsNoTracking().FirstAsync(r => r.Id == requestId, cancellationToken);
         if (await access.MyEmployeeAsync(cancellationToken) == check.EmployeeId) return (check, request, true);
-        return await access.CanSeeEmployeeAsync(HumanResourcePermissions.Employee.Read, check.EmployeeId, cancellationToken)
-            ? (check, request, false)
-            : IdentityCheckErrors.NotFound;
+        if (await access.CanSeeEmployeeAsync(HumanResourcePermissions.Employee.Read, check.EmployeeId, cancellationToken)) return (check, request, false);
+        denials.OutOfScope("Employee_Change_Request", requestId); // LN-C17: có thật nhưng ngoài phạm vi → ghi Access_Denied
+        return IdentityCheckErrors.NotFound;
     }
 
     private async Task<IdentityCheckViewDto> ViewAsync(EmployeeIdentityCheck check, EmployeeChangeRequest request, bool owner, CancellationToken cancellationToken)

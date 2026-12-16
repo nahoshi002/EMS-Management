@@ -85,7 +85,12 @@ public sealed partial class Case
 
     public void Resolve() => Status = Transitions.Move(Status, CaseStatus.Resolved);
 
-    public void Close() => Status = Transitions.Move(Status, CaseStatus.Closed);
+    /// <summary>B4 (rà soát 2026-12-11, SQ00): hồ sơ của khách hàng phát sự kiện Outbox cùng giao dịch đóng – Worker gọi chương trình chăm sóc CRM.</summary>
+    public void Close()
+    {
+        Status = Transitions.Move(Status, CaseStatus.Closed);
+        if (CustomerId is { } customer) Raise(new CaseClosedForCustomer(Id, customer));
+    }
 
     public void Reopen()
     {
@@ -93,6 +98,12 @@ public sealed partial class Case
         Status = Transitions.Move(Status, CaseStatus.In_Progress);
     }
 }
+
+/// <summary>
+/// Sự kiện Outbox khi đóng hồ sơ của khách hàng (B4; chốt 2026-11-14 "hỏi thăm sau khi đóng hồ sơ"): Worker gọi CRM ngoài giao dịch đóng.
+/// CRM tự chống trùng theo hồ sơ (khóa CASE:{caseId}), nên đóng lại sau khi mở lại không tạo việc chăm sóc thứ hai.
+/// </summary>
+public sealed record CaseClosedForCustomer(Guid CaseId, Guid CustomerId) : DomainEvent;
 
 /// <summary>Trao đổi và kết quả xử lý (FR-CASE-005) – bảng chỉ thêm. Ghi chú nội bộ (Internal) không trả cho người gửi.</summary>
 public sealed partial class CaseActivity

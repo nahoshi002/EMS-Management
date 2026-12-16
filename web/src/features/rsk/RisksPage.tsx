@@ -207,7 +207,7 @@ function RiskDrawer({ riskId, onClose }: { riskId: string | null; onClose: () =>
           </FormModal>
           <FormModal<{ decision: string; note: string | null; nextReviewDate: Dayjs | null }> open={modal === 'decide'} title={tx.rsk.decision} okText={submitLabel.label}
             initialValues={{ decision: d.aboveThreshold ? 'Treat' : 'Accept' }}
-            onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Submit', { params: { path: { id: r.id } }, body: { decision: v.decision, note: v.note || null, nextReviewDate: toDateOnly(v.nextReviewDate) } }))}
+            onSubmit={(v) => unwrap(api.POST('/api/v1/Risk/{id}/Submit', { params: { path: { id: r.id } }, body: { decision: v.decision, note: v.note || null, nextReviewDate: toDateOnly(v.nextReviewDate) }, headers: tag }))}
             invalidate={[['risk'], ['workflowTask'], ['workflowProgress']]} onClose={close}>
             <Form.Item name="decision" label={tx.rsk.decision} rules={required}><Select options={Object.entries(tx.rsk.decisions).map(([value, label]) => ({ value, label }))} /></Form.Item>
             <Form.Item name="nextReviewDate" label={tx.rsk.nextReview}><DatePicker format="DD/MM/YYYY" /></Form.Item>

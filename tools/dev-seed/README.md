@@ -27,12 +27,17 @@ Hai script dựng lại DB dev `EMS_NAH_Management` với ít dòng để dễ t
 
 | Nhóm | Tài khoản | Vai trò |
 | --- | --- | --- |
-| Lãnh đạo | `giamdoc`, `pgdcm` (khối Lâm sàng), `pgdhc` (khối Hành chính), `tknoi`, `pknoi` (Phó khoa Nội), `tkngoai`, `tptc` | LANH_DAO: duyệt, ký, xem |
-| Nhân viên | `bsnoi`, `ddnoi`, `bsngoai`, `an58450`, `cvtc` | NHAN_VIEN: văn bản, đơn nghỉ |
+| Ban Giám đốc | `giamdoc`, `pgdcm` (khối Lâm sàng), `pgdhc` (khối Hành chính) | EMP + LEAD (Ban lãnh đạo) + APP (Người phê duyệt) toàn công ty |
+| Trưởng/phó khoa, phòng | `tknoi`, `pknoi` (Phó khoa Nội), `tkngoai`, `tptc` | EMP + MAN (Quản lý đơn vị) + APP trong đơn vị mình; `tptc` thêm HR (Nhân sự) |
+| Nhân sự | `cvtc` | EMP + HR |
+| Nhân viên | `bsnoi`, `ddnoi`, `bsngoai`, `an58450` | EMP (Nhân viên): dữ liệu của chính mình |
 | Toàn quyền | `toanquyen` | TOAN_QUYEN; nhân viên TQ0001 thuộc Khoa Nội |
 | Kiểm thử E2E | `xl8889` (CRM/CASE/EML), `rm95984` (PRJ/RSK/CASE), `nhap24467` (nhập nhân viên) | Hai tài khoản đầu gắn nhân viên Phòng Tổ chức |
 | Quản trị | `admin` | ADMIN + Công cụ quản trị mức 3 (QUAN_TRI_VUOT_QUYEN) |
 
+- Vai trò: **20 vai trò chuẩn theo ma trận sổ 06** (tạo bằng `Role_Template/Create_Standard_Roles`; ADMIN do bootstrap tạo). Ma trận vẫn ghi "cần chủ
+  nghiệp vụ xác nhận" – sửa quyền từng vai trò trên màn Vai trò. Bổ sung ngoài ma trận (chốt 2026-12-13): Nhân viên được tải tệp văn bản của chính mình
+  (`DOC.Document.Update`); Ban lãnh đạo và Văn thư được ký, phát hành văn bản (`DOC.Document.Sign`, `DOC.Document.Publish`). Ngoài ra còn TOAN_QUYEN, QUAN_TRI_VUOT_QUYEN và 3 vai trò kiểm thử E2E (XL8889, RM95984, NHAP24467).
 - Tài khoản `seed` (dùng để nạp) bị khóa sau khi nạp xong.
 
 **Danh mục và hồ sơ mẫu**

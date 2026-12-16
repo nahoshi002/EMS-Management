@@ -17,6 +17,7 @@ public interface IAssetDbContext : IUnitOfWork
     DbSet<EquipmentCertificateScope> EquipmentCertificateScopes { get; }
     DbSet<EquipmentCertificateDocument> EquipmentCertificateDocuments { get; }
     DbSet<EquipmentEligibilityLog> EquipmentEligibilityLogs { get; }
+    DbSet<EquipmentOrigin> EquipmentOrigins { get; }
 }
 
 /// <summary>

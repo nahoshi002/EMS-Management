@@ -12,6 +12,13 @@ export const users = {
 } as const;
 
 /** Nhân viên có tài khoản đang hoạt động (chọn người phụ trách/hướng dẫn theo nhân viên – chốt 2026-11-13). */
+/**
+ * Máy chấm công khi API chạy trong Docker (bộ e2e – scripts/e2e-docker.mjs): API thấy yêu cầu từ máy này dưới IP cổng mạng Docker
+ * (không phải 127.0.0.1), và với tới máy giả lập (chỉ nghe 127.0.0.1) qua host.docker.internal = 192.168.65.254. Chạy API trực tiếp thì cả hai là 127.0.0.1.
+ */
+export const clockPushIp = process.env.E2E_CLOCK_PUSH_IP ?? '127.0.0.1';
+export const clockSimulatorHost = process.env.E2E_CLOCK_SIM_HOST ?? '127.0.0.1';
+
 export const employeeWithAccount = process.env.E2E_EMPLOYEE_WITH_ACCOUNT ?? 'NV58450';
 
 /** Đăng nhập Dev-Token qua giao diện (phiên lưu sessionStorage nên mỗi test đăng nhập lại). */
@@ -41,7 +48,10 @@ export async function openMenu(page: Page, group: string | null, item: string): 
  * có thể nằm ở trang 2.
  */
 export async function searchList(scope: Page | Locator, text: string): Promise<void> {
+  // Bảng gọn (ClientTable) chỉ hiện ô tìm khi có hơn 10 dòng: CSDL mới nạp mẫu thì mọi dòng đã ở trang 1, không cần tìm.
+  await scope.locator('.ant-table-tbody').first().waitFor();
   const box = scope.locator('.ems-toolbar input').first();
+  if (await box.count() === 0) return;
   await box.fill(text);
   await box.press('Enter');
 }

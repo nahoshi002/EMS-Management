@@ -208,6 +208,18 @@ Người lập biểu là người bấm tải tệp; ngày văn bản là ngày
 
 Khi đã bật: các báo cáo có thêm nút **Ký số PDF** cạnh **Tải PDF** – nhập số định danh SmartCA, xác nhận trên app VNPT SmartCA theo mã giao dịch hiện trên màn hình, rồi **Tải tệp đã ký**. Các lượt ký của bạn xem lại ở menu tài khoản → **Ký số của tôi** (chỉ bạn tải được tệp đã ký). Worker đọc lại cấu hình sau tối đa 30 giây – lượt ký gửi ngay sau khi bật sẽ chờ tới khi Worker thấy cấu hình mới.
 
+**Nhóm Trợ lý AI** (ADR-0017 – khung chat Claude cho nhân viên):
+
+| Tham số | Ý nghĩa |
+| --- | --- |
+| Bật trợ lý AI | Mặc định **Tắt**. Tắt hoặc chưa có khóa API thì nút trợ lý bị ẩn với mọi người |
+| Khóa API Claude (Anthropic) | Khóa bí mật, tạo ở console.anthropic.com bằng tài khoản của bệnh viện; cần `SYS.Setting.ManageIntegration`. Có thể đặt bằng biến môi trường `Assistant__ApiKey` |
+| Mô hình | `claude-opus-5-5` (mặc định, mạnh nhất) / `claude-sonnet-5-5` (nhanh, rẻ hơn khoảng một nửa) / `claude-haiku-5-5` (rẻ nhất) |
+| Số câu hỏi mỗi người mỗi ngày | Mặc định 50 (1–1000), tính theo ngày giờ Việt Nam; lượt lỗi không tính |
+
+Trợ lý chỉ có công cụ **đọc**: tìm trong hướng dẫn sử dụng, các ô trang chủ của người hỏi (bỏ mọi ô lương) và việc chờ người đó duyệt – luôn theo đúng quyền của người hỏi. Không gửi lương, CCCD, số tài khoản, dữ liệu sinh trắc. **Câu hỏi được gửi tới Anthropic (nước ngoài)** – bệnh viện cần đồng ý việc này trước khi bật.
+Mỗi lượt ghi **Nhật ký** (`Assistant.Ask` / `Assistant.Failed`): người hỏi, mô hình, công cụ đã dùng, số token – **không** lưu nội dung câu hỏi, câu trả lời. Chi phí theo dõi ở trang Usage của console.anthropic.com.
+
 Không có trên màn hình (chỉ đặt ở biến môi trường vì liên quan khởi động và bảo mật lõi): chuỗi kết nối CSDL, khóa ký đăng nhập, cấu hình OIDC, thư mục tệp, khóa chủ.
 
 ### Thư viện ngôn ngữ

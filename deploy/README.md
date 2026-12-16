@@ -57,7 +57,7 @@ tham số API và Worker đọc. Điền dần khi có dữ liệu: SMTP, Zalo, 
 `up -d`. Các tham số riêng của máy thử (CSDL, đăng nhập, Mailpit) do compose đặt và luôn thắng giá trị trong tệp này. Tham số đánh dấu
 [màn hình] cũng sửa được ở Quản trị → Cấu hình hệ thống. Giá trị lưu trên màn hình thắng giá trị trong tệp.
 
-**Cho máy khác trong LAN cùng thử:** đặt `EMS_TEST_HOST=<IP máy chạy Docker>` trong `deploy/.env`, chạy lại lệnh `up -d`, mở tường lửa cổng
+**Cho máy khác trong LAN cùng thử:** đặt `EMS_TEST_HOST=<IP máy chạy Docker>` trong `deploy/.env`, chạy lại lệnh `up -d`, (chứng chỉ thử được tạo lại cho IP mới, ems-web tự nạp trong khoảng 30 giây), mở tường lửa cổng
 8443 (web) và 5080 (app). Người thử mở `https://<IP>:8443`.
 
 | Việc | Lệnh (thêm `-f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env` sau `docker compose`) |
@@ -71,6 +71,37 @@ Lưu ý: khóa ký token đăng nhập ở Development tạo lại khi container
 Thông báo đẩy, SMS, Zalo ở Development chỉ ghi tệp trong container, không gửi thật.
 Danh mục nghiệp vụ mẫu (loại hợp đồng, loại quyết định…) lấy từ `appsettings.Development.json`; đổi bằng biến môi trường, ví dụ
 `HumanResource__DecisionTypes__0__Code`.
+
+**Kiểm thử tự động (Playwright) trên CSDL riêng `EMS_E2E`** (2026-12-13) – dữ liệu thử không lẫn vào CSDL `EMS` dùng để giới thiệu:
+
+1. Bật bộ kiểm thử (API cổng 5081 + Worker, cùng SQL Server/Mailpit, kho tệp riêng): `docker compose … --profile e2e up -d`.
+2. Nạp dữ liệu mẫu MỘT lần: `powershell -File tools/dev-seed/seed-dev.ps1 -Api http://localhost:5081`.
+3. Chạy: `npm --prefix web run e2e:docker` (thêm `-- e2e/<tên>.e2e.ts` để chạy một bài). Vite riêng ở cổng 5174; IP máy chấm công tự đẩy
+   (cổng mạng Docker) và địa chỉ máy giả lập (`host.docker.internal`) được tự dò.
+4. Tắt khi xong: `docker compose … --profile e2e stop ems-api-e2e ems-worker-e2e`. Làm mới từ đầu: dừng hai container, xóa CSDL `EMS_E2E` và
+   volume `deploy_ems-files-e2e`, rồi lặp lại bước 1–2.
+
+**Diễn tập sao lưu – khôi phục trên máy thử:** `deploy/backup/restore-drill.ps1` chạy được với SQL Server trong Docker (`-SqlUser sa`, mật khẩu
+trong biến `SQLCMDPASSWORD`, `-ServerBackupDir /var/opt/mssql/backup`, `-TrustServerCertificate`) – xem
+[sổ tay sao lưu – khôi phục](../docs/plan/backup-restore-runbook.md) mục 5.
+
+### App điện thoại qua Expo Go (profile `mobile`)
+
+Máy chủ Expo (Metro) chạy trong container `ems-mobile`. App vẫn chạy trên điện thoại; container chỉ phát mã JS. Tiếng Anh: Expo dev server for Expo Go.
+
+```bash
+docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env --profile mobile up -d --build ems-mobile
+```
+
+1. Điện thoại cùng Wi-Fi mở **Expo Go** → *Enter URL manually* → `exp://<EMS_TEST_HOST>:8081`.
+2. Màn đăng nhập: máy chủ `<EMS_TEST_HOST>:5080`.
+3. Tường lửa Windows mở cổng 8081 và 5080 cho mạng Private (quản trị máy làm).
+
+Mã app chép vào image lúc dựng: sửa mã thì chạy lại lệnh trên (có `--build`). Cần tự tải lại khi sửa mã thì chạy `npm --prefix mobile start` trên máy thay cho container.
+
+**Ổ đĩa:** mỗi lần dựng image, ổ ảo của Docker Desktop (`%LOCALAPPDATA%\Docker\vm-data\DockerDesktop.raw`) phình thêm. Ổ C: đầy thì Docker chuyển sang chỉ đọc
+(lỗi `read-only file system`, API không ghi được tệp). Dọn bằng `docker builder prune -af` và `docker image prune -af` (không xóa volume dữ liệu);
+nên chuyển *Disk image location* sang ổ khác trong Docker Desktop → Settings → Resources → Advanced.
 
 ## Script CSDL
 

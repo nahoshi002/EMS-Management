@@ -14,6 +14,7 @@ public static class DependencyInjection
     public static IServiceCollection AddEmsApplicationCore(this IServiceCollection services)
     {
         services.TryAddScoped<ISender, Sender>();
+        services.TryAddScoped<Security.IScopeDenials, Security.ScopeDenials>(); // LN-C17: một yêu cầu ghi tối đa một lượt "ngoài phạm vi"
         services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>)));
         services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(ExceptionMappingBehavior<,>)));
         services.TryAddEnumerable(ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>)));

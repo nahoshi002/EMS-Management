@@ -308,10 +308,19 @@ public sealed partial class StockMovementLine
 /// <summary>
 /// Đợt kiểm kê (FR-INV-006, WF09): lập đợt chụp tồn → đếm → trình SYS → duyệt thì ghi chứng từ điều chỉnh. Trong khi đợt mở, kho không ghi sổ
 /// chứng từ khác (cắt số liệu – chốt 2026-11-12).
-/// <code>Counting ─trình→ Submitted ─duyệt→ Posted ; Submitted ─từ chối/trả/hủy quy trình→ Counting ; Counting → Cancelled</code>
+/// <code>
+/// Counting ─trình→ Submitted ─duyệt→ Posted ; Submitted ─từ chối/trả/hủy quy trình→ Counting ; Counting → Cancelled
+/// Counting ─không chênh lệch→ Posted (đóng thẳng, không duyệt – C9 chốt 2026-12-12)
+/// Submitted ─ghi điều chỉnh lỗi→ Posting_Failed (kho hết cắt số liệu) ─trình lại→ Submitted | → Cancelled   (A9 rà soát 2026-12-11)
+/// </code>
 /// </summary>
 public sealed partial class StockCount
 {
+    private static readonly StateMachine<StockCountStatus> Machine = new StateMachine<StockCountStatus>("INV_COUNT")
+        .Allow(StockCountStatus.Counting, StockCountStatus.Submitted, StockCountStatus.Posted, StockCountStatus.Cancelled)
+        .Allow(StockCountStatus.Submitted, StockCountStatus.Counting, StockCountStatus.Posted, StockCountStatus.Posting_Failed)
+        .Allow(StockCountStatus.Posting_Failed, StockCountStatus.Submitted, StockCountStatus.Posted, StockCountStatus.Cancelled);
+
     public static StockCount Create(Guid companyId, Guid warehouseId, string number, DateOnly countDate) =>
         new()
         {
@@ -324,32 +333,97 @@ public sealed partial class StockCount
 
     public bool IsCounting => Status == StockCountStatus.Counting;
 
+    /// <summary>Đợt còn cắt số liệu kho (đang đếm hoặc chờ duyệt).</summary>
     public bool IsOpen => Status is StockCountStatus.Counting or StockCountStatus.Submitted;
+
+    public bool IsPostingFailed => Status == StockCountStatus.Posting_Failed;
+
+    /// <summary>Sửa số đếm, trình (lại), hủy: đang đếm hoặc ghi điều chỉnh lỗi chờ xử lý (A9).</summary>
+    public bool IsEditable => Status is StockCountStatus.Counting or StockCountStatus.Posting_Failed;
 
     public void Submit(Guid? resultDocumentId)
     {
-        Guard.Against(!IsCounting, InventoryErrors.CountNotCounting);
+        Guard.Against(!IsEditable, InventoryErrors.CountNotCounting);
         ResultDocumentId = resultDocumentId ?? ResultDocumentId;
-        Status = StockCountStatus.Submitted;
+        Status = Machine.Move(Status, StockCountStatus.Submitted);
     }
 
     public void BackToCounting()
     {
         Guard.Against(Status != StockCountStatus.Submitted, InventoryErrors.CountNotSubmitted);
-        Status = StockCountStatus.Counting;
+        Status = Machine.Move(Status, StockCountStatus.Counting);
     }
 
     public void MarkPosted()
     {
         Guard.Against(Status != StockCountStatus.Submitted, InventoryErrors.CountNotSubmitted);
-        Status = StockCountStatus.Posted;
+        Status = Machine.Move(Status, StockCountStatus.Posted);
+    }
+
+    /// <summary>C9: mọi dòng đã đếm và không chênh lệch → đóng thẳng, không chứng từ điều chỉnh, không quy trình duyệt.</summary>
+    public void CloseWithoutVariance(Guid? resultDocumentId)
+    {
+        Guard.Against(!IsEditable, InventoryErrors.CountNotCounting);
+        ResultDocumentId = resultDocumentId ?? ResultDocumentId;
+        Status = Machine.Move(Status, StockCountStatus.Posted);
+    }
+
+    /// <summary>A9: ghi điều chỉnh sau duyệt bị lỗi → chờ xử lý, kho hết cắt số liệu; lỗi ghi ở Stock_Count_Posting_Error.</summary>
+    public StockCountPostingError MarkPostingFailed(string code, string message)
+    {
+        Guard.Against(Status != StockCountStatus.Submitted, InventoryErrors.CountNotSubmitted);
+        Status = Machine.Move(Status, StockCountStatus.Posting_Failed);
+        return StockCountPostingError.Create(CompanyId, Id, code, message);
     }
 
     public void Cancel()
     {
-        Guard.Against(!IsCounting, InventoryErrors.CountNotCounting);
-        Status = StockCountStatus.Cancelled;
+        Guard.Against(!IsEditable, InventoryErrors.CountNotCounting);
+        Status = Machine.Move(Status, StockCountStatus.Cancelled);
     }
+
+    /// <summary>B9: sau điều chỉnh, giữ chỗ còn mở vượt tồn thực tế → sự kiện cảnh báo người giữ chỗ và người lập đợt.</summary>
+    public void RaiseReservationShortage(IReadOnlyList<StockCountReservationShortageLine> lines, IReadOnlyList<Guid> recipientUserIds) =>
+        Raise(new StockCountReservationShortage(Id, WarehouseId, Number, lines, recipientUserIds));
+
+    /// <summary>C9: giá trị chênh lệch gửi Tài chính dạng sự kiện tích hợp (không tự ghi chứng từ kế toán).</summary>
+    public void RaiseAdjustmentPosted(Guid movementId, IReadOnlyList<StockCountVarianceLine> lines) =>
+        Raise(new StockCountAdjustmentPosted(Id, WarehouseId, Number, CountDate, movementId,
+            lines.Where(l => l.Value > 0).Sum(l => l.Value!.Value), -lines.Where(l => l.Value < 0).Sum(l => l.Value!.Value),
+            lines.Sum(l => l.Value ?? 0), lines.Any(l => l.Value is null), lines));
+}
+
+/// <summary>Lỗi ghi điều chỉnh của đợt kiểm kê (A9) – chỉ thêm, không sửa.</summary>
+public sealed partial class StockCountPostingError : IAppendOnly
+{
+    public static StockCountPostingError Create(Guid companyId, Guid countId, string code, string message) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            StockCountId = Guard.Required(countId, "countId"),
+            Code = Guard.Required(code, "code", 100),
+            Message = Guard.Required(message.Length > 1000 ? message[..1000] : message, "message", 1000),
+        };
+}
+
+/// <summary>Dòng chênh lệch có giá trị (C9). <paramref name="UnitPrice"/> null = chưa có giá nhập để định giá.</summary>
+public sealed record StockCountVarianceLine(Guid ItemId, Guid? StockLotId, decimal Quantity, decimal? UnitPrice, decimal? Value);
+
+/// <summary>C9 – sự kiện tích hợp cho FIN: giá trị tăng/giảm/thuần của chứng từ điều chỉnh kiểm kê (không tự ghi chứng từ kế toán).</summary>
+public sealed record StockCountAdjustmentPosted(Guid StockCountId, Guid WarehouseId, string Number, DateOnly CountDate, Guid StockMovementId,
+    decimal IncreaseValue, decimal DecreaseValue, decimal NetValue, bool HasUnpricedLines, IReadOnlyList<StockCountVarianceLine> Lines) : DomainEvent
+{
+    public override string? DeduplicationKey => $"{nameof(StockCountAdjustmentPosted)}:{StockCountId:N}";
+}
+
+/// <summary>Giữ chỗ thiếu hàng sau điều chỉnh (B9): tổng giữ chỗ còn mở vượt tồn vật lý của vật tư/lô.</summary>
+public sealed record StockCountReservationShortageLine(Guid ItemId, Guid? StockLotId, decimal PhysicalQuantity, decimal ReservedQuantity,
+    IReadOnlyList<Guid> ReservationIds);
+
+public sealed record StockCountReservationShortage(Guid StockCountId, Guid WarehouseId, string Number,
+    IReadOnlyList<StockCountReservationShortageLine> Lines, IReadOnlyList<Guid> RecipientUserIds) : DomainEvent
+{
+    public override string? DeduplicationKey => $"{nameof(StockCountReservationShortage)}:{StockCountId:N}";
 }
 
 /// <summary>Dòng kiểm kê (bảng mở rộng NV-06): chênh lệch = số đếm − số hệ thống lúc lập đợt; chênh lệch khác 0 phải có nguyên nhân.</summary>
@@ -467,4 +541,8 @@ public static class InventoryErrors
         "Mọi dòng phải có số đếm; dòng chênh lệch phải ghi nguyên nhân (FR-INV-006).");
 
     public static readonly Error CountLineDuplicate = Error.Validation("lines", "Vật tư/lô đã có dòng trong đợt kiểm kê.");
+
+    /// <summary>A9: kho đã có chứng từ ghi sổ sau khi ghi điều chỉnh lỗi – số hệ thống của đợt không còn đúng.</summary>
+    public static readonly Error CountStale = Error.Conflict("INV_COUNT_STALE",
+        "Kho đã có chứng từ ghi sổ sau khi ghi điều chỉnh lỗi: số hệ thống của đợt không còn đúng. Hủy đợt này và lập đợt kiểm kê mới.");
 }

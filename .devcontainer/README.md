@@ -41,3 +41,9 @@ Cổng mặc định **Private**: chỉ chủ codespace mở được (đăng nh
 | Xem log | `docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.app.yml --env-file deploy/.env logs -f ems-api ems-worker` |
 | Trạng thái container | `docker ps` |
 | Nạp lại dữ liệu mẫu (CSDL mới) | `pwsh -File tools/dev-seed/seed-dev.ps1` |
+
+## Đọc mã C# trong codespace
+
+Codespace có sẵn .NET SDK 10 (feature `dotnet` trong `devcontainer.json`) để phần mở rộng C# đọc được mã và chạy `dotnet test`.
+Codespace tạo trước ngày 2026-12-10 chưa có SDK (hiện thông báo ".NET SDK not found"): Command Palette →
+**Codespaces: Rebuild Container** một lần. Dựng lại không mất mã đã commit; thay đổi chưa commit trong thư mục repo vẫn giữ.

@@ -22,6 +22,9 @@ public static class DependencyInjection
         services.AddScoped<Ems.Modules.Asset.Contracts.IAssetModuleApi, AssetModuleApi>();
         services.AddScoped<EligibilityService>();
         services.AddScoped<CertificateReminderService>();
+        services.AddScoped<BookingHolderNotifier>();          // C10
+        services.AddScoped<EquipmentFromReceiptService>();    // C8
+        services.AddScoped<RecertificationNotifier>();        // C11
         services.AddOptions<CertificateReminderOptions>();
 
         // Hồ sơ nguồn của SYS Workflow: phát hành thiết bị, thanh lý (FR-AST-006), phê duyệt giấy (FR-EQC-006).
@@ -86,6 +89,7 @@ public static class DependencyInjection
             {
                 "Preventive" => "Bảo trì phòng ngừa",
                 "Breakdown" => "Báo hỏng",
+                "Recertification" => "Xử lý giấy kiểm định/hiệu chuẩn",
                 _ => r.Request.Type,
             }),
             ListExports.Col<MaintenanceRequestListItemDto>("Hạn", r => r.Request.DueDate, CellKind.Date),

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AutoComplete, Button, Card, Descriptions, Drawer, Form, Input, Space, Tag } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
@@ -13,7 +13,7 @@ import { ConfirmButton } from '@/shared/PageParts';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { ApprovalModes } from './ApprovalModes';
-import { emptyPlan, jsonToPlan, PlanEditor, planToJson, type PlanValues } from './PlanEditor';
+import { emptyPlan, jsonToPlan, levelSteps, PlanEditor, planToJson, type PlanValues } from './PlanEditor';
 import { ClientTable } from '@/shared/ClientTable';
 import { required } from '@/shared/forms';
 import { tx, locale } from '@/i18n';
@@ -32,8 +32,10 @@ export const resourceTypeLabel = (t: string) => (tx.approval.resourceTypes as Re
 export function WorkflowsPage() {
   const { can } = useAuth();
   const [filter, setFilter] = useState<string>();
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<string | boolean>(false);
   const [viewing, setViewing] = useState<Definition | null>(null);
+  // Tạo nhanh từ khung cảnh báo → mở luôn phiên bản nháp theo mẫu duyệt 2 cấp để người quản trị kiểm rồi kích hoạt.
+  const [startNew, setStartNew] = useState(false);
   const q = useQuery({
     queryKey: ['workflowDefinition', 'list', filter],
     queryFn: () => unwrap(api.GET('/api/v1/Workflow_Definition', { params: { query: filter ? { Resource_Type: filter } : {} } })),
@@ -45,9 +47,28 @@ export function WorkflowsPage() {
     { invalidate: [['workflowDefinition']] },
   );
   const manage = can(P.workflowDefinition.manage);
+  // FR-SYS-002: loại hồ sơ trình duyệt được nhưng chưa có quy trình đang hiệu lực – trình sẽ lỗi WORKFLOW_NO_ACTIVE_VERSION.
+  const coverage = useQuery({
+    queryKey: ['workflowDefinition', 'coverage'],
+    queryFn: () => unwrap(api.GET('/api/v1/Workflow_Definition/Coverage')),
+  });
+  const missing = (coverage.data ?? []).filter((c) => !c.hasActiveVersion && !NOT_APPROVABLE.has(c.resourceType));
   return (
     <Space direction="vertical" size="middle" style={{ width: "100%" }}>
     <Card title={tx.sys.workflows}>
+      {missing.length > 0 && (
+        <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={tx.sys.coverageMissing.replace('{n}', String(missing.length))}
+          description={(
+            <Space direction="vertical" size={4} style={{ width: '100%' }}>
+              <span>{tx.sys.coverageHint}</span>
+              <Space size={[6, 6]} wrap>
+                {missing.map((c) => manage
+                  ? <Button key={c.resourceType} size="small" onClick={() => setCreating(c.resourceType)}>{resourceTypeLabel(c.resourceType)}</Button>
+                  : <Tag key={c.resourceType}>{resourceTypeLabel(c.resourceType)}</Tag>)}
+              </Space>
+            </Space>
+          )} />
+      )}
       {q.error && <Alert type="error" showIcon message={errorMessage(q.error)} />}
       <ClientTable<Definition> toolbar="full" onReload={() => void q.refetch()} onCreate={manage ? () => setCreating(true) : undefined}
         exportType="Workflow_Definition" exportParams={{ Resource_Type: filter }}
@@ -71,8 +92,13 @@ export function WorkflowsPage() {
           ),
         },
       ]} />
-      <FormModal<Schemas['CreateWorkflowDefinitionRequest']> open={creating} title={`${tx.common.create} ${tx.sys.workflows.toLowerCase()}`}
-        onSubmit={(v) => unwrap(api.POST('/api/v1/Workflow_Definition', { body: { ...v, resourceType: v.resourceType.trim() } }))}
+      <FormModal<Schemas['CreateWorkflowDefinitionRequest']> open={creating !== false} title={`${tx.common.create} ${tx.sys.workflows.toLowerCase()}`}
+        onSubmit={async (v) => {
+          const created = await unwrap(api.POST('/api/v1/Workflow_Definition', { body: { ...v, resourceType: v.resourceType.trim() } }));
+          if (typeof creating === 'string') { setStartNew(true); setViewing(created); }
+          return created;
+        }}
+        initialValues={typeof creating === 'string' ? { resourceType: creating, code: ('QT-' + creating.replace(/_/g, '-')).toUpperCase().slice(0, 50), name: resourceTypeLabel(creating) } : undefined}
         invalidate={[['workflowDefinition']]} onClose={() => setCreating(false)}>
         <Form.Item name="code" label={tx.common.code} rules={required}><Input /></Form.Item>
         <Form.Item name="name" label={tx.common.name} rules={required}><Input /></Form.Item>
@@ -80,7 +106,7 @@ export function WorkflowsPage() {
           <AutoComplete options={resourceTypeOptions} filterOption={(i, o) => String(o?.value ?? '').toLowerCase().includes(i.toLowerCase())} />
         </Form.Item>
       </FormModal>
-      <VersionsDrawer definition={viewing} onClose={() => setViewing(null)} />
+      <VersionsDrawer definition={viewing} startNew={startNew} onClose={() => { setViewing(null); setStartNew(false); }} />
     </Card>
     <ApprovalModes resourceTypes={approvalTypes} />
     </Space>
@@ -105,9 +131,10 @@ function PlanSummary({ definition }: { definition: string }) {
   );
 }
 
-function VersionsDrawer({ definition, onClose }: { definition: Definition | null; onClose: () => void }) {
+function VersionsDrawer({ definition, startNew, onClose }: { definition: Definition | null; startNew?: boolean; onClose: () => void }) {
   const { can } = useAuth();
   const [editing, setEditing] = useState<Version | 'new' | null>(null);
+  useEffect(() => { if (definition && startNew) setEditing('new'); }, [definition, startNew]);
   const q = useQuery({
     queryKey: ['workflowDefinition', 'versions', definition?.id],
     queryFn: () => unwrap(api.GET('/api/v1/Workflow_Definition/{id}/Versions', { params: { path: { id: definition!.id } } })),
@@ -148,7 +175,7 @@ function VersionsDrawer({ definition, onClose }: { definition: Definition | null
             },
           ]} />
           <FormModal<PlanValues> open={editing !== null} width={900} title={current ? `${tx.common.edit} v${current.versionNumber}` : tx.sys.newVersion}
-            initialValues={current ? jsonToPlan(current.definition, current.effectiveFrom) : emptyPlan()}
+            initialValues={current ? jsonToPlan(current.definition, current.effectiveFrom) : startNew ? { ...emptyPlan(), steps: levelSteps(2) } : emptyPlan()}
             versioned={current ? {
               rowVersion: current.rowVersion,
               reload: async () => {

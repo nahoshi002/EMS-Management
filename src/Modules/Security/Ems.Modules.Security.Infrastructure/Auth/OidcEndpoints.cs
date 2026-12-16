@@ -71,19 +71,19 @@ public static class OidcEndpoints
         var request = http.GetOpenIddictServerRequest()
                       ?? throw new InvalidOperationException("Không đọc được yêu cầu OIDC.");
         if (!request.IsAuthorizationCodeGrantType() && !request.IsRefreshTokenGrantType())
-            return Reject(Errors.UnsupportedGrantType, "Chỉ hỗ trợ authorization_code và refresh_token.");
+            return Reject(Errors.UnsupportedGrantType, Texts.T("Chỉ hỗ trợ authorization_code và refresh_token."));
 
         var principal = (await http.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)).Principal;
         if (principal is null
             || !Guid.TryParse(principal.GetClaim(Claims.Subject), out var userId)
             || !Guid.TryParse(principal.GetClaim(EmsClaimTypes.CompanyId), out var companyId))
-            return Reject(Errors.InvalidGrant, "Mã hoặc refresh token không hợp lệ.");
+            return Reject(Errors.InvalidGrant, Texts.T("Mã hoặc refresh token không hợp lệ."));
 
         // Tài khoản bị khóa hoặc phiên bị thu hồi SAU khi mã/refresh token được cấp → không cấp token mới.
         var issuedAt = principal.GetCreationDate() ?? clock.GetUtcNow();
         var session = await security.ValidateSessionAsync(userId, companyId, issuedAt, ct);
         if (session != SessionValidationResult.Valid)
-            return Reject(Errors.InvalidGrant, "Tài khoản đã bị khóa hoặc phiên đăng nhập đã bị thu hồi.");
+            return Reject(Errors.InvalidGrant, Texts.T("Tài khoản đã bị khóa hoặc phiên đăng nhập đã bị thu hồi."));
 
         return Results.SignIn(principal, null, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }

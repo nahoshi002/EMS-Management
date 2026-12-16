@@ -20,6 +20,14 @@ public static class DependencyInjection
         services.AddScoped<IWorkflowResourceProvider, Departments.DepartmentWorkflowResource>();
         services.AddScoped<IWorkflowOutcomeHandler, Departments.DepartmentWorkflowOutcome>();
         services.AddScoped<IResourceAccessProvider, Departments.DepartmentResourceAccess>();
+        // C4 (chốt 2026-12-12, AC11): phương án thay đổi đơn vị đang có – duyệt qua SYS, áp dụng tới ngày hiệu lực.
+        services.AddScoped<IResourceAccessProvider, Departments.OrganizationChangePlanResourceAccess>();
+        services.AddScoped<Departments.OrganizationChangeRules>();
+        services.AddScoped<Departments.OrganizationChangeApplier>();
+        services.AddScoped<Departments.OrganizationChangeService>();
+        services.AddScoped<Departments.OrganizationChangePlanWorkflow>();
+        services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<Departments.OrganizationChangePlanWorkflow>());
+        services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<Departments.OrganizationChangePlanWorkflow>());
         services.AddScoped<IExportHandler, DepartmentExportHandler>();
         services.AddScoped<IExportHandler, PositionExportHandler>();
         AddExports(services);

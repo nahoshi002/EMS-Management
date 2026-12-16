@@ -249,6 +249,23 @@ public sealed partial class GoodsReceipt
     public void LinkStockMovement(Guid movementId) => StockMovementId = Guard.Required(movementId, "movementId");
 
     public void MoveTo(Guid orderId) => PurchaseOrderId = Guard.Required(orderId, "orderId");
+
+    /// <summary>C8 (AC03 "Tạo thiết bị cá thể nếu cần"): dòng nhận đạt là thiết bị → AST tạo hồ sơ thiết bị nháp qua Outbox.</summary>
+    public void RaiseEquipmentReceived(IReadOnlyList<GoodsReceiptEquipmentLine> lines)
+    {
+        if (lines.Count > 0) Raise(new GoodsReceiptEquipmentReceived(Id, PurchaseOrderId, lines));
+    }
+}
+
+/// <summary>Dòng thiết bị nhận đạt: <paramref name="SerialNumber"/> = số sê-ri khi nhận 1 đơn vị có số lô/sê-ri.</summary>
+public sealed record GoodsReceiptEquipmentLine(Guid GoodsReceiptLineId, Guid EquipmentTypeId, Guid? ItemId, string Description, int Quantity,
+    string? SerialNumber);
+
+/// <summary>Sự kiện tích hợp PUR → AST (C8). Khóa chống trùng theo phiếu nhận.</summary>
+public sealed record GoodsReceiptEquipmentReceived(Guid GoodsReceiptId, Guid PurchaseOrderId, IReadOnlyList<GoodsReceiptEquipmentLine> Lines)
+    : DomainEvent
+{
+    public override string? DeduplicationKey => $"{nameof(GoodsReceiptEquipmentReceived)}:{GoodsReceiptId:N}";
 }
 
 public sealed partial class GoodsReceiptLine

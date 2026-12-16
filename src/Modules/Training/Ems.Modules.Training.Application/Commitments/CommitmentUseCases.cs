@@ -134,6 +134,7 @@ internal sealed class CommitmentHandlers(
     IDocumentsModuleApi documents,
     IWorkflowModuleApi workflow,
     ICurrentUser currentUser,
+    IModuleTransaction transaction,
     TimeProvider clock) :
     IQueryHandler<ListTrainingCommitmentsQuery, IReadOnlyList<TrainingCommitmentViewDto>>,
     IQueryHandler<GetTrainingCommitmentQuery, TrainingCommitmentViewDto>,
@@ -257,24 +258,8 @@ internal sealed class CommitmentHandlers(
         if (repayment is null) return CommonErrors.NotFound(nameof(TrainingRepayment));
         if (!repayment.IsDraft) return CommitmentErrors.RepaymentLocked;
         repayment.Submit();
-        await db.SaveChangesAsync(cancellationToken);
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(RepaymentWorkflow.Type, repayment.Id, cancellationToken);
-        }
-        catch
-        {
-            repayment.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-            throw;
-        }
-        if (submitted.IsFailure)
-        {
-            repayment.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-        }
-        return submitted;
+        // B2 (SQ00): phiếu thu hồi + quy trình SYS trong cùng một giao dịch.
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(RepaymentWorkflow.Type, repayment.Id, cancellationToken), cancellationToken);
     }
 
     public async Task<Result<TrainingRepaymentDto>> Handle(CancelTrainingRepaymentCommand command, CancellationToken cancellationToken)

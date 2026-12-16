@@ -126,6 +126,21 @@ public static partial class ModelCatalog
             ["Equipment_Eligibility_Log_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
             ["Equipment_Eligibility_Log_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
         }),
+        ["Asset.Equipment_Origin"] = new("AST", "Nguồn phát sinh hồ sơ thiết bị (vd dòng phiếu nhận hàng PUR): liên kết đa loại không FK, khóa chống tạo trùng theo nguồn + số thứ tự đơn vị", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Equipment_Origin_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Equipment_ID"] = new("Hồ sơ thiết bị được tạo", "Equipment", null, false),
+            ["Equipment_Origin_Source_Type"] = new("Loại hồ sơ nguồn (vd Goods_Receipt_Line)", null, null, false),
+            ["Equipment_Origin_Source_ID"] = new("Định danh hồ sơ nguồn (không FK – kiểm tra ở tầng ứng dụng)", null, null, false),
+            ["Equipment_Origin_Sequence"] = new("Số thứ tự đơn vị trong dòng nguồn (1..số lượng)", null, null, false),
+            ["Equipment_Origin_Reference_ID"] = new("Hồ sơ nguồn cấp trên (vd Goods_Receipt_ID) để tra cứu", null, null, false),
+            ["Equipment_Origin_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Equipment_Origin_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Equipment_Origin_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Equipment_Origin_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Equipment_Origin_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Asset.Equipment_Requirement"] = new("EQC", "Yêu cầu giấy tờ theo thiết bị nhóm và phiên bản", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Equipment_Requirement_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
@@ -206,6 +221,22 @@ public static partial class ModelCatalog
             ["Attendance_Adjustment_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
             ["Attendance_Adjustment_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Attendance_Adjustment_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
+        ["Attendance.Attendance_Extra_Shift"] = new("TIME", "Ca bổ sung (làm thêm, trực) của một ngày công: số buổi và giờ trực, giờ của ca làm thêm (đã cộng vào giờ làm thêm được duyệt), ngày chỉ có ca làm thêm", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Attendance_Extra_Shift_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Attendance_ID"] = new("Ngày công (1–1)", "Attendance", null, false),
+            ["Attendance_Extra_Shift_Duty_Count"] = new("Số buổi trực có mặt", null, null, false),
+            ["Attendance_Extra_Shift_Duty_Minutes"] = new("Giờ trực (phút, đã trừ nghỉ giữa ca)", null, null, false),
+            ["Attendance_Extra_Shift_Overtime_Minutes"] = new("Giờ có mặt trong ca làm thêm (phút) – đã cộng vào giờ làm thêm được duyệt", null, null, false),
+            ["Attendance_Extra_Shift_Overtime_Only"] = new("Ngày chỉ có ca làm thêm – không tính là ngày công hưởng lương", null, null, false),
+            ["Attendance_Extra_Shift_Codes"] = new("Mã các ca bổ sung của ngày (cách nhau dấu phẩy)", null, null, false),
+            ["Attendance_Extra_Shift_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Attendance_Extra_Shift_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Attendance_Extra_Shift_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Attendance_Extra_Shift_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Attendance_Extra_Shift_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
         ["Attendance.Attendance_Geofence"] = new("TIME", "Vùng chấm công bằng điện thoại: toạ độ tâm, bán kính (mét), khoa/phòng gắn kèm", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
@@ -507,6 +538,21 @@ public static partial class ModelCatalog
             ["Time_Clock_Enrollment_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
             ["Time_Clock_Enrollment_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Time_Clock_Enrollment_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
+        ["Attendance.Work_Schedule"] = new("TIME", "Lịch làm việc cố định của nhân viên: mẫu xoay ca (thường 7 ngày từ thứ Hai) áp từ ngày – đến ngày; hệ thống sinh phân ca theo lịch, không ghi đè phân ca đã có", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Work_Schedule_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Employee_ID"] = new("Nhân viên", "Employee", null, false),
+            ["Rotation_Pattern_ID"] = new("Mẫu ca theo chu kỳ", "Rotation_Pattern", null, false),
+            ["Work_Schedule_Effective_From"] = new("Áp dụng từ ngày", null, null, false),
+            ["Work_Schedule_Effective_To"] = new("Áp dụng đến hết ngày (trống = không thời hạn)", null, null, false),
+            ["Work_Schedule_Status"] = new("Đang áp dụng hoặc đã kết thúc", null, null, false),
+            ["Work_Schedule_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Work_Schedule_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Work_Schedule_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Work_Schedule_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Work_Schedule_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
         ["Attendance.Work_Shift"] = new("TIME", "Định nghĩa ca làm việc", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
@@ -991,6 +1037,21 @@ public static partial class ModelCatalog
             ["Document_Assignment_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Document_Assignment_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
+        ["Document.Document_Attachment_Profile"] = new("DOC", "Mặc định khi tải tệp đính kèm từ một nơi trong biểu mẫu nghiệp vụ (chứng chỉ, hợp đồng, quyết định…): loại văn bản, hướng, mẫu tên", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Document_Attachment_Profile_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Document_Attachment_Profile_Context"] = new("Mã nơi đính kèm (vd CER.Credential)", null, null, false),
+            ["Document_Type_ID"] = new("Loại văn bản mặc định", "Document_Type", null, false),
+            ["Document_Attachment_Profile_Direction"] = new("Hướng mặc định (đến / đi / nội bộ)", null, null, false),
+            ["Document_Attachment_Profile_Name_Template"] = new("Mẫu tên văn bản, vd Chứng chỉ – {ma_nv} {ten_nv}", null, null, false),
+            ["Document_Attachment_Profile_Status"] = new("Đang dùng / ngừng", null, null, false),
+            ["Document_Attachment_Profile_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Document_Attachment_Profile_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Document_Attachment_Profile_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Document_Attachment_Profile_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Document_Attachment_Profile_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Document.Document_Detail"] = new("DOC", "Thông tin văn bản đến/đi (1–1 với Document): đơn vị quản lý, loại, hướng, số và năm sổ, ngày văn bản, ngày đến, độ khẩn, nơi gửi/nhận, trích yếu, hạn lưu", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Document_Detail_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
@@ -1007,6 +1068,10 @@ public static partial class ModelCatalog
             ["Document_Detail_Counterparty"] = new("Nơi gửi (đến) hoặc nơi nhận (đi)", null, null, false),
             ["Document_Detail_Summary"] = new("Trích yếu nội dung", null, null, false),
             ["Document_Detail_Retention_Until"] = new("Hạn lưu (trống = vĩnh viễn)", null, null, false),
+            ["Document_Detail_Sequence"] = new("Số thứ tự tự động trong sổ của đơn vị ban hành (TN-12) – cấp lúc phát hành", null, null, false),
+            ["Issuer_Department_ID"] = new("Đơn vị ban hành của số tự động (TN-12); trống = bệnh viện", "Department", null, false),
+            ["Document_Detail_Attachment_Context"] = new("Nơi đính kèm đã tạo văn bản (TN-12) – trống nếu tạo ở Sổ văn bản", null, null, false),
+            ["Replaces_Document_ID"] = new("Văn bản cũ bị văn bản này thay thế (LN-C15) – phát hành văn bản này thì văn bản cũ chuyển Bị thay thế", "Document", null, false),
             ["Document_Detail_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
             ["Document_Detail_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
             ["Document_Detail_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
@@ -1062,6 +1127,11 @@ public static partial class ModelCatalog
             ["Document_Type_Symbol"] = new("Ký hiệu trong số văn bản (vd QĐ, CV)", null, null, false),
             ["Document_Type_Retention_Years"] = new("Thời hạn lưu mặc định (năm); trống = lưu vĩnh viễn", null, null, false),
             ["Document_Type_Status"] = new("Đang dùng / ngừng", null, null, false),
+            ["Document_Type_Number_Mode"] = new("Cách đánh số: tự động theo mẫu / nhập tay / không đánh số", null, null, false),
+            ["Document_Type_Number_Pattern"] = new("Mẫu số tự động, vd {so}/{ky_hieu}-{co_quan}", null, null, false),
+            ["Document_Type_Approval_Mode"] = new("Duyệt: theo cấu hình chung / luôn duyệt / không duyệt", null, null, false),
+            ["Document_Type_Issuer_Mode"] = new("Đơn vị ban hành: bệnh viện / một phòng-khoa cố định / theo đơn vị của văn bản", null, null, false),
+            ["Issuer_Department_ID"] = new("Phòng/khoa ban hành cố định (khi đơn vị ban hành = một phòng-khoa)", "Department", null, false),
             ["Document_Type_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
             ["Document_Type_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
             ["Document_Type_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
@@ -1373,6 +1443,22 @@ public static partial class ModelCatalog
             ["Employee_Evaluation_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Employee_Evaluation_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
+        ["Human_Resource.Employee_Hiring_Task"] = new("HR", "Việc cần làm khi tiếp nhận nhân viên mới (cấp tài khoản, bàn giao thiết bị, đào tạo hội nhập), tự tạo khi duyệt hồ sơ/hợp đồng", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Employee_Hiring_Task_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Employee_ID"] = new("Nhân viên mới", "Employee", null, false),
+            ["Owner_User_ID"] = new("Người phụ trách việc", "User", null, false),
+            ["Employee_Hiring_Task_Type"] = new("Loại việc", null, null, false),
+            ["Employee_Hiring_Task_Due_Date"] = new("Hạn hoàn thành", null, null, false),
+            ["Employee_Hiring_Task_Status"] = new("Trạng thái việc", null, null, false),
+            ["Evidence_Document_ID"] = new("Văn bản bằng chứng (không bắt buộc)", "Document", null, false),
+            ["Employee_Hiring_Task_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Employee_Hiring_Task_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Employee_Hiring_Task_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Employee_Hiring_Task_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Employee_Hiring_Task_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Human_Resource.Employee_Identity_Check"] = new("HR", "Xác thực căn cước công dân của nhân viên: dữ liệu đọc từ QR trên thẻ, ảnh hai mặt, trạng thái xác thực", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Employee_Identity_Check_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
@@ -1430,6 +1516,20 @@ public static partial class ModelCatalog
             ["Employee_Probation_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
             ["Employee_Probation_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Employee_Probation_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
+        ["Human_Resource.Offboarding_Closure"] = new("HR", "Đóng hồ sơ bàn giao nghỉ việc: bước có ghi nhật ký, khóa tài khoản", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Offboarding_Closure_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Employee_ID"] = new("Nhân viên nghỉ việc", "Employee", null, false),
+            ["Employee_Decision_ID"] = new("Quyết định nghỉ việc đã duyệt", "Employee_Decision", null, false),
+            ["Offboarding_Closure_Closed_At"] = new("Thời điểm đóng hồ sơ", null, null, false),
+            ["Offboarding_Closure_Note"] = new("Ghi chú khi đóng", null, null, false),
+            ["Offboarding_Closure_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Offboarding_Closure_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Offboarding_Closure_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Offboarding_Closure_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Offboarding_Closure_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
         ["Human_Resource.Offboarding_Task"] = new("HR", "Công việc bàn giao nghỉ việc", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
@@ -1569,6 +1669,19 @@ public static partial class ModelCatalog
             ["Stock_Count_Line_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Stock_Count_Line_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
+        ["Inventory.Stock_Count_Posting_Error"] = new("INV", "Lỗi khi ghi chứng từ điều chỉnh sau duyệt kiểm kê: mã và nội dung lỗi ghi lên đợt kiểm kê để xử lý rồi trình duyệt lại (không xóa, không sửa)", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Stock_Count_Posting_Error_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Stock_Count_ID"] = new("Đợt kiểm kê ghi điều chỉnh bị lỗi", "Stock_Count", null, false),
+            ["Stock_Count_Posting_Error_Code"] = new("Mã lỗi ổn định (vd INV_SERIAL_IN_STOCK)", null, null, false),
+            ["Stock_Count_Posting_Error_Message"] = new("Nội dung lỗi để người kiểm kê xử lý", null, null, false),
+            ["Stock_Count_Posting_Error_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Stock_Count_Posting_Error_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Stock_Count_Posting_Error_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Stock_Count_Posting_Error_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Stock_Count_Posting_Error_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Inventory.Stock_Lot"] = new("INV", "Lô vật tư", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Stock_Lot_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
@@ -1703,6 +1816,27 @@ public static partial class ModelCatalog
             ["Department_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Department_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
+        ["Organization.Organization_Change_Plan"] = new("ORG", "Phương án thay đổi đơn vị đang có (đổi cấp trên, đổi tên, ngừng) có duyệt và ngày hiệu lực; giữ giá trị cũ làm lịch sử", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Organization_Change_Plan_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Department_ID"] = new("Đơn vị thay đổi", "Department", null, false),
+            ["Organization_Change_Plan_Type"] = new("Loại thay đổi", null, null, false),
+            ["New_Parent_Department_ID"] = new("Cấp trên mới (đổi cấp trên; trống = lên cấp cao nhất)", "Department", null, false),
+            ["Organization_Change_Plan_New_Name"] = new("Tên mới (đổi tên)", null, null, false),
+            ["Organization_Change_Plan_Effective_Date"] = new("Ngày hiệu lực", null, null, false),
+            ["Organization_Change_Plan_Reason"] = new("Lý do thay đổi", null, null, false),
+            ["Organization_Change_Plan_Status"] = new("Trạng thái phương án", null, null, false),
+            ["Old_Parent_Department_ID"] = new("Cấp trên trước khi áp dụng (lịch sử)", "Department", null, false),
+            ["Organization_Change_Plan_Old_Name"] = new("Tên trước khi áp dụng (lịch sử)", null, null, false),
+            ["Organization_Change_Plan_Applied_At"] = new("Thời điểm áp dụng", null, null, false),
+            ["Organization_Change_Plan_Note"] = new("Lý do không áp dụng được hoặc lý do hủy", null, null, false),
+            ["Organization_Change_Plan_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Organization_Change_Plan_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Organization_Change_Plan_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Organization_Change_Plan_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Organization_Change_Plan_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
         ["Organization.Position"] = new("ORG", "Vị trí và định biên", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {
             ["Position_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
@@ -1822,6 +1956,21 @@ public static partial class ModelCatalog
             ["Payment_Batch_File_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
             ["Payment_Batch_File_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
             ["Payment_Batch_File_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
+        }),
+        ["Payroll.Payment_Batch_Line"] = new("PAY", "Một dòng chi của lô chi trả: dòng lương, nhân viên, số tiền chi ở lô này và kết quả chi (chờ, đã chi, chưa nhận, đã hủy)", true, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Payment_Batch_Line_ID"] = new("Định danh kỹ thuật không đổi", null, null, false),
+            ["Company_ID"] = new("Công ty sở hữu hoặc phạm vi dữ liệu", "Company", null, false),
+            ["Payment_Batch_ID"] = new("Lô chi trả", "Payment_Batch", null, false),
+            ["Payroll_Line_ID"] = new("Dòng lương được chi", "Payroll_Line", null, false),
+            ["Employee_ID"] = new("Nhân viên", "Employee", null, false),
+            ["Payment_Batch_Line_Amount"] = new("Số tiền chi ở lô này (thực lĩnh trừ phần đã chi ở lô trước)", null, null, false),
+            ["Payment_Batch_Line_Status"] = new("Chờ kết quả, đã chi, chưa nhận, đã hủy", null, null, false),
+            ["Payment_Batch_Line_Created_At"] = new("Thời điểm tạo lưu UTC", null, null, false),
+            ["Payment_Batch_Line_Created_By_User_ID"] = new("Người hoặc tài khoản dịch vụ tạo", "User", null, false),
+            ["Payment_Batch_Line_Updated_At"] = new("Thời điểm cập nhật lưu UTC", null, null, false),
+            ["Payment_Batch_Line_Updated_By_User_ID"] = new("Người cập nhật gần nhất", "User", null, false),
+            ["Payment_Batch_Line_Row_Version"] = new("Token đồng thời do SQL Server sinh", null, null, false),
         }),
         ["Payroll.Payroll_Adjustment"] = new("PAY", "Điều chỉnh truy lĩnh có liên kết kỳ", false, new Dictionary<string, CatalogField>(StringComparer.OrdinalIgnoreCase)
         {

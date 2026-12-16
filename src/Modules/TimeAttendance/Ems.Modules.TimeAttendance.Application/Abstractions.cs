@@ -3,6 +3,7 @@ using Ems.BuildingBlocks.Application.Security;
 using Ems.Modules.HumanResource.Contracts;
 using Ems.Modules.Security.Contracts;
 using Ems.Modules.TimeAttendance.Domain;
+using Ems.SharedKernel.Results;
 using Ems.SharedKernel.Time;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,6 +33,8 @@ public interface ITimeDbContext : IUnitOfWork
     DbSet<BiometricConsent> BiometricConsents { get; }
     DbSet<FaceChallenge> FaceChallenges { get; }
     DbSet<MobilePunchFace> MobilePunchFaces { get; }
+    DbSet<WorkSchedule> WorkSchedules { get; }
+    DbSet<AttendanceExtraShift> AttendanceExtraShifts { get; }
 }
 
 /// <summary>
@@ -84,11 +87,12 @@ public static class TimePermissions
     public const string PeriodManage = "TIME.AttendancePeriod.Manage";
 
     /// <summary>API-TIME-07 khóa kỳ.</summary>
-    [PermissionInfo("Chốt kỳ công", "Khóa kỳ công để chuyển tính lương.")]
+    /// <remarks>Rà soát B1 (2026-12-12): kỳ công gồm công của toàn công ty – chỉ phạm vi toàn công ty.</remarks>
+    [PermissionInfo("Chốt kỳ công", "Khóa kỳ công để chuyển tính lương.", CompanyWideOnly = true)]
     public const string PeriodClose = "TIME.AttendancePeriod.Close";
 
-    /// <summary>FR-TIME-007 mở khóa có quyền (tạo phiên bản mới).</summary>
-    [PermissionInfo("Mở khóa kỳ công", "Mở lại kỳ công đã khóa (có lý do).", Sensitive = true)]
+    /// <summary>FR-TIME-007 mở khóa có quyền (tạo phiên bản mới). Rà soát B1: chỉ phạm vi toàn công ty.</summary>
+    [PermissionInfo("Mở khóa kỳ công", "Mở lại kỳ công đã khóa (có lý do).", Sensitive = true, CompanyWideOnly = true)]
     public const string PeriodUnlock = "TIME.AttendancePeriod.Unlock";
 
     [PermissionInfo("Xem đơn nghỉ phép", "Xem đơn nghỉ và số ngày phép trong phạm vi.")]
@@ -174,6 +178,9 @@ public sealed class TimeOptions
     /// <summary>Phân ca bệnh viện (chốt 2026-11-14).</summary>
     public Rosters.RosterOptions Rostering { get; set; } = new();
 
+    /// <summary>Ca sát nhau (chốt 2026-12-11): ca sau bắt đầu không quá số phút này sau khi ca trước kết thúc → lượt ở ranh giới dùng chung.</summary>
+    public int AdjacentShiftGapMinutes { get; set; } = 30;
+
     public IReadOnlyList<AttendanceRuleSet> EffectiveRuleSets => RuleSets.Count > 0
         ? RuleSets.Select(r => new AttendanceRuleSet(r.Version, r.EffectiveFrom, r.MatchBeforeMinutes, r.MatchAfterMinutes, r.LateGraceMinutes,
             r.EarlyGraceMinutes)).ToList()
@@ -232,4 +239,8 @@ internal sealed class TimeAccess(IPermissionService permissions, ICurrentUser cu
 
     public async Task<bool> CanAccessAsync(string permissionCode, Guid employeeId, CancellationToken cancellationToken) =>
         await EmployeesAsync(permissionCode, cancellationToken) is not { } ids || ids.Contains(employeeId);
+
+    /// <summary>Rà soát B1: khóa/mở khóa kỳ công tác động công của mọi người – cần quyền phạm vi toàn công ty (người chỉ có phạm vi khoa → 403).</summary>
+    public async Task<Result> RequireCompanyWideAsync(string permissionCode, CancellationToken cancellationToken) =>
+        (await permissions.GetScopesAsync(permissionCode, cancellationToken)).HasCompany() ? Result.Success() : TimeErrors.CompanyScopeRequired;
 }

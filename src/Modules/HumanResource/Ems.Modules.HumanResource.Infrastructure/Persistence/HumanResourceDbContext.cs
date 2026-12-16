@@ -33,6 +33,8 @@ public sealed class HumanResourceDbContext(DbContextOptions<HumanResourceDbConte
     public DbSet<EmployeePhoto> EmployeePhotos => Set<EmployeePhoto>();
     public DbSet<EmployeeIdentityCheck> EmployeeIdentityChecks => Set<EmployeeIdentityCheck>();
     public DbSet<EmployeeBankAccount> EmployeeBankAccounts => Set<EmployeeBankAccount>();
+    public DbSet<EmployeeHiringTask> EmployeeHiringTasks => Set<EmployeeHiringTask>();
+    public DbSet<OffboardingClosure> OffboardingClosures => Set<OffboardingClosure>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(HumanResourceDbContext).Assembly);
@@ -95,6 +97,23 @@ internal sealed partial class EmployeeIdentityCheckConfiguration
         builder.HasIndex(x => x.EmployeeChangeRequestId).IsUnique();
         builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.Status });
     }
+}
+
+/// <summary>C2: mỗi nhân viên một việc tiếp nhận mỗi loại – Outbox giao lại hoặc duyệt cả hồ sơ lẫn hợp đồng không sinh trùng.</summary>
+internal sealed partial class EmployeeHiringTaskConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<EmployeeHiringTask> builder)
+    {
+        builder.HasCompanyUniqueIndex(nameof(EmployeeHiringTask.EmployeeId), nameof(EmployeeHiringTask.Type));
+        builder.HasIndex(x => new { x.CompanyId, x.OwnerUserId, x.Status });
+    }
+}
+
+/// <summary>C3: mỗi quyết định nghỉ việc đóng hồ sơ một lần; hai lệnh đóng song song → một bên lỗi ghi.</summary>
+internal sealed partial class OffboardingClosureConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<OffboardingClosure> builder) =>
+        builder.HasCompanyUniqueIndex(nameof(OffboardingClosure.EmployeeDecisionId));
 }
 
 /// <summary>Tài khoản nhận lương (bước 7): mỗi đề nghị một tài khoản; tìm tài khoản đang dùng theo nhân viên.</summary>

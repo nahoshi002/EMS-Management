@@ -40,8 +40,10 @@ Quyền: `TIME.MobilePunch.Use` (Chấm công trên điện thoại).
 1. Bật định vị, đứng trong khu vực bệnh viện, mở tab **Chấm công**, bấm **Chấm công ngay**.
 2. Kết quả hiện ngay dưới nút:
    - **Đã chấm công lúc … tại …** – lượt được nhận, tính công như máy chấm công.
-   - **Đã ghi lượt lúc … – chờ quản lý duyệt (lý do)** – khi ở **ngoài vùng chấm công**, điện thoại báo **vị trí giả lập**, hoặc **không lấy được vị trí**
-     (bạn từ chối quyền vị trí, tắt định vị). Lượt vẫn được ghi; quản lý chấp nhận hoặc loại ở web (chương [04](04-cham-cong.md)).
+   - **Bạn đang ở ngoài vùng chấm công (cách vùng gần nhất khoảng … m)** – từ 2026-12-11, mặc định **không chấm được** khi ở ngoài vùng, điện thoại báo
+     **vị trí giả lập**, hoặc **không lấy được vị trí** (bạn từ chối quyền vị trí, tắt định vị). Lượt không được ghi; vào trong vùng, bật định vị rồi chấm lại.
+   - **Đã ghi lượt lúc … – chờ quản lý duyệt (lý do)** – chỉ khi quản trị bật **Cho phép chấm công ngoài vùng (chờ duyệt)**, hoặc khi chấm công khuôn mặt
+     đang bật mà khuôn mặt không khớp / chưa đăng ký. Quản lý chấp nhận hoặc loại ở web (chương [04](04-cham-cong.md)).
 3. **Mất mạng:** app giữ lượt và hiện **Gửi lại**; bấm khi có mạng – hệ thống không tạo lượt trùng.
 
 **Chấm công bằng khuôn mặt** (khi bệnh viện bật – ADR-0014, 2026-12-06; Android và iPhone, cả Expo Go):
@@ -146,7 +148,10 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
   - App chỉ gửi các trường đã đổi, kèm lý do, rồi trình duyệt ngay.
   - Hồ sơ chỉ đổi khi Nhân sự duyệt.
   - Đề nghị cần chứng từ (vd đổi họ tên) được giữ ở nháp: tải chứng từ trên web rồi trình. Đề nghị nháp có nút **Hủy đề nghị**.
-- **Công của tôi:** công từng ngày theo tháng (nút tháng trước / tháng sau), tổng ngày công và giờ.
+- **Công của tôi:** công từng ngày theo tháng (nút tháng trước / tháng sau), tổng ngày công và giờ. Từ 2026-12-11 có **lịch tháng** (tuần bắt đầu
+  thứ Hai) dùng cùng ký hiệu với bảng công lưới trên web (✓ đủ công, M muộn/về sớm, T thiếu lượt, V vắng, P nghỉ phép, NT công nhập tay), dưới lịch
+  đếm số ngày theo ký hiệu. Chạm một ngày để chỉ xem ngày đó, chạm lại hoặc bấm **Xem cả tháng** để xem lại cả tháng. Mỗi ngày ghi ca, giờ vào/ra và
+  số phút muộn/sớm.
   - **Giải trình / điều chỉnh** một ngày: nhập số giờ đề nghị và lý do, rồi gửi duyệt.
   - Công chỉ đổi khi giải trình được duyệt. Kỳ đã khóa thì máy chủ báo lỗi.
 - **Giờ làm dự án:**
@@ -178,9 +183,30 @@ Tệp văn bản tải về được kiểm quyền và ghi nhật ký tải nh�
     App tải chứng từ và trình duyệt ngay. Tên khác họ tên chỉ cảnh báo; Nhân sự kiểm tra trước khi duyệt.
 - Ảnh đại diện vẫn đổi trên web.
 
+## Tải tệp đính kèm (2026-12-10)
+
+Dành cho người có quyền tạo văn bản (văn thư, Nhân sự, mua sắm…). Mục **Tải tệp đính kèm** nằm trong nhóm **Công việc** ở tab **Cá nhân**.
+
+1. Chọn **Nơi đính kèm**, vd **Bằng cấp, chứng chỉ**. App hiện văn bản sẽ được lưu thành loại nào và cách đánh số (theo cấu hình ở Văn bản → Loại văn bản → Nơi đính kèm).
+   Nơi chưa được cấu hình thì app báo dùng web.
+2. Với hợp đồng, quyết định, chứng chỉ, đào tạo: tìm **Nhân viên của hồ sơ** theo mã hoặc tên (cần quyền xem nhân sự).
+   Tên văn bản tự điền theo mẫu tên, vd `Chứng chỉ – DD01 Nguyễn Thị A`; đơn vị quản lý lấy theo đơn vị chính của nhân viên. Không chọn nhân viên thì đơn vị quản lý là đơn vị của bạn.
+3. Bấm **Chụp giấy tờ**, đặt cả trang vào khung đứng, chụp. Xem lại ảnh, **Chụp lại** nếu mờ.
+4. Sửa **Tên văn bản** nếu cần, bấm **Lưu văn bản**.
+
+![Tải tệp đính kèm](images/mobile-13-tai-tep-dinh-kem.jpg)
+
+Kết quả giống tải tệp trên web: loại không cần duyệt thì văn bản được phát hành ngay và hiện số đã cấp (vd `7/CC-BVHN`); loại cần duyệt thì vào hàng chờ duyệt.
+Để gắn văn bản vào hồ sơ (hợp đồng, chứng chỉ…), mở hồ sơ trên web và chọn văn bản vừa lưu ở ô **Văn bản** → **Chọn văn bản có sẵn**.
+
 ![Hồ sơ của tôi](images/mobile-12-ho-so.jpg) ![Phiếu lương](images/mobile-10-phieu-luong.jpg)
 
 Ảnh các màn sau đăng nhập chụp từ bản xem thử trên Chrome với dữ liệu thử (`tools/guide-screenshots/shoot-mobile-dev.cjs`); giao diện trên điện thoại giống hệt.
+
+## Trợ lý EMS (2026-12-10)
+
+Khi quản trị đã bật trợ lý AI, tab **Cá nhân** có mục **Trợ lý EMS**. Gõ câu hỏi hoặc chọn một câu gợi ý → **Gửi**; câu trả lời hiện kèm "Đã tra: …".
+Cách dùng, giới hạn và lưu ý dữ liệu giống trên web (chương [00](00-tong-quan.md#trợ-lý-ems-ai)): chỉ xem, không sửa; 50 câu/ngày; câu hỏi gửi tới Claude (Anthropic, nước ngoài) – không nhập mật khẩu, CCCD, thông tin bệnh nhân. Rời màn hình là cuộc trò chuyện bị xóa.
 
 ## Lỗi thường gặp
 

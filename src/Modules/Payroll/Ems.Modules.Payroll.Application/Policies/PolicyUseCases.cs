@@ -110,7 +110,8 @@ internal sealed class PolicyHandlers(IPayrollDbContext db, ICurrentUser currentU
             var items = (c.Items ?? new Dictionary<string, decimal>()).Select(x => new PayrollItem(x.Key, x.Value)).ToList();
             var r = PayrollCalculator.Calculate(formula, c.PositionCode, days, items, []);
             return new PolicyTestResultDto(i + 1, r.PositionCode, r.Gross, r.Deductions, r.Net,
-                r.Components.Select(x => new PayComponentDto(x.Code, x.Kind.ToString(), x.Amount)).ToList(), r.Errors);
+                r.Components.Select(x => new PayComponentDto(x.Code, x.Kind.ToString(), x.Amount)).ToList(),
+                r.Errors.Select(e => LocalizedText.Render(e)!).ToList()); // B12: lỗi tính lương theo ngôn ngữ người xem
         }).ToList();
 
         var passed = results.All(r => r.Errors.Count == 0 && r.Net >= 0);

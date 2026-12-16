@@ -36,6 +36,12 @@ export function RolesPage() {
     { invalidate: [['role']] },
   );
 
+  // Bộ vai trò chuẩn theo ma trận sổ 06 (chốt 2026-12-10) – chạy lại an toàn, bỏ qua mã đã có.
+  const standard = useApiMutation(() => unwrap(api.POST('/api/v1/Role_Template/Create_Standard_Roles')), {
+    invalidate: [['role']],
+    success: (r) => tx.role.standardDone(r.created.length, r.skipped.length),
+  });
+
   return (
     <Card title={tx.role.title}>
       <ListToolbar list={list} fields={q.data?.fields}
@@ -45,6 +51,10 @@ export function RolesPage() {
         exportType="Role"
         exportParams={{ ...list.query, Status: status }}
         filters={
+          <>
+          {can(P.role.create) && can(P.role.update) && (
+            <ConfirmButton title={tx.role.standardConfirm} onConfirm={() => standard.mutate(undefined)}>{tx.role.standard}</ConfirmButton>
+          )}
           <Select
             allowClear
             placeholder={tx.common.status}
@@ -56,6 +66,7 @@ export function RolesPage() {
               list.resetPage();
             }}
           />
+          </>
         }
       />
       <Table<Role>

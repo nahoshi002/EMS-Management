@@ -36,7 +36,8 @@ internal sealed class EligibilityService(IAssetDbContext db, ICurrentUser curren
             .Where(r => r.EquipmentId == equipment.Id || (r.EquipmentId == null && r.EquipmentTypeId == equipment.TypeId))
             .ToListAsync(cancellationToken);
         var certificates = await db.EquipmentCertificates.AsNoTracking()
-            .Where(c => c.EquipmentId == equipment.Id && c.LifecycleStatus != EquipmentCertificateLifecycleStatus.Draft)
+            .Where(c => c.EquipmentId == equipment.Id && c.LifecycleStatus != EquipmentCertificateLifecycleStatus.Draft
+                        && c.LifecycleStatus != EquipmentCertificateLifecycleStatus.Cancelled) // B8: nháp đã hủy không là căn cứ
             .Select(c => new { Certificate = c, Scopes = db.EquipmentCertificateScopes.Count(s => s.EquipmentCertificateId == c.Id) })
             .ToListAsync(cancellationToken);
 

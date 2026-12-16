@@ -150,6 +150,7 @@ internal sealed class FinanceRequestHandlers(
         if (version.IsFailure) return version.Error;
         if (!request.IsDraft) return FinanceErrors.RequestNotDraft;
         if (await FromInvoiceAsync(request, cancellationToken)) return FinanceErrors.RequestFromInvoice; // khớp hóa đơn đã đối chiếu (BR-PUR-01)
+        if (request.IsFromPayroll) return FinanceErrors.RequestFromPayroll; // C5: khớp lô chi lương
         var payee = await CheckPayeeAsync(command.EmployeeId, command.PartnerId, cancellationToken);
         if (payee.IsFailure) return payee.Error;
 

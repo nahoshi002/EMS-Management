@@ -88,6 +88,50 @@ public sealed class TrainingOptions
     }
 }
 
+/// <summary>
+/// Phạm vi dữ liệu đào tạo theo nhân viên (FR-IAM-004; C16 – chốt 2026-12-12: đào tạo lọc theo phạm vi khoa). Company – mọi người; Department – nhân viên có
+/// phân công chính hôm nay tại đơn vị; Self – nhân viên gắn với tài khoản; Assigned_Record – Employee_ID được giao. Null = không giới hạn (cùng quy ước TIME).
+/// </summary>
+internal sealed class TrainingAccess(IPermissionService permissions, ICurrentUser currentUser, Ems.Modules.Security.Contracts.ISecurityModuleApi security,
+    Ems.Modules.HumanResource.Contracts.IHumanResourceModuleApi humanResource, TimeProvider clock)
+{
+    private readonly Dictionary<string, IReadOnlyCollection<Guid>?> _employees = new(StringComparer.Ordinal);
+
+    public Guid Me => currentUser.UserId;
+
+    /// <summary>Nhân viên trong phạm vi quyền (null = toàn công ty); nhớ theo mã quyền trong một request.</summary>
+    public async Task<IReadOnlyCollection<Guid>?> EmployeesAsync(string permissionCode, CancellationToken cancellationToken)
+    {
+        if (_employees.TryGetValue(permissionCode, out var cached)) return cached;
+        var scopes = await permissions.GetScopesAsync(permissionCode, cancellationToken);
+        if (scopes.HasCompany()) return _employees[permissionCode] = null;
+        var ids = scopes.AssignedIds().ToHashSet();
+        if (scopes.HasSelf() && await security.GetLinkedEmployeeIdAsync(currentUser.UserId, cancellationToken) is { } self) ids.Add(self);
+        var departments = scopes.DepartmentIds().Distinct().ToList();
+        if (departments.Count > 0)
+            ids.UnionWith(await humanResource.GetPrimaryEmployeeIdsAsync(departments, Ems.SharedKernel.Time.EmsTime.GetLocalToday(clock), cancellationToken));
+        return _employees[permissionCode] = ids;
+    }
+
+    public async Task<bool> CanAccessAsync(string permissionCode, Guid employeeId, CancellationToken cancellationToken) =>
+        await EmployeesAsync(permissionCode, cancellationToken) is not { } ids || ids.Contains(employeeId);
+
+    /// <summary>
+    /// Khóa học xem được: toàn công ty → mọi khóa; giới hạn → khóa còn nhận ghi danh (để cử người trong phạm vi đi học), khóa có học viên trong phạm vi,
+    /// hoặc khóa do chính mình lập.
+    /// </summary>
+    public async Task<IQueryable<TrainingCourse>> CoursesAsync(ITrainingDbContext db, string permissionCode, CancellationToken cancellationToken)
+    {
+        var scope = await EmployeesAsync(permissionCode, cancellationToken);
+        if (scope is null) return db.TrainingCourses;
+        var ids = scope.ToList();
+        var me = currentUser.UserId;
+        var withMine = db.TrainingEnrollments.Where(e => ids.Contains(e.EmployeeId)).Select(e => e.TrainingCourseId);
+        return db.TrainingCourses.Where(c => (c.Status != TrainingCourseStatus.Completed && c.Status != TrainingCourseStatus.Cancelled)
+                                             || withMine.Contains(c.Id) || c.CreatedByUserId == me);
+    }
+}
+
 /// <summary>Khóa học/ghi danh làm nguồn liên kết đa loại (DOC học liệu, cam kết; SYS Workflow_Instance): dữ liệu TRN xem theo quyền đọc khóa học toàn công ty.</summary>
 internal sealed class TrainingResourceAccess(string type, string readPermission, Func<ITrainingDbContext, Guid, CancellationToken, Task<bool>> exists, ITrainingDbContext db,
     IPermissionService permissions) : IResourceAccessProvider
@@ -111,6 +155,7 @@ public static class DependencyInjection
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddOptions<TrainingOptions>();
         services.AddScoped<CourseViews>();
+        services.AddScoped<TrainingAccess>();
         services.AddScoped<ITrainingModuleApi, TrainingModuleApi>();
         services.AddScoped<CourseWorkflow>();
         services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<CourseWorkflow>());

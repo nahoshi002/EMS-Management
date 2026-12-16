@@ -92,8 +92,32 @@ public sealed class MobilePunchTests : IDisposable
     }
 
     [Fact]
-    public async Task Outside_or_mocked_punch_waits_for_review_and_reviewer_cannot_review_own_punch()
+    public async Task Outside_zone_mocked_no_location_or_no_zone_is_blocked_when_off_zone_punching_is_off()
     {
+        // 2026-12-11: công tắc Attendance:MobilePunch:AllowOutsideZone mặc định tắt → chặn, không ghi lượt, không ghi lượt gốc.
+        var (_, user) = await EmployeeWithAccountAsync("DD01");
+        _app.User.UserId = user;
+        Assert.Equal("TIME_MOBILE_PUNCH_NO_ZONE", (await _app.Send(new RecordMobilePunchCommand("nz-1", null, HospitalLat, HospitalLon, 10, false, null))).Error.Code);
+
+        await _app.Send(new CreateGeofenceCommand("CS1", "Cơ sở chính", HospitalLat, HospitalLon, 150, null));
+        var outside = await _app.Send(new RecordMobilePunchCommand("out-1", null, 16.480000m, 107.590500m, 20, false, null));
+        Assert.Equal(("TIME_MOBILE_PUNCH_OUTSIDE_ZONE", Ems.SharedKernel.Results.ErrorType.Conflict), (outside.Error.Code, outside.Error.Type));
+        Assert.Contains("m)", outside.Error.Message); // kèm khoảng cách tới vùng gần nhất
+        Assert.Equal("TIME_MOBILE_PUNCH_MOCKED", (await _app.Send(new RecordMobilePunchCommand("mock-1", null, HospitalLat, HospitalLon, 3, true, null))).Error.Code);
+        Assert.Equal("TIME_MOBILE_PUNCH_NO_LOCATION", (await _app.Send(new RecordMobilePunchCommand("nogps-1", null, null, null, null, false, null))).Error.Code);
+        Assert.Equal(0, await _app.Time(db => db.MobilePunches.CountAsync()));
+        Assert.Equal(0, await _app.Time(db => db.AttendanceRaws.CountAsync()));
+
+        // Trong vùng vẫn nhận ngay thành lượt gốc.
+        var inside = await _app.Send(new RecordMobilePunchCommand("in-1", null, HospitalLat, HospitalLon, 10, false, null));
+        Assert.Equal("Accepted", inside.Value.Punch.Status);
+        Assert.Equal(1, await _app.Time(db => db.AttendanceRaws.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Outside_or_mocked_punch_waits_for_review_when_allowed_and_reviewer_cannot_review_own_punch()
+    {
+        _app.Settings.Values["Attendance:MobilePunch:AllowOutsideZone"] = "true"; // bật lại cách KT-05 (2026-11-14)
         await _app.Send(new CreateGeofenceCommand("CS1", "Cơ sở chính", HospitalLat, HospitalLon, 150, null));
         var (employee, user) = await EmployeeWithAccountAsync("DD01");
         var (_, manager) = await EmployeeWithAccountAsync("TK01");

@@ -16,6 +16,7 @@ import { EmployeeSelect } from '@/shared/pickers';
 import { WorkflowProgressButton } from '@/shared/WorkflowProgress';
 import { SubmitButton } from '@/shared/SubmitButton';
 import { tx } from '@/i18n';
+import { ChangePlanList, ChangePlanModal } from './OrgChangePlans';
 
 type Department = Schemas['DepartmentDto'];
 type TreeNode = Schemas['DepartmentTreeNode'];
@@ -64,6 +65,7 @@ export function DepartmentsPage() {
   const [branchId, setBranchId] = useState<string>();
   const [editing, setEditing] = useState<Department | null | undefined>(undefined);
   const [includeInactive, setIncludeInactive] = useState(false);
+  const [planFor, setPlanFor] = useState<Department | null>(null);
   const [openId, clearOpen] = useOpenParam();
   const branches = useBranchOptions();
   const departments = useDepartmentOptions();
@@ -169,13 +171,15 @@ export function DepartmentsPage() {
                 {d.status === 'Draft' && can(P.department.submit) && (
                   <SubmitButton resourceType="Department" onConfirm={() => submit.mutate(d)} />
                 )}
-                {d.status !== 'Draft' && can(P.department.update) && (
-                  <ConfirmButton
-                    title={`${d.status === 'Active' ? tx.common.deactivate : tx.common.activate} ${d.code}?`}
-                    danger={d.status === 'Active'}
-                    onConfirm={() => toggle.mutate(d)}
-                  >
-                    {d.status === 'Active' ? tx.common.deactivate : tx.common.activate}
+                {/* C4: đơn vị đang hoạt động chỉ đổi cấp trên/tên/ngừng qua phương án thay đổi có duyệt. */}
+                {d.status === 'Active' && can(P.department.update) && (
+                  <Button size="small" onClick={() => setPlanFor(d)}>
+                    {tx.department.changePlan}
+                  </Button>
+                )}
+                {d.status === 'Inactive' && can(P.department.update) && (
+                  <ConfirmButton title={`${tx.common.activate} ${d.code}?`} onConfirm={() => toggle.mutate(d)}>
+                    {tx.common.activate}
                   </ConfirmButton>
                 )}
               </Space>
@@ -212,8 +216,10 @@ export function DepartmentsPage() {
         items={[
           { key: 'list', label: tx.department.list, children: listView },
           { key: 'tree', label: tx.department.tree, children: treeView },
+          { key: 'plans', label: tx.department.changePlans, children: <ChangePlanList /> },
         ]}
       />
+      <ChangePlanModal department={planFor} onClose={() => setPlanFor(null)} />
       <EntityFormModal<Department, Values>
         open={editing !== undefined}
         title={editing ? `${tx.common.edit} ${editing.code}` : `${tx.common.create} ${tx.department.title.toLowerCase()}`}

@@ -106,9 +106,11 @@ public sealed class FacePunchTests(EmsApiFixture api)
             await PunchFaceAsync(staff, 1, challenge: used);
             Assert.Equal("Liveness_Failed", (await PunchFaceAsync(staff, 1, challenge: used)).Face!.Result);
 
-            // F13: ngoài vùng + không khớp → giữ cả hai lý do.
+            // F13: ngoài vùng + không khớp → giữ cả hai lý do (khi cho phép chấm ngoài vùng; mặc định từ 2026-12-11 là chặn).
+            await SetAsync(companyId, "Attendance:MobilePunch:AllowOutsideZone", "true");
             var both = await PunchFaceAsync(staff, 7, latitude: Lat + 0.05m);
             Assert.Equal("Outside_Zone,Face_Mismatch", both.Punch.ReviewReason);
+            await SetAsync(companyId, "Attendance:MobilePunch:AllowOutsideZone", "false");
 
             // F10: xem ảnh lượt chờ duyệt cần quyền riêng; có quyền → 200 và có nhật ký xem.
             Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync($"/api/v1/Mobile_Punch/{mismatch.Punch.Id}/Selfie")).StatusCode);
@@ -139,6 +141,7 @@ public sealed class FacePunchTests(EmsApiFixture api)
         finally
         {
             await SetAsync(companyId, "Attendance:FacePunch:Enabled", "false");
+            await SetAsync(companyId, "Attendance:MobilePunch:AllowOutsideZone", "false");
         }
     }
 

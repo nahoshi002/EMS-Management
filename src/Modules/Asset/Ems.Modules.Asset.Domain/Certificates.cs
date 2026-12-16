@@ -62,8 +62,29 @@ public sealed partial class EquipmentCertificate
 {
     private static readonly StateMachine<EquipmentCertificateLifecycleStatus> Lifecycle =
         new StateMachine<EquipmentCertificateLifecycleStatus>("EQC_CERTIFICATE")
-            .Allow(EquipmentCertificateLifecycleStatus.Draft, EquipmentCertificateLifecycleStatus.Active)
+            .Allow(EquipmentCertificateLifecycleStatus.Draft, EquipmentCertificateLifecycleStatus.Active, EquipmentCertificateLifecycleStatus.Cancelled)
             .Allow(EquipmentCertificateLifecycleStatus.Active, EquipmentCertificateLifecycleStatus.Revoked);
+
+    /// <summary>C11: kết luận xác minh từ chối hoặc không chấp nhận kết quả – giấy không mở quyền sử dụng, cần lập xử lý.</summary>
+    public bool IsRejectedOrNotAccepted =>
+        VerificationStatus == EquipmentCertificateVerificationStatus.Rejected || AcceptanceResult == EquipmentCertificateAcceptanceResult.Not_Accepted;
+
+    /// <summary>
+    /// B8 (rà soát 2026-12-11): hủy nháp đã bị từ chối/không chấp nhận (không xóa – hồ sơ giữ để tra cứu, không tham gia đánh giá).
+    /// Nháp chưa có kết luận từ chối không hủy được (sửa và xác minh lại).
+    /// </summary>
+    public void Cancel()
+    {
+        EnsureDraft();
+        Guard.Against(!IsRejectedOrNotAccepted, AssetErrors.CertificateNotRejected);
+        LifecycleStatus = Lifecycle.Move(LifecycleStatus, EquipmentCertificateLifecycleStatus.Cancelled);
+    }
+
+    /// <summary>C10: thu hồi giấy → báo người đã đặt lịch dùng thiết bị (lịch chưa kết thúc).</summary>
+    public void RaiseBookingHoldersAlert(IReadOnlyList<EquipmentBookingHolder> holders, string reason)
+    {
+        if (holders.Count > 0) Raise(new EquipmentBookingsAffected(EquipmentId, "Certificate_Revoked", Id, holders, reason));
+    }
 
     public static EquipmentCertificate Create(Guid companyId, Guid equipmentId, Guid? previousCertificateId, CertificateContent content)
     {

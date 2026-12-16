@@ -103,6 +103,9 @@ public sealed class CaseOptions
 
     /// <summary>Cổng EXT: mức ưu tiên gán cho hồ sơ khách hàng tự gửi (bên xử lý đổi khi tiếp nhận); trống = mức đầu tiên trong danh mục.</summary>
     public string? PortalDefaultPriority { get; set; }
+
+    /// <summary>C14: cảnh báo sắp/đã quá hạn SLA ("Case:SlaAlerts").</summary>
+    public CaseSlaAlertOptions SlaAlerts { get; set; } = new();
 }
 
 public sealed class CasePriorityOption
@@ -314,6 +317,7 @@ public static class DependencyInjection
         services.AddOptions<CaseOptions>();
         services.AddScoped<CaseAccess>();
         services.AddScoped<SlaService>();
+        services.AddScoped<ICaseSlaAlerts, CaseSlaAlertService>(); // C14
         services.AddScoped<CaseWorkflow>();
         services.AddScoped<IWorkflowResourceProvider>(sp => sp.GetRequiredService<CaseWorkflow>());
         services.AddScoped<IWorkflowOutcomeHandler>(sp => sp.GetRequiredService<CaseWorkflow>());

@@ -477,11 +477,18 @@ body {
   }
 }
 
-/* Lớp phủ hộp thoại/ngăn kéo: mờ nhẹ nền phía sau. */
-.ant-modal-mask,
-.ant-drawer-mask {
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+/* Lớp phủ hộp thoại/ngăn kéo chỉ tô màu, KHÔNG làm mờ (backdrop-filter): làm mờ cả màn hình trong lúc lớp phủ hiện dần
+   khiến Chrome/Edge trên Windows vẽ lại toàn trang mỗi khung hình (chồng với lớp mờ của thanh trên cùng) → nhấp nháy.
+   Độ tối lớp phủ đặt bằng token colorBgMask (shared/theme.ts). */
+
+/* Thẻ trong hộp thoại/ngăn kéo không nổi lên khi rê chuột (tránh rung khi hộp thoại vừa mở ngay dưới con trỏ). */
+.ant-modal .ant-card,
+.ant-drawer .ant-card {
+  transition: none;
+}
+.ant-modal .ant-card-hoverable:hover,
+.ant-drawer .ant-card-hoverable:hover {
+  transform: none;
 }
 .ant-modal .ant-modal-content {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
@@ -1117,4 +1124,16 @@ body {
   border: 1px solid var(--ems-border);
   border-radius: 8px;
   background: #fff;
+}
+
+/* Danh sách chọn (Select, AutoComplete, TreeSelect, Cascader): rộng theo nội dung nhưng không quá màn hình;
+   dòng dài xuống hàng thay vì bị cắt "…" để thấy đủ mã, tên, đơn vị. */
+.ant-select-dropdown,
+.ant-cascader-dropdown {
+  max-width: min(640px, calc(100vw - 24px));
+}
+.ant-select-dropdown .ant-select-item-option-content,
+.ant-select-dropdown .ant-select-tree-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

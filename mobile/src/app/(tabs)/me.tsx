@@ -18,6 +18,9 @@ export default function MeScreen() {
   const [confirming, setConfirming] = useState(false);
   const profile = useQuery({ queryKey: ['myProfile'], queryFn: () => unwrap(api.GET('/api/v1/My_Profile')), enabled: !!me?.employeeId, retry: false });
   const pull = usePullRefresh(profile.refetch);
+  // Trợ lý AI (2026-12-10): chỉ hiện khi máy chủ báo bật cho tài khoản này (nhân viên + đã có khóa API).
+  const assistant = useQuery({ queryKey: ['assistantStatus'], queryFn: () => unwrap(api.GET('/api/v1/Assistant/Status')), retry: false, staleTime: 60_000 });
+  const assistantOn = !!assistant.data?.enabled;
   const e = profile.data?.employee;
   const name = e?.name ?? me?.loginName ?? '';
 
@@ -30,6 +33,7 @@ export default function MeScreen() {
     { show: !!me?.employeeId && can(P.attendance.read), icon: 'today' as const, title: tx.attendance.title, subtitle: tx.me.attendanceHint, href: '/attendance' as const, tone: 'success' as const },
     { show: can(P.leave.create) || can(P.leave.read), icon: 'calendar' as const, title: tx.leave.title, subtitle: tx.time.leaveHint, href: '/leave' as const, tone: 'success' as const },
     { show: can(P.shiftSwap.create), icon: 'swap-horizontal' as const, title: tx.swaps.title, subtitle: tx.time.swapHint, href: '/swaps' as const, tone: 'warning' as const },
+    { show: assistantOn, icon: 'chatbubbles' as const, title: tx.assistant.title, subtitle: tx.me.assistantHint, href: '/assistant' as const, tone: 'primary' as const },
     { show: true, icon: 'finger-print' as const, title: tx.signing.title, subtitle: tx.me.signingHint, href: '/signing' as const, tone: 'default' as const },
   ].filter((l) => l.show);
   const work = [
@@ -37,6 +41,7 @@ export default function MeScreen() {
     { show: can(P.timesheet.read) || can(P.timesheet.approve), icon: 'timer' as const, title: tx.timesheet.title, subtitle: tx.me.timesheetHint, href: '/timesheets' as const, tone: 'primary' as const },
     { show: can(P.incident.report) || can(P.incident.read), icon: 'warning' as const, title: tx.incident.title, subtitle: tx.me.incidentHint, href: '/incidents' as const, tone: 'danger' as const },
     { show: can(P.equipment.read), icon: 'construct' as const, title: tx.maintenance.title, subtitle: tx.me.maintenanceHint, href: '/maintenance' as const, tone: 'warning' as const },
+    { show: can(P.document.create), icon: 'attach' as const, title: tx.attachments.title, subtitle: tx.me.attachmentsHint, href: '/attachments' as const, tone: 'primary' as const },
     { show: can(P.delegation.read) || can(P.delegation.manage), icon: 'person-add' as const, title: tx.delegation.title, subtitle: tx.me.delegationHint, href: '/delegations' as const, tone: 'default' as const },
   ].filter((l) => l.show);
 

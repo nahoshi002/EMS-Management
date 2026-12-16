@@ -26,6 +26,10 @@ const SCREENS = [
   { path: '/payslips', name: 'mobile-10-phieu-luong' },
   { path: '/swaps', name: 'mobile-11-doi-ca' },
   { path: '/profile', name: 'mobile-12-ho-so' },
+  { path: '/attachments', name: 'mobile-13-tai-tep-dinh-kem', after: async (page) => {
+    await page.getByTestId('attach-context-CER.Credential').click();
+    await page.waitForTimeout(1500);
+  } },
 ];
 
 (async () => {

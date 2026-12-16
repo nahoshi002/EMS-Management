@@ -14,7 +14,38 @@ Phân hệ Chấm công ghi nhận ai làm ca nào và thực tế có mặt bao
 
 - **Đường dẫn:** Chấm công → Bảng công
 - **Quyền:** `TIME.Attendance.Read` (Xem bảng công) để xem; `TIME.Attendance.Create` (Ghi công thủ công); `TIME.Attendance.Update` (Sửa công thủ công); `TIME.Attendance.Submit` (Trình duyệt công thủ công); `TIME.AttendanceAdjustment.Create` (Đề nghị điều chỉnh công); `TIME.AttendanceAdjustment.Submit` (Trình điều chỉnh công).
-- **Làm gì được:** lọc theo **Kỳ công**, nhân viên, khoảng ngày, **Trạng thái**; cột **Ngày công**, **Nhân viên**, **Giờ công**, **Làm thêm đã duyệt**, **Kỳ công**, **Trạng thái**. Bấm **Chi tiết** để xem **Bộ quy tắc**, **Ngoài ca (phút)**, **Đi muộn (phút)**, **Về sớm (phút)**, **Lượt đã ghép** và danh sách **Giải trình**.
+- **Làm gì được:** lọc theo **Kỳ công**, nhân viên, khoảng ngày, **Trạng thái**; cột **Ngày công**, **Nhân viên**, **Ca**, **Giờ vào**, **Giờ ra**
+  (biểu tượng cho biết nguồn: máy chấm công / app / nhập tệp; chữ đỏ khi đi muộn / về sớm; **Thiếu** khi không có lượt; lượt sang ngày sau hiện kèm ngày),
+  **Muộn / sớm** (số phút), **Giờ công**, **Làm thêm đã duyệt**, **Kỳ công**, **Nguồn số liệu**, **Trạng thái**. Bấm **Chi tiết** để xem **Bộ quy tắc**, **Ngoài ca (phút)**, **Đi muộn (phút)**, **Về sớm (phút)**, lượt chấm và danh sách **Giải trình**.
+- **Lưới theo kỳ** (2026-12-11): bấm **Lưới theo kỳ** ở đầu trang (trình duyệt nhớ lựa chọn), chọn **Kỳ công** (mặc định kỳ đầu danh sách), lọc
+  **Khoa / phòng** (nhân viên có đơn vị công tác chính là khoa đó vào ngày đầu hoặc ngày cuối kỳ – trưởng khoa xem nhanh cả khoa), tìm theo mã/tên nhân viên. Mỗi dòng một nhân viên (sắp theo mã), mỗi cột một ngày của kỳ (thứ bảy, chủ nhật tô nền nhạt). Ô ghi ký hiệu:
+
+| Ký hiệu | Ý nghĩa |
+| --- | --- |
+| ✓ | Đủ công |
+| M | Muộn / về sớm |
+| T | Thiếu lượt |
+| V | Vắng |
+| P | Nghỉ phép |
+| NT | Công nhập tay |
+
+  Rê chuột vào ô để xem ca, giờ vào → giờ ra, giờ công, số phút muộn/sớm; ô có viền nét đứt là công đang chờ duyệt; bấm ô để mở **Chi tiết** ngày công.
+  Cuối dòng là tổng **Giờ công**, **Làm thêm** đã duyệt và số ngày theo từng ký hiệu. Ô trống = ngày không có ca.
+  Nút **Tải Excel** / **Tải PDF** tải đúng lưới đang xem (cùng kỳ, khoa/phòng, từ khóa; lấy đủ mọi trang): mỗi dòng một nhân viên, mỗi cột một ngày,
+  cuối dòng tổng giờ và số ngày theo ký hiệu; PDF theo thể thức báo cáo (khổ ngang, khối ký). Trong tệp, ngày đủ công ghi **X** (phông chữ văn bản
+  hành chính không có dấu ✓), các ký hiệu khác giữ nguyên. Mỗi lần tải được ghi nhật ký truy cập. Bệnh viện có mẫu bảng công riêng thì gửi để chỉnh.
+- **Số liệu lấy từ đâu** (2026-12-10). Lượt chấm có thể đến từ nhiều nguồn; màn hình ghi rõ từng nguồn:
+
+| Nguồn số liệu (cột trong danh sách) | Ý nghĩa |
+| --- | --- |
+| Tính từ lượt chấm | Hệ thống tự tính từ các lượt chấm gốc ghép vào ca |
+| Nhập tay | Công nhập tay, không có lượt chấm, cần trình xác nhận |
+| Lượt chấm + giải trình | Tính từ lượt chấm, rồi áp giải trình đã duyệt |
+
+  Trong **Chi tiết**:
+  - **Ca làm**: mã, tên ca, giờ vào – ra theo ca, phút nghỉ và **khoảng nhận lượt chấm** (lượt ngoài khoảng này không được xét cho ngày đó).
+  - **Lượt chấm của ngày công**: mọi lượt gốc trong khoảng nhận lượt, mỗi lượt ghi **Loại nguồn** – **Máy chấm công** (tên máy và số serial), **App điện thoại**, **Nhập tệp / tích hợp** (mã nguồn khi nhập) – và **Được tính** hoặc **Không tính (thuộc ca khác)** khi lượt đó gần một ca khác hơn. Cột **Vai trò** chỉ lượt dùng làm **Giờ vào** (lượt được tính sớm nhất) và **Giờ ra** (muộn nhất); lượt giữa ca chỉ để đối chiếu.
+  - **Lượt chấm trên app chưa được tính** (khung vàng): lượt chấm bằng điện thoại đang **chờ duyệt** (ngoài vùng, không khớp khuôn mặt…) hoặc **đã loại**. Lượt chờ duyệt chỉ được tính sau khi được chấp nhận ở **Chấm công điện thoại**, rồi tính lại kỳ công.
 - **Các bước ghi công nhập tay** (ngày không có lượt máy, vd đi công tác):
   1. Bấm **Công nhập tay**, chọn nhân viên, **Ngày công**, nhập **Phút công** (0–1440) → OK. Bản ghi ở trạng thái **Nháp**.
   2. Mở **Chi tiết** → **Trình duyệt**. Duyệt ở **Việc cần duyệt**.
@@ -55,9 +86,17 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 
 - **Đường dẫn:** Chấm công → Lịch làm việc
 - **Quyền:** `TIME.ShiftAssignment.Read` (Xem lịch phân ca); `TIME.ShiftAssignment.Manage` (Phân ca trực tiếp – ngoài bảng phân ca tháng).
-- **Làm gì được:** xem ca đã phân theo nhân viên và khoảng ngày (mặc định tuần này).
-- **Các bước phân ca trực tiếp:** bấm **Phân ca** → chọn nhiều **Nhân viên**, **Ca**, **Từ ngày – đến ngày (gồm hai đầu)** → OK. Hủy ca bằng nút **Hủy** ở dòng.
-- **Trạng thái:** **Đã lên kế hoạch**, **Đã hủy**.
+- **Làm gì được:** màn có hai thẻ (2026-12-11).
+  - **Phân ca theo ngày:** xem ca đã phân theo nhân viên và khoảng ngày (mặc định tuần này); cột **Loại ca** cho biết ca làm, ca trực hay ca làm thêm.
+  - **Lịch cố định:** gán một mẫu ca theo tuần cho nhân viên hoặc cả khoa/phòng để hệ thống tự sinh phân ca.
+- **Các bước phân ca trực tiếp:** thẻ **Phân ca theo ngày** → bấm **Phân ca** → chọn nhiều **Nhân viên**, **Ca**, **Từ ngày – đến ngày (gồm hai đầu)** → OK. Hủy ca bằng nút **Hủy** ở dòng.
+- **Ca làm thêm / trực bổ sung:** mỗi ngày một **ca chính**, cộng thêm bao nhiêu ca làm thêm/trực cũng được miễn là **không chồng giờ** (kể cả ca trực qua đêm sang hôm sau). Phân như ca thường bằng nút **Phân ca**, không cần duyệt. Loại ca (Ca làm / Ca trực / Ca làm thêm) đặt ở **Lịch trực khoa → Cấu hình ca**.
+- **Các bước gán lịch cố định:** thẻ **Lịch cố định** → **Gán lịch cố định** → chọn **Chọn nhân viên** (nhiều người) hoặc **Cả khoa/phòng** → **Mẫu ca theo tuần** (ngày 1 của mẫu là thứ Hai; mẫu tạo ở Lịch trực khoa → Mẫu xoay ca) → **Áp dụng từ ngày**, **Đến hết ngày** (trống = không thời hạn) → Lưu.
+  - Hệ thống sinh phân ca tới 92 ngày tới, và sinh tiếp trước mỗi lần **Tính công**.
+  - Không ghi đè ngày đã có ca chính, không tạo lại ca đã hủy tay, bỏ qua ngày lễ trong cấu hình và ngày thuộc kỳ công đã khóa.
+  - Mỗi người chỉ có một lịch cố định trong cùng khoảng hiệu lực; muốn đổi thì **Kết thúc** lịch cũ (chọn ngày áp dụng cuối) rồi gán lịch mới. Kết thúc không hủy phân ca đã sinh.
+  - **Sinh phân ca:** sinh lại theo lịch cho một khoảng ngày (tối đa 92 ngày), theo bộ lọc nhân viên / khoa đang chọn.
+- **Trạng thái:** phân ca **Đã lên kế hoạch**, **Đã hủy**; lịch cố định **Đang áp dụng**, **Đã kết thúc**.
 
 ### Kỳ công
 
@@ -87,7 +126,7 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 
 - **Đường dẫn:** Chấm công → Lượt chấm công gốc
 - **Quyền:** `TIME.AttendanceRaw.Read` (Xem dữ liệu chấm công gốc). Nhập tệp CSV lượt chấm làm ở menu nhập dữ liệu của SYS với quyền `TIME.AttendanceRaw.Import` (Nhập dữ liệu chấm công).
-- **Làm gì được:** chọn nhân viên và khoảng thời gian (mặc định 7 ngày) để xem **Thời điểm**, **Nguồn**, ID sự kiện, **Tạo lúc**. Dữ liệu chỉ xem, không sửa, không xóa.
+- **Làm gì được:** chọn nhân viên và khoảng thời gian (mặc định 7 ngày) để xem **Thời điểm**, **Loại nguồn** (Máy chấm công / App điện thoại / Nhập tệp – tích hợp), **Nguồn** (số serial máy hoặc mã nguồn nhập), ID sự kiện, **Tạo lúc**; lọc theo **Loại nguồn**. Dữ liệu chỉ xem, không sửa, không xóa.
 
 ### Phân ca
 
@@ -175,11 +214,16 @@ Giải trình: **Nháp**, **Chờ duyệt**, **Đã duyệt**, **Từ chối**, 
 - **Làm gì được:** thẻ **Chờ duyệt** và **Tất cả lượt** (chọn khoảng ngày); lọc nhân viên. Cột **Thời điểm**, **Nhân viên**, **Vùng gần nhất** + **Khoảng cách**, **Độ chính xác GPS** + **Xem bản đồ**, **Lý do cần duyệt** (**Ngoài vùng**, **Vị trí giả lập**, **Không có vị trí**, **Chưa khai báo vùng**), **Điện thoại**.
 - **Các bước duyệt:** bấm **Chấp nhận** → **Xác nhận** (lượt được tính như lượt chấm gốc), hoặc **Loại** → nhập **Lý do loại**.
 - **Trạng thái:** **Đã nhận** (trong vùng, nhận ngay), **Chờ duyệt**, **Đã loại**.
+- **Chấm ngoài vùng** (2026-12-11): Cấu hình hệ thống → nhóm **Chấm công điện thoại** → **Cho phép chấm công ngoài vùng (chờ duyệt)**, mặc định **Tắt**.
+  Tắt: lượt ngoài vùng, vị trí giả lập, không có vị trí hoặc chưa khai báo vùng bị app từ chối ngay, không ghi lượt, nên thẻ Chờ duyệt chỉ còn lượt do
+  khuôn mặt không khớp. Bật: các lượt đó được ghi và chờ duyệt như trước. Lượt trong vùng luôn được nhận ngay.
 
 ## Quy tắc cần nhớ
 
 - Ca qua đêm kết thúc vào ngày hôm sau; nghỉ giữa ca nhỏ hơn thời lượng ca (FR-TIME-001). Ca đã phân không đổi giờ – tạo ca mới (BR-TIME-01).
-- Mỗi nhân viên một ca mỗi ngày; muốn đổi phải hủy phân ca cũ. Ngày đã có công thì không hủy phân ca được.
+- Mỗi nhân viên một ca chính mỗi ngày; muốn đổi phải hủy phân ca cũ. Ca làm thêm/trực phân thêm được nếu không chồng giờ (2026-12-11). Ngày đã có công thì không hủy phân ca được.
+- Ca sát nhau (ca chính kết thúc và ca làm thêm/trực bắt đầu cách nhau không quá 30 phút – đổi ở Cấu hình hệ thống → Phân ca): **một** lượt chấm ở giữa dùng chung làm giờ ra ca trước và giờ vào ca sau; **hai** lượt thì lượt sớm là giờ ra, lượt muộn là giờ vào.
+- Giờ có mặt trong ca làm thêm cộng vào **Làm thêm** và vào lương (trừ khi giải trình đã duyệt ghi số làm thêm khác). Ca trực ghi riêng **số buổi và giờ trực** (bảng công, tệp lưới), chưa vào lương. Vắng ca bổ sung không làm ngày chính thành vắng. Ngày chỉ có ca làm thêm ghi ký hiệu **LT** và không tính là ngày công hưởng lương; ô có dấu **+** là ngày có ca bổ sung.
 - Lượt chấm gốc chỉ thêm, không sửa; nhập lại không tạo lượt trùng (FR-TIME-002, BR-INT-01). Giờ máy tính theo múi giờ khai báo của máy (NFR-TIME-001).
 - Công tính từ lượt máy chỉ đổi qua giải trình được duyệt (FR-TIME-006). Giờ ngoài ca không tự thành làm thêm; làm thêm được tính chỉ đến từ giải trình đã duyệt (FR-TIME-005, AC02).
 - Đơn nghỉ không được trùng thời gian với đơn khác (nháp hoặc đã duyệt), phải giao với ca đã phân và đủ quỹ phép; hủy đơn đã duyệt phải qua duyệt mới hoàn quỹ (FR-TIME-004).

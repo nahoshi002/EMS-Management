@@ -51,6 +51,15 @@ public sealed record LockUserRequest(string Reason);
 /// <summary>KT-01: mật khẩu tạm chỉ trả về MỘT lần cho quản trị; hệ thống chỉ lưu mã băm.</summary>
 public sealed record TemporaryPasswordDto(Guid UserId, string LoginName, string Password);
 
+/// <summary>Tạo tài khoản nhân viên kèm mật khẩu ban đầu (2026-12-10). PasswordMode = Generate (hệ thống sinh) | Manual (người tạo tự nhập Password).</summary>
+public sealed record CreateUserAccountRequest(string LoginName, Guid EmployeeId, string PasswordMode, string? Password);
+
+/// <param name="TemporaryPassword">Mật khẩu hệ thống sinh – chỉ trả về một lần; null khi người tạo tự nhập.</param>
+public sealed record CreatedAccountDto(UserDto User, string? TemporaryPassword);
+
+/// <summary>Nhân viên tìm được khi tạo tài khoản: chỉ mã + họ tên; <paramref name="HasActiveAccount"/> = đã có tài khoản đang hoạt động.</summary>
+public sealed record AccountEmployeeOptionDto(Guid EmployeeId, string Code, string Name, bool HasActiveAccount);
+
 public sealed record SaveRoleRequest(string Code, string Name);
 
 public sealed record RolePermissionItem(Guid PermissionId, string ScopePolicy);

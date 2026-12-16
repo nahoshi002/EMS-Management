@@ -42,7 +42,9 @@ namespace Ems.Modules.Training.Infrastructure
         }
 
         private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
+        result.ToAccepted(http, WorkflowLocation);
+
+        private static string WorkflowLocation(WorkflowInstanceDto x) => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}";
 
         public void MapEndpoints(IEndpointRouteBuilder api)
         {
@@ -89,9 +91,9 @@ namespace Ems.Modules.Training.Infrastructure
                     sender.SendVersionedAsync(http, v => new UpdateTrainingCourseCommand(id, v, b.Name, b.StartAt, b.EndAt, b.BudgetAmount, b.CurrencyCode,
                         b.Instructor, b.Location, b.CredentialTypeId), ct))
                 .WithSummary("API-TRN-04 · Cập nhật (If-Match); tăng dự toán quá ngưỡng → duyệt lại");
-            courses.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
-                    Accepted(http, await sender.Send(new SubmitTrainingCourseCommand(id), ct)))
-                .WithSummary("API-TRN-05 · Trình khóa học + danh sách cử đi học qua SYS (202)");
+            courses.MapPost("/{id:guid}/Submit", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAcceptedAsync(http, v => new SubmitTrainingCourseCommand(id, v), WorkflowLocation, ct))
+                .WithSummary("API-TRN-05 · Trình khóa học + danh sách cử đi học qua SYS (202, If-Match)");
             courses.MapPost("/{id:guid}/Start", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                 sender.SendVersionedAsync(http, v => new StartTrainingCourseCommand(id, v), ct));
             courses.MapPost("/{id:guid}/Complete", (Guid id, CompleteTrainingCourseRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
@@ -104,12 +106,12 @@ namespace Ems.Modules.Training.Infrastructure
             enrollments.MapPost("/", async (EnrollRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     (await sender.Send(new EnrollCommand(b.TrainingCourseId, b.EmployeeId), ct)).ToCreated(http, x => $"{Prefix}/Training_Enrollment/{x.Enrollment.Id}"))
                 .WithSummary("API-TRN-07 · Ghi danh (trùng cùng lớp → 409; trùng giờ lớp khác → cảnh báo)");
-            enrollments.MapPost("/{id:guid}/Submit", async (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
-                    Accepted(http, await sender.Send(new SubmitEnrollmentCommand(id), ct)))
-                .WithSummary("Trình duyệt cử đi học cho học viên thêm sau khi khóa học đã duyệt (202)");
-            enrollments.MapPost("/{id:guid}/Withdraw", async (Guid id, TrainingReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    (await sender.Send(new WithdrawEnrollmentCommand(id, b.Reason), ct)).ToOk(http))
-                .WithSummary("Rút tên có lý do (không xóa)");
+            enrollments.MapPost("/{id:guid}/Submit", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAcceptedAsync(http, v => new SubmitEnrollmentCommand(id, v), WorkflowLocation, ct))
+                .WithSummary("Trình duyệt cử đi học cho học viên thêm sau khi khóa học đã duyệt (202, If-Match)");
+            enrollments.MapPost("/{id:guid}/Withdraw", (Guid id, TrainingReasonRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAsync(http, v => new WithdrawEnrollmentCommand(id, v, b.Reason), ct))
+                .WithSummary("Rút tên có lý do (không xóa, If-Match)");
             enrollments.MapPost("/{id:guid}/Result", (Guid id, RecordResultRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new RecordEnrollmentResultCommand(id, v, b.Attendance, b.Completion, b.Assessment, b.AssessmentNote), ct))
                 .WithSummary("FR-TRN-004 · Tham gia, hoàn thành, đánh giá (If-Match)");

@@ -57,7 +57,7 @@ public sealed record UpdateTrainingCourseCommand(Guid Id, byte[] RowVersion, str
 
 /// <summary>API-TRN-05: trình khóa học kèm danh sách học viên chờ duyệt (202).</summary>
 [RequirePermission(TrainingPermissions.CourseSubmit)]
-public sealed record SubmitTrainingCourseCommand(Guid Id) : ICommand<WorkflowInstanceDto>;
+public sealed record SubmitTrainingCourseCommand(Guid Id, byte[] RowVersion) : ICommand<WorkflowInstanceDto>; // If-Match (quy tắc 9, B6)
 
 [RequirePermission(TrainingPermissions.CourseManage)]
 public sealed record StartTrainingCourseCommand(Guid Id, byte[] RowVersion) : ICommand<TrainingCourseViewDto>;
@@ -77,10 +77,10 @@ public sealed record EnrollCommand(Guid TrainingCourseId, Guid EmployeeId) : ICo
 
 /// <summary>Học viên thêm sau khi khóa học đã duyệt: trình SYS riêng (202).</summary>
 [RequirePermission(TrainingPermissions.CourseSubmit)]
-public sealed record SubmitEnrollmentCommand(Guid Id) : ICommand<WorkflowInstanceDto>;
+public sealed record SubmitEnrollmentCommand(Guid Id, byte[] RowVersion) : ICommand<WorkflowInstanceDto>; // If-Match (B6)
 
 [RequirePermission(TrainingPermissions.EnrollmentManage)]
-public sealed record WithdrawEnrollmentCommand(Guid Id, string Reason) : ICommand<TrainingEnrollmentViewDto>;
+public sealed record WithdrawEnrollmentCommand(Guid Id, byte[] RowVersion, string Reason) : ICommand<TrainingEnrollmentViewDto>; // If-Match (B6)
 
 [RequirePermission(TrainingPermissions.EnrollmentManage)]
 public sealed record RecordEnrollmentResultCommand(Guid Id, byte[] RowVersion, string? Attendance, string? Completion, string? Assessment, string? AssessmentNote)
@@ -151,16 +151,20 @@ internal sealed class CourseViews(ITrainingDbContext db)
         return new TrainingEnrollmentViewDto(enrollment.ToDto(), state.Status.ToString(), state.Reason, warnings);
     }
 
-    public async Task<TrainingCourseViewDto> CourseAsync(TrainingCourse course, CancellationToken cancellationToken)
+    /// <param name="employees">C16: chỉ học viên/đề nghị của nhân viên trong phạm vi (null = toàn công ty).</param>
+    public async Task<TrainingCourseViewDto> CourseAsync(TrainingCourse course, CancellationToken cancellationToken,
+        IReadOnlyCollection<Guid>? employees = null, Guid? me = null)
     {
         var detail = await db.TrainingCourseDetails.AsNoTracking().FirstAsync(d => d.TrainingCourseId == course.Id, cancellationToken);
+        var scope = employees?.ToList();
         var enrollments = await (from e in db.TrainingEnrollments.AsNoTracking()
                                  join s in db.TrainingEnrollmentStates.AsNoTracking() on e.Id equals s.TrainingEnrollmentId
-                                 where e.TrainingCourseId == course.Id
+                                 where e.TrainingCourseId == course.Id && (scope == null || scope.Contains(e.EmployeeId))
                                  orderby e.CreatedAt
                                  select new { e, s.Status, s.Reason }).ToListAsync(cancellationToken);
-        var needs = await db.TrainingNeeds.AsNoTracking().Where(n => n.TrainingCourseId == course.Id).Select(TrainingNeedMappings.Projection)
-            .ToListAsync(cancellationToken);
+        var needs = await db.TrainingNeeds.AsNoTracking().Where(n => n.TrainingCourseId == course.Id)
+            .Where(n => scope == null || (n.EmployeeId != null && scope.Contains(n.EmployeeId.Value)) || n.CreatedByUserId == me)
+            .Select(TrainingNeedMappings.Projection).ToListAsync(cancellationToken);
         return new TrainingCourseViewDto(course.ToDto(), detail.ToDto(),
             enrollments.Select(x => new TrainingEnrollmentViewDto(x.e.ToDto(), x.Status.ToString(), x.Reason, [])).ToList(), needs);
     }
@@ -179,6 +183,8 @@ internal sealed class TrainingHandlers(
     IOrganizationModuleApi organization,
     IWorkflowModuleApi workflow,
     ICurrentUser currentUser,
+    TrainingAccess access,
+    IModuleTransaction transaction,
     TimeProvider clock) :
     IQueryHandler<ListTrainingNeedsQuery, IReadOnlyList<TrainingNeedDto>>,
     ICommandHandler<CreateTrainingNeedCommand, TrainingNeedDto>,
@@ -201,13 +207,20 @@ internal sealed class TrainingHandlers(
 {
     // ---- Nhu cầu ----
 
-    public async Task<Result<IReadOnlyList<TrainingNeedDto>>> Handle(ListTrainingNeedsQuery query, CancellationToken cancellationToken) =>
-        await db.TrainingNeeds.AsNoTracking().Where(n => query.Status == null || n.Status == query.Status).OrderByDescending(n => n.CreatedAt)
-            .Select(TrainingNeedMappings.Projection).ToListAsync(cancellationToken);
+    public async Task<Result<IReadOnlyList<TrainingNeedDto>>> Handle(ListTrainingNeedsQuery query, CancellationToken cancellationToken)
+    {
+        // C16: đề nghị của nhân viên trong phạm vi, hoặc do chính mình lập; đề nghị theo chức danh chỉ phạm vi toàn công ty.
+        var scope = (await access.EmployeesAsync(TrainingPermissions.NeedRead, cancellationToken))?.ToList();
+        var me = access.Me;
+        return await db.TrainingNeeds.AsNoTracking().Where(n => query.Status == null || n.Status == query.Status)
+            .Where(n => scope == null || (n.EmployeeId != null && scope.Contains(n.EmployeeId.Value)) || n.CreatedByUserId == me)
+            .OrderByDescending(n => n.CreatedAt).Select(TrainingNeedMappings.Projection).ToListAsync(cancellationToken);
+    }
 
     public async Task<Result<TrainingNeedDto>> Handle(CreateTrainingNeedCommand command, CancellationToken cancellationToken)
     {
-        if (command.EmployeeId is { } employee && !await humanResource.EmployeeExistsAsync(employee, cancellationToken))
+        if (command.EmployeeId is { } employee && (!await humanResource.EmployeeExistsAsync(employee, cancellationToken)
+                                                  || !await access.CanAccessAsync(TrainingPermissions.NeedCreate, employee, cancellationToken)))
             return CommonErrors.ReferenceNotFound("Employee", "employeeId");
         if (command.PositionId is { } position && !await organization.PositionExistsAsync(position, cancellationToken))
             return CommonErrors.ReferenceNotFound("Position", "positionId");
@@ -221,7 +234,7 @@ internal sealed class TrainingHandlers(
 
     public async Task<Result<TrainingNeedDto>> Handle(PlanTrainingNeedCommand command, CancellationToken cancellationToken)
     {
-        var need = await db.TrainingNeeds.FirstOrDefaultAsync(n => n.Id == command.Id, cancellationToken);
+        var need = await ManagedNeedAsync(command.Id, cancellationToken);
         if (need is null) return CommonErrors.NotFound(nameof(TrainingNeed));
         var version = db.CheckAndTrackVersion(need, command.RowVersion);
         if (version.IsFailure) return version.Error;
@@ -235,7 +248,7 @@ internal sealed class TrainingHandlers(
 
     public async Task<Result<TrainingNeedDto>> Handle(CloseTrainingNeedCommand command, CancellationToken cancellationToken)
     {
-        var need = await db.TrainingNeeds.FirstOrDefaultAsync(n => n.Id == command.Id, cancellationToken);
+        var need = await ManagedNeedAsync(command.Id, cancellationToken);
         if (need is null) return CommonErrors.NotFound(nameof(TrainingNeed));
         var version = db.CheckAndTrackVersion(need, command.RowVersion);
         if (version.IsFailure) return version.Error;
@@ -251,7 +264,8 @@ internal sealed class TrainingHandlers(
     {
         var now = clock.GetUtcNow();
         var until = now.AddDays(query.StartingWithinDays ?? 0);
-        return await db.TrainingCourses.AsNoTracking().Where(c => query.Status == null || c.Status == query.Status)
+        return await (await access.CoursesAsync(db, TrainingPermissions.CourseRead, cancellationToken)).AsNoTracking() // C16
+            .Where(c => query.Status == null || c.Status == query.Status)
             .Where(c => query.StartingWithinDays == null || (c.Status == TrainingCourseStatus.Approved && c.StartAt >= now && c.StartAt <= until))
             .OrderByDescending(c => c.StartAt)
             .Select(TrainingCourseMappings.Projection).ToListAsync(cancellationToken);
@@ -259,8 +273,22 @@ internal sealed class TrainingHandlers(
 
     public async Task<Result<TrainingCourseViewDto>> Handle(GetTrainingCourseQuery query, CancellationToken cancellationToken)
     {
-        var course = await db.TrainingCourses.AsNoTracking().FirstOrDefaultAsync(c => c.Id == query.Id, cancellationToken);
-        return course is null ? CommonErrors.NotFound(nameof(TrainingCourse)) : await views.CourseAsync(course, cancellationToken);
+        var course = await (await access.CoursesAsync(db, TrainingPermissions.CourseRead, cancellationToken)).AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == query.Id, cancellationToken);
+        return course is null ? CommonErrors.NotFound(nameof(TrainingCourse)) : await CourseViewAsync(course, cancellationToken);
+    }
+
+    /// <summary>C16: bản xem khóa học chỉ gồm học viên/đề nghị trong phạm vi quyền xem khóa học.</summary>
+    private async Task<TrainingCourseViewDto> CourseViewAsync(TrainingCourse course, CancellationToken cancellationToken) =>
+        await views.CourseAsync(course, cancellationToken, await access.EmployeesAsync(TrainingPermissions.CourseRead, cancellationToken), access.Me);
+
+    /// <summary>C16: đề nghị xử lý được – của nhân viên trong phạm vi quyền xử lý; đề nghị theo chức danh cần phạm vi toàn công ty.</summary>
+    private async Task<TrainingNeed?> ManagedNeedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var need = await db.TrainingNeeds.FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
+        if (need is null) return null;
+        var scope = await access.EmployeesAsync(TrainingPermissions.NeedManage, cancellationToken);
+        return scope is null || (need.EmployeeId is { } employee && scope.Contains(employee)) ? need : null;
     }
 
     public async Task<Result<TrainingCourseViewDto>> Handle(CreateTrainingCourseCommand command, CancellationToken cancellationToken)
@@ -275,7 +303,7 @@ internal sealed class TrainingHandlers(
         detail.Set(command.Instructor, command.Location, command.CurrencyCode, command.CredentialTypeId, command.BudgetAmount);
         db.TrainingCourseDetails.Add(detail);
         await db.SaveChangesAsync(cancellationToken);
-        return await views.CourseAsync(course, cancellationToken);
+        return await CourseViewAsync(course, cancellationToken);
     }
 
     public async Task<Result<TrainingCourseViewDto>> Handle(UpdateTrainingCourseCommand command, CancellationToken cancellationToken)
@@ -298,33 +326,18 @@ internal sealed class TrainingHandlers(
             db.RecordAccess(CourseWorkflow.Type, course.Id, "Budget_Reapproval", new { from = approvedBudget, to = command.BudgetAmount });
         }
         await db.SaveChangesAsync(cancellationToken);
-        return await views.CourseAsync(course, cancellationToken);
+        return await CourseViewAsync(course, cancellationToken);
     }
 
     public async Task<Result<WorkflowInstanceDto>> Handle(SubmitTrainingCourseCommand command, CancellationToken cancellationToken)
     {
-        var course = await db.TrainingCourses.FirstOrDefaultAsync(c => c.Id == command.Id, cancellationToken);
-        if (course is null) return CommonErrors.NotFound(nameof(TrainingCourse));
+        var loaded = await LoadCourseAsync(command.Id, command.RowVersion, cancellationToken);
+        if (loaded.IsFailure) return loaded.Error;
+        var course = loaded.Value;
         if (course.Status != TrainingCourseStatus.Draft) return TrainingErrors.CourseLocked;
         course.Submit();
-        await db.SaveChangesAsync(cancellationToken);
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(CourseWorkflow.Type, course.Id, cancellationToken);
-        }
-        catch
-        {
-            course.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-            throw;
-        }
-        if (submitted.IsFailure)
-        {
-            course.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-        }
-        return submitted;
+        // B2 (SQ00): khóa học + quy trình SYS trong cùng một giao dịch (không còn bù trừ sau lưu).
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(CourseWorkflow.Type, course.Id, cancellationToken), cancellationToken);
     }
 
     public async Task<Result<TrainingCourseViewDto>> Handle(StartTrainingCourseCommand command, CancellationToken cancellationToken)
@@ -334,7 +347,7 @@ internal sealed class TrainingHandlers(
         if (loaded.Value.Status != TrainingCourseStatus.Approved) return TrainingErrors.CourseNotRunning;
         loaded.Value.Start();
         await db.SaveChangesAsync(cancellationToken);
-        return await views.CourseAsync(loaded.Value, cancellationToken);
+        return await CourseViewAsync(loaded.Value, cancellationToken);
     }
 
     public async Task<Result<TrainingCourseViewDto>> Handle(CompleteTrainingCourseCommand command, CancellationToken cancellationToken)
@@ -347,7 +360,7 @@ internal sealed class TrainingHandlers(
         detail.SetActualCost(command.ActualCost);
         course.Complete();
         await db.SaveChangesAsync(cancellationToken);
-        return await views.CourseAsync(course, cancellationToken);
+        return await CourseViewAsync(course, cancellationToken);
     }
 
     public async Task<Result<TrainingCourseViewDto>> Handle(CancelTrainingCourseCommand command, CancellationToken cancellationToken)
@@ -359,7 +372,7 @@ internal sealed class TrainingHandlers(
         course.Cancel();
         db.RecordAccess(CourseWorkflow.Type, course.Id, "Cancel", new { reason = command.Reason.Trim() });
         await db.SaveChangesAsync(cancellationToken);
-        return await views.CourseAsync(course, cancellationToken);
+        return await CourseViewAsync(course, cancellationToken);
     }
 
     // ---- Ghi danh ----
@@ -370,7 +383,9 @@ internal sealed class TrainingHandlers(
         if (course is null) return CommonErrors.ReferenceNotFound(nameof(TrainingCourse), "trainingCourseId");
         if (!course.IsOpen) return TrainingErrors.EnrollmentClosed;
         if (course.Status == TrainingCourseStatus.Pending_Approval) return TrainingErrors.CourseLocked; // danh sách đang trình duyệt
-        if (!await humanResource.EmployeeExistsAsync(command.EmployeeId, cancellationToken)) return CommonErrors.ReferenceNotFound("Employee", "employeeId");
+        if (!await humanResource.EmployeeExistsAsync(command.EmployeeId, cancellationToken)
+            || !await access.CanAccessAsync(TrainingPermissions.EnrollmentManage, command.EmployeeId, cancellationToken)) // C16: chỉ cử người trong phạm vi
+            return CommonErrors.ReferenceNotFound("Employee", "employeeId");
         var active = from e in db.TrainingEnrollments
                      join s in db.TrainingEnrollmentStates on e.Id equals s.TrainingEnrollmentId
                      where e.EmployeeId == command.EmployeeId && s.Status != TrainingEnrollmentStateStatus.Withdrawn
@@ -391,23 +406,32 @@ internal sealed class TrainingHandlers(
 
     public async Task<Result<WorkflowInstanceDto>> Handle(SubmitEnrollmentCommand command, CancellationToken cancellationToken)
     {
-        var enrollment = await db.TrainingEnrollments.AsNoTracking().FirstOrDefaultAsync(e => e.Id == command.Id, cancellationToken);
-        if (enrollment is null) return CommonErrors.NotFound(nameof(TrainingEnrollment));
+        var enrollment = await db.TrainingEnrollments.FirstOrDefaultAsync(e => e.Id == command.Id, cancellationToken);
+        if (enrollment is null || !await access.CanAccessAsync(TrainingPermissions.CourseSubmit, enrollment.EmployeeId, cancellationToken)) // C16
+            return CommonErrors.NotFound(nameof(TrainingEnrollment));
+        var version = db.CheckAndTrackVersion(enrollment, command.RowVersion); // B6: If-Match, lệch → 412
+        if (version.IsFailure) return version.Error;
         var state = await db.TrainingEnrollmentStates.AsNoTracking().FirstAsync(s => s.TrainingEnrollmentId == enrollment.Id, cancellationToken);
         if (state.Status != TrainingEnrollmentStateStatus.Pending) return TrainingErrors.EnrollmentNotPending;
         var course = await db.TrainingCourses.AsNoTracking().FirstAsync(c => c.Id == enrollment.TrainingCourseId, cancellationToken);
         if (!course.IsRunning) return TrainingErrors.CourseNotRunning; // khóa nháp: duyệt cùng khóa học
-        return await workflow.SubmitAsync(EnrollmentWorkflow.Type, enrollment.Id, cancellationToken);
+        db.LockForUpdate(enrollment); // hai lần trình song song cùng phiên bản: lần sau nhận 412
+        // B2: tăng phiên bản ghi danh + mở quy trình SYS trong cùng một giao dịch.
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(EnrollmentWorkflow.Type, enrollment.Id, cancellationToken), cancellationToken);
     }
 
     public async Task<Result<TrainingEnrollmentViewDto>> Handle(WithdrawEnrollmentCommand command, CancellationToken cancellationToken)
     {
         var enrollment = await db.TrainingEnrollments.FirstOrDefaultAsync(e => e.Id == command.Id, cancellationToken);
-        if (enrollment is null) return CommonErrors.NotFound(nameof(TrainingEnrollment));
+        if (enrollment is null || !await access.CanAccessAsync(TrainingPermissions.EnrollmentManage, enrollment.EmployeeId, cancellationToken)) // C16
+            return CommonErrors.NotFound(nameof(TrainingEnrollment));
+        var version = db.CheckAndTrackVersion(enrollment, command.RowVersion); // B6: If-Match, lệch → 412
+        if (version.IsFailure) return version.Error;
         var course = await db.TrainingCourses.FirstAsync(c => c.Id == enrollment.TrainingCourseId, cancellationToken);
         if (course.Status == TrainingCourseStatus.Pending_Approval) return TrainingErrors.CourseLocked;
         var state = await db.TrainingEnrollmentStates.FirstAsync(s => s.TrainingEnrollmentId == enrollment.Id, cancellationToken);
         state.Withdraw(command.Reason);
+        db.LockForUpdate(enrollment); // Row_Version của ghi danh là ETag của học viên – tăng để bên đang giữ bản cũ nhận 412
         await db.SaveChangesAsync(cancellationToken);
         return await views.EnrollmentAsync(enrollment, [], cancellationToken);
     }
@@ -428,16 +452,26 @@ internal sealed class TrainingHandlers(
         if (loaded.IsFailure) return loaded.Error;
         var enrollment = loaded.Value;
         if (!enrollment.Passed) return TrainingErrors.NotPassed;
-        if (enrollment.EmployeeCredentialId is not null) return TrainingErrors.CredentialRecorded;
+        // C16 (chốt 2026-12-12): đã có hồ sơ CER → chỉ ghi lại khi hồ sơ đó bị từ chối xác minh.
+        var previous = enrollment.EmployeeCredentialId;
+        var previousRejected = previous is { } previousId
+                               && await credentials.GetCredentialVerificationStatusAsync(previousId, cancellationToken) == "Rejected";
+        if (previous is not null && !previousRejected) return TrainingErrors.CredentialRecorded;
         var detail = await db.TrainingCourseDetails.AsNoTracking().FirstAsync(d => d.TrainingCourseId == enrollment.TrainingCourseId, cancellationToken);
         if (detail.CredentialTypeId is not { } typeId) return TrainingErrors.CourseNoCredential;
-        // SQ09, BR-CER-01: chuyển sang CER ở trạng thái chờ xác minh – không tự coi là hợp lệ.
-        var created = await credentials.RecordTrainingCredentialAsync(new TrainingCredentialInput(enrollment.EmployeeId, typeId, command.Number, command.Issuer,
-            command.ValidFrom, command.ValidTo, command.NoExpiry, command.DocumentId), cancellationToken);
-        if (created.IsFailure) return created.Error;
-        enrollment.LinkCredential(created.Value);
-        await db.SaveChangesAsync(cancellationToken);
-        return await views.EnrollmentAsync(enrollment, [], cancellationToken);
+        // B3: hồ sơ CER + liên kết ghi danh trong cùng một giao dịch – lỗi ở bước nào cũng hoàn tác cả hai (không còn hồ sơ mồ côi);
+        // thử lại sau khi đã ghi thì Row_Version (If-Match) đã đổi → 412, và CER dùng lại hồ sơ cùng số giấy (không tạo trùng).
+        return await transaction.RunAsync<TrainingEnrollmentViewDto>(db, async () =>
+        {
+            // SQ09, BR-CER-01: chuyển sang CER ở trạng thái chờ xác minh – không tự coi là hợp lệ.
+            var created = await credentials.RecordTrainingCredentialAsync(new TrainingCredentialInput(enrollment.EmployeeId, typeId, command.Number,
+                command.Issuer, command.ValidFrom, command.ValidTo, command.NoExpiry, command.DocumentId), cancellationToken);
+            if (created.IsFailure) return created.Error;
+            enrollment.LinkCredential(created.Value, previousRejected);
+            if (previousRejected) db.RecordAccess(EnrollmentWorkflow.Type, enrollment.Id, "Credential_Rerecord", new { previous, current = created.Value });
+            await db.SaveChangesAsync(cancellationToken);
+            return await views.EnrollmentAsync(enrollment, [], cancellationToken);
+        }, cancellationToken);
     }
 
     // ---- Báo cáo (API-TRN-06) ----
@@ -485,7 +519,8 @@ internal sealed class TrainingHandlers(
     private async Task<Result<TrainingEnrollment>> LoadEnrollmentAsync(Guid id, byte[] rowVersion, CancellationToken cancellationToken)
     {
         var enrollment = await db.TrainingEnrollments.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
-        if (enrollment is null) return CommonErrors.NotFound(nameof(TrainingEnrollment));
+        if (enrollment is null || !await access.CanAccessAsync(TrainingPermissions.EnrollmentManage, enrollment.EmployeeId, cancellationToken)) // C16
+            return CommonErrors.NotFound(nameof(TrainingEnrollment));
         var version = db.CheckAndTrackVersion(enrollment, rowVersion);
         if (version.IsFailure) return version.Error;
         var state = await db.TrainingEnrollmentStates.AsNoTracking().FirstAsync(s => s.TrainingEnrollmentId == id, cancellationToken);

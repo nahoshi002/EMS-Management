@@ -1,5 +1,6 @@
 using System.Text;
 using Ems.BuildingBlocks.Application.Banking;
+using Ems.BuildingBlocks.Application.Security;
 using Ems.Modules.HumanResource.Application;
 using Ems.Modules.HumanResource.Application.Employees;
 using Ems.Modules.HumanResource.Application.Personnel;
@@ -112,7 +113,7 @@ public sealed class BankAccountTests : IDisposable
         Assert.Equal("HR_CHANGE_REQUEST_EVIDENCE_REQUIRED", (await _app.Send(new SubmitMyChangeRequestCommand(mismatch.ChangeRequestId))).Error.Code);
         // Không sửa đề nghị do hệ thống lập thành đề nghị thường.
         Assert.Equal("HR_CHANGE_REQUEST_LOCKED", (await _app.Send(new UpdateMyChangeRequestCommand(mismatch.ChangeRequestId, V(request.RowVersion),
-            new Dictionary<string, string?> { ["Phone"] = "0909" }, "x"))).Error.Code);
+            new Dictionary<string, string?> { ["Phone"] = "0909000111" }, "x"))).Error.Code);
         Assert.Equal("Cancelled", (await _app.Send(new CancelMyChangeRequestCommand(mismatch.ChangeRequestId, V(request.RowVersion)))).Value.Request.Status);
         Assert.Equal(EmployeeBankAccountStatus.Cancelled, (await _app.Hr(db => db.EmployeeBankAccounts.SingleAsync())).Status);
 
@@ -141,6 +142,23 @@ public sealed class BankAccountTests : IDisposable
 
         var salary = await _app.WithScope(sp => sp.GetRequiredService<IHumanResourceModuleApi>().GetSalaryAccountsAsync([_employee]));
         Assert.Equal(("BIDV", "11112222333"), (salary[_employee].BankCode, salary[_employee].AccountNumber));
+    }
+
+    [Fact]
+    public async Task LN_C17_bank_account_of_change_request_outside_scope_logs_access_denied()
+    {
+        await SeedAsync();
+        var account = await DeclareAndApproveAsync("VCB", "0123456789", "Nguyen Van Duc");
+        _app.Permissions.Scopes[HumanResourcePermissions.Employee.Read] = [new PermissionScope(ScopeTypes.Self, null)];
+        _app.User.UserId = Guid.NewGuid(); // không phải chủ tài khoản, chỉ có phạm vi Self
+
+        var outside = await _app.Send(new GetChangeRequestBankAccountQuery(account.ChangeRequestId));
+        var missing = await _app.Send(new GetChangeRequestBankAccountQuery(Guid.NewGuid()));
+
+        Assert.Equal((ErrorType.NotFound, ErrorType.NotFound), (outside.Error.Type, missing.Error.Type));
+        Assert.Equal(outside.Error.Code, missing.Error.Code); // không lộ việc hồ sơ có tồn tại
+        var logged = Assert.Single(_app.Denied.OutOfScope);
+        Assert.Equal(("Employee_Change_Request", account.ChangeRequestId), (logged.Resource, logged.ResourceId));
     }
 
     [Fact]

@@ -44,9 +44,10 @@ export function PunchMapCard() {
       <ZoneMapView apiKey={config.data.googleApiKey} mapId={config.data.mapId ?? null} zones={mapZones} position={position} />
       {near && (
         <Notice tone={near.inside ? 'success' : 'warning'}
-          text={near.inside ? tx.punchMap.inside(near.zone.name) : tx.punchMap.outside(near.zone.name, Math.round(near.distance - near.zone.radiusMeters))} />
+          text={near.inside ? tx.punchMap.inside(near.zone.name)
+            : (config.data.allowOutsideZone ? tx.punchMap.outside : tx.punchMap.outsideBlocked)(near.zone.name, Math.round(near.distance - near.zone.radiusMeters))} />
       )}
-      {problem && <Notice tone="warning" text={problem === 'denied' ? tx.punch.locationDenied : tx.punch.locationUnavailable} />}
+      {problem && <Notice tone="warning" text={!config.data.allowOutsideZone ? tx.punch.locationProblemBlocked : problem === 'denied' ? tx.punch.locationDenied : tx.punch.locationUnavailable} />}
       {mapZones.length === 0 && !zones.isLoading && <Muted>{tx.punchMap.noZones}</Muted>}
       <Button title={position ? tx.punchMap.refresh : tx.punchMap.locate} icon="locate" onPress={() => void locate()} loading={busy} />
     </Card>

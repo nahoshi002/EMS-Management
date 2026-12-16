@@ -95,3 +95,101 @@ test('sổ văn bản: thêm kèm tệp, lọc theo loại, giao xử lý và b�
   expect(type.id).toBeTruthy();
   expect(errors).toEqual([]);
 });
+
+test('ô chọn văn bản: chọn văn bản có sẵn hoặc tải tệp mới ngay tại chỗ (chứng chỉ – chốt 2026-12-10)', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const run = uniqueCode('');
+  const token = await devToken(request, fullUser);
+  await request.post(`${apiUrl}/api/v1/Document_Type`, { headers: bearer(token), data: { code: `U${run}`, name: `Loại tải E2E ${run}`, symbol: `U${run}`.slice(0, 20), retentionYears: 5 } });
+
+  await loginAs(page, fullUser);
+  await page.goto('/cer/credentials');
+  await page.getByRole('button', { name: 'Thêm mới' }).click();
+  const form = modal(page);
+  const field = form.locator('.ant-form-item').filter({ hasText: 'Văn bản' }).last();
+  await field.locator('[data-testid="document-upload"]').click();
+
+  // Hộp tải tệp: tên văn bản tự gợi ý theo tên tệp, hướng mặc định "Nội bộ".
+  const upload = modal(page);
+  await expect(upload).toContainText('Tải tệp lên thành văn bản mới');
+  await upload.locator('input[type=file]').setInputFiles({ name: `chung_chi-hanh-nghe-${run}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.7\nE2E ${run}`) });
+  await expect(upload.getByLabel('Tên / tiêu đề')).toHaveAttribute('placeholder', `chung chi hanh nghe ${run}`); // để trống → lấy theo tên tệp
+  await pick(page, upload, 'Loại văn bản', `Loại tải E2E ${run}`);
+  const dept = upload.locator('.ant-form-item').filter({ hasText: 'Đơn vị quản lý' }).first();
+  await dept.locator('.ant-select-selector').click();
+  await dept.locator('input').press('ArrowDown');
+  await dept.locator('input').press('Enter');
+  await upload.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Đã thêm văn bản kèm tệp.')).toBeVisible();
+
+  // Quay lại biểu mẫu chứng chỉ: ô Văn bản đã chọn sẵn văn bản vừa tạo (hiện mã · tên, không hiện ID).
+  await expect(page.locator('.ant-modal-wrap:visible')).toHaveCount(1);
+  await expect(field.locator('.ant-select-selection-item')).toContainText(`chung chi hanh nghe ${run}`);
+  expect(errors).toEqual([]);
+});
+
+test('tải tệp đính kèm theo nơi đính kèm: loại đánh số tự động, không duyệt → phát hành ngay, có số (TN-12)', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const run = uniqueCode('');
+  const token = await devToken(request, fullUser);
+  const h = bearer(token);
+  const symbol = `A${run}`.slice(0, 20);
+  const type = await (await request.post(`${apiUrl}/api/v1/Document_Type`, {
+    headers: h,
+    data: { code: `A${run}`, name: `Chứng chỉ tự số E2E ${run}`, symbol, retentionYears: null, numberMode: 'Auto', numberPattern: '{so}/{ky_hieu}', approvalMode: 'Never' },
+  })).json();
+  // Nơi đính kèm "Bằng cấp, chứng chỉ" dùng chung LocalDB giữa các lần chạy → có rồi thì trỏ sang loại của lần chạy này và bật lại.
+  type Profile = { profile: { id: string; context: string; status: string; rowVersion: string } };
+  const existing = ((await (await request.get(`${apiUrl}/api/v1/Document_Attachment_Profile`, { headers: h })).json()) as Profile[])
+    .find((p) => p.profile.context === 'CER.Credential');
+  let profile: Profile;
+  const body = { context: 'CER.Credential', documentTypeId: type.id, direction: 'Internal', nameTemplate: 'Chứng chỉ – {ma_nv} {ten_nv}' };
+  if (existing) {
+    profile = await (await request.patch(`${apiUrl}/api/v1/Document_Attachment_Profile/${existing.profile.id}`, {
+      headers: { ...h, 'If-Match': `"${existing.profile.rowVersion}"` }, data: body,
+    })).json();
+    if (profile.profile.status !== 'Active') {
+      profile = await (await request.post(`${apiUrl}/api/v1/Document_Attachment_Profile/${profile.profile.id}/Activate`, {
+        headers: { ...h, 'If-Match': `"${profile.profile.rowVersion}"` },
+      })).json();
+    }
+  } else {
+    profile = await (await request.post(`${apiUrl}/api/v1/Document_Attachment_Profile`, { headers: h, data: body })).json();
+  }
+
+  try {
+    await loginAs(page, fullUser);
+    await page.goto('/cer/credentials');
+    await page.getByRole('button', { name: 'Thêm mới' }).click();
+    const form = modal(page);
+    const field = form.locator('.ant-form-item').filter({ hasText: 'Văn bản' }).last();
+    await field.locator('[data-testid="document-upload"]').click();
+
+    // Hộp tải gọn: chỉ tệp + tên; loại, hướng, cách đánh số lấy theo cấu hình nơi đính kèm.
+    const upload = modal(page);
+    await expect(upload).toContainText('Tải tệp đính kèm – Bằng cấp, chứng chỉ');
+    await expect(upload).toContainText(`${symbol} – Chứng chỉ tự số E2E ${run}`);
+    await expect(upload).toContainText('Tự động theo mẫu');
+    await expect(upload.getByText('Loại văn bản', { exact: true })).toHaveCount(0); // không có ô chọn loại
+    await upload.locator('input[type=file]').setInputFiles({ name: `cc-${run}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.7\nE2E ${run}`) });
+    await upload.getByLabel('Tên / tiêu đề').fill(`Chứng chỉ E2E ${run}`);
+    await upload.getByRole('button', { name: 'Lưu' }).click();
+    await expect(page.getByText(/Đã lưu và phát hành văn bản \d+\//)).toBeVisible();
+
+    await expect(page.locator('.ant-modal-wrap:visible')).toHaveCount(1);
+    await expect(field.locator('.ant-select-selection-item')).toContainText(`Chứng chỉ E2E ${run}`);
+    const registry = await (await request.get(`${apiUrl}/api/v1/Document_Registry?Search=${encodeURIComponent(`Chứng chỉ E2E ${run}`)}`, { headers: h })).json();
+    const entry = registry.items[0];
+    expect(entry.document.status).toBe('Published');
+    // Sổ bệnh viện × năm dùng chung mọi loại và tích lũy trên LocalDB qua các lần chạy → kiểm định dạng, không kiểm số 1.
+    expect(entry.detail.number).toMatch(new RegExp(`^\\d+/${symbol}$`));
+    expect(errors).toEqual([]);
+  } finally {
+    // Trả nơi đính kèm về "chưa cấu hình" để bài ô chọn văn bản ở trên vẫn thấy hộp thêm văn bản đầy đủ.
+    const now = ((await (await request.get(`${apiUrl}/api/v1/Document_Attachment_Profile`, { headers: h })).json()) as Profile[])
+      .find((p) => p.profile.id === profile.profile.id);
+    if (now && now.profile.status === 'Active') {
+      await request.post(`${apiUrl}/api/v1/Document_Attachment_Profile/${now.profile.id}/Deactivate`, { headers: { ...h, 'If-Match': `"${now.profile.rowVersion}"` } });
+    }
+  }
+});

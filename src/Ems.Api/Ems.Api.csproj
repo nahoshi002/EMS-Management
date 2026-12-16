@@ -9,6 +9,10 @@
     <Compile Include="..\Shared\EmsModules.cs" Link="EmsModules.cs" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Trợ lý AI (2026-12-10): tài liệu hướng dẫn (chỉ .md, không ảnh) đi kèm bản build để trả lời "làm thế nào". -->
+    <None Include="..\..\docs\guides\*.md" Link="guides\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\BuildingBlocks\Ems.BuildingBlocks.Web\Ems.BuildingBlocks.Web.csproj" />
     <ProjectReference Include="..\BuildingBlocks\Ems.BuildingBlocks.Infrastructure\Ems.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Organization\Ems.Modules.Organization.Infrastructure\Ems.Modules.Organization.Infrastructure.csproj" />

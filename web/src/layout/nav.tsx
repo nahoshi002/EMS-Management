@@ -89,6 +89,8 @@ export const NAV: NavItem[] = [
       { path: '/hr/employees', label: tx.nav.employees, icon: <TeamOutlined />, anyOf: [P.employee.read] },
       { path: '/hr/change-requests', label: tx.nav2.changeRequests, icon: <AuditOutlined />, anyOf: [P.employee.read] },
       { path: '/hr/probations', label: tx.nav2.probations, icon: <IdcardOutlined />, anyOf: [P.probation.read, P.probation.manage] },
+      // C2 (chốt 2026-12-12): việc tiếp nhận giao cho người có quyền cấp tài khoản / giao thiết bị / ghi danh đào tạo (và nhân sự quản lý tiếp nhận).
+      { path: '/hr/hiring-tasks', label: tx.nav2.hiringTasks, icon: <CheckSquareOutlined />, anyOf: [P.probation.read, P.probation.manage, P.user.create, P.equipmentAssignment.manage, P.enrollment.manage] },
       { path: '/hr/evaluations', label: tx.nav2.evaluations, icon: <AuditOutlined />, anyOf: [P.evaluation.read, P.evaluation.manage] },
     ],
   },

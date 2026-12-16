@@ -31,7 +31,7 @@ Quy ước rút gọn tên C# là đề xuất KT-03; nếu quyết định gi�
 ## API
 
 - Route `/api/{phan-he}/{tai-nguyen}`, ví dụ `/api/asset/equipment-certificates/{id}`.
-- Mã trạng thái: `200` đọc/cập nhật, `201` tạo, `202` đã nhận việc nền (SQ00), `400` dữ liệu sai, `403` không có quyền, `404` không thấy trong phạm vi, `409` xung đột phiên bản hoặc trạng thái, `422` vi phạm quy tắc nghiệp vụ.
+- Mã trạng thái: `200` đọc/cập nhật, `201` tạo, `202` đã nhận việc nền (SQ00), `400` dữ liệu sai, `403` không có quyền, `404` không thấy trong phạm vi, `409` xung đột trạng thái nghiệp vụ, `412` xung đột phiên bản `Row_Version` (ADR-0009), `422` vi phạm quy tắc nghiệp vụ.
 - Lỗi theo `ProblemDetails` (RFC 9457) có thêm `code` nghiệp vụ ổn định và `traceId`.
 - Phân trang `?page=&pageSize=` (tối đa 200), sắp xếp `?sort=field,-field2`.
 - `ETag`/`If-Match` cho mọi bản ghi có `Row_Version`.
@@ -75,7 +75,7 @@ Ví dụ: `feat(trn): add training course approval with enrollment roster` · `f
 - [ ] Mỗi nhánh alt/else và mỗi hình thoi của sơ đồ liên quan có ít nhất một test.
 - [ ] Endpoint kiểm tra quyền và `Company_ID`; có test bị từ chối.
 - [ ] Thao tác thay đổi ghi `Audit_Log`; việc nền ghi `Outbox_Event` cùng transaction.
-- [ ] Xung đột `Row_Version` trả 409; giao diện giữ bản nháp.
+- [ ] Xung đột `Row_Version` trả 412 (ADR-0009); giao diện giữ bản nháp.
 - [ ] Migration có script `--idempotent` đã được đọc.
 - [ ] `docs/modules` được sinh lại nếu mô hình đổi; ADR mới nếu có quyết định kiến trúc.
 - [ ] Build, test, kiểm thử kiến trúc và quét phụ thuộc trên CI đều xanh.

@@ -225,6 +225,8 @@ public abstract class EmsDbContext : DbContext, IUnitOfWork
                     sourceType,
                     sourceId = entity.Id,
                     occurredAt = now,
+                    // Giờ hẹn xử lý (vd giờ hẹn gửi thư): Worker tính cửa sổ thử lại từ mốc này, không từ lúc tạo (A7).
+                    notBefore = domainEvent.NotBefore,
                     correlationId,
                     data = (object)domainEvent,
                 }, JsonOptions);

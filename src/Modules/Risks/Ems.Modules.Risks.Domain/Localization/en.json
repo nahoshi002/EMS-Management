@@ -34,5 +34,6 @@
   "Thời điểm xảy ra không được ở tương lai (sự cố là việc đã xảy ra – BR-RSK-01).": "The occurrence time cannot be in the future (an incident is something that has already happened – BR-RSK-01).",
   "Điểm phải từ 1 đến {0} theo thang của phiên bản tiêu chí.": "The score must be between 1 and {0} on the criteria version's scale.",
   "Đánh giá rủi ro còn lại sau khi hành động cuối cùng kết thúc trước khi chuyển theo dõi (AC15).": "Assess the residual risk after the last action ends before moving to monitoring (AC15).",
-  "Đã có liên kết này.": "This link already exists."
+  "Đã có liên kết này.": "This link already exists.",
+  "Rủi ro vượt ngưỡng chấp nhận chỉ đóng được sau khi có quyết định đã duyệt (AC15, chốt 2026-12-12).": "A risk above the acceptance threshold can be closed only after an approved decision (AC15, decided 2026-12-12)."
 }

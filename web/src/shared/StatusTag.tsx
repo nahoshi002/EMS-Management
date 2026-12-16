@@ -16,6 +16,8 @@ const COLORS: Record<string, string> = {
   Pending: 'gold',
   Pending_Approval: 'gold',
   Pending_Cancellation: 'gold',
+  Posting_Failed: 'red',
+  Unpaid: 'orange',
   Met: 'green',
   Not_Verified: 'orange',
   Missing: 'red',

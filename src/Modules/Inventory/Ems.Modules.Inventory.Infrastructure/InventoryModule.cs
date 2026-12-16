@@ -38,6 +38,7 @@ namespace Ems.Modules.Inventory.Infrastructure
             services.AddDataCorrection<Persistence.InventoryDbContext>(); // công cụ quản trị dữ liệu (ADR-0009)
             services.AddScoped<IInventoryDbContext>(sp => sp.GetRequiredService<Persistence.InventoryDbContext>());
             services.AddInventoryApplication();
+            services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, StockCountReservationShortageHandler>();
         }
 
         public void MapEndpoints(IEndpointRouteBuilder api)
@@ -195,15 +196,41 @@ namespace Ems.Modules.Inventory.Infrastructure
                     sender.SendVersionedAsync(http, v => new RecordStockCountCommand(id, v, b.Lines), ct))
                 .WithSummary("Ghi số đếm, nguyên nhân chênh lệch, dòng phát sinh (If-Match)");
             counts.MapPost("/{id:guid}/Submit", async (Guid id, SubmitStockCountRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    Accepted(http, await sender.Send(new SubmitStockCountCommand(id, b.ResultDocumentId), ct)))
-                .WithSummary("FR-INV-006 · Trình duyệt điều chỉnh qua SYS (202); duyệt → chứng từ điều chỉnh");
+                {
+                    var result = await sender.Send(new SubmitStockCountCommand(id, b.ResultDocumentId), ct);
+                    if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                    return result.Value.Workflow is { } instance
+                        ? Results.Accepted($"{Prefix}/Workflow_Instance/{instance.Id}", result.Value)
+                        : Results.Ok(result.Value);
+                })
+                .Produces<StockCountSubmissionDto>(StatusCodes.Status202Accepted)
+                .Produces<StockCountSubmissionDto>()
+                .WithSummary("FR-INV-006 · Trình duyệt điều chỉnh qua SYS (202); duyệt → chứng từ điều chỉnh. Không chênh lệch → đóng thẳng (200, C9); " +
+                             "trình lại sau lỗi ghi điều chỉnh (A9)");
+            counts.MapGet("/Reconciliation", async ([FromQuery(Name = "From")] DateOnly from, [FromQuery(Name = "To")] DateOnly to,
+                    [FromQuery(Name = "Warehouse_ID")] Guid? warehouseId, ISender sender, HttpContext http, CancellationToken ct) =>
+                    (await sender.Send(new GetStockCountReconciliationQuery(from, to, warehouseId), ct)).ToOk(http))
+                .WithSummary("C9 · Đối chiếu giá trị chênh lệch kiểm kê đã ghi điều chỉnh trong kỳ cho Tài chính (không tự ghi chứng từ)");
             counts.MapPost("/{id:guid}/Cancel", (Guid id, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new CancelStockCountCommand(id, v), ct))
-                .WithSummary("Hủy đợt đang đếm (If-Match) – không điều chỉnh tồn");
+                .WithSummary("Hủy đợt đang đếm hoặc ghi điều chỉnh lỗi (If-Match) – không điều chỉnh tồn");
         }
+    }
 
-        private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
+    /// <summary>Worker: B9 – báo giữ chỗ vượt tồn sau điều chỉnh kiểm kê (ngoài giao dịch nghiệp vụ, quy tắc 8).</summary>
+    public sealed class StockCountReservationShortageHandler(CountShortageNotifier notifier)
+        : Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler
+    {
+        public string EventType => nameof(StockCountReservationShortage);
+
+        public async Task<Ems.BuildingBlocks.Infrastructure.Outbox.OutboxHandleResult> HandleAsync(
+            Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent message, CancellationToken cancellationToken)
+        {
+            var shortage = message.ReadData<StockCountReservationShortage>();
+            if (shortage is null) return Ems.BuildingBlocks.Infrastructure.Outbox.OutboxHandleResult.Failed;
+            await notifier.NotifyAsync(shortage, cancellationToken);
+            return Ems.BuildingBlocks.Infrastructure.Outbox.OutboxHandleResult.Done;
+        }
     }
 
     internal sealed class ItemListParameters : PageQueryParameters
@@ -246,6 +273,9 @@ namespace Ems.Modules.Inventory.Infrastructure.Persistence
         public DbSet<StockBalance> StockBalances => Set<StockBalance>();
         public DbSet<StockCount> StockCounts => Set<StockCount>();
         public DbSet<StockCountLine> StockCountLines => Set<StockCountLine>();
+        public DbSet<StockCountPostingError> StockCountPostingErrors => Set<StockCountPostingError>();
+
+        public void DiscardChanges() => ChangeTracker.Clear();
 
         protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);
     }

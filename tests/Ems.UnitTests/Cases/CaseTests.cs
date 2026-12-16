@@ -14,6 +14,7 @@ using Ems.Modules.Security.Application.Users;
 using Ems.SharedKernel.Results;
 using Ems.UnitTests.Support;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Ems.UnitTests.Cases;
 
@@ -100,7 +101,7 @@ public sealed class CaseTests : IDisposable
 
     private async Task<CaseDetailDto> ResolvedAsync(Guid id)
     {
-        var instance = (await _app.Send(new SubmitCaseResolutionCommand(id, "Đã thay máy chấm công"))).Value;
+        var instance = (await _app.Send(new SubmitCaseResolutionCommand(id, V((await GetAsync(id)).RowVersion), "Đã thay máy chấm công"))).Value;
         await Decide(instance.Id, WorkflowTaskDecision.Approved);
         return await GetAsync(id);
     }
@@ -234,7 +235,7 @@ public sealed class CaseTests : IDisposable
             .Keys.Single());
 
         _app.User.UserId = _requester; // người gửi (dù có quyền) không tự thay kết luận
-        Assert.Equal("CASE_REQUESTER_CANNOT_DECIDE", (await _app.Send(new SubmitCaseResolutionCommand(item.Case.Id, "Tự xử lý xong"))).Error.Code);
+        Assert.Equal("CASE_REQUESTER_CANNOT_DECIDE", (await _app.Send(new SubmitCaseResolutionCommand(item.Case.Id, V(changed.RowVersion), "Tự xử lý xong"))).Error.Code);
     }
 
     // ---- FR-CASE-004 SLA, ưu tiên, tạm dừng (UAT-118) ----
@@ -289,7 +290,7 @@ public sealed class CaseTests : IDisposable
         await AssignAsync(id, _owner);
         Assert.Equal("CASE_NOT_RESOLVED", (await _app.Send(new CloseCaseCommand(id, V((await GetAsync(id)).RowVersion), "Xong"))).Error.Code);
 
-        var first = (await _app.Send(new SubmitCaseResolutionCommand(id, "Đã kiểm tra"))).Value;
+        var first = (await _app.Send(new SubmitCaseResolutionCommand(id, V((await GetAsync(id)).RowVersion), "Đã kiểm tra"))).Value;
         Assert.Equal("Pending_Approval", (await GetAsync(id)).Case.Status);
         await Decide(first.Id, WorkflowTaskDecision.Returned);
         Assert.Equal("In_Progress", (await GetAsync(id)).Case.Status);
@@ -394,6 +395,113 @@ public sealed class CaseTests : IDisposable
         Assert.Equal(["Retired", "Active"], after.Select(p => p.Status));
         Assert.Equal(_normal.Id, (await GetAsync(item.Case.Id)).Case.SLAPolicyId); // hồ sơ đã gán giữ phiên bản cũ
         Assert.Equal(v2.Policy.Id, (await InternalAsync()).Case.SLAPolicyId); // hồ sơ mới dùng bản mới
+    }
+
+    // ---- Rà soát luồng 2026-12-11: B4, B6, B13, C14 ----
+
+    private Task<int> RunSlaAlerts() => _app.WithScope(sp => sp.GetRequiredService<ICaseSlaAlerts>().RunAsync(CancellationToken.None));
+
+    private Task<List<string>> SlaTitles(Guid user, Guid caseId) =>
+        _app.Eml(db => db.Notifications.Where(n => n.UserId == user && n.SourceId == caseId && n.Title.Contains("SLA")).Select(n => n.Title).ToListAsync());
+
+    [Fact]
+    public async Task B6_submit_result_with_stale_row_version_returns_412_and_starts_no_workflow()
+    {
+        await SeedAsync();
+        var item = await InternalAsync();
+        byte[] stale = [9, 9];
+        await AssignAsync(item.Case.Id, _owner);
+
+        var result = await _app.Send(new SubmitCaseResolutionCommand(item.Case.Id, stale, "Đã xử lý"));
+        Assert.Equal((ErrorType.PreconditionFailed, "VERSION_MISMATCH"), (result.Error.Type, result.Error.Code));
+        Assert.Equal("In_Progress", (await GetAsync(item.Case.Id)).Case.Status);
+        Assert.False(await _app.Sys(db => db.WorkflowInstances.AnyAsync(w => w.ResourceId == item.Case.Id)));
+    }
+
+    [Fact]
+    public async Task B13_case_without_sla_policy_is_processed_and_closed_without_sla_or_alerts()
+    {
+        await SeedAsync();
+        var settings = await _app.WithScope(sp => Task.FromResult(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<CaseOptions>>().Value));
+        settings.Priorities.Add(new CasePriorityOption { Code = "Thap" }); // mức ưu tiên chưa gắn chính sách SLA
+        var item = await InternalAsync("Thap");
+        Assert.Null(item.Case.SLAPolicyId);
+        Assert.Null(item.Sla);
+        await AssignAsync(item.Case.Id, _owner);
+
+        _app.Clock.Now = _app.Clock.Now.AddDays(10);
+        Assert.Equal(0, await RunSlaAlerts());
+        var resolved = await ResolvedAsync(item.Case.Id);
+        Assert.Equal("Resolved", resolved.Case.Status);
+        Assert.Null(resolved.Sla);
+        Assert.True((await _app.Send(new CloseCaseCommand(item.Case.Id, V(resolved.RowVersion), "Đã xử lý"))).IsSuccess);
+    }
+
+    [Fact]
+    public async Task C14_sla_job_warns_owner_escalates_on_breach_once_per_stage_and_skips_paused_cases()
+    {
+        await SeedAsync();
+        var role = (await _app.Send(new Ems.Modules.Security.Application.Roles.CreateRoleCommand("SLA_LEAD", "Trực SLA"))).Value;
+        Assert.True((await _app.Send(new AssignUserRoleCommand(_coordinator, role.Id, "Company", null, null, null))).IsSuccess);
+        var settings = await _app.WithScope(sp => Task.FromResult(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<CaseOptions>>().Value));
+        settings.SlaAlerts.EscalationRoleCode = "SLA_LEAD";
+
+        var item = await InternalAsync(); // SLA-THUONG: phản hồi 60, xử lý 480 phút làm việc
+        await AssignAsync(item.Case.Id, _owner);
+        var paused = await InternalAsync();
+        var waiting = await AssignAsync(paused.Case.Id, _owner);
+        Assert.True((await _app.Send(new RequestCaseInfoCommand(paused.Case.Id, V(waiting.RowVersion), "Gửi ảnh máy"))).IsSuccess); // NV-09: tạm dừng
+
+        // Sắp quá hạn (≥ 80% hạn phản hồi): chỉ báo chủ trì.
+        _app.Clock.Now = _app.Clock.Now.AddMinutes(50);
+        Assert.True(await RunSlaAlerts() > 0);
+        Assert.Contains(await SlaTitles(_owner, item.Case.Id), t => t.Contains("sắp quá hạn phản hồi"));
+        Assert.Empty(await SlaTitles(_coordinator, item.Case.Id));
+        Assert.Empty(await SlaTitles(_owner, paused.Case.Id)); // đang tạm dừng: không nhắc
+        Assert.Equal(0, await RunSlaAlerts()); // chạy lại (hoặc Worker thứ hai) không tạo thêm
+
+        // Đã quá hạn: leo thang tới chủ trì + vai trò cấu hình, một lần cho mỗi mức.
+        _app.Clock.Now = _app.Clock.Now.AddMinutes(20);
+        Assert.True(await RunSlaAlerts() > 0);
+        Assert.Contains(await SlaTitles(_owner, item.Case.Id), t => t.Contains("đã quá hạn phản hồi"));
+        Assert.Contains(await SlaTitles(_coordinator, item.Case.Id), t => t.Contains("đã quá hạn phản hồi"));
+        Assert.Equal(0, await RunSlaAlerts());
+        Assert.Empty(await SlaTitles(_owner, paused.Case.Id));
+
+        // Tắt cảnh báo trên màn hình Cấu hình → không chạy.
+        settings.SlaAlerts.Enabled = false;
+        _app.Clock.Now = _app.Clock.Now.AddDays(5);
+        Assert.Equal(0, await RunSlaAlerts());
+    }
+
+    [Fact]
+    public async Task B4_closing_a_customer_case_queues_the_care_trigger_in_the_outbox_of_the_same_save()
+    {
+        await SeedAsync();
+        var customer = (await _app.Send(new CreateCustomerCommand(null, new NewPartnerRequest("KH21", "Công ty C", "Organization", null, null), _ownerEmployee, null,
+            false))).Value;
+        await _app.ApproveAsync("Customer", customer.Customer.Id);
+        var draft = (await _app.Send(new CreateCaseCommand(customer.Customer.Id, "Phan_Anh", "Thuong", null, "Giao hàng chậm"))).Value;
+        var id = draft.Case.Id;
+        Assert.True((await _app.Send(new ReceiveCaseCommand(id, V(draft.RowVersion)))).IsSuccess);
+        await AssignAsync(id, _owner);
+        var resolved = await ResolvedAsync(id);
+        var marker = id.ToString();
+        Assert.False(await _app.Sys(db => db.OutboxEvents.AnyAsync(e => e.Payload.Contains("\"CaseClosedForCustomer\"") && e.Payload.Contains(marker))));
+
+        Assert.True((await _app.Send(new CloseCaseCommand(id, V(resolved.RowVersion), "Đã giao bổ sung"))).IsSuccess);
+        var queued = await _app.Sys(db => db.OutboxEvents.Where(e => e.Payload.Contains("\"CaseClosedForCustomer\"") && e.Payload.Contains(marker))
+            .ToListAsync());
+        var row = Assert.Single(queued);
+        Assert.Equal("Pending", row.State);
+
+        // Worker: gọi CRM ngoài giao dịch đóng; CRM chống trùng theo hồ sơ nên chạy lại vẫn an toàn.
+        var message = new Ems.BuildingBlocks.Infrastructure.Outbox.ClaimedOutboxEvent(row.Id, row.CompanyId, row.SourceType, row.SourceId, row.Payload, row.CreatedAt,
+            row.CreatedByUserId);
+        for (var i = 0; i < 2; i++)
+            Assert.Equal(Ems.BuildingBlocks.Infrastructure.Outbox.OutboxHandleResult.Done, await _app.WithScope(sp =>
+                new Ems.Modules.Cases.Infrastructure.CaseClosedForCustomerHandler(sp.GetRequiredService<ICustomerModuleApi>())
+                    .HandleAsync(message, CancellationToken.None)));
     }
 
     public void Dispose() => _app.Dispose();

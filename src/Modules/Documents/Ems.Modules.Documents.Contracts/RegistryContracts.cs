@@ -4,15 +4,42 @@ namespace Ems.Modules.Documents.Contracts;
 
 // Hoàn thiện DOC (chốt 2026-11-14): danh mục loại, sổ văn bản đến/đi theo đơn vị + loại, giao xử lý, yêu cầu xác nhận đã đọc, tìm kiếm + hạn lưu.
 
-/// <summary><paramref name="RetentionYears"/>: trống = lưu vĩnh viễn.</summary>
-public sealed record SaveDocumentTypeRequest(string Code, string Name, string Symbol, int? RetentionYears);
+/// <summary>
+/// <paramref name="RetentionYears"/>: trống = lưu vĩnh viễn. TN-12: <paramref name="NumberMode"/> Manual (mặc định) / Auto / None,
+/// <paramref name="NumberPattern"/> bắt buộc khi Auto (vd {so}/{ky_hieu}-{co_quan}); <paramref name="ApprovalMode"/> Inherit (mặc định) / Always / Never;
+/// <paramref name="IssuerMode"/> Company (mặc định – bệnh viện) / Department (cần <paramref name="IssuerDepartmentId"/>) / Document (đơn vị của văn bản).
+/// </summary>
+public sealed record SaveDocumentTypeRequest(string Code, string Name, string Symbol, int? RetentionYears, string? NumberMode = null,
+    string? NumberPattern = null, string? ApprovalMode = null, string? IssuerMode = null, Guid? IssuerDepartmentId = null);
+
+/// <summary>TN-12: mặc định tải tệp đính kèm theo nơi đính kèm. <paramref name="Direction"/>: Incoming / Outgoing / Internal.
+/// <paramref name="NameTemplate"/>: chữ tự do + {loai} {ma_nv} {ten_nv} {ma} {ten}.</summary>
+public sealed record SaveAttachmentProfileRequest(string Context, Guid DocumentTypeId, string Direction, string NameTemplate);
+
+/// <summary>Cấu hình nơi đính kèm kèm thông tin loại (để hộp tải tệp biết cách đánh số / duyệt).</summary>
+public sealed record AttachmentProfileViewDto(DocumentAttachmentProfileDto Profile, string TypeName, string TypeSymbol, string NumberMode,
+    string ApprovalMode) : IVersionedDto
+{
+    public string RowVersion => Profile.RowVersion;
+}
+
+/// <summary>
+/// Kết quả tải tệp đính kèm (TN-12). <paramref name="Outcome"/>: Published (đã phát hành, có số nếu loại tự đánh số) / Pending_Approval (đang chờ duyệt) /
+/// Awaiting_Signature (đã duyệt, chờ ký số bắt buộc) / Approved (đã duyệt, chưa phát hành được – vd thiếu số nhập tay) / Draft (chưa trình được);
+/// <paramref name="Message"/> nêu lý do.
+/// </summary>
+public sealed record AttachmentUploadResultDto(RegistryEntryDto Entry, string Outcome, string? Message) : IVersionedDto
+{
+    public string RowVersion => Entry.RowVersion;
+}
 
 /// <summary>
 /// <paramref name="Direction"/>: Incoming / Outgoing / Internal; <paramref name="Urgency"/>: Normal / Urgent / Flash. Số nhập tay – không trùng trong sổ
 /// (loại × hướng) và năm của ngày văn bản. Văn bản đến cần số, ngày văn bản và nơi gửi.
 /// </summary>
+/// <param name="ReplacesDocumentId">LN-C15: văn bản đã phát hành mà văn bản này thay thế; phát hành văn bản này thì văn bản cũ tự chuyển Bị thay thế.</param>
 public sealed record SaveDocumentDetailRequest(Guid DepartmentId, Guid DocumentTypeId, string Direction, string? Number, DateOnly? DocumentDate,
-    DateOnly? ReceivedDate, string Urgency, string? Counterparty, string? Summary);
+    DateOnly? ReceivedDate, string Urgency, string? Counterparty, string? Summary, Guid? ReplacesDocumentId = null);
 
 /// <summary>Một dòng của sổ văn bản: văn bản, thông tin đến/đi (null = văn bản cũ chưa phân loại), tên loại/đơn vị, tệp hiện tại, việc đang xử lý.</summary>
 public sealed record RegistryEntryDto(DocumentDto Document, DocumentDetailDto? Detail, string? TypeName, string? TypeSymbol, string? DepartmentName,

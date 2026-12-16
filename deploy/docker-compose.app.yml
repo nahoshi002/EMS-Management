@@ -76,7 +76,57 @@ services:
     volumes:
       - ems-files:/data/files
 
-  # Chứng chỉ TLS tự ký cho máy thử (tạo một lần vào volume, tạo lại khi đổi EMS_TEST_HOST). UAT/production dùng chứng chỉ nội bộ thật.
+  # Bộ chạy kiểm thử tự động (Playwright) trên CSDL RIÊNG EMS_E2E – dữ liệu thử không lẫn vào CSDL EMS dùng để giới thiệu (2026-12-13).
+  # Chỉ bật khi gọi --profile e2e (lệnh "up -d" thường không chạy). Cùng SQL Server, Mailpit; kho tệp riêng. Hướng dẫn: deploy/README.md.
+  ems-api-e2e:
+    image: ems-api:${EMS_IMAGE_TAG:-local}
+    profiles: ["e2e"]
+    restart: unless-stopped
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      <<: *ems-env
+      ConnectionStrings__Ems: "Server=sqlserver,1433;Database=EMS_E2E;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Đặt MSSQL_SA_PASSWORD trong deploy/.env};TrustServerCertificate=True"
+      Crm__Survey__PublicBaseUrl: http://localhost:${EMS_E2E_WEB_PORT:-5174}/survey
+      # Playwright mở web bằng Vite ở cổng riêng (mặc định 5174) để không đụng Vite 5173 đang dùng phát triển.
+      Auth__Oidc__Clients__0__ClientId: ems-web
+      Auth__Oidc__Clients__0__RedirectUris__0: http://localhost:${EMS_E2E_WEB_PORT:-5174}/auth/callback
+      Auth__Oidc__Clients__0__PostLogoutRedirectUris__0: http://localhost:${EMS_E2E_WEB_PORT:-5174}/login
+      Email__Smtp__Host: mailpit
+      Email__Smtp__Port: "1025"
+      Email__Smtp__EnableSsl: "false"
+      Email__Smtp__FromAddress: ems-e2e@nah.local
+    volumes:
+      - ems-files-e2e:/data/files
+    ports:
+      - "${EMS_E2E_API_PORT:-5081}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  ems-worker-e2e:
+    image: ems-worker:${EMS_IMAGE_TAG:-local}
+    profiles: ["e2e"]
+    restart: unless-stopped
+    depends_on:
+      ems-api-e2e:
+        condition: service_healthy
+    environment:
+      <<: *ems-env
+      ConnectionStrings__Ems: "Server=sqlserver,1433;Database=EMS_E2E;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Đặt MSSQL_SA_PASSWORD trong deploy/.env};TrustServerCertificate=True"
+      Email__Smtp__Host: mailpit
+      Email__Smtp__Port: "1025"
+      Email__Smtp__EnableSsl: "false"
+      Email__Smtp__FromAddress: ems-e2e@nah.local
+    volumes:
+      - ems-files-e2e:/data/files
+
+  # Chứng chỉ TLS tự ký cho máy thử (tạo một lần vào volume, tạo lại khi đổi EMS_TEST_HOST; ems-web tự nạp lại trong khoảng 30 giây).
+  # UAT/production dùng chứng chỉ nội bộ thật.
   ems-test-cert:
     image: alpine:3.20
     environment:
@@ -113,12 +163,30 @@ services:
     environment:
       EMS_SERVER_NAME: _
       EMS_API_UPSTREAM: http://ems-api:8080
+      EMS_PUBLIC_HTTPS_PORT: ${EMS_WEB_HTTPS_PORT:-8443}
     ports:
       - "${EMS_WEB_HTTP_PORT:-8080}:8080"     # chỉ chuyển hướng sang HTTPS
       - "${EMS_WEB_HTTPS_PORT:-8443}:8443"
     volumes:
       - ems-test-certs:/etc/nginx/certs:ro
 
+  # App điện thoại qua Expo Go (profile "mobile"): docker compose ... --profile mobile up -d --build ems-mobile
+  # iPhone/Android cùng Wi-Fi mở Expo Go → exp://${EMS_TEST_HOST}:8081; màn đăng nhập nhập máy chủ ${EMS_TEST_HOST}:5080 (API ở trên).
+  # Tường lửa Windows phải mở cổng 8081 và 5080 cho mạng Private (việc của quản trị máy).
+  ems-mobile:
+    profiles: ["mobile"]
+    build:
+      context: ../mobile
+      dockerfile: Dockerfile.expo
+    image: ems-mobile-expo:${EMS_IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      # Địa chỉ Metro ghi vào manifest gửi cho Expo Go – phải là IP LAN của máy, không phải IP trong mạng Docker.
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${EMS_TEST_HOST:-localhost}
+    ports:
+      - "8081:8081"   # cố định: Metro ghi cổng 8081 vào manifest cho Expo Go
+
 volumes:
+  ems-files-e2e:
   ems-files:
   ems-test-certs:

@@ -996,6 +996,82 @@ namespace Ems.Modules.HumanResource.Infrastructure.Persistence.Migrations
                     b.ToTable("Employee_Evaluation", "Human_Resource");
                 });
 
+            modelBuilder.Entity("Ems.Modules.HumanResource.Domain.EmployeeHiringTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_Hiring_Task_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Employee_Hiring_Task_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_Hiring_Task_Created_By_User_ID");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("Employee_Hiring_Task_Due_Date");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_ID");
+
+                    b.Property<Guid?>("EvidenceDocumentId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Evidence_Document_ID");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Owner_User_ID");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Employee_Hiring_Task_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Employee_Hiring_Task_Status");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Employee_Hiring_Task_Type");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Employee_Hiring_Task_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_Hiring_Task_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvidenceDocumentId");
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("CompanyId", "EmployeeId", "Type")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "OwnerUserId", "Status");
+
+                    b.ToTable("Employee_Hiring_Task", "Human_Resource");
+                });
+
             modelBuilder.Entity("Ems.Modules.HumanResource.Domain.EmployeeIdentityCheck", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1265,6 +1341,67 @@ namespace Ems.Modules.HumanResource.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId", "EmployeeId");
 
                     b.ToTable("Employee_Probation", "Human_Resource");
+                });
+
+            modelBuilder.Entity("Ems.Modules.HumanResource.Domain.OffboardingClosure", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Offboarding_Closure_ID");
+
+                    b.Property<DateTimeOffset>("ClosedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Offboarding_Closure_Closed_At");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Offboarding_Closure_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Offboarding_Closure_Created_By_User_ID");
+
+                    b.Property<Guid>("EmployeeDecisionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_Decision_ID");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_ID");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("Offboarding_Closure_Note");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Offboarding_Closure_Row_Version");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Offboarding_Closure_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Offboarding_Closure_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "EmployeeDecisionId")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "EmployeeId");
+
+                    b.ToTable("Offboarding_Closure", "Human_Resource");
                 });
 
             modelBuilder.Entity("Ems.Modules.HumanResource.Domain.OffboardingTask", b =>
@@ -1596,6 +1733,16 @@ namespace Ems.Modules.HumanResource.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Ems.Modules.HumanResource.Domain.EmployeeHiringTask", b =>
+                {
+                    b.HasOne("Ems.Modules.HumanResource.Domain.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "EmployeeId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ems.Modules.HumanResource.Domain.EmployeeIdentityCheck", b =>
                 {
                     b.HasOne("Ems.Modules.HumanResource.Domain.EmployeeChangeRequest", null)
@@ -1636,6 +1783,23 @@ namespace Ems.Modules.HumanResource.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CompanyId", "EmployeeEvaluationId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Ems.Modules.HumanResource.Domain.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "EmployeeId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.HumanResource.Domain.OffboardingClosure", b =>
+                {
+                    b.HasOne("Ems.Modules.HumanResource.Domain.EmployeeDecision", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "EmployeeDecisionId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
 
                     b.HasOne("Ems.Modules.HumanResource.Domain.Employee", null)
                         .WithMany()

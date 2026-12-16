@@ -85,6 +85,16 @@ public sealed partial class MaintenanceRequest
         };
     }
 
+    /// <summary>C11: hồ sơ xử lý giấy bị từ chối – Worker báo Quản lý thiết bị.</summary>
+    public void RaiseRecertificationOpened(Guid certificateId, string certificateNumber) =>
+        Raise(new RecertificationRequested(Id, EquipmentId, certificateId, certificateNumber));
+
+    /// <summary>C10: báo hỏng → báo người đã đặt lịch dùng thiết bị (lịch chưa kết thúc).</summary>
+    public void RaiseBookingHoldersAlert(IReadOnlyList<EquipmentBookingHolder> holders)
+    {
+        if (holders.Count > 0) Raise(new EquipmentBookingsAffected(EquipmentId, "Breakdown_Reported", Id, holders, null));
+    }
+
     /// <summary>Yêu cầu còn giữ thiết bị ở trạng thái dừng: báo hỏng chưa xử lý xong, hoặc đang thực hiện.</summary>
     public bool KeepsEquipmentStopped =>
         Status == MaintenanceRequestStatus.In_Progress
@@ -156,4 +166,40 @@ public sealed partial class EquipmentBooking
     public void Complete() => Status = Transitions.Move(Status, EquipmentBookingStatus.Completed);
 
     public void Cancel() => Status = Transitions.Move(Status, EquipmentBookingStatus.Cancelled);
+}
+
+/// <summary>Lịch dùng chưa kết thúc bị ảnh hưởng và người đặt (C10).</summary>
+public sealed record EquipmentBookingHolder(Guid BookingId, Guid RequestedByUserId, DateTimeOffset StartAt, DateTimeOffset EndAt);
+
+/// <summary>
+/// C10 (chốt 2026-12-12): thu hồi giấy kiểm định (<c>Certificate_Revoked</c>) hoặc báo hỏng (<c>Breakdown_Reported</c>) → Worker báo người đã đặt lịch.
+/// Lịch không tự hủy: lúc bắt đầu vẫn đánh giá lại và bị chặn (SQ06, UAT-X-006/008).
+/// </summary>
+public sealed record EquipmentBookingsAffected(Guid EquipmentId, string Cause, Guid CauseId, IReadOnlyList<EquipmentBookingHolder> Holders, string? Reason)
+    : DomainEvent
+{
+    public override string? DeduplicationKey => $"{nameof(EquipmentBookingsAffected)}:{Cause}:{CauseId:N}";
+}
+
+/// <summary>C11: đã mở hồ sơ xử lý (Maintenance_Request loại Recertification) cho giấy bị từ chối/không chấp nhận.</summary>
+public sealed record RecertificationRequested(Guid MaintenanceRequestId, Guid EquipmentId, Guid CertificateId, string CertificateNumber) : DomainEvent
+{
+    public override string? DeduplicationKey => $"{nameof(RecertificationRequested)}:{MaintenanceRequestId:N}";
+}
+
+/// <summary>Nguồn phát sinh hồ sơ thiết bị (C8, liên kết đa loại không FK – AGENTS.md quy tắc 11). Chỉ thêm.</summary>
+public sealed partial class EquipmentOrigin : IAppendOnly
+{
+    public const string GoodsReceiptLine = "Goods_Receipt_Line";
+
+    public static EquipmentOrigin Create(Guid companyId, Guid equipmentId, string sourceType, Guid sourceId, int sequence, Guid? referenceId) =>
+        new()
+        {
+            CompanyId = Guard.Required(companyId, "companyId"),
+            EquipmentId = Guard.Required(equipmentId, "equipmentId"),
+            SourceType = Guard.Required(sourceType, "sourceType", 80),
+            SourceId = Guard.Required(sourceId, "sourceId"),
+            Sequence = sequence,
+            ReferenceId = referenceId,
+        };
 }

@@ -57,7 +57,8 @@ public sealed class EmailDispatcher(
         if (message.Status == EmailMessageStatus.Sending)
         {
             message.MarkUnknown();
-            db.EmailAttempts.Add(EmailAttempt.Create(message.CompanyId, message.Id, attempts, now, EmailAttemptResult.Unknown, null,
+            // B12: lần gửi bị gián đoạn chưa có dòng Email_Attempt nào → số lần thử kế tiếp (trước đây dùng lại số của lần trước → trùng số).
+            db.EmailAttempts.Add(EmailAttempt.Create(message.CompanyId, message.Id, attempts + 1, now, EmailAttemptResult.Unknown, null,
                 "Tiến trình gửi bị gián đoạn sau khi bắt đầu gửi; chưa biết dịch vụ đã nhận hay chưa."));
             await db.SaveChangesAsync(cancellationToken);
             return DispatchOutcome.NeedsReconciliation;
@@ -101,6 +102,22 @@ public sealed class EmailDispatcher(
         // FR-CRM-006: thư tới người liên hệ CRM (không phải gửi thử) được nhận → CRM ghi tương tác Email.
         var contactId = recipient.Status == EmailRecipientStatus.Test ? null : recipient.ContactId;
         return await FinishAsync(message, campaign, number, result, cancellationToken, contactId);
+    }
+
+    /// <summary>
+    /// A7, SQ08: Worker hết cửa sổ thử lại cho thư này → thư chờ gửi/chờ thử lại thành Failed, thư đang gửi dở thành Unknown (chờ đối soát); không gọi dịch vụ
+    /// email, không tự gửi lại. Sau đó đợt gửi hoàn tất được nếu không còn thư mở. Trả true nếu đổi trạng thái thư.
+    /// </summary>
+    public async Task<bool> GiveUpAsync(Guid messageId, CancellationToken cancellationToken)
+    {
+        var message = await db.EmailMessages.FirstOrDefaultAsync(m => m.Id == messageId, cancellationToken);
+        if (message is null || !message.GiveUp()) return false;
+        logger.LogWarning("Thư {MessageId} hết cửa sổ thử lại; chuyển {Status}.", message.Id, message.Status);
+        db.RecordAccess("Email_Message", message.Id, "Retry_Exhausted", new { status = message.Status.ToString() });
+        await db.SaveChangesAsync(cancellationToken);
+        var campaign = await db.EmailCampaigns.FirstAsync(c => c.Id == message.EmailCampaignId, cancellationToken);
+        await CampaignCompletion.TryCompleteAsync(db, campaign, cancellationToken);
+        return true;
     }
 
     private async Task<DispatchOutcome> FinishAsync(EmailMessage message, EmailCampaign campaign, int number, EmailSendResult result,

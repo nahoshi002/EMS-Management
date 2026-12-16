@@ -15,8 +15,11 @@ FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 # Mẫu cấu hình: entrypoint của image nginx thay biến ${EMS_*} rồi ghi vào /etc/nginx/conf.d khi khởi động.
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+# Tự nạp lại nginx khi chứng chỉ trong /etc/nginx/certs đổi (entrypoint của image nginx chạy mọi script trong /docker-entrypoint.d).
+COPY --chmod=755 nginx/40-reload-on-cert-change.sh /docker-entrypoint.d/40-reload-on-cert-change.sh
 COPY --from=build /web/dist /usr/share/nginx/html
 ENV EMS_API_UPSTREAM=http://ems-api:8080 \
     EMS_SERVER_NAME=_ \
+    EMS_PUBLIC_HTTPS_PORT=443 \
     NGINX_ENVSUBST_FILTER=^EMS_
 EXPOSE 8080 8443

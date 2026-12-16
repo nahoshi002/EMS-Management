@@ -38,6 +38,7 @@ const MySigningPage = lazy(() => import('@/features/self/MySigningPage').then((m
 const CertificatesPage = lazy(() => import('@/features/eqc/CertificatesPage').then((m) => ({ default: m.CertificatesPage })));
 const RequirementsPage = lazy(() => import('@/features/eqc/RequirementsPage').then((m) => ({ default: m.RequirementsPage })));
 const EvaluationsPage = lazy(() => import('@/features/hr/EvaluationsPage').then((m) => ({ default: m.EvaluationsPage })));
+const MyHiringTasksPage = lazy(() => import('@/features/hr/HiringTasks').then((m) => ({ default: m.MyHiringTasksPage })));
 const ProbationsPage = lazy(() => import('@/features/hr/ProbationsPage').then((m) => ({ default: m.ProbationsPage })));
 const ChangeRequestsPage = lazy(() => import('@/features/self/SelfPages').then((m) => ({ default: m.ChangeRequestsPage })));
 const MyProfilePage = lazy(() => import('@/features/self/SelfPages').then((m) => ({ default: m.MyProfilePage })));
@@ -179,6 +180,8 @@ export const routes: RouteObject[] = [
       { path: 'doc/report', element: guard([P.document.report], <DocumentReportPage />) },
       { path: 'hr/evaluations', element: guard([P.evaluation.read, P.evaluation.manage], <EvaluationsPage />) },
       { path: 'hr/probations', element: guard([P.probation.read, P.probation.manage], <ProbationsPage />) },
+      // C2: việc tiếp nhận của tôi – người phụ trách là tài khoản có quyền cấp tài khoản / giao thiết bị / ghi danh đào tạo, hoặc người lập hồ sơ.
+      { path: 'hr/hiring-tasks', element: <MyHiringTasksPage /> },
       { path: 'hr/change-requests', element: guard([P.employee.read], <ChangeRequestsPage />) },
       { path: 'me/profile', element: <MyProfilePage /> },
       { path: 'me/signing', element: <MySigningPage /> },

@@ -44,7 +44,9 @@ public static class SettingCatalog
         ("Bản đồ (Google Maps)", "Bản đồ vùng chấm công và lượt chấm GPS trên web và app."),
         ("Khảo sát hài lòng", "Đường dẫn khảo sát công khai gửi khách hàng."),
         ("Thông báo trong EMS", "Dọn thông báo đã đọc."),
+        ("Cảnh báo SLA hồ sơ", "Worker nhắc chủ trì khi hồ sơ yêu cầu/khiếu nại sắp quá hạn SLA và leo thang khi đã quá hạn (chốt 2026-12-12). Hồ sơ đang tạm dừng SLA không bị nhắc."),
         ("Xuất / nhập tệp", "Giới hạn xuất danh sách, nhập dữ liệu hàng loạt."),
+        ("Trợ lý AI", "Khung chat hỏi đáp cho mọi nhân viên, dùng Claude API của Anthropic (chốt 2026-12-10): trả lời cách dùng EMS theo tài liệu hướng dẫn và tra việc của chính người hỏi bằng công cụ CHỈ ĐỌC, theo đúng quyền của người đó. Không gửi lương, CCCD, tài khoản ngân hàng, dữ liệu sinh trắc. Câu hỏi được gửi tới máy chủ Anthropic (nước ngoài)."),
     ];
 
     public static readonly IReadOnlyList<SettingDefinition> All =
@@ -58,7 +60,8 @@ public static class SettingCatalog
 
         new("Reports:ParentOrganization", "Văn bản báo cáo", "Cơ quan chủ quản", SettingKind.Text, "Dòng trên tên bệnh viện, vd SỞ Y TẾ … (trống = không in)."),
         new("Reports:OrganizationName", "Văn bản báo cáo", "Tên cơ quan ban hành", SettingKind.Text, "Trống = tên công ty trong EMS."),
-        new("Reports:OrganizationAbbreviation", "Văn bản báo cáo", "Chữ viết tắt trong ký hiệu", SettingKind.Text, "Vd BV → Số: …/BC-BV."),
+        new("Reports:OrganizationAbbreviation", "Văn bản báo cáo", "Chữ viết tắt trong ký hiệu", SettingKind.Text,
+            "Vd BVHN → Số: …/BC-BVHN. Cũng là {co_quan} trong số văn bản tự động của loại văn bản do bệnh viện ban hành (vd 12/QĐ-BVHN)."),
         new("Reports:Place", "Văn bản báo cáo", "Địa danh", SettingKind.Text, "Ghi trước ngày tháng, vd Hà Nội."),
         new("Reports:SignerAuthority", "Văn bản báo cáo", "Thẩm quyền ký", SettingKind.Text, "Vd KT. GIÁM ĐỐC, TL. GIÁM ĐỐC; trống = thủ trưởng ký trực tiếp."),
         new("Reports:SignerTitle", "Văn bản báo cáo", "Chức vụ người ký", SettingKind.Text, null, "GIÁM ĐỐC"),
@@ -108,6 +111,12 @@ public static class SettingCatalog
         new("Attendance:TimeClock:OfflineAfterMinutes", "Máy chấm công", "Báo mất kết nối sau (phút)", SettingKind.Number, null, "30", Min: 5, Max: 1440),
         new("Attendance:TimeClock:MonitorEnabled", "Máy chấm công", "Theo dõi máy mất kết nối", SettingKind.Boolean, null, "true"),
 
+        new("Attendance:AdjacentShiftGapMinutes", "Phân ca", "Ca sát nhau khi cách không quá (phút)", SettingKind.Number,
+            "Ca chính và ca làm thêm/trực cách nhau không quá số phút này: một lượt chấm ở giữa dùng chung làm giờ ra ca trước và giờ vào ca sau; hai lượt thì lượt sớm là giờ ra, lượt muộn là giờ vào.", "30", Min: 0, Max: 240),
+
+        new("Attendance:MobilePunch:AllowOutsideZone", "Chấm công điện thoại", "Cho phép chấm công ngoài vùng (chờ duyệt)", SettingKind.Boolean,
+            "Tắt (mặc định): lượt ngoài vùng, vị trí giả lập hoặc không lấy được vị trí bị từ chối ngay trên app. Bật: lượt vẫn được ghi và chờ quản lý duyệt. Lượt trong vùng luôn được nhận ngay.", "false"),
+
         new("Attendance:FacePunch:Enabled", "Chấm công khuôn mặt", "Chấm công bằng khuôn mặt", SettingKind.Boolean,
             "Bật: mọi lượt chấm trên app phải kèm ảnh khuôn mặt; người chưa có mẫu khuôn mặt được duyệt → lượt chờ duyệt (chưa đăng ký mặt).", "false"),
         new("Attendance:FacePunch:ThresholdPermille", "Chấm công khuôn mặt", "Ngưỡng giống (phần nghìn)", SettingKind.Number,
@@ -128,6 +137,20 @@ public static class SettingCatalog
 
         new("Exports:MaxRows", "Xuất / nhập tệp", "Số dòng xuất tối đa", SettingKind.Number, null, "50000", Min: 100, Max: 500000),
         new("Imports:MaxRows", "Xuất / nhập tệp", "Số dòng nhập tối đa mỗi tệp", SettingKind.Number, null, "10000", Min: 10, Max: 200000),
+
+        new("Case:SlaAlerts:Enabled", "Cảnh báo SLA hồ sơ", "Bật cảnh báo SLA", SettingKind.Boolean, null, "true"),
+        new("Case:SlaAlerts:WarningPercent", "Cảnh báo SLA hồ sơ", "Nhắc sắp quá hạn khi đã dùng (%) thời hạn", SettingKind.Number,
+            "Tính trên phút làm việc của chính sách SLA, áp dụng cho cả hạn phản hồi và hạn xử lý.", "80", Min: 1, Max: 99),
+        new("Case:SlaAlerts:EscalationRoleCode", "Cảnh báo SLA hồ sơ", "Vai trò nhận leo thang khi quá hạn", SettingKind.Text,
+            "Mã vai trò (vd CASE, MAN). Người chủ trì luôn được báo; trống = chỉ báo chủ trì.", "CASE"),
+        new("Case:SlaAlerts:IntervalMinutes", "Cảnh báo SLA hồ sơ", "Chu kỳ kiểm tra (phút)", SettingKind.Number, null, "15", Min: 1, Max: 1440),
+        new(Assistant.AssistantSettings.Enabled, "Trợ lý AI", "Bật trợ lý AI", SettingKind.Boolean, "Tắt hoặc chưa có khóa API thì nút trợ lý bị ẩn với mọi người.", "false"),
+        new(Assistant.AssistantSettings.ApiKey, "Trợ lý AI", "Khóa API Claude (Anthropic)", SettingKind.Secret,
+            "Tạo ở console.anthropic.com (tài khoản của bệnh viện). Có thể đặt bằng biến môi trường Assistant__ApiKey thay cho màn hình."),
+        new(Assistant.AssistantSettings.Model, "Trợ lý AI", "Mô hình", SettingKind.Select,
+            "claude-opus-5-5 = mạnh nhất (mặc định); claude-sonnet-5-5 = nhanh, rẻ hơn khoảng một nửa; claude-haiku-5-5 = rẻ nhất.", Assistant.AssistantSettings.DefaultModel,
+            [.. Assistant.AssistantSettings.Models]),
+        new(Assistant.AssistantSettings.DailyLimit, "Trợ lý AI", "Số câu hỏi mỗi người mỗi ngày", SettingKind.Number, "Tính theo ngày giờ Việt Nam.", "50", Min: 1, Max: 1000),
     ];
 
     /// <summary>Nhãn tham số theo ngân hàng – viết nguyên văn để bộ dịch (ADR-0013) tra được bản tiếng Anh.</summary>

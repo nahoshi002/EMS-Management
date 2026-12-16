@@ -340,6 +340,9 @@ sudo chown 101 /etc/ems/certs/tls.key && sudo chmod 400 /etc/ems/certs/tls.key  
 sudo chmod 644 /etc/ems/certs/tls.crt
 ```
 
+Khi gia hạn hoặc thay chứng chỉ, chỉ cần chép đè `tls.crt`/`tls.key` (giữ quyền như trên): ems-web tự nạp lại nginx trong khoảng 30 giây
+(biến `EMS_CERT_RELOAD_INTERVAL`, `0` = tắt), không cần khởi động lại container. Chứng chỉ mới lỗi thì nginx giữ chứng chỉ cũ và ghi lỗi vào log ems-web.
+
 **Token OIDC** (một lần, theo `deploy/README.md`):
 
 ```bash
@@ -431,6 +434,8 @@ NODE_EXTRA_CA_CERTS=/duong/dan/ca-noi-bo.pem node tools/uat/check-remote.mjs htt
 
 `/health/ready` trả **Degraded** khi thiếu mô hình nhận diện khuôn mặt (ADR-0014): image Docker đã có sẵn ở `/app/face-models`; cài không Docker thì chạy
 `tools/face-models/download.sh <thư mục>` (Windows: `download.ps1 -Target`) rồi đặt `Face__ModelPath`. API vẫn chạy; chỉ chấm công khuôn mặt và đăng ký mặt báo lỗi.
+Nhật ký API có `Unable to load shared library 'OpenCvSharpExtern'` nghĩa là máy thiếu thư viện hệ thống của OpenCV: image `ems-api` dựng trước
+ngày 15/12/2026 phải dựng lại; cài không Docker trên Ubuntu 24.04 thì `apt install libgtk-3-0t64 libatomic1 libfreetype6 libharfbuzz0b libdrm2 libx11-6`.
 
 Giám sát: theo dõi `/health/ready` mỗi phút bằng công cụ bệnh viện đang dùng (Zabbix, PRTG...), chưa có thì dựng Uptime Kuma (VH-05).
 
@@ -1064,7 +1069,7 @@ Ghi đủ vào biên bản; **không** ghi giá trị bí mật vào tài liệu
 | App không nhận thông báo đẩy | `Push__Mode` chưa đặt; Worker không ra được `exp.host`; bản build thiếu `projectId`; Expo Go trên Android | Kiểm từng điểm; trong app vẫn xem được thông báo |
 | Tải lên văn bản báo 413 | Tệp > 25 MB (giới hạn yêu cầu 30 MB) | Giảm kích thước tệp |
 | Lỗi 429 ở trang đăng nhập/khảo sát | Vượt 10 yêu cầu/giây mỗi IP (nginx) | Chờ; kiểm có công cụ dò quét không |
-| Xuất PDF lỗi "Không tìm thấy phông TTF có tiếng Việt" | Chạy ngoài image Docker, máy thiếu phông | Đặt `Documents__Pdf__SerifRegularFontPath`... (mục 4.3.9); Linux: cài `fonts-liberation` |
+| Xuất PDF lỗi "Không tìm thấy phông TTF có tiếng Việt" | Chạy ngoài image Docker, máy thiếu phông; image ems-worker dựng trước 2026-12-13 (chưa có phông – dựng lại) | Đặt `Documents__Pdf__SerifRegularFontPath`... (mục 4.3.9); Linux: cài `fonts-liberation` |
 | Không ghi được tệp, lỗi quyền | uid 1654 (hoặc tài khoản dịch vụ Windows) không có quyền trên `EMS_FILES_DIR` / `.incoming` | Cấp quyền tạo/ghi; `.incoming` cần cả xóa |
 | Máy chấm công "Mất kết nối" | Sai địa chỉ ADMS (phải HTTP cổng 80), tường lửa, IP máy không nằm trong dải được phép | Kiểm cấu hình máy, Nhật ký đồng bộ trên EMS; với tải lượt: mở TCP 4370 |
 | Máy chấm công bị từ chối dù đúng IP (Windows/IIS) | ARR ghép cổng vào `X-Forwarded-For` | `includePortInXForwardedFor=False` (mục 4.3.2) |

@@ -65,9 +65,12 @@ internal sealed class LeavePolicy(ITimeDbContext db, IOptions<TimeOptions> optio
     {
         var dates = AttendanceEngine.DatesTouched(from, to);
         var (first, last) = (dates[0], dates[^1]);
+        // Ca làm thêm (chốt 2026-12-11) không tính vào số ngày nghỉ.
+        var overtimeShifts = db.WorkShiftSettings.Where(k => k.Kind == WorkShiftSettingKind.Overtime).Select(k => k.WorkShiftId);
         var shifts = await (from a in db.ShiftAssignments.AsNoTracking()
                             join s in db.WorkShifts.AsNoTracking() on a.WorkShiftId equals s.Id
                             where a.EmployeeId == employeeId && a.Status == ShiftAssignmentStatus.Planned && a.WorkDate >= first && a.WorkDate <= last
+                                  && !overtimeShifts.Contains(s.Id)
                             select new { a.WorkDate, s }).ToListAsync(cancellationToken);
         return AttendanceCalculator.LeaveDays(from, to, shifts.Select(x => x.s.WindowOn(x.WorkDate)));
     }

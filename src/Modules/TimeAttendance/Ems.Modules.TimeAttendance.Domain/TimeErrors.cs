@@ -3,6 +3,12 @@ using Ems.SharedKernel.Results;
 namespace Ems.Modules.TimeAttendance.Domain;
 
 /// <summary>Lỗi nghiệp vụ TIME (mã ổn định, dẫn FR/BR).</summary>
+/// <summary>Giới hạn bảng công theo khoảng ngày (2026-12-11).</summary>
+public static class AttendanceGridLimits
+{
+    public const int MaxDays = 62;
+}
+
 public static class TimeErrors
 {
     private static Dictionary<string, string[]> Field(string field, string message) => new() { [field] = [message] };
@@ -20,7 +26,23 @@ public static class TimeErrors
         "Ca đã được phân cho nhân viên: không đổi giờ, nghỉ giữa ca hay loại ca – tạo mã ca mới để kết quả tính công cũ không đổi (BR-TIME-01).");
 
     public static readonly Error ShiftAssignmentExists = Error.Conflict("TIME_SHIFT_ASSIGNMENT_EXISTS",
-        "Nhân viên đã có ca trong ngày này; hủy phân ca cũ trước khi phân ca khác.");
+        "Nhân viên đã có ca chính trong ngày này; hủy phân ca cũ trước khi phân ca khác (ca làm thêm/trực thì phân thêm được).");
+
+    /// <summary>Chốt 2026-12-11: ca bổ sung (làm thêm/trực) không được chồng giờ với ca khác của cùng nhân viên.</summary>
+    public static readonly Error ShiftOverlap = Error.Conflict("TIME_SHIFT_OVERLAP",
+        "Ca mới chồng giờ với ca khác đã phân cho nhân viên này.");
+
+    public static readonly Error WorkScheduleOverlap = Error.Conflict("TIME_WORK_SCHEDULE_OVERLAP",
+        "Nhân viên đã có lịch làm việc cố định trùng khoảng hiệu lực; kết thúc lịch cũ trước.");
+
+    public static readonly Error WorkScheduleEnded = Error.Conflict("TIME_WORK_SCHEDULE_ENDED", "Lịch làm việc đã kết thúc.");
+
+    public static readonly Error WorkScheduleEndInvalid = Error.Validation("TIME_WORK_SCHEDULE_END_INVALID",
+        "Ngày kết thúc không được trước ngày bắt đầu áp dụng.", Field("to", "Ngày kết thúc không hợp lệ."));
+
+    /// <summary>Bảng công theo khoảng ngày (2026-12-11): cần từ ngày – đến ngày, tối đa <see cref="AttendanceGridLimits.MaxDays"/> ngày.</summary>
+    public static readonly Error GridRangeInvalid = Error.Validation("TIME_GRID_RANGE_INVALID",
+        "Chọn kỳ công hoặc khoảng ngày (từ ngày – đến ngày, đến ngày không trước từ ngày, tối đa 62 ngày).", Field("to", "Không hợp lệ."));
 
     public static readonly Error PeriodOverlap = Error.Conflict("TIME_PERIOD_OVERLAP", "Khoảng ngày trùng với kỳ công khác.");
 
@@ -31,7 +53,11 @@ public static class TimeErrors
     public static readonly Error PeriodNotOpen = Error.Conflict("TIME_PERIOD_NOT_OPEN",
         "Kỳ công đã khóa: điều chỉnh cần mở khóa có quyền (tạo phiên bản mới) (FR-TIME-007).");
 
-    public static readonly Error NoOpenPeriod = Error.BusinessRule("TIME_NO_OPEN_PERIOD", "Ngày công không thuộc kỳ công đang mở nào.");
+    /// <summary>Rà soát B1: khóa/mở khóa kỳ công cần phạm vi toàn công ty.</summary>
+    public static readonly Error CompanyScopeRequired = Error.Forbidden("TIME_COMPANY_SCOPE_REQUIRED",
+        "Khóa hoặc mở khóa kỳ công tác động công của toàn công ty: cần quyền phạm vi toàn công ty.");
+
+    public static readonly Error NoOpenPeriod =Error.BusinessRule("TIME_NO_OPEN_PERIOD", "Ngày công không thuộc kỳ công đang mở nào.");
 
     /// <summary>API-TIME-07: khóa kỳ có kiểm tra điều kiện.</summary>
     public static Error PeriodNotReady(IReadOnlyDictionary<string, string[]> pending) => new("TIME_PERIOD_NOT_READY",

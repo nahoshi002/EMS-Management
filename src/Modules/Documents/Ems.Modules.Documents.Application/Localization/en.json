@@ -33,6 +33,8 @@
   "Tải tệp gốc của phiên bản văn bản.": "Download the original file of a document version.",
   "Tải tệp văn bản": "Download document files",
   "Văn bản {0} – {1} hết hạn lưu ({2:dd/MM/yyyy}), đã chuyển lưu trữ": "Document {0} – {1} reached the end of its retention period ({2:dd/MM/yyyy}) and was archived",
+  "Văn bản {0}: {1} đã phát hành": "Document {0}: {1} has been published",
+  "Văn bản {0}: {1} đã phát hành, thay thế văn bản {2}": "Document {0}: {1} has been published, replacing document {2}",
   "Văn bản đã liên kết với hồ sơ này.": "The document is already linked to this record.",
   "Xem ai đã đọc/xác nhận văn bản.": "See who has read/confirmed documents.",
   "Xem báo cáo văn bản": "View document report",

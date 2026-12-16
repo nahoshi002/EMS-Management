@@ -20,7 +20,7 @@
       // (chốt 2026-11-28: lãnh đạo đơn vị xác định theo chức danh Trưởng/Phó) được sinh phần lặp lại.
       "module": "Organization",
       "schema": "Organization",
-      "entities": [ "Branch_Manager", "Position_Leadership" ]
+      "entities": [ "Branch_Manager", "Position_Leadership", "Organization_Change_Plan" ]
     },
     {
       "module": "HumanResource",
@@ -29,7 +29,7 @@
       "entities": [ "Employee", "Employee_Assignment", "Employee_Contract", "Employee_Decision", "Employee_Evaluation", "Offboarding_Task",
         "Credential_Type", "Employee_Credential", "Position_Requirement", "Employee_Credential_Verification", "Employee_Credential_Renewal",
         "Employee_Probation", "Onboarding_Task", "Employee_Change_Request", "Employee_Photo", "Employee_Identity_Check",
-        "Employee_Bank_Account" ],
+        "Employee_Bank_Account", "Employee_Hiring_Task", "Offboarding_Closure" ],
       // FR-CER-004: mỗi phiên bản yêu cầu của vị trí gồm nhiều loại chứng chỉ.
       "versionScope": { "Position_Requirement": [ "Position_ID", "Credential_Type_ID" ] }
     },
@@ -37,7 +37,7 @@
       // Thư mục/namespace "Documents" (số nhiều) vì namespace Ems.Modules.Document trùng tên class Document; schema SQL vẫn là Document.
       "module": "Documents",
       "schema": "Document",
-      "entities": [ "Document", "Document_Version", "Document_Link", "Document_Read", "Document_Type", "Document_Detail", "Document_Assignment", "Document_Read_Requirement" ]
+      "entities": [ "Document", "Document_Version", "Document_Link", "Document_Read", "Document_Type", "Document_Detail", "Document_Assignment", "Document_Read_Requirement", "Document_Attachment_Profile" ]
     },
     {
       // SYS – quy trình duyệt dùng chung. Audit_Log (cũng ở schema Platform) do SharedDbContext sở hữu.
@@ -51,7 +51,7 @@
       "schema": "Asset",
       "entities": [ "Equipment_Type", "Equipment", "Equipment_Assignment", "Maintenance_Request", "Equipment_Booking",
         "Equipment_Requirement", "Equipment_Certificate", "Equipment_Certificate_Scope", "Equipment_Certificate_Document",
-        "Equipment_Eligibility_Log" ]
+        "Equipment_Eligibility_Log", "Equipment_Origin" ]
     },
     {
       // EML – email và thông báo. Outbox_Event (cùng schema) do BuildingBlocks/SharedDbContext sở hữu từ GĐ 1.
@@ -66,7 +66,7 @@
       "schema": "Attendance",
       "entities": [ "Work_Shift", "Shift_Assignment", "Attendance_Raw", "Attendance", "Attendance_Adjustment", "Leave_Request", "Attendance_Period",
         "Time_Clock_Device", "Time_Clock_Batch", "Time_Clock_Enrollment", "Work_Shift_Setting", "Rotation_Pattern", "Staffing_Requirement", "Roster",
-        "Roster_Entry", "Shift_Swap_Request", "Attendance_Geofence", "Mobile_Punch",
+        "Roster_Entry", "Shift_Swap_Request", "Attendance_Geofence", "Mobile_Punch", "Work_Schedule", "Attendance_Extra_Shift",
         "Employee_Face_Profile", "Biometric_Consent", "Face_Challenge", "Mobile_Punch_Face" ]
     },
     {
@@ -74,7 +74,7 @@
       "module": "Payroll",
       "schema": "Payroll",
       "entities": [ "Salary_Policy", "Payroll_Period", "Payroll_Line", "Payroll_Adjustment", "Payment_Batch", "Bank_File_Template", "Payment_Batch_File",
-        "Bank_Transfer_Order", "Bank_Transfer_Line" ]
+        "Bank_Transfer_Order", "Bank_Transfer_Line", "Payment_Batch_Line" ]
     },
     {
       // PUR – đối tác dùng chung + mua sắm (chốt 2026-11-11: đủ 11 bảng; Item/Stock_Movement/Project để trống tới khi có INV/PRJ).
@@ -96,7 +96,7 @@
       "module": "Inventory",
       "schema": "Inventory",
       "entities": [ "Item", "Warehouse", "Stock_Lot", "Stock_Movement", "Stock_Movement_Line", "Stock_Reservation", "Stock_Balance", "Stock_Count",
-        "Stock_Count_Line", "Item_Unit_Conversion", "Item_Warehouse_Setting" ]
+        "Stock_Count_Line", "Item_Unit_Conversion", "Item_Warehouse_Setting", "Stock_Count_Posting_Error" ]
     },
     {
       // PRJ – dự án, đề án (chốt 2026-11-12): 4 bảng sổ 06 + 4 bảng mở rộng (mục "extensions").
@@ -149,7 +149,14 @@
         { "name": "Document_Type_Name", "type": "nvarchar(200)", "required": true, "meaning": "Tên loại" },
         { "name": "Document_Type_Symbol", "type": "nvarchar(20)", "required": true, "meaning": "Ký hiệu trong số văn bản (vd QĐ, CV)" },
         { "name": "Document_Type_Retention_Years", "type": "int", "required": false, "meaning": "Thời hạn lưu mặc định (năm); trống = lưu vĩnh viễn" },
-        { "name": "Document_Type_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / ngừng" }
+        { "name": "Document_Type_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / ngừng" },
+        // TN-12 (chốt 2026-12-10): đánh số theo mẫu cho từng loại, cấp lúc phát hành; chế độ duyệt riêng của loại.
+        { "name": "Document_Type_Number_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Cách đánh số: tự động theo mẫu / nhập tay / không đánh số" },
+        { "name": "Document_Type_Number_Pattern", "type": "nvarchar(100)", "required": false, "meaning": "Mẫu số tự động, vd {so}/{ky_hieu}-{co_quan}" },
+        { "name": "Document_Type_Approval_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Duyệt: theo cấu hình chung / luôn duyệt / không duyệt" },
+        // TN-12 sửa 2026-12-10: ký hiệu cơ quan trong số lấy theo đơn vị ban hành của loại, không theo đơn vị quản lý/đơn vị của nhân viên.
+        { "name": "Document_Type_Issuer_Mode", "type": "nvarchar(30)", "required": true, "meaning": "Đơn vị ban hành: bệnh viện / một phòng-khoa cố định / theo đơn vị của văn bản" },
+        { "name": "Issuer_Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Phòng/khoa ban hành cố định (khi đơn vị ban hành = một phòng-khoa)" }
       ]
     },
     {
@@ -168,7 +175,24 @@
         { "name": "Document_Detail_Urgency", "type": "nvarchar(30)", "required": true, "meaning": "Độ khẩn" },
         { "name": "Document_Detail_Counterparty", "type": "nvarchar(255)", "required": false, "meaning": "Nơi gửi (đến) hoặc nơi nhận (đi)" },
         { "name": "Document_Detail_Summary", "type": "nvarchar(2000)", "required": false, "meaning": "Trích yếu nội dung" },
-        { "name": "Document_Detail_Retention_Until", "type": "date", "required": false, "meaning": "Hạn lưu (trống = vĩnh viễn)" }
+        { "name": "Document_Detail_Retention_Until", "type": "date", "required": false, "meaning": "Hạn lưu (trống = vĩnh viễn)" },
+        { "name": "Document_Detail_Sequence", "type": "int", "required": false, "meaning": "Số thứ tự tự động trong sổ của đơn vị ban hành (TN-12) – cấp lúc phát hành" },
+        { "name": "Issuer_Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Đơn vị ban hành của số tự động (TN-12); trống = bệnh viện" },
+        { "name": "Document_Detail_Attachment_Context", "type": "nvarchar(50)", "required": false, "meaning": "Nơi đính kèm đã tạo văn bản (TN-12) – trống nếu tạo ở Sổ văn bản" },
+        // LN-C15 (chốt 2026-12-12): văn bản thay thế liên kết bản cũ; phát hành bản mới tự chuyển bản cũ sang Superseded.
+        { "name": "Replaces_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Văn bản cũ bị văn bản này thay thế (LN-C15) – phát hành văn bản này thì văn bản cũ chuyển Bị thay thế" }
+      ]
+    },
+    {
+      "module": "DOC", "schema": "Document", "name": "Document_Attachment_Profile",
+      "purpose": "Mặc định khi tải tệp đính kèm từ một nơi trong biểu mẫu nghiệp vụ (chứng chỉ, hợp đồng, quyết định…): loại văn bản, hướng, mẫu tên",
+      "decision": "TN-12 – chốt 2026-12-10: cấu hình theo nơi đính kèm, quản trị sửa ở màn Loại văn bản; nơi chưa cấu hình dùng hộp tạo văn bản đầy đủ",
+      "fields": [
+        { "name": "Document_Attachment_Profile_Context", "type": "nvarchar(50)", "required": true, "meaning": "Mã nơi đính kèm (vd CER.Credential)" },
+        { "name": "Document_Type_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Document_Type", "meaning": "Loại văn bản mặc định" },
+        { "name": "Document_Attachment_Profile_Direction", "type": "nvarchar(30)", "required": true, "meaning": "Hướng mặc định (đến / đi / nội bộ)" },
+        { "name": "Document_Attachment_Profile_Name_Template", "type": "nvarchar(200)", "required": true, "meaning": "Mẫu tên văn bản, vd Chứng chỉ – {ma_nv} {ten_nv}" },
+        { "name": "Document_Attachment_Profile_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang dùng / ngừng" }
       ]
     },
     {
@@ -235,6 +259,28 @@
         { "name": "Item_Warehouse_Setting_Min_Quantity", "type": "decimal(18,4)", "required": false, "meaning": "Tồn tối thiểu (đơn vị cơ sở)" },
         { "name": "Item_Warehouse_Setting_Near_Expiry_Days", "type": "int", "required": false, "meaning": "Số ngày trước hạn dùng coi là cận hạn" },
         { "name": "Item_Warehouse_Setting_Slow_Moving_Days", "type": "int", "required": false, "meaning": "Số ngày không xuất coi là tồn lâu" }
+      ]
+    },
+    {
+      "module": "INV", "schema": "Inventory", "name": "Stock_Count_Posting_Error",
+      "purpose": "Lỗi khi ghi chứng từ điều chỉnh sau duyệt kiểm kê: mã và nội dung lỗi ghi lên đợt kiểm kê để xử lý rồi trình duyệt lại (không xóa, không sửa)",
+      "decision": "A9 rà soát luồng nghiệp vụ 2026-12-11 (SQ12) – chủ nghiệp vụ duyệt 2026-12-12",
+      "fields": [
+        { "name": "Stock_Count_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Stock_Count", "meaning": "Đợt kiểm kê ghi điều chỉnh bị lỗi" },
+        { "name": "Stock_Count_Posting_Error_Code", "type": "nvarchar(100)", "required": true, "meaning": "Mã lỗi ổn định (vd INV_SERIAL_IN_STOCK)" },
+        { "name": "Stock_Count_Posting_Error_Message", "type": "nvarchar(1000)", "required": true, "meaning": "Nội dung lỗi để người kiểm kê xử lý" }
+      ]
+    },
+    {
+      "module": "AST", "schema": "Asset", "name": "Equipment_Origin",
+      "purpose": "Nguồn phát sinh hồ sơ thiết bị (vd dòng phiếu nhận hàng PUR): liên kết đa loại không FK, khóa chống tạo trùng theo nguồn + số thứ tự đơn vị",
+      "decision": "C8 rà soát luồng nghiệp vụ 2026-12-11 (SQ04, AC03 \"Tạo thiết bị cá thể nếu cần\") – chủ nghiệp vụ chốt 2026-12-12",
+      "fields": [
+        { "name": "Equipment_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Equipment", "meaning": "Hồ sơ thiết bị được tạo" },
+        { "name": "Equipment_Origin_Source_Type", "type": "nvarchar(80)", "required": true, "meaning": "Loại hồ sơ nguồn (vd Goods_Receipt_Line)" },
+        { "name": "Equipment_Origin_Source_ID", "type": "uniqueidentifier", "required": true, "meaning": "Định danh hồ sơ nguồn (không FK – kiểm tra ở tầng ứng dụng)" },
+        { "name": "Equipment_Origin_Sequence", "type": "int", "required": true, "meaning": "Số thứ tự đơn vị trong dòng nguồn (1..số lượng)" },
+        { "name": "Equipment_Origin_Reference_ID", "type": "uniqueidentifier", "required": false, "meaning": "Hồ sơ nguồn cấp trên (vd Goods_Receipt_ID) để tra cứu" }
       ]
     },
     {
@@ -554,6 +600,18 @@
       ]
     },
     {
+      "module": "PAY", "schema": "Payroll", "name": "Payment_Batch_Line",
+      "purpose": "Một dòng chi của lô chi trả: dòng lương, nhân viên, số tiền chi ở lô này và kết quả chi (chờ, đã chi, chưa nhận, đã hủy)",
+      "decision": "2026-12-12 (chủ nghiệp vụ, rà soát luồng A1): lưu kết quả chi theo từng dòng lương; lô chi bổ sung (tệp CSV, tệp ngân hàng, lệnh API) chỉ lấy phần chưa chi; tổng các lô không vượt thực lĩnh",
+      "fields": [
+        { "name": "Payment_Batch_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Payment_Batch", "meaning": "Lô chi trả" },
+        { "name": "Payroll_Line_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Payroll_Line", "meaning": "Dòng lương được chi" },
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Payment_Batch_Line_Amount", "type": "decimal(19,4)", "required": true, "meaning": "Số tiền chi ở lô này (thực lĩnh trừ phần đã chi ở lô trước)" },
+        { "name": "Payment_Batch_Line_Status", "type": "nvarchar(30)", "required": true, "meaning": "Chờ kết quả, đã chi, chưa nhận, đã hủy" }
+      ]
+    },
+    {
       "module": "HR", "schema": "Human_Resource", "name": "Employee_Photo",
       "purpose": "Ảnh đại diện của nhân viên: tệp trong kho tệp (chỉ ghi thêm), ảnh đang dùng và lịch sử ảnh đã thay / đã gỡ",
       "decision": "Chốt 2026-11-14: nhân viên tự tải ảnh, áp dụng ngay (không qua duyệt), giữ lịch sử, không xóa cứng; Nhân sự có quyền sửa hồ sơ thay/gỡ ảnh",
@@ -704,6 +762,31 @@
         { "name": "Work_Shift_Setting_Kind", "type": "nvarchar(30)", "required": true, "meaning": "Ca làm hoặc ca trực" },
         { "name": "Work_Shift_Setting_Is_Night", "type": "bit", "required": true, "meaning": "Tính là ca đêm khi chia đều" },
         { "name": "Work_Shift_Setting_Rest_After_Minutes", "type": "int", "required": true, "meaning": "Nghỉ tối thiểu sau ca (phút), 0 = theo cấu hình chung" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Attendance_Extra_Shift",
+      "purpose": "Ca bổ sung (làm thêm, trực) của một ngày công: số buổi và giờ trực, giờ của ca làm thêm (đã cộng vào giờ làm thêm được duyệt), ngày chỉ có ca làm thêm",
+      "decision": "Chấm công – chốt 2026-12-11: phân thêm ca làm thêm/trực cùng ngày với ca chính, không cần duyệt; giờ ca làm thêm vào lương, trực ghi riêng",
+      "fields": [
+        { "name": "Attendance_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Attendance", "meaning": "Ngày công (1–1)" },
+        { "name": "Attendance_Extra_Shift_Duty_Count", "type": "int", "required": true, "meaning": "Số buổi trực có mặt" },
+        { "name": "Attendance_Extra_Shift_Duty_Minutes", "type": "int", "required": true, "meaning": "Giờ trực (phút, đã trừ nghỉ giữa ca)" },
+        { "name": "Attendance_Extra_Shift_Overtime_Minutes", "type": "int", "required": true, "meaning": "Giờ có mặt trong ca làm thêm (phút) – đã cộng vào giờ làm thêm được duyệt" },
+        { "name": "Attendance_Extra_Shift_Overtime_Only", "type": "bit", "required": true, "meaning": "Ngày chỉ có ca làm thêm – không tính là ngày công hưởng lương" },
+        { "name": "Attendance_Extra_Shift_Codes", "type": "nvarchar(200)", "required": false, "meaning": "Mã các ca bổ sung của ngày (cách nhau dấu phẩy)" }
+      ]
+    },
+    {
+      "module": "TIME", "schema": "Attendance", "name": "Work_Schedule",
+      "purpose": "Lịch làm việc cố định của nhân viên: mẫu xoay ca (thường 7 ngày từ thứ Hai) áp từ ngày – đến ngày; hệ thống sinh phân ca theo lịch, không ghi đè phân ca đã có",
+      "decision": "Chấm công – chốt 2026-12-11: ca làm thường ngày theo lịch cố định, gán đồng loạt cho nhiều người hoặc cả khoa",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên" },
+        { "name": "Rotation_Pattern_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Rotation_Pattern", "meaning": "Mẫu ca theo chu kỳ" },
+        { "name": "Work_Schedule_Effective_From", "type": "date", "required": true, "meaning": "Áp dụng từ ngày" },
+        { "name": "Work_Schedule_Effective_To", "type": "date", "required": false, "meaning": "Áp dụng đến hết ngày (trống = không thời hạn)" },
+        { "name": "Work_Schedule_Status", "type": "nvarchar(30)", "required": true, "meaning": "Đang áp dụng hoặc đã kết thúc" }
       ]
     },
     {
@@ -1147,11 +1230,57 @@
         { "name": "Case_Attachment_Visibility", "type": "nvarchar(30)", "required": true, "meaning": "Công khai với người gửi hoặc nội bộ" },
         { "name": "Case_Attachment_Origin", "type": "nvarchar(30)", "required": true, "meaning": "Người gửi hay bên xử lý tải lên" }
       ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Employee_Hiring_Task",
+      "purpose": "Việc cần làm khi tiếp nhận nhân viên mới (cấp tài khoản, bàn giao thiết bị, đào tạo hội nhập), tự tạo khi duyệt hồ sơ/hợp đồng",
+      "decision": "C2 – chốt 2026-12-12 (SQ01, AC01): duyệt tiếp nhận → tự tạo 3 việc giao người có quyền tạo tài khoản, quản lý tài sản của khoa, phụ trách đào tạo",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên mới" },
+        { "name": "Owner_User_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "User", "meaning": "Người phụ trách việc" },
+        { "name": "Employee_Hiring_Task_Type", "type": "nvarchar(30)", "required": true, "meaning": "Loại việc" },
+        { "name": "Employee_Hiring_Task_Due_Date", "type": "date", "required": false, "meaning": "Hạn hoàn thành" },
+        { "name": "Employee_Hiring_Task_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái việc" },
+        { "name": "Evidence_Document_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Document", "meaning": "Văn bản bằng chứng (không bắt buộc)" }
+      ]
+    },
+    {
+      "module": "HR", "schema": "Human_Resource", "name": "Offboarding_Closure",
+      "purpose": "Đóng hồ sơ bàn giao nghỉ việc: bước có ghi nhật ký, khóa tài khoản",
+      "decision": "C3 – chốt 2026-12-12 (SQ02, AC01): còn thiết bị chưa thu hoặc tạm ứng chưa quyết toán → chặn đóng; đóng hồ sơ có ghi nhật ký và tự khóa tài khoản",
+      "fields": [
+        { "name": "Employee_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee", "meaning": "Nhân viên nghỉ việc" },
+        { "name": "Employee_Decision_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Employee_Decision", "meaning": "Quyết định nghỉ việc đã duyệt" },
+        { "name": "Offboarding_Closure_Closed_At", "type": "datetimeoffset(7)", "required": true, "meaning": "Thời điểm đóng hồ sơ" },
+        { "name": "Offboarding_Closure_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Ghi chú khi đóng" }
+      ]
+    },
+    {
+      "module": "ORG", "schema": "Organization", "name": "Organization_Change_Plan",
+      "purpose": "Phương án thay đổi đơn vị đang có (đổi cấp trên, đổi tên, ngừng) có duyệt và ngày hiệu lực; giữ giá trị cũ làm lịch sử",
+      "decision": "C4 – chốt 2026-12-12 (AC11): thay đổi đơn vị đang có qua phương án có duyệt + ngày hiệu lực, giữ lịch sử; ngừng đơn vị còn nhân sự → chặn",
+      "fields": [
+        { "name": "Department_ID", "type": "uniqueidentifier", "required": true, "key": "FK", "reference": "Department", "meaning": "Đơn vị thay đổi" },
+        { "name": "Organization_Change_Plan_Type", "type": "nvarchar(30)", "required": true, "meaning": "Loại thay đổi" },
+        { "name": "New_Parent_Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Cấp trên mới (đổi cấp trên; trống = lên cấp cao nhất)" },
+        { "name": "Organization_Change_Plan_New_Name", "type": "nvarchar(200)", "required": false, "meaning": "Tên mới (đổi tên)" },
+        { "name": "Organization_Change_Plan_Effective_Date", "type": "date", "required": true, "meaning": "Ngày hiệu lực" },
+        { "name": "Organization_Change_Plan_Reason", "type": "nvarchar(1000)", "required": true, "meaning": "Lý do thay đổi" },
+        { "name": "Organization_Change_Plan_Status", "type": "nvarchar(30)", "required": true, "meaning": "Trạng thái phương án" },
+        { "name": "Old_Parent_Department_ID", "type": "uniqueidentifier", "required": false, "key": "FK", "reference": "Department", "meaning": "Cấp trên trước khi áp dụng (lịch sử)" },
+        { "name": "Organization_Change_Plan_Old_Name", "type": "nvarchar(200)", "required": false, "meaning": "Tên trước khi áp dụng (lịch sử)" },
+        { "name": "Organization_Change_Plan_Applied_At", "type": "datetimeoffset(7)", "required": false, "meaning": "Thời điểm áp dụng" },
+        { "name": "Organization_Change_Plan_Note", "type": "nvarchar(1000)", "required": false, "meaning": "Lý do không áp dụng được hoặc lý do hủy" }
+      ]
     }
   ],
 
   // Giá trị trạng thái → enum. Sổ 06 chưa liệt kê giá trị chính thức; mục có "provisional" cần chủ nghiệp vụ xác nhận.
   "statusValues": {
+    "Employee_Hiring_Task.Employee_Hiring_Task_Status": { "values": [ "Open", "Done", "Waived" ], "note": "C2 (chốt 2026-12-12): người phụ trách đánh dấu xong; miễn cần lý do (Audit_Log)." },
+    "Employee_Hiring_Task.Employee_Hiring_Task_Type": { "values": [ "Account_Provisioning", "Equipment_Handover", "Induction_Training" ], "note": "C2 (SQ01): cấp tài khoản, bàn giao thiết bị, đào tạo hội nhập." },
+    "Organization_Change_Plan.Organization_Change_Plan_Type": { "values": [ "Reparent", "Rename", "Deactivate" ], "note": "C4 (AC11): đổi cấp trên, đổi tên, ngừng sử dụng." },
+    "Organization_Change_Plan.Organization_Change_Plan_Status": { "values": [ "Draft", "Approved", "Applied", "Failed", "Cancelled" ], "note": "C4 (AC11): Draft (lập, trình duyệt) → Approved (chờ ngày hiệu lực) → Applied; tới hạn mà không áp dụng được → Failed; hủy khi chưa áp dụng → Cancelled." },
     "Employee.Employee_Status": {
       "values": [ "Draft", "Active", "Inactive" ],
       "note": "TẠM THỜI: sổ 06 chưa liệt kê; chờ status-values.json (thử việc/chính thức/nghỉ việc thuộc GĐ 3 – FR-HR-002, SQ02). Draft = hồ sơ chưa phát hành, duyệt qua SYS (FR-HR-001, API-HR-05 – chốt 2026-11-11)."
@@ -1205,8 +1334,8 @@
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-AST-002: người nhận xác nhận (Pending_Acceptance → Active); thu hồi → Returned. FR-AST-003: không hai bàn giao cùng hiệu lực."
     },
     "Maintenance_Request.Maintenance_Request_Type": {
-      "values": [ "Preventive", "Breakdown" ],
-      "note": "TẠM THỜI: sổ 06 \"loại nghiệp vụ theo danh mục\". Preventive = bảo trì phòng ngừa (FR-AST-004); Breakdown = báo hỏng, sửa chữa (FR-AST-005)."
+      "values": [ "Preventive", "Breakdown", "Recertification" ],
+      "note": "TẠM THỜI: sổ 06 \"loại nghiệp vụ theo danh mục\". Preventive = bảo trì phòng ngừa (FR-AST-004); Breakdown = báo hỏng, sửa chữa (FR-AST-005); Recertification = hồ sơ xử lý khi giấy kiểm định/hiệu chuẩn bị từ chối hoặc không được chấp nhận (AC04, C11 chốt 2026-12-12)."
     },
     "Maintenance_Request.Maintenance_Request_Status": {
       "values": [ "Open", "In_Progress", "Completed", "Cancelled" ],
@@ -1237,8 +1366,8 @@
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. SQ05: đúng thiết bị và chấp nhận → Verified; thiếu → Needs_Info (giữ chờ bổ sung); sai → Rejected."
     },
     "Equipment_Certificate.Equipment_Certificate_Lifecycle_Status": {
-      "values": [ "Draft", "Active", "Revoked" ],
-      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Draft → Verify (EQA) → trình duyệt nội bộ (API-EQC-05) → Active; Revoke có hiệu lực cho lần kiểm tra kế tiếp (FR-EQC-008)."
+      "values": [ "Draft", "Active", "Revoked", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. Draft → Verify (EQA) → trình duyệt nội bộ (API-EQC-05) → Active; Revoke có hiệu lực cho lần kiểm tra kế tiếp (FR-EQC-008); nháp bị từ chối/không chấp nhận → Cancelled (B8 rà soát 2026-12-11)."
     },
     "Equipment_Eligibility_Log.Equipment_Eligibility_Log_Result": {
       "values": [ "Eligible", "Not_Eligible", "Undetermined" ],
@@ -1293,8 +1422,8 @@
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-002: chạy thử trên dữ liệu kiểm thử (Tested) trước khi trình kích hoạt; sửa công thức đưa về Draft."
     },
     "Payroll_Period.Payroll_Period_Status": {
-      "values": [ "Draft", "Approved", "Payment_Requested", "Partially_Paid", "Paid", "Closed" ],
-      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-007: phân biệt đã duyệt, đề nghị chi, đã chi một phần, đã chi đủ; Closed = khóa kỳ (API-PAY-07)."
+      "values": [ "Draft", "Approved", "Payment_Requested", "Partially_Paid", "Paid", "Closed", "Cancelled" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-PAY-007: phân biệt đã duyệt, đề nghị chi, đã chi một phần, đã chi đủ; Closed = khóa kỳ (API-PAY-07). Cancelled = hủy kỳ nháp (rà soát A3 2026-12-12: kỳ công đã khóa chỉ gắn một kỳ lương chưa hủy)."
     },
     "Payroll_Adjustment.Payroll_Adjustment_Status": {
       "values": [ "Draft", "Approved", "Rejected", "Applied" ],
@@ -1393,8 +1522,8 @@
       "note": "TẠM THỜI: sổ 06 chưa liệt kê. FR-INV-005: Open giữ phần còn lại; Consumed = đã xuất đủ; Released = trả phần còn lại."
     },
     "Stock_Count.Stock_Count_Status": {
-      "values": [ "Counting", "Submitted", "Posted", "Cancelled" ],
-      "note": "TẠM THỜI: sổ 06 chưa liệt kê. WF09: lập đợt chụp tồn → đếm → trình SYS → duyệt thì ghi chứng từ điều chỉnh (Posted)."
+      "values": [ "Counting", "Submitted", "Posted", "Cancelled", "Posting_Failed" ],
+      "note": "TẠM THỜI: sổ 06 chưa liệt kê. WF09: lập đợt chụp tồn → đếm → trình SYS → duyệt thì ghi chứng từ điều chỉnh (Posted); không chênh lệch → đóng thẳng (C9). Ghi điều chỉnh lỗi sau duyệt → Posting_Failed: ghi lỗi, kho hết cắt số liệu, trình duyệt lại hoặc hủy (A9 rà soát 2026-12-11)."
     },
     "Project.Project_Status": {
       "values": [ "Draft", "Active", "Closed", "Cancelled" ],
@@ -1538,6 +1667,11 @@
     },
     "Employee_Photo.Employee_Photo_Status": { "values": [ "Active", "Replaced", "Removed" ], "note": "Mỗi nhân viên tối đa một ảnh Active; ảnh cũ giữ lại làm lịch sử." },
     "Document_Type.Document_Type_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
+    "Document_Type.Document_Type_Issuer_Mode": { "values": [ "Company", "Department", "Document" ], "note": "TN-12: bệnh viện (ký hiệu cơ quan trong Cấu hình) / một phòng-khoa cố định / đơn vị quản lý của văn bản." },
+    "Document_Type.Document_Type_Number_Mode": { "values": [ "Manual", "Auto", "None" ], "note": "TN-12: nhập tay (mặc định, như trước) / tự động theo mẫu lúc phát hành / không đánh số." },
+    "Document_Type.Document_Type_Approval_Mode": { "values": [ "Inherit", "Always", "Never" ], "note": "TN-12: theo cấu hình duyệt văn bản chung / luôn trình duyệt / không cần duyệt." },
+    "Document_Attachment_Profile.Document_Attachment_Profile_Direction": { "values": [ "Incoming", "Outgoing", "Internal" ], "note": "Như Document_Detail_Direction." },
+    "Document_Attachment_Profile.Document_Attachment_Profile_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
     "Document_Detail.Document_Detail_Direction": { "values": [ "Incoming", "Outgoing", "Internal" ], "note": "Văn bản đến / đi / nội bộ." },
     "Document_Detail.Document_Detail_Urgency": { "values": [ "Normal", "Urgent", "Flash" ], "note": "Thường / Khẩn / Hỏa tốc." },
     "Document_Assignment.Document_Assignment_Status": { "values": [ "Open", "Done", "Cancelled" ], "note": "Hủy thay cho xóa." },
@@ -1595,9 +1729,10 @@
       "note": "Một PIN đang dùng chỉ gắn một nhân viên trong công ty; thu hồi thay cho xóa."
     },
     "Work_Shift_Setting.Work_Shift_Setting_Kind": {
-      "values": [ "Work", "Duty" ],
-      "note": "Phân ca bệnh viện (chốt 2026-11-14): ca làm thường hoặc ca trực."
+      "values": [ "Work", "Duty", "Overtime" ],
+      "note": "Phân ca bệnh viện (chốt 2026-11-14): ca làm thường hoặc ca trực. 2026-12-11: thêm ca làm thêm; Duty/Overtime là ca bổ sung cùng ngày với ca chính."
     },
+    "Work_Schedule.Work_Schedule_Status": { "values": [ "Active", "Ended" ], "note": "Kết thúc thay cho xóa (AGENTS quy tắc 10)." },
     "Rotation_Pattern.Rotation_Pattern_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
     "Staffing_Requirement.Staffing_Requirement_Status": { "values": [ "Active", "Inactive" ], "note": "Ngừng thay cho xóa." },
     "Roster.Roster_Status": {
@@ -1628,6 +1763,7 @@
     "Bank_Transfer_Order.Bank_Transfer_Order_Connector": { "values": [ "Direct", "Aggregator", "Simulator" ], "note": "Simulator chỉ dùng khi phát triển/kiểm thử – máy chủ Production từ chối." },
     "Bank_Transfer_Order.Bank_Transfer_Order_Status": { "values": [ "Prepared", "Sending", "Pending_Bank_Approval", "Completed", "Rejected", "Unknown", "Not_Received" ], "note": "Prepared → (Worker) Sending → Pending_Bank_Approval (chờ duyệt OTP trên cổng ngân hàng) → Completed/Rejected; mất phản hồi → Unknown, chờ đối soát, không tự gửi lại; đối soát thấy ngân hàng không có lệnh → Not_Received (được gửi lệnh mới)." },
     "Bank_Transfer_Line.Bank_Transfer_Line_Status": { "values": [ "Pending", "Paid", "Failed" ], "note": "Theo kết quả từng dòng ngân hàng trả về khi đối soát." },
+    "Payment_Batch_Line.Payment_Batch_Line_Status": { "values": [ "Pending", "Paid", "Unpaid", "Cancelled" ], "note": "Rà soát A1 (2026-12-12): Pending khi lập lô; đối soát lô → Paid / Unpaid (người chưa nhận vào lô bổ sung với phần còn thiếu); hủy lô → Cancelled." },
     "Mobile_Device.Mobile_Device_Platform": { "values": [ "Android", "Ios" ], "note": "Nền tảng app." },
     "Mobile_Device.Mobile_Device_Status": { "values": [ "Active", "Revoked" ], "note": "Đăng xuất hoặc Expo báo token hết hiệu lực → Revoked (không xóa)." },
     "Channel_Message.Channel_Message_Channel": {

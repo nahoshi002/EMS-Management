@@ -509,7 +509,49 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Inventory].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111181846_InitialCreate', N'10.0.14');
+    VALUES (N'20261111181846_InitialCreate', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Inventory].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212061209_StockCountPostingFailure'
+)
+BEGIN
+    CREATE TABLE [Inventory].[Stock_Count_Posting_Error] (
+        [Stock_Count_Posting_Error_ID] uniqueidentifier NOT NULL,
+        [Stock_Count_ID] uniqueidentifier NOT NULL,
+        [Stock_Count_Posting_Error_Code] nvarchar(100) NOT NULL,
+        [Stock_Count_Posting_Error_Message] nvarchar(1000) NOT NULL,
+        [Stock_Count_Posting_Error_Created_At] datetimeoffset NOT NULL,
+        [Stock_Count_Posting_Error_Created_By_User_ID] uniqueidentifier NULL,
+        [Stock_Count_Posting_Error_Updated_At] datetimeoffset NULL,
+        [Stock_Count_Posting_Error_Updated_By_User_ID] uniqueidentifier NULL,
+        [Stock_Count_Posting_Error_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Stock_Count_Posting_Error] PRIMARY KEY ([Stock_Count_Posting_Error_ID]),
+        CONSTRAINT [FK_Stock_Count_Posting_Error_Stock_Count_Company_ID_Stock_Count_ID] FOREIGN KEY ([Company_ID], [Stock_Count_ID]) REFERENCES [Inventory].[Stock_Count] ([Company_ID], [Stock_Count_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Inventory].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212061209_StockCountPostingFailure'
+)
+BEGIN
+    CREATE INDEX [IX_Stock_Count_Posting_Error_Company_ID_Stock_Count_ID] ON [Inventory].[Stock_Count_Posting_Error] ([Company_ID], [Stock_Count_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Inventory].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212061209_StockCountPostingFailure'
+)
+BEGIN
+    INSERT INTO [Inventory].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261212061209_StockCountPostingFailure', N'10.0.15');
 END;
 
 COMMIT;

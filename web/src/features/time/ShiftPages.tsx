@@ -1,6 +1,6 @@
 import { ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Select, Space, Table, TimePicker } from 'antd';
+import { Alert, Button, Card, Checkbox, DatePicker, Form, Input, InputNumber, Radio, Select, Space, Table, Tabs, Tag, TimePicker } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { api, ifMatch, unwrap, type Schemas } from '@/api/client';
@@ -12,7 +12,7 @@ import { FormModal } from '@/shared/FormModal';
 import { filterOption, useWorkShiftOptions } from '@/shared/lookups';
 import { EmployeeName } from '@/shared/EmployeeName';
 import { ConfirmButton, ExportButton, ListToolbar } from '@/shared/PageParts';
-import { EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
+import { DepartmentSelect, EmployeeMultiSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
 import { useListState } from '@/shared/useListState';
@@ -22,6 +22,9 @@ import { tx } from '@/i18n';
 
 type Shift = Schemas['WorkShiftDto'];
 type Assignment = Schemas['ShiftAssignmentDto'];
+type FixedSchedule = Schemas['WorkScheduleViewDto'];
+const f = tx.time.fixed;
+const KIND_COLOR: Record<string, string> = { Work: 'blue', Duty: 'purple', Overtime: 'orange' };
 
 interface ShiftValues {
   code: string;
@@ -110,14 +113,36 @@ export function WorkShiftsPage() {
   );
 }
 
-/** Lịch làm việc: phân ca nhiều người theo khoảng ngày (gồm hai đầu), hủy phân ca (không xóa). */
+/** Lịch làm việc (2026-12-11): thẻ phân ca theo ngày (ca chính + ca làm thêm/trực bổ sung) và thẻ lịch cố định theo tuần. */
 export function SchedulePage() {
+  return (
+    <Card title={tx.time.schedule}>
+      <Tabs
+        destroyOnHidden
+        items={[
+          { key: 'daily', label: f.tabDaily, children: <DailyAssignments /> },
+          { key: 'fixed', label: f.tabFixed, children: <FixedSchedules /> },
+        ]}
+      />
+    </Card>
+  );
+}
+
+/** Phân ca nhiều người theo khoảng ngày (gồm hai đầu), hủy phân ca (không xóa). Mỗi ngày một ca chính + ca làm thêm/trực không chồng giờ. */
+function DailyAssignments() {
   const { can } = useAuth();
   const canManage = can(P.shiftAssignment.manage);
   const shifts = useWorkShiftOptions();
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [range, setRange] = useState<[Dayjs, Dayjs]>([dayjs().startOf('week'), dayjs().endOf('week')]);
   const [assigning, setAssigning] = useState(false);
+  // Loại ca (Làm / Trực / Làm thêm) – chỉ đọc được khi có quyền xem cấu hình lịch trực; thiếu quyền thì không hiện cột loại.
+  const settings = useQuery({
+    queryKey: ['roster', 'shiftSettings'],
+    queryFn: () => unwrap(api.GET('/api/v1/Work_Shift_Setting')),
+    enabled: can(P.roster.read),
+  });
+  const kindOf = (shiftId: string) => settings.data?.find((s) => s.shift.id === shiftId)?.kind ?? 'Work';
 
   const q = useQuery({
     queryKey: ['shiftAssignment', employeeId, toDateOnly(range[0]), toDateOnly(range[1])],
@@ -133,7 +158,7 @@ export function SchedulePage() {
   );
 
   return (
-    <Card title={tx.time.schedule} extra={canManage && <Button type="primary" onClick={() => setAssigning(true)}>{tx.time.assign}</Button>}>
+    <>
       <div className="ems-toolbar">
         <div className="ems-toolbar-filters">
           <div style={{ width: 260 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
@@ -142,6 +167,7 @@ export function SchedulePage() {
         <div className="ems-toolbar-actions">
           <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{tx.common.reload}</Button>
           <ExportButton type="Shift_Assignment" params={{ Employee_ID: employeeId, From: toDateOnly(range[0]), To: toDateOnly(range[1]) }} />
+          {canManage && <Button type="primary" onClick={() => setAssigning(true)}>{tx.time.assign}</Button>}
         </div>
       </div>
       <ClientTable<Assignment>
@@ -153,6 +179,10 @@ export function SchedulePage() {
           { title: tx.time.workDate, dataIndex: 'workDate', width: 120, render: formatDate },
           { title: tx.cer.employee, dataIndex: 'employeeId', render: (id: string) => <EmployeeName id={id} /> },
           { title: tx.time.shift, dataIndex: 'workShiftId', render: (id: string) => shifts.name(id) },
+          ...(settings.data ? [{
+            title: f.kind, dataIndex: 'workShiftId', key: 'kind', width: 130,
+            render: (id: string) => { const k = kindOf(id); return <Tag color={KIND_COLOR[k]}>{tx.time.roster.kinds[k] ?? k}</Tag>; },
+          }] : []),
           { title: tx.common.status, dataIndex: 'status', width: 120, render: (s: string) => <StatusTag status={s} /> },
           {
             title: '',
@@ -185,6 +215,139 @@ export function SchedulePage() {
           <DatePicker.RangePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
         </Form.Item>
       </FormModal>
-    </Card>
+    </>
+  );
+}
+
+interface AssignFixedValues { target: 'employees' | 'department'; employeeIds?: string[]; departmentId?: string; rotationPatternId: string; from: Dayjs; to?: Dayjs | null }
+
+/** Lịch cố định theo tuần (TN-14): gán đồng loạt cho nhiều người hoặc cả khoa, kết thúc (không xóa), sinh phân ca theo khoảng ngày. */
+function FixedSchedules() {
+  const { can } = useAuth();
+  const canManage = can(P.shiftAssignment.manage);
+  const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const [departmentId, setDepartmentId] = useState<string | null>(null);
+  const [includeEnded, setIncludeEnded] = useState(false);
+  const [assigning, setAssigning] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [ending, setEnding] = useState<FixedSchedule | null>(null);
+
+  const q = useQuery({
+    queryKey: ['workSchedule', employeeId, departmentId, includeEnded],
+    queryFn: () => unwrap(api.GET('/api/v1/Work_Schedule', {
+      params: { query: { ...(employeeId ? { Employee_ID: employeeId } : {}), ...(departmentId ? { Department_ID: departmentId } : {}), Include_Ended: includeEnded } },
+    })),
+  });
+  const patterns = useQuery({ queryKey: ['workSchedule', 'patterns'], queryFn: () => unwrap(api.GET('/api/v1/Work_Schedule/Patterns')) });
+  const patternOptions = (patterns.data ?? []).map((p) => ({ value: p.pattern.id, label: `${p.pattern.code} · ${p.pattern.name} (${p.days.map((d) => d || '–').join(' ')})` }));
+  const summary = (g: Schemas['ScheduleGenerationDto']) => f.generated(g.created, g.skippedExisting, g.skippedHoliday, g.skippedLocked);
+
+  return (
+    <>
+      <Alert type="info" showIcon message={f.intro} style={{ marginBottom: 12 }} />
+      <div className="ems-toolbar">
+        <div className="ems-toolbar-filters">
+          <div style={{ width: 240 }}><EmployeeSelect value={employeeId} onChange={setEmployeeId} /></div>
+          <div style={{ width: 240 }}><DepartmentSelect value={departmentId} onChange={setDepartmentId} allowClear placeholder={tx.time.grid.department} /></div>
+          <Checkbox checked={includeEnded} onChange={(e) => setIncludeEnded(e.target.checked)}>{f.includeEnded}</Checkbox>
+        </div>
+        <div className="ems-toolbar-actions">
+          <Button icon={<ReloadOutlined />} onClick={() => void q.refetch()}>{tx.common.reload}</Button>
+          {canManage && <Button onClick={() => setGenerating(true)}>{f.generate}</Button>}
+          {canManage && <Button type="primary" onClick={() => setAssigning(true)}>{f.assign}</Button>}
+        </div>
+      </div>
+      <ClientTable<FixedSchedule>
+        rowKey={(x) => x.schedule.id}
+        loading={q.isFetching}
+        dataSource={q.data ?? []}
+        pageSize={50}
+        columns={[
+          { title: tx.cer.employee, key: 'employee', render: (_, x) => (x.employeeCode ? `${x.employeeCode} · ${x.employeeName ?? ''}` : <EmployeeName id={x.schedule.employeeId} />) },
+          { title: f.pattern, key: 'pattern', render: (_, x) => `${x.patternCode} · ${x.patternName}` },
+          {
+            title: f.validity, key: 'validity', width: 230,
+            render: (_, x) => `${formatDate(x.schedule.effectiveFrom)} – ${x.schedule.effectiveTo ? formatDate(x.schedule.effectiveTo) : f.noEnd}`,
+          },
+          { title: tx.common.status, key: 'status', width: 120, render: (_, x) => <StatusTag status={x.schedule.status} /> },
+          {
+            title: '', key: 'actions', width: 100,
+            render: (_, x) => canManage && x.schedule.status === 'Active' && <Button size="small" onClick={() => setEnding(x)}>{f.end}</Button>,
+          },
+        ]}
+      />
+      <FormModal<AssignFixedValues>
+        open={assigning}
+        title={f.assign}
+        initialValues={{ target: 'employees', from: dayjs().add(1, 'day').startOf('day') }}
+        onSubmit={async (v) => {
+          const r = await unwrap(api.POST('/api/v1/Work_Schedule', {
+            body: {
+              employeeIds: v.target === 'employees' ? (v.employeeIds ?? []) : null,
+              departmentId: v.target === 'department' ? (v.departmentId ?? null) : null,
+              rotationPatternId: v.rotationPatternId,
+              from: toDateOnly(v.from) ?? '',
+              to: v.to ? toDateOnly(v.to) : null,
+            },
+          }));
+          return `${tx.common.saved} (${r.schedules.length}) · ${summary(r.generated)}`;
+        }}
+        invalidate={[['workSchedule'], ['shiftAssignment']]}
+        onClose={() => setAssigning(false)}
+      >
+        {(form) => (
+          <>
+            <Form.Item name="target" label={f.target}>
+              <Radio.Group options={[{ value: 'employees', label: f.targetEmployees }, { value: 'department', label: f.targetDepartment }]} />
+            </Form.Item>
+            <Form.Item noStyle shouldUpdate={(a, b) => a.target !== b.target}>
+              {() => (form.getFieldValue('target') === 'department'
+                ? <Form.Item name="departmentId" label={tx.time.grid.department} rules={required}><DepartmentSelect /></Form.Item>
+                : <Form.Item name="employeeIds" label={tx.time.employees} rules={required}><EmployeeMultiSelect /></Form.Item>)}
+            </Form.Item>
+            <Form.Item name="rotationPatternId" label={f.pattern} extra={f.patternHint} rules={required}>
+              <Select showSearch filterOption={filterOption} options={patternOptions} loading={patterns.isFetching} />
+            </Form.Item>
+            <Space size={12} style={{ display: 'flex' }}>
+              <Form.Item name="from" label={f.from} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+              <Form.Item name="to" label={f.to}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+            </Space>
+          </>
+        )}
+      </FormModal>
+      <FormModal<{ range: [Dayjs, Dayjs] }>
+        open={generating}
+        title={f.generate}
+        extra={<Alert type="info" showIcon message={f.generateHint} style={{ marginBottom: 12 }} />}
+        initialValues={{ range: [dayjs().startOf('month'), dayjs().endOf('month')] }}
+        onSubmit={async (v) => summary(await unwrap(api.POST('/api/v1/Work_Schedule/Generate', {
+          body: {
+            from: toDateOnly(v.range[0]) ?? '', to: toDateOnly(v.range[1]) ?? '',
+            employeeIds: employeeId ? [employeeId] : null, departmentId: departmentId ?? null,
+          },
+        })))}
+        invalidate={[['shiftAssignment']]}
+        onClose={() => setGenerating(false)}
+      >
+        <Form.Item name="range" label={tx.time.dateRange} rules={required}>
+          <DatePicker.RangePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
+        </Form.Item>
+      </FormModal>
+      <FormModal<{ lastDay: Dayjs }>
+        open={ending !== null}
+        title={f.endTitle}
+        extra={<Alert type="warning" showIcon message={f.endHint} style={{ marginBottom: 12 }} />}
+        initialValues={{ lastDay: dayjs() }}
+        onSubmit={(v) => unwrap(api.POST('/api/v1/Work_Schedule/{id}/End', {
+          params: { path: { id: ending!.schedule.id } },
+          headers: ifMatch(ending!.schedule.rowVersion),
+          body: { lastDay: toDateOnly(v.lastDay) ?? '' },
+        }))}
+        invalidate={[['workSchedule']]}
+        onClose={() => setEnding(null)}
+      >
+        <Form.Item name="lastDay" label={f.lastDay} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
+      </FormModal>
+    </>
   );
 }

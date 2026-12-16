@@ -29,11 +29,12 @@ public sealed partial class StockCount : CompanyEntity
     public Guid? ResultDocumentId { get; private set; }
 }
 
-/// <summary>Stock_Count_Status. TẠM THỜI: sổ 06 chưa liệt kê. WF09: lập đợt chụp tồn → đếm → trình SYS → duyệt thì ghi chứng từ điều chỉnh (Posted).</summary>
+/// <summary>Stock_Count_Status. TẠM THỜI: sổ 06 chưa liệt kê. WF09: lập đợt chụp tồn → đếm → trình SYS → duyệt thì ghi chứng từ điều chỉnh (Posted); không chênh lệch → đóng thẳng (C9). Ghi điều chỉnh lỗi sau duyệt → Posting_Failed: ghi lỗi, kho hết cắt số liệu, trình duyệt lại hoặc hủy (A9 rà soát 2026-12-11).</summary>
 public enum StockCountStatus
 {
     Counting,
     Submitted,
     Posted,
     Cancelled,
+    Posting_Failed,
 }

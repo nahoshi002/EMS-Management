@@ -41,9 +41,10 @@ public static class PayrollCalculator
     {
         var errors = new List<string>();
         decimal baseSalary = 0;
-        if (positionCode is null) errors.Add("Không xác định được vị trí công tác chính cuối kỳ.");
+        // Lỗi lưu trong đầu vào dòng lương (CSDL) và hiển thị theo ngôn ngữ người xem (B12, ADR-0013): LocalizedText.Render khi đọc.
+        if (positionCode is null) errors.Add(LocalizedText.Encode("Không xác định được vị trí công tác chính cuối kỳ."));
         else if (!formula.BaseSalaryByPosition.TryGetValue(positionCode, out baseSalary))
-            errors.Add($"Chưa có bậc lương cho vị trí '{positionCode}'.");
+            errors.Add(LocalizedText.Encode("Chưa có bậc lương cho vị trí '{0}'.", positionCode));
 
         var paidDays = days.Count(d => d.Status is "Present" or "Late_Or_Early"
                                        || (d.Status == "Leave" && d.LeaveType is not null

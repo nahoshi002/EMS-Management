@@ -107,8 +107,12 @@ public sealed record PurchaseOrderDetailDto(PurchaseOrderDto Order, IReadOnlyLis
 // ---- Nhận hàng, nghiệm thu, hóa đơn (FR-PUR-005, 006) ----
 
 /// <summary>Lô/hạn dùng cho dòng có vật tư theo lô/sê-ri (lưu ở INV Stock_Lot – Goods_Receipt_Line không có cột lô).</summary>
+/// <param name="EquipmentTypeId">
+/// C8 (chốt 2026-12-12): dòng là thiết bị → nhóm thiết bị AST; sau khi ghi phiếu nhận, AST tự tạo mỗi đơn vị nhận đạt một hồ sơ thiết bị nháp
+/// liên kết dòng phiếu nhận (số lượng nhận đạt phải là số nguyên). Trống = không tạo hồ sơ thiết bị.
+/// </param>
 public sealed record GoodsReceiptLineInput(Guid PurchaseOrderLineId, decimal AcceptedQuantity, decimal RejectedQuantity, string? LotNumber = null,
-    DateOnly? ExpiryDate = null);
+    DateOnly? ExpiryDate = null, Guid? EquipmentTypeId = null);
 
 /// <summary>API-PUR-08: nhận hàng theo dòng đơn mua (ghi nhận ngay). <paramref name="WarehouseId"/>: kho nhận khi có dòng vật tư (nhập kho INV).</summary>
 public sealed record PostGoodsReceiptRequest(Guid PurchaseOrderId, DateTimeOffset ReceivedAt, IReadOnlyList<GoodsReceiptLineInput> Lines,

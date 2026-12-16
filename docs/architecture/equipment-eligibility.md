@@ -37,7 +37,9 @@ Bảng này chỉ thêm.
    - Giấy hiệu lực tương lai chỉ được tính từ `Valid_From_At`.
    - `No_Expiry = 1` chỉ hợp lệ khi `Expiry_Required = 0` cho yêu cầu đó.
    - “Đang gia hạn / đang thực hiện lại” không kéo dài giấy cũ.
-6. Kết luận *(đề xuất thứ tự)*: có yêu cầu không đạt → `Not_Eligible`; nếu không, có yêu cầu thiếu dữ liệu → `Undetermined`; còn lại → `Eligible`. Ghi đủ mọi lý do, không dừng ở lý do đầu tiên.
+6. Kết luận (thứ tự theo mã `EligibilityEvaluator`, AC13 dừng ở bước cấu hình): có đoạn thời gian thiếu cấu hình yêu cầu → `Undetermined`
+   (kể cả khi đồng thời có lý do không đạt khác); nếu không, có lý do không đạt (vòng đời, tình trạng kỹ thuật, giấy không phủ trọn…) → `Not_Eligible`;
+   không có lý do nào → `Eligible`. Cả hai kết quả đầu đều chặn giao dịch. Ghi đủ mọi lý do, không dừng ở lý do đầu tiên.
 7. Chỉ `Eligible` cho phép giao dịch. Kiểm tra khi đặt lịch và **lặp lại khi bắt đầu dùng** (SQ06); giấy hết hạn hoặc bị thu hồi sau khi đặt lịch vẫn chặn lúc bắt đầu.
 8. Tác vụ nhắc hạn chỉ hỗ trợ chuẩn bị, không phải nguồn quyết định. EMS chặn giao dịch, không tự khóa máy vật lý.
 

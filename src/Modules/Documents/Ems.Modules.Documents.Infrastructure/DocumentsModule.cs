@@ -33,6 +33,10 @@ public sealed class DocumentsModule : IModule
         services.AddOptions<DocumentOptions>().Bind(configuration.GetSection(DocumentOptions.SectionName));
         services.AddOptions<DocumentRetentionOptions>().Bind(configuration.GetSection("Documents:Retention"));
         services.AddScoped<Ems.BuildingBlocks.Infrastructure.Jobs.IScheduledJob, DocumentRetentionJob>();
+        // B4, LN-C15: thông báo giao xử lý / yêu cầu đọc / phát hành tạo từ sự kiện Outbox (ghi cùng giao dịch nghiệp vụ).
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, DocumentAssignedHandler>();
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, DocumentReadRequestedHandler>();
+        services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, DocumentPublishedHandler>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder api)

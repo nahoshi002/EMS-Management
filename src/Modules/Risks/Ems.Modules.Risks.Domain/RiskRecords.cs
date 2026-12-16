@@ -78,9 +78,14 @@ public sealed partial class Risk
         Status = Transitions.Move(Status, RiskStatus.Monitoring);
     }
 
-    public void Close()
+    /// <summary>
+    /// Đóng rủi ro. C12 (chốt 2026-12-12, AC15 hình thoi "Vượt ngưỡng chấp nhận"): lần đánh giá gần nhất vượt ngưỡng → chỉ đóng khi đã có quyết định
+    /// được duyệt cho chu kỳ hiện tại, tức đang theo dõi (Monitoring chỉ tới được qua quyết định Accept/Treat đã duyệt). Từ Identified/Assessed bị chặn.
+    /// </summary>
+    public void Close(bool aboveThreshold, bool hasApprovedDecision)
     {
         Guard.Against(!Transitions.CanMove(Status, RiskStatus.Closed), RiskErrors.WrongStatus);
+        Guard.Against(aboveThreshold && (Status != RiskStatus.Monitoring || !hasApprovedDecision), RiskErrors.ApprovedDecisionRequired);
         Status = RiskStatus.Closed;
     }
 }
@@ -388,6 +393,9 @@ public static class RiskErrors
 
     public static readonly Error ActionsStillOpen = Error.Conflict("RSK_ACTIONS_STILL_OPEN",
         "Rủi ro còn hành động khắc phục chưa kết thúc (nháp, chờ duyệt, đang thực hiện hoặc chờ kiểm tra hiệu quả).");
+
+    public static readonly Error ApprovedDecisionRequired = Error.BusinessRule("RSK_APPROVED_DECISION_REQUIRED",
+        "Rủi ro vượt ngưỡng chấp nhận chỉ đóng được sau khi có quyết định đã duyệt (AC15, chốt 2026-12-12).");
 
     public static readonly Error NoEffectiveAction = Error.BusinessRule("RSK_NO_EFFECTIVE_ACTION",
         "Chưa có hành động nào được kiểm tra đạt hiệu quả (AC15).");

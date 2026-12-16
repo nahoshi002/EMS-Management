@@ -322,6 +322,75 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                     b.ToTable("Attendance_Adjustment", "Attendance");
                 });
 
+            modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.AttendanceExtraShift", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Attendance_Extra_Shift_ID");
+
+                    b.Property<Guid>("AttendanceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Attendance_ID");
+
+                    b.Property<string>("Codes")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Attendance_Extra_Shift_Codes");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Attendance_Extra_Shift_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Attendance_Extra_Shift_Created_By_User_ID");
+
+                    b.Property<int>("DutyCount")
+                        .HasColumnType("int")
+                        .HasColumnName("Attendance_Extra_Shift_Duty_Count");
+
+                    b.Property<int>("DutyMinutes")
+                        .HasColumnType("int")
+                        .HasColumnName("Attendance_Extra_Shift_Duty_Minutes");
+
+                    b.Property<int>("OvertimeMinutes")
+                        .HasColumnType("int")
+                        .HasColumnName("Attendance_Extra_Shift_Overtime_Minutes");
+
+                    b.Property<bool>("OvertimeOnly")
+                        .HasColumnType("bit")
+                        .HasColumnName("Attendance_Extra_Shift_Overtime_Only");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Attendance_Extra_Shift_Row_Version");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Attendance_Extra_Shift_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Attendance_Extra_Shift_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttendanceId")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "AttendanceId");
+
+                    b.ToTable("Attendance_Extra_Shift", "Attendance");
+                });
+
             modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.AttendanceGeofence", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1299,7 +1368,6 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                     b.HasIndex("CompanyId", "WorkShiftId");
 
                     b.HasIndex("CompanyId", "EmployeeId", "WorkDate")
-                        .IsUnique()
                         .HasFilter("[Shift_Assignment_Status] = N'Planned'");
 
                     b.ToTable("Shift_Assignment", "Attendance");
@@ -1723,6 +1791,73 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                     b.ToTable("Time_Clock_Enrollment", "Attendance");
                 });
 
+            modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.WorkSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Work_Schedule_ID");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Company_ID");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Work_Schedule_Created_At");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Work_Schedule_Created_By_User_ID");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("Work_Schedule_Effective_From");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date")
+                        .HasColumnName("Work_Schedule_Effective_To");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Employee_ID");
+
+                    b.Property<Guid>("RotationPatternId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Rotation_Pattern_ID");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("Work_Schedule_Row_Version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("Work_Schedule_Status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("Work_Schedule_Updated_At");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Work_Schedule_Updated_By_User_ID");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.HasIndex("CompanyId", "RotationPatternId");
+
+                    b.HasIndex("CompanyId", "EmployeeId", "EffectiveFrom");
+
+                    b.ToTable("Work_Schedule", "Attendance");
+                });
+
             modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.WorkShift", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1881,6 +2016,16 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.AttendanceExtraShift", b =>
+                {
+                    b.HasOne("Ems.Modules.TimeAttendance.Domain.Attendance", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "AttendanceId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.MobilePunch", b =>
                 {
                     b.HasOne("Ems.Modules.TimeAttendance.Domain.AttendanceGeofence", null)
@@ -1970,6 +2115,16 @@ namespace Ems.Modules.TimeAttendance.Infrastructure.Persistence.Migrations
                     b.HasOne("Ems.Modules.TimeAttendance.Domain.TimeClockDevice", null)
                         .WithMany()
                         .HasForeignKey("CompanyId", "TimeClockDeviceId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Ems.Modules.TimeAttendance.Domain.WorkSchedule", b =>
+                {
+                    b.HasOne("Ems.Modules.TimeAttendance.Domain.RotationPattern", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "RotationPatternId")
                         .HasPrincipalKey("CompanyId", "Id")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();

@@ -618,5 +618,181 @@ public sealed class AssetUseCaseTests : IDisposable
         Assert.Equal(ErrorType.NotFound, (await _app.Send(new GetEquipmentQuery(Guid.Empty))).Error.Type);
     }
 
+    // ---- Rà soát luồng nghiệp vụ 2026-12-11: B7, B8, B13, C10, C11 ----
+
+    private Task<Guid> EqmUser() => _app.Sec(async db =>
+    {
+        var role = Ems.Modules.Security.Domain.Roles.Role.Create(_app.User.CompanyId, "EQM", "Quản lý thiết bị");
+        var user = User.Create(_app.User.CompanyId, "eqm", UserType.Service, null, null);
+        db.Roles.Add(role);
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        db.UserRoles.Add(UserRole.Create(_app.User.CompanyId, user.Id, role.Id, RoleScopeType.Company, null, _app.Clock.Now.AddDays(-1), null));
+        await db.SaveChangesAsync();
+        return user.Id;
+    });
+
+    private Task<bool> Notified(Guid user, Guid sourceId) =>
+        _app.Eml(db => db.Notifications.AnyAsync(n => n.UserId == user && n.SourceId == sourceId));
+
+    [Fact]
+    public async Task B7_manual_technical_status_allows_operational_faulty_only()
+    {
+        var equipment = await NewEquipment(await NewType());
+        var faulty = (await _app.Send(new ChangeTechnicalStatusCommand(equipment, V((await Equipment(equipment)).RowVersion),
+            EquipmentTechnicalStatus.Faulty))).Value;
+        Assert.Equal("Faulty", faulty.TechnicalStatus);
+        // Đang bảo trì chỉ vào/ra qua yêu cầu bảo trì (FR-AST-004/005, CL07), không đổi tay.
+        Assert.Equal("AST_EQUIPMENT_TECHNICAL_INVALID_STATUS_TRANSITION", (await _app.Send(new ChangeTechnicalStatusCommand(equipment,
+            V(faulty.RowVersion), EquipmentTechnicalStatus.Under_Maintenance))).Error.Code);
+        var back = (await _app.Send(new ChangeTechnicalStatusCommand(equipment, V((await Equipment(equipment)).RowVersion),
+            EquipmentTechnicalStatus.Operational))).Value;
+        Assert.Equal("Operational", back.TechnicalStatus);
+
+        // Luồng bảo trì: Operational → Under_Maintenance → Operational qua máy trạng thái đầy đủ.
+        var plan = (await _app.Send(new CreateMaintenanceRequestCommand(equipment, MaintenanceRequestType.Preventive, new DateOnly(2026, 11, 20)))).Value;
+        await _app.Send(new StartMaintenanceRequestCommand(plan.Id, V(plan.RowVersion)));
+        Assert.Equal("Under_Maintenance", (await Equipment(equipment)).TechnicalStatus);
+        // Đang có yêu cầu bảo trì mở: không đổi tay (chỉ đóng yêu cầu mới trả trạng thái).
+        Assert.Equal("AST_EQUIPMENT_HAS_OPEN_MAINTENANCE", (await _app.Send(new ChangeTechnicalStatusCommand(equipment,
+            V((await Equipment(equipment)).RowVersion), EquipmentTechnicalStatus.Operational))).Error.Code);
+    }
+
+    [Fact]
+    public async Task B8_rejected_draft_certificate_can_be_cancelled_and_is_ignored_by_eligibility()
+    {
+        var type = await NewType();
+        await Require(type);
+        var equipment = await NewEquipment(type);
+        var pending = await DraftCertificate(equipment, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        Assert.Equal("EQC_CERTIFICATE_NOT_REJECTED",
+            (await _app.Send(new CancelEquipmentCertificateCommand(pending.Id, V(pending.RowVersion)))).Error.Code);
+
+        await Verify(pending.Id, EquipmentCertificateVerificationStatus.Verified, EquipmentCertificateAcceptanceResult.Not_Accepted);
+        var cancelled = (await _app.Send(new CancelEquipmentCertificateCommand(pending.Id, V((await Certificate(pending.Id)).RowVersion), "Sai số máy")))
+            .Value;
+        Assert.Equal("Cancelled", cancelled.LifecycleStatus);
+        Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.ResourceId == pending.Id && a.Action == "Cancel")));
+        Assert.Equal("EQC_CERTIFICATE_NOT_DRAFT",
+            (await _app.Send(new CancelEquipmentCertificateCommand(pending.Id, V(cancelled.RowVersion)))).Error.Code);
+        Assert.Equal(1, await _app.Asset(db => db.EquipmentCertificates.CountAsync())); // không xóa
+    }
+
+    [Fact]
+    public async Task C11_rejected_certificate_opens_recertification_request_and_notifies_equipment_managers_once()
+    {
+        var eqm = await EqmUser();
+        var equipment = await NewEquipment(await NewType());
+        var certificate = await DraftCertificate(equipment, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        await Verify(certificate.Id, EquipmentCertificateVerificationStatus.Rejected, EquipmentCertificateAcceptanceResult.Not_Accepted);
+
+        var request = Assert.Single(await _app.Asset(db => db.MaintenanceRequests.Where(r => r.EquipmentId == equipment).ToListAsync()));
+        Assert.Equal((MaintenanceRequestType.Recertification, MaintenanceRequestStatus.Open), (request.Type, request.Status));
+        Assert.Equal(1, await _app.RunOutboxAsync("RecertificationRequested"));
+        Assert.True(await Notified(eqm, request.Id));
+
+        // Giấy thứ hai cũng bị từ chối khi hồ sơ cũ còn mở: không mở hồ sơ trùng.
+        var second = await DraftCertificate(equipment, new DateOnly(2026, 2, 1), new DateOnly(2026, 12, 31));
+        await Verify(second.Id, EquipmentCertificateVerificationStatus.Verified, EquipmentCertificateAcceptanceResult.Not_Accepted);
+        Assert.Equal(1, await _app.Asset(db => db.MaintenanceRequests.CountAsync(r => r.EquipmentId == equipment)));
+    }
+
+    [Fact]
+    public async Task C11_accepted_certificate_opens_no_handling_request()
+    {
+        var equipment = await NewEquipment(await NewType());
+        await ActiveCertificate(equipment, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        Assert.False(await _app.Asset(db => db.MaintenanceRequests.AnyAsync()));
+    }
+
+    [Fact]
+    public async Task C10_handover_of_equipment_requiring_inspection_is_blocked_unless_eligible()
+    {
+        var type = await NewType();
+        await Require(type);
+        var equipment = await NewEquipment(type);
+        var unit = await NewDepartment("KN");
+
+        Assert.Equal("EQC_ASSIGNMENT_NOT_ELIGIBLE",
+            (await _app.Send(new CreateEquipmentAssignmentCommand(equipment, null, unit, At(10, 8), null))).Error.Code);
+        Assert.Empty(await _app.Asset(db => db.EquipmentAssignments.ToListAsync()));
+        Assert.Equal(EquipmentEligibilityLogResult.Not_Eligible, Assert.Single(await Logs(equipment)).Result); // căn cứ chặn được lưu
+
+        await ActiveCertificate(equipment, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        Assert.True((await _app.Send(new CreateEquipmentAssignmentCommand(equipment, null, unit, At(10, 8), null))).IsSuccess);
+    }
+
+    [Fact]
+    public async Task C10_handover_acceptance_rechecks_eligibility_after_certificate_revoked()
+    {
+        var type = await NewType();
+        await Require(type);
+        var equipment = await NewEquipment(type);
+        var certificate = await ActiveCertificate(equipment, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        var manager = await NewEmployee("QL01");
+        var unit = await NewDepartment("KN", manager);
+        var assignment = (await _app.Send(new CreateEquipmentAssignmentCommand(equipment, null, unit, At(10, 8), null))).Value;
+        await _app.Send(new RevokeEquipmentCertificateCommand(certificate, V((await Certificate(certificate)).RowVersion), "Sai phạm vi đo"));
+
+        _app.User.UserId = await NewUser("manager", manager);
+        Assert.Equal("EQC_ASSIGNMENT_NOT_ELIGIBLE",
+            (await _app.Send(new AcceptEquipmentAssignmentCommand(assignment.Id, V(assignment.RowVersion)))).Error.Code);
+        Assert.Equal("Pending_Acceptance", (await _app.Asset(db => db.EquipmentAssignments.SingleAsync())).Status.ToString());
+    }
+
+    [Fact]
+    public async Task C10_handover_of_equipment_without_inspection_requirement_is_not_checked()
+    {
+        var equipment = await NewEquipment(await NewType());
+        Assert.True((await _app.Send(new CreateEquipmentAssignmentCommand(equipment, null, await NewDepartment("KN"), At(10, 8), null))).IsSuccess);
+        Assert.Empty(await Logs(equipment));
+    }
+
+    [Fact]
+    public async Task C10_revoking_certificate_notifies_holders_of_future_bookings()
+    {
+        var type = await NewType();
+        await Require(type);
+        var equipment = await NewEquipment(type);
+        var certificate = await ActiveCertificate(equipment, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        var booking = (await _app.Send(new CreateEquipmentBookingCommand(equipment, At(12, 8), At(12, 10)))).Value.Booking!;
+
+        await _app.Send(new RevokeEquipmentCertificateCommand(certificate, V((await Certificate(certificate)).RowVersion), "Sai phạm vi đo"));
+        Assert.Equal(1, await _app.RunOutboxAsync("EquipmentBookingsAffected"));
+        Assert.True(await Notified(_app.User.UserId, booking.Id));
+    }
+
+    [Fact]
+    public async Task C10_breakdown_report_notifies_holders_of_future_bookings_and_none_when_no_booking()
+    {
+        var equipment = await ReadyEquipment();
+        var other = await ReadyEquipment("TB02", (await Equipment(equipment)).TypeId);
+        var booking = (await _app.Send(new CreateEquipmentBookingCommand(equipment, At(12, 8), At(12, 10)))).Value.Booking!;
+
+        await _app.Send(new CreateMaintenanceRequestCommand(equipment, MaintenanceRequestType.Breakdown, null));
+        await _app.Send(new CreateMaintenanceRequestCommand(other, MaintenanceRequestType.Breakdown, null));
+        Assert.Equal(1, await _app.RunOutboxAsync("EquipmentBookingsAffected"));
+        Assert.True(await Notified(_app.User.UserId, booking.Id));
+        Assert.Equal(1, await _app.Eml(db => db.Notifications.CountAsync(n => n.SourceType == "Equipment_Booking")));
+    }
+
+    [Fact]
+    public async Task B13_booking_that_already_ended_is_rejected_BookingInPast()
+    {
+        var equipment = await ReadyEquipment();
+        Assert.Equal("AST_BOOKING_IN_PAST", (await _app.Send(new CreateEquipmentBookingCommand(equipment, At(9, 8), At(9, 10)))).Error.Code);
+        Assert.Empty(await _app.Asset(db => db.EquipmentBookings.ToListAsync()));
+    }
+
+    [Fact]
+    public async Task B13_starting_after_booking_window_ended_is_rejected_BookingWindowOver()
+    {
+        var equipment = await ReadyEquipment();
+        var booking = (await _app.Send(new CreateEquipmentBookingCommand(equipment, At(12, 8), At(12, 10)))).Value.Booking!;
+        _app.Clock.Now = At(12, 10); // [đầu, cuối): đúng giờ kết thúc là hết khung
+        Assert.Equal("AST_BOOKING_WINDOW_OVER", (await _app.Send(new StartEquipmentBookingCommand(booking.Id, V(booking.RowVersion)))).Error.Code);
+        Assert.Equal(EquipmentBookingStatus.Booked, (await _app.Asset(db => db.EquipmentBookings.SingleAsync())).Status);
+    }
+
     public void Dispose() => _app.Dispose();
 }

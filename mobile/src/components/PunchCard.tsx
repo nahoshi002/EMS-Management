@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { api, unwrap } from '@/api/client';
 import { errorMessage } from '@/api/problem';
 import { useAuth } from '@/auth/AuthContext';
 import { P } from '@/auth/permissions';
@@ -66,6 +67,9 @@ export function PunchCard() {
   };
 
   const faceOn = face.data?.enabled === true;
+  // Ngoài vùng bị chặn hay chờ duyệt theo cấu hình (2026-12-11, mặc định chặn) – dùng chung truy vấn với thẻ bản đồ.
+  const mapConfig = useQuery({ queryKey: ['mapConfig'], queryFn: () => unwrap(api.GET('/api/v1/Map_Config')), staleTime: 10 * 60_000 });
+  const allowOutside = mapConfig.data?.allowOutsideZone === true;
   /** Bật khuôn mặt: lấy vị trí + mã thử thách song song rồi mở camera; tắt: chấm GPS như cũ. */
   const startPunch = async () => {
     if (!faceOn) {
@@ -102,7 +106,7 @@ export function PunchCard() {
         loading={busy}
         onPress={() => void startPunch()}
       />
-      <Muted>{tx.punch.hint}</Muted>
+      <Muted>{allowOutside ? tx.punch.hint : tx.punch.hintBlocked}</Muted>
       {faceOn && <Notice tone="primary" text={tx.face.punchNeedsFace} />}
       {faceOn && !face.data?.hasActiveProfile && <Notice tone="warning" text={tx.face.notEnrolledWarn} />}
       <FaceCapture

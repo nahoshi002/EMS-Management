@@ -9,7 +9,7 @@ import { P } from '@/auth/permissions';
 import { formatDate, formatDateTime, fromDateOnly, toDateOnly } from '@/shared/dates';
 import { formatAmount, shortId } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { useUserOptions } from '@/shared/lookups';
+import { useDocumentTitles, useUserOptions } from '@/shared/lookups';
 import { DocumentSelect, EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { useApiMutation } from '@/shared/useApiMutation';
@@ -39,6 +39,7 @@ interface ContractValues {
 
 /** FR-HR-003, API-HR-07, SQ01: hợp đồng, phụ lục/gia hạn – nháp, trình duyệt (cần văn bản ký), chấm dứt có lý do. */
 export function ContractsPanel({ employeeId }: { employeeId: string }) {
+  const docTitle = useDocumentTitles(); // tên văn bản thay cho GUID ở màn so sánh (2026-12-10)
   const { can } = useAuth();
   const canManage = can(P.contract.manage);
   const [editing, setEditing] = useState<Contract | null | undefined>(undefined);
@@ -116,7 +117,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
             { name: 'type', label: tx.hr.contractType },
             { name: 'effectiveFrom', label: tx.common.effectiveFrom },
             { name: 'effectiveTo', label: tx.common.effectiveTo },
-            { name: 'documentId', label: tx.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+            { name: 'documentId', label: tx.shared.document, format: docTitle },
           ],
         } : undefined}
         onSubmit={(v, rv) =>
@@ -138,7 +139,7 @@ export function ContractsPanel({ employeeId }: { employeeId: string }) {
           <Col span={12}><Form.Item name="effectiveFrom" label={tx.common.effectiveFrom} rules={required}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
           <Col span={12}><Form.Item name="effectiveTo" label={tx.common.effectiveTo}><DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} /></Form.Item></Col>
         </Row>
-        <Form.Item name="documentId" label={tx.shared.document} extra={tx.labels.trinhDuyetCanVanBanHop}><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document} extra={tx.labels.trinhDuyetCanVanBanHop}><DocumentSelect context="HR.Contract" subject={{ employeeId }} /></Form.Item>
       </FormModal>
       <ReasonModal
         open={terminating !== null}
@@ -166,6 +167,7 @@ interface DecisionValues {
 
 /** FR-HR-002/006, SQ02: quyết định (khen thưởng/kỷ luật là hồ sơ hạn chế); nghỉ việc được duyệt sinh checklist bàn giao. */
 export function DecisionsPanel({ employeeId }: { employeeId: string }) {
+  const docTitle = useDocumentTitles(); // tên văn bản thay cho GUID ở màn so sánh (2026-12-10)
   const { can } = useAuth();
   const canManage = can(P.decision.manage);
   const [editing, setEditing] = useState<DecisionView | null | undefined>(undefined);
@@ -246,7 +248,7 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
             { name: 'type', label: tx.hr.decisionType },
             { name: 'number', label: tx.shared.number },
             { name: 'effectiveDate', label: tx.hr.effectiveDate },
-            { name: 'documentId', label: tx.shared.document, format: (v) => (v ? String(v).slice(0, 8) : '—') },
+            { name: 'documentId', label: tx.shared.document, format: docTitle },
           ],
         } : undefined}
         onSubmit={(v, rv) =>
@@ -260,7 +262,7 @@ export function DecisionsPanel({ employeeId }: { employeeId: string }) {
         <Form.Item name="type" label={tx.hr.decisionType} rules={required} extra={tx.shared.configuredHint}><Input /></Form.Item>
         <Form.Item name="number" label={tx.shared.number} rules={required}><Input /></Form.Item>
         <Form.Item name="effectiveDate" label={tx.hr.effectiveDate} rules={required}><DatePicker format="DD/MM/YYYY" /></Form.Item>
-        <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect /></Form.Item>
+        <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect context="HR.Decision" subject={{ employeeId }} /></Form.Item>
       </FormModal>
       <ReasonModal
         open={cancelling !== null}
@@ -303,6 +305,7 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
   const [adding, setAdding] = useState(false);
   const [completing, setCompleting] = useState<Task | null>(null);
   const [waiving, setWaiving] = useState<Task | null>(null);
+  const [closing, setClosing] = useState(false);
   const key = ['employee', 'offboarding', employeeId];
 
   const q = useQuery({
@@ -326,7 +329,19 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
               {o.advances.length === 0 ? '—' : o.advances.map((a) => <Tag key={a.currencyCode} color="orange">{formatAmount(a.balance, a.currencyCode)}</Tag>)}
             </Descriptions.Item>
           </Descriptions>
-          {canManage && <Button type="primary" style={{ alignSelf: 'flex-start' }} onClick={() => setAdding(true)}>{tx.hr.newTask}</Button>}
+          {/* C3 (chốt 2026-12-12): đóng hồ sơ nghỉ việc – chặn khi còn việc mở, thiết bị chưa thu, tạm ứng chưa quyết toán; tự khóa tài khoản. */}
+          {o.closure ? (
+            <Alert type="success" showIcon message={tx.hr.offboardingClosed}
+              description={<>{tx.hr.offboardingClosedAt(formatDateTime(o.closure.closedAt))}{o.closure.note && <div>{o.closure.note}</div>}</>} />
+          ) : (
+            canManage && !o.canClose && <Alert type="info" showIcon message={tx.hr.cannotClose} />
+          )}
+          {canManage && !o.closure && (
+            <Space wrap>
+              <Button type="primary" onClick={() => setAdding(true)}>{tx.hr.newTask}</Button>
+              <Button danger disabled={!o.canClose} onClick={() => setClosing(true)}>{tx.hr.closeOffboarding}</Button>
+            </Space>
+          )}
           <TasksTable
             tasks={o.tasks}
             people={o.people}
@@ -363,7 +378,7 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
         invalidate={[key]}
         onClose={() => setCompleting(null)}
       >
-        <Form.Item name="evidenceDocumentId" label={tx.hr.evidence} rules={required}><DocumentSelect /></Form.Item>
+        <Form.Item name="evidenceDocumentId" label={tx.hr.evidence} rules={required}><DocumentSelect context="HR.OffboardingTask" subject={{ employeeId }} /></Form.Item>
       </FormModal>
       <ReasonModal
         open={waiving !== null}
@@ -374,6 +389,21 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
         invalidate={[key]}
         onClose={() => setWaiving(null)}
       />
+      <FormModal<{ note?: string }>
+        open={closing}
+        title={tx.hr.closeOffboarding}
+        okText={tx.hr.closeOffboarding}
+        danger
+        success={tx.hr.closedDone}
+        extra={<Alert type="warning" showIcon message={tx.hr.closeOffboardingHint} style={{ marginBottom: 12 }} />}
+        onSubmit={(v) =>
+          unwrap(api.POST('/api/v1/Employee/{id}/Offboarding/Close', { params: { path: { id: employeeId } }, body: { note: v.note?.trim() || null } }))
+        }
+        invalidate={[key, ['employee']]}
+        onClose={() => setClosing(false)}
+      >
+        <Form.Item name="note" label={tx.shared.note} rules={[{ max: 1000 }]}><Input.TextArea rows={3} /></Form.Item>
+      </FormModal>
     </Space>
   );
 }

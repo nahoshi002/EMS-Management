@@ -352,6 +352,24 @@ public sealed class PurchaseTests : IDisposable
         Assert.Equal(("Transferred", 150m), (transferred.Invoice.Status, transferred.Payables.Single().Amount));
     }
 
+    /// <summary>A6-1 (rà soát 2026-12-11, FR-PUR-006, WF03): hóa đơn On_Hold vì nhận thiếu → nhận thêm hàng → đối chiếu lại → khớp và chuyển FIN.</summary>
+    [Fact]
+    public async Task A6_1_on_hold_invoice_can_be_matched_again_after_more_goods_are_received()
+    {
+        await SeedAsync();
+        var order = await ApprovedOrderAsync();
+        await _app.Send(new PostGoodsReceiptCommand(order.Order.Id, _app.Clock.GetUtcNow(), [new GoodsReceiptLineInput(LineId(order, "Giấy A4"), 2, 0)]));
+        var invoice = (await _app.Send(new CreateSupplierInvoiceCommand(order.Order.Id, "HD-A6", new DateOnly(2026, 11, 9), 150, "VND"))).Value;
+        Assert.Equal("On_Hold", (await _app.Send(new MatchSupplierInvoiceCommand(invoice.Invoice.Id))).Value.Invoice.Status);
+        Assert.Equal("On_Hold", (await _app.Send(new MatchSupplierInvoiceCommand(invoice.Invoice.Id))).Value.Invoice.Status); // chưa nhận thêm: vẫn giữ
+
+        await _app.Send(new PostGoodsReceiptCommand(order.Order.Id, _app.Clock.GetUtcNow(), [new GoodsReceiptLineInput(LineId(order, "Giấy A4"), 1, 0)]));
+        var again = (await _app.Send(new MatchSupplierInvoiceCommand(invoice.Invoice.Id))).Value;
+        Assert.Equal(("Transferred", 150m), (again.Invoice.Status, again.ReceivedAmount));
+        Assert.Equal(150m, again.Payables.Single().Amount);
+        Assert.True(await _app.Sys(db => db.AuditLogs.AnyAsync(a => a.ResourceId == invoice.Invoice.Id && a.Action == "Match")));
+    }
+
     // ---- Báo cáo, thanh toán, đóng đơn (FR-PUR-008, WF03 bước 5) ----
 
     [Fact]

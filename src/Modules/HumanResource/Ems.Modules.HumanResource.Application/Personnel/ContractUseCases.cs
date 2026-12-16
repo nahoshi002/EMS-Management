@@ -81,7 +81,8 @@ internal static class ContractRules
         string.Join("|", c.Id, c.EmployeeId, c.ParentContractId, c.Number, c.Type, c.EffectiveFrom, c.EffectiveTo, c.DocumentId))));
 }
 
-internal sealed class ContractHandlers(IHumanResourceDbContext db, PersonnelAccess access, IOptions<PersonnelOptions> options, IWorkflowModuleApi workflow) :
+internal sealed class ContractHandlers(IHumanResourceDbContext db, PersonnelAccess access, IOptions<PersonnelOptions> options, IWorkflowModuleApi workflow,
+    IModuleTransaction transaction) :
     IQueryHandler<ListContractsQuery, IReadOnlyList<EmployeeContractDto>>,
     IQueryHandler<GetContractQuery, EmployeeContractDto>,
     ICommandHandler<CreateContractCommand, EmployeeContractDto>,
@@ -146,24 +147,8 @@ internal sealed class ContractHandlers(IHumanResourceDbContext db, PersonnelAcce
         if (await ContractRules.OverlapsAsync(db, contract, cancellationToken)) return PersonnelErrors.ContractOverlap;
         contract.Submit();
         db.LockForUpdate(contract);
-        await db.SaveChangesAsync(cancellationToken);
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(ContractWorkflow.Type, contract.Id, cancellationToken);
-        }
-        catch
-        {
-            contract.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-            throw;
-        }
-        if (submitted.IsFailure)
-        {
-            contract.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-        }
-        return submitted;
+        // B2 (SQ00): hợp đồng + quy trình SYS trong cùng một giao dịch.
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(ContractWorkflow.Type, contract.Id, cancellationToken), cancellationToken);
     }
 
     public async Task<Result<EmployeeContractDto>> Handle(TerminateContractCommand command, CancellationToken cancellationToken)
@@ -202,7 +187,8 @@ internal sealed class ContractHandlers(IHumanResourceDbContext db, PersonnelAcce
 }
 
 /// <summary>Hợp đồng là hồ sơ nguồn SYS (Resource_Type "Employee_Contract", SQ01): duyệt → Active (kiểm lại chồng thời gian); khác → Draft.</summary>
-internal sealed class ContractWorkflow(IHumanResourceDbContext db, ILogger<ContractWorkflow> logger) : IWorkflowResourceProvider, IWorkflowOutcomeHandler
+internal sealed class ContractWorkflow(IHumanResourceDbContext db, HiringTaskPlanner hiring, ILogger<ContractWorkflow> logger)
+    : IWorkflowResourceProvider, IWorkflowOutcomeHandler
 {
     public const string Type = "Employee_Contract";
 
@@ -222,7 +208,16 @@ internal sealed class ContractWorkflow(IHumanResourceDbContext db, ILogger<Contr
         if (contract is null || contract.Status != EmployeeContractStatus.Pending_Approval) return;
         if (completion.Outcome == WorkflowOutcome.Approved && ContractRules.VersionOf(contract) == completion.ResourceVersion
                                                            && !await ContractRules.OverlapsAsync(db, contract, cancellationToken))
+        {
+            // C2 (SQ01 "Trình hợp đồng và checklist → Được phê duyệt"): hợp đồng chính ĐẦU TIÊN của nhân viên được duyệt = tiếp nhận → lập việc tiếp nhận.
+            // Gia hạn/hợp đồng sau của người đang làm không lập lại.
+            var firstMain = contract.IsMain && !await db.EmployeeContracts.AnyAsync(c => c.EmployeeId == contract.EmployeeId && c.Id != contract.Id
+                && c.ParentContractId == null
+                && (c.Status == EmployeeContractStatus.Active || c.Status == EmployeeContractStatus.Expired || c.Status == EmployeeContractStatus.Terminated),
+                cancellationToken);
             contract.Approve();
+            if (firstMain) await hiring.PlanAsync(contract.CompanyId, contract.EmployeeId, contract.CreatedByUserId, cancellationToken);
+        }
         else
         {
             if (completion.Outcome == WorkflowOutcome.Approved)

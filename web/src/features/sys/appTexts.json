@@ -67,9 +67,229 @@
     "vi": "Có",
     "en": "Yes"
   },
+  "assistant.disabled": {
+    "vi": "Trợ lý AI đang tắt hoặc tài khoản của bạn không dùng được trợ lý.",
+    "en": "The AI assistant is turned off or not available for your account."
+  },
+  "assistant.newChat": {
+    "vi": "Cuộc trò chuyện mới",
+    "en": "New conversation"
+  },
+  "assistant.placeholder": {
+    "vi": "Nhập câu hỏi…",
+    "en": "Type a question…"
+  },
+  "assistant.privacy": {
+    "vi": "Câu hỏi được gửi tới Claude (Anthropic, máy chủ ở nước ngoài). Đừng nhập mật khẩu, số CCCD hay thông tin bệnh nhân.",
+    "en": "Questions are sent to Claude (Anthropic, servers abroad). Do not type passwords, citizen ID numbers or patient information."
+  },
+  "assistant.send": {
+    "vi": "Gửi",
+    "en": "Send"
+  },
+  "assistant.suggestions.q1": {
+    "vi": "Tôi có hồ sơ nào đang chờ duyệt?",
+    "en": "Do I have anything waiting for approval?"
+  },
+  "assistant.suggestions.q2": {
+    "vi": "Làm thế nào để tạo đơn nghỉ phép?",
+    "en": "How do I create a leave request?"
+  },
+  "assistant.suggestions.q3": {
+    "vi": "Hôm nay tôi cần chú ý việc gì?",
+    "en": "What should I pay attention to today?"
+  },
+  "assistant.thinking": {
+    "vi": "Đang tra cứu và trả lời…",
+    "en": "Looking things up and answering…"
+  },
+  "assistant.title": {
+    "vi": "Trợ lý EMS",
+    "en": "EMS assistant"
+  },
+  "assistant.tools.get_my_overview": {
+    "vi": "tổng quan của bạn",
+    "en": "your overview"
+  },
+  "assistant.tools.list_my_pending_approvals": {
+    "vi": "việc chờ duyệt",
+    "en": "approvals waiting"
+  },
+  "assistant.tools.search_user_guide": {
+    "vi": "hướng dẫn sử dụng",
+    "en": "user guide"
+  },
+  "assistant.welcome": {
+    "vi": "Xin chào! Tôi có thể hướng dẫn cách dùng EMS và tra việc của bạn: hồ sơ chờ duyệt, văn bản cần đọc, chứng chỉ sắp hết hạn… Tôi chỉ xem, không sửa hay duyệt được gì.",
+    "en": "Hello! I can explain how to use EMS and look up your work: approvals waiting for you, documents to read, certificates about to expire… I can only look, not change or approve anything."
+  },
+  "attachments.another": {
+    "vi": "Tải tệp khác",
+    "en": "Upload another"
+  },
+  "attachments.clear": {
+    "vi": "Bỏ chọn",
+    "en": "Clear"
+  },
+  "attachments.context": {
+    "vi": "Nơi đính kèm",
+    "en": "Attachment location"
+  },
+  "attachments.contexts.CER.Credential": {
+    "vi": "Bằng cấp, chứng chỉ",
+    "en": "Qualification, certificate"
+  },
+  "attachments.contexts.HR.Contract": {
+    "vi": "Hợp đồng lao động",
+    "en": "Employment contract"
+  },
+  "attachments.contexts.HR.Decision": {
+    "vi": "Quyết định nhân sự",
+    "en": "HR decision"
+  },
+  "attachments.contexts.HR.OffboardingTask": {
+    "vi": "Bằng chứng thôi việc",
+    "en": "Offboarding evidence"
+  },
+  "attachments.contexts.HR.OnboardingTask": {
+    "vi": "Bằng chứng tiếp nhận / thử việc",
+    "en": "Onboarding / probation evidence"
+  },
+  "attachments.contexts.INV.StockCount": {
+    "vi": "Biên bản kiểm kê",
+    "en": "Stock count record"
+  },
+  "attachments.contexts.PRJ.MilestoneAcceptance": {
+    "vi": "Nghiệm thu mốc dự án",
+    "en": "Project milestone acceptance"
+  },
+  "attachments.contexts.PUR.OrderAcceptance": {
+    "vi": "Nghiệm thu đơn mua",
+    "en": "Purchase order acceptance"
+  },
+  "attachments.contexts.PUR.OrderContract": {
+    "vi": "Hợp đồng mua sắm",
+    "en": "Purchase contract"
+  },
+  "attachments.contexts.PUR.Quotation": {
+    "vi": "Báo giá",
+    "en": "Quotation"
+  },
+  "attachments.contexts.PUR.SupplierRating": {
+    "vi": "Đánh giá nhà cung cấp",
+    "en": "Supplier rating"
+  },
+  "attachments.contexts.TRN.CommitmentCollection": {
+    "vi": "Thu hồi chi phí đào tạo",
+    "en": "Training cost recovery"
+  },
+  "attachments.contexts.TRN.CommitmentSigned": {
+    "vi": "Cam kết đào tạo đã ký",
+    "en": "Signed training commitment"
+  },
+  "attachments.contexts.TRN.CourseResult": {
+    "vi": "Kết quả khóa đào tạo",
+    "en": "Training course result"
+  },
+  "attachments.employee": {
+    "vi": "Nhân viên của hồ sơ",
+    "en": "Employee of the record"
+  },
+  "attachments.employeeNone": {
+    "vi": "Không tìm thấy nhân viên.",
+    "en": "No employee found."
+  },
+  "attachments.employeeOptional": {
+    "vi": "Không chọn → đơn vị quản lý là đơn vị của bạn.",
+    "en": "None chosen → the managing department is your own."
+  },
+  "attachments.employeeSearch": {
+    "vi": "Gõ mã hoặc tên (ít nhất 2 ký tự)",
+    "en": "Type a code or name (at least 2 characters)"
+  },
+  "attachments.hint": {
+    "vi": "Chụp giấy tờ (chứng chỉ, hợp đồng, quyết định, biên bản…) và lưu thẳng vào sổ văn bản theo cấu hình của nơi đính kèm. Gắn văn bản vào hồ sơ trên web bằng ô \"Chọn văn bản có sẵn\".",
+    "en": "Photograph a paper (certificate, contract, decision, minutes…) and save it straight to the document register using the setup of the attachment location. Link it to a record on the web with \"Choose an existing document\"."
+  },
+  "attachments.name": {
+    "vi": "Tên văn bản",
+    "en": "Document name"
+  },
+  "attachments.notConfigured": {
+    "vi": "Nơi này chưa được cấu hình tải tệp (Văn bản → Loại văn bản → Nơi đính kèm). Hãy thêm văn bản trên web.",
+    "en": "This location is not set up for uploads (Documents → Document types → Attachment locations). Add the document on the web instead."
+  },
+  "attachments.numberModes.Auto": {
+    "vi": "Số tự động khi phát hành",
+    "en": "Number assigned at publish"
+  },
+  "attachments.numberModes.Manual": {
+    "vi": "Số nhập tay",
+    "en": "Number typed by hand"
+  },
+  "attachments.numberModes.None": {
+    "vi": "Không đánh số",
+    "en": "No number"
+  },
+  "attachments.photoReady": {
+    "vi": "Đã có ảnh giấy tờ.",
+    "en": "Photo of the paper is ready."
+  },
+  "attachments.required": {
+    "vi": "Chọn nơi đính kèm, nhập tên và chụp giấy tờ.",
+    "en": "Choose a location, enter a name and photograph the paper."
+  },
+  "attachments.reshoot": {
+    "vi": "Chụp lại",
+    "en": "Retake"
+  },
+  "attachments.save": {
+    "vi": "Lưu văn bản",
+    "en": "Save document"
+  },
+  "attachments.saved.Approved": {
+    "vi": "Đã lưu, văn bản đã duyệt nhưng chưa phát hành được.",
+    "en": "Saved; the document is approved but could not be published yet."
+  },
+  "attachments.saved.Awaiting_Signature": {
+    "vi": "Đã lưu, văn bản đã duyệt và đang chờ ký số.",
+    "en": "Saved; the document is approved and awaiting digital signature."
+  },
+  "attachments.saved.Draft": {
+    "vi": "Đã lưu văn bản ở trạng thái Nháp, chưa trình duyệt được.",
+    "en": "Saved as Draft; it could not be submitted for approval."
+  },
+  "attachments.saved.Pending_Approval": {
+    "vi": "Đã lưu và trình duyệt văn bản. Văn bản được phát hành sau khi duyệt.",
+    "en": "Saved and submitted for approval. The document is published once approved."
+  },
+  "attachments.saved.Published": {
+    "vi": "Đã lưu và phát hành văn bản{n}.",
+    "en": "Saved and published the document{n}."
+  },
+  "attachments.shoot": {
+    "vi": "Chụp giấy tờ",
+    "en": "Photograph the paper"
+  },
+  "attachments.shootHint": {
+    "vi": "Đặt cả trang vào khung, đủ sáng, không lóa; giữ yên máy khi chụp.",
+    "en": "Fit the whole page in the frame, with good light and no glare; hold still."
+  },
+  "attachments.shootTitle": {
+    "vi": "Chụp trang giấy tờ",
+    "en": "Photograph the page"
+  },
+  "attachments.title": {
+    "vi": "Tải tệp đính kèm",
+    "en": "Upload attachment"
+  },
   "attendance.adjust": {
     "vi": "Giải trình / điều chỉnh",
     "en": "Explain / adjust"
+  },
+  "attendance.calendarHint": {
+    "vi": "Chạm vào một ngày để xem chi tiết; chạm lại để xem cả tháng.",
+    "en": "Tap a day to see its details; tap again to see the whole month."
   },
   "attendance.hours": {
     "vi": "Số giờ công đề nghị (vd 8 hoặc 7.5)",
@@ -111,6 +331,14 @@
     "vi": "Đã gửi giải trình để duyệt.",
     "en": "Explanation submitted for approval."
   },
+  "attendance.showAll": {
+    "vi": "Xem cả tháng",
+    "en": "Show whole month"
+  },
+  "attendance.statuses.Absent": {
+    "vi": "Vắng",
+    "en": "Absent"
+  },
   "attendance.statuses.Approved": {
     "vi": "Đã duyệt",
     "en": "Approved"
@@ -127,9 +355,73 @@
     "vi": "Nháp",
     "en": "Draft"
   },
+  "attendance.statuses.Incomplete": {
+    "vi": "Thiếu lượt",
+    "en": "Missing punch"
+  },
+  "attendance.statuses.Late_Or_Early": {
+    "vi": "Muộn / về sớm",
+    "en": "Late / left early"
+  },
+  "attendance.statuses.Leave": {
+    "vi": "Nghỉ phép",
+    "en": "On leave"
+  },
   "attendance.statuses.Locked": {
     "vi": "Đã khóa",
     "en": "Locked"
+  },
+  "attendance.statuses.Present": {
+    "vi": "Đủ công",
+    "en": "Present"
+  },
+  "attendance.symbolNames.Absent": {
+    "vi": "Vắng",
+    "en": "Absent"
+  },
+  "attendance.symbolNames.Incomplete": {
+    "vi": "Thiếu lượt",
+    "en": "Missing punch"
+  },
+  "attendance.symbolNames.Late_Or_Early": {
+    "vi": "Muộn / về sớm",
+    "en": "Late / left early"
+  },
+  "attendance.symbolNames.Leave": {
+    "vi": "Nghỉ phép",
+    "en": "On leave"
+  },
+  "attendance.symbolNames.Manual": {
+    "vi": "Công nhập tay",
+    "en": "Manual entry"
+  },
+  "attendance.symbolNames.Present": {
+    "vi": "Đủ công",
+    "en": "Present"
+  },
+  "attendance.symbols.Absent": {
+    "vi": "V",
+    "en": "A"
+  },
+  "attendance.symbols.Incomplete": {
+    "vi": "T",
+    "en": "I"
+  },
+  "attendance.symbols.Late_Or_Early": {
+    "vi": "M",
+    "en": "L"
+  },
+  "attendance.symbols.Leave": {
+    "vi": "P",
+    "en": "LV"
+  },
+  "attendance.symbols.Manual": {
+    "vi": "NT",
+    "en": "MN"
+  },
+  "attendance.symbols.Present": {
+    "vi": "✓",
+    "en": "✓"
   },
   "attendance.title": {
     "vi": "Công của tôi",
@@ -831,6 +1123,10 @@
     "vi": "Việc chờ tôi duyệt",
     "en": "Awaiting my approval"
   },
+  "home.widgets.SYS.Workflow_Missing": {
+    "vi": "Loại hồ sơ chưa có quy trình duyệt",
+    "en": "Record types without an approval workflow"
+  },
   "home.widgets.TIME.Clocks_Offline": {
     "vi": "Máy chấm công mất kết nối",
     "en": "Time clocks offline"
@@ -1251,6 +1547,14 @@
     "vi": "Bảo trì định kỳ",
     "en": "Preventive maintenance"
   },
+  "me.assistantHint": {
+    "vi": "Hỏi cách dùng EMS hoặc việc của bạn",
+    "en": "Ask how to use EMS or about your work"
+  },
+  "me.attachmentsHint": {
+    "vi": "Chụp giấy tờ, lưu vào sổ văn bản",
+    "en": "Photograph papers into the document register"
+  },
   "me.attendanceHint": {
     "vi": "Công từng ngày trong tháng, giải trình công",
     "en": "Daily attendance this month, explanations"
@@ -1647,6 +1951,10 @@
     "vi": "Đứng trong khu vực bệnh viện và bật định vị. Ngoài khu vực, vị trí giả lập hoặc không có vị trí thì lượt vẫn được ghi nhưng chờ quản lý duyệt.",
     "en": "Stand inside the hospital area with location turned on. Outside the area, with a mocked location or no location, the punch is still recorded but needs manager approval."
   },
+  "punch.hintBlocked": {
+    "vi": "Đứng trong vùng chấm công và bật định vị. Ngoài vùng, vị trí giả lập hoặc không lấy được vị trí thì không chấm công được.",
+    "en": "Stand inside a punch zone with location turned on. Outside a zone, with a mocked location or no location, you cannot punch."
+  },
   "punch.history": {
     "vi": "Lượt chấm 7 ngày gần nhất",
     "en": "Punches, last 7 days"
@@ -1654,6 +1962,10 @@
   "punch.locationDenied": {
     "vi": "Bạn chưa cho phép dùng vị trí: lượt sẽ chờ quản lý duyệt.",
     "en": "Location access is not allowed: the punch will need manager approval."
+  },
+  "punch.locationProblemBlocked": {
+    "vi": "Không lấy được vị trí: bật định vị (GPS) và cho phép app dùng vị trí để chấm công.",
+    "en": "Could not get your location: turn on location (GPS) and allow the app to use it to punch."
   },
   "punch.locationUnavailable": {
     "vi": "Không lấy được vị trí: lượt sẽ chờ quản lý duyệt.",

@@ -14,7 +14,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Ems.Modules.HumanResource.Application.Personnel;
 
-internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelAccess access, IDocumentsModuleApi documents, IWorkflowModuleApi workflow) :
+internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelAccess access, IDocumentsModuleApi documents, IWorkflowModuleApi workflow,
+    IModuleTransaction transaction) :
     IQueryHandler<GetMyProfileQuery, MyProfileDto>,
     ICommandHandler<CreateMyChangeRequestCommand, EmployeeChangeRequestViewDto>,
     ICommandHandler<UpdateMyChangeRequestCommand, EmployeeChangeRequestViewDto>,
@@ -97,24 +98,8 @@ internal sealed class SelfServiceHandlers(IHumanResourceDbContext db, PersonnelA
         if (loaded.IsFailure) return loaded.Error;
         var request = loaded.Value;
         request.Submit();
-        await db.SaveChangesAsync(cancellationToken);
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(ChangeRequestWorkflow.Type, request.Id, cancellationToken);
-        }
-        catch
-        {
-            request.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-            throw;
-        }
-        if (submitted.IsFailure)
-        {
-            request.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-        }
-        return submitted;
+        // B2 (SQ00): yêu cầu thay đổi + quy trình SYS trong cùng một giao dịch.
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(ChangeRequestWorkflow.Type, request.Id, cancellationToken), cancellationToken);
     }
 
     public async Task<Result<EmployeeChangeRequestViewDto>> Handle(CancelMyChangeRequestCommand command, CancellationToken cancellationToken)

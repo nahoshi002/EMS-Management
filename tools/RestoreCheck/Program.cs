@@ -2,6 +2,7 @@
 // tên tệp (kho tệp ghi một lần, tên = băm – ADR-0005). Kèm số dòng từng bảng và mốc dữ liệu mới nhất (Audit_Log) để so với thời điểm khôi phục.
 // Cách dùng:
 //   dotnet run --project tools/RestoreCheck -- --connection "<chuỗi kết nối CSDL đã khôi phục>" --files <thư mục kho tệp đã khôi phục> [--out report.md]
+// Chuỗi kết nối có mật khẩu: đặt trong biến môi trường RESTORECHECK_CONNECTION thay cho --connection (không lộ trên dòng lệnh).
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -9,11 +10,11 @@ using Microsoft.Data.SqlClient;
 
 Console.OutputEncoding = Encoding.UTF8;
 string? Opt(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
-var connection = Opt("--connection");
+var connection = Opt("--connection") ?? Environment.GetEnvironmentVariable("RESTORECHECK_CONNECTION");
 var files = Opt("--files");
 if (connection is null || files is null)
 {
-    Console.WriteLine("Cần --connection và --files. Xem tools/RestoreCheck/Program.cs.");
+    Console.WriteLine("Cần --connection (hoặc biến RESTORECHECK_CONNECTION) và --files. Xem tools/RestoreCheck/Program.cs.");
     return 2;
 }
 

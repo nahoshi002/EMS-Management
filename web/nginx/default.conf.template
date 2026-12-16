@@ -21,7 +21,8 @@ server {
         proxy_set_header X-Forwarded-For $remote_addr;
         client_max_body_size 5m;
     }
-    location / { return 301 https://$host$request_uri; }
+    # Chuyển sang cổng HTTPS mà người dùng thấy (8443 trên máy thử, 443 trên máy chủ) – $host không mang cổng.
+    location / { return 301 https://$host:${EMS_PUBLIC_HTTPS_PORT}$request_uri; }
 }
 
 server {
@@ -36,6 +37,8 @@ server {
     ssl_session_timeout 1d;
 
     server_tokens off;
+    # Gõ nhầm http:// vào cổng HTTPS (nginx mã 497) → chuyển sang https:// thay vì trả 400.
+    error_page 497 =301 https://$host:${EMS_PUBLIC_HTTPS_PORT}$request_uri;
     # form-action của CSP (security-headers.conf); location /account/ nới thêm emsnah: cho app di động.
     set $ems_form_action "'self'";
     include /etc/nginx/snippets/security-headers.conf;

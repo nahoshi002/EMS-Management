@@ -85,14 +85,17 @@ public sealed record CheckBankTransferOrderCommand(Guid OrderId) : ICommand<Bank
 [RequirePermission(PayrollPermissions.PaymentManage)]
 public sealed record ReconcileBatchFromBankCommand(Guid BatchId, byte[] RowVersion) : ICommand<PaymentBatchDto>;
 
-/// <summary>Dựng các dòng chi của lô cho một ngân hàng: thực lĩnh &gt; 0, tài khoản nhận lương đang dùng, loại người đã chi qua ngân hàng ở lệnh trước của kỳ.</summary>
+/// <summary>
+/// Dựng các dòng chi của lô cho một ngân hàng: dòng chi của lô (rà soát A1 – chỉ phần chưa chi ở lô trước), tài khoản nhận lương đang dùng, loại người đã
+/// chi qua ngân hàng ở lệnh trước của kỳ.
+/// </summary>
 internal sealed class PaymentRowBuilder(IPayrollDbContext db, IHumanResourceModuleApi humanResource)
 {
     public async Task<(List<PaymentRow> Rows, List<PaymentExclusionDto> Excluded, decimal BatchTotal)> BuildAsync(PaymentBatch batch, string bankCode,
         CancellationToken cancellationToken)
     {
-        var lines = await db.PayrollLines.AsNoTracking().Where(l => l.PayrollPeriodId == batch.PayrollPeriodId && l.NetAmount > 0)
-            .Select(l => new { l.EmployeeId, l.NetAmount }).ToListAsync(cancellationToken);
+        var lines = await db.PaymentBatchLines.AsNoTracking().Where(l => l.PaymentBatchId == batch.Id && l.Status != PaymentBatchLineStatus.Cancelled)
+            .Select(l => new { l.EmployeeId, NetAmount = l.Amount }).ToListAsync(cancellationToken);
         var ids = lines.Select(l => l.EmployeeId).ToList();
         var contacts = (await humanResource.GetEmployeeContactsAsync(ids, DateOnly.MinValue, cancellationToken)).ToDictionary(c => c.EmployeeId);
         var accounts = await humanResource.GetSalaryAccountsAsync(ids, cancellationToken);
@@ -352,17 +355,19 @@ internal sealed class BankPaymentHandlers(
         if (!orders.Any(o => o.Status == BankTransferOrderStatus.Completed)) return BankFileErrors.NoCompletedOrder;
 
         var period = await db.PayrollPeriods.FirstAsync(p => p.Id == batch.PayrollPeriodId, cancellationToken);
-        var payable = await db.PayrollLines.AsNoTracking().Where(l => l.PayrollPeriodId == batch.PayrollPeriodId && l.NetAmount > 0)
-            .Select(l => l.EmployeeId).ToListAsync(cancellationToken);
-        var batchIds = db.PaymentBatches.Where(b => b.PayrollPeriodId == batch.PayrollPeriodId).Select(b => b.Id);
-        var paid = (await (from l in db.BankTransferLines
-                           join o in db.BankTransferOrders on l.BankTransferOrderId equals o.Id
-                           where batchIds.Contains(o.PaymentBatchId) && l.Status == BankTransferLineStatus.Paid
-                           select l.EmployeeId).ToListAsync(cancellationToken)).ToHashSet();
-        var unpaid = payable.Where(e => !paid.Contains(e)).Distinct().ToList();
+        // Rà soát A1: kết quả theo từng dòng chi của lô – người có dòng ngân hàng "đã chi" (lệnh của bất kỳ lô nào cùng kỳ) → đã chi, còn lại → chưa nhận.
+        var batchIds = await db.PaymentBatches.AsNoTracking().Where(b => b.PayrollPeriodId == batch.PayrollPeriodId).Select(b => b.Id)
+            .ToListAsync(cancellationToken);
+        var paid = await PaymentLedger.BankPaidEmployeesAsync(db, batchIds, cancellationToken);
+        var lines = await db.PaymentBatchLines.Where(l => l.PaymentBatchId == batch.Id && l.Status == PaymentBatchLineStatus.Pending)
+            .ToListAsync(cancellationToken);
+        foreach (var line in lines)
+            if (paid.Contains(line.EmployeeId)) line.MarkPaid();
+            else line.MarkUnpaid();
+        var unpaid = lines.Where(l => l.Status == PaymentBatchLineStatus.Unpaid).Select(l => l.EmployeeId).Distinct().ToList();
         var fullyPaid = unpaid.Count == 0;
         batch.Reconcile(fullyPaid, clock.GetUtcNow());
-        period.PaymentResult(fullyPaid);
+        period.PaymentResult(await PaymentLedger.PeriodFullyPaidAsync(db, period.Id, lines, cancellationToken)); // A4
         db.RecordAccess("Payment_Batch", batch.Id, "Reconcile_From_Bank", new { batch.Number, fullyPaid, unpaid, orders = orders.Select(o => o.ClientReference) });
         await db.SaveChangesAsync(cancellationToken);
         return batch.ToDto();

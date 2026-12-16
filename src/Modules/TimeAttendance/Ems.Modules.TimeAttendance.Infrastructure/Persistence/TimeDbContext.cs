@@ -35,6 +35,8 @@ public sealed class TimeDbContext(DbContextOptions<TimeDbContext> options, EmsDb
     public DbSet<BiometricConsent> BiometricConsents => Set<BiometricConsent>();
     public DbSet<FaceChallenge> FaceChallenges => Set<FaceChallenge>();
     public DbSet<MobilePunchFace> MobilePunchFaces => Set<MobilePunchFace>();
+    public DbSet<WorkSchedule> WorkSchedules => Set<WorkSchedule>();
+    public DbSet<AttendanceExtraShift> AttendanceExtraShifts => Set<AttendanceExtraShift>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) => modelBuilder.ApplyConfigurationsFromAssembly(typeof(TimeDbContext).Assembly);
 }
@@ -69,9 +71,10 @@ internal sealed partial class AttendanceConfiguration
 
 internal sealed partial class ShiftAssignmentConfiguration
 {
-    // Mỗi người một ca đang hiệu lực mỗi ngày (phân ca đã hủy không tính).
+    // Chốt 2026-12-11: một ngày có thể có ca chính + ca làm thêm/trực → chỉ chỉ mục tra cứu; ràng buộc "một ca chính, không chồng giờ" kiểm ở
+    // tầng ứng dụng (ShiftPlanning), dưới khóa ứng dụng theo nhân viên khi phân ca.
     partial void ConfigureCustom(EntityTypeBuilder<ShiftAssignment> builder) =>
-        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.WorkDate }).IsUnique().HasFilter("[Shift_Assignment_Status] = N'Planned'");
+        builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.WorkDate }).HasFilter("[Shift_Assignment_Status] = N'Planned'");
 }
 
 internal sealed partial class LeaveRequestConfiguration
@@ -175,4 +178,15 @@ internal sealed partial class MobilePunchFaceConfiguration
 {
     // 1–1 với lượt chấm.
     partial void ConfigureCustom(EntityTypeBuilder<MobilePunchFace> builder) => builder.HasIndex(x => x.MobilePunchId).IsUnique();
+}
+
+internal sealed partial class AttendanceExtraShiftConfiguration
+{
+    // 1–1 với ngày công.
+    partial void ConfigureCustom(EntityTypeBuilder<AttendanceExtraShift> builder) => builder.HasIndex(x => x.AttendanceId).IsUnique();
+}
+
+internal sealed partial class WorkScheduleConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<WorkSchedule> builder) => builder.HasIndex(x => new { x.CompanyId, x.EmployeeId, x.EffectiveFrom });
 }

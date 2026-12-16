@@ -124,7 +124,8 @@ internal sealed class ActionHandlers(
     RiskAccess access,
     IProjectModuleApi projects,
     IDocumentsModuleApi documents,
-    IWorkflowModuleApi workflow) :
+    IWorkflowModuleApi workflow,
+    IModuleTransaction transaction) :
     IQueryHandler<ListCorrectiveActionsQuery, PagedResult<CorrectiveActionSummary>>,
     IQueryHandler<GetCorrectiveActionQuery, CorrectiveActionDetailViewDto>,
     ICommandHandler<CreateCorrectiveActionCommand, CorrectiveActionDetailViewDto>,
@@ -215,19 +216,9 @@ internal sealed class ActionHandlers(
         if (action.RiskId is not null) return RiskErrors.ActionViaRiskDecision;
         if (!action.IsDraft) return RiskErrors.ActionNotDraft;
         action.Submit();
-        await db.SaveChangesAsync(cancellationToken);
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(CorrectiveActionWorkflow.Type, action.Id, cancellationToken);
-        }
-        catch
-        {
-            await RevertAsync(action);
-            throw;
-        }
-        if (submitted.IsFailure) await RevertAsync(action);
-        return submitted;
+        // B2 (SQ00): hành động + quy trình SYS trong cùng một giao dịch.
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(CorrectiveActionWorkflow.Type, action.Id, cancellationToken),
+            cancellationToken);
     }
 
     public async Task<Result<CorrectiveActionDetailViewDto>> Handle(StartCorrectiveActionCommand command, CancellationToken cancellationToken)
@@ -324,12 +315,6 @@ internal sealed class ActionHandlers(
         var loaded = await LoadAsync(id, rowVersion, RiskPermissions.ActionRead, cancellationToken);
         if (loaded.IsFailure) return loaded.Error;
         return loaded.Value.OwnerUserId == access.Me ? loaded.Value : RiskErrors.NotActionOwner;
-    }
-
-    private async Task RevertAsync(CorrectiveAction action)
-    {
-        action.ReturnToDraft();
-        await db.SaveChangesAsync(CancellationToken.None);
     }
 
     private async Task<CorrectiveActionDetailViewDto> DetailAsync(CorrectiveAction action, CancellationToken cancellationToken)

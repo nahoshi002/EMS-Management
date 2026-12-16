@@ -36,9 +36,12 @@ public static class DependencyInjection
 
         services.AddEmsDbContext<SharedDbContext>(configuration, SharedDbContext.SchemaName);
         services.TryAddScoped<IAccessDeniedRecorder, AccessDeniedRecorder>();
+        services.TryAddScoped<IRecordExistence, SqlRecordExistence>(); // LN-C17: 404 do ngoài phạm vi → ghi "Access_Denied"
         services.TryAddScoped<OutboxStore>();
         services.TryAddSingleton<Application.Persistence.ISerialNumberLock, Persistence.SqlServerSerialNumberLock>(); // số tự sinh không trùng khi đồng thời (NFR-PERF-001)
         services.TryAddSingleton<Application.Persistence.IExclusiveSection, Persistence.SqlServerExclusiveSection>(); // đoạn độc quyền không transaction (gọi hệ thống ngoài)
+        // Một giao dịch cho nhiều phân hệ trong một yêu cầu (rà soát 2026-12-11 B2/B3): trình duyệt SYS, ghi chứng chỉ CER từ TRN.
+        services.TryAddScoped<Application.Persistence.IModuleTransaction, Persistence.SqlServerModuleTransaction>();
         // Tệp Office (2026-11-23): xuất xlsx/pdf, nhập xlsx theo mẫu.
         services.AddOptions<Documents.PdfFontOptions>().Bind(configuration.GetSection(Documents.PdfFontOptions.SectionName));
         services.TryAddSingleton<Application.Exports.ITabularDocumentWriter, Documents.OfficeDocumentWriter>();
@@ -52,7 +55,9 @@ public static class DependencyInjection
         services.TryAddSingleton<Application.Settings.ISettingsReloader>(sp => sp.GetRequiredService<Settings.SettingsServices>());
         services.AddOptions();
         services.Replace(ServiceDescriptor.Singleton(typeof(Microsoft.Extensions.Options.IOptions<>), typeof(Settings.LiveOptions<>)));
-        services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.SectionName));
+        // A8: thời gian xử lý một việc < thời gian lease – kiểm lúc khởi động (sai → không khởi động).
+        services.AddOptions<OutboxOptions>().Bind(configuration.GetSection(OutboxOptions.SectionName)).ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Options.IValidateOptions<OutboxOptions>, OutboxOptionsValidator>());
         // Bộ nhớ tạm trong tiến trình (tối ưu 2026-11-29): trang tổng quan, quyền đã giải.
         services.AddMemoryCache();
         services.AddOptions<Application.Dashboard.DashboardOptions>().Bind(configuration.GetSection(Application.Dashboard.DashboardOptions.SectionName));

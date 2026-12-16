@@ -6,6 +6,8 @@ import { defineConfig } from '@playwright/test';
  * Không chạy trong CI cho tới khi có môi trường API + dữ liệu thử dùng chung.
  */
 const webUrl = process.env.E2E_WEB_URL ?? 'http://localhost:5173';
+// Bộ e2e trong Docker (npm run e2e:docker): Vite riêng ở cổng của E2E_WEB_URL, chuyển /api tới E2E_API_URL (CSDL EMS_E2E).
+const webPort = new URL(webUrl).port || '5173';
 
 export default defineConfig({
   testDir: './e2e',
@@ -27,9 +29,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: 'npm run dev',
+    command: `npm run dev -- --port ${webPort} --strictPort`,
     url: webUrl,
     reuseExistingServer: true,
+    env: { EMS_API_URL: process.env.E2E_API_URL ?? 'http://localhost:5080' },
     timeout: 60_000,
   },
 });

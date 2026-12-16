@@ -6,8 +6,24 @@ using Microsoft.Extensions.Options;
 
 namespace Ems.Modules.TimeAttendance.Application.Attendances;
 
-/// <summary>Kết quả đánh giá một ca đã phân.</summary>
-internal sealed record ShiftEvaluation(ShiftAssignment Assignment, ShiftWindow Window, AttendanceRuleSet Rules, DayResult Result);
+/// <summary>
+/// Kết quả đánh giá một ngày công: ca chính (<see cref="Assignment"/>, <see cref="Window"/>) + ca bổ sung cùng ngày (<see cref="Extras"/>, chốt
+/// 2026-12-11). <see cref="Result"/> là kết quả đã gộp của cả ngày.
+/// </summary>
+internal sealed record ShiftEvaluation(ShiftAssignment Assignment, ShiftWindow Window, AttendanceRuleSet Rules, DayResult Result)
+{
+    public WorkShiftSettingKind Kind { get; init; } = WorkShiftSettingKind.Work;
+
+    public string ShiftCode { get; init; } = string.Empty;
+
+    /// <summary>Ca bổ sung của ngày, mỗi ca với kết quả riêng của ca đó.</summary>
+    public IReadOnlyList<ShiftEvaluation> Extras { get; init; } = [];
+
+    public ExtraShiftTotals Totals { get; init; } = ExtraShiftTotals.None;
+
+    /// <summary>Ca chính rồi các ca bổ sung.</summary>
+    public IEnumerable<ShiftEvaluation> AllShifts => Extras.Prepend(this);
+}
 
 /// <summary>
 /// Nạp dữ liệu và chạy <see cref="AttendanceCalculator"/> cho một phiên bản kỳ công (FR-TIME-003). Dữ liệu đầu vào: phân ca Planned trong kỳ,
@@ -19,19 +35,37 @@ internal sealed class AttendanceEngine(ITimeDbContext db, ICurrentUser currentUs
     public async Task<IReadOnlyList<ShiftEvaluation>> EvaluateAsync(AttendancePeriod period, IReadOnlyCollection<Guid>? employees,
         IReadOnlyCollection<DateOnly>? dates, CancellationToken cancellationToken)
     {
+        var existing = await db.Attendances.AsNoTracking().Where(x => x.PeriodId == period.Id)
+            .Select(x => new { x.EmployeeId, x.WorkDate, x.RuleVersion }).ToListAsync(cancellationToken);
+        var versionOf = existing.ToDictionary(x => (x.EmployeeId, x.WorkDate), x => x.RuleVersion);
+        return await EvaluateRangeAsync(period.StartDate, period.EndDate, employees, dates, versionOf, period.Code, cancellationToken);
+    }
+
+    /// <summary>
+    /// Tạm tính (2026-12-11, chỉ hiển thị – không lưu, không vào lương): cùng bộ tính cho khoảng ngày chưa thuộc kỳ đã tính, theo quy tắc hiệu lực
+    /// của từng ngày; chưa có ngày công nên không có giải trình.
+    /// </summary>
+    public Task<IReadOnlyList<ShiftEvaluation>> PreviewAsync(DateOnly from, DateOnly to, IReadOnlyCollection<Guid>? employees,
+        IReadOnlyCollection<DateOnly>? dates, CancellationToken cancellationToken) =>
+        EvaluateRangeAsync(from, to, employees, dates, new Dictionary<(Guid, DateOnly), string>(), null, cancellationToken);
+
+    private async Task<IReadOnlyList<ShiftEvaluation>> EvaluateRangeAsync(DateOnly start, DateOnly end, IReadOnlyCollection<Guid>? employees,
+        IReadOnlyCollection<DateOnly>? dates, IReadOnlyDictionary<(Guid, DateOnly), string> versionOf, string? periodCode, CancellationToken cancellationToken)
+    {
         var ruleSets = options.Value.EffectiveRuleSets;
-        var (firstDay, lastDay) = (period.StartDate.AddDays(-1), period.EndDate.AddDays(1));
+        var (firstDay, lastDay) = (start.AddDays(-1), end.AddDays(1));
         var assignments = await (from a in db.ShiftAssignments.AsNoTracking()
                                  join s in db.WorkShifts.AsNoTracking() on a.WorkShiftId equals s.Id
                                  where a.Status == ShiftAssignmentStatus.Planned && a.WorkDate >= firstDay && a.WorkDate <= lastDay
                                        && (employees == null || employees.Contains(a.EmployeeId))
                                  select new { a, s }).ToListAsync(cancellationToken);
         if (assignments.Count == 0) return [];
+        var shiftIds = assignments.Select(x => x.s.Id).Distinct().ToList();
+        var kinds = await db.WorkShiftSettings.AsNoTracking().Where(k => shiftIds.Contains(k.WorkShiftId))
+            .ToDictionaryAsync(k => k.WorkShiftId, k => k.Kind, cancellationToken);
 
-        var existing = await db.Attendances.AsNoTracking().Where(x => x.PeriodId == period.Id)
-            .Select(x => new { x.EmployeeId, x.WorkDate, x.RuleVersion }).ToListAsync(cancellationToken);
-        var versionOf = existing.ToDictionary(x => (x.EmployeeId, x.WorkDate), x => x.RuleVersion);
-        var adjustments = await ApprovedAdjustmentsAsync(period.Code, assignments.Select(x => x.a.EmployeeId).Distinct().ToList(), cancellationToken);
+        var adjustments = periodCode is null ? []
+            : await ApprovedAdjustmentsAsync(periodCode, assignments.Select(x => x.a.EmployeeId).Distinct().ToList(), cancellationToken);
 
         var output = new List<ShiftEvaluation>();
         foreach (var group in assignments.GroupBy(x => x.a.EmployeeId))
@@ -48,17 +82,30 @@ internal sealed class AttendanceEngine(ITimeDbContext db, ICurrentUser currentUs
                 .Where(l => l.EmployeeId == group.Key && l.Status == LeaveRequestStatus.Approved && l.StartAt < rangeTo && l.EndAt > rangeFrom)
                 .Select(l => new { l.StartAt, l.EndAt }).ToListAsync(cancellationToken);
 
-            foreach (var (assignment, window) in windows.Where(w => period.Contains(w.a.WorkDate) && (dates is null || dates.Contains(w.a.WorkDate))))
+            var codeOf = group.ToDictionary(x => x.a.Id, x => x.s.Code);
+            var kindOf = group.ToDictionary(x => x.a.Id, x => kinds.TryGetValue(x.s.Id, out var k) ? k : WorkShiftSettingKind.Work);
+            var leaveRanges = leaves.Select(l => (l.StartAt, l.EndAt)).ToList();
+            foreach (var day in windows.Where(w => w.a.WorkDate >= start && w.a.WorkDate <= end && (dates is null || dates.Contains(w.a.WorkDate)))
+                         .GroupBy(w => w.a.WorkDate))
             {
-                var rules = versionOf.TryGetValue((group.Key, assignment.WorkDate), out var stored)
+                var rules = versionOf.TryGetValue((group.Key, day.Key), out var stored)
                     ? ruleSets.FirstOrDefault(r => r.Version == stored)
-                    : AttendanceRuleSet.For(ruleSets, assignment.WorkDate);
+                    : AttendanceRuleSet.For(ruleSets, day.Key);
                 if (rules is null) continue; // công nhập tay hoặc phiên bản quy tắc không còn trong cấu hình: không tính lại
-                var matched = AttendanceCalculator.MatchPunches(windows.Select(w => w.Window).ToList(), punches, rules);
-                var result = AttendanceCalculator.Calculate(window, matched[window],
-                    leaves.Select(l => (l.StartAt, l.EndAt)).ToList(), rules,
-                    adjustments.TryGetValue((group.Key, assignment.WorkDate), out var values) ? values : []);
-                output.Add(new ShiftEvaluation(assignment, window, rules, result));
+                var matched = AttendanceCalculator.MatchPunches(windows.Select(w => w.Window).ToList(), punches, rules,
+                    options.Value.AdjacentShiftGapMinutes);
+                var values = adjustments.TryGetValue((group.Key, day.Key), out var found) ? found : [];
+                var shifts = day.ToList();
+                var primaryIndex = ShiftPlanning.PrimaryIndex(shifts.Select(x => (kindOf[x.a.Id], x.Window)).ToList());
+                ShiftEvaluation Evaluate((ShiftAssignment a, ShiftWindow Window) x, IEnumerable<AdjustmentValue> applied) =>
+                    new(x.a, x.Window, rules, AttendanceCalculator.Calculate(x.Window, matched[x.Window], leaveRanges, rules, applied))
+                    { Kind = kindOf[x.a.Id], ShiftCode = codeOf[x.a.Id] };
+                var primary = Evaluate(shifts[primaryIndex], values);
+                var extras = shifts.Where((_, i) => i != primaryIndex).OrderBy(x => x.Window.Start).Select(x => Evaluate(x, [])).ToList();
+                var (combined, totals) = DayCombiner.Combine(new DayCombiner.ShiftResult(primary.Kind, primary.ShiftCode, primary.Result),
+                    extras.Select(e => new DayCombiner.ShiftResult(e.Kind, e.ShiftCode, e.Result)).ToList(),
+                    values.Any(v => v.ApprovedOvertimeMinutes is not null));
+                output.Add(primary with { Result = combined, Extras = extras, Totals = totals });
             }
         }
         return output;
@@ -72,22 +119,32 @@ internal sealed class AttendanceEngine(ITimeDbContext db, ICurrentUser currentUs
         var evaluations = await EvaluateAsync(period, employees, dates, cancellationToken);
         var keys = evaluations.Select(e => e.Assignment.EmployeeId).Distinct().ToList();
         var rows = await db.Attendances.Where(a => a.PeriodId == period.Id && keys.Contains(a.EmployeeId)).ToListAsync(cancellationToken);
+        var rowIds = rows.Select(r => r.Id).ToList();
+        var extraRows = await db.AttendanceExtraShifts.Where(x => rowIds.Contains(x.AttendanceId)).ToDictionaryAsync(x => x.AttendanceId, cancellationToken);
         int created = 0, recalculated = 0, skipped = 0;
         foreach (var evaluation in evaluations)
         {
             var row = rows.FirstOrDefault(r => r.EmployeeId == evaluation.Assignment.EmployeeId && r.WorkDate == evaluation.Assignment.WorkDate);
             if (row is null)
             {
-                db.Attendances.Add(Attendance.CreateCalculated(currentUser.CompanyId, evaluation.Assignment.EmployeeId, evaluation.Assignment.Id,
-                    period.Id, evaluation.Assignment.WorkDate, evaluation.Rules.Version, evaluation.Result));
+                row = Attendance.CreateCalculated(currentUser.CompanyId, evaluation.Assignment.EmployeeId, evaluation.Assignment.Id,
+                    period.Id, evaluation.Assignment.WorkDate, evaluation.Rules.Version, evaluation.Result);
+                db.Attendances.Add(row);
                 created++;
             }
-            else if (row.IsManual) skipped++;
+            else if (row.IsManual)
+            {
+                skipped++;
+                continue;
+            }
             else
             {
                 row.Apply(evaluation.Rules.Version, evaluation.Result);
                 recalculated++;
             }
+            // Ca bổ sung (chốt 2026-12-11): bảng mở rộng 1–1; ngày không còn ca bổ sung thì đưa về 0 (không xóa).
+            if (extraRows.TryGetValue(row.Id, out var extra)) extra.Apply(evaluation.Totals);
+            else if (!evaluation.Totals.IsEmpty) db.AttendanceExtraShifts.Add(AttendanceExtraShift.Create(currentUser.CompanyId, row.Id, evaluation.Totals));
         }
         return (created, recalculated, skipped);
     }

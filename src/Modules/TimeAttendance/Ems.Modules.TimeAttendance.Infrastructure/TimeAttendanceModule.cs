@@ -83,6 +83,25 @@ public sealed class TimeAttendanceModule : IModule
                 sender.SendVersionedAsync(http, v => new CancelShiftAssignmentCommand(id, v), ct))
             .WithSummary("Hủy phân ca (If-Match) – không xóa");
 
+        // Chốt 2026-12-11 (TN-14): lịch làm việc cố định theo tuần, gán đồng loạt, tự sinh phân ca.
+        var schedules = api.MapResource("Work_Schedule", "TIME");
+        schedules.MapGet("/", async ([FromQuery(Name = "Employee_ID")] Guid? employeeId, [FromQuery(Name = "Department_ID")] Guid? departmentId,
+                    [FromQuery(Name = "Include_Ended")] bool? includeEnded, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListWorkSchedulesQuery(employeeId, departmentId, includeEnded ?? false), ct)).ToOk(http))
+            .WithSummary("Lịch làm việc cố định (mẫu ca theo tuần) đang áp dụng");
+        schedules.MapGet("/Patterns", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new ListSchedulePatternsQuery(), ct)).ToOk(http))
+            .WithSummary("Mẫu ca đang dùng (để chọn khi gán lịch cố định)");
+        schedules.MapPost("/", async (AssignWorkScheduleRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new AssignWorkScheduleCommand(b.EmployeeIds, b.DepartmentId, b.RotationPatternId, b.From, b.To), ct)).ToOk(http))
+            .WithSummary("Gán lịch cố định cho nhiều người hoặc cả khoa/phòng; sinh phân ca tới 92 ngày tới");
+        schedules.MapPost("/{id:guid}/End", (Guid id, EndWorkScheduleRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                sender.SendVersionedAsync(http, v => new EndWorkScheduleCommand(id, v, b.LastDay), ct))
+            .WithSummary("Kết thúc lịch cố định (If-Match) – không xóa, không hủy phân ca đã sinh");
+        schedules.MapPost("/Generate", async (GenerateScheduledShiftsRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GenerateScheduledShiftsCommand(b.From, b.To, b.EmployeeIds, b.DepartmentId), ct)).ToOk(http))
+            .WithSummary("Sinh phân ca theo lịch cố định trong khoảng ngày (không ghi đè phân ca đã có)");
+
         var raw = api.MapResource("Attendance_Raw", "TIME");
         raw.MapPost("/Import", async (ImportRawRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
             {
@@ -115,8 +134,25 @@ public sealed class TimeAttendanceModule : IModule
 
         var attendance = api.MapResource("Attendance", "TIME");
         attendance.MapGet("/", async ([AsParameters] AttendanceListParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
-                (await sender.Send(new ListAttendancesQuery(p.ToPageRequest(), p.PeriodId, p.EmployeeId, p.From, p.To, p.Status, p.Search), ct)).ToOk(http))
+                (await sender.Send(new ListAttendancesQuery(p.ToPageRequest(), p.PeriodId, p.EmployeeId, p.From, p.To, p.Status, p.Search, p.EmployeeIds, p.DepartmentId), ct)).ToOk(http))
             .WithSummary("API-TIME-01 · Công ngày trong phạm vi quyền");
+        attendance.MapGet("/My_Department", async (ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(new GetMyDepartmentQuery(), ct)).ToOk(http))
+            .WithSummary("Đơn vị công tác chính hôm nay của người đang đăng nhập – bảng công đặt sẵn bộ lọc khoa (đổi được)");
+        attendance.MapGet("/Grid", async ([AsParameters] AttendanceGridParameters p, ISender sender, HttpContext http, CancellationToken ct) =>
+                (await sender.Send(p.ToQuery(export: false), ct)).ToOk(http))
+            .WithSummary("Bảng công dạng lưới theo kỳ hoặc khoảng ngày (≤ 62 ngày, ngày chưa tính kỳ được tạm tính): mỗi dòng một nhân viên, mỗi ô một ngày (chỉ hiển thị)");
+        attendance.MapGet("/Grid/File", async ([AsParameters] AttendanceGridParameters p, [FromQuery(Name = "Format")] string? format, ISender sender,
+                HttpContext http, CancellationToken ct) =>
+            {
+                if (!ReportFiles.TryParse(format ?? "xlsx", out var file) || file is not { } f) return ReportFiles.Invalid(http);
+                var result = await sender.Send(p.ToQuery(export: true), ct);
+                if (result.IsFailure) return ProblemFactory.ToResult(http, result.Error);
+                var grid = result.Value;
+                return ReportFiles.File(http, f, () => AttendanceGridDocument.Csv(grid), () => AttendanceGridDocument.Build(grid),
+                    $"bang-cong-luoi-{grid.PeriodCode ?? $"{grid.StartDate:yyyyMMdd}-{grid.EndDate:yyyyMMdd}"}");
+            })
+            .WithSummary("Tải bảng công dạng lưới của kỳ (Format=xlsx|pdf|csv) – mỗi dòng một nhân viên, mỗi cột một ngày, ký hiệu ✓ M T V P NT");
         attendance.MapPost("/", async (CreateManualAttendanceRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 (await sender.Send(new CreateManualAttendanceCommand(b.EmployeeId, b.WorkDate, b.WorkedMinutes), ct))
                 .ToCreated(http, a => $"{Prefix}/Attendance/{a.Id}"))
@@ -207,8 +243,26 @@ public sealed class TimeAttendanceModule : IModule
         result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
 }
 
+/// <summary>Bảng công lưới (2026-12-11): theo kỳ (Attendance_Period_ID) hoặc khoảng ngày From/To; lọc khoa, nhiều nhân viên, từ khóa.</summary>
+internal sealed class AttendanceGridParameters
+{
+    [FromQuery(Name = "Attendance_Period_ID")] public Guid? PeriodId { get; set; }
+    [FromQuery(Name = "From")] public DateOnly? From { get; set; }
+    [FromQuery(Name = "To")] public DateOnly? To { get; set; }
+    [FromQuery(Name = "Search")] public string? Search { get; set; }
+    [FromQuery(Name = "Department_ID")] public Guid? DepartmentId { get; set; }
+    [FromQuery(Name = "Employee_ID")] public Guid[]? EmployeeIds { get; set; }
+    [FromQuery(Name = "Page_Number")] public int? PageNumber { get; set; }
+    [FromQuery(Name = "Page_Size")] public int? PageSize { get; set; }
+
+    public GetAttendanceGridQuery ToQuery(bool export) =>
+        new(PeriodId, Search, export ? null : PageNumber, export ? null : PageSize, DepartmentId, export, From, To, EmployeeIds);
+}
+
 internal sealed class AttendanceListParameters : PageQueryParameters
 {
+    [FromQuery(Name = "Employee_IDs")] public Guid[]? EmployeeIds { get; set; }
+    [FromQuery(Name = "Department_ID")] public Guid? DepartmentId { get; set; }
     [FromQuery(Name = "Attendance_Period_ID")] public Guid? PeriodId { get; set; }
     [FromQuery(Name = "Employee_ID")] public Guid? EmployeeId { get; set; }
     [FromQuery(Name = "From")] public DateOnly? From { get; set; }

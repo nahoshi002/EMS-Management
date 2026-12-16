@@ -17,8 +17,36 @@ internal sealed class UserLanguages(ISecurityModuleApi security) : Ems.BuildingB
         security.GetUserLanguagesAsync(userIds, cancellationToken);
 }
 
-internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider clock) : ISecurityModuleApi
+internal sealed class SecurityModuleApi(ISecurityDbContext db, TimeProvider clock, GrantResolver grants) : ISecurityModuleApi
 {
+    public async Task<IReadOnlyList<Guid>> GetActiveUserIdsWithPermissionAsync(string permissionCode, Guid? departmentId,
+        CancellationToken cancellationToken = default)
+    {
+        var now = clock.GetUtcNow();
+        // Ứng viên: tài khoản đang hoạt động có vai trò hiệu lực chứa quyền; phạm vi thực giải như kiểm tra quyền (GrantResolver – gồm chính sách giới hạn).
+        var candidates = await (from u in db.Users
+                                join ur in db.UserRoles on u.Id equals ur.UserId
+                                join r in db.Roles on ur.RoleId equals r.Id
+                                join rp in db.RolePermissions on r.Id equals rp.RoleId
+                                join p in db.Permissions on rp.PermissionId equals p.Id
+                                where p.Code == permissionCode && u.Status == UserStatus.Active && r.Status == RoleStatus.Active
+                                      && ur.EffectiveFrom <= now && (ur.EffectiveTo == null || ur.EffectiveTo > now)
+                                select u.Id).Distinct().ToListAsync(cancellationToken);
+        // Thứ tự ưu tiên (LN-C2 – "quản lý tài sản của khoa"): người có quyền theo đúng khoa của nhân viên trước, rồi người có quyền toàn công ty;
+        // trong cùng nhóm ưu tiên tài khoản nhân viên (không phải tài khoản dịch vụ), sau đó theo thứ tự ổn định.
+        var employeeAccounts = (await db.Users.Where(u => candidates.Contains(u.Id) && u.EmployeeId != null).Select(u => u.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var ranked = new List<(Guid UserId, int Rank)>();
+        foreach (var userId in candidates.Order())
+        {
+            var resolved = await grants.ResolveAsync(userId, cancellationToken);
+            var department = departmentId is not null && resolved.Any(g => g.Code == permissionCode && g.ScopeType == RoleScopeType.Department && g.ScopeId == departmentId);
+            var company = resolved.Any(g => g.Code == permissionCode && g.ScopeType == RoleScopeType.Company);
+            if (!department && !company) continue;
+            ranked.Add((userId, (department ? 0 : 2) + (employeeAccounts.Contains(userId) ? 0 : 1)));
+        }
+        return ranked.OrderBy(x => x.Rank).ThenBy(x => x.UserId).Select(x => x.UserId).ToList();
+    }
+
     public async Task<int> LockEmployeeAccountsAsync(Guid employeeId, string reason, CancellationToken cancellationToken = default)
     {
         var users = await db.Users.Where(u => u.EmployeeId == employeeId && u.Status == UserStatus.Active).ToListAsync(cancellationToken);

@@ -338,7 +338,7 @@ export function MaintenanceTab({ equipment }: { equipment: Equipment }) {
         onClose={() => setCreating(false)}
       >
         <Form.Item name="type" label={tx.ast.maintenanceType} rules={range}>
-          <Select options={Object.entries(tx.ast.maintenanceTypes).map(([value, label]) => ({ value, label }))} />
+          <Select options={Object.entries(tx.ast.maintenanceTypes).filter(([value]) => value !== 'Recertification').map(([value, label]) => ({ value, label }))} />
         </Form.Item>
         <Form.Item name="dueDate" label={tx.shared.dueDate}>
           <DatePicker format="DD/MM/YYYY" />

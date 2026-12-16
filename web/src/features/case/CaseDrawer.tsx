@@ -57,7 +57,7 @@ export function CaseDrawer({ caseId, onClose }: { caseId: string | null; onClose
       case 'Request_Info': return unwrap(api.POST('/api/v1/Case/{id}/Request_Info', opts));
       case 'Supplement': return unwrap(api.POST('/api/v1/Case/{id}/Supplement', opts));
       case 'Continue': return unwrap(api.POST('/api/v1/Case/{id}/Continue', opts));
-      case 'Submit': return unwrap(api.POST('/api/v1/Case/{id}/Submit', { params: opts.params, body: opts.body })).then(() => tx.common.submitted);
+      case 'Submit': return unwrap(api.POST('/api/v1/Case/{id}/Submit', opts)).then(() => tx.common.submitted);
       case 'Close': return unwrap(api.POST('/api/v1/Case/{id}/Close', opts));
       case 'Reopen': return unwrap(api.POST('/api/v1/Case/{id}/Reopen', opts));
     }

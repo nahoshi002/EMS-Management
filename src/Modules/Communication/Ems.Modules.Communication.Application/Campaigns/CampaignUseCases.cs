@@ -99,8 +99,8 @@ internal sealed class CampaignQueryHandlers(ICommunicationDbContext db, Campaign
 
     public async Task<Result<EmailCampaignDetailDto>> Handle(GetEmailCampaignQuery query, CancellationToken cancellationToken)
     {
-        var campaign = await (await access.VisibleAsync(CommunicationPermissions.CampaignRead, cancellationToken)).AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == query.Id, cancellationToken);
+        // LN-C17: FindAsync báo đợt gửi ngoài phạm vi để ghi "Access_Denied" (vẫn 404).
+        var campaign = await access.FindAsync(CommunicationPermissions.CampaignRead, query.Id, cancellationToken);
         if (campaign is null) return CommonErrors.NotFound(nameof(EmailCampaign));
 
         var recipients = await db.EmailRecipients.AsNoTracking().Where(r => r.EmailCampaignId == campaign.Id)

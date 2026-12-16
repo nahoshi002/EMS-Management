@@ -24,6 +24,11 @@ internal sealed partial class DocumentTypeConfiguration : IEntityTypeConfigurati
         builder.Property(x => x.Symbol).HasColumnName("Document_Type_Symbol").HasMaxLength(20).IsRequired();
         builder.Property(x => x.RetentionYears).HasColumnName("Document_Type_Retention_Years");
         builder.Property(x => x.Status).HasColumnName("Document_Type_Status").HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(x => x.NumberMode).HasColumnName("Document_Type_Number_Mode").HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(x => x.NumberPattern).HasColumnName("Document_Type_Number_Pattern").HasMaxLength(100);
+        builder.Property(x => x.ApprovalMode).HasColumnName("Document_Type_Approval_Mode").HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(x => x.IssuerMode).HasColumnName("Document_Type_Issuer_Mode").HasConversion<string>().HasMaxLength(30).IsRequired();
+        builder.Property(x => x.IssuerDepartmentId).HasColumnName("Issuer_Department_ID");
         builder.Property(x => x.CreatedAt).HasColumnName("Document_Type_Created_At");
         builder.Property(x => x.CreatedByUserId).HasColumnName("Document_Type_Created_By_User_ID");
         builder.Property(x => x.UpdatedAt).HasColumnName("Document_Type_Updated_At");
@@ -33,6 +38,8 @@ internal sealed partial class DocumentTypeConfiguration : IEntityTypeConfigurati
         // FK sang phân hệ khác: không tạo ràng buộc trong context này (sẵn sàng tách dịch vụ);
         // kiểm tra tồn tại qua Contracts của phân hệ đích ở tầng ứng dụng.
         //   Company_ID → [Organization].[Company] (ORG)
+        //   Issuer_Department_ID → [Organization].[Department] (ORG)
+        builder.HasIndex(x => x.IssuerDepartmentId);
 
         ConfigureCustom(builder);
     }

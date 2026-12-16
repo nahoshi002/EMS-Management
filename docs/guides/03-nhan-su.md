@@ -129,6 +129,10 @@ Hợp đồng, quyết định: **Nháp** → **Đã duyệt** / **Đang hoạt 
 - **Làm gì được:** xem số liệu chính, biểu đồ nhân sự theo đơn vị (phân công chính), vào/ra theo đơn vị và bảng hồ sơ thiếu thông tin;
   **Tải CSV**. Đơn vị hiện kèm mã để phân biệt đơn vị trùng tên.
 
+
+> **Số điện thoại** (chốt 2026-12-10): số nhập mới hoặc sửa phải đúng dạng Việt Nam `0xxxxxxxxx` hoặc `+84xxxxxxxxx` (10–11 chữ số); khoảng trắng, dấu chấm,
+> gạch ngang được bỏ khi lưu (`0909 000 111` → `0909000111`). Số cũ đã lưu giữ nguyên, sửa trường khác vẫn lưu được.
+
 ## Quy tắc cần nhớ
 
 - Mã nhân viên duy nhất trong công ty; hồ sơ nháp chỉ phát hành sau khi duyệt (FR-HR-001, AC01).

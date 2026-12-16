@@ -37,6 +37,15 @@ public sealed record GetPayrollPeriodQuery(Guid Id) : IQuery<PayrollPeriodViewDt
 [RequirePermission(PayrollPermissions.PeriodManage)]
 public sealed record CreatePayrollPeriodCommand(string Code, string AttendancePeriodCode, string SalaryPolicyCode) : ICommand<PayrollPeriodDto>;
 
+/// <summary>Rà soát A3: hủy bảng lương nháp (có lý do, If-Match) – kỳ công của nó được dùng cho bảng lương mới. Bảng đã duyệt không hủy.</summary>
+[RequirePermission(PayrollPermissions.PeriodManage)]
+public sealed record CancelPayrollPeriodCommand(Guid PeriodId, byte[] RowVersion, string Reason) : ICommand<PayrollPeriodDto>;
+
+internal sealed class CancelPayrollPeriodValidator : AbstractValidator<CancelPayrollPeriodCommand>
+{
+    public CancelPayrollPeriodValidator() => RuleFor(x => x.Reason).Reason();
+}
+
 /// <summary>API-PAY-04: đổi chính sách (chỉ kỳ nháp, If-Match); phải tính lại.</summary>
 [RequirePermission(PayrollPermissions.PeriodManage)]
 public sealed record UpdatePayrollPeriodCommand(Guid Id, byte[] RowVersion, string SalaryPolicyCode) : ICommand<PayrollPeriodDto>;
@@ -98,10 +107,12 @@ internal sealed class PeriodHandlers(
     IOrganizationModuleApi organization,
     ISecurityModuleApi security,
     IWorkflowModuleApi workflow,
+    ISerialNumberLock serial,
     TimeProvider clock) :
     IQueryHandler<ListPayrollPeriodsQuery, PagedResult<PayrollPeriodViewDto>>,
     IQueryHandler<GetPayrollPeriodQuery, PayrollPeriodViewDto>,
     ICommandHandler<CreatePayrollPeriodCommand, PayrollPeriodDto>,
+    ICommandHandler<CancelPayrollPeriodCommand, PayrollPeriodDto>,
     ICommandHandler<UpdatePayrollPeriodCommand, PayrollPeriodDto>,
     ICommandHandler<SetPayrollItemsCommand, int>,
     ICommandHandler<CalculatePayrollPeriodCommand, PayrollCalculationDto>,
@@ -119,7 +130,8 @@ internal sealed class PeriodHandlers(
     {
         var page = await db.PayrollPeriods.AsNoTracking().WhereIf(query.Status.HasValue, p => p.Status == query.Status)
             .WhereIf(!string.IsNullOrWhiteSpace(query.Search), p => p.Code.Contains(query.Search!.Trim()))
-            .WhereIf(query.InProgress, p => p.Status != PayrollPeriodStatus.Closed && p.Status != PayrollPeriodStatus.Paid)
+            .WhereIf(query.InProgress, p => p.Status != PayrollPeriodStatus.Closed && p.Status != PayrollPeriodStatus.Paid
+                                            && p.Status != PayrollPeriodStatus.Cancelled)
             .ToPageAsync(query.Page, Sort, PayrollPeriodMappings.Projection, cancellationToken);
         if (page.IsFailure) return page.Error;
         var pending = await workflow.GetPendingResourceIdsAsync(PeriodWorkflow.Type, page.Value.Items.Select(p => p.Id).ToList(), cancellationToken);
@@ -144,8 +156,32 @@ internal sealed class PeriodHandlers(
         var policy = await ApplicablePolicyAsync(command.SalaryPolicyCode, locked.StartDate, cancellationToken);
         if (policy is null) return PayrollErrors.PolicyNotApplicable;
 
-        var period = PayrollPeriod.Create(currentUser.CompanyId, code, locked.PeriodId, policy.Id);
-        db.PayrollPeriods.Add(period);
+        // Rà soát A3: một kỳ công đã khóa (mọi phiên bản cùng mã) chỉ gắn một bảng lương chưa hủy – chống trả lương hai lần. Kiểm + ghi chạy độc quyền
+        // theo mã kỳ công để hai yêu cầu song song không cùng qua.
+        var versions = await attendance.GetPeriodVersionIdsAsync(locked.Code, cancellationToken);
+        return await serial.RunExclusiveAsync(db, $"PAY-ATTENDANCE:{currentUser.CompanyId:N}:{locked.Code}", async () =>
+        {
+            var used = await db.PayrollPeriods.AsNoTracking()
+                .Where(p => versions.Contains(p.AttendancePeriodId) && p.Status != PayrollPeriodStatus.Cancelled)
+                .Select(p => p.Code).FirstOrDefaultAsync(cancellationToken);
+            if (used is not null) return (Result<PayrollPeriodDto>)PayrollErrors.AttendanceInUse(used);
+            var period = PayrollPeriod.Create(currentUser.CompanyId, code, locked.PeriodId, policy.Id);
+            db.PayrollPeriods.Add(period);
+            await db.SaveChangesAsync(cancellationToken);
+            return period.ToDto();
+        }, cancellationToken);
+    }
+
+    public async Task<Result<PayrollPeriodDto>> Handle(CancelPayrollPeriodCommand command, CancellationToken cancellationToken)
+    {
+        var companyWide = await access.RequireCompanyWideAsync(PayrollPermissions.PeriodManage, cancellationToken);
+        if (companyWide.IsFailure) return companyWide.Error;
+        var period = await db.PayrollPeriods.FirstOrDefaultAsync(p => p.Id == command.PeriodId, cancellationToken);
+        if (period is null) return CommonErrors.NotFound(nameof(PayrollPeriod));
+        var version = db.CheckAndTrackVersion(period, command.RowVersion);
+        if (version.IsFailure) return version.Error;
+        period.Cancel(); // chỉ kỳ nháp (BR-PAY-01)
+        db.RecordAccess("Payroll_Period", period.Id, "Cancel", new { period.Code, reason = command.Reason.Trim() });
         await db.SaveChangesAsync(cancellationToken);
         return period.ToDto();
     }
@@ -223,7 +259,8 @@ internal sealed class PeriodHandlers(
         var start = (await attendance.GetPeriodAsync(period.AttendancePeriodId, cancellationToken))?.StartDate;
         PayrollPeriod? previous = null;
         DateOnly? previousStart = null;
-        foreach (var candidate in await db.PayrollPeriods.AsNoTracking().Where(p => p.Id != period.Id && p.Status != PayrollPeriodStatus.Draft)
+        foreach (var candidate in await db.PayrollPeriods.AsNoTracking().Where(p => p.Id != period.Id && p.Status != PayrollPeriodStatus.Draft
+                                                                                          && p.Status != PayrollPeriodStatus.Cancelled)
                      .ToListAsync(cancellationToken))
         {
             var candidateStart = (await attendance.GetPeriodAsync(candidate.AttendancePeriodId, cancellationToken))?.StartDate;
@@ -304,7 +341,7 @@ internal sealed class PeriodHandlers(
         if (employee is null) return Result.Success<IReadOnlyList<PayslipDto>>([]);
         var rows = await (from l in db.PayrollLines.AsNoTracking()
                           join p in db.PayrollPeriods.AsNoTracking() on l.PayrollPeriodId equals p.Id
-                          where l.EmployeeId == employee && p.Status != PayrollPeriodStatus.Draft
+                          where l.EmployeeId == employee && p.Status != PayrollPeriodStatus.Draft && p.Status != PayrollPeriodStatus.Cancelled
                           orderby p.CreatedAt descending
                           select new { l, p.Code, p.Status }).ToListAsync(cancellationToken);
         var details = await DetailsAsync(rows.Select(r => r.l).ToList(), cancellationToken);
@@ -334,7 +371,8 @@ internal sealed class PeriodHandlers(
             var c = contacts.GetValueOrDefault(l.EmployeeId);
             return new PayrollLineDetailDto(l.Id, l.PayrollPeriodId, l.EmployeeId, c?.Code, c?.Name, l.GrossAmount, l.DeductionAmount, l.NetAmount,
                 s.PositionCode, s.BaseSalary, s.PaidDays, s.OvertimeMinutes, s.AttendancePeriodCode, s.AttendanceVersion, s.SalaryPolicyCode,
-                s.SalaryPolicyVersion, s.Components.Select(x => new PayComponentDto(x.Code, x.Kind.ToString(), x.Amount)).ToList(), s.Errors);
+                s.SalaryPolicyVersion, s.Components.Select(x => new PayComponentDto(x.Code, x.Kind.ToString(), x.Amount)).ToList(),
+                s.Errors.Select(e => LocalizedText.Render(e)!).ToList()); // B12: lỗi tính lương lưu dạng đa ngôn ngữ
         }).OrderBy(d => d.EmployeeCode).ToList();
     }
 }
@@ -387,6 +425,9 @@ internal sealed class PeriodWorkflow(IPayrollDbContext db, PayrollEngine engine,
         var carried = (await db.PayrollLines.Where(l => l.PayrollPeriodId == period.Id).ToListAsync(cancellationToken))
             .SelectMany(l => l.Snapshot.Adjustments.Select(a => a.AdjustmentId)).ToList();
         foreach (var adjustment in await db.PayrollAdjustments.Where(a => carried.Contains(a.Id)).ToListAsync(cancellationToken)) adjustment.MarkApplied();
+        // Chốt C7: thực lĩnh âm không chi (lô chỉ lấy thực lĩnh dương) – chuyển thành khoản trừ ở kỳ lương kế tiếp của nhân viên.
+        foreach (var negative in await db.PayrollLines.Where(l => l.PayrollPeriodId == period.Id && l.NetAmount < 0).ToListAsync(cancellationToken))
+            db.PayrollAdjustments.Add(PayrollAdjustment.CarryNegativeNet(period.CompanyId, negative.Id, negative.NetAmount, period.Code));
         period.Approve();
         await db.SaveChangesAsync(cancellationToken);
     }

@@ -8,7 +8,7 @@ import { P } from '@/auth/permissions';
 import { dayjs, formatDate, formatDateTime, fromDateOnly, toDateOnly, toIsoOffset } from '@/shared/dates';
 import { formatAmount } from '@/shared/format';
 import { FormModal, ReasonModal } from '@/shared/FormModal';
-import { useUserOptions } from '@/shared/lookups';
+import { useEmployeeOptions, useUserOptions } from '@/shared/lookups';
 import { EmployeeSelect } from '@/shared/pickers';
 import { StatusTag } from '@/shared/StatusTag';
 import { ClientTable } from '@/shared/ClientTable';
@@ -183,6 +183,7 @@ export function CareTasksTab({ customerId }: { customerId: string }) {
 export function CareTasksTable({ rows, loading, createFor, customerName }: { rows: CareView[]; loading: boolean; createFor?: string; customerName?: (id: string) => string }) {
   const { can } = useAuth();
   const users = useUserOptions();
+  const employees = useEmployeeOptions(); // tên nhân viên ở màn so sánh (2026-12-10)
   const [editing, setEditing] = useState<CareView | 'new' | null>(null);
   const [completing, setCompleting] = useState<CareTask | null>(null);
   const [cancelling, setCancelling] = useState<CareTask | null>(null);
@@ -227,7 +228,7 @@ export function CareTasksTable({ rows, loading, createFor, customerName }: { row
           },
           compare: [
             { name: 'title', label: tx.common.name },
-            { name: 'ownerEmployeeId', label: tx.crm.owner, format: (v) => (v === current.ownerEmployeeId ? (current.ownerName ?? String(v)) : v ? String(v).slice(0, 8) : '—') },
+            { name: 'ownerEmployeeId', label: tx.crm.owner, format: (v) => (v === current.ownerEmployeeId ? (current.ownerName ?? employees.name(v as string)) : v ? employees.name(v as string) || '—' : '—') },
             { name: 'due', label: tx.crm.dueAt, format: (v) => (v ? (v as Dayjs).format('DD/MM/YYYY HH:mm') : '—') },
           ],
         } : undefined}

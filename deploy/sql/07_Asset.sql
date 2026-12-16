@@ -434,7 +434,67 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [Asset].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261111070554_InitialCreate', N'10.0.14');
+    VALUES (N'20261111070554_InitialCreate', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [Asset].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212061217_EquipmentOriginRecertification'
+)
+BEGIN
+    CREATE TABLE [Asset].[Equipment_Origin] (
+        [Equipment_Origin_ID] uniqueidentifier NOT NULL,
+        [Equipment_ID] uniqueidentifier NOT NULL,
+        [Equipment_Origin_Source_Type] nvarchar(80) NOT NULL,
+        [Equipment_Origin_Source_ID] uniqueidentifier NOT NULL,
+        [Equipment_Origin_Sequence] int NOT NULL,
+        [Equipment_Origin_Reference_ID] uniqueidentifier NULL,
+        [Equipment_Origin_Created_At] datetimeoffset NOT NULL,
+        [Equipment_Origin_Created_By_User_ID] uniqueidentifier NULL,
+        [Equipment_Origin_Updated_At] datetimeoffset NULL,
+        [Equipment_Origin_Updated_By_User_ID] uniqueidentifier NULL,
+        [Equipment_Origin_Row_Version] rowversion NOT NULL,
+        [Company_ID] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Equipment_Origin] PRIMARY KEY ([Equipment_Origin_ID]),
+        CONSTRAINT [FK_Equipment_Origin_Equipment_Company_ID_Equipment_ID] FOREIGN KEY ([Company_ID], [Equipment_ID]) REFERENCES [Asset].[Equipment] ([Company_ID], [Equipment_ID])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Asset].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212061217_EquipmentOriginRecertification'
+)
+BEGIN
+    CREATE INDEX [IX_Equipment_Origin_Company_ID_Equipment_ID] ON [Asset].[Equipment_Origin] ([Company_ID], [Equipment_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Asset].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212061217_EquipmentOriginRecertification'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Equipment_Origin_Company_ID_Equipment_Origin_Source_Type_Equipment_Origin_Source_ID_Equipment_Origin_Sequence] ON [Asset].[Equipment_Origin] ([Company_ID], [Equipment_Origin_Source_Type], [Equipment_Origin_Source_ID], [Equipment_Origin_Sequence]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Asset].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212061217_EquipmentOriginRecertification'
+)
+BEGIN
+    CREATE INDEX [IX_Equipment_Origin_Equipment_Origin_Source_Type_Equipment_Origin_Source_ID] ON [Asset].[Equipment_Origin] ([Equipment_Origin_Source_Type], [Equipment_Origin_Source_ID]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [Asset].[__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212061217_EquipmentOriginRecertification'
+)
+BEGIN
+    INSERT INTO [Asset].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261212061217_EquipmentOriginRecertification', N'10.0.15');
 END;
 
 COMMIT;

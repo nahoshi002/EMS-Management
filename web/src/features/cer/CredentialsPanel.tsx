@@ -161,6 +161,7 @@ export function CredentialFormModal({ open, mode, onClose }: { open: boolean; mo
 
 function CredentialFields({ form, lockIdentity, typeOptions }: { form: FormInstance; lockIdentity: boolean; typeOptions: { value: string; label: string }[] }) {
   const noExpiry = Form.useWatch('noExpiry', form) as boolean | undefined;
+  const subjectEmployee = Form.useWatch('employeeId', form) as string | null | undefined;
   return (
     <>
       <Form.Item name="employeeId" label={tx.cer.employee} extra={lockIdentity ? undefined : tx.cer.mine}>
@@ -182,7 +183,7 @@ function CredentialFields({ form, lockIdentity, typeOptions }: { form: FormInsta
         </Col>
         <Col span={6}><Form.Item name="noExpiry" valuePropName="checked" label=" "><Checkbox>{tx.shared.noExpiry}</Checkbox></Form.Item></Col>
       </Row>
-      <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect /></Form.Item>
+      <Form.Item name="documentId" label={tx.shared.document}><DocumentSelect context="CER.Credential" subject={{ employeeId: subjectEmployee }} /></Form.Item>
     </>
   );
 }

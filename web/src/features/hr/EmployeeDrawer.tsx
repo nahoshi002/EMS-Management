@@ -5,6 +5,7 @@ import { P } from '@/auth/permissions';
 import { CredentialsPanel } from '@/features/cer/CredentialsPanel';
 import { AssignmentsPanel } from './AssignmentsPanel';
 import { ContractsPanel, DecisionsPanel, OffboardingPanel } from './PersonnelPanels';
+import { HiringTasksPanel } from './HiringTasks';
 import { PhotoEditor } from '@/shared/EmployeePhotoEditor';
 import { useQuery } from '@tanstack/react-query';
 import { api, unwrap } from '@/api/client';
@@ -12,7 +13,7 @@ import { BankAccountTable } from '@/features/self/BankAccount';
 import { tx } from '@/i18n';
 
 type Employee = Schemas['EmployeeDto'];
-export type EmployeeTab = 'assignments' | 'contracts' | 'decisions' | 'credentials' | 'offboarding' | 'bank';
+export type EmployeeTab = 'assignments' | 'contracts' | 'decisions' | 'credentials' | 'hiring' | 'offboarding' | 'bank';
 
 /** Tài khoản nhận lương của nhân viên (bước 7): số TK che khi không có HR.Employee.BankAccount (B8). */
 function BankAccountsPanel({ employeeId }: { employeeId: string }) {
@@ -29,6 +30,8 @@ export function EmployeeDrawer({ employee, tab, onClose }: { employee: Employee 
     ...(can(P.contract.read) ? [{ key: 'contracts', label: tx.hr.contracts, children: <ContractsPanel employeeId={employee.id} /> }] : []),
     ...(can(P.decision.read) ? [{ key: 'decisions', label: tx.hr.decisions, children: <DecisionsPanel employeeId={employee.id} /> }] : []),
     ...(can(P.credential.read) ? [{ key: 'credentials', label: tx.hr.credentials, children: <CredentialsPanel employeeId={employee.id} /> }] : []),
+    // C2: việc tiếp nhận (cấp tài khoản, bàn giao thiết bị, đào tạo hội nhập) – xem theo phạm vi quyền thử việc/tiếp nhận.
+    ...(can(P.probation.read) || can(P.probation.manage) ? [{ key: 'hiring', label: tx.hr.hiringTasks, children: <HiringTasksPanel employeeId={employee.id} /> }] : []),
     ...(can(P.offboarding.read) ? [{ key: 'offboarding', label: tx.hr.offboarding, children: <OffboardingPanel employeeId={employee.id} /> }] : []),
     { key: 'bank', label: tx.self.bank.title, children: <BankAccountsPanel employeeId={employee.id} /> },
   ];

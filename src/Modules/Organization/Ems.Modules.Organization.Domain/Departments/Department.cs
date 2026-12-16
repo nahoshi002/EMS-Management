@@ -63,6 +63,20 @@ public sealed class Department : CompanyEntity
         ParentDepartmentId = newParentId;
     }
 
+    /// <summary>C4 (AC11 "Áp dụng cơ cấu"): đổi tên theo phương án đã duyệt tới ngày hiệu lực.</summary>
+    public void Rename(string name) => Name = Guard.Required(name, "name", 200);
+
+    /// <summary>
+    /// C4 (AC11): ngừng đơn vị theo phương án đã duyệt tới ngày hiệu lực – trạng thái Inactive và kết thúc khoảng hiệu lực [From, To) tại ngày đó (nếu ngày
+    /// đó nằm trong khoảng), để cây đơn vị tại một ngày trước đó vẫn đúng (FR-ORG-002).
+    /// </summary>
+    public void Deactivate(DateOnly effectiveDate)
+    {
+        Guard.Against(IsDraft, OrganizationErrors.DepartmentRequiresApproval);
+        Status = Transitions.Move(Status, OrganizationStatus.Inactive);
+        if (effectiveDate > EffectiveFrom && (EffectiveTo is null || EffectiveTo > effectiveDate)) EffectiveTo = effectiveDate;
+    }
+
     public bool IsEffectiveOn(DateOnly date) => Period.Contains(date);
 
     public bool IsDraft => Status == OrganizationStatus.Draft;

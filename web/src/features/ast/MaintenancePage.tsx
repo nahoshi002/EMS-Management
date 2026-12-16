@@ -13,7 +13,7 @@ import { tx } from '@/i18n';
 
 type Row = Schemas['MaintenanceRequestListItemDto'];
 type Status = 'Open' | 'In_Progress' | 'Completed' | 'Cancelled';
-type Kind = 'Preventive' | 'Breakdown';
+type Kind = 'Preventive' | 'Breakdown' | 'Recertification';
 
 /**
  * FR-AST-004/005: phiếu bảo trì / báo hỏng trên mọi thiết bị xem được (GET /Maintenance_Request). Ô trang chủ "Yêu cầu bảo trì đang mở" mở

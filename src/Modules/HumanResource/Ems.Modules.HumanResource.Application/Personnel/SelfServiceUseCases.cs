@@ -52,7 +52,8 @@ internal static class ChangeValueRules
         ChangeFields.Name when value!.Trim().Length > 200 => Texts.T("Họ tên tối đa 200 ký tự."),
         ChangeFields.BirthDate when !string.IsNullOrWhiteSpace(value) && !DateOnly.TryParseExact(value, "yyyy-MM-dd", out _) => Texts.T("Ngày sinh dạng yyyy-MM-dd."),
         ChangeFields.Email when !string.IsNullOrWhiteSpace(value) && (value.Length > 320 || !MailAddress.TryCreate(value.Trim(), out _)) => Texts.T("Email không hợp lệ."),
-        ChangeFields.Phone when value?.Trim().Length > 30 => Texts.T("Điện thoại tối đa 30 ký tự."),
+        ChangeFields.Phone when !string.IsNullOrWhiteSpace(value) && Ems.SharedKernel.Domain.PhoneNumbers.Normalize(value, out var phoneOk) is var _ && !phoneOk =>
+            Texts.T("Số điện thoại không hợp lệ: dùng dạng 0xxxxxxxxx hoặc +84xxxxxxxxx (10–11 chữ số)."),
         ChangeFields.IdentityNumber when value?.Trim().Length > 50 => Texts.T("Số CCCD tối đa 50 ký tự."),
         _ when !ChangeFields.All.Contains(field) => Texts.T("Chỉ đề nghị sửa họ tên, ngày sinh, email, điện thoại, số CCCD."),
         _ => null,

@@ -32,7 +32,10 @@ public sealed record UpdateWorkShiftCommand(Guid Id, byte[] RowVersion, string C
 [RequirePermission(TimePermissions.ShiftAssignmentRead)]
 public sealed record ListShiftAssignmentsQuery(Guid? EmployeeId, DateOnly From, DateOnly To) : IQuery<IReadOnlyList<ShiftAssignmentDto>>;
 
-/// <summary>Phân ca cho nhiều người trong [FromDate, ToDate]; mỗi người một ca mỗi ngày.</summary>
+/// <summary>
+/// Phân ca cho nhiều người trong [FromDate, ToDate]. Chốt 2026-12-11: mỗi ngày tối đa một ca chính, thêm được ca làm thêm/trực không chồng giờ – người có
+/// quyền phân ca (trong phạm vi của mình, vd khoa) phân được, không cần duyệt và không cần quyền xem công.
+/// </summary>
 [RequirePermission(TimePermissions.ShiftAssignmentManage)]
 public sealed record AssignShiftsCommand(IReadOnlyList<Guid> EmployeeIds, Guid WorkShiftId, DateOnly FromDate, DateOnly ToDate)
     : ICommand<IReadOnlyList<ShiftAssignmentDto>>;
@@ -76,7 +79,8 @@ internal sealed class ImportAttendanceRawValidator : AbstractValidator<ImportAtt
     }
 }
 
-internal sealed class ShiftHandlers(ITimeDbContext db, ICurrentUser currentUser, TimeAccess access, IHumanResourceModuleApi humanResource) :
+internal sealed class ShiftHandlers(ITimeDbContext db, ICurrentUser currentUser, TimeAccess access, IHumanResourceModuleApi humanResource,
+    ShiftPlanner planner) :
     IQueryHandler<ListWorkShiftsQuery, PagedResult<WorkShiftDto>>,
     ICommandHandler<CreateWorkShiftCommand, WorkShiftDto>,
     ICommandHandler<UpdateWorkShiftCommand, WorkShiftDto>,
@@ -149,18 +153,22 @@ internal sealed class ShiftHandlers(ITimeDbContext db, ICurrentUser currentUser,
                 cancellationToken))
             return TimeErrors.PeriodNotOpen;
 
-        var taken = await db.ShiftAssignments
-            .Where(a => employees.Contains(a.EmployeeId) && a.Status == ShiftAssignmentStatus.Planned && a.WorkDate >= command.FromDate && a.WorkDate <= command.ToDate)
-            .Select(a => new { a.EmployeeId, a.WorkDate }).ToListAsync(cancellationToken);
-        if (taken.Count > 0) return TimeErrors.ShiftAssignmentExists;
-
-        var created = new List<ShiftAssignment>();
-        foreach (var employee in employees)
-            for (var day = command.FromDate; day <= command.ToDate; day = day.AddDays(1))
-                created.Add(ShiftAssignment.Create(currentUser.CompanyId, employee, command.WorkShiftId, day));
-        db.ShiftAssignments.AddRange(created);
-        await db.SaveChangesAsync(cancellationToken);
-        return Result.Success<IReadOnlyList<ShiftAssignmentDto>>(created.Select(a => a.ToDto()).ToList());
+        return await planner.ExclusiveAsync(async () =>
+        {
+            await planner.LoadAsync(employees, command.FromDate, command.ToDate, null, cancellationToken);
+            await planner.LoadShiftsAsync([command.WorkShiftId], cancellationToken);
+            var created = new List<ShiftAssignment>();
+            foreach (var employee in employees)
+                for (var day = command.FromDate; day <= command.ToDate; day = day.AddDays(1))
+                {
+                    if (planner.Check(employee, command.WorkShiftId, day) is { } conflict) return Result.Failure<IReadOnlyList<ShiftAssignmentDto>>(conflict);
+                    planner.Accept(employee, command.WorkShiftId, day);
+                    created.Add(ShiftAssignment.Create(currentUser.CompanyId, employee, command.WorkShiftId, day));
+                }
+            db.ShiftAssignments.AddRange(created);
+            await db.SaveChangesAsync(cancellationToken);
+            return Result.Success<IReadOnlyList<ShiftAssignmentDto>>(created.Select(a => a.ToDto()).ToList());
+        }, cancellationToken);
     }
 
     public async Task<Result<ShiftAssignmentDto>> Handle(CancelShiftAssignmentCommand command, CancellationToken cancellationToken)

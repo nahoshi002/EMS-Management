@@ -39,9 +39,10 @@ public sealed record UpdateRiskCommand(Guid Id, byte[] RowVersion, string Name, 
 [RequirePermission(RiskPermissions.RiskManage)]
 public sealed record AssessRiskCommand(Guid Id, byte[] RowVersion, int Likelihood, int Impact) : ICommand<RiskDetailDto>;
 
-/// <summary>API-RSK-05, FR-RSK-003: trình quyết định chấp nhận hoặc xử lý (kèm hành động nháp) qua SYS (202).</summary>
+/// <summary>API-RSK-05, FR-RSK-003: trình quyết định chấp nhận hoặc xử lý (kèm hành động nháp) qua SYS (202) – If-Match (quy tắc 9, B6).</summary>
 [RequirePermission(RiskPermissions.RiskSubmit)]
-public sealed record SubmitRiskDecisionCommand(Guid Id, string Decision, string? Note, DateOnly? NextReviewDate) : ICommand<WorkflowInstanceDto>;
+public sealed record SubmitRiskDecisionCommand(Guid Id, byte[] RowVersion, string Decision, string? Note, DateOnly? NextReviewDate)
+    : ICommand<WorkflowInstanceDto>;
 
 /// <summary>AC15: đánh giá rủi ro còn lại và lịch theo dõi sau khi hành động đạt hiệu quả.</summary>
 [RequirePermission(RiskPermissions.RiskManage)]
@@ -141,6 +142,7 @@ internal sealed class RiskHandlers(
     RiskViews views,
     IOptions<RiskOptions> options,
     IWorkflowModuleApi workflow,
+    IModuleTransaction transaction,
     TimeProvider clock) :
     IQueryHandler<ListRisksQuery, PagedResult<RiskDto>>,
     IQueryHandler<GetRiskQuery, RiskDetailDto>,
@@ -232,6 +234,8 @@ internal sealed class RiskHandlers(
     {
         var risk = await access.FindRiskAsync(db, RiskPermissions.RiskSubmit, command.Id, true, cancellationToken);
         if (risk is null) return CommonErrors.NotFound(nameof(Risk));
+        var version = db.CheckAndTrackVersion(risk, command.RowVersion);
+        if (version.IsFailure) return version.Error;
         var decision = Enum.Parse<RiskReviewDecision>(command.Decision);
         var latest = await views.LatestAsync(risk.Id, cancellationToken);
         if (latest is null) return RiskErrors.NotAssessed; // AC15: đánh giá trước khi quyết định
@@ -243,19 +247,9 @@ internal sealed class RiskHandlers(
         risk.SubmitDecision(decision);
         if (decision == RiskReviewDecision.Treat) drafts.ForEach(a => a.Submit());
         db.RiskReviews.Add(review);
-        await db.SaveChangesAsync(cancellationToken); // SYS chụp phiên bản từ bản đã lưu
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(RiskReviewWorkflow.Type, review.Id, cancellationToken);
-        }
-        catch
-        {
-            await RevertAsync(risk, review, drafts);
-            throw;
-        }
-        if (submitted.IsFailure) await RevertAsync(risk, review, drafts);
-        return submitted;
+        // B2 (SQ00): quyết định + hành động + quy trình SYS trong cùng một giao dịch (SYS chụp phiên bản từ bản vừa lưu).
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(RiskReviewWorkflow.Type, review.Id, cancellationToken),
+            cancellationToken);
     }
 
     public async Task<Result<RiskDetailDto>> Handle(FollowUpRiskCommand command, CancellationToken cancellationToken)
@@ -288,7 +282,11 @@ internal sealed class RiskHandlers(
         if (await db.CorrectiveActions.AnyAsync(a => a.RiskId == risk.Id && a.Status != CorrectiveActionStatus.Closed
                                                      && a.Status != CorrectiveActionStatus.Cancelled, cancellationToken))
             return RiskErrors.ActionsStillOpen;
-        risk.Close();
+        // C12: vượt ngưỡng = lần đánh giá gần nhất có mức "không chấp nhận được" theo thang của phiên bản tiêu chí lúc đánh giá.
+        var latest = await views.LatestAsync(risk.Id, cancellationToken);
+        var aboveThreshold = latest is not null && views.View(latest).Acceptable == false;
+        var approved = aboveThreshold && await db.RiskReviews.AnyAsync(r => r.RiskId == risk.Id && r.Status == RiskReviewStatus.Approved, cancellationToken);
+        risk.Close(aboveThreshold, approved);
         db.RecordAccess(RiskSources.Risk, risk.Id, "Close", new { reason = command.Reason.Trim() });
         await db.SaveChangesAsync(cancellationToken);
         return await views.DetailAsync(risk, cancellationToken);
@@ -359,14 +357,6 @@ internal sealed class RiskHandlers(
         return version.IsFailure ? version.Error : risk;
     }
 
-    private async Task RevertAsync(Risk risk, RiskReview review, List<CorrectiveAction> drafts)
-    {
-        review.Reject(Now);
-        risk.DecisionReturned(await db.CorrectiveActions.AnyAsync(a => a.RiskId == risk.Id && (a.Status == CorrectiveActionStatus.Open
-            || a.Status == CorrectiveActionStatus.In_Progress || a.Status == CorrectiveActionStatus.Completed)));
-        drafts.ForEach(a => a.ReturnToDraft());
-        await db.SaveChangesAsync(CancellationToken.None);
-    }
 }
 
 /// <summary>

@@ -61,6 +61,15 @@ public sealed record SubmitEquipmentCertificateCommand(Guid Id) : ICommand<Workf
 [RequirePermission(CertificatePermissions.Revoke)]
 public sealed record RevokeEquipmentCertificateCommand(Guid Id, byte[] RowVersion, string Reason) : ICommand<EquipmentCertificateDto>;
 
+/// <summary>B8 (rà soát 2026-12-11): hủy giấy nháp đã bị từ chối/không chấp nhận (If-Match); hồ sơ giữ để tra cứu, không là căn cứ đánh giá.</summary>
+[RequirePermission(CertificatePermissions.Update)]
+public sealed record CancelEquipmentCertificateCommand(Guid Id, byte[] RowVersion, string? Reason = null) : ICommand<EquipmentCertificateDto>;
+
+internal sealed class CancelEquipmentCertificateValidator : AbstractValidator<CancelEquipmentCertificateCommand>
+{
+    public CancelEquipmentCertificateValidator() => RuleFor(x => x.Reason).OptionalText(1000);
+}
+
 internal sealed class RevokeEquipmentCertificateValidator : AbstractValidator<RevokeEquipmentCertificateCommand>
 {
     public RevokeEquipmentCertificateValidator() => RuleFor(x => x.Reason).Reason();
@@ -128,7 +137,8 @@ internal sealed class CertificateCommandHandlers(
     ICurrentUser currentUser,
     AssetAccess access,
     IDocumentsModuleApi documents,
-    IWorkflowModuleApi workflow) :
+    IWorkflowModuleApi workflow,
+    TimeProvider clock) :
     ICommandHandler<CreateEquipmentCertificateCommand, EquipmentCertificateDto>,
     ICommandHandler<UpdateEquipmentCertificateCommand, EquipmentCertificateDto>,
     ICommandHandler<AddCertificateScopeCommand, EquipmentCertificateScopeDto>,
@@ -136,7 +146,8 @@ internal sealed class CertificateCommandHandlers(
     ICommandHandler<AddCertificateDocumentCommand, EquipmentCertificateDocumentDto>,
     ICommandHandler<VerifyEquipmentCertificateCommand, EquipmentCertificateDto>,
     ICommandHandler<SubmitEquipmentCertificateCommand, WorkflowInstanceDto>,
-    ICommandHandler<RevokeEquipmentCertificateCommand, EquipmentCertificateDto>
+    ICommandHandler<RevokeEquipmentCertificateCommand, EquipmentCertificateDto>,
+    ICommandHandler<CancelEquipmentCertificateCommand, EquipmentCertificateDto>
 {
     public async Task<Result<EquipmentCertificateDto>> Handle(CreateEquipmentCertificateCommand command, CancellationToken cancellationToken)
     {
@@ -226,8 +237,22 @@ internal sealed class CertificateCommandHandlers(
         db.LockForUpdate(certificate);
         db.RecordAccess(CertificateWorkflowResource.Type, certificate.Id, "Verify",
             new { verification = command.VerificationStatus, acceptance = command.AcceptanceResult, note = command.Note });
+        // C11: từ chối/không chấp nhận → mở hồ sơ xử lý (yêu cầu Recertification) cùng giao dịch, báo EQM qua Outbox.
+        if (certificate.IsRejectedOrNotAccepted
+            && await Assets.RecertificationCase.OpenAsync(db, currentUser.CompanyId, certificate, cancellationToken) is { } opened)
+            db.RecordAccess(CertificateWorkflowResource.Type, certificate.Id, "Recertification_Opened", new { maintenanceRequestId = opened.Id });
         await db.SaveChangesAsync(cancellationToken);
         return certificate.ToDto();
+    }
+
+    public async Task<Result<EquipmentCertificateDto>> Handle(CancelEquipmentCertificateCommand command, CancellationToken cancellationToken)
+    {
+        var loaded = await LoadAsync(CertificatePermissions.Update, command.Id, command.RowVersion, cancellationToken);
+        if (loaded.IsFailure) return loaded.Error;
+        loaded.Value.Cancel(); // B8
+        db.RecordAccess(CertificateWorkflowResource.Type, loaded.Value.Id, "Cancel", new { reason = command.Reason?.Trim() });
+        await db.SaveChangesAsync(cancellationToken);
+        return loaded.Value.ToDto();
     }
 
     public async Task<Result<WorkflowInstanceDto>> Handle(SubmitEquipmentCertificateCommand command, CancellationToken cancellationToken)
@@ -244,6 +269,9 @@ internal sealed class CertificateCommandHandlers(
 
         loaded.Value.Revoke();
         db.RecordAccess(CertificateWorkflowResource.Type, loaded.Value.Id, "Revoke", new { reason = command.Reason.Trim() });
+        // C10: báo người đã đặt lịch chưa kết thúc (Outbox, cùng giao dịch).
+        loaded.Value.RaiseBookingHoldersAlert(await Assets.BookingHolders.OpenAsync(db, loaded.Value.EquipmentId, clock.GetUtcNow(), cancellationToken),
+            command.Reason.Trim());
         await db.SaveChangesAsync(cancellationToken);
         return loaded.Value.ToDto();
     }

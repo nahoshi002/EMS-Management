@@ -39,6 +39,8 @@ namespace Ems.Modules.Cases.Infrastructure
             services.AddScoped<ICasesDbContext>(sp => sp.GetRequiredService<Persistence.CasesDbContext>());
             services.AddCasesApplication();
             services.AddOptions<CaseOptions>().Bind(configuration.GetSection(CaseOptions.SectionName));
+            services.AddScoped<Ems.BuildingBlocks.Infrastructure.Outbox.IOutboxMessageHandler, CaseClosedForCustomerHandler>(); // B4
+            services.AddScoped<Ems.BuildingBlocks.Infrastructure.Jobs.IScheduledJob, CaseSlaAlertJob>(); // C14
         }
 
         public void MapEndpoints(IEndpointRouteBuilder api)
@@ -109,9 +111,9 @@ namespace Ems.Modules.Cases.Infrastructure
             cases.MapPost("/{id:guid}/Continue", (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                     sender.SendVersionedAsync(http, v => new ContinueCaseCommand(id, v, b.Content), ct))
                 .WithSummary("Tiếp tục xử lý không chờ bổ sung (lý do, If-Match)");
-            cases.MapPost("/{id:guid}/Submit", async (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
-                    Accepted(http, await sender.Send(new SubmitCaseResolutionCommand(id, b.Content), ct)))
-                .WithSummary("API-CASE-05 · Trình kết quả xử lý qua SYS (202)");
+            cases.MapPost("/{id:guid}/Submit", (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
+                    sender.SendVersionedAcceptedAsync(http, v => new SubmitCaseResolutionCommand(id, v, b.Content), WorkflowLocation, ct))
+                .WithSummary("API-CASE-05 · Trình kết quả xử lý qua SYS (202, If-Match)");
             cases.MapPost("/{id:guid}/Close", async (Guid id, CaseTextRequest b, ISender sender, HttpContext http, CancellationToken ct) =>
                 {
                     var version = ETag.ReadIfMatch(http.Request);
@@ -206,7 +208,9 @@ namespace Ems.Modules.Cases.Infrastructure
         }
 
         private static Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Accepted<WorkflowInstanceDto>, Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult> Accepted(HttpContext http, Result<WorkflowInstanceDto> result) =>
-        result.ToAccepted(http, x => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}");
+        result.ToAccepted(http, WorkflowLocation);
+
+        private static string WorkflowLocation(WorkflowInstanceDto x) => $"{ModuleExtensions.ApiPrefix}/Workflow_Instance/{x.Id}";
     }
 
     internal sealed class CaseListParameters : PageQueryParameters

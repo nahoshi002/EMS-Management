@@ -58,6 +58,9 @@ internal sealed class InventoryModuleApi(IInventoryDbContext db, MovementPoster 
         return await ledger.SaveAsync(cancellationToken);
     }
 
+    public Task<StockCountReconciliationDto> GetStockCountReconciliationAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
+        Counts.StockCountReconciliation.BuildAsync(db, from, to, null, cancellationToken);
+
     public async Task<IReadOnlyList<ProjectConsumptionLine>> GetProjectConsumptionAsync(Guid projectId, CancellationToken cancellationToken = default)
     {
         var reservationIds = await db.StockReservations.AsNoTracking()

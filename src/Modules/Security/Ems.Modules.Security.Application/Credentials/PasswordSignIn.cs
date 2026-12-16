@@ -58,7 +58,8 @@ public sealed class PasswordSignInService(
     TimeProvider clock)
 {
     public const string ResourceType = "User";
-    private const string PermanentLockReason = "Nhập sai mật khẩu sau cảnh báo khóa vĩnh viễn (KT-01)";
+    /// <summary>B12: lý do lưu vào CSDL hiển thị theo ngôn ngữ người xem (ADR-0013).</summary>
+    private static readonly string PermanentLockReason = Ems.SharedKernel.Localization.LocalizedText.Encode("Nhập sai mật khẩu sau cảnh báo khóa vĩnh viễn (KT-01)");
 
     // Băm giả để thời gian trả lời khi sai tên đăng nhập gần bằng khi sai mật khẩu (không dò được tên tài khoản bằng thời gian).
     private static string? _dummyHash;

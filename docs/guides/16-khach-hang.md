@@ -174,6 +174,10 @@ Phần đầu hiện trạng thái, người phụ trách, nhóm, mã số thu�
 - **Quyền:** `CRM.Report.Read` (Xem báo cáo khách hàng).
 - **Làm gì được:** chọn kỳ, xem: cơ sở tính, **Khách hàng mới**, **Đang hoạt động**, **Giữ chân**, **Cơ hội mở** (và giá trị), **Giá trị có trọng số**, **Thắng**, **Thua**, số **Tương tác**, **Lịch chăm sóc đến hạn**, **Hoàn thành đúng hạn**, **Quá hạn**, **Đã thu (FIN)**; bảng cơ hội theo giai đoạn, tương tác theo hình thức, và kết quả khảo sát (lời mời, đã trả lời, điểm hài lòng trung bình, phân bố điểm).
 
+
+> **Số điện thoại** (chốt 2026-12-10): số nhập mới hoặc sửa phải đúng dạng Việt Nam `0xxxxxxxxx` hoặc `+84xxxxxxxxx` (10–11 chữ số); khoảng trắng, dấu chấm,
+> gạch ngang được bỏ khi lưu (`0909 000 111` → `0909000111`). Số cũ đã lưu giữ nguyên, sửa trường khác vẫn lưu được.
+
 ## Quy tắc cần nhớ
 
 - Kiểm tra trùng theo mã số thuế, email, điện thoại khi tạo khách hàng/người liên hệ; chỉ tạo khi đã xác nhận không trùng (FR-CRM-001).

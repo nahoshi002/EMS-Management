@@ -28,13 +28,13 @@ export const withdrawConsent = (deviceInfo: string) => unwrap(api.POST('/api/v1/
 /**
  * Thêm ảnh vào FormData: trên điện thoại React Native nhận { uri, name, type } (đọc tệp gốc, không nạp vào bộ nhớ JS); bản web cần Blob thật.
  */
-export async function appendPhoto(form: FormData, field: string, photo: Photo): Promise<void> {
+export async function appendPhoto(form: FormData, field: string, photo: Photo, fileName = `${field}.jpg`): Promise<void> {
   if (Platform.OS === 'web') {
     const blob = await (await fetch(photo.uri)).blob();
-    form.append(field, blob, `${field}.jpg`);
+    form.append(field, blob, fileName);
     return;
   }
-  form.append(field, { uri: photo.uri, name: `${field}.jpg`, type: 'image/jpeg' } as unknown as Blob);
+  form.append(field, { uri: photo.uri, name: fileName, type: 'image/jpeg' } as unknown as Blob);
 }
 
 /** Gửi multipart kèm token và ngôn ngữ (openapi-fetch không dựng FormData có tệp gốc của React Native). */

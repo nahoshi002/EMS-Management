@@ -24,6 +24,7 @@ public sealed class AssetDbContext(DbContextOptions<AssetDbContext> options, Ems
     public DbSet<EquipmentCertificateScope> EquipmentCertificateScopes => Set<EquipmentCertificateScope>();
     public DbSet<EquipmentCertificateDocument> EquipmentCertificateDocuments => Set<EquipmentCertificateDocument>();
     public DbSet<EquipmentEligibilityLog> EquipmentEligibilityLogs => Set<EquipmentEligibilityLog>();
+    public DbSet<EquipmentOrigin> EquipmentOrigins => Set<EquipmentOrigin>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AssetDbContext).Assembly);
@@ -61,4 +62,11 @@ internal sealed partial class EquipmentCertificateDocumentConfiguration
     partial void ConfigureCustom(EntityTypeBuilder<EquipmentCertificateDocument> builder) =>
         // Một phiên bản tệp gắn một lần với một giấy (gửi song song → 409).
         builder.HasIndex(x => new { x.CompanyId, x.EquipmentCertificateId, x.DocumentVersionId }).IsUnique();
+}
+
+internal sealed partial class EquipmentOriginConfiguration
+{
+    partial void ConfigureCustom(EntityTypeBuilder<EquipmentOrigin> builder) =>
+        // C8: mỗi đơn vị của một dòng nguồn tạo đúng một hồ sơ thiết bị – Worker giao lại sự kiện không tạo trùng.
+        builder.HasIndex(x => new { x.CompanyId, x.SourceType, x.SourceId, x.Sequence }).IsUnique();
 }

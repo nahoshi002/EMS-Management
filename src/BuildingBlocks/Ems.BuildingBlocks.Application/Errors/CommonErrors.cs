@@ -21,7 +21,8 @@ public static class CommonErrors
         Error.PreconditionRequired("IF_MATCH_REQUIRED", "Thiếu header If-Match chứa phiên bản hồ sơ (ETag).");
 
     public static Error NotFound(string resource) =>
-        Error.NotFound($"{ToCode(resource)}_NOT_FOUND", Texts.F("Không tìm thấy {0} trong phạm vi quyền.", Texts.T(resource))); // mã lỗi từ tên gốc, chỉ dịch câu
+        Error.NotFound($"{ToCode(resource)}_NOT_FOUND", Texts.F("Không tìm thấy {0} trong phạm vi quyền.", Texts.T(resource))) // mã lỗi từ tên gốc, chỉ dịch câu
+            with { ResourceType = resource }; // LN-C17: pipeline dùng để kiểm hồ sơ có thật ngoài phạm vi (không trả ra API)
 
     public static Error DuplicateCode(string resource, string code) =>
         Error.Conflict($"{ToCode(resource)}_DUPLICATE_CODE", Texts.F("Mã '{0}' đã tồn tại trong công ty.", code));

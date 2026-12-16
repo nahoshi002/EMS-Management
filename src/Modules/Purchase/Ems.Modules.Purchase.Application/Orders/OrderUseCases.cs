@@ -111,6 +111,9 @@ internal sealed class PostGoodsReceiptValidator : AbstractValidator<PostGoodsRec
     {
         RuleFor(x => x.Lines).Cascade(CascadeMode.Stop).NotEmpty()
             .Must(l => l.Select(x => x.PurchaseOrderLineId).Distinct().Count() == l.Count).WithMessage(_ => Texts.T("Dòng đơn mua lặp lại."));
+        // C8: mỗi đơn vị thiết bị một hồ sơ – số lượng nhận đạt của dòng thiết bị phải là số nguyên.
+        RuleForEach(x => x.Lines).Must(l => l.EquipmentTypeId is null || l.AcceptedQuantity == decimal.Truncate(l.AcceptedQuantity))
+            .WithMessage(_ => Texts.T("Dòng thiết bị: số lượng nhận đạt phải là số nguyên."));
     }
 }
 
@@ -122,6 +125,7 @@ internal sealed class PurchaseOrderHandlers(
     IDocumentsModuleApi documents,
     IWorkflowModuleApi workflow,
     IInventoryModuleApi inventory,
+    Ems.Modules.Asset.Contracts.IAssetModuleApi assets,
     ILogger<PurchaseOrderHandlers> logger) :
     IQueryHandler<ListPurchaseOrdersQuery, PagedResult<PurchaseOrderDto>>,
     IQueryHandler<GetPurchaseOrderQuery, PurchaseOrderDetailDto>,
@@ -323,6 +327,9 @@ internal sealed class PurchaseOrderHandlers(
             if (line is null) return PurchaseErrors.LineNotInOrder;
             if (received[line.Id].AcceptedQuantity + input.AcceptedQuantity > line.Quantity) return PurchaseErrors.OverReceipt;
         }
+        var equipmentTypes = command.Lines.Select(l => l.EquipmentTypeId).OfType<Guid>().Distinct().ToList();
+        if (equipmentTypes.Count > 0 && (await assets.GetActiveEquipmentTypeIdsAsync(equipmentTypes, cancellationToken)).Count != equipmentTypes.Count)
+            return CommonErrors.ReferenceNotFound("Equipment_Type", "equipmentTypeId");
 
         var receipt = GoodsReceipt.Post(currentUser.CompanyId, order.Id, command.ReceivedAt);
         db.GoodsReceipts.Add(receipt);
@@ -334,6 +341,14 @@ internal sealed class PurchaseOrderHandlers(
             : r.Value);
         order.ApplyProgress(OrderBook.Progress(lines, l => after[l.Id])); // nhận một phần → Partially_Received (SQ04)
         db.LockForUpdate(order); // hai phiếu nhận đồng thời không cùng vượt số lượng còn lại
+        // C8: dòng thiết bị nhận đạt → sự kiện cùng giao dịch, AST tạo hồ sơ thiết bị nháp liên kết dòng phiếu nhận (không gọi AST trong giao dịch).
+        receipt.RaiseEquipmentReceived(receiptLines.Where(r => r.Input.EquipmentTypeId is not null && r.Input.AcceptedQuantity > 0).Select(r =>
+        {
+            var orderLine = lines.First(l => l.Id == r.Input.PurchaseOrderLineId);
+            var quantity = (int)r.Input.AcceptedQuantity;
+            return new GoodsReceiptEquipmentLine(r.Line.Id, r.Input.EquipmentTypeId!.Value, orderLine.ItemId, orderLine.Description, quantity,
+                quantity == 1 && !string.IsNullOrWhiteSpace(r.Input.LotNumber) ? r.Input.LotNumber.Trim() : null);
+        }).ToList());
 
         // Hàng nhận đạt có vật tư → phiếu nhập kho INV ghi sổ trước (chốt 2026-11-12); ghi PUR lỗi thì đảo phiếu nhập (bù trừ).
         var stock = receiptLines.Where(r => r.Input.AcceptedQuantity > 0 && lines.First(l => l.Id == r.Input.PurchaseOrderLineId).ItemId is not null)

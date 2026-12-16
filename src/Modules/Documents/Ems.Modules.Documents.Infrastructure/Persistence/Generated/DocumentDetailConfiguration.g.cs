@@ -31,6 +31,10 @@ internal sealed partial class DocumentDetailConfiguration : IEntityTypeConfigura
         builder.Property(x => x.Counterparty).HasColumnName("Document_Detail_Counterparty").HasMaxLength(255);
         builder.Property(x => x.Summary).HasColumnName("Document_Detail_Summary").HasMaxLength(2000);
         builder.Property(x => x.RetentionUntil).HasColumnName("Document_Detail_Retention_Until");
+        builder.Property(x => x.Sequence).HasColumnName("Document_Detail_Sequence");
+        builder.Property(x => x.IssuerDepartmentId).HasColumnName("Issuer_Department_ID");
+        builder.Property(x => x.AttachmentContext).HasColumnName("Document_Detail_Attachment_Context").HasMaxLength(50);
+        builder.Property(x => x.ReplacesDocumentId).HasColumnName("Replaces_Document_ID");
         builder.Property(x => x.CreatedAt).HasColumnName("Document_Detail_Created_At");
         builder.Property(x => x.CreatedByUserId).HasColumnName("Document_Detail_Created_By_User_ID");
         builder.Property(x => x.UpdatedAt).HasColumnName("Document_Detail_Updated_At");
@@ -40,12 +44,15 @@ internal sealed partial class DocumentDetailConfiguration : IEntityTypeConfigura
         // FK trong phân hệ: FK ghép (Company_ID, FK) → (Company_ID, PK), không cascade (BR-DATA-01, quy tắc 10).
         builder.HasCompanyScopedReference<DocumentDetail, Document>(nameof(DocumentDetail.DocumentId));
         builder.HasCompanyScopedReference<DocumentDetail, DocumentType>(nameof(DocumentDetail.DocumentTypeId));
+        builder.HasCompanyScopedReference<DocumentDetail, Document>(nameof(DocumentDetail.ReplacesDocumentId));
 
         // FK sang phân hệ khác: không tạo ràng buộc trong context này (sẵn sàng tách dịch vụ);
         // kiểm tra tồn tại qua Contracts của phân hệ đích ở tầng ứng dụng.
         //   Company_ID → [Organization].[Company] (ORG)
         //   Department_ID → [Organization].[Department] (ORG)
         builder.HasIndex(x => x.DepartmentId);
+        //   Issuer_Department_ID → [Organization].[Department] (ORG)
+        builder.HasIndex(x => x.IssuerDepartmentId);
 
         ConfigureCustom(builder);
     }

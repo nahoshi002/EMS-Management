@@ -11,17 +11,24 @@ using Microsoft.Extensions.Logging;
 namespace Ems.Modules.Platform.Application;
 
 /// <summary>Phân hệ sở hữu hồ sơ trình duyệt qua đây (vd API-DOC-05); quyền "trình" do phân hệ đó kiểm tra.</summary>
-internal sealed class WorkflowModuleApi(IPlatformDbContext db, WorkflowSubmission submission, Policies.WorkflowPolicyResolver policies) : IWorkflowModuleApi
+internal sealed class WorkflowModuleApi(IPlatformDbContext db, WorkflowSubmission submission, Policies.WorkflowPolicyResolver policies,
+    Ems.BuildingBlocks.Application.Persistence.IModuleTransaction transaction) : IWorkflowModuleApi
 {
     public Task<WorkflowPolicyInfo> GetPolicyAsync(string resourceType, CancellationToken cancellationToken = default) =>
         policies.GetAsync(resourceType, cancellationToken);
 
-    public async Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, CancellationToken cancellationToken = default)
+    public Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, CancellationToken cancellationToken = default) =>
+        SubmitAsync(resourceType, resourceId, null, cancellationToken);
+
+    public async Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, bool? approvalOverride,
+        CancellationToken cancellationToken = default)
     {
+        // B2 (rà soát 2026-12-11): phân hệ nguồn đang mở giao dịch chung → ghi quy trình trong cùng giao dịch với hồ sơ (SQ00).
+        await transaction.EnlistAsync(db, cancellationToken);
         var created = await submission.CreateDraftAsync(resourceType, resourceId, cancellationToken);
         if (created.IsFailure) return created.Error;
 
-        var submitted = await submission.SubmitAsync(created.Value, cancellationToken);
+        var submitted = await submission.SubmitAsync(created.Value, cancellationToken, approvalOverride);
         if (submitted.IsFailure) return submitted.Error;
         await db.SaveChangesAsync(cancellationToken);
         return created.Value.ToDto();
@@ -104,6 +111,11 @@ public static class DependencyInjection
         services.AddScoped<IDigitalSigningService, Signing.DigitalSigningService>();
         services.AddScoped<Signing.ISignerIdentity, Signing.SignerIdentity>();
         services.AddSingleton<Settings.IHostAddressResolver, Settings.DnsHostAddressResolver>();
+        // Trợ lý AI (2026-12-10): cấu hình + 3 công cụ chỉ đọc.
+        services.AddScoped<Assistant.AssistantConfig>();
+        services.AddScoped<Assistant.IAssistantTool, Assistant.SearchUserGuideTool>();
+        services.AddScoped<Assistant.IAssistantTool, Assistant.MyOverviewTool>();
+        services.AddScoped<Assistant.IAssistantTool, Assistant.MyPendingApprovalsTool>();
         AddExports(services);
         return services;
     }

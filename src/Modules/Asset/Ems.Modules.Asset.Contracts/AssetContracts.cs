@@ -9,6 +9,9 @@ public interface IAssetModuleApi
 {
     /// <summary>Thiết bị đang giao cho nhân viên (không theo phạm vi quyền AST – HR hiển thị khoản còn treo khi bàn giao).</summary>
     Task<IReadOnlyList<HeldEquipmentInfo>> GetHeldEquipmentAsync(Guid employeeId, CancellationToken cancellationToken = default);
+
+    /// <summary>C8: nhóm thiết bị đang dùng trong <paramref name="equipmentTypeIds"/> (PUR kiểm tra dòng nhận hàng là thiết bị).</summary>
+    Task<IReadOnlySet<Guid>> GetActiveEquipmentTypeIdsAsync(IReadOnlyCollection<Guid> equipmentTypeIds, CancellationToken cancellationToken = default);
 }
 
 // ---- Đánh giá điều kiện sử dụng (API-EQC-07, API-AST-07/08, FR-EQC-009/010) ----
@@ -116,6 +119,8 @@ public sealed record AddCertificateDocumentRequest(Guid DocumentVersionId);
 public sealed record VerifyEquipmentCertificateRequest(string VerificationStatus, string AcceptanceResult, string? Note);
 
 public sealed record RevokeEquipmentCertificateRequest(string Reason);
+
+public sealed record CancelEquipmentCertificateRequest(string? Reason);
 
 /// <summary>Phiếu bảo trì trong danh sách chung kèm mã/tên thiết bị; <paramref name="Overdue"/> = đang mở và quá ngày đến hạn.</summary>
 public sealed record MaintenanceRequestListItemDto(MaintenanceRequestDto Request, string EquipmentCode, string EquipmentName, bool Overdue)

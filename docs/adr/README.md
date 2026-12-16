@@ -21,3 +21,4 @@ Trạng thái: Đề xuất → Đã chấp nhận → (Thay thế bởi NNNN). 
 | [0014](0014-face-attendance.md) | Chấm công kèm kiểm tra khuôn mặt: YuNet + SFace trên máy chủ EMS, không khớp → chờ duyệt, đồng ý NĐ 13/2023, chỉ lưu ảnh lượt chờ duyệt | Đã chấp nhận |
 | [0015](0015-citizen-id-verification.md) | Xác thực CCCD: mã QR trên thẻ (app quét hoặc máy chủ đọc từ ảnh) + ảnh hai mặt, Nhân sự duyệt qua đề nghị sửa thông tin | Đã chấp nhận |
 | [0016](0016-bank-salary-payment.md) | Tài khoản nhận lương, tệp chi lương theo mẫu ngân hàng, lệnh chi qua API (chờ duyệt OTP trên cổng ngân hàng, đối soát, không tự gửi lại) | Đã chấp nhận |
+| [0017](0017-ai-assistant.md) | Trợ lý AI: Claude Messages API + 3 công cụ chỉ đọc chạy bằng quyền người hỏi, mọi nhân viên, Opus 5.5, 50 câu/ngày, nhật ký không lưu nội dung | Đã chấp nhận |

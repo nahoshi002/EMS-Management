@@ -81,6 +81,7 @@ export const emsTheme: ThemeConfig = {
     colorText: 'rgba(0,0,0,0.86)',
     colorBorderSecondary: '#e9edf2',
     boxShadowTertiary: '0 1px 2px rgba(16,24,40,0.04), 0 1px 3px rgba(16,24,40,0.06)',
+    colorBgMask: 'rgba(15,23,33,0.5)', // lớp phủ hộp thoại (không làm mờ – xem global.css)
   },
   components: commonComponents(false),
 };
@@ -100,6 +101,7 @@ export const emsDarkTheme: ThemeConfig = {
     colorTextBase: '#ffffff',
     colorBorderSecondary: '#1d2229',
     colorBorder: '#2a3039',
+    colorBgMask: 'rgba(0,0,0,0.7)',
   },
   components: commonComponents(true),
 };

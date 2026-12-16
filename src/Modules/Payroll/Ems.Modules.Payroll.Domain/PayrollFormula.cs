@@ -122,4 +122,32 @@ public static class PayrollErrors
     public static readonly Error BatchNotRequested = Error.Conflict("PAY_BATCH_NOT_REQUESTED", "Lô chi đã có kết quả hoặc đã hủy.");
 
     public static readonly Error BatchOpen = Error.Conflict("PAY_BATCH_OPEN", "Còn lô chi chưa có kết quả: ghi kết quả trước khi lập lô mới.");
+
+    /// <summary>Rà soát A4: kết quả chi chỉ ghi khi kỳ đã duyệt / đang chi.</summary>
+    public static readonly Error PeriodNotPaying = Error.Conflict("PAY_PERIOD_NOT_PAYING",
+        "Chỉ ghi kết quả chi khi bảng lương đã duyệt hoặc đang chi trả.");
+
+    /// <summary>Rà soát A1: tổng các lô chi của một dòng lương không vượt thực lĩnh.</summary>
+    public static readonly Error BatchExceedsNet = Error.Conflict("PAY_BATCH_EXCEEDS_NET",
+        "Tổng số tiền các lô chi của một người không được vượt thực lĩnh của kỳ.");
+
+    /// <summary>Rà soát A1: lô bổ sung chỉ lấy phần chưa chi – không còn gì để chi.</summary>
+    public static readonly Error BatchNothingToPay = Error.Conflict("PAY_BATCH_NOTHING_TO_PAY",
+        "Không còn khoản thực lĩnh nào chưa chi trong kỳ: không lập lô chi mới.");
+
+    /// <summary>Rà soát A2: còn lệnh ngân hàng chờ duyệt / chưa rõ kết quả.</summary>
+    public static readonly Error BatchBankOrdersOpen = Error.Conflict("PAY_BATCH_BANK_ORDERS_OPEN",
+        "Lô còn lệnh chi đang chờ ngân hàng duyệt hoặc chưa rõ kết quả: đối soát với ngân hàng trước khi hủy hoặc ghi kết quả lô.");
+
+    /// <summary>Rà soát A2: lô đã có khoản ngân hàng chi thành công thì không hủy (hủy sẽ làm người đã nhận tiền được chi lại ở lô sau).</summary>
+    public static readonly Error BatchHasPaidLines = Error.Conflict("PAY_BATCH_HAS_PAID_LINES",
+        "Lô đã có khoản được ngân hàng chi thành công: ghi kết quả lô thay vì hủy.");
+
+    /// <summary>Rà soát A3: một kỳ công đã khóa chỉ gắn một bảng lương chưa hủy.</summary>
+    public static Error AttendanceInUse(string payrollCode) => Error.Conflict("PAY_ATTENDANCE_PERIOD_IN_USE",
+        Texts.F("Kỳ công đã gắn với bảng lương {0} chưa hủy: hủy bảng lương nháp đó trước khi tạo bảng lương mới cho kỳ công này.", payrollCode));
+
+    /// <summary>Chốt C6: bảng lương đã duyệt → không mở khóa kỳ công.</summary>
+    public static Error AttendanceUsedByApprovedPayroll(string payrollCode) => Error.Conflict("PAY_ATTENDANCE_PAYROLL_APPROVED",
+        Texts.F("Bảng lương {0} dùng kỳ công này đã được duyệt: không mở khóa kỳ công – sai sót xử lý bằng điều chỉnh lương.", payrollCode));
 }

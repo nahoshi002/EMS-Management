@@ -37,6 +37,7 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
   const [renewing, setRenewing] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [scope, setScope] = useState<Scope | null | undefined>(undefined);
   const [attaching, setAttaching] = useState(false);
   const key = ['certificate', 'detail', certificateId];
@@ -48,6 +49,8 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
   });
   const c = q.data?.certificate;
   const isDraft = c?.lifecycleStatus === 'Draft';
+  // B8: chỉ giấy nháp đã bị từ chối (xác minh) hoặc không được chấp nhận mới hủy được hồ sơ.
+  const cancellable = isDraft && (c?.verificationStatus === 'Rejected' || c?.acceptanceResult === 'Not_Accepted');
 
   const submit = useApiMutation(
     (id: string) => unwrap(api.POST('/api/v1/Equipment_Certificate/{id}/Submit', { params: { path: { id } } })),
@@ -80,6 +83,9 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
             {isDraft && can(P.certificate.verify) && <Button size="small" onClick={() => setVerifying(true)}>{tx.eqc.verify}</Button>}
             {isDraft && can(P.certificate.submit) && (
               <SubmitButton resourceType="Equipment_Certificate" onConfirm={() => submit.mutate(c.id)} />
+            )}
+            {cancellable && can(P.certificate.update) && (
+              <Button size="small" danger onClick={() => setCancelling(true)}>{tx.eqc.cancelRecord}</Button>
             )}
             {c.lifecycleStatus === 'Active' && can(P.certificate.revoke) && (
               <Button size="small" danger onClick={() => setRevoking(true)}>{tx.eqc.revoke}</Button>
@@ -186,6 +192,23 @@ export function CertificateDrawer({ certificateId, onClose }: { certificateId: s
             invalidate={[['certificate']]}
             onClose={() => setRevoking(false)}
           />
+          <FormModal<{ reason?: string }>
+            open={cancelling}
+            title={`${tx.eqc.cancelRecord} ${c.number}`}
+            okText={tx.eqc.cancelRecord}
+            danger
+            success={tx.eqc.cancelled}
+            extra={<Alert type="warning" showIcon message={tx.eqc.cancelRecordHint} style={{ marginBottom: 12 }} />}
+            onSubmit={(v) =>
+              unwrap(api.POST('/api/v1/Equipment_Certificate/{id}/Cancel', {
+                params: { path: { id: c.id } }, body: { reason: v.reason?.trim() || null }, headers: ifMatch(c.rowVersion),
+              }))
+            }
+            invalidate={[['certificate']]}
+            onClose={() => setCancelling(false)}
+          >
+            <Form.Item name="reason" label={tx.eqc.cancelReason} rules={[{ max: 1000 }]}><Input.TextArea rows={3} /></Form.Item>
+          </FormModal>
           <FormModal<ScopeValues>
             open={scope !== undefined}
             title={scope ? `${tx.common.edit} ${scope.parameter}` : tx.eqc.addScope}

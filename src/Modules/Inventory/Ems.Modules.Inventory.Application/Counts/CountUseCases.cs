@@ -35,9 +35,15 @@ public sealed record CreateStockCountCommand(Guid WarehouseId, string Number, Da
 [RequirePermission(InventoryPermissions.CountManage)]
 public sealed record RecordStockCountCommand(Guid Id, byte[] RowVersion, IReadOnlyList<StockCountLineInput> Lines) : ICommand<StockCountDetailDto>;
 
-/// <summary>Trình duyệt điều chỉnh qua SYS (202); biên bản kiểm kê (DOC) tùy chọn.</summary>
+/// <summary>
+/// Trình duyệt điều chỉnh qua SYS (202); biên bản kiểm kê (DOC) tùy chọn. Không chênh lệch → đóng thẳng, không duyệt (C9, 200).
+/// Trình lại từ Posting_Failed (A9): chặn khi kho đã có chứng từ ghi sổ sau lỗi hoặc đã có đợt kiểm kê khác đang mở.
+/// </summary>
 [RequirePermission(InventoryPermissions.CountSubmit)]
-public sealed record SubmitStockCountCommand(Guid Id, Guid? ResultDocumentId) : ICommand<WorkflowInstanceDto>;
+public sealed record SubmitStockCountCommand(Guid Id, Guid? ResultDocumentId) : ICommand<StockCountSubmissionDto>;
+
+/// <summary>Kết quả trình: <paramref name="Workflow"/> = quy trình duyệt khi có chênh lệch; null khi không chênh lệch – đợt đóng thẳng (C9).</summary>
+public sealed record StockCountSubmissionDto(StockCountDetailDto Count, WorkflowInstanceDto? Workflow);
 
 [RequirePermission(InventoryPermissions.CountManage)]
 public sealed record CancelStockCountCommand(Guid Id, byte[] RowVersion) : ICommand<StockCountDetailDto>;
@@ -77,7 +83,7 @@ internal sealed class StockCountHandlers(
     IQueryHandler<GetStockCountQuery, StockCountDetailDto>,
     ICommandHandler<CreateStockCountCommand, StockCountDetailDto>,
     ICommandHandler<RecordStockCountCommand, StockCountDetailDto>,
-    ICommandHandler<SubmitStockCountCommand, WorkflowInstanceDto>,
+    ICommandHandler<SubmitStockCountCommand, StockCountSubmissionDto>,
     ICommandHandler<CancelStockCountCommand, StockCountDetailDto>
 {
     public async Task<Result<IReadOnlyList<StockCountDto>>> Handle(ListStockCountsQuery query, CancellationToken cancellationToken)
@@ -129,7 +135,7 @@ internal sealed class StockCountHandlers(
             return CommonErrors.NotFound(nameof(StockCount));
         var version = db.CheckAndTrackVersion(count, command.RowVersion);
         if (version.IsFailure) return version.Error;
-        if (!count.IsCounting) return InventoryErrors.CountNotCounting;
+        if (!count.IsEditable) return InventoryErrors.CountNotCounting; // A9: sửa số đếm được khi ghi điều chỉnh lỗi
 
         var lines = await db.StockCountLines.Where(l => l.StockCountId == count.Id).ToListAsync(cancellationToken);
         foreach (var input in command.Lines)
@@ -158,19 +164,44 @@ internal sealed class StockCountHandlers(
         return await CountDetails.BuildAsync(db, count, cancellationToken);
     }
 
-    public async Task<Result<WorkflowInstanceDto>> Handle(SubmitStockCountCommand command, CancellationToken cancellationToken)
+    public async Task<Result<StockCountSubmissionDto>> Handle(SubmitStockCountCommand command, CancellationToken cancellationToken)
     {
         var count = await db.StockCounts.FirstOrDefaultAsync(c => c.Id == command.Id, cancellationToken);
         if (count is null || !await CanUseAsync(InventoryPermissions.CountSubmit, count.WarehouseId, cancellationToken))
             return CommonErrors.NotFound(nameof(StockCount));
-        if (!count.IsCounting) return InventoryErrors.CountNotCounting;
+        if (!count.IsEditable) return InventoryErrors.CountNotCounting;
         if (command.ResultDocumentId is { } doc && !await documents.DocumentExistsAsync(doc, cancellationToken))
             return CommonErrors.ReferenceNotFound("Document", "resultDocumentId");
+        if (count.IsPostingFailed)
+        {
+            // A9: kho đã hết cắt số liệu từ lúc lỗi – đợt khác đang mở hoặc chứng từ ghi sổ sau lỗi làm số hệ thống của đợt không còn đúng.
+            if (await db.StockCounts.AnyAsync(c => c.Id != count.Id && c.WarehouseId == count.WarehouseId
+                                                   && (c.Status == StockCountStatus.Counting || c.Status == StockCountStatus.Submitted), cancellationToken))
+                return InventoryErrors.CountOpenExists;
+            var failedAt = await db.StockCountPostingErrors.Where(e => e.StockCountId == count.Id)
+                .MaxAsync(e => (DateTimeOffset?)e.CreatedAt, cancellationToken);
+            if (failedAt is { } at && await db.StockMovements.AnyAsync(m =>
+                    (m.WarehouseId == count.WarehouseId || m.DestinationWarehouseId == count.WarehouseId)
+                    && (m.Status == StockMovementStatus.Posted || m.Status == StockMovementStatus.Reversed)
+                    && (m.UpdatedAt ?? m.CreatedAt) > at, cancellationToken))
+                return InventoryErrors.CountStale;
+        }
+
+        var lines = await db.StockCountLines.AsNoTracking().Where(l => l.StockCountId == count.Id).ToListAsync(cancellationToken);
+        if (lines.All(l => l.Difference == 0))
+        {
+            // C9 (chốt 2026-12-12): đếm đủ, không chênh lệch → đóng thẳng, không quy trình duyệt, không chứng từ điều chỉnh.
+            count.CloseWithoutVariance(command.ResultDocumentId);
+            db.RecordAccess(CountWorkflow.Type, count.Id, "Close_No_Variance");
+            await db.SaveChangesAsync(cancellationToken);
+            return new StockCountSubmissionDto(await CountDetails.BuildAsync(db, count, cancellationToken), null);
+        }
+
         var submitted = await workflow.SubmitAsync(CountWorkflow.Type, count.Id, cancellationToken); // kiểm tra đủ số đếm, nguyên nhân
         if (submitted.IsFailure) return submitted.Error;
         count.Submit(command.ResultDocumentId);
         await db.SaveChangesAsync(cancellationToken);
-        return submitted;
+        return new StockCountSubmissionDto(await CountDetails.BuildAsync(db, count, cancellationToken), submitted.Value);
     }
 
     public async Task<Result<StockCountDetailDto>> Handle(CancelStockCountCommand command, CancellationToken cancellationToken)
@@ -206,11 +237,14 @@ internal static class CountDetails
                                 join m in db.StockMovements.AsNoTracking() on l.StockMovementId equals m.Id
                                 where lineIds.Contains(l.SourceLineId) && m.Type == StockMovementType.Adjustment
                                 select (Guid?)m.Id).FirstOrDefaultAsync(cancellationToken);
+        var errors = await db.StockCountPostingErrors.AsNoTracking().Where(e => e.StockCountId == count.Id)
+            .OrderByDescending(e => e.CreatedAt).ToListAsync(cancellationToken);
         return new StockCountDetailDto(count.ToDto(),
             lines.OrderBy(l => items[l.ItemId]).ThenBy(l => l.StockLotId is { } id ? lots[id] : "")
                 .Select(l => new StockCountLineViewDto(l.ToDto(), items[l.ItemId],
                     l.StockLotId is { } id ? lots[id] : null, l.Difference)).ToList(),
-            adjustment);
+            adjustment,
+            errors.Select(e => e.ToDto() with { Message = Texts.T(e.Message) }).ToList());
     }
 }
 
@@ -233,7 +267,7 @@ internal sealed class CountWorkflow(IInventoryDbContext db, MovementPoster poste
     {
         var count = await db.StockCounts.AsNoTracking().FirstOrDefaultAsync(c => c.Id == resourceId, cancellationToken);
         if (count is null) return CommonErrors.NotFound(nameof(StockCount));
-        if (!count.IsOpen) return InventoryErrors.CountNotCounting;
+        if (!count.IsOpen && !count.IsPostingFailed) return InventoryErrors.CountNotCounting; // A9: trình lại sau lỗi ghi điều chỉnh
         var lines = await db.StockCountLines.AsNoTracking().Where(l => l.StockCountId == count.Id).ToListAsync(cancellationToken);
         if (lines.Any(l => l.CountedQuantity is null || (l.Difference != 0 && string.IsNullOrWhiteSpace(l.Reason)))) return InventoryErrors.CountIncomplete;
         return new WorkflowResourceSnapshot(VersionOf(lines), count.CreatedByUserId, null);
@@ -260,14 +294,94 @@ internal sealed class CountWorkflow(IInventoryDbContext db, MovementPoster poste
             var movement = StockMovement.CreateSystem(movementId, currentUser.CompanyId, StockMovementType.Adjustment, count.WarehouseId, null,
                 MovementPoster.SystemNumber("DC", count.Number, movementId), clock.GetUtcNow());
             db.StockMovements.Add(movement);
+            // C9: định giá chênh lệch theo bình quân giá nhập đã ghi sổ của vật tư (chưa có giá → để trống, báo cáo đánh dấu cần đối chiếu tay).
+            var prices = await CountValuation.UnitPricesAsync(db, differences.Select(l => l.ItemId).Distinct().ToList(), cancellationToken);
             var movementLines = differences.Select(l => StockMovementLine.Create(currentUser.CompanyId, movement.Id, l.ItemId, l.StockLotId,
-                l.Difference!.Value, null, l.Id, signed: true)).ToList();
+                l.Difference!.Value, prices.TryGetValue(l.ItemId, out var price) ? price : null, l.Id, signed: true)).ToList();
             foreach (var line in movementLines) db.StockMovementLines.Add(line);
             var posted = await poster.PostAsync(movement, movementLines, cancellationToken);
-            if (posted.IsFailure) throw new InvalidOperationException($"Không ghi được điều chỉnh kiểm kê {count.Number}: {posted.Error.Code}");
+            if (posted.IsFailure)
+            {
+                await FailAsync(count.Id, posted.Error, completion.InstanceId, cancellationToken);
+                return;
+            }
+            count.RaiseAdjustmentPosted(movement.Id, movementLines.Select(l => new StockCountVarianceLine(l.ItemId, l.StockLotId, l.Quantity, l.UnitPrice,
+                l.UnitPrice is { } p ? CountValuation.Value(l.Quantity, p) : null)).ToList());
+            await RaiseShortageAsync(count, differences.Select(l => l.ItemId).Distinct().ToList(), cancellationToken);
         }
         count.MarkPosted();
         var saved = await ledger.SaveAsync(cancellationToken);
         if (saved.IsFailure) throw new InvalidOperationException($"Ghi điều chỉnh kiểm kê {count.Number} xung đột: {saved.Error.Code} – xử lý lại.");
     }
+
+    /// <summary>
+    /// A9: ghi điều chỉnh lỗi (vd sê-ri đang có tồn ở kho khác) – bỏ phần ghi dở, đưa đợt về Posting_Failed kèm lỗi để xử lý và trình lại;
+    /// kho hết cắt số liệu (không để kho bị khóa vô hạn như trước). Gọi lại an toàn: đợt không còn Submitted thì bỏ qua.
+    /// </summary>
+    private async Task FailAsync(Guid countId, Error error, Guid instanceId, CancellationToken cancellationToken)
+    {
+        db.DiscardChanges();
+        var count = await db.StockCounts.FirstAsync(c => c.Id == countId, cancellationToken);
+        if (count.Status != StockCountStatus.Submitted) return;
+        db.StockCountPostingErrors.Add(count.MarkPostingFailed(error.Code, error.Message));
+        db.RecordAccess(Type, count.Id, "Post_Failed", new { code = error.Code, message = error.Message, instanceId });
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogWarning("Đợt kiểm kê {CountId} ghi điều chỉnh lỗi {Code}: chuyển Posting_Failed, kho hết cắt số liệu.", count.Id, error.Code);
+    }
+
+    /// <summary>
+    /// B9: sau điều chỉnh, tổng giữ chỗ còn mở vượt tồn vật lý (theo vật tư, và theo lô khi giữ chỗ chỉ định lô) → sự kiện cảnh báo kèm danh sách giữ
+    /// chỗ bị ảnh hưởng; người nhận = người lập giữ chỗ và người lập đợt. Không tự hủy/giảm giữ chỗ.
+    /// </summary>
+    private async Task RaiseShortageAsync(StockCount count, IReadOnlyList<Guid> itemIds, CancellationToken cancellationToken)
+    {
+        // Truy vấn có theo dõi trả về đúng đối tượng số dư đã được ledger cập nhật trong bộ nhớ (chưa lưu).
+        var balances = await db.StockBalances.Where(b => b.WarehouseId == count.WarehouseId && itemIds.Contains(b.ItemId)).ToListAsync(cancellationToken);
+        var reservations = await db.StockReservations.AsNoTracking()
+            .Where(r => r.WarehouseId == count.WarehouseId && itemIds.Contains(r.ItemId) && r.Status == StockReservationStatus.Open)
+            .ToListAsync(cancellationToken);
+        var shortages = new List<StockCountReservationShortageLine>();
+        foreach (var item in balances.GroupBy(b => b.ItemId))
+        {
+            var physical = item.Sum(b => b.PhysicalQuantity);
+            var reserved = item.Sum(b => b.ReservedQuantity);
+            if (reserved > physical)
+            {
+                shortages.Add(new StockCountReservationShortageLine(item.Key, null, physical, reserved,
+                    reservations.Where(r => r.ItemId == item.Key).Select(r => r.Id).ToList()));
+                continue;
+            }
+            foreach (var lot in item.Where(b => b.StockLotId is not null && b.ReservedQuantity > b.PhysicalQuantity))
+                shortages.Add(new StockCountReservationShortageLine(item.Key, lot.StockLotId, lot.PhysicalQuantity, lot.ReservedQuantity,
+                    reservations.Where(r => r.ItemId == item.Key && r.StockLotId == lot.StockLotId).Select(r => r.Id).ToList()));
+        }
+        if (shortages.Count == 0) return;
+        var affected = shortages.SelectMany(s => s.ReservationIds).ToHashSet();
+        var recipients = reservations.Where(r => affected.Contains(r.Id)).Select(r => r.CreatedByUserId)
+            .Append(count.CreatedByUserId).OfType<Guid>().Distinct().ToList();
+        count.RaiseReservationShortage(shortages, recipients);
+        db.RecordAccess(Type, count.Id, "Reservation_Shortage", new { reservations = affected });
+    }
+}
+
+/// <summary>C9: định giá chênh lệch kiểm kê.</summary>
+internal static class CountValuation
+{
+    /// <summary>
+    /// Bình quân gia quyền đơn giá các dòng phiếu nhập (Receipt) đã ghi sổ, còn hiệu lực, có đơn giá – theo vật tư (đơn vị cơ sở).
+    /// Giả định (chưa có phương pháp tính giá xuất – chốt 2026-11-12); Tài chính đối chiếu và tự ghi chứng từ.
+    /// </summary>
+    public static async Task<Dictionary<Guid, decimal>> UnitPricesAsync(IInventoryDbContext db, IReadOnlyList<Guid> itemIds,
+        CancellationToken cancellationToken)
+    {
+        var receipts = await (from l in db.StockMovementLines.AsNoTracking()
+                              join m in db.StockMovements.AsNoTracking() on l.StockMovementId equals m.Id
+                              where m.Type == StockMovementType.Receipt && m.Status == StockMovementStatus.Posted
+                                    && itemIds.Contains(l.ItemId) && l.UnitPrice > 0 && l.Quantity > 0 // đơn giá 0/trống: chưa định giá
+                              select new { l.ItemId, l.Quantity, Price = l.UnitPrice!.Value }).ToListAsync(cancellationToken);
+        return receipts.GroupBy(r => r.ItemId).ToDictionary(g => g.Key,
+            g => Math.Round(g.Sum(r => r.Quantity * r.Price) / g.Sum(r => r.Quantity), 4, MidpointRounding.AwayFromZero));
+    }
+
+    public static decimal Value(decimal quantity, decimal unitPrice) => Math.Round(quantity * unitPrice, 2, MidpointRounding.AwayFromZero);
 }

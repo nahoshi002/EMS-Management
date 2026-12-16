@@ -189,7 +189,9 @@ public sealed class PortalTests : IDisposable
                           join c in db.EmailCampaigns on m.EmailCampaignId equals c.Id
                           select new { m.RenderedSubject, m.RenderedBody, MessageStatus = m.Status, r.Address, r.ContactId, CampaignStatus = c.Status }).ToListAsync();
         });
-        Assert.Equal(2, mails.Count);
+        // B11 (SQ10, rà soát 2026-12-11): thêm thư xác nhận tiếp nhận hồ sơ.
+        Assert.Equal(3, mails.Count);
+        Assert.Contains(mails, m => m.RenderedSubject.Contains("đã tiếp nhận hồ sơ") && m.RenderedBody.Contains(sent.Number));
         Assert.All(mails, m => Assert.Equal(("lienhe@a.example", (Guid?)_contactId, "Queued", "Scheduled"),
             (m.Address, m.ContactId, m.MessageStatus.ToString(), m.CampaignStatus.ToString())));
         Assert.Contains(mails, m => m.RenderedSubject.Contains("đề nghị bổ sung") && m.RenderedBody.Contains("Gửi số phiếu giao"));
@@ -198,7 +200,7 @@ public sealed class PortalTests : IDisposable
 
         // Thông báo trên cổng (mở trang hồ sơ của cổng, kiểm quyền theo liên kết người liên hệ).
         var portalNotes = await Notifications(_portalUser);
-        Assert.Equal(2, portalNotes.Count(n => n.SourceType == "Portal_Case" && n.SourceId == sent.Id));
+        Assert.Equal(3, portalNotes.Count(n => n.SourceType == "Portal_Case" && n.SourceId == sent.Id)); // tiếp nhận (B11), bổ sung, trao đổi
         var open = await AsPortal(() => _app.Send(new Ems.Modules.Communication.Application.Notifications.OpenNotificationQuery(portalNotes[0].Id)));
         Assert.True(open.Value.CanOpen);
     }

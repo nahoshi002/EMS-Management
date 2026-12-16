@@ -93,7 +93,7 @@ internal sealed class DecisionReader(IHumanResourceDbContext db, PersonnelAccess
 }
 
 internal sealed class DecisionHandlers(IHumanResourceDbContext db, PersonnelAccess access, DecisionReader reader, IOptions<PersonnelOptions> options,
-    IWorkflowModuleApi workflow) :
+    IWorkflowModuleApi workflow, IModuleTransaction transaction) :
     IQueryHandler<ListDecisionsQuery, IReadOnlyList<EmployeeDecisionViewDto>>,
     IQueryHandler<GetDecisionQuery, EmployeeDecisionViewDto>,
     ICommandHandler<CreateDecisionCommand, EmployeeDecisionViewDto>,
@@ -150,24 +150,8 @@ internal sealed class DecisionHandlers(IHumanResourceDbContext db, PersonnelAcce
         if (decision is null) return CommonErrors.NotFound(nameof(EmployeeDecision));
         if (!decision.IsDraft) return PersonnelErrors.DecisionLocked;
         decision.Submit();
-        await db.SaveChangesAsync(cancellationToken);
-        Result<WorkflowInstanceDto> submitted;
-        try
-        {
-            submitted = await workflow.SubmitAsync(DecisionWorkflow.Type, decision.Id, cancellationToken);
-        }
-        catch
-        {
-            decision.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-            throw;
-        }
-        if (submitted.IsFailure)
-        {
-            decision.ReturnToDraft();
-            await db.SaveChangesAsync(CancellationToken.None);
-        }
-        return submitted;
+        // B2 (SQ00): quyết định + quy trình SYS trong cùng một giao dịch.
+        return await transaction.SaveAndRunAsync(db, () => workflow.SubmitAsync(DecisionWorkflow.Type, decision.Id, cancellationToken), cancellationToken);
     }
 
     public async Task<Result<EmployeeDecisionViewDto>> Handle(CancelDecisionCommand command, CancellationToken cancellationToken)
@@ -236,12 +220,27 @@ internal sealed class DecisionWorkflow(IHumanResourceDbContext db, IOptions<Pers
         if (options.Value.Decision(decision.Type)?.Termination == true)
             foreach (var template in options.Value.OffboardingTasks)
             {
-                // Người phụ trách: người đầu tiên đang hoạt động trong vai trò mẫu; không có → người lập quyết định.
+                // Người phụ trách: người đầu tiên đang hoạt động trong vai trò mẫu; không có → người lập quyết định (B10: ghi nhật ký, không bỏ qua im lặng).
                 var owner = template.OwnerRoleCode is { Length: > 0 } role
                     ? (await security.GetActiveUserIdsInRoleAsync(role, clock.GetUtcNow(), cancellationToken)).Order().FirstOrDefault()
                     : Guid.Empty;
-                if (owner == Guid.Empty) owner = decision.CreatedByUserId ?? Guid.Empty;
-                if (owner == Guid.Empty) continue;
+                if (owner == Guid.Empty)
+                {
+                    if (decision.CreatedByUserId is not { } creator)
+                    {
+                        // Không xác định được người lập (dữ liệu hệ thống): không tạo được việc – báo lỗi và ghi Audit_Log để nhân sự giao tay.
+                        logger.LogError("Quyết định {DecisionId}: việc bàn giao {Type} không có người phụ trách (vai trò {Role} trống, không rõ người lập).",
+                            decision.Id, template.Type, template.OwnerRoleCode);
+                        db.RecordAccess("Offboarding_Task", null, "Owner_Not_Found",
+                            new { decisionId = decision.Id, employeeId = decision.EmployeeId, type = template.Type, role = template.OwnerRoleCode });
+                        continue;
+                    }
+                    logger.LogWarning("Quyết định {DecisionId}: vai trò {Role} không có người đang hoạt động – việc {Type} giao người lập quyết định {UserId}.",
+                        decision.Id, template.OwnerRoleCode, template.Type, creator);
+                    db.RecordAccess("Offboarding_Task", null, "Owner_Fallback_To_Decision_Maker",
+                        new { decisionId = decision.Id, employeeId = decision.EmployeeId, type = template.Type, role = template.OwnerRoleCode, ownerUserId = creator });
+                    owner = creator;
+                }
                 db.OffboardingTasks.Add(OffboardingTask.Create(decision.CompanyId, decision.EmployeeId, owner, template.Type,
                     decision.EffectiveDate.AddDays(template.DueDaysAfterEffective)));
             }
@@ -268,7 +267,8 @@ public sealed class PersonnelLifecycleService(IHumanResourceDbContext db, IOptio
         {
             var employee = await db.Employees.FirstOrDefaultAsync(e => e.Id == item.EmployeeId, cancellationToken);
             if (employee is null || employee.Status != EmployeeStatus.Active) continue;
-            var locked = await security.LockEmployeeAccountsAsync(employee.Id, $"Quyết định nghỉ việc {item.Number}", cancellationToken);
+            var locked = await security.LockEmployeeAccountsAsync(employee.Id,
+                Ems.SharedKernel.Localization.LocalizedText.Encode("Quyết định nghỉ việc {0}", item.Number), cancellationToken);
             employee.ChangeStatus(EmployeeStatus.Inactive);
             db.RecordAccess(nameof(Employee), employee.Id, "Offboard", new { decision = item.Number, accountsLocked = locked });
             changed++;

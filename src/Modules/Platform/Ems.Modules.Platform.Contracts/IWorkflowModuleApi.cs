@@ -14,6 +14,12 @@ public interface IWorkflowModuleApi
     Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Như trên, kèm ghi đè chế độ duyệt của hồ sơ cụ thể (TN-12 – chế độ duyệt theo loại văn bản): null = theo cấu hình của loại hồ sơ,
+    /// true = luôn duyệt theo quy trình, false = duyệt ngay (Auto_Approve). Công tắc chung "Tắt" vẫn thắng.
+    /// </summary>
+    Task<Result<WorkflowInstanceDto>> SubmitAsync(string resourceType, Guid resourceId, bool? approvalOverride, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Hồ sơ đang chờ duyệt (quy trình Đã trình hoặc Đang duyệt) trong <paramref name="resourceIds"/>; null = mọi hồ sơ loại này đang chờ duyệt.
     /// Hồ sơ nguồn giữ trạng thái Nháp trong lúc duyệt (sổ 06) – phân hệ dùng để hiện "Chờ duyệt" và lọc (ui-gaps).
     /// </summary>

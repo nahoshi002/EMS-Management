@@ -16,6 +16,11 @@ public sealed record DocumentTypeDto(
     string Symbol,
     int? RetentionYears,
     string Status,
+    string NumberMode,
+    string? NumberPattern,
+    string ApprovalMode,
+    string IssuerMode,
+    Guid? IssuerDepartmentId,
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     string RowVersion) : IVersionedDto;
